@@ -1,40 +1,21 @@
-# Unity
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
-/[Rr]ecordings/
-*.pidb.meta
-*.pdb.meta
-*.mdb.meta
-sysinfo.txt
-crashlytics-build.properties
-/[Aa]ssets/[Ss]treamingAssets/aa.meta
-/[Aa]ssets/[Ss]treamingAssets/aa/*
+# Godot
+.godot/
+/android/
+/export/
+export_credentials.cfg
+
+# dotnet build output
+bin/
+obj/
 
 # IDE / generated
 .vs/
 .vscode/
 .idea/
-*.csproj
-!tools/**/*.csproj
 *.sln
 *.suo
 *.user
 *.userprefs
-*.unityproj
-*.booproj
-*.svd
-*.pidb
-*.VC.db
-
-# dotnet tools
-tools/**/bin/
-tools/**/obj/
 
 # OS
 .DS_Store

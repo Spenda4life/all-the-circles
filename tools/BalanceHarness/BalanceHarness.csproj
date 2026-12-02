@@ -2,10 +2,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/AllTheCircles/Sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

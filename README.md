@@ -5,16 +5,14 @@ Arcade online dogfighting, 2v2 to 4v4, elimination. Pick one of five aircraft (I
 - **Design:** [docs/design.md](docs/design.md)
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md)
 
-## Play the sandbox (Unity)
+## Play the sandbox (Godot)
 
-1. Install **Unity 6 LTS** (any 6000.x) via Unity Hub.
-2. Unity Hub → **Add** → *Add project from disk* → pick this folder.
-   The first open generates `ProjectSettings/` and `Packages/`. Commit those so everyone shares them.
-3. Open any scene (the default empty one is fine) and press **Play**.
-   The game builds its arena, planes and HUD from code (`GameBootstrap`). No scenes or prefabs are needed yet.
+1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
+2. Open Godot → **Import** → pick `project.godot` in this folder.
+3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; there are no other scenes or assets yet.
 4. Pick an aircraft (1–5), a match size, and press **Enter**.
 
-Works with either the Built-in render pipeline or URP, and with either the old Input Manager or the new Input System package.
+The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Controls
 | | |
@@ -35,26 +33,29 @@ Works with either the Built-in render pipeline or URP, and with either the old I
 ## Repository layout
 
 ```
-Assets/AllTheCircles/
-  Sim/    Pure C# simulation, no UnityEngine (asmdef: noEngineReferences).
+sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick. FlightModel, Sensors, World (weapons, match), BotBrain, Definitions (all stats).
-  Game/   Unity layer: bootstrap, primitive visuals, chase camera + mouse aim, IMGUI HUD/menu, input.
+game/     Godot layer: GameRoot (sim loop, camera, mouse aim), primitive visuals and trails,
+          immediate-mode HUD/menu, input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
+project.godot, AllTheCircles.csproj   Godot project.
 tools/
-  SimTests/        NUnit tests for the sim. Run without Unity.
+  SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot win-rate matrix to check the counter loop.
 docs/     Design and roadmap.
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.
 
-## Without Unity (needs .NET 8 SDK)
+## Without Godot (needs .NET 8 SDK or newer)
 
 ```bash
 dotnet test tools/SimTests
 ```
 
+On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Major` first.
+
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- 40
 ```
 
-Tuning: every number lives in `Assets/AllTheCircles/Sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.
+Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.

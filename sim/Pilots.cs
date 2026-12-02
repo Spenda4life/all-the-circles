@@ -37,7 +37,7 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// The local player's pilot. The Unity layer writes the aim direction and button presses here, and the sim
+    /// The local player's pilot. The Godot layer writes the aim direction and button presses here, and the sim
     /// consumes them on the next tick. Lives in the sim so the same logic can run on a server.
     /// </summary>
     public sealed class MouseAimPilot : IPilot

@@ -11,7 +11,7 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// The whole simulation. Pure C#, no engine types, fixed timestep. The Unity layer (and later
+    /// The whole simulation. Pure C#, no engine types, fixed timestep. The Godot layer (and later
     /// a dedicated server) just calls <see cref="Tick"/> and reads the state back.
     /// </summary>
     public sealed class World

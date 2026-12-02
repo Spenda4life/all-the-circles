@@ -33,7 +33,7 @@ namespace AllTheCircles.Tests
     public class MathTests
     {
         [Test]
-        public void RotationConventionsMatchUnity()
+        public void RotationConventions()
         {
             var yawRight = Quaternion.CreateFromAxisAngle(SimMath.Up, 0.5f);
             Assert.That(Vector3.Transform(SimMath.Forward, yawRight).X, Is.GreaterThan(0), "+Y rotation yaws right");
