@@ -1,6 +1,6 @@
 # All the Circles *(codename)*
 
-Arcade online dogfighting, 2v2 to 4v4, elimination. Pick one of five aircraft (Interceptor, Dogfighter, Missile Truck, AWACS, Stealth) and fight until one team is gone. It simplifies real air combat (energy, radar, the notch, datalink) without losing its feel, with the aircraft countering each other rock-paper-scissors style.
+Arcade online dogfighting, 2v2 to 4v4, elimination. Pick an Interceptor, Fighter or Truck, choose how to close on the map, then fight the merge. **Missile beats boost, boost beats turn, turn beats missile**, and fuel is the clock.
 
 - **Design:** [docs/design.md](docs/design.md)
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md)
@@ -10,33 +10,31 @@ Arcade online dogfighting, 2v2 to 4v4, elimination. Pick one of five aircraft (I
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
 2. Open Godot → **Import** → pick `project.godot` in this folder.
 3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; there are no other scenes or assets yet.
-4. Pick an aircraft (1–5), a match size, and press **Enter**.
+4. Pick an aircraft (1–3), a match size, and press **Enter**.
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Controls
 | | |
 |---|---|
-| Mouse | Aim. The plane flies toward the circle. The cross is where your nose points. |
-| W / S, wheel | Throttle |
-| A / D | Roll |
+| Mouse | Aim. The plane flies toward the circle. |
+| Shift / S | Afterburner / brake |
 | Left mouse | Gun |
-| Right mouse | Fire selected missile |
-| Q | Switch radar ↔ IR missile |
-| Tab | Lock next target (when dead: next plane to spectate) |
-| F / C | Flare / chaff |
-| Space | Jam (AWACS) |
-| H | Toggle role tips |
-| Esc | Pause |
-| T (when dead) | ×4 speed |
+| Right mouse | Missile (locks by itself; wait for the solid tone) |
+| Space | Countermeasure (turn hard, burner off, missile close) |
+| Tab | Map / 3rd person |
+| H, Esc | Tips, pause |
+| F, T (when dead) | Next plane, ×4 speed |
+
+**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom.
 
 ## Repository layout
 
 ```
 sim/      Pure C# simulation, no engine types (only System.*).
-          Fixed 60 Hz tick. FlightModel, Sensors, World (weapons, match), BotBrain, Definitions (all stats).
+          Fixed 60 Hz tick. FlightModel, Sensors, World (weapons, locks, match), Orders, BotBrain, Definitions (all stats).
 game/     Godot layer: GameRoot (sim loop, camera, mouse aim), primitive visuals and trails,
-          immediate-mode HUD/menu, input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
+          immediate-mode HUD, menu and map, procedural sound, input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
 tools/
   SimTests/        NUnit tests for the sim. Run without Godot.

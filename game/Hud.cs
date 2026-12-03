@@ -6,20 +6,20 @@ using SVec3 = System.Numerics.Vector3;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// HUD and menus. It teaches the systems: lock state, RWR, notch cue, IR tone, gun pipper, energy.
+    /// HUD and menus. It teaches the systems: lock ring, missile warnings and the countermeasure cue, gun pipper, fuel and stores.
     /// </summary>
     public partial class Hud : HudCanvas
     {
         public GameRoot Root;
 
-        private TextStyle _label, _labelCenter, _big, _small, _title, _buttonText, _buttonCenter, _desc;
+        private TextStyle _label, _labelCenter, _big, _small, _count, _title, _buttonText, _buttonCenter, _desc;
         private bool _showHelp = true;
         private float _scale = 1f;
         private Action _pending;
 
-        private static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
-        private static readonly Color Warn = new Color(1f, 0.35f, 0.25f);
-        private static readonly Color Amber = new Color(1f, 0.8f, 0.3f);
+        public static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
+        public static readonly Color Warn = new Color(1f, 0.35f, 0.25f);
+        public static readonly Color Amber = new Color(1f, 0.8f, 0.3f);
 
         private static float Now => Time.GetTicksMsec() / 1000f;
 
@@ -33,7 +33,7 @@ namespace AllTheCircles.Game
 
             if (Root.Phase == Phase.Menu)
             {
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 3; i++)
                     if (InputReader.Pressed((GameKey)((int)GameKey.Alpha1 + i))) Root.ChosenType = AircraftDefs.All[i].Type;
                 if (InputReader.Pressed(GameKey.Enter)) Root.StartMatch();
             }
@@ -51,6 +51,7 @@ namespace AllTheCircles.Game
             _labelCenter = _label.Centered();
             _small = new TextStyle { Size = Px(12), Color = HudGreen };
             _big = new TextStyle { Size = Px(30), Color = HudGreen, Bold = true }.Centered();
+            _count = new TextStyle { Size = Px(34), Color = HudGreen, Bold = true }.Centered();
             _title = new TextStyle { Size = Px(44), Color = Colors.White, Bold = true }.Centered();
             _buttonText = new TextStyle { Size = Px(15), Color = Colors.White, Wrap = true };
             _buttonCenter = new TextStyle { Size = Px(15), Color = Colors.White }.Centered();
@@ -66,7 +67,7 @@ namespace AllTheCircles.Game
                 case Phase.Menu: DrawMenu(); break;
                 default:
                     if (Root.World == null) return;
-                    DrawFlightHud();
+                    if (!Root.MapOpen) DrawFlightHud();
                     if (Root.Phase == Phase.Paused) DrawPause();
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
@@ -90,27 +91,30 @@ namespace AllTheCircles.Game
 
             Text(R(x, y, w, 24 * _scale), "<color=white>Pick your aircraft</color>", _label);
             y += 28 * _scale;
-            float cardW = (w - 4 * 10) / 5f;
+            float cardW = (w - 20) / 3f;
             float cardH = 250 * _scale;
             for (int i = 0; i < AircraftDefs.All.Count; i++)
             {
                 var def = AircraftDefs.All[i];
                 var r = R(x + i * (cardW + 10), y, cardW, cardH);
-                string text = $"<b>{i + 1}. {def.Name}</b>\n<size={Px(12)}><i>{def.Role} · {def.Analogue}</i>\n\n{def.Description}</size>";
+                string text = $"<b>{i + 1}. {def.Name}</b>  {def.Lean}\n<size={Px(12)}>{def.Description}\n\n" +
+                    $"Missiles {def.Missiles} · Countermeasures {def.Countermeasures}\n" +
+                    $"Cruise {def.CruiseSpeed:0} m/s · Burner {def.BurnerSpeed:0} m/s\n" +
+                    $"Turn radius {def.TurnRadius:0} m</size>";
                 if (Button(r, text, _buttonText, Root.ChosenType == def.Type, padded: true)) Root.ChosenType = def.Type;
             }
             y += cardH + 10 * _scale;
 
             // Stat bars for the selected plane.
             var sel = AircraftDefs.Get(Root.ChosenType);
-            float barX = x, barW = w / 2f - 20;
-            y = DrawStat(barX, y, barW, "Top speed", sel.MaxSpeed / 360f, $"{sel.MaxSpeed:0} m/s");
-            y = DrawStat(barX, y, barW, "Turn rate", sel.MaxTurnRate / 22f, $"{sel.MaxTurnRate:0}°/s @ {sel.CornerSpeed:0} m/s");
-            y = DrawStat(barX, y, barW, "Radar", sel.RadarRange / 30000f, sel.RadarHalfAngle >= 180 ? $"{sel.RadarRange / 1000:0} km, 360°" : $"{sel.RadarRange / 1000:0} km");
-            y = DrawStat(barX, y, barW, "Stealth", 1f - Mathf.Clamp(sel.Signature / 2f, 0f, 1f), $"signature ×{sel.Signature:0.##}");
-            Text(R(barX, y, barW, 24 * _scale), $"<color=white>Loadout:</color> {sel.RadarMissiles} radar · {sel.IrMissiles} IR · {sel.GunRounds} rounds · {sel.Flares} flares · {sel.Chaff} chaff", _small);
+            float top = y, barX = x, barW = w / 2f - 20;
+            y = DrawStat(barX, y, barW, "Missiles", sel.Missiles / 8f, $"{sel.Missiles}");
+            y = DrawStat(barX, y, barW, "Fuel", sel.Fuel / 660f, $"{sel.Fuel:0} units");
+            y = DrawStat(barX, y, barW, "Cruise", sel.CruiseSpeed / 250f, $"{sel.CruiseSpeed:0} m/s · {sel.CruiseBurn:0.##} fuel/s · {Clock(sel.Fuel / sel.CruiseBurn)}");
+            y = DrawStat(barX, y, barW, "Burner", sel.BurnerSpeed / 420f, $"{sel.BurnerSpeed:0} m/s · {sel.BurnerBurn:0.##} fuel/s · {Clock(sel.Fuel / sel.BurnerBurn)}");
+            DrawStat(barX, y, barW, "Turn radius", 470f / sel.TurnRadius, $"{sel.TurnRadius:0} m @ {sel.CornerSpeed:0} m/s (smaller is better)");
 
-            float rx = x + w / 2f + 20, ry = y - 4 * 26 * _scale;
+            float rx = x + w / 2f + 20, ry = top;
             Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Match size</color>", _label);
             ry += 28 * _scale;
             for (int n = 1; n <= 4; n++)
@@ -127,18 +131,18 @@ namespace AllTheCircles.Game
 
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
-                "<color=white>Controls</color>  Mouse: aim (the plane flies toward the circle) · W/S or wheel: throttle · A/D: roll · LMB: gun · RMB: fire missile · Q: switch missile · Tab: cycle target · F: flare · C: chaff · Space: jam (AWACS) · H: help · Esc: pause\n" +
-                "<color=white>The loop</color>  Range beats turn (Truck > Dogfighter) · turn beats speed (Dogfighter > Interceptor) · speed beats range (Interceptor > Truck) · stealth beats radar · the AWACS beats stealth and multiplies the team.",
+                "<color=white>Controls</color>  Mouse: aim · Shift: burner · S: brake · LMB: gun · RMB: missile · Space: countermeasure · Tab: map · H: help · Esc: pause\n" +
+                "<color=white>The loop</color>  Missile beats boost (the burner is hot) · turn + countermeasure beats missile · boost + guns beats a slow turner",
                 _desc);
         }
 
         private float DrawStat(float x, float y, float w, string label, float v, string value)
         {
             Text(R(x, y, 110 * _scale, 22 * _scale), $"<color=white>{label}</color>", _small);
-            var bar = R(x + 110 * _scale, y + 5 * _scale, w - 280 * _scale, 12 * _scale);
+            var bar = R(x + 110 * _scale, y + 5 * _scale, w - 380 * _scale, 12 * _scale);
             Fill(bar, new Color(1, 1, 1, 0.15f));
             Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * Mathf.Clamp(v, 0f, 1f), bar.Size.Y), HudGreen);
-            Text(R(bar.End.X + 10, y, 170 * _scale, 22 * _scale), value, _small);
+            Text(R(bar.End.X + 10, y, 260 * _scale, 22 * _scale), value, _small);
             return y + 26 * _scale;
         }
 
@@ -178,7 +182,7 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · Tab: next · T: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · F: next · Tab: map · T: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 DrawContactsFor(st ?? me);
                 return;
             }
@@ -189,18 +193,24 @@ namespace AllTheCircles.Game
             // Aim circle and nose marker: the classic mouse-aim pair.
             if (Project(mePos + Root.AimDirection * 2000f, out var aimPt)) Circle(aimPt, 14 * _scale, Colors.White, 2);
             Vector3 nose = mePos + meRot * Vector3.Forward * 2000f;
-            if (Project(nose, out var nosePt))
+            bool noseOn = Project(nose, out var nosePt);
+            if (noseOn)
             {
                 Fill(R(nosePt.X - 12 * _scale, nosePt.Y - 1, 24 * _scale, 3), HudGreen);
                 Fill(R(nosePt.X - 1, nosePt.Y - 12 * _scale, 3, 24 * _scale), HudGreen);
+                float cone = H / 2f * Mathf.Tan(Mathf.DegToRad(SimConfig.LockHalfAngle)) / Mathf.Tan(Mathf.DegToRad(Root.Cam.Fov / 2f));
+                DrawArc(nosePt, cone, 0f, Mathf.Tau, 96, new Color(HudGreen, 0.12f), 2f, true);
+                if (w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
             }
 
             DrawContactsFor(me);
+            DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
             DrawGunPipper(w, me);
-            DrawFlightData(w, me);
-            DrawRwr(w, me);
+            DrawFlightData(me);
+            DrawStores(me);
             DrawScope(w, me);
             DrawWarnings(me);
+            if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
             if (_showHelp) DrawHelp(me);
         }
 
@@ -216,22 +226,17 @@ namespace AllTheCircles.Game
                 if (!known) continue;
                 Vector3 p = Root.InterpPosition(a);
                 float dist = p.DistanceTo(Root.InterpPosition(viewer));
-                bool locked = viewer.LockedTargetId == a.Id;
+                bool locked = viewer.LockTargetId == a.Id;
                 bool onScreen = Project(p, out var sp);
                 Color col = Visuals.TeamColor(a.Team);
-                string tag = friendly ? a.Name : $"{a.Def.Name}  {dist / 1000f:0.0}km";
 
                 if (onScreen)
                 {
-                    float s = (locked ? 22 : 14) * _scale;
+                    string tag = friendly ? a.Name : $"{a.Def.Name} {dist / 1000f:0.0}km{(a.Engine == EngineState.Burner ? " BURNER" : "")}";
+                    float s = 14 * _scale;
                     if (friendly) Diamond(sp, 7 * _scale, col);
-                    else
-                    {
-                        Box(R(sp.X - s, sp.Y - s, s * 2, s * 2), col, locked ? 3 : 1);
-                        bool own = viewer.OwnContacts.Contains(a.Id);
-                        if (!own) tag += " <size=10>(DL)</size>"; // seen only via datalink
-                    }
-                    Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), (locked ? "LOCK " : "") + tag, _small.With(col));
+                    else if (dist > SimConfig.VisualRange) Box(R(sp.X - s, sp.Y - s, s * 2, s * 2), col, 1); // closer, the jet itself is visible
+                    Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{tag}</b>" : tag, _small.With(col));
                 }
                 else if (!friendly)
                 {
@@ -247,63 +252,88 @@ namespace AllTheCircles.Game
             }
         }
 
+        /// <summary>Closes in on the target as the lock builds. Under it: what's stopping the shot.</summary>
+        private void DrawLockRing(World w, Aircraft me, Vector2 nosePt)
+        {
+            bool denied = w.Time < Root.DeniedUntil;
+            string block = w.ShotBlocker(me);
+            var t = w.Get(me.LockTargetId);
+            if (t == null || !t.Alive || !Project(Root.InterpPosition(t), out var p))
+            {
+                // Nothing to draw the ring on, but a refused shot still needs its reason.
+                if (denied && block != null) Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), block, _big.With(Warn));
+                return;
+            }
+            bool full = me.LockProgress >= 1f;
+            float r = Mathf.Lerp(90f, 22f, me.LockProgress) * _scale;
+            Color c = full && block == null ? Warn : Amber;
+            if (full) Circle(p, r, c, 4);
+            else for (int i = 0; i < 8; i++) DrawArc(p, r, i * Mathf.Tau / 8f, (i + 0.6f) * Mathf.Tau / 8f, 6, c, 2f, true);
+            string text = block == null ? "SHOOT" : block == "LOCKING" ? $"LOCKING {me.LockProgress * 100:0}%" : block;
+            Text(R(p.X - 200 * _scale, p.Y + r + 6, 400 * _scale, 36 * _scale), text, denied ? _big.With(Warn) : _labelCenter.With(c));
+        }
+
         private void DrawGunPipper(World w, Aircraft me)
         {
-            var t = w.Get(me.LockedTargetId);
-            if (t == null || !t.Alive || me.GunRounds <= 0) return;
-            float d = SVec3.Distance(me.Position, t.Position);
-            if (d > 1500f) return;
+            Aircraft t = null;
+            float best = 1500f;
+            foreach (var id in me.KnownContacts)
+            {
+                var a = w.Get(id);
+                if (a == null || !a.Alive) continue;
+                float d = SVec3.Distance(me.Position, a.Position);
+                if (d > best || SimMath.Angle(me.Forward, a.Position - me.Position) > Mathf.DegToRad(40f)) continue;
+                best = d;
+                t = a;
+            }
+            if (t == null) return;
             var lead = SimMath.LeadPoint(me.Position, me.Velocity, t, WeaponDefs.Gun.MuzzleSpeed);
             // The pipper shows where the target will be; put the nose there and fire.
             Vector3 offset = (lead - t.Position).G();
             if (Project(Root.InterpPosition(t) + offset, out var pp))
             {
-                Circle(pp, 9 * _scale, Amber, 2);
-                Fill(R(pp.X - 1, pp.Y - 1, 3, 3), Amber);
+                bool on = SimMath.Angle(me.Forward, lead - me.Position) < Mathf.DegToRad(3f);
+                Color c = me.GunOverheated ? Colors.Gray : on ? HudGreen : Amber;
+                Circle(pp, 9 * _scale, c, 2);
+                Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
             }
         }
 
-        private void DrawFlightData(World w, Aircraft me)
+        private void DrawFlightData(Aircraft me)
         {
-            float x = 20 * _scale, y = H - 230 * _scale;
-            Fill(R(x - 8, y - 6, 290 * _scale, 220 * _scale), new Color(0, 0, 0, 0.35f));
-            float kts = me.Speed * 1.944f;
+            float x = 20 * _scale, y = H - 154 * _scale;
+            Fill(R(x - 8, y - 6, 290 * _scale, 150 * _scale), new Color(0, 0, 0, 0.35f));
             string speedCol = me.Speed < me.Def.StallSpeed * 1.15f ? "#ff6655" : Mathf.Abs(me.Speed - me.Def.CornerSpeed) < 25 ? "#ffffff" : "#77ff88";
-            Line(ref y, x, $"SPD <color={speedCol}>{me.Speed:000}</color> m/s  ({kts:000} kt)   corner {me.Def.CornerSpeed:0}");
-            Line(ref y, x, $"ALT {me.Altitude:00000} m");
-            Line(ref y, x, $"THR {me.Throttle * 100:000}%   G {me.LoadFactor:0.0}");
-            // Energy bar: energy height relative to a reference (full speed at 10 km).
-            float eRef = 10000f + me.Def.MaxSpeed * me.Def.MaxSpeed / (2f * SimMath.G);
-            Text(R(x, y, 60 * _scale, 20 * _scale), "NRG", _label);
-            var bar = R(x + 50 * _scale, y + 5 * _scale, 200 * _scale, 10 * _scale);
-            Fill(bar, new Color(1, 1, 1, 0.15f));
-            Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * Mathf.Clamp(me.EnergyHeight / eRef, 0f, 1f), bar.Size.Y), HudGreen);
-            y += 24 * _scale;
+            Line(ref y, x, $"SPD <color={speedCol}>{me.Speed:000}</color> m/s   corner {me.Def.CornerSpeed:0}");
+            Line(ref y, x, $"ALT {me.Altitude:00000} m   G {me.LoadFactor:0.0}");
+            Line(ref y, x, me.Engine == EngineState.Burner ? "ENGINE <color=#ffcc4d>BURNER</color>" : me.Engine == EngineState.Brake ? "ENGINE BRAKE" : "ENGINE CRUISE");
+            Text(R(x, y, 60 * _scale, 20 * _scale), "HULL", _label);
+            float hull = me.Health / me.Def.Health;
+            Bar(R(x + 60 * _scale, y + 6 * _scale, 200 * _scale, 10 * _scale), hull, hull < 0.35f ? Warn : HudGreen);
+        }
 
-            string rad = me.SelectedMissile == MissileKind.Radar ? "<color=white>[RADAR]</color>" : "RADAR";
-            string ir = me.SelectedMissile == MissileKind.IR ? "<color=white>[IR]</color>" : "IR";
-            Line(ref y, x, $"{rad} {me.RadarMissiles}   {ir} {me.IrMissiles}   GUN {me.GunRounds}");
-            Line(ref y, x, $"FLR {me.Flares}   CHF {me.Chaff}");
+        private void DrawStores(Aircraft me)
+        {
+            float bw = 440 * _scale, x = (W - bw) / 2f, y = H - 135 * _scale, col = bw / 3f;
+            Fill(R(x, y, bw, 127 * _scale), new Color(0, 0, 0, 0.35f));
 
-            // Shot status: teaches why you can or can't fire.
-            string status;
-            var target = w.Get(me.LockedTargetId);
-            if (me.SelectedMissile == MissileKind.Radar)
+            void Count(int i, int n, string label, Color c)
             {
-                var block = w.RadarShotBlocker(me, target);
-                status = block == null ? "<color=white>RADAR: SHOOT</color>" : $"<color=#ffaa66>RADAR: {block}</color>";
+                Text(R(x + i * col, y + 4 * _scale, col, 42 * _scale), n.ToString(), _count.With(c));
+                Text(R(x + i * col, y + 46 * _scale, col, 18 * _scale), label, _small.With(c).Centered());
             }
-            else
-            {
-                var irT = w.IrTarget(me);
-                status = me.IrMissiles <= 0 ? "<color=#ffaa66>IR: NONE LEFT</color>" : irT != null ? $"<color=white>IR: TONE ({irT.Def.Name})</color>" : "<color=#ffaa66>IR: NO TONE</color>";
-            }
-            Line(ref y, x, status);
-            string dl = me.DatalinkActive ? "<color=#77ccff>DATALINK</color>" : "<color=#888888>NO DATALINK</color>";
-            if (me.Jammed) dl += "  <color=#ff6655>JAMMED</color>";
-            if (me.Def.CanJam) dl += me.JamTimer > 0 ? "  <color=white>JAMMING</color>" : me.JamCooldown > 0 ? $"  jam {me.JamCooldown:0}s" : "  JAM READY";
-            if (me.BayOpenTimer > 0) dl += "  <color=#ffaa66>BAYS OPEN</color>";
-            Line(ref y, x, dl);
+            Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
+            Count(1, me.Countermeasures, "COUNTERMEASURES", me.Countermeasures <= 0 ? Warn : me.Countermeasures <= 2 ? Amber : HudGreen);
+            Color gun = me.GunOverheated ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
+            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), me.GunOverheated ? "OVERHEAT" : "GUN", _labelCenter.With(gun));
+            Bar(R(x + 2 * col + 16 * _scale, y + 48 * _scale, col - 32 * _scale, 12 * _scale), me.GunHeat, gun);
+
+            float ff = me.FuelFraction;
+            var fuel = R(x + 10 * _scale, y + 72 * _scale, bw - 20 * _scale, 22 * _scale);
+            Bar(fuel, ff, ff < SimConfig.BingoFraction ? Amber : HudGreen);
+            Fill(R(fuel.Position.X + fuel.Size.X * SimConfig.BingoFraction - 1, fuel.Position.Y, 2, fuel.Size.Y), Colors.White);
+            Text(R(x, y + 98 * _scale, bw, 22 * _scale),
+                $"FUEL {ff * 100:0}%   {Clock(me.Fuel / me.Def.CruiseBurn)} cruise   {Clock(me.Fuel / me.Def.BurnerBurn)} burner", _labelCenter);
         }
 
         private void Line(ref float y, float x, string text)
@@ -312,97 +342,97 @@ namespace AllTheCircles.Game
             y += 22 * _scale;
         }
 
-        /// <summary>Radar warning receiver: who is locking us, and where the missile is.</summary>
-        private void DrawRwr(World w, Aircraft me)
-        {
-            float size = 150 * _scale;
-            var c = new Vector2(W - size / 2f - 20 * _scale, size / 2f + 60 * _scale);
-            Circle(c, size / 2f, new Color(0.4f, 1f, 0.5f, 0.6f), 1);
-            Circle(c, 3, HudGreen, 2);
-            Text(R(c.X - size / 2f, c.Y - size / 2f - 22 * _scale, size, 20 * _scale), "RWR", _labelCenter);
-
-            foreach (var id in me.LockedBy)
-            {
-                var a = w.Get(id);
-                if (a == null) continue;
-                var p = RwrPoint(me, a.Position, c, size * 0.42f);
-                Text(R(p.X - 30, p.Y - 10, 60, 20), Short(a.Type), _labelCenter.With(Amber));
-            }
-            if (me.MissileWarning)
-            {
-                bool flash = Mathf.PosMod(Now, 0.4f) < 0.25f;
-                var p = RwrPoint(me, me.Position + me.MissileWarningDirection * 1000f, c, size * 0.3f);
-                if (flash) Text(R(p.X - 30, p.Y - 20, 60, 40), "M", _big.With(Warn));
-            }
-        }
-
-        private static Vector2 RwrPoint(Aircraft me, SVec3 worldPos, Vector2 center, float radius)
-        {
-            var rel = SimMath.Flat(worldPos - me.Position);
-            var fwd = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward);
-            var right = new SVec3(fwd.Z, 0, -fwd.X);
-            float fx = SVec3.Dot(rel, right), fz = SVec3.Dot(rel, fwd);
-            var dir = new Vector2(fx, -fz).Normalized();
-            return center + dir * radius;
-        }
-
-        /// <summary>Heading-up top-down scope of everything the team knows about, 40 km across.</summary>
+        /// <summary>Own radar cone, nose up. Filled = we see it ourselves, outline = a teammate does.</summary>
         private void DrawScope(World w, Aircraft me)
         {
-            float size = 200 * _scale;
-            var rect = R(W - size - 20 * _scale, H - size - 20 * _scale, size, size);
+            float sw = 310 * _scale, sh = 205 * _scale, radius = 170 * _scale;
+            var rect = R(W - sw - 20 * _scale, H - sh - 20 * _scale, sw, sh);
+            var line = new Color(0.4f, 1f, 0.5f, 0.4f);
             Fill(rect, new Color(0, 0.08f, 0, 0.5f));
             Box(rect, new Color(0.4f, 1f, 0.5f, 0.6f), 1);
-            var c = rect.GetCenter();
-            const float range = 20000f;
-            Circle(c, size * 0.25f, new Color(0.4f, 1f, 0.5f, 0.25f), 1);
-            Text(R(rect.Position.X + 4, rect.Position.Y + 2, size, 18 * _scale), $"<size={Px(11)}>SCOPE 20 km</size>", _small);
-            var fwd = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward);
-            var right = new SVec3(fwd.Z, 0, -fwd.X);
-            foreach (var a in w.Aircraft)
+            var apex = new Vector2(rect.GetCenter().X, rect.End.Y - 14 * _scale);
+            float from = Mathf.DegToRad(-90f - SimConfig.RadarHalfAngle), to = Mathf.DegToRad(-90f + SimConfig.RadarHalfAngle);
+            for (int i = 1; i <= 3; i++) DrawArc(apex, radius * i / 3f, from, to, 32, line, 1f, true);
+            DrawLine(apex, apex + Vector2.FromAngle(from) * radius, line, 1f);
+            DrawLine(apex, apex + Vector2.FromAngle(to) * radius, line, 1f);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"RADAR {SimConfig.RadarRange / 1000f:0} km", _small);
+
+            foreach (var id in me.KnownContacts)
             {
-                if (!a.Alive || a == me) continue;
-                bool friendly = a.Team == me.Team;
-                if (!friendly && !me.KnownContacts.Contains(a.Id)) continue;
+                var a = w.Get(id);
+                if (a == null || !a.Alive) continue;
                 var rel = SimMath.Flat(a.Position - me.Position);
-                var p = new Vector2(SVec3.Dot(rel, right), -SVec3.Dot(rel, fwd)) / range * (size / 2f);
-                if (p.Length() > size / 2f - 4) p = p.Normalized() * (size / 2f - 4);
-                Fill(R(c.X + p.X - 3, c.Y + p.Y - 3, 6, 6), Visuals.TeamColor(a.Team));
-                if (a.Id == me.LockedTargetId) Box(R(c.X + p.X - 6, c.Y + p.Y - 6, 12, 12), Colors.White, 1);
+                Relative(me, rel, out var fwd, out var right);
+                if (rel.Length() > SimConfig.RadarRange || Mathf.Abs(Mathf.Atan2(right, fwd)) > Mathf.DegToRad(SimConfig.RadarHalfAngle)) continue;
+                var p = apex + new Vector2(right, -fwd) / SimConfig.RadarRange * radius;
+                float s = 3 * _scale;
+                var dot = R(p.X - s, p.Y - s, s * 2, s * 2);
+                Color c = Visuals.TeamColor(a.Team);
+                if (me.OwnContacts.Contains(id)) Fill(dot, c);
+                else Box(dot, c, 1);
+                if (id == me.LockTargetId) Box(dot.Grow(3 * _scale), Colors.White, 1);
+                string alt = ((a.Position.Y - me.Position.Y) / 1000f).ToString("+0;-0;0");
+                Text(R(p.X + 8 * _scale, p.Y - 8 * _scale, 40 * _scale, 16 * _scale), alt, _small.With(c));
             }
-            foreach (var m in w.Missiles)
-            {
-                bool shown = m.Team == me.Team || (m.TargetId == me.Id && me.MissileWarning) || w.TeamTracksMissile(me.Team, m);
-                if (!shown) continue;
-                var rel = SimMath.Flat(m.Position - me.Position);
-                var p = new Vector2(SVec3.Dot(rel, right), -SVec3.Dot(rel, fwd)) / range * (size / 2f);
-                if (p.Length() > size / 2f) continue;
-                Fill(R(c.X + p.X - 1, c.Y + p.Y - 1, 3, 3), m.Team == me.Team ? Colors.White : Warn);
-            }
-            Fill(R(c.X - 2, c.Y - 6, 4, 10), Colors.White);
+        }
+
+        /// <summary>What to do about the incoming missile right now.</summary>
+        private static string CmCue(Aircraft me, out bool good)
+        {
+            good = false;
+            float t = me.ThreatTime;
+            if (me.Countermeasures <= 0) return "NO COUNTERMEASURES: OUT-TURN IT";
+            if (me.Engine == EngineState.Burner) return "BURNER OFF";
+            if (t > SimConfig.CmWindow + 2f) return "GET READY TO BREAK";
+            if (!me.BreakingHard) return "TURN HARDER";
+            if (t > SimConfig.CmWindow) return $"HOLD THE TURN  {t - SimConfig.CmWindow:0.0}s";
+            if (me.CmCooldown > 0f) return "WAIT";
+            good = true;
+            return "SPACE: COUNTERMEASURE NOW";
         }
 
         private void DrawWarnings(Aircraft me)
         {
+            float merge = Root.NearestKnownRange();
+            if (merge <= SimConfig.MergeRange)
+                Text(R(0, 38 * _scale, W, 26 * _scale), $"MERGE {merge / 1000f:0.0} km", _labelCenter.With(Amber));
+
+            bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
             float cy = 80 * _scale;
-            if (me.MissileWarning)
+            if (me.Threat != null)
             {
-                bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
-                if (flash) Text(R(0, cy, W, 40 * _scale), "MISSILE", _big.With(Warn));
-                // Notch cue: how close we are to flying perpendicular to the missile.
-                var mDir = me.MissileWarningDirection;
-                float aspect = Mathf.Abs(SVec3.Dot(SVec3.Normalize(me.Velocity), mDir));
-                string cue = aspect < 0.12f ? "<color=#66ff88>NOTCHING — hold it, pop chaff</color>"
-                           : aspect < 0.35f ? "<color=#ffcc55>near the beam — put the missile at 3 or 9 o'clock</color>"
-                           : SVec3.Dot(me.Velocity, mDir) < 0 ? "<color=#ffcc55>dragging — outrun it, or turn to beam</color>"
-                           : "<color=#ff8866>turn to beam it: missile at 3 or 9 o'clock</color>";
-                Text(R(0, cy + 40 * _scale, W, 24 * _scale), cue, _labelCenter);
-                cy += 70 * _scale;
+                float t = me.ThreatTime;
+                if (flash)
+                    Text(R(0, cy, W, 40 * _scale), $"MISSILE {ClockHour(me, me.ThreatDirection)} O'CLOCK{(t < 99f ? $"  {t:0.0}s" : "")}", _big.With(Warn));
+                Chevron(me.ThreatDirection, Warn, 26 * _scale);
+                if (Project(me.Threat.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
+                var bar = R((W - 300 * _scale) / 2f, cy + 44 * _scale, 300 * _scale, 10 * _scale);
+                Bar(bar, t / 8f, Warn);
+                Fill(R(bar.Position.X + bar.Size.X * SimConfig.CmWindow / 8f - 1, bar.Position.Y - 3, 2, bar.Size.Y + 6), Colors.White);
+                string cue = CmCue(me, out bool good);
+                Text(R(0, cy + 58 * _scale, W, 40 * _scale), cue, _big.With(good ? HudGreen : Amber));
+                cy += 102 * _scale;
             }
-            else if (me.LockedBy.Count > 0)
+            if (me.LockedOnMe > 0.02f)
             {
-                Text(R(0, cy, W, 24 * _scale), "SPIKED — enemy radar lock", _labelCenter.With(Amber));
+                bool full = me.LockedOnMe >= 1f;
+                Color c = full ? Warn : Amber;
+                string text = full ? "LOCKED" : $"BEING LOCKED {me.LockedOnMe * 100:0}%";
+                text += $"  {ClockHour(me, me.LockedFrom)} O'CLOCK";
+                if (me.Engine == EngineState.Burner) text += " · YOUR BURNER SPEEDS IT UP";
+                Text(R(0, cy, W, 26 * _scale), text, _labelCenter.With(c));
+                Chevron(me.LockedFrom, c, 16 * _scale);
                 cy += 30 * _scale;
+            }
+            if (me.Fuel <= 0f)
+            {
+                Text(R(0, cy, W, 40 * _scale), "FLAMEOUT: GLIDE", _big.With(Warn));
+                cy += 44 * _scale;
+            }
+            else if (me.FuelFraction < SimConfig.BingoFraction)
+            {
+                if (flash) Text(R(0, cy, W, 40 * _scale), "BINGO FUEL", _big.With(Amber));
+                cy += 44 * _scale;
             }
             float vy = me.Velocity.Y;
             if (me.Altitude < 1200f && vy < 0 || (vy < -1f && me.Altitude / -vy < 6f))
@@ -412,7 +442,7 @@ namespace AllTheCircles.Game
             }
             if (me.Speed < me.Def.StallSpeed * 1.1f)
             {
-                Text(R(0, cy, W, 40 * _scale), "STALL — nose down, throttle up", _big.With(Amber));
+                Text(R(0, cy, W, 40 * _scale), "STALL: nose down", _big.With(Amber));
                 cy += 44 * _scale;
             }
             if (me.OutOfBoundsTime > 0)
@@ -442,29 +472,53 @@ namespace AllTheCircles.Game
             string role;
             switch (me.Type)
             {
-                case AircraftType.Interceptor: role = "Use speed: shoot at range, then turn cold and drag their missiles. Never get into a turning fight."; break;
-                case AircraftType.Dogfighter: role = "Survive the approach: notch the radar missiles, then get to the merge. Inside 3 km you're the king."; break;
-                case AircraftType.MissileTruck: role = "Shoot early and often, crank to keep them in your radar cone, and extend before they reach you."; break;
-                case AircraftType.Awacs: role = "Stay back, keep the team's picture alive, and jam (Space) when they push. If you die, the datalink dies too."; break;
-                default: role = "They can't see you until close. Get in, shoot, and be gone. The AWACS can see you, so hunt it first."; break;
+                case AircraftType.Interceptor: role = "Burn in on slow jets and gun them. Stay off the burner when locked."; break;
+                case AircraftType.Fighter: role = "Break missiles, then out-turn them up close. Watch your speed."; break;
+                default: role = "Shoot anyone on the burner. Stay beyond 1 km."; break;
             }
             float w = 520 * _scale;
             var style = _desc;
             style.Center = true;
-            Text(R(W / 2f - w / 2f, H - 60 * _scale, w, 50 * _scale),
-                $"<color=#dddddd><size={Px(12)}>{role}\n(H hides this · Tab locks the nearest target)</size></color>", style);
+            Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
+                $"<color=#dddddd><size={Px(12)}>{role}\n(H hides this · Tab: map)</size></color>", style);
         }
 
-        private static string Short(AircraftType t)
+        private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
+
+        /// <summary>Flat offset split into ahead and right of the nose.</summary>
+        private static void Relative(Aircraft me, SVec3 rel, out float fwd, out float right)
         {
-            switch (t)
-            {
-                case AircraftType.Interceptor: return "IN";
-                case AircraftType.Dogfighter: return "DF";
-                case AircraftType.MissileTruck: return "MT";
-                case AircraftType.Awacs: return "AW";
-                default: return "ST";
-            }
+            var f = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward);
+            fwd = SVec3.Dot(rel, f);
+            right = rel.X * f.Z - rel.Z * f.X;
+        }
+
+        private static int ClockHour(Aircraft me, SVec3 rel)
+        {
+            Relative(me, rel, out var f, out var r);
+            int h = Mathf.PosMod(Mathf.RoundToInt(Mathf.Atan2(r, f) / (Mathf.Pi / 6f)), 12);
+            return h == 0 ? 12 : h;
+        }
+
+        private Vector2 ScreenDir(SVec3 dir)
+        {
+            Vector3 v = Root.Cam.GlobalTransform.Basis.Inverse() * dir.G();
+            var d = new Vector2(v.X, -v.Y);
+            return d.Length() > 0.05f ? d.Normalized() : new Vector2(0, v.Z > 0 ? 1 : -1);
+        }
+
+        private void Chevron(SVec3 dir, Color c, float size)
+        {
+            var d = ScreenDir(dir);
+            var n = new Vector2(-d.Y, d.X);
+            var tip = new Vector2(W / 2f, H / 2f) + d * (H * 0.30f);
+            DrawPolyline(new[] { tip - d * size + n * size, tip, tip - d * size - n * size }, c, 4f, true);
+        }
+
+        private void Bar(Rect2 r, float v, Color c)
+        {
+            Fill(r, new Color(1, 1, 1, 0.15f));
+            Fill(R(r.Position.X, r.Position.Y, r.Size.X * Mathf.Clamp(v, 0f, 1f), r.Size.Y), c);
         }
 
         private bool Project(Vector3 world, out Vector2 screen)

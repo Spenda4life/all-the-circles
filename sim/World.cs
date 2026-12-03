@@ -27,6 +27,10 @@ namespace AllTheCircles.Sim
         public int Winner = -1; // -1 = draw / undecided
         public float TimeLimit = SimConfig.TimeLimit;
 
+        /// <summary>Per team: last ground-radar return on each enemy.</summary>
+        public readonly Dictionary<int, SweepBlip>[] Sweep = { new Dictionary<int, SweepBlip>(), new Dictionary<int, SweepBlip>() };
+        public float NextSweep;
+
         private int _nextId;
 
         public World(int seed)
@@ -47,20 +51,20 @@ namespace AllTheCircles.Sim
                 Pilot = pilot,
             };
             a.PrevRotation = a.Rotation;
-            a.Input.Throttle = 0.85f;
             Aircraft.Add(a);
             return a;
         }
 
         /// <summary>
-        /// Standard match layout: teams start 24 km apart facing each other at 5–6 km altitude.
-        /// AWACS start further back and higher. Every aircraft gets a bot unless a pilot is assigned afterwards.
+        /// Standard match layout: teams start 30 km apart, facing each other.
+        /// Every aircraft gets a bot unless a pilot is assigned afterwards.
         /// </summary>
         public static World CreateMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed)
         {
             var w = new World(seed);
             w.SpawnTeam(team0, 0);
             w.SpawnTeam(team1, 1);
+            w.UpdateSweep();
             Sensors.Update(w);
             return w;
         }
@@ -68,29 +72,12 @@ namespace AllTheCircles.Sim
         private void SpawnTeam(IList<AircraftType> types, int team)
         {
             float side = team == 0 ? -1f : 1f;
-            Vector3 forward = new Vector3(0, 0, -side);
-            int fighterIndex = 0;
             for (int i = 0; i < types.Count; i++)
             {
-                var type = types[i];
-                float lateral, depth, alt;
-                if (type == AircraftType.Awacs)
-                {
-                    lateral = Random.Range(-1500f, 1500f);
-                    depth = 20000f;
-                    alt = 8000f;
-                }
-                else
-                {
-                    int slot = fighterIndex++;
-                    lateral = (slot - (types.Count - 1) * 0.5f) * 1500f + Random.Range(-300f, 300f);
-                    depth = 12000f + Random.Range(-500f, 500f);
-                    alt = 5000f + Random.Range(0f, 1000f);
-                }
-                var pos = new Vector3(lateral, alt, side * depth);
-                var def = AircraftDefs.Get(type);
-                float speed = Math.Min(def.MaxSpeed * 0.8f, def.CornerSpeed * 1.3f);
-                Spawn(type, team, pos, forward, speed, new BotBrain(Random.NextUInt().GetHashCode()));
+                float lateral = (i - (types.Count - 1) * 0.5f) * 800f + Random.Range(-100f, 100f);
+                var pos = new Vector3(lateral, SimConfig.SpawnAltitude, side * SimConfig.SpawnDepth);
+                var def = AircraftDefs.Get(types[i]);
+                Spawn(types[i], team, pos, new Vector3(0, 0, -side), def.CruiseSpeed, new BotBrain(Random.NextUInt().GetHashCode()));
             }
         }
 
@@ -103,22 +90,6 @@ namespace AllTheCircles.Sim
             return null;
         }
 
-        public bool HasLiveDatalinkHub(int team)
-        {
-            foreach (var a in Aircraft) if (a.Alive && a.Team == team && a.Def.DatalinkHub) return true;
-            return false;
-        }
-
-        /// <summary>True if this team's AWACS is alive and close enough to see the missile.</summary>
-        public bool TeamTracksMissile(int team, Missile m)
-        {
-            foreach (var a in Aircraft)
-                if (a.Alive && a.Team == team && a.Def.DatalinkHub &&
-                    Vector3.Distance(a.Position, m.Position) <= a.Def.RadarRange * SimConfig.AwacsMissileTrackFraction)
-                    return true;
-            return false;
-        }
-
         public int AliveCount(int team)
         {
             int n = 0;
@@ -126,53 +97,17 @@ namespace AllTheCircles.Sim
             return n;
         }
 
-        /// <summary>Why a radar shot isn't possible right now (null = good to go).</summary>
-        public string RadarShotBlocker(Aircraft a, Aircraft target)
+        /// <summary>Why a missile can't be fired right now (null = good to go).</summary>
+        public string ShotBlocker(Aircraft a)
         {
-            if (a.RadarMissiles <= 0) return "NO RADAR MISSILES";
-            if (target == null || !target.Alive) return "NO LOCK";
-            if (!a.KnownContacts.Contains(target.Id)) return "NO LOCK";
-            if (!Sensors.CanSupport(this, a, target)) return "NO RADAR TRACK";
-            float d = Vector3.Distance(a.Position, target.Position);
-            if (d > WeaponDefs.Radar.MaxLaunchRange) return "OUT OF RANGE";
-            if (d < WeaponDefs.Radar.MinLaunchRange) return "TOO CLOSE";
+            if (a.Missiles <= 0) return "NO MISSILES";
+            var t = Get(a.LockTargetId);
+            if (t == null || !t.Alive) return "NO LOCK";
+            float d = Vector3.Distance(a.Position, t.Position);
+            if (d < WeaponDefs.Missile.MinLaunchRange) return "TOO CLOSE: GUNS";
+            if (a.LockProgress < 1f) return "LOCKING";
+            if (d > WeaponDefs.Missile.MaxLaunchRange) return "OUT OF RANGE";
             return null;
-        }
-
-        /// <summary>
-        /// Max IR launch range against a target from this aspect. Shots from behind (into the
-        /// engines) reach full range, and head-on shots about half of it.
-        /// </summary>
-        public static float IrRangeFor(Aircraft shooter, Aircraft target)
-        {
-            Vector3 los = SimMath.SafeNormalize(target.Position - shooter.Position, SimMath.Forward);
-            float rearAspect = (Vector3.Dot(target.Forward, los) + 1f) * 0.5f; // 1 = directly behind
-            return WeaponDefs.IR.MaxLaunchRange * (0.5f + 0.5f * rearAspect);
-        }
-
-        public bool IrCanTrack(Aircraft a, Aircraft target)
-        {
-            if (target == null || !target.Alive || target.Team == a.Team) return false;
-            Vector3 to = target.Position - a.Position;
-            float d = to.Length();
-            if (d < WeaponDefs.IR.MinLaunchRange || d > IrRangeFor(a, target)) return false;
-            return SimMath.Angle(a.Forward, to) <= 20f * SimMath.Deg2Rad;
-        }
-
-        /// <summary>The IR missile seeker's pick: the locked target if trackable, else the closest enemy in the cone.</summary>
-        public Aircraft IrTarget(Aircraft a)
-        {
-            var locked = Get(a.LockedTargetId);
-            if (IrCanTrack(a, locked)) return locked;
-            Aircraft best = null;
-            float bestD = float.MaxValue;
-            foreach (var b in Aircraft)
-            {
-                if (!IrCanTrack(a, b)) continue;
-                float d = Vector3.Distance(a.Position, b.Position);
-                if (d < bestD) { bestD = d; best = b; }
-            }
-            return best;
         }
 
         // ------------------------------------------------------------------ tick
@@ -187,8 +122,7 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 var input = a.Input;
-                input.FireMissile = input.CycleMissile = input.CycleTarget = false;
-                input.HasTargetRequest = input.Flare = input.Chaff = input.Ability = false;
+                input.FireMissile = input.Countermeasure = false;
                 a.Pilot?.Think(this, a, dt, ref input);
                 a.Input = input;
             }
@@ -198,7 +132,9 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
+                bool hadFuel = a.Fuel > 0f;
                 FlightModel.Step(a, a.Input, dt);
+                if (hadFuel && a.Fuel <= 0f) Emit(SimEventType.Flameout, a.Id, -1, a.Position, a.Name + " is out of fuel");
             }
 
             // 3. Weapons.
@@ -219,7 +155,10 @@ namespace AllTheCircles.Sim
                 else a.OutOfBoundsTime = 0f;
             }
 
-            // 5. Sensors for next tick, then win check.
+            if (Time >= NextSweep) UpdateSweep();
+
+            // 5. Locks and sensors for next tick, then win check.
+            foreach (var a in Aircraft) UpdateLock(a, dt);
             Sensors.Update(this);
             CheckMatchOver();
         }
@@ -227,90 +166,88 @@ namespace AllTheCircles.Sim
         private void HandleActions(Aircraft a, float dt)
         {
             ref ControlInput c = ref a.Input;
+            var g = WeaponDefs.Gun;
             a.GunCooldown -= dt;
             a.MissileCooldown -= dt;
-            a.CountermeasureCooldown -= dt;
-            a.BayOpenTimer -= dt;
-            a.JamTimer -= dt;
-            a.JamCooldown -= dt;
+            a.CmCooldown -= dt;
 
-            if (c.HasTargetRequest)
-                a.LockedTargetId = c.TargetRequest >= 0 && a.KnownContacts.Contains(c.TargetRequest) ? c.TargetRequest : -1;
-            if (c.CycleTarget) CycleTarget(a);
-
-            if (c.CycleMissile)
+            if (c.FireGun && !a.GunOverheated)
             {
-                var other = a.SelectedMissile == MissileKind.Radar ? MissileKind.IR : MissileKind.Radar;
-                if (a.MissilesOf(other) > 0) a.SelectedMissile = other;
-            }
-            if (a.MissilesOf(a.SelectedMissile) <= 0)
-            {
-                var other = a.SelectedMissile == MissileKind.Radar ? MissileKind.IR : MissileKind.Radar;
-                if (a.MissilesOf(other) > 0) a.SelectedMissile = other;
-            }
-
-            if (c.FireMissile && a.MissileCooldown <= 0f) TryFireMissile(a, a.SelectedMissile);
-            if (c.FireGun && a.GunRounds > 0 && a.GunCooldown <= 0f) FireGun(a);
-
-            if (c.Flare && a.Flares > 0 && a.CountermeasureCooldown <= 0f) DeployFlare(a);
-            if (c.Chaff && a.Chaff > 0 && a.CountermeasureCooldown <= 0f) DeployChaff(a);
-
-            if (c.Ability && a.Def.CanJam && a.JamCooldown <= 0f)
-            {
-                a.JamTimer = SimConfig.JamDuration;
-                a.JamCooldown = SimConfig.JamCooldown;
-                Emit(SimEventType.Jam, a.Id, -1, a.Position, a.Name + " is jamming");
-            }
-        }
-
-        private void CycleTarget(Aircraft a)
-        {
-            var list = new List<Aircraft>();
-            foreach (var id in a.KnownContacts) { var t = Get(id); if (t != null && t.Alive) list.Add(t); }
-            if (list.Count == 0) { a.LockedTargetId = -1; return; }
-            list.Sort((x, y) => Vector3.DistanceSquared(a.Position, x.Position).CompareTo(Vector3.DistanceSquared(a.Position, y.Position)));
-            int idx = list.FindIndex(t => t.Id == a.LockedTargetId);
-            a.LockedTargetId = list[(idx + 1) % list.Count].Id;
-        }
-
-        public bool TryFireMissile(Aircraft a, MissileKind kind)
-        {
-            Aircraft target;
-            if (kind == MissileKind.Radar)
-            {
-                target = Get(a.LockedTargetId);
-                if (RadarShotBlocker(a, target) != null) return false;
-                a.RadarMissiles--;
+                a.GunHeat += dt / g.SecondsToOverheat;
+                if (a.GunHeat >= 1f) { a.GunHeat = 1f; a.GunOverheated = true; }
+                if (a.GunCooldown <= 0f) FireGun(a);
             }
             else
             {
-                if (a.IrMissiles <= 0) return false;
-                target = IrTarget(a);
-                if (target == null) return false;
-                a.IrMissiles--;
+                a.GunHeat = Math.Max(0f, a.GunHeat - dt / g.SecondsToCool);
+                if (a.GunHeat <= g.ResumeHeat) a.GunOverheated = false;
             }
 
-            var def = WeaponDefs.For(kind);
+            if (c.FireMissile) TryFireMissile(a);
+            if (c.Countermeasure && a.CmCooldown <= 0f) PopCountermeasure(a);
+        }
+
+        /// <summary>How fast a lock on this target fills, in fractions per second.</summary>
+        public static float LockRate(Aircraft a, Aircraft t)
+        {
+            Vector3 to = t.Position - a.Position;
+            float angle = SimMath.Angle(a.Forward, to) / (SimConfig.LockHalfAngle * SimMath.Deg2Rad);
+            float rear = (Vector3.Dot(t.Forward, SimMath.SafeNormalize(to, a.Forward)) + 1f) * 0.5f;
+            float heat = t.Fuel <= 0f || t.Engine == EngineState.Brake ? SimConfig.LockHeatCold
+                       : t.Engine == EngineState.Burner ? SimConfig.LockHeatBurner : 1f;
+            return heat * SimMath.Lerp(SimConfig.LockAspectFront, SimConfig.LockAspectRear, rear)
+                   * SimMath.Lerp(SimConfig.LockAngleCentre, SimConfig.LockAngleEdge, angle) / SimConfig.LockTime;
+        }
+
+        private static bool InLockCone(Aircraft a, Aircraft t)
+        {
+            Vector3 to = t.Position - a.Position;
+            return to.Length() <= WeaponDefs.Missile.MaxLaunchRange &&
+                   SimMath.Angle(a.Forward, to) <= SimConfig.LockHalfAngle * SimMath.Deg2Rad;
+        }
+
+        /// <summary>Auto-lock: picks the enemy nearest the nose and sticks with it until the meter has drained.</summary>
+        private void UpdateLock(Aircraft a, float dt)
+        {
+            if (!a.Alive) { a.LockTargetId = -1; a.LockProgress = 0f; return; }
+            var t = Get(a.LockTargetId);
+            if (t == null || !t.Alive) { t = null; a.LockTargetId = -1; a.LockProgress = 0f; }
+
+            if (t != null && InLockCone(a, t)) { a.LockProgress = Math.Min(1f, a.LockProgress + LockRate(a, t) * dt); return; }
+
+            a.LockProgress = Math.Max(0f, a.LockProgress - dt / SimConfig.LockDrainTime);
+            if (a.LockProgress > 0f) return;
+            a.LockTargetId = -1;
+            float best = float.MaxValue;
+            foreach (var b in Aircraft)
+            {
+                if (!b.Alive || b.Team == a.Team || !InLockCone(a, b)) continue;
+                float angle = SimMath.Angle(a.Forward, b.Position - a.Position);
+                if (angle < best) { best = angle; a.LockTargetId = b.Id; }
+            }
+        }
+
+        public bool TryFireMissile(Aircraft a)
+        {
+            if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
+            var target = Get(a.LockTargetId);
+            a.Missiles--;
+            a.LockProgress = SimConfig.LockAfterShot;
+            a.MissileCooldown = SimConfig.MissileLaunchCooldown;
             var m = new Missile
             {
                 Id = _nextId++,
-                Def = def,
+                Def = WeaponDefs.Missile,
                 ShooterId = a.Id,
                 Team = a.Team,
                 TargetId = target.Id,
                 Position = a.Position + a.Forward * 15f - a.Up * 3f,
                 Direction = a.Forward,
                 Speed = a.Speed,
-                LastKnownPos = target.Position,
-                LastKnownVel = target.Velocity,
-                LastKnownTime = Time,
-                Supported = kind == MissileKind.Radar,
             };
             m.PrevPosition = m.Position;
             Missiles.Add(m);
-            a.MissileCooldown = SimConfig.MissileLaunchCooldown;
-            if (a.Def.Signature < 1f) a.BayOpenTimer = SimConfig.BayOpenTime;
-            Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired {def.Name} at {target.Name}");
+            Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
             return true;
         }
 
@@ -318,7 +255,6 @@ namespace AllTheCircles.Sim
         {
             var g = WeaponDefs.Gun;
             a.GunCooldown = 1f / g.RoundsPerSecond;
-            a.GunRounds--;
             Vector3 dir = a.Forward;
             dir += a.Right * Random.Range(-g.SpreadRadians, g.SpreadRadians) + a.Up * Random.Range(-g.SpreadRadians, g.SpreadRadians);
             dir = Vector3.Normalize(dir);
@@ -333,36 +269,47 @@ namespace AllTheCircles.Sim
             });
         }
 
-        private void DeployFlare(Aircraft a)
+        /// <summary>
+        /// Flares and chaff together. No dice: it beats every missile inside the window if you are breaking hard
+        /// off the burner, and is wasted otherwise.
+        /// </summary>
+        private void PopCountermeasure(Aircraft a)
         {
-            a.Flares--;
-            a.CountermeasureCooldown = SimConfig.CountermeasureCooldown;
-            Emit(SimEventType.Flare, a.Id, -1, a.Position, null);
+            a.CmCooldown = SimConfig.CmCooldown;
+            if (a.Countermeasures <= 0) { Emit(SimEventType.CountermeasureEmpty, a.Id, -1, a.Position, null); return; }
+            a.Countermeasures--;
+
+            bool incoming = false, beaten = false;
             foreach (var m in Missiles)
             {
-                if (!m.Alive || !m.Tracking || m.TargetId != a.Id || m.Kind != MissileKind.IR) continue;
-                if (Vector3.Distance(m.Position, a.Position) > 4000f) continue;
-                // Flares work best against head-on shots; a seeker staring up the tailpipe holds on.
-                Vector3 los = SimMath.SafeNormalize(a.Position - m.Position, SimMath.Forward);
-                float frontAspect = (1f - Vector3.Dot(a.Forward, los)) * 0.5f; // 1 = missile coming at our nose
-                float chance = m.Def.DecoyChance * 0.6f + 0.45f * frontAspect;
-                if (Random.Chance(chance)) Defeat(m, "decoyed by flare");
+                if (!m.Alive || !m.Tracking || m.TargetId != a.Id) continue;
+                incoming = true;
+                if (!a.BreakingHard || m.TimeToImpact(a) > SimConfig.CmWindow) continue;
+                Defeat(m, "fooled by countermeasures");
+                beaten = true;
             }
+            bool wasted = incoming && !beaten;
+            string why = a.Engine == EngineState.Burner ? "BURNER ON" : !a.BreakingHard ? "TURN HARDER" : "TOO EARLY";
+            Emit(wasted ? SimEventType.CountermeasureWasted : SimEventType.Countermeasure, a.Id, -1, a.Position, wasted ? why : null);
         }
 
-        private void DeployChaff(Aircraft a)
+        private void UpdateSweep()
         {
-            a.Chaff--;
-            a.CountermeasureCooldown = SimConfig.CountermeasureCooldown;
-            Emit(SimEventType.Chaff, a.Id, -1, a.Position, null);
-            foreach (var m in Missiles)
+            NextSweep = Time + SimConfig.SweepPeriod;
+            foreach (var a in Aircraft)
             {
-                if (!m.Alive || !m.Tracking || m.TargetId != a.Id || m.Kind != MissileKind.Radar) continue;
-                // Chaff is a stationary cloud. It's convincing when the jet is beaming (also stationary in doppler).
-                bool beaming = Sensors.IsNotched(m.Position, a, m.Def.NotchSpeed * 2.5f);
-                float chance = beaming ? 0.15f : m.Def.DecoyChance;
-                if (Random.Chance(chance)) Defeat(m, "decoyed by chaff");
+                var blips = Sweep[1 - a.Team];
+                if (!a.Alive) blips.Remove(a.Id);
+                else if (a.Altitude >= SimConfig.SweepFloor)
+                    blips[a.Id] = new SweepBlip
+                    {
+                        Position = SimMath.Flat(a.Position),
+                        Heading = SimMath.SafeNormalize(SimMath.Flat(a.Forward), SimMath.Forward),
+                        Time = Time,
+                    };
+                else if (blips.TryGetValue(a.Id, out var old) && Time - old.Time > SimConfig.SweepMemory) blips.Remove(a.Id);
             }
+            Emit(SimEventType.Sweep, -1, -1, Vector3.Zero, null);
         }
 
         private void StepMissiles(float dt)
@@ -380,67 +327,21 @@ namespace AllTheCircles.Sim
                 if (m.Tracking)
                 {
                     Vector3 to = target.Position - m.Position;
-                    float dist = to.Length();
                     bool inCone = SimMath.Angle(m.Direction, to) <= m.Def.SeekerHalfAngle * SimMath.Deg2Rad;
-                    bool fresh = false;
-
-                    if (m.Kind == MissileKind.IR)
-                    {
-                        if (inCone && dist < SimConfig.IrMaxSeekerRange) { fresh = true; m.OutOfConeTime = 0f; }
-                        else if ((m.OutOfConeTime += dt) > SimConfig.SeekerMemory) Defeat(m, "lost the heat signature");
-                    }
-                    else
-                    {
-                        if (!m.Active && dist <= m.Def.ActiveRange && inCone) m.Active = true;
-                        if (m.Active)
-                        {
-                            bool notched = Sensors.IsNotched(m.Position, target, m.Def.NotchSpeed);
-                            if (!inCone)
-                            {
-                                if ((m.OutOfConeTime += dt) > SimConfig.SeekerMemory) Defeat(m, "target left the seeker");
-                            }
-                            else if (notched)
-                            {
-                                m.NotchTime += dt;
-                                if (m.NotchTime >= m.Def.NotchTimeToBreak) Defeat(m, "notched");
-                            }
-                            else
-                            {
-                                m.NotchTime = 0f;
-                                m.OutOfConeTime = 0f;
-                                fresh = true;
-                            }
-                        }
-                        else
-                        {
-                            m.Supported = Sensors.CanSupport(this, shooter ?? FindTeamHub(m.Team), target);
-                            fresh = m.Supported;
-                        }
-                    }
-
-                    if (fresh)
-                    {
-                        m.LastKnownPos = target.Position;
-                        m.LastKnownVel = target.Velocity;
-                        m.LastKnownTime = Time;
-                    }
+                    if (inCone) m.OutOfConeTime = 0f;
+                    else if ((m.OutOfConeTime += dt) > m.Def.SeekerMemory) Defeat(m, "overshot");
 
                     if (m.Tracking)
                     {
                         // Proportional navigation (zero-effort-miss form): steer so the line of sight stops rotating.
-                        Vector3 estPos = m.LastKnownPos + m.LastKnownVel * (Time - m.LastKnownTime);
-                        Vector3 rel = estPos - m.Position;
-                        Vector3 relVel = m.LastKnownVel - m.Velocity;
+                        Vector3 rel = to;
+                        Vector3 relVel = target.Velocity - m.Velocity;
                         Vector3 losDir = SimMath.SafeNormalize(rel, m.Direction);
                         float closing = Math.Max(50f, -Vector3.Dot(relVel, losDir));
                         float tgo = SimMath.Clamp(rel.Length() / closing, 0.05f, 30f);
                         Vector3 zem = rel + relVel * tgo;
                         Vector3 zemPerp = zem - Vector3.Dot(zem, losDir) * losDir;
-                        accelCmd = zemPerp * (SimConfig.NavConstant / (tgo * tgo));
-
-                        // Unsupported radar missile reaching the predicted area: turn the seeker on.
-                        if (m.Kind == MissileKind.Radar && !m.Active && !fresh && rel.Length() < m.Def.ActiveRange && inCone)
-                            m.Active = true;
+                        accelCmd = zemPerp * (m.Def.NavConstant / (tgo * tgo));
                     }
                 }
 
@@ -478,12 +379,6 @@ namespace AllTheCircles.Sim
             Missiles.RemoveAll(m => !m.Alive);
         }
 
-        private Aircraft FindTeamHub(int team)
-        {
-            foreach (var a in Aircraft) if (a.Alive && a.Team == team && a.Def.DatalinkHub) return a;
-            return null;
-        }
-
         private void Defeat(Missile m, string reason)
         {
             if (!m.Tracking) return;
@@ -511,7 +406,8 @@ namespace AllTheCircles.Sim
                         {
                             remove = true;
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
+                            float rear = (Vector3.Dot(a.Forward, SimMath.SafeNormalize(b.Velocity, a.Forward)) + 1f) * 0.5f;
+                            Damage(a, g.Damage * SimMath.Lerp(g.HeadOnDamage, 1f, rear * 4f), Get(b.OwnerId), "guns");
                             break;
                         }
                     }

@@ -2,7 +2,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum GameKey { W, S, A, D, Q, Tab, F, C, Space, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5 }
+    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3 }
 
     /// <summary>
     /// Polled input with "pressed this frame" edges, so game code reads like a per-frame update.
@@ -13,8 +13,8 @@ namespace AllTheCircles.Game
     {
         private static readonly Key[] Map =
         {
-            Key.W, Key.S, Key.A, Key.D, Key.Q, Key.Tab, Key.F, Key.C, Key.Space, Key.H, Key.R, Key.T,
-            Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5,
+            Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
+            Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3,
         };
 
         private static readonly bool[] _held = new bool[Map.Length];
@@ -65,6 +65,9 @@ namespace AllTheCircles.Game
 
         /// <summary>Mouse movement this frame in screen pixels (+X right, +Y down).</summary>
         public static Vector2 MouseDelta() => _mouseFrame;
+
+        /// <summary>Forget mouse movement (call when the cursor is captured, so the aim doesn't jump).</summary>
+        public static void FlushMouse() { _mouseAcc = _mouseFrame = Vector2.Zero; }
 
         /// <summary>Wheel notches this frame, + is up.</summary>
         public static float Scroll() => _scrollFrame;

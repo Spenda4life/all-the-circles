@@ -155,13 +155,13 @@ namespace AllTheCircles.Game
                     Part(Shape.Cube, body, new Vector3(-1.2f, 1.8f, 9f), new Vector3(0.3f, 3f, 3f), dark, new Vector3(0, 0, 10f));
                     Part(Shape.Cube, body, new Vector3(0, 0, 9.5f), new Vector3(7f, 0.25f, 2.5f), c);
                     break;
-                case AircraftType.Dogfighter:
+                case AircraftType.Fighter:
                     Part(Shape.Cube, body, Vector3.Zero, new Vector3(1.4f, 1.6f, 15f), c);
                     Part(Shape.Cube, body, new Vector3(0, 0, 1f), new Vector3(10f, 0.25f, 4.5f), c);
                     Part(Shape.Cube, body, new Vector3(0, 1.8f, 6f), new Vector3(0.3f, 3.2f, 2.5f), dark);
                     Part(Shape.Cube, body, new Vector3(0, 0, 6.5f), new Vector3(5.5f, 0.2f, 2f), c);
                     break;
-                case AircraftType.MissileTruck:
+                case AircraftType.Truck:
                     Part(Shape.Cube, body, Vector3.Zero, new Vector3(2.6f, 2.2f, 19f), c);
                     Part(Shape.Cube, body, new Vector3(0, 0, 2f), new Vector3(13f, 0.35f, 6f), c);
                     Part(Shape.Cube, body, new Vector3(1.3f, 2f, 7.5f), new Vector3(0.3f, 3.2f, 3f), dark);
@@ -171,27 +171,16 @@ namespace AllTheCircles.Game
                     for (int i = -2; i <= 2; i++)
                         if (i != 0) Part(Shape.Cube, body, new Vector3(i * 2.4f, -0.6f, 1f), new Vector3(0.35f, 0.35f, 4f), Colors.White);
                     break;
-                case AircraftType.Awacs:
-                    Part(Shape.Cube, body, Vector3.Zero, new Vector3(3.5f, 3.5f, 30f), c);
-                    Part(Shape.Cube, body, new Vector3(0, 0.5f, 0), new Vector3(36f, 0.4f, 4.5f), c);
-                    Part(Shape.Cube, body, new Vector3(0, 3f, 13f), new Vector3(0.4f, 5f, 3.5f), dark);
-                    Part(Shape.Cube, body, new Vector3(0, 0.5f, 13.5f), new Vector3(12f, 0.3f, 2.5f), c);
-                    var dome = new Spin { DegreesPerSecond = 60f, Position = new Vector3(0, 4.5f, 3f) };
-                    body.AddChild(dome);
-                    Part(Shape.Cylinder, dome, Vector3.Zero, new Vector3(10f, 0.6f, 10f), Colors.White);
-                    Part(Shape.Cube, body, new Vector3(0, 3f, 3f), new Vector3(0.5f, 2f, 1.5f), dark);
-                    break;
-                case AircraftType.Stealth:
-                    Color sc = c.Lerp(new Color(0.2f, 0.22f, 0.25f), 0.6f);
-                    Part(Shape.Cube, body, Vector3.Zero, new Vector3(3f, 1.1f, 18f), sc);
-                    Part(Shape.Cube, body, new Vector3(3.5f, 0, 2.5f), new Vector3(9f, 0.25f, 5f), sc, new Vector3(0, 30f, 0));
-                    Part(Shape.Cube, body, new Vector3(-3.5f, 0, 2.5f), new Vector3(9f, 0.25f, 5f), sc, new Vector3(0, -30f, 0));
-                    Part(Shape.Cube, body, new Vector3(1.2f, 1.3f, 7.5f), new Vector3(0.25f, 2.6f, 2.5f), sc, new Vector3(0, 0, -30f));
-                    Part(Shape.Cube, body, new Vector3(-1.2f, 1.3f, 7.5f), new Vector3(0.25f, 2.6f, 2.5f), sc, new Vector3(0, 0, 30f));
-                    break;
             }
-            float noseZ = a.Type == AircraftType.Awacs ? 13f : 5f;
+            const float noseZ = 5f;
             Part(Shape.Sphere, body, new Vector3(0, 0.9f, -noseZ), new Vector3(1f, 0.8f, 2.6f), canopy);
+
+            // Afterburner flame, shown while the burner is lit.
+            float tail = a.Type == AircraftType.Interceptor ? 11f : a.Type == AircraftType.Fighter ? 7.5f : 9.5f;
+            var burner = new Node3D { Name = "Burner", Position = new Vector3(0, 0, tail * ModelScale), Scale = Vector3.One * ModelScale, Visible = false };
+            root.AddChild(burner);
+            Part(Shape.Sphere, burner, new Vector3(0, 0, 3.5f), new Vector3(2.4f, 2.4f, 11f), new Color(1f, 0.45f, 0.1f), default, true);
+            Part(Shape.Sphere, burner, new Vector3(0, 0, 8f), new Vector3(1.3f, 1.3f, 6f), new Color(1f, 0.8f, 0.4f), default, true);
 
             root.AddChild(new Trail
             {
@@ -208,13 +197,12 @@ namespace AllTheCircles.Game
         public static Node3D BuildMissile(Missile m)
         {
             var root = new Node3D { Name = $"Missile {m.Id}" };
-            var body = Part(Shape.Cube, root, Vector3.Zero, new Vector3(0.8f, 0.8f, 8f),
-                m.Kind == MissileKind.Radar ? Colors.White : new Color(1f, 0.85f, 0.6f));
+            var body = Part(Shape.Cube, root, Vector3.Zero, new Vector3(0.8f, 0.8f, 8f), Colors.White);
             body.Name = "Body";
             root.AddChild(new Trail
             {
                 Name = "Trail",
-                Life = m.Kind == MissileKind.Radar ? 8f : 5f,
+                Life = 8f,
                 Width = 6f,
                 StartColor = new Color(0.95f, 0.95f, 0.95f, 0.8f),
                 EndColor = new Color(0.9f, 0.9f, 0.9f, 0f),
@@ -223,13 +211,7 @@ namespace AllTheCircles.Game
         }
     }
 
-    public partial class Spin : Node3D
-    {
-        public float DegreesPerSecond = 90f;
-        public override void _Process(double delta) => RotateObjectLocal(Vector3.Up, Mathf.DegToRad(DegreesPerSecond * (float)delta));
-    }
-
-    /// <summary>Short-lived effects: explosions, flares, chaff. Pooled for bullets.</summary>
+    /// <summary>Short-lived effects: explosions, sparks, countermeasures. Pooled for bullets.</summary>
     public sealed class FxSystem
     {
         private struct Fx
@@ -252,13 +234,13 @@ namespace AllTheCircles.Game
             Spawn(pos, Vector3.Zero, size * 0.1f, size * 0.6f, 0.6f, new Color(1f, 0.95f, 0.6f));
         }
 
-        public void Flare(Vector3 pos, Vector3 vel)
+        /// <summary>One countermeasure: a burst of flares and a puff of chaff.</summary>
+        public void Countermeasure(Vector3 pos, Vector3 vel)
         {
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 6; i++)
                 Spawn(pos, vel * 0.6f + InsideUnitSphere() * 30f + Vector3.Down * 20f, 6f, 2f, 2.5f, new Color(1f, 0.9f, 0.5f));
+            Spawn(pos, vel * 0.3f, 8f, 30f, 2.5f, new Color(0.75f, 0.75f, 0.8f));
         }
-
-        public void Chaff(Vector3 pos, Vector3 vel) => Spawn(pos, vel * 0.3f, 8f, 30f, 2.5f, new Color(0.75f, 0.75f, 0.8f));
 
         public void Spark(Vector3 pos) => Spawn(pos, Vector3.Zero, 4f, 10f, 0.25f, new Color(1f, 1f, 0.6f));
 
