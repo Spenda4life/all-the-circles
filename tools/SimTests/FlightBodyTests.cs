@@ -104,10 +104,22 @@ namespace AllTheCircles.Tests
         {
             var b = Jet(200f);
             Fly(b, 0.8f, new PilotInput { Roll = 1f });
-            Assert.That(b.RollRate * Deg, Is.InRange(150f, 250f));
+            Assert.That(b.RollRate * Deg, Is.InRange(220f, 300f));
             Fly(b, 0.5f);
             Assert.That(MathF.Abs(b.RollRate) * Deg, Is.LessThan(8f));
             Assert.That(MathF.Abs(b.Beta) * Deg, Is.LessThan(3f), "stays coordinated");
+        }
+
+        [Test]
+        public void RollsPointingStraightUpAndDown([Values(60f, 100f, 150f, 250f)] float speed, [Values(1f, -1f)] float vertical, [Values(0f, 0.3f)] float pull)
+        {
+            var b = Jet(speed, 5000f);
+            b.Rotation = SimMath.LookRotation(new Vector3(0, vertical, 0), SimMath.Forward);
+            b.Velocity = b.Forward * speed;
+            float turned = 0f;
+            Fly(b, 1f, new PilotInput { Roll = 1f, Pitch = pull, Throttle = 1f }, () => turned += b.RollRate * FlightBody.StepTime * Deg);
+            TestContext.WriteLine($"REPORT vertical {vertical} {speed} m/s pull {pull}: rolled {turned:0} deg in 1 s, speed {b.Speed:0}");
+            Assert.That(turned, Is.GreaterThan(speed < 90f ? 65f : 120f));
         }
 
         [Test]
@@ -229,9 +241,17 @@ namespace AllTheCircles.Tests
                     float rate = SimMath.Angle(d0, b.Velocity) / 0.2f * Deg;
                     if (rate > best) { best = rate; atV = d0.Length(); }
                 }
+                foreach (float v in new[] { 80f, 110f, 140f, 180f, 230f, 300f })
+                {
+                    var b = Jet(v, alt);
+                    SetBank(b, 80f);
+                    Fly(b, 0.9f, new PilotInput { Pitch = 1f });
+                    TestContext.WriteLine($"REPORT alt {alt}: entering at {v}: now {b.Speed:0} m/s, {b.TurnRate * Deg:0} deg/s, radius {b.Speed / b.TurnRate:0} m (best {b.BestTurnSpeed:0})");
+                }
                 var sus = Jet(160f, alt);
                 SetBank(sus, 75f);
                 Fly(sus, 12f, new PilotInput { Pitch = 1f, Throttle = 1f });
+                Assert.That(Jet(150f, alt).BestTurnSpeed, Is.EqualTo(atV).Within(atV * 0.15f), "the HUD's best turn speed is the real one");
                 TestContext.WriteLine($"REPORT alt {alt}: best turn {best:0.0} deg/s at {atV:0} m/s, radius {atV / (best / Deg):0} m; after 12 s of full pull on burner {sus.Speed:0} m/s, {sus.G:0.0} g, alpha {sus.Alpha * Deg:0}");
             }
             var jets = new FlightBody[8];

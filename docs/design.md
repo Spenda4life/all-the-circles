@@ -97,4 +97,4 @@ Two on one                  99%      99%      95%      99%      99%   32
 
 The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
 
-Measured for the default light fighter at 1,000 m: cruise 202 m/s, burner 399 m/s (Mach 1.2), best turn 34 deg/s at 134 m/s (226 m radius). Eight jets simulate 10 s in about 36 ms.
+Measured for the default light fighter at 1,000 m: cruise 200 m/s, burner 399 m/s (Mach 1.2), best turn 33 deg/s at 142 m/s (243 m radius). Eight jets simulate 10 s in about 36 ms.

@@ -10,7 +10,8 @@ namespace AllTheCircles.Game
 
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
-        private float _fps = 60f;
+        private static readonly Color Green = new Color(0.4f, 1f, 0.5f);
+        private float _fps = 60f, _turn;
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
@@ -18,6 +19,35 @@ namespace AllTheCircles.Game
         {
             p = Lab.Cam.UnprojectPosition(world);
             return !Lab.Cam.IsPositionBehind(world);
+        }
+
+        private static Vector3 Dir(float azimuth, float elevation) => new Vector3(
+            Mathf.Sin(azimuth) * Mathf.Cos(elevation), Mathf.Sin(elevation), Mathf.Cos(azimuth) * Mathf.Cos(elevation));
+
+        private void WorldLine(Vector3 from, Vector3 a, Vector3 b, Color c, float width)
+        {
+            if (Project(from + a * 3000f, out var p0) && Project(from + b * 3000f, out var p1)) DrawLine(p0, p1, c, width, true);
+        }
+
+        /// <summary>
+        /// Elevation lines every 10° near the nose, up to ±80°. Near vertical they are drawn the same, so they turn as you roll.
+        /// </summary>
+        private void PitchLadder(Vector3 from, Vector3 nose, float elevation, float s, TextStyle label)
+        {
+            float azimuth = Mathf.Atan2(nose.X, nose.Z);
+            for (int deg = -80; deg <= 80; deg += 10)
+            {
+                float e = Mathf.DegToRad(deg), away = Mathf.Abs(elevation - e);
+                if (deg != 0 && away > Mathf.DegToRad(24f)) continue;
+                var ink = new Color(Faint, deg == 0 ? 0.45f : 0.35f * Mathf.Clamp(2f - away / Mathf.DegToRad(12f), 0f, 1f));
+                float inner = Mathf.DegToRad(6f) / Mathf.Cos(e), outer = Mathf.DegToRad(deg == 0 ? 16f : 9f) / Mathf.Cos(e);
+                foreach (float d in new[] { -1f, 1f })
+                {
+                    WorldLine(from, Dir(azimuth + d * inner, e), Dir(azimuth + d * outer, e), ink, 1.5f);
+                    if (deg != 0 && Project(from + Dir(azimuth + d * (outer + Mathf.DegToRad(1.4f) / Mathf.Cos(e)), e) * 3000f, out var t))
+                        Text(R(t.X - 30 * s, t.Y - 10 * s, 60 * s, 20 * s), $"{deg:+0;-0}", label.With(ink));
+                }
+            }
         }
 
         protected override void DrawUi()
@@ -47,27 +77,34 @@ namespace AllTheCircles.Game
                 DrawLine(path + new Vector2(0, -8) * s, path + new Vector2(0, -14) * s, Ink, 1.6f, true);
             }
 
-            // Horizon: two short bars, drawn in the world so they roll with it.
-            Vector3 flat = -Lab.Cam.GlobalTransform.Basis.Z;
-            flat.Y = 0;
-            if (flat.LengthSquared() > 0.04f)
-            {
-                flat = flat.Normalized();
-                Vector3 side = flat.Cross(Vector3.Up);
-                Vector3 at = Lab.Cam.GlobalPosition + flat * 3000f;
-                foreach (float d in new[] { -1f, 1f })
-                    if (Project(at + side * d * 350f, out var p0) && Project(at + side * d * 900f, out var p1))
-                        DrawLine(p0, p1, Faint, 1.5f, true);
-            }
+            float elevation = Mathf.Asin(Mathf.Clamp(b.Forward.Y, -1f, 1f));
+            PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
 
-            // Numbers.
+            // Numbers. The speed turns green when it is right for the tightest, fastest turn.
+            float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
+            bool sweet = ratio > 0.9f && ratio < 1.12f;
             float cy = H * 0.5f;
-            Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * 3.6f:0}", big);
-            Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"km/h  M {b.Mach:0.00}", small);
+            Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * 1.94384f:0}", sweet ? big.With(Green) : big);
+            Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"kt   M {b.Mach:0.00}", small);
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 140 * s, 36 * s), $"{b.Position.Y:0}", big);
             Text(R(W * 0.5f + 240 * s, cy + 18 * s, 160 * s, 20 * s), $"m   {b.Velocity.Y:+0;-0;0} m/s", small);
             bool limit = b.Buffet > 0.6f;
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 160 * s, 24 * s), $"{b.G:0.0} g{(limit ? "   LIMIT" : "")}", limit ? small.With(Amber) : small);
+
+
+            // Speed against the best turn speed: the mark sits in the gap in the middle when they match.
+            float tx = W * 0.5f - 345 * s, half = 60 * s;
+            DrawLine(new Vector2(tx, cy - half), new Vector2(tx, cy - 9 * s), Faint, 1.5f, true);
+            DrawLine(new Vector2(tx, cy + 9 * s), new Vector2(tx, cy + half), Faint, 1.5f, true);
+            DrawRect(R(tx - 4 * s, cy - 9 * s, 8 * s, 18 * s), sweet ? Green : Faint, false, 1.5f);
+            float my = cy - Mathf.Clamp((ratio - 1f) / 0.9f, -1f, 1f) * half;
+            DrawLine(new Vector2(tx - 14 * s, my), new Vector2(tx - 2 * s, my), sweet ? Green : Ink, 3f, true);
+
+            // Turn rate and radius, only while turning.
+            _turn = Mathf.Lerp(_turn, b.TurnRate, 0.15f);
+            if (_turn > 0.06f)
+                Text(R(W * 0.5f - 330 * s, cy + 72 * s, 220 * s, 24 * s),
+                    $"{Mathf.RadToDeg(_turn):0}°/s   {Mathf.Min(b.Speed / _turn, 9999f):0} m", sweet ? small.With(Green) : small);
 
             // Power and fuel.
             float w = 220 * s, x = (W - w) / 2f, y = H - 46 * s;

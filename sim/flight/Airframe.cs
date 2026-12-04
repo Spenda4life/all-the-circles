@@ -18,7 +18,7 @@ namespace AllTheCircles.Sim.Flight
         public float LiftSlope = 3.6f;       // CL per radian
         public float StallAngle = 0.47f;     // the lift curve breaks here (27°)
         public float ZeroLiftDrag = 0.016f;
-        public float InducedDrag = 0.15f;    // CD = CD0 + this * CL²
+        public float InducedDrag = 0.21f;    // CD = CD0 + this * CL²
         public float WaveDrag = 0.012f;      // added through the sound barrier
         public float BrakeDrag = 0.09f;
         public float SideSlope = 0.9f;       // side force per radian of sideslip
@@ -30,7 +30,7 @@ namespace AllTheCircles.Sim.Flight
         public float RollFromSlip = -0.06f, RollDamping = -0.35f;
 
         // Control surfaces: moment coefficient per radian, and what the actuators can do
-        public float ElevatorPower = 0.85f, AileronPower = 0.11f, RudderPower = 0.09f;
+        public float ElevatorPower = 0.85f, AileronPower = 0.24f, RudderPower = 0.09f;
         public float SurfaceLimit = 0.45f, SurfaceRate = 2.1f; // rad, rad/s
 
         // Engine
@@ -51,7 +51,7 @@ namespace AllTheCircles.Sim.Flight
     {
         public float MaxG = 9f, MinG = -3f;
         public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
-        public float RollRate = 4.2f;       // rad/s at full stick
+        public float RollRate = 4.9f;       // rad/s at full stick
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
         public float RollSharpness = 9f;

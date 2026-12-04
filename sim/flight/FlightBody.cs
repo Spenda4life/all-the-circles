@@ -63,6 +63,14 @@ namespace AllTheCircles.Sim.Flight
         public float Buffet { get; private set; } // 0..1, shake as the wing nears its limit
         public float RequestedG { get; private set; }
         public float SlipRequest => _slip;
+        public float TurnRate { get; private set; } // rad/s, how fast the flight path is curving
+
+        /// <summary>
+        /// The speed of the best turn here and now: the slowest at which the wing can still make the full g. Slower, the wing
+        /// runs out of lift; faster, the g limit makes the circle wider.
+        /// </summary>
+        public float BestTurnSpeed => MathF.Sqrt(2f * Mass * SimMath.G * Fbw.MaxG /
+            Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(Fbw.MaxAlpha), 0.01f));
 
         public float Speed => Velocity.Length();
         public float Mass => Frame.EmptyMass + Fuel;
@@ -113,6 +121,8 @@ namespace AllTheCircles.Sim.Flight
             Velocity += accel * dt;
             Position += (old + Velocity) * (0.5f * dt);
             G = force.Y / (Mass * SimMath.G);
+            float v2 = Velocity.LengthSquared();
+            TurnRate = v2 > 25f ? Vector3.Cross(Velocity, accel).Length() / v2 : 0f;
         }
 
         // ------------------------------------------------------------------ air data
@@ -247,7 +257,7 @@ namespace AllTheCircles.Sim.Flight
             float pitchRateWant = SimMath.Clamp(acrossPath / v + c.PitchSharpness * (alphaWant - a.Alpha), -1.6f, 2.2f);
 
             // --- Roll: rate request about the flight path, so rolling doesn't swap alpha for sideslip.
-            float rollWant = _roll * c.RollRate * (0.3f + 0.7f * SimMath.Clamp01(a.Q / 4000f)) * (1f - 0.45f * highAlpha);
+            float rollWant = _roll * c.RollRate * (0.45f + 0.55f * SimMath.Clamp01(a.Q / 4000f)) * (1f - 0.45f * highAlpha);
             // Hands off: drift back to wings level from ordinary banks, and keep steep ones.
             float handsOff = SimMath.Clamp01(1f - Math.Abs(Input.Roll) * 12f) * SimMath.Clamp01(1f - Math.Abs(Input.Pitch) * 5f);
             float shallow = SimMath.Clamp01((c.LevelMaxBank - Math.Abs(bank)) / Math.Max(c.LevelMaxBank * 0.25f, 0.01f));
