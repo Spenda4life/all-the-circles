@@ -23,16 +23,23 @@ $env:DOTNET_ROOT = Split-Path $dotnet
 $env:DOTNET_ROLL_FORWARD = 'Major'
 
 $branch = git rev-parse --abbrev-ref HEAD
-Write-Host "Checking GitHub for updates ($branch)..."
-$before = git rev-parse HEAD
-git pull --ff-only --no-rebase
-if ($LASTEXITCODE -ne 0) {
-    Write-Host 'Could not update. Playing the version on this computer.' -ForegroundColor Yellow
-    Start-Sleep -Seconds 3
+$upstream = git for-each-ref --format='%(upstream:short)' "refs/heads/$branch"
+if (-not $upstream) {
+    # Nothing to update from: this branch has never been pushed.
+    Write-Host "Branch '$branch' is only on this computer, so there is nothing to update. Playing it as is." -ForegroundColor Yellow
 }
-elseif ($before -ne (git rev-parse HEAD)) {
-    Write-Host "Updated. What's new:" -ForegroundColor Green
-    git --no-pager log --oneline "$before..HEAD"
+else {
+    Write-Host "Checking GitHub for updates ($branch)..."
+    $before = git rev-parse HEAD
+    git pull --ff-only --no-rebase
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Could not update. Playing the version on this computer.' -ForegroundColor Yellow
+        Start-Sleep -Seconds 3
+    }
+    elseif ($before -ne (git rev-parse HEAD)) {
+        Write-Host "Updated. What's new:" -ForegroundColor Green
+        git --no-pager log --oneline "$before..HEAD"
+    }
 }
 
 # Godot: the .NET build that matches the project file (read after updating, as it may have changed).
