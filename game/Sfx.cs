@@ -233,7 +233,7 @@ namespace AllTheCircles.Game
                     break;
                 case SimEventType.MissileDefeated:
                     if (!onMe || !p.Alive || e.Time == _lastChime) break;
-                    if (e.Text != "fooled by countermeasures" && e.Text != "overshot") break;
+                    if (e.Text != "fooled by countermeasures" && e.Text != "overshot" && e.Text != "shaken by the turn") break;
                     _lastChime = e.Time;
                     Play(3, 0.20f, 0.10f, tone: 1f, f0: 880f, f1: 880f, delay: 0.06f);
                     Play(3, 0.22f, 0.30f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.15f);

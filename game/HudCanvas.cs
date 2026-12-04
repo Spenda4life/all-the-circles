@@ -37,7 +37,7 @@ namespace AllTheCircles.Game
 
         public override void _Ready()
         {
-            SetAnchorsPreset(LayoutPreset.FullRect);
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             MouseFilter = MouseFilterEnum.Ignore;
             FocusMode = FocusModeEnum.None;
             _regular = ThemeDB.FallbackFont;
@@ -65,6 +65,7 @@ namespace AllTheCircles.Game
 
         public override void _Draw()
         {
+            _sliderRects.Clear(); // only sliders on screen can be dragged
             DrawUi();
             _click = null;
         }
@@ -105,11 +106,14 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>Horizontal slider identified by <paramref name="id"/>; returns the new value.</summary>
-        protected float Slider(string id, Rect2 r, float value, float min, float max)
+        protected float Slider(string id, Rect2 r, float value, float min, float max) => Slider(id, r, value, min, max, out _);
+
+        protected float Slider(string id, Rect2 r, float value, float min, float max, out bool dragging)
         {
             _sliderRects[id] = r;
-            if (_dragging == id && _sliderValues.TryGetValue(id, out var t)) value = Mathf.Lerp(min, max, t);
-            float f = Mathf.InverseLerp(min, max, value);
+            dragging = _dragging == id;
+            if (dragging && _sliderValues.TryGetValue(id, out var t)) value = Mathf.Lerp(min, max, t);
+            float f = Mathf.Clamp(Mathf.InverseLerp(min, max, value), 0f, 1f);
             float cy = r.Position.Y + r.Size.Y / 2f;
             Fill(new Rect2(r.Position.X, cy - 2, r.Size.X, 4), new Color(1, 1, 1, 0.25f));
             Fill(new Rect2(r.Position.X + f * r.Size.X - 5, cy - 8, 10, 16), Colors.White);

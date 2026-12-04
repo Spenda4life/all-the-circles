@@ -1,5 +1,16 @@
 # Roadmap
 
+## Now: flight sim rebuild
+- [x] Flight slice: physics, fly-by-wire, controls, chase camera, HUD, sliders
+- [ ] Flight feel approved by play-testing
+- [x] Visual slice: jet model, sky, clouds, terrain, sea, speed effects
+- [ ] Visuals approved by play-testing
+- [ ] Network test with simulated delay
+- [ ] Weapons and sensors on the new physics, then bots
+- [ ] Jets and balance; check whether the triangle still emerges
+
+The phases below belong to the older sandbox.
+
 ## Phase 1: arcade core *(this round)*
 - [x] Missile > Boost > Turn > Missile sim, three jets, fuel, auto-lock, one countermeasure
 - [x] Bots, balance harness with a verb matrix, sim tests

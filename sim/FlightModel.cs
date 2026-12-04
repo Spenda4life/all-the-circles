@@ -10,8 +10,8 @@ namespace AllTheCircles.Sim
     ///  - Climbing trades speed for height and diving trades it back (dv/dt = -g·sinγ), so total energy is conserved.
     ///  - Turn rate peaks at corner speed. Below it, the plane runs out of lift (rate ∝ v²),
     ///    so a jet that has spent its speed turns slower AND wider: it is there to be gunned.
-    ///    Above it, the plane hits its G limit (rate ∝ 1/v).
-    ///  - Pulling hard bleeds speed (∝ load²). Nobody can hold a full pull at corner speed without the burner.
+    ///    Above it, the rate falls off gently, so arriving fast buys more turning before you run out of speed.
+    ///  - Pulling hard bleeds speed (∝ load²). Nobody can hold a full pull at corner speed, burner or not.
     ///  - The engine cruises, burns or brakes. Each uses fuel, and an empty jet glides.
     ///  - Below stall speed the nose falls toward the ground.
     /// </summary>
@@ -24,15 +24,30 @@ namespace AllTheCircles.Sim
             float corner = Math.Max(def.CornerSpeed, 1f);
             if (speed <= 0f) return 0f;
             float below = speed / corner;
-            return speed < corner ? wc * below * below : wc * (corner / speed);
+            return speed < corner ? wc * below * below : wc * MathF.Pow(corner / speed, SimConfig.FastTurnLoss);
         }
 
-        /// <summary>Thrust available (engines fade above the service ceiling, and stop without fuel).</summary>
-        public static float Thrust(Aircraft a)
+        /// <summary>
+        /// Thrust available (engines fade above the service ceiling, and stop without fuel). The burner is for straight lines:
+        /// its extra push fades to nothing in a hard pull, so it can't hold up a turn.
+        /// </summary>
+        public static float Thrust(Aircraft a, float pull = 0f)
         {
             if (a.Fuel <= 0f || a.Engine == EngineState.Brake) return 0f;
             float altFactor = SimMath.Clamp(1f - (a.Position.Y - SimConfig.ServiceCeiling) / 4000f, 0.15f, 1f);
-            return (a.Engine == EngineState.Burner ? a.Def.BurnerThrust : a.Def.CruiseThrust) * altFactor;
+            float extra = a.Engine == EngineState.Burner ? (a.Def.BurnerThrust - a.Def.CruiseThrust) * (1f - SimMath.Clamp01(pull)) : 0f;
+            return (a.Def.CruiseThrust + extra) * altFactor;
+        }
+
+        /// <summary>
+        /// Drag that settles at the engine state's top speed. Above cruise without the burner it is gentle,
+        /// so speed earned by height or burner lasts long enough to fight with.
+        /// </summary>
+        public static float Drag(AircraftDef d, EngineState e, float v)
+        {
+            float drag = d.DragK(e) * v * v;
+            if (e == EngineState.Burner || v <= d.CruiseSpeed) return drag;
+            return d.CruiseThrust + (drag - d.CruiseThrust) * SimConfig.CoastDrag;
         }
 
         public static void Step(Aircraft a, in ControlInput c, float dt)
@@ -80,10 +95,10 @@ namespace AllTheCircles.Sim
 
             // Speed: thrust - parasitic drag - induced bleed - gravity along the flight path.
             float wc = d.MaxTurnRate * SimMath.Deg2Rad;
-            float nCorner = wc * d.CornerSpeed / SimMath.G;
-            float pull = nCorner > 1e-3f ? n / nCorner : 0f;
-            float accel = Thrust(a)
-                          - d.DragK(a.Engine) * v * v
+            float ratio = v / Math.Max(d.CornerSpeed, 1f);
+            float pull = wc > 1e-3f ? turn / wc * (ratio < 1f ? ratio : MathF.Pow(ratio, SimConfig.FastTurnLoss)) : 0f; // 1 = full pull
+            float accel = Thrust(a, pull)
+                          - Drag(d, a.Engine, v)
                           - (a.Engine == EngineState.Brake ? SimConfig.BrakeDrag : 0f)
                           - d.TurnBleed * pull * pull
                           - SimMath.G * fwd.Y;

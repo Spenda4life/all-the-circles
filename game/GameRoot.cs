@@ -17,6 +17,7 @@ namespace AllTheCircles.Game
         public AircraftType ChosenType = AircraftType.Fighter;
         public int TeamSize = 4;
         public float MouseSensitivity = 1f;
+        public bool InvertStick; // stick forward = nose down
 
         // ---- runtime
         public Phase Phase = Phase.Menu;
@@ -30,13 +31,16 @@ namespace AllTheCircles.Game
         public Aircraft SpectateTarget;
 
         public bool MapOpen;
+        public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
         public string Toast;
         public Color ToastColor;
         public float ToastUntil, DeniedUntil, HitMarkerUntil;
 
+        private static bool _flightArgUsed;
         private MapView _map;
+        private DevMenu _dev;
         private Sfx _sfx;
         private bool _gunBlocked; // the trigger must be released before the gun works again
         private float _accumulator;
@@ -49,12 +53,19 @@ namespace AllTheCircles.Game
         private Hud _hud;
         private Quaternion _aimRot = Quaternion.Identity;
         private Vector3 _camVelocity;
+        private Vector2 _padCursor;
+        private bool _padCursorActive;
 
         public float Alpha => _alpha;
 
         public override void _Ready()
         {
             Engine.MaxFps = 120;
+            if (!_flightArgUsed && System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--flight") >= 0)
+            {
+                _flightArgUsed = true; // only on launch, not when coming back to the menu
+                CallDeferred(MethodName.StartFlightTest);
+            }
             Visuals.BuildEnvironment(this);
 
             Cam = new Camera3D { Name = "Camera", Near = 1f, Far = 80000f, Fov = 65f, Current = true };
@@ -72,9 +83,12 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_map);
             _hud = new Hud { Name = "Hud", Root = this };
             hudLayer.AddChild(_hud);
+            _dev = new DevMenu { Name = "Dev", OnClose = CloseDev, Visible = false };
+            hudLayer.AddChild(_dev);
             _sfx = new Sfx { Name = "Sfx", Root = this };
             AddChild(_sfx);
 
+            DevMenu.Load();
             _seed = System.Environment.TickCount;
 
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
@@ -131,6 +145,9 @@ namespace AllTheCircles.Game
             while (team.Count < TeamSize) team.Add((AircraftType)((int)(rng.Value() * 3) % 3));
         }
 
+        /// <summary>The new flight model, on its own: one jet, no combat.</summary>
+        public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
+
         public void ReturnToMenu()
         {
             ClearViews();
@@ -141,6 +158,19 @@ namespace AllTheCircles.Game
             SpectateTarget = null;
             Phase = Phase.Menu;
             UpdateCursor();
+        }
+
+        public void OpenDev()
+        {
+            if (Phase == Phase.Over) return;
+            if (Phase == Phase.Playing) Pause();
+            DevOpen = true;
+        }
+
+        public void CloseDev()
+        {
+            DevOpen = false;
+            _dev.Save();
         }
 
         public void Pause() { Phase = Phase.Paused; UpdateCursor(); }
@@ -213,7 +243,18 @@ namespace AllTheCircles.Game
 
         private void Frame(float dt)
         {
-            InputReader.Poll();
+            InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
+            MoveCursorWithStick(dt);
+            bool dev = DevOpen;
+            if (InputReader.Pressed(GameKey.F1)) { if (DevOpen) CloseDev(); else OpenDev(); }
+            else if (DevOpen && InputReader.Pressed(GameKey.Escape)) CloseDev();
+            _dev.Tick();
+            if (dev || DevOpen) // modal: nothing underneath sees this frame's input
+            {
+                _hud.Visible = !DevOpen;
+                return;
+            }
+            _hud.Visible = true;
             _hud.Tick();
             _map.Tick();
 
@@ -235,6 +276,34 @@ namespace AllTheCircles.Game
             SyncViews();
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
+        }
+
+        private PadMode CurrentPadMode()
+        {
+            if (Phase == Phase.Over) return PadMode.Over;
+            if (Phase != Phase.Playing || Player == null) return PadMode.Menu;
+            if (MapOpen) return PadMode.Map;
+            return Player.Alive ? PadMode.Fly : PadMode.Dead;
+        }
+
+        /// <summary>In menus and on the map, the left stick drives the mouse cursor.</summary>
+        private void MoveCursorWithStick(float dt)
+        {
+            Vector2 stick = InputReader.Stick;
+            if (stick == Vector2.Zero || Input.MouseMode != Input.MouseModeEnum.Visible)
+            {
+                _padCursorActive = false;
+                return;
+            }
+            var vp = GetViewport();
+            Vector2 size = vp.GetVisibleRect().Size;
+            if (!_padCursorActive) _padCursor = vp.GetMousePosition();
+            _padCursorActive = true;
+            // Gentle near the centre for precise picks; crosses the screen in about a second at full tilt.
+            _padCursor += new Vector2(stick.X, -stick.Y) * stick.Length() * size.Y * 1.1f * dt;
+            _padCursor = _padCursor.Clamp(Vector2.Zero, size - Vector2.One);
+            InputReader.NoteWarp();
+            vp.WarpMouse(_padCursor);
         }
 
         private void HandleGlobalKeys()
@@ -273,16 +342,8 @@ namespace AllTheCircles.Game
             if (InputReader.Pressed(GameKey.Space)) Pilot.CountermeasurePressed = true;
             if (MapOpen) { Pilot.GunHeld = false; ResetAim(); return; } // the camera tracks the nose behind the map
 
-            // Free mouse aim: rotate the aim frame in its own axes so loops over the top work.
-            // 0.22 degrees per pixel at sensitivity 1.
-            Vector2 md = InputReader.MouseDelta() * 0.22f * MouseSensitivity;
-            float yaw = -md.X, pitch = -md.Y; // mouse right turns right, mouse up pitches up
-            _aimRot = (_aimRot * new Quaternion(Vector3.Up, Mathf.DegToRad(yaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(pitch))).Normalized();
-            Vector3 aimFwd = _aimRot * Vector3.Forward;
-            // Gently keep the horizon level, except near vertical where "level" is undefined.
-            if (Mathf.Abs(aimFwd.Y) < 0.8f)
-                _aimRot = _aimRot.Slerp(Conv.Look(aimFwd), Mathf.Min(1f, 2f * dt)).Normalized();
-            AimDirection = _aimRot * Vector3.Forward;
+            if (InputReader.UsingPad) StickAim(dt);
+            else MouseAim(dt);
 
             Pilot.AimDirection = AimDirection.S();
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;
@@ -292,6 +353,51 @@ namespace AllTheCircles.Game
                 Pilot.FireMissilePressed = true;
                 if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + 0.4f;
             }
+        }
+
+        private void MouseAim(float dt)
+        {
+            // Free mouse aim: rotate the aim frame in its own axes so loops over the top work.
+            // 0.22 degrees per pixel at sensitivity 1.
+            Vector2 md = InputReader.MouseDelta() * 0.22f * MouseSensitivity;
+            float yaw = -md.X, pitch = -md.Y; // mouse right turns right, mouse up pitches up
+            _aimRot = (_aimRot * new Quaternion(Vector3.Up, Mathf.DegToRad(yaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(pitch))).Normalized();
+            Vector3 aimFwd = _aimRot * Vector3.Forward;
+            // Gently keep the horizon level, except near vertical where "level" is undefined.
+            if (Mathf.Abs(aimFwd.Y) < 0.8f)
+                _aimRot = _aimRot.Slerp(Conv.Look(aimFwd), Mathf.Min(1f, 2f * dt)).Normalized();
+            // The aim can't run far ahead of the nose, so when the mouse stops the turn ends soon after and the wings level.
+            Vector3 nose = Player.Forward.G();
+            aimFwd = _aimRot * Vector3.Forward;
+            float over = nose.AngleTo(aimFwd) - Mathf.DegToRad(SimConfig.MaxAimLead);
+            if (over > 0f)
+            {
+                Vector3 axis = aimFwd.Cross(nose);
+                if (axis.LengthSquared() > 1e-6f) _aimRot = (new Quaternion(axis.Normalized(), over) * _aimRot).Normalized();
+            }
+            AimDirection = _aimRot * Vector3.Forward;
+        }
+
+        /// <summary>
+        /// The stick says how far to lead the nose, so holding it turns and letting go stops the turn and levels the wings.
+        /// </summary>
+        private void StickAim(float dt)
+        {
+            Vector2 stick = InputReader.Stick;
+            Vector3 nose = InterpRotation(Player) * Vector3.Forward;
+            // Carry the view frame round with the nose, so holding the stick back flies a whole loop.
+            Vector3 fwd = _aimRot * Vector3.Forward;
+            Vector3 axis = fwd.Cross(nose);
+            Quaternion frame = axis.LengthSquared() > 1e-10f
+                ? (new Quaternion(axis.Normalized(), fwd.AngleTo(nose)) * _aimRot).Normalized() : _aimRot;
+            bool upright = (frame * Vector3.Up).Y > 0f;
+            if (Mathf.Abs(nose.Y) < 0.8f && (upright || stick == Vector2.Zero))
+                frame = frame.Slerp(Conv.Look(nose), Mathf.Min(1f, 2f * dt)).Normalized();
+
+            float lead = Mathf.DegToRad(SimConfig.MaxAimLead) * stick.Length(); // scaled again by the stick below: fine control near the centre
+            var aim = frame * new Quaternion(Vector3.Up, -stick.X * lead) * new Quaternion(Vector3.Right, (InvertStick ? -stick.Y : stick.Y) * lead);
+            AimDirection = aim * Vector3.Forward;
+            _aimRot = _aimRot.Slerp(frame, 1f - Mathf.Exp(-8f * dt)).Normalized(); // the camera eases after the nose
         }
 
         private void StepSim(float frameDt)
@@ -334,12 +440,12 @@ namespace AllTheCircles.Game
                         if (target == Player) ShowToast("TAKING GUNFIRE", Hud.Warn, 1f);
                         break;
                     case SimEventType.MissileLaunched:
-                        if (actor == Player || target == Player) AddFeed(e.Text);
+                        if (actor == Player || (target == Player && Player.KnownContacts.Contains(e.ActorId))) AddFeed(e.Text);
                         break;
                     case SimEventType.MissileDefeated:
                         // A defeated missile emits a second event when it finally dies; ignore that one.
                         bool fooled = e.Text == "fooled by countermeasures";
-                        if (!fooled && e.Text != "overshot") break;
+                        if (!fooled && e.Text != "overshot" && e.Text != "shaken by the turn") break;
                         if (target == Player)
                         {
                             ShowToast("MISSILE DEFEATED", Hud.HudGreen);

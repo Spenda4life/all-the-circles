@@ -199,6 +199,32 @@ namespace AllTheCircles.Sim
                    * SimMath.Lerp(SimConfig.LockAngleCentre, SimConfig.LockAngleEdge, angle) / SimConfig.LockTime;
         }
 
+        /// <summary>
+        /// How good a shot from a at t is, 0..1. A long or head-on shot is shaken by a hard turn
+        /// (so it costs the target energy and scatters a formation), a close one from behind needs a countermeasure.
+        /// </summary>
+        public static float ShotQuality(Aircraft a, Aircraft t)
+        {
+            Vector3 to = t.Position - a.Position;
+            float dot = Vector3.Dot(t.Forward, SimMath.SafeNormalize(to, a.Forward)); // -1 head-on, 0 side, 1 from behind
+            float aspect = dot < 0f ? SimMath.Lerp(SimConfig.ShotSide, SimConfig.ShotFront, -dot) : SimMath.Lerp(SimConfig.ShotSide, 1f, dot);
+            float far = SimMath.InverseLerp(SimConfig.ShotCloseRange, Math.Max(SimConfig.ShotLongRange, SimConfig.ShotCloseRange + 1f), to.Length());
+            float above = SimMath.Clamp(-to.Y / Math.Max(SimConfig.ShotFullHeight, 1f), -1f, 1f);
+            return SimMath.Clamp01((aspect + SimConfig.ShotHeight * above) * SimMath.Lerp(1f, SimConfig.ShotLong, SimMath.Clamp01(far)));
+        }
+
+        /// <summary>The quality a missile has right now: the launch's, or better while the target is on the burner.</summary>
+        public static float HotQuality(float launchQuality, Aircraft t) =>
+            t.Engine == EngineState.Burner ? Math.Max(launchQuality, SimConfig.ShotBurner) : launchQuality;
+
+        /// <summary>Seconds of hard turning that shake this missile off, or infinity if it takes a countermeasure.</summary>
+        public static float ShakeNeeded(Missile m, Aircraft t)
+        {
+            float q = HotQuality(m.Quality, t);
+            return q >= SimConfig.ShotSolid ? float.PositiveInfinity
+                : SimMath.Lerp(SimConfig.ShakeMin, SimConfig.ShakeMax, SimMath.Clamp01(q / SimConfig.ShotSolid));
+        }
+
         private static bool InLockCone(Aircraft a, Aircraft t)
         {
             Vector3 to = t.Position - a.Position;
@@ -244,6 +270,7 @@ namespace AllTheCircles.Sim
                 Position = a.Position + a.Forward * 15f - a.Up * 3f,
                 Direction = a.Forward,
                 Speed = a.Speed,
+                Quality = ShotQuality(a, target),
             };
             m.PrevPosition = m.Position;
             Missiles.Add(m);
@@ -330,6 +357,9 @@ namespace AllTheCircles.Sim
                     bool inCone = SimMath.Angle(m.Direction, to) <= m.Def.SeekerHalfAngle * SimMath.Deg2Rad;
                     if (inCone) m.OutOfConeTime = 0f;
                     else if ((m.OutOfConeTime += dt) > m.Def.SeekerMemory) Defeat(m, "overshot");
+
+                    if (m.Tracking && target.BreakingHard && m.TimeToImpact(target) <= SimConfig.ShakeWindow &&
+                        (m.Shake += dt) >= ShakeNeeded(m, target)) Defeat(m, "shaken by the turn");
 
                     if (m.Tracking)
                     {

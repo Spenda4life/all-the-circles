@@ -128,6 +128,69 @@ namespace AllTheCircles.Tests
             CornerSpeed = 170, MaxTurnRate = 20, RollRate = 200, StallSpeed = 50, TurnBleed = 0, Health = 100,
         };
 
+        private static float Bank(Aircraft a) => SimMath.Angle(a.Up, SimMath.Up) * SimMath.Rad2Deg;
+
+        private static void FlyAim(Aircraft a, Vector3 dir, float seconds, bool selfLevel = true)
+        {
+            for (float t = 0; t < seconds; t += SimConfig.Dt)
+            {
+                var c = new ControlInput();
+                if (selfLevel) Autopilot.SteerSelfLevelling(a, dir, ref c);
+                else Autopilot.SteerToward(a, dir, ref c);
+                FlightModel.Step(a, c, SimConfig.Dt);
+            }
+        }
+
+        private static Vector3 Aim(float rightDeg, float upDeg)
+        {
+            float r = rightDeg * SimMath.Deg2Rad, u = upDeg * SimMath.Deg2Rad;
+            return new Vector3(MathF.Sin(r) * MathF.Cos(u), MathF.Sin(u), MathF.Cos(r) * MathF.Cos(u));
+        }
+
+        [Test]
+        public void PlayerRollsWingsLevelFromAnyBankWhenAimIsStill([Values(30f, 90f, 150f, 180f, -90f)] float bank)
+        {
+            var a = Level(AircraftDefs.Get(AircraftType.Fighter), 230f);
+            a.Rotation = Quaternion.CreateFromAxisAngle(SimMath.Forward, bank * SimMath.Deg2Rad);
+            FlyAim(a, SimMath.Forward, 2.5f);
+            Assert.That(Bank(a), Is.LessThan(2f));
+            Assert.That(SimMath.Angle(a.Forward, SimMath.Forward) * SimMath.Rad2Deg, Is.LessThan(1f));
+        }
+
+        [Test]
+        public void PlayerLevelsAfterEveryManoeuvre([Values(-120f, -20f, 3f, 60f, 170f)] float right, [Values(-60f, -15f, 0f, 30f)] float up)
+        {
+            var a = Level(AircraftDefs.Get(AircraftType.Truck), 220f);
+            var dir = Aim(right, up);
+            FlyAim(a, dir, 60f); // a Truck without burner takes a while to come right round
+            Assert.That(SimMath.Angle(a.Forward, dir) * SimMath.Rad2Deg, Is.LessThan(1.5f), "reaches the aim");
+            Assert.That(MathF.Abs(a.Right.Y), Is.LessThan(0.04f), "wings level");
+            Assert.That(a.Up.Y, Is.GreaterThan(0f), "upright");
+        }
+
+        [Test]
+        public void PlayerSmallCorrectionsAndShallowDivesStayUpright([Values(-4f, 0f, 4f)] float right, [Values(-20f, -5f, 0f, 5f)] float up)
+        {
+            var a = Level(AircraftDefs.Get(AircraftType.Fighter), 230f);
+            float worst = 0f;
+            for (int i = 0; i < 300; i++) { FlyAim(a, Aim(right, up), SimConfig.Dt * 0.5f); worst = MathF.Max(worst, MathF.Abs(a.Right.Y)); }
+            Assert.That(worst, Is.LessThan(MathF.Sin(20f * SimMath.Deg2Rad)));
+            Assert.That(a.Up.Y, Is.GreaterThan(0.8f));
+        }
+
+        [Test]
+        public void SelfLevellingDoesNotWeakenAHardTurn()
+        {
+            var a = Level(AircraftDefs.Get(AircraftType.Fighter), 230f);
+            var b = Level(AircraftDefs.Get(AircraftType.Fighter), 230f);
+            var dir = Aim(150f, 0f);
+            FlyAim(a, dir, 4f);
+            FlyAim(b, dir, 4f, selfLevel: false);
+            float left = SimMath.Angle(a.Forward, dir) * SimMath.Rad2Deg, leftOld = SimMath.Angle(b.Forward, dir) * SimMath.Rad2Deg;
+            TestContext.WriteLine($"self-level {left} old {leftOld}");
+            Assert.That(left, Is.LessThan(leftOld + 5f));
+        }
+
         private static Aircraft Level(AircraftDef def, float speed) => new Aircraft(0, 0, def)
         {
             Position = new Vector3(0, 5000, 0),
@@ -384,10 +447,140 @@ namespace AllTheCircles.Tests
             Assert.That(target.Alive, Is.False, $"{def.Name} on the burner should be caught from behind at 4 km");
         }
 
+        /// <summary>Fires one missile at a Fighter that breaks into it (no countermeasure) and reports whether it hit.</summary>
+        internal static bool HitsABreakingTarget(float degreesOffItsNose, float range, EngineState engine, bool breaks = true, float breakAt = 4f)
+        {
+            var w = new World(7);
+            var shooter = T.Jet(w, AircraftType.Truck, 0, new Vector3(0, 6000, 0), SimMath.Forward, 170f);
+            var pilot = new FixedPilot();
+            var heading = SimMath.Yaw(-SimMath.Forward, degreesOffItsNose * SimMath.Deg2Rad);
+            var target = T.Jet(w, AircraftType.Fighter, 1, new Vector3(0, 6000, range), heading, engine == EngineState.Burner ? AircraftDefs.Fighter.BurnerSpeed : AircraftDefs.Fighter.CruiseSpeed, pilot);
+            target.Input.Engine = pilot.Input.Engine = engine;
+            w.Tick(SimConfig.Dt);
+            shooter.LockTargetId = target.Id;
+            shooter.LockProgress = 1f;
+            Assert.That(w.TryFireMissile(shooter), Is.True, "launch: " + w.ShotBlocker(shooter));
+            bool hit = false;
+            for (float t = 0; t < 25f && w.Missiles.Count > 0; t += SimConfig.Dt)
+            {
+                if (breaks && w.Missiles[0].TimeToImpact(target) < breakAt)
+                {
+                    // Pull level across its path.
+                    var c = new ControlInput { Engine = engine };
+                    Vector3 dir = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, target.Forward), target.Right);
+                    Autopilot.SteerToward(target, dir, ref c);
+                    pilot.Input = c;
+                }
+                w.Tick(SimConfig.Dt);
+                foreach (var e in w.Events) hit |= e.Type == SimEventType.MissileHit;
+                w.Events.Clear();
+            }
+            return hit;
+        }
+
+        [TestCase(0f, 5000f, 2f, false, TestName = "HeadOnShotIsShakenEvenByALateBreak")]
+        [TestCase(0f, 1500f, 2f, false, TestName = "CloseHeadOnShotIsShakenToo")]
+        [TestCase(90f, 2500f, 4f, true, TestName = "CloseSideShotNeedsACountermeasure")]
+        [TestCase(90f, 6000f, 4.4f, false, TestName = "LongSideShotIsShakenByAnEarlyBreak")]
+        [TestCase(90f, 6000f, 1.5f, true, TestName = "LongSideShotHitsALateBreak")]
+        [TestCase(180f, 1500f, 4f, true, TestName = "CloseTailShotNeedsACountermeasure")]
+        [TestCase(180f, 2500f, 4f, true, TestName = "TailShotNeedsACountermeasure")]
+        public void ShotsAreShakenByQuality(float aspect, float range, float breakAt, bool hits) =>
+            Assert.That(HitsABreakingTarget(aspect, range, EngineState.Cruise, true, breakAt), Is.EqualTo(hits));
+
+        [Test]
+        public void HeightImprovesAShotAndBeingBelowSpoilsIt([Values(0f, 90f, 180f)] float aspect)
+        {
+            float Q(float above)
+            {
+                var w = new World(1);
+                var a = T.Jet(w, AircraftType.Fighter, 0, new Vector3(0, 5000 + above, 0), SimMath.Forward);
+                var t = T.Jet(w, AircraftType.Fighter, 1, new Vector3(0, 5000, 4000), SimMath.Yaw(-SimMath.Forward, aspect * SimMath.Deg2Rad));
+                return World.ShotQuality(a, t);
+            }
+            Assert.That(Q(2000f), Is.GreaterThan(Q(0f)));
+            Assert.That(Q(-2000f), Is.LessThan(Q(0f)));
+            Assert.That(Q(9000f), Is.LessThanOrEqualTo(1f));
+            Assert.That(Q(-4900f), Is.GreaterThanOrEqualTo(0f));
+        }
+
+        [TestCase(0f, EngineState.Cruise)]
+        [TestCase(180f, EngineState.Cruise)]
+        public void EveryShotHitsATargetThatIgnoresIt(float aspect, EngineState engine) =>
+            Assert.That(HitsABreakingTarget(aspect, 4000f, engine, breaks: false), Is.True);
+
+        [Test]
+        public void BurnerTargetCannotShakeAHeadOnShot() =>
+            Assert.That(HitsABreakingTarget(0f, 4000f, EngineState.Burner), Is.True);
+
+        [Test]
+        public void EveryMissileHomingOnYouIsAThreatMostUrgentFirst()
+        {
+            var w = new World(3);
+            var me = T.Jet(w, AircraftType.Fighter, 1, new Vector3(0, 6000, 0), SimMath.Forward, 180f);
+            var shooter = T.Park(w, 0);
+            foreach (float z in new[] { -4000f, -2000f, -3000f })
+                w.Missiles.Add(new Missile { Id = 900 + (int)-z, Def = WeaponDefs.Missile, ShooterId = shooter.Id, Team = 0, TargetId = me.Id, Position = new Vector3(0, 6000, z), PrevPosition = new Vector3(0, 6000, z), Direction = SimMath.Forward, Speed = 800f, Detected = true });
+            w.Tick(SimConfig.Dt);
+            Assert.That(me.Threats.Select(m => m.Id), Is.EqualTo(new[] { 2900, 3900, 4900 }));
+            Assert.That(me.Threat, Is.SameAs(me.Threats[0]));
+            w.Missiles[0].Tracking = false;
+            w.Tick(SimConfig.Dt);
+            Assert.That(me.Threats.Count, Is.EqualTo(2));
+        }
+
+        [TestCase(0f, EngineState.Cruise)]
+        [TestCase(0f, EngineState.Burner)]
+        [TestCase(90f, EngineState.Cruise)]
+        [TestCase(180f, EngineState.Cruise)]
+        public void LocksBuildFromAnyAspect(float degreesOffItsNose, EngineState engine)
+        {
+            var w = new World(7);
+            var shooter = T.Jet(w, AircraftType.Truck, 0, new Vector3(0, 6000, 0), SimMath.Forward);
+            var target = T.Jet(w, AircraftType.Fighter, 1, new Vector3(0, 6000, 5500), SimMath.Yaw(-SimMath.Forward, degreesOffItsNose * SimMath.Deg2Rad), 100f);
+            target.Input.Engine = engine;
+            T.Run(w, 1f);
+            Assert.That(shooter.LockTargetId, Is.EqualTo(target.Id));
+            Assert.That(shooter.LockProgress, Is.GreaterThan(0.1f));
+        }
+
+        [Test]
+        public void BurnerHelpsInAStraightLineButNotInAHardTurn()
+        {
+            foreach (var d in AircraftDefs.All)
+            {
+                var a = new Aircraft(0, 0, d) { Position = new Vector3(0, 5000, 0), Speed = d.CruiseSpeed, Engine = EngineState.Burner };
+                Assert.That(FlightModel.Thrust(a, 0f), Is.EqualTo(d.BurnerThrust).Within(0.01f));
+                Assert.That(FlightModel.Thrust(a, 1f), Is.EqualTo(d.CruiseThrust).Within(0.01f));
+                Assert.That(d.BurnerSpeed, Is.GreaterThan(d.CruiseSpeed * 2.5f));
+                Assert.That(d.TurnRadius, Is.LessThan(250f));
+            }
+        }
+
+        [Test]
+        public void TuningRoundTripsAndResets()
+        {
+            var t = Tuning.All.Find(x => x.Key == "Fighter.Turn rate (deg/s)");
+            float before = t.Get();
+            try
+            {
+                Assert.That(Tuning.ChangedCount, Is.EqualTo(0));
+                foreach (var x in Tuning.All) Assert.That(x.Default, Is.InRange(x.Min, x.Max), x.Key);
+                t.Set(50f);
+                string saved = Tuning.Export();
+                Tuning.Reset();
+                Assert.That(AircraftDefs.Fighter.MaxTurnRate, Is.EqualTo(before));
+                Tuning.Import(saved + "junk\nNo.Such = 3\nFighter.Fuel = NaN\n");
+                Assert.That(AircraftDefs.Fighter.MaxTurnRate, Is.EqualTo(50f).Within(0.01f));
+                Assert.That(Tuning.ChangedCount, Is.EqualTo(1));
+            }
+            finally { Tuning.Reset(); }
+        }
+
         [Test]
         public void MissileHitsAHeadOnTarget()
         {
-            var (w, _, target) = Launch(-SimMath.Forward, EngineState.Cruise, AircraftType.Fighter, AircraftDefs.Fighter.CruiseSpeed);
+            var (w, _, target) = Launch(-SimMath.Forward, EngineState.Burner, AircraftType.Fighter, AircraftDefs.Fighter.BurnerSpeed);
             T.Run(w, 20);
             Assert.That(target.Alive, Is.False);
             Assert.That(T.Saw(w, SimEventType.MissileHit), Is.True);
@@ -575,12 +768,65 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void VisualRangeIsAllRound()
+        public void SpeedAboveCruiseFadesGentlyAndADiveKeepsIt()
         {
-            var (obs, tgt) = Pair(T.At(180, SimConfig.VisualRange - 100f));
-            Assert.That(Sensors.Sees(obs, tgt), Is.True, "directly behind but close");
-            (obs, tgt) = Pair(T.At(180, SimConfig.VisualRange + 100f));
-            Assert.That(Sensors.Sees(obs, tgt), Is.False, "directly behind and beyond visual range");
+            foreach (var d in AircraftDefs.All)
+            {
+                var a = new Aircraft(0, 0, d) { Position = new Vector3(0, 8000, 0), PrevPosition = new Vector3(0, 8000, 0), Speed = d.CruiseSpeed * 1.8f };
+                for (float t = 0; t < 10f; t += SimConfig.Dt) FlightModel.Step(a, new ControlInput(), SimConfig.Dt);
+                Assert.That(a.Speed, Is.GreaterThan(d.CruiseSpeed * 1.3f), d.Name + " after 10 s of coasting");
+                Assert.That(a.Speed, Is.LessThan(d.CruiseSpeed * 1.75f));
+            }
+        }
+
+        private static (World w, Aircraft me, Aircraft other) Scene(Vector3 otherAt, Vector3? otherForward = null)
+        {
+            var w = new World(3);
+            var me = T.Jet(w, AircraftType.Fighter, 0, new Vector3(0, 6000, 0), SimMath.Forward, 180f);
+            var other = T.Jet(w, AircraftType.Fighter, 1, me.Position + otherAt, otherForward ?? SimMath.Forward, 180f);
+            Sensors.Update(w);
+            return (w, me, other);
+        }
+
+        [TestCase(2500f, 0f, true, TestName = "EyesSeeToTheSide")]
+        [TestCase(0f, -700f, true, TestName = "EyesSeeCloseBehind")]
+        [TestCase(0f, -2500f, false, TestName = "EyesHaveABlindSpotBehind")]
+        [TestCase(0f, 9000f, true, TestName = "RadarSeesAhead")]
+        [TestCase(9000f, 1000f, false, TestName = "RadarMissesTheFlank")]
+        public void WhoIsSeen(float right, float ahead, bool seen)
+        {
+            var (_, me, other) = Scene(new Vector3(right, 0, ahead));
+            Assert.That(me.KnownContacts.Contains(other.Id), Is.EqualTo(seen));
+        }
+
+        [Test]
+        public void LowJetsAreLostByRadarSooner()
+        {
+            Assert.That(Scene(new Vector3(0, -1000, 9000)).me.KnownContacts, Is.Not.Empty, "5,000 m up");
+            Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
+        }
+
+        [TestCase(-2500f, false)]
+        [TestCase(2500f, true)]
+        public void LockWarningNeedsTheShooterToBeSeen(float ahead, bool warned)
+        {
+            var (w, me, other) = Scene(new Vector3(0, 0, ahead), ahead > 0 ? -SimMath.Forward : SimMath.Forward);
+            other.LockTargetId = me.Id;
+            other.LockProgress = 0.8f;
+            Sensors.Update(w);
+            Assert.That(me.LockedOnMe > 0f, Is.EqualTo(warned));
+        }
+
+        [TestCase(-3000f, 800f, false, TestName = "UnseenMissileIsSilentEarly")]
+        [TestCase(-900f, 800f, true, TestName = "UnseenMissileWarnsLate")]
+        public void UnseenShooterMissileWarning(float missileAhead, float speed, bool warned)
+        {
+            var (w, me, other) = Scene(new Vector3(0, 0, -9000));
+            var at = me.Position + new Vector3(0, 0, missileAhead);
+            w.Missiles.Add(new Missile { Id = 900, Def = WeaponDefs.Missile, ShooterId = other.Id, Team = 1, TargetId = me.Id, Position = at, PrevPosition = at, Direction = SimMath.Forward, Speed = speed });
+            Sensors.Update(w);
+            Assert.That(me.Threat != null, Is.EqualTo(warned));
+            Assert.That(w.Missiles[0].Detected, Is.EqualTo(warned));
         }
 
         [Test]

@@ -9,24 +9,40 @@ Arcade online dogfighting, 2v2 to 4v4, elimination. Pick an Interceptor, Fighter
 
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
 2. Open Godot → **Import** → pick `project.godot` in this folder.
-3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; there are no other scenes or assets yet.
+3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; The only other scene is the flight test (`game/flight/`).
 4. Pick an aircraft (1–3), a match size, and press **Enter**.
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
-### Controls
-| | |
-|---|---|
-| Mouse | Aim. The plane flies toward the circle. |
-| Shift / S | Afterburner / brake |
-| Left mouse | Gun |
-| Right mouse | Missile (locks by itself; wait for the solid tone) |
-| Space | Countermeasure (turn hard, burner off, missile close) |
-| Tab | Map / 3rd person |
-| H, Esc | Tips, pause |
-| F, T (when dead) | Next plane, ×4 speed |
+### Flight test (new direction)
+**Flight test (new)** on the start menu, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
-**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom.
+| Controller | Keyboard and mouse | |
+|---|---|---|
+| Left stick | WASD or arrows | Pitch and roll |
+| Right stick | Mouse | Look around (eases back) |
+| L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
+| R2 / L2 | Shift / Ctrl | Power, then burner / brake |
+| Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
+| Left stick click | F1 | Sliders |
+| D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
+
+### Controls (combat sandbox)
+| Keyboard and mouse | Controller | |
+|---|---|---|
+| Mouse | Left stick | Aim. The plane flies toward the circle, banking as hard as it needs to. Stop moving, or let go of the stick, and it rolls wings level. |
+| Shift / S | RT / LT | Afterburner / brake |
+| Left mouse | A | Gun |
+| Right mouse | B | Missile (locks by itself; wait for the solid tone) |
+| Space | X | Countermeasure (turn hard, burner off, missile close) |
+| Tab | Y | Map / 3rd person |
+| F1 | | Dev mode: sliders for jets, missiles, guns and more |
+| H, Esc | Back, Start | Tips, pause |
+| F, T (when dead) | A, X | Next plane, ×4 speed |
+
+**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+
+In menus the left stick moves the cursor and A clicks. D-pad left/right picks the aircraft and Start launches. The menu has a stick invert button.
 
 ## Repository layout
 

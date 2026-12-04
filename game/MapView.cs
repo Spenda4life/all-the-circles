@@ -143,7 +143,7 @@ namespace AllTheCircles.Game
         {
             foreach (var a in _selected)
             {
-                if (a == leader) { if (_selected.Count == 1) Note("Can't follow itself. Ctrl+click selects a jet."); continue; }
+                if (a == leader) { if (_selected.Count == 1) Note($"Can't follow itself. {InputReader.Prompt("Ctrl+click", "B")} selects a jet."); continue; }
                 if (OrderPilot.WouldCycle(Sim, a, leader.Id, out var link))
                 {
                     // Hand over the lead: whoever follows this jet takes its waypoint.
@@ -191,6 +191,7 @@ namespace AllTheCircles.Game
             Fill(R(0, _map.End.Y, W, H - _map.End.Y), new Color(0.03f, 0.04f, 0.05f, 1f));
             Text(R(12 * _s, _map.End.Y + 7 * _s, W, 20 * _s),
                 _note != null && Now < _noteUntil ? $"<color=#ffcc4d><b>{_note}</b></color>"
+                : InputReader.UsingPad ? "<b>Stick</b> cursor · <b>A</b> go there, or follow a teammate · <b>B</b> select jet (empty = you) · <b>D-pad up/down</b> altitude · <b>RB</b> zoom · <b>RT</b> burn · <b>X</b> countermeasure · <b>Y</b> fly"
                 : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>Shift</b> burn · <b>Space</b> countermeasure · <b>Tab</b> fly", _small);
         }
 
@@ -298,11 +299,12 @@ namespace AllTheCircles.Game
             {
                 var t = Sim.Get(m.TargetId);
                 bool ours = m.Team == Me.Team;
-                if (!m.Alive || t == null || (!ours && (!m.Tracking || t.Team != Me.Team))) continue;
+                if (!m.Alive || (!ours && !m.Detected)) continue;
                 var p = ToMap(m.Position);
-                DrawCircle(p, 3.5f * _s, ours ? Colors.White : Enemy);
-                if (!ours) DrawLine(p, ToMap(t.Position), new Color(Enemy, 0.8f), 2f);
-                else DrawLine(p, p - Dir(m.Direction) * 12 * _s, new Color(1, 1, 1, 0.6f), 1.5f);
+                Color c = ours ? Colors.White : Enemy;
+                DrawCircle(p, 3.5f * _s, m.Tracking ? c : new Color(c, 0.35f));
+                if (!ours && m.Tracking && t != null) DrawLine(p, ToMap(t.Position), new Color(Enemy, 0.8f), 2f);
+                else DrawLine(p, p - Dir(m.Direction) * 12 * _s, new Color(c, m.Tracking ? 0.6f : 0.25f), 1.5f);
             }
         }
 
@@ -361,18 +363,18 @@ namespace AllTheCircles.Game
             if (!Me.Alive) text = "YOU ARE DOWN: you can still command your team";
             else if (Me.Threat != null)
             {
-                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   TAB: fly, break and SPACE";
+                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt("TAB", "Y")}: fly, break and {InputReader.Prompt("SPACE", "X")}";
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
             }
             else if (Me.LockedOnMe > 0.1f)
             {
-                text = $"ENEMY LOCK {Me.LockedOnMe * 100f:0}%   TAB: fly";
+                text = $"ENEMY LOCK {Me.LockedOnMe * 100f:0}%   {InputReader.Prompt("TAB", "Y")}: fly";
                 bg = Flash ? new Color(0.75f, 0.42f, 0f) : new Color(0.4f, 0.22f, 0f);
                 Box(R(0, 0, W, H), bg, 6 * _s);
             }
             else if (Me.OutOfBoundsTime > 0f) { text = "LEAVING THE ARENA"; bg = new Color(0.6f, 0.1f, 0f); }
-            else if (near < SimConfig.MergeRange) { text = $"MERGE {near / 1000f:0.0} km   TAB: fly"; bg = new Color(0.45f, 0.35f, 0f); }
+            else if (near < SimConfig.MergeRange) { text = $"MERGE {near / 1000f:0.0} km   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
             else if (Me.Fuel <= 0f) { text = "OUT OF FUEL"; bg = new Color(0.5f, 0.1f, 0f); }
             else if (Me.FuelFraction < SimConfig.BingoFraction) text = "BINGO FUEL";
             Fill(r, bg);
