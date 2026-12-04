@@ -8,9 +8,11 @@ namespace AllTheCircles.Sim
     /// the things BFM is built on.
     ///  - The velocity vector is always along the nose (no angle of attack, no sideslip).
     ///  - Climbing trades speed for height and diving trades it back (dv/dt = -g·sinγ), so total energy is conserved.
-    ///  - Turn rate peaks at corner speed. Below it, the plane runs out of lift (rate ∝ v).
+    ///  - Turn rate peaks at corner speed. Below it, the plane runs out of lift (rate ∝ v²),
+    ///    so a jet that has spent its speed turns slower AND wider: it is there to be gunned.
     ///    Above it, the plane hits its G limit (rate ∝ 1/v).
-    ///  - Pulling hard bleeds speed (∝ load²). Thrust minus drag decides whether the turn is sustainable.
+    ///  - Pulling hard bleeds speed (∝ load²). Nobody can hold a full pull at corner speed without the burner.
+    ///  - The engine cruises, burns or brakes. Each uses fuel, and an empty jet glides.
     ///  - Below stall speed the nose falls toward the ground.
     /// </summary>
     public static class FlightModel
@@ -21,14 +23,16 @@ namespace AllTheCircles.Sim
             float wc = def.MaxTurnRate * SimMath.Deg2Rad;
             float corner = Math.Max(def.CornerSpeed, 1f);
             if (speed <= 0f) return 0f;
-            return speed < corner ? wc * (speed / corner) : wc * (corner / speed);
+            float below = speed / corner;
+            return speed < corner ? wc * below * below : wc * (corner / speed);
         }
 
-        /// <summary>Thrust available at an altitude (engines fade above the service ceiling).</summary>
-        public static float ThrustAt(AircraftDef def, float altitude, float throttle)
+        /// <summary>Thrust available (engines fade above the service ceiling, and stop without fuel).</summary>
+        public static float Thrust(Aircraft a)
         {
-            float altFactor = SimMath.Clamp(1f - (altitude - SimConfig.ServiceCeiling) / 4000f, 0.15f, 1f);
-            return def.Thrust * SimMath.Clamp01(throttle) * altFactor;
+            if (a.Fuel <= 0f || a.Engine == EngineState.Brake) return 0f;
+            float altFactor = SimMath.Clamp(1f - (a.Position.Y - SimConfig.ServiceCeiling) / 4000f, 0.15f, 1f);
+            return (a.Engine == EngineState.Burner ? a.Def.BurnerThrust : a.Def.CruiseThrust) * altFactor;
         }
 
         public static void Step(Aircraft a, in ControlInput c, float dt)
@@ -36,7 +40,8 @@ namespace AllTheCircles.Sim
             AircraftDef d = a.Def;
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
-            a.Throttle = SimMath.Clamp01(c.Throttle);
+            a.Engine = c.Engine == EngineState.Burner && a.Fuel <= 0f ? EngineState.Cruise : c.Engine;
+            a.Fuel = Math.Max(0f, a.Fuel - (a.Engine == EngineState.Burner ? d.BurnerBurn : d.CruiseBurn) * dt);
 
             float v = a.Speed;
             float wMax = MaxTurnRate(d, v);
@@ -77,9 +82,9 @@ namespace AllTheCircles.Sim
             float wc = d.MaxTurnRate * SimMath.Deg2Rad;
             float nCorner = wc * d.CornerSpeed / SimMath.G;
             float pull = nCorner > 1e-3f ? n / nCorner : 0f;
-            float k = d.MaxSpeed > 1f ? d.Thrust / (d.MaxSpeed * d.MaxSpeed) : 0f;
-            float accel = ThrustAt(d, a.Position.Y, a.Throttle)
-                          - k * v * v
+            float accel = Thrust(a)
+                          - d.DragK(a.Engine) * v * v
+                          - (a.Engine == EngineState.Brake ? SimConfig.BrakeDrag : 0f)
                           - d.TurnBleed * pull * pull
                           - SimMath.G * fwd.Y;
             float newV = Math.Max(0f, v + accel * dt);

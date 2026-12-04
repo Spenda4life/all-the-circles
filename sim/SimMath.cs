@@ -4,7 +4,7 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Math helpers. Coordinate convention matches Unity so values can be copied straight across:
+    /// Math helpers. Coordinate convention (the Godot layer flips Z when drawing, see game/Conv.cs):
     /// +X right, +Y up, +Z forward. Positive rotation about +X pitches the nose DOWN,
     /// about +Y yaws RIGHT, about +Z rolls LEFT.
     /// </summary>
@@ -66,7 +66,7 @@ namespace AllTheCircles.Sim
         public static Vector3 Yaw(Vector3 v, float radians) =>
             Vector3.Transform(v, Quaternion.CreateFromAxisAngle(Up, radians));
 
-        /// <summary>Unity-style LookRotation: local +Z maps to forward, local +Y as close to up as possible.</summary>
+        /// <summary>LookRotation: local +Z maps to forward, local +Y as close to up as possible.</summary>
         public static Quaternion LookRotation(Vector3 forward, Vector3 up)
         {
             Vector3 f = SafeNormalize(forward, Forward);

@@ -25,7 +25,7 @@ namespace AllTheCircles.Sim
             // Aggressive roll puts the target straight "up" in the canopy. Near the nose, level the wings instead.
             float rollToTarget = SimMath.Clamp(MathF.Atan2(local.X, Math.Max(local.Y, -1f)) * 1.5f, -1f, 1f);
             float wingsLevel = SimMath.Clamp(a.Right.Y * 2f, -1f, 1f); // right wing high → roll right
-            float influence = SimMath.InverseLerp(0f, 10f * SimMath.Deg2Rad, angleOff);
+            float influence = SimMath.InverseLerp(0f, 2.5f * SimMath.Deg2Rad, angleOff);
             float roll = SimMath.Lerp(wingsLevel, rollToTarget, influence);
 
             float yaw = SimMath.Clamp(local.X * sens, -1f, 1f);
@@ -37,32 +37,35 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// The local player's pilot. The Unity layer writes the aim direction and button presses here, and the sim
-    /// consumes them on the next tick. Lives in the sim so the same logic can run on a server.
+    /// The local player's pilot. The Godot layer writes the aim direction and button presses here, and the sim
+    /// consumes them on the next tick. While the map is open it flies the standing order instead.
     /// </summary>
     public sealed class MouseAimPilot : IPilot
     {
         public Vector3 AimDirection = SimMath.Forward;
-        public float Throttle = 0.85f;
-        public float RollOverride; // A/D keys, -1..1
-        public bool GunHeld;
+        public bool FollowOrder;
+        public bool BurnerHeld, BrakeHeld, GunHeld;
 
         // Presses latched until the next tick consumes them.
-        public bool FireMissilePressed, CycleMissilePressed, CycleTargetPressed, FlarePressed, ChaffPressed, AbilityPressed;
+        public bool FireMissilePressed, CountermeasurePressed;
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
-            Autopilot.SteerToward(self, AimDirection, ref input);
-            if (Math.Abs(RollOverride) > 0.01f) input.Roll = SimMath.Clamp(RollOverride, -1f, 1f);
-            input.Throttle = SimMath.Clamp01(Throttle);
-            input.FireGun = GunHeld;
+            input = new ControlInput();
+            Vector3 dir = AimDirection;
+            if (FollowOrder)
+            {
+                dir = BotBrain.ApplySafety(self, OrderPilot.Fly(world, self, out var engine));
+                // On the map only the formation brake is automatic: burning is always the player's call.
+                input.Engine = engine == EngineState.Burner ? EngineState.Cruise : engine;
+            }
+            Autopilot.SteerToward(self, dir, ref input);
+            if (BurnerHeld) input.Engine = EngineState.Burner;
+            else if (BrakeHeld) input.Engine = EngineState.Brake;
+            input.FireGun = GunHeld && !FollowOrder;
             input.FireMissile = FireMissilePressed;
-            input.CycleMissile = CycleMissilePressed;
-            input.CycleTarget = CycleTargetPressed;
-            input.Flare = FlarePressed;
-            input.Chaff = ChaffPressed;
-            input.Ability = AbilityPressed;
-            FireMissilePressed = CycleMissilePressed = CycleTargetPressed = FlarePressed = ChaffPressed = AbilityPressed = false;
+            input.Countermeasure = CountermeasurePressed;
+            FireMissilePressed = CountermeasurePressed = false;
         }
     }
 }

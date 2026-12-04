@@ -1,14 +1,17 @@
 * text=auto
 *.cs text eol=lf diff=csharp
+*.csproj text eol=lf
 *.md text eol=lf
-*.asmdef text eol=lf
 *.json text eol=lf
-*.unity text eol=lf merge=unityyamlmerge
-*.prefab text eol=lf merge=unityyamlmerge
-*.asset text eol=lf merge=unityyamlmerge
-*.meta text eol=lf
+*.godot text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.gd text eol=lf
+*.import text eol=lf
+*.uid text eol=lf
 *.png binary
 *.jpg binary
+*.glb binary
 *.fbx binary
 *.wav binary
 *.ogg binary

@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <!-- The Godot game. Compiles sim/ (engine-free) and game/ (Godot layer).
+       The SDK version must match the Godot editor version. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>AllTheCircles</RootNamespace>
+    <Nullable>disable</Nullable>
+    <!-- Let a machine with only a newer .NET runtime (9, 10, ...) run it. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The command-line tools are separate projects. -->
+    <Compile Remove="tools/**" />
+  </ItemGroup>
+</Project>
