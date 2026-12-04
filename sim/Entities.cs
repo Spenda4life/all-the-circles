@@ -71,6 +71,7 @@ namespace AllTheCircles.Sim
         public Missile Threat;        // most urgent missile homing on us
         public float ThreatTime;      // its seconds to impact
         public Vector3 ThreatDirection;
+        public readonly List<Missile> Threats = new List<Missile>(); // every missile homing on us, most urgent first
 
         public ControlInput Input;
 
@@ -118,6 +119,9 @@ namespace AllTheCircles.Sim
         public bool Alive = true;
         public bool Tracking = true;
         public float OutOfConeTime;
+        public bool Detected;      // the target's team knows it is there
+        public float Quality = 1f; // World.ShotQuality at launch
+        public float Shake;        // seconds of hard turning it has had to follow
 
         public Vector3 Velocity => Direction * Speed;
 

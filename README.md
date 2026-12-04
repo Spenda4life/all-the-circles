@@ -15,18 +15,21 @@ Arcade online dogfighting, 2v2 to 4v4, elimination. Pick an Interceptor, Fighter
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Controls
-| | |
-|---|---|
-| Mouse | Aim. The plane flies toward the circle. |
-| Shift / S | Afterburner / brake |
-| Left mouse | Gun |
-| Right mouse | Missile (locks by itself; wait for the solid tone) |
-| Space | Countermeasure (turn hard, burner off, missile close) |
-| Tab | Map / 3rd person |
-| H, Esc | Tips, pause |
-| F, T (when dead) | Next plane, ×4 speed |
+| Keyboard and mouse | Controller | |
+|---|---|---|
+| Mouse | Left stick | Aim. The plane flies toward the circle, banking as hard as it needs to. Stop moving, or let go of the stick, and it rolls wings level. |
+| Shift / S | RT / LT | Afterburner / brake |
+| Left mouse | A | Gun |
+| Right mouse | B | Missile (locks by itself; wait for the solid tone) |
+| Space | X | Countermeasure (turn hard, burner off, missile close) |
+| Tab | Y | Map / 3rd person |
+| F1 | | Dev mode: sliders for jets, missiles, guns and more |
+| H, Esc | Back, Start | Tips, pause |
+| F, T (when dead) | A, X | Next plane, ×4 speed |
 
-**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom.
+**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+
+In menus the left stick moves the cursor and A clicks. D-pad left/right picks the aircraft and Start launches. The menu has a stick invert button.
 
 ## Repository layout
 

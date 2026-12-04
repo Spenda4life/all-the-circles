@@ -31,10 +31,12 @@ namespace AllTheCircles.Sim
         private int _reactingTo = -1;
         private float _reaction;
         private float _breakSide = 1f;
-        private float _fireAt, _extendUntil, _nextExtend;
+        private float _circleUntil, _circleSide;
+        private float _fireAt;
         // Pilot quality: how hard they pull, how steady they aim, how often they fumble a countermeasure.
         private readonly float _skill;
         private float _aimYaw, _aimPitch, _nextWobble;
+        private readonly bool _spares; // happy to throw a spare missile at a poor shot
         private bool _fumble;
         private readonly float _tacticAlt, _tacticOffset;
 
@@ -44,6 +46,7 @@ namespace AllTheCircles.Sim
             _skill = _rng.Value();
             float r = _rng.Value();
             _tacticAlt = r < 0.2f ? SimConfig.AltLow : r < 0.7f ? SimConfig.AltMid : SimConfig.AltHigh;
+            _spares = _rng.Chance(0.5f);
             _tacticOffset = _rng.Range(-6000f, 6000f);
         }
 
@@ -80,14 +83,17 @@ namespace AllTheCircles.Sim
             {
                 _reactingTo = me.Threat.Id;
                 _reaction = _rng.Range(0.2f, 0.8f);
-                _fumble = _rng.Chance(SimMath.Lerp(0.11f, 0.02f, _skill));
+                if (_rng.Chance(SimMath.Lerp(0.3f, 0.12f, _skill))) _reaction = _rng.Range(1.5f, 4.2f); // looking the other way
+                _fumble = _rng.Chance(SimMath.Lerp(0.4f, 0.12f, _skill));
                 _breakSide = Vector3.Dot(me.ThreatDirection, me.Right) > 0f ? 1f : -1f; // turn into it
             }
             // Cool the engine early, start the break so the turn is already hard when the window opens.
             float breakAt = SimConfig.CmWindow + 1.2f - _reaction;
             if (me.ThreatTime > breakAt) return false;
 
-            if (!_fumble && me.ThreatTime < SimConfig.CmWindow - _reaction && me.BreakingHard && me.Countermeasures > 0 && me.CmCooldown <= 0f)
+            if (!_fumble && me.ThreatTime < SimConfig.CmWindow - _reaction && me.BreakingHard && me.Countermeasures > 0 &&
+                World.ShakeNeeded(me.Threat, me) - me.Threat.Shake > me.ThreatTime * 0.6f && // unless the turn alone will beat it
+                 me.CmCooldown <= 0f)
                 input.Countermeasure = true;
 
             // Keep pulling across the missile's nose, slightly downhill to keep some speed.
@@ -149,6 +155,13 @@ namespace AllTheCircles.Sim
             return n;
         }
 
+        /// <summary>Save missiles for good shots, but a jet carrying plenty spends the odd one early to make them scatter.</summary>
+        private bool WorthIt(Aircraft me, Aircraft t)
+        {
+            if (World.HotQuality(World.ShotQuality(me, t), t) >= 0.4f) return true;
+            return me.Missiles > me.Def.Missiles / 2 + 1 && me.Def.Missiles >= 4 && me.Missiles > 2 && _spares;
+        }
+
         private Vector3 Fight(World w, Aircraft me, Aircraft target, ref ControlInput input)
         {
             Vector3 to = target.Position - me.Position;
@@ -164,7 +177,7 @@ namespace AllTheCircles.Sim
             {
                 var locked = w.Get(me.LockTargetId);
                 if (_fireAt <= 0f) _fireAt = w.Time + _rng.Range(0.1f, 0.8f);
-                if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (me.Missiles > 4 ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
+                if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (me.Missiles > 4 ? 2 : 1) && WorthIt(me, locked)) { input.FireMissile = true; _fireAt = 0f; }
             }
             else _fireAt = 0f;
 
@@ -184,26 +197,26 @@ namespace AllTheCircles.Sim
                 bool runDown = behind && closing < 60f && d > 600f && offNose < 0.8f;
                 bool pounce = targetSpent && d > 700f && d < 4000f && offNose < 0.6f;
                 bool recover = me.Speed < me.Def.CornerSpeed * 0.75f && !input.FireGun;
-                bool knife = d <= 1800f && me.Speed < me.Def.CornerSpeed; // rate fight
-                if (runDown || pounce || recover || knife) input.Engine = EngineState.Burner;
+                if (runDown || pounce || recover) input.Engine = EngineState.Burner;
             }
             if (Style.SmartBurner && behind && d < 1000f && closing > 60f && me.Speed > me.Def.CornerSpeed * 1.1f) input.Engine = EngineState.Brake; // don't overshoot
 
-            // The fastest jet doesn't stay to turn: after a pass it runs out on the burner and comes back with speed.
-            if (Style.SmartBurner && me.Type == AircraftType.Interceptor && fuelOk && d < 900f && offNose > 1.2f && w.Time > _nextExtend)
+            // The merge: noses have passed. Pick a circle and pull. Turning the way they turn makes one circle (tightest
+            // radius wins), turning the other way makes two (best rate wins).
+            bool passed = d < 700f && offNose > 1.2f && Vector3.Dot(target.Forward, me.Forward) < -0.3f;
+            if (passed && w.Time > _circleUntil + 3f)
             {
-                _extendUntil = w.Time + 5f;
-                _nextExtend = w.Time + 14f;
+                float theirs = Vector3.Dot(target.Up, SimMath.SafeNormalize(SimMath.Flat(me.Right), me.Right));
+                if (MathF.Abs(theirs) < 0.3f) theirs = Vector3.Dot(to, me.Right); // not turning yet: go after them
+                bool oneCircle = me.Def.TurnRadius < target.Def.TurnRadius || (me.Def.TurnRadius == target.Def.TurnRadius && _rng.Chance(0.5f));
+                _circleSide = theirs > 0f == oneCircle ? 1f : -1f;
+                _circleUntil = w.Time + 1.5f;
             }
-            if (w.Time < _extendUntil && d < 2500f && me.Threat == null)
+            if (w.Time < _circleUntil && Style.Guns && offNose > 0.7f)
             {
-                input.Engine = EngineState.Burner;
-                return Vector3.Normalize(SimMath.SafeNormalize(SimMath.Flat(me.Forward), me.Forward) + new Vector3(0, 0.05f, 0));
+                Vector3 side = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right) * _circleSide;
+                return Vector3.Normalize(side + me.Forward * 0.1f);
             }
-            // Trucks would rather not be in a gunfight.
-            if (me.Type == AircraftType.Truck && haveMissiles && d < WeaponDefs.Missile.MinLaunchRange && offNose > 1.1f)
-                return Vector3.Normalize(SimMath.SafeNormalize(SimMath.Flat(me.Forward), me.Forward) + new Vector3(0, -0.05f, 0));
-
             if (w.Time >= _nextWobble)
             {
                 float wobble = SimMath.Lerp(7f, 1.5f, _skill) * SimMath.Deg2Rad;
@@ -212,6 +225,12 @@ namespace AllTheCircles.Sim
                 _aimPitch = _rng.Range(-wobble, wobble);
             }
             Vector3 aim = Style.Guns && d < 1500f ? leadDir : dir;
+            // Keep height in the bank until it's time to spend it, then spend it as a steep attack.
+            float above = -to.Y, ground = SimMath.Flat(to).Length();
+            if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
+            // Too fast to turn inside them: trade speed for height while turning, then drop back in (a high yo-yo).
+            else if (d < 3000f && offNose > 0.5f && me.Speed > me.Def.CornerSpeed * 1.35f)
+                aim = SimMath.SafeNormalize(dir + new Vector3(0, 1.2f * SimMath.Clamp01((me.Speed / me.Def.CornerSpeed - 1.35f) * 1.5f + 0.3f), 0), dir);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
         }
 

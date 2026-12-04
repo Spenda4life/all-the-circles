@@ -4,8 +4,8 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Turns "I want to fly that way" into stick inputs. Bots use it to steer, and the player's mouse aim uses it too,
-    /// so both fly by the same rules: roll the target into the lift plane, then pull.
+    /// Turns "I want to fly that way" into stick inputs. Bots roll the target into the lift plane and pull.
+    /// The player's mouse aim does the same in a hard turn, but otherwise keeps the wings level.
     /// </summary>
     public static class Autopilot
     {
@@ -34,6 +34,46 @@ namespace AllTheCircles.Sim
             input.Roll = roll;
             input.Yaw = yaw;
         }
+
+        // Mouse-aim feel. Radians.
+        private const float PushLimit = 0.45f; // aim this far below the nose is pushed to; past it, roll inverted and pull
+
+        /// <summary>
+        /// The player's version: the wings always want to be level. Bank grows with how far the aim is off the nose, so
+        /// small corrections barely tip the wings, a hard turn banks fully, and a still mouse rolls upright from any attitude.
+        /// </summary>
+        public static void SteerSelfLevelling(Aircraft a, Vector3 worldDir, ref ControlInput input)
+        {
+            worldDir = SimMath.SafeNormalize(worldDir, a.Forward);
+            Vector3 local = Vector3.Transform(worldDir, Quaternion.Inverse(a.Rotation));
+            float angleOff = SimMath.Angle(SimMath.Forward, local);
+            const float sens = 10f;
+
+            // Where the lift should point: up, plus the direction the aim is off the nose.
+            Vector3 fwd = a.Forward;
+            Vector3 up = SimMath.Up - fwd * fwd.Y; // shrinks to nothing in a vertical climb, where "level" means nothing
+            Vector3 error = SimMath.SafeNormalize(worldDir - fwd * Vector3.Dot(worldDir, fwd), a.Up) * angleOff;
+            float upLength = up.Length();
+            if (upLength > 1e-3f)
+            {
+                Vector3 u = up / upLength;
+                float below = -Vector3.Dot(error, u);
+                if (below > 0f)
+                {
+                    // A shallow dive is a push, not a roll. Pushing while banked drifts the wrong way, so bank less too.
+                    float pushed = Math.Min(below, PushLimit), rest = angleOff - pushed * pushed / Math.Max(angleOff, 1e-4f);
+                    error = (error + u * pushed) * (rest / Math.Max(angleOff, 1e-4f));
+                }
+            }
+            float errorSize = error.Length();
+            Vector3 lift = up + error * (errorSize / (SimConfig.LevelAngle * SimConfig.LevelAngle));
+            float x = Vector3.Dot(lift, a.Right), y = Vector3.Dot(lift, a.Up);
+            input.Roll = x * x + y * y > 1e-8f ? SimMath.Clamp(MathF.Atan2(x, y) * 1.5f, -1f, 1f) : 0f;
+
+            float push = angleOff < PushLimit * 1.5f ? -1f : -0.35f;
+            input.Pitch = local.Z < 0 && local.Y >= 0 ? 1f : SimMath.Clamp(local.Y * sens, push, 1f);
+            input.Yaw = SimMath.Clamp(local.X * sens * 4f, -1f, 1f); // rudder finishes the last degree with the wings level
+        }
     }
 
     /// <summary>
@@ -59,7 +99,7 @@ namespace AllTheCircles.Sim
                 // On the map only the formation brake is automatic: burning is always the player's call.
                 input.Engine = engine == EngineState.Burner ? EngineState.Cruise : engine;
             }
-            Autopilot.SteerToward(self, dir, ref input);
+            Autopilot.SteerSelfLevelling(self, dir, ref input);
             if (BurnerHeld) input.Engine = EngineState.Burner;
             else if (BrakeHeld) input.Engine = EngineState.Brake;
             input.FireGun = GunHeld && !FollowOrder;
