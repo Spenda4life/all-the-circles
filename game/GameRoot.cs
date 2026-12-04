@@ -31,13 +31,14 @@ namespace AllTheCircles.Game
         public Aircraft SpectateTarget;
 
         public bool MapOpen;
-        public bool DevOpen { get; private set; }
+        public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
         public string Toast;
         public Color ToastColor;
         public float ToastUntil, DeniedUntil, HitMarkerUntil;
 
+        private static bool _flightArgUsed;
         private MapView _map;
         private DevMenu _dev;
         private Sfx _sfx;
@@ -60,6 +61,11 @@ namespace AllTheCircles.Game
         public override void _Ready()
         {
             Engine.MaxFps = 120;
+            if (!_flightArgUsed && System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--flight") >= 0)
+            {
+                _flightArgUsed = true; // only on launch, not when coming back to the menu
+                CallDeferred(MethodName.StartFlightTest);
+            }
             Visuals.BuildEnvironment(this);
 
             Cam = new Camera3D { Name = "Camera", Near = 1f, Far = 80000f, Fov = 65f, Current = true };
@@ -77,7 +83,7 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_map);
             _hud = new Hud { Name = "Hud", Root = this };
             hudLayer.AddChild(_hud);
-            _dev = new DevMenu { Name = "Dev", Root = this, Visible = false };
+            _dev = new DevMenu { Name = "Dev", OnClose = CloseDev, Visible = false };
             hudLayer.AddChild(_dev);
             _sfx = new Sfx { Name = "Sfx", Root = this };
             AddChild(_sfx);
@@ -138,6 +144,9 @@ namespace AllTheCircles.Game
         {
             while (team.Count < TeamSize) team.Add((AircraftType)((int)(rng.Value() * 3) % 3));
         }
+
+        /// <summary>The new flight model, on its own: one jet, no combat.</summary>
+        public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
         {

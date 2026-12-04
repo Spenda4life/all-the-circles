@@ -6,7 +6,9 @@ namespace AllTheCircles.Game
     /// <summary>Dev mode: sliders for every tunable number. Opens from the start or pause menu, or with F1.</summary>
     public partial class DevMenu : HudCanvas
     {
-        public GameRoot Root;
+        /// <summary>Set by whoever shows it. Closing is the owner's job, through <see cref="OnClose"/>.</summary>
+        public bool Open;
+        public System.Action OnClose;
         private const string SavePath = "user://tuning.txt";
         private int _page;
         private string _note;
@@ -14,6 +16,10 @@ namespace AllTheCircles.Game
 
         public static void Load()
         {
+            const string feel = "Flight feel";
+            Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
+            Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
+            Tuning.AddExternal(feel, "Camera distance (m)", 15, 200, 1, () => CameraTuning.Distance, v => CameraTuning.Distance = v);
             if (!FileAccess.FileExists(SavePath)) return;
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f != null) Tuning.Import(f.GetAsText());
@@ -28,7 +34,7 @@ namespace AllTheCircles.Game
 
         public void Tick()
         {
-            Visible = Root.DevOpen;
+            Visible = Open;
             if (!Visible) return;
             int n = Tuning.Pages.Count;
             _page = (_page + InputReader.DpadStep + n) % n;
@@ -40,7 +46,7 @@ namespace AllTheCircles.Game
 
         protected override void DrawUi()
         {
-            if (Root == null || !Root.DevOpen) return;
+            if (!Open) return;
             float s = Mathf.Max(1f, H / 1080f);
             int px(float v) => Mathf.RoundToInt(v * s);
             var title = new TextStyle { Size = px(26), Color = Colors.White, Bold = true };
@@ -93,7 +99,7 @@ namespace AllTheCircles.Game
                 DisplayServer.ClipboardSet(Tuning.Export(withDefaults: true));
                 Note("Copied to the clipboard");
             }
-            if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt("Esc", "B")})</b>", btn)) Root.CloseDev();
+            if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt("Esc", "B")})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, countermeasures, fuel, health and start distance apply from the next match.</color>", text);
         }
     }

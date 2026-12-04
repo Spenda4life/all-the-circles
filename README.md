@@ -9,12 +9,25 @@ Arcade online dogfighting, 2v2 to 4v4, elimination. Pick an Interceptor, Fighter
 
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
 2. Open Godot → **Import** → pick `project.godot` in this folder.
-3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; there are no other scenes or assets yet.
+3. Press **Play** (F5). Godot builds the C# project, then the game builds its arena, planes and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; The only other scene is the flight test (`game/flight/`).
 4. Pick an aircraft (1–3), a match size, and press **Enter**.
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
-### Controls
+### Flight test (new direction)
+**Flight test (new)** on the start menu, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
+
+| Controller | Keyboard and mouse | |
+|---|---|---|
+| Left stick | WASD or arrows | Pitch and roll |
+| Right stick | Mouse | Look around (eases back) |
+| L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
+| R2 / L2 | Shift / Ctrl | Power, then burner / brake |
+| Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
+| Left stick click | F1 | Sliders |
+| D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
+
+### Controls (combat sandbox)
 | Keyboard and mouse | Controller | |
 |---|---|---|
 | Mouse | Left stick | Aim. The plane flies toward the circle, banking as hard as it needs to. Stop moving, or let go of the stick, and it rolls wings level. |

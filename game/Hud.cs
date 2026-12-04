@@ -140,6 +140,9 @@ namespace AllTheCircles.Game
             if (Button(R(rx, ry + 60 * _scale, 300 * _scale, 36 * _scale), Tuning.ChangedCount > 0 ? $"Dev mode (F1) · {Tuning.ChangedCount} changed" : "Dev mode (F1)", _buttonCenter))
                 _pending = Root.OpenDev;
 
+            if (Button(R(rx + 310 * _scale, ry + 60 * _scale, 190 * _scale, 36 * _scale), "<b>Flight test (new)</b>", _buttonCenter))
+                _pending = Root.StartFlightTest;
+
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad

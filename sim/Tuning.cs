@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim
 {
@@ -34,6 +35,7 @@ namespace AllTheCircles.Sim
 
         static Tuning()
         {
+            AddFlight();
             foreach (var d in AircraftDefs.All)
             {
                 string p = d.Name;
@@ -117,6 +119,52 @@ namespace AllTheCircles.Sim
             Add("General", "Unseen missile warning (s)", 0, 20, 0.5f, () => SimConfig.LateWarning, v => SimConfig.LateWarning = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
+        }
+
+        private static void AddFlight()
+        {
+            var c = FlightDefaults.Fbw;
+            const float d = SimMath.Rad2Deg;
+            const string feel = "Flight feel", jet = "Flight jet";
+            Add(feel, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
+            Add(feel, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
+            Add(feel, "Max angle of attack (deg)", 8, 40, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
+            Add(feel, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
+            Add(feel, "Pitch sharpness", 1, 15, 0.25f, () => c.PitchSharpness, v => c.PitchSharpness = v);
+            Add(feel, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
+            Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
+            Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
+            Add(feel, "Yaw: max sideslip (deg)", 0, 25, 0.5f, () => c.SlipLimit * d, v => c.SlipLimit = v / d);
+            Add(feel, "Yaw: ramp in (s)", 0.05f, 2, 0.05f, () => c.SlipRampUp, v => c.SlipRampUp = v);
+            Add(feel, "Yaw: ease out (s)", 0.05f, 2, 0.05f, () => c.SlipRampDown, v => c.SlipRampDown = v);
+            Add(feel, "Yaw: sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
+            Add(feel, "Yaw: full up to (m/s)", 60, 400, 5, () => c.SlipReferenceSpeed, v => c.SlipReferenceSpeed = v);
+            Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
+            Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
+            Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
+
+            var f = FlightDefaults.Frame;
+            Add(jet, "Empty mass (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
+            Add(jet, "Fuel (kg)", 200, 8000, 100, () => f.MaxFuel, v => f.MaxFuel = v);
+            Add(jet, "Wing area (m2)", 15, 120, 1, () => f.WingArea, v => f.WingArea = v);
+            Add(jet, "Lift slope (per rad)", 1, 6, 0.1f, () => f.LiftSlope, v => f.LiftSlope = v);
+            Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
+            Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);
+            Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
+            Add(jet, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
+            Add(jet, "Air brake drag (x0.001)", 0, 400, 5, () => f.BrakeDrag * 1000f, v => f.BrakeDrag = v / 1000f);
+            Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
+            Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
+            Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
+            Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
+        }
+
+        /// <summary>Extra values owned by the game layer (the camera).</summary>
+        public static void AddExternal(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
+        {
+            foreach (var t in All) if (t.Key == page + "." + label) return;
+            Add(page, label, min, max, step, get, apply);
         }
 
         private static void Add(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)

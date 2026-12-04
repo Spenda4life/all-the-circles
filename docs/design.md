@@ -2,6 +2,8 @@
 
 *Codename. Arcade online dogfighting, 2v2 to 4v4, elimination.*
 
+> **Direction change (in progress).** Simple for the user, complex behind the scenes: as true a physics sim as the machine and network allow, clean visuals, smooth controls. The combat rules below describe the older sandbox, which still runs. See [The flight sim](#the-flight-sim) for the new base.
+
 Fighter combat boiled down to one resource (speed), three moves, and a fuel clock.
 
 ## The triangle
@@ -88,3 +90,11 @@ Two on one                  99%      99%      95%      99%      99%   32
 2. **Match length.** Bot fights average about 2 minutes, so fuel rarely decides one.
 3. **Stealth and AWACS.** Cut. Bring back only if the core is fun.
 4. **Rounds.** Best-of-N with re-picks between rounds.
+
+## The flight sim
+
+`sim/flight/`: a six-degree-of-freedom rigid body stepped at 240 Hz. Lift, drag, stall, wave drag, control surfaces with rate limits, engine spool and thrust lapse, and burning fuel making the jet lighter. Turn rate, top speed and climb come out of these; they are never set directly.
+
+The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
+
+Measured for the default light fighter at 1,000 m: cruise 202 m/s, burner 399 m/s (Mach 1.2), best turn 34 deg/s at 134 m/s (226 m radius). Eight jets simulate 10 s in about 36 ms.
