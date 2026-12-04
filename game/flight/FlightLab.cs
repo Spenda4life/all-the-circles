@@ -1,4 +1,5 @@
 using AllTheCircles.Sim;
+using System.Collections.Generic;
 using AllTheCircles.Sim.Flight;
 using Godot;
 using SVec3 = System.Numerics.Vector3;
@@ -21,7 +22,11 @@ namespace AllTheCircles.Game
         public double MessageUntil;
 
         private static bool _invertPitch; // false: pull back to climb, as in flight sims
-        private Node3D _view, _burner;
+        /// <summary>Built once per run; it takes a second or two.</summary>
+        public static Terrain Terrain;
+        private Node3D _view;
+        private JetModel _jet;
+        private FlightWorld _world;
         private FlightHud _hud;
         private DevMenu _dev;
         private float _accumulator, _alpha;
@@ -42,14 +47,17 @@ namespace AllTheCircles.Game
         {
             Engine.MaxFps = 0; // as fast as vsync allows: smoothness matters more here than a frame cap
             DevMenu.Load();
-            Visuals.BuildEnvironment(this);
-            Cam = new Camera3D { Near = 0.5f, Far = 80000f, Fov = _fov, Current = true };
+            Terrain ??= new Terrain();
+            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            _world = new FlightWorld { Terrain = Terrain };
+            AddChild(_world);
+            Cam = new Camera3D { Near = 0.3f, Far = 100000f, Fov = _fov, Current = true };
             AddChild(Cam);
 
-            var model = new Aircraft(0, 0, AircraftDefs.Fighter);
-            _view = Visuals.BuildAircraft(model);
-            _burner = _view.GetNodeOrNull<Node3D>("Burner");
+            _view = new Node3D { Name = "Jet" };
             AddChild(_view);
+            _jet = new JetModel();
+            _view.AddChild(_jet);
 
             var layer = new CanvasLayer();
             AddChild(layer);
@@ -61,6 +69,9 @@ namespace AllTheCircles.Game
             // `godot --path . -- --flight --devmenu` opens on the sliders (for quick checks).
             ResetFlight();
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--devmenu") >= 0) OpenDev();
+            foreach (string a in OS.GetCmdlineUserArgs())
+                if (a.StartsWith("--shot=")) { _shotDir = a.Substring(7); ShowHelp = false; }
+                else if (a.StartsWith("--hide=")) foreach (string n in a.Substring(7).Split(',')) _world.GetNodeOrNull<Node3D>(n)?.Hide();
         }
 
         public override void _Input(InputEvent e)
@@ -73,22 +84,28 @@ namespace AllTheCircles.Game
             }
         }
 
-        private void ResetFlight()
+        private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
+
+        /// <summary>Puts the jet somewhere, trimmed for level flight, with the camera settled behind it.</summary>
+        private void Place(SVec3 pos, SVec3 forward, float speed, float bankDegrees)
         {
-            Body.Reset(new SVec3(0, 2500, 0), SimMath.Forward, 200f);
+            Body.Reset(pos, forward, speed);
+            if (bankDegrees != 0f)
+                Body.Rotation = SimMath.RotateLocal(Body.Rotation, SQuat.CreateFromAxisAngle(SimMath.Forward, -bankDegrees * SimMath.Deg2Rad));
             _prevPos = Body.Position;
             _prevRot = Body.Rotation;
             _accumulator = 0f;
             _alpha = 1f;
             _look = _mouseLook = Vector2.Zero;
             _camRot = Body.Rotation.G();
+            _jet?.ClearTrails();
             SetPaused(false);
         }
 
         private void SetPaused(bool p)
         {
             Paused = p;
-            Input.MouseMode = p ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+            if (_shotDir == null) Input.MouseMode = p ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
 
         private void OpenDev() { SetPaused(true); _dev.Open = true; }
@@ -171,6 +188,56 @@ namespace AllTheCircles.Game
             };
         }
 
+        // ------------------------------------------------------------------ screenshots
+
+        // `godot --path . -- --flight --shot=C:/somewhere` flies a few set pieces, saves a picture of each, and quits.
+        private string _shotDir;
+        private int _shot = -1;
+        private double _shotClock, _shotTime;
+        private int _shotFrames;
+        private PilotInput? _scriptInput;
+        private Vector2 _scriptLook;
+
+        private List<(string name, float settle, System.Action setup)> Shots()
+        {
+            // A mountain to fly past: the highest sample in a coarse search near the start.
+            int bi = 0, bj = 0;
+            for (int j = 0; j < 400; j += 4)
+            for (int i = 0; i < 400; i += 4)
+                if (Terrain.Sample(i, j) > Terrain.Sample(bi, bj)) { bi = i; bj = j; }
+            var peak = new SVec3(bi * Terrain.Cell, Terrain.Sample(bi, bj), bj * Terrain.Cell);
+            var sun = FlightWorld.SunDirection;
+            var toSun = SVec3.Normalize(new SVec3(sun.X, 0f, -sun.Z));
+            return new List<(string, float, System.Action)>
+            {
+                ("cruise", 1.5f, () => { Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f); _scriptInput = new PilotInput(); }),
+                ("mountain", 1.5f, () => { Place(peak + new SVec3(-1200, 250, -3200), SimMath.Forward, 230f, 20f); _scriptInput = new PilotInput { Throttle = 0.5f }; }),
+                ("pull", 1.3f, () => { Place(new SVec3(4000, 2700, 4000), SimMath.Forward, 240f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f }; }),
+                ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
+                ("mach", 1.2f, () => { Place(new SVec3(0, 6000, 0), SimMath.Forward, 313f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = Vector2.Zero; }),
+                ("side", 1.5f, () => { Place(peak + new SVec3(2500, 900, -5000), SimMath.Forward, 260f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = new Vector2(110f, -8f); }),
+            };
+        }
+
+        private List<(string name, float settle, System.Action setup)> _shots;
+
+        private void RunShots(float dt)
+        {
+            _shots ??= Shots();
+            _shotClock += dt;
+            if (_shot < 0) { if (_shotClock < 3.0) return; _shot = 0; _shotClock = 0; _shots[0].setup(); return; }
+            if (_shotClock > 0.4) { _shotFrames++; _shotTime += dt; }
+            if (_shotClock < _shots[_shot].settle + 1.0) return;
+            DirAccess.MakeDirRecursiveAbsolute(_shotDir);
+            if (!_shotDir.EndsWith("-")) GetViewport().GetTexture().GetImage().SavePng($"{_shotDir}/{_shot}-{_shots[_shot].name}.png");
+            GD.Print($"shot {_shots[_shot].name}: {_shotFrames / _shotTime:0} fps");
+            _shotFrames = 0; _shotTime = 0;
+            _shot++;
+            _shotClock = 0;
+            if (_shot >= _shots.Count) { GetTree().Quit(); return; }
+            _shots[_shot].setup();
+        }
+
         // ------------------------------------------------------------------ frame
 
         public override void _Process(double delta)
@@ -181,9 +248,10 @@ namespace AllTheCircles.Game
             if (!IsInsideTree() || GetTree() == null) return;
             _dev.Tick();
 
+            if (_shotDir != null) RunShots(dt);
             if (!Paused)
             {
-                Body.Input = ReadPilot();
+                Body.Input = _scriptInput ?? ReadPilot();
                 _accumulator += dt;
                 while (_accumulator >= FlightBody.StepTime)
                 {
@@ -193,19 +261,14 @@ namespace AllTheCircles.Game
                     Body.Step();
                 }
                 _alpha = _accumulator / FlightBody.StepTime;
-                if (Body.Position.Y < 5f) { ResetFlight(); Say("You hit the ground"); }
+                if (Body.Position.Y < Terrain.Surface(Body.Position.X, Body.Position.Z) + 2f) { ResetFlight(); Say("You hit the ground"); }
             }
 
             _view.Position = _prevPos.G().Lerp(Body.Position.G(), _alpha);
             _view.Quaternion = _prevRot.G().Slerp(Body.Rotation.G(), _alpha).Normalized();
-            if (_burner != null)
-            {
-                float heat = Mathf.Clamp(Body.Power - 1f, 0f, 1f);
-                _burner.Visible = Body.Burner;
-                float flick = 0.94f + 0.06f * Mathf.Sin(Time.GetTicksMsec() * 0.05f);
-                _burner.Scale = new Vector3(0.7f + 0.3f * heat, 0.7f + 0.3f * heat, (0.3f + 0.7f * heat) * flick) * Visuals.ModelScale;
-            }
+            _jet.Show(Body, dt, Paused);
             MoveCamera(dt);
+            _world.Follow(Cam, Body.Velocity.G());
             _hud.Visible = !_dev.Open;
             _hud.QueueRedraw();
         }
@@ -230,7 +293,7 @@ namespace AllTheCircles.Game
 
             // Look: the stick's position is the view direction. The mouse accumulates, then drifts home.
             Vector2 right = DeadZone(new Vector2(Axis(JoyAxis.RightX), Axis(JoyAxis.RightY)), 0.1f);
-            Vector2 lookWant = new Vector2(right.X * 160f, right.Y * 75f);
+            Vector2 lookWant = new Vector2(right.X * 160f, right.Y * 75f) + _scriptLook;
             if (!Paused)
             {
                 _mouseIdle += dt;
@@ -243,17 +306,18 @@ namespace AllTheCircles.Game
 
             Quaternion rot = (_camRot * look).Normalized();
             float speed = Body.Speed;
-            float back = CameraTuning.Distance + Mathf.Clamp((speed - 150f) * 0.02f, -2f, 8f);
+            float back = CameraTuning.Distance + Mathf.Clamp((speed - 150f) * 0.008f, -1f, 3f);
             Vector3 offset = rot * new Vector3(0f, CameraTuning.Distance * 0.2f, back);
 
             // Buffet: a light, smooth shake as the wing nears its limit, plus a rumble on the burner.
             _shakeTime += dt * 22f;
-            float shake = Body.Buffet * 0.35f + (Body.Burner ? 0.05f : 0f);
+            float shake = Body.Buffet * 0.15f + (Body.Burner ? 0.02f : 0f);
             if (Paused) shake = 0f;
             offset += rot * new Vector3(_noise.GetNoise2D(_shakeTime, 0f), _noise.GetNoise2D(0f, _shakeTime), 0f) * shake;
 
             Vector3 cam = pos + offset;
-            if (cam.Y < 3f) cam.Y = 3f;
+            float floor = Terrain.Surface(cam.X, -cam.Z) + 3f;
+            if (cam.Y < floor) cam.Y = floor;
             Cam.Position = cam;
             Cam.Quaternion = rot;
             float fov = 60f + Mathf.Clamp((speed - 120f) * 0.045f, -2f, 16f) + (Body.Burner ? 3f : 0f);
@@ -267,6 +331,6 @@ namespace AllTheCircles.Game
     {
         public static float Follow = 7f;     // 1/s: how tightly the view follows the jet's turns
         public static float Look = 9f;       // 1/s
-        public static float Distance = 58f;  // m
+        public static float Distance = 24f;  // m
     }
 }

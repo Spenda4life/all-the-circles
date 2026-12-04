@@ -1,0 +1,57 @@
+using System;
+using System.Diagnostics;
+using AllTheCircles.Sim.Flight;
+using NUnit.Framework;
+
+namespace AllTheCircles.Tests
+{
+    public class TerrainTests
+    {
+        private static Terrain _t;
+        private static Terrain T => _t ??= new Terrain();
+
+        [Test]
+        public void SameSeedSameGround()
+        {
+            var other = new Terrain();
+            for (int i = 0; i < T.Heights.Length; i += 9973) Assert.That(other.Heights[i], Is.EqualTo(T.Heights[i]));
+        }
+
+        [Test]
+        public void RepeatsWithoutASeam()
+        {
+            float worst = 0f;
+            for (int j = 0; j < Terrain.Size; j += 7)
+            {
+                worst = Math.Max(worst, Math.Abs(T.Sample(Terrain.Size - 1, j) - T.Sample(0, j)));
+                worst = Math.Max(worst, Math.Abs(T.Sample(j, Terrain.Size - 1) - T.Sample(j, 0)));
+            }
+            float typical = 0f;
+            for (int j = 0; j < Terrain.Size; j += 7) typical = Math.Max(typical, Math.Abs(T.Sample(100, j) - T.Sample(101, j)));
+            Assert.That(worst, Is.LessThan(typical * 1.5f + 1f), "the edge step is no bigger than an ordinary one");
+            Assert.That(T.Height(-25f, 1234f), Is.EqualTo(T.Height(Terrain.Tile - 25f, 1234f)).Within(0.01f));
+        }
+
+        [Test]
+        public void HasSeaLowlandsAndMountains()
+        {
+            int sea = 0, low = 0, high = 0;
+            foreach (float h in T.Heights) { if (h < 0) sea++; else if (h < 600) low++; else if (h > 1500) high++; }
+            float n = T.Heights.Length;
+            TestContext.WriteLine($"REPORT terrain: {T.Min:0} to {T.Max:0} m; sea {sea / n:P0}, lowland {low / n:P0}, above 1500 m {high / n:P1}");
+            Assert.That(sea / n, Is.InRange(0.1f, 0.45f));
+            Assert.That(low / n, Is.GreaterThan(0.2f));
+            Assert.That(high / n, Is.InRange(0.003f, 0.15f));
+            Assert.That(T.Max, Is.InRange(1800f, 3200f));
+        }
+
+        [Test]
+        public void BuildsQuickly()
+        {
+            var sw = Stopwatch.StartNew();
+            new Terrain(3);
+            TestContext.WriteLine($"REPORT terrain build: {sw.ElapsedMilliseconds} ms");
+            Assert.That(sw.ElapsedMilliseconds, Is.LessThan(4000));
+        }
+    }
+}

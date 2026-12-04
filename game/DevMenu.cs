@@ -19,7 +19,7 @@ namespace AllTheCircles.Game
             const string feel = "Flight feel";
             Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
             Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
-            Tuning.AddExternal(feel, "Camera distance (m)", 15, 200, 1, () => CameraTuning.Distance, v => CameraTuning.Distance = v);
+            Tuning.AddExternal(feel, "Camera distance (m)", 8, 120, 1, () => CameraTuning.Distance, v => CameraTuning.Distance = v);
             if (!FileAccess.FileExists(SavePath)) return;
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f != null) Tuning.Import(f.GetAsText());

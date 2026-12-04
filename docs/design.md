@@ -98,3 +98,14 @@ Two on one                  99%      99%      95%      99%      99%   32
 The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
 
 Measured for the default light fighter at 1,000 m: cruise 200 m/s, burner 399 m/s (Mach 1.2), best turn 33 deg/s at 142 m/s (243 m radius). Eight jets simulate 10 s in about 36 ms.
+
+## The look
+
+Everything is built in code; there are no art files.
+
+- **Ground:** `sim/flight/Terrain.cs` makes a 102 km height grid from a seed (sea, lowlands, ridged mountains to about 2,500 m) that repeats without a seam. The game draws exactly those heights, so what you see is what you hit. One grid, fine under the camera and coarse at the edge, slides with the camera.
+- **Sky and air:** a sky with a sun, haze that thickens near the ground, and fair-weather cumulus with flat bases between 2,300 and 3,300 m. The clouds repeat every 36 km around the camera.
+- **Jet:** true size (15 m long), with flaperons, all-moving tails and a rudder that follow the flight computer. It has a burner flame, a glowing nozzle and navigation lights.
+- **Speed and load:** specks in the air stream past, wingtip vortices and wing vapour appear under g, and a vapour cone shows near Mach 1.
+
+`godot --path . -- --flight --shot=<folder>` flies six set pieces and saves a picture of each, for checking the look without playing.
