@@ -18,7 +18,8 @@ Test both bars from the vision before building more.
 - [ ] Decide what forces a team to commit (vision question)
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
-- [ ] Radar gives you away (information and stealth)
+- [x] Radar gives you away: measured, didn't help silent plans, parked on `radar-rwr-experiment` ([strategy.md](strategy.md) round 3)
+- [ ] Information and stealth, take two: direction-only warning, or hiding in clouds and valleys
 - [ ] Loadout: fuel, missiles and flares traded by weight
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
@@ -31,6 +32,10 @@ Test both bars from the vision before building more.
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays
+
+## On hold: sound
+- [ ] Decide recordings (licensed) or our own generated sound. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). A reworked synth and a half-built recordings loader are parked on the `sound-pass-wip` branch, not yet heard.
+- [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics

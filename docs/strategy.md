@@ -105,6 +105,30 @@ Overall win % with automatic flares:
 
 Full run: `plans 50`, about 4 minutes for 9 plans.
 
+## Round 3: radar gives you away (2026-12-05, not kept)
+
+**The idea:** a radar that's on can be heard by any enemy inside its cone, out to 30 km (twice its 15 km reach), and the team shares what it hears. Low, Flank, the low half of Stack, and Pincer's hammer fly silent, seeing only with eyes, teammates and the ground sweep. They switch on once fighting or within 10 km of where the enemy should be. The player would be on Auto: on, but silent below 1,000 m. The HUD showed enemy radars pointed at you as amber ticks on the scope.
+
+Overall win %, round 2 → round 3:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 62% → 68% | 58% → 61% |
+| Low | 27% → 27% | 21% → 22% |
+| Rush | 25% → 24% | 34% → 31% |
+| Bracket | 50% → 57% | 54% → 56% |
+| Bait | 66% → 70% | 66% → 68% |
+| Stack | 64% → 55% | 60% → 59% |
+| Flank | 40% → 28% | 36% → 28% |
+| Pincer | 62% → 67% | 62% → 63% |
+| Cap | 58% → 55% | 61% → 62% |
+
+1. **It helps the listener, not the hider.** High, the simplest plan, got stronger: it hears everyone who uses radar. Going silent cost the low plans more in sight than it gained them in stealth.
+2. **Flank got worse.** Without its own radar it couldn't find a team that waits: 47 of 50 matches against Cap were draws, and it won none of the rest.
+3. **Fewer cycles.** None at 2v2 (round 2 had seven); two at 4v4 (High > Stack > Cap > High, Low > Flank > Rush > Low).
+
+**Decision:** not merged. The code is parked on the `radar-rwr-experiment` branch. A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.
