@@ -37,7 +37,7 @@ tools/  Command-line projects (tests, balance harness) that compile sim/ directl
 - **Timing:** the world ticks at 60 Hz; jets sub-step 4× (240 Hz), missiles 2×, bullets use sub-tick timing. Keep new physics inside this scheme.
 - **Axes:** the sim is +X right, +Y up, **+Z forward**. Godot is -Z forward. Convert only via `game/Conv.cs` (`.G()` sim→Godot, `.S()` Godot→sim). Rotation signs are documented at the top of `sim/SimMath.cs`.
 - **Units:** SI inside the sim (m, m/s, kg, s, radians unless a name says Deg). The HUD shows speed in **knots and Mach only**: never km/h or mph.
-- Everything is built in code: no art files, no imported models, sounds made procedurally (`game/Sfx.cs`). `game/Main.tscn` is one node; `GameRoot.cs` builds the rest. The only other scene is `game/flight/FlightLab.tscn`.
+- Everything is built in code: no art files, no imported models, sounds generated in code (`game/Sfx.cs`, `game/Audio/`; `tools/SoundLab` renders them to WAV). `game/Main.tscn` is one node; `GameRoot.cs` builds the rest. The only other scene is `game/flight/FlightLab.tscn`.
 
 ### Where things live
 - `sim/flight/`: `FlightBody` (rigid body and `FlyByWire`), `Airframe` (aircraft constants), `Terrain` (the seeded height grid; the game draws exactly these heights, so what you see is what you hit).

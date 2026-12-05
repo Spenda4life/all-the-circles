@@ -206,6 +206,11 @@ namespace AllTheCircles.Sim
         public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at
         public const float MinClearance = 350f;     // m: the autopilot keeps this much ground under it
 
+        // Bots
+        public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
+        public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
+        public static float ExtendTime = 30f;       // s: or after this long
+
         // Sensors
         public static float VisualRange = 3000f;
         public static float RadarRange = 15000f;

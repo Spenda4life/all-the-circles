@@ -549,6 +549,19 @@ namespace AllTheCircles.Tests
             Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
         }
 
+        [TestCase(-700f, true, TestName = "TrackedByASeenJetOnOurTail")]
+        [TestCase(-2500f, false, TestName = "NotTrackedByAJetInTheBlindSpot")]
+        public void TrackedOnlyByJetsWeCanSee(float behind, bool tracked)
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
+            var them = T.Jet(w, 1, me.Position + new Vector3(0, 0, behind), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
+            T.Run(w, WeaponDefs.Missile.LockTime + 0.3f);
+            Assert.That(them.LockTargetId, Is.EqualTo(me.Id), "their seeker has us either way");
+            Assert.That(me.Tracked, Is.EqualTo(tracked ? 1f : 0f));
+            if (tracked) Assert.That(me.TrackedFrom.Z, Is.LessThan(-0.9f), "from behind");
+        }
+
         [Test]
         public void ContactsAreSharedWithTheTeam()
         {
@@ -577,6 +590,53 @@ namespace AllTheCircles.Tests
             Assert.That(blips[high.Id].Position.Y, Is.EqualTo(0f), "no altitude on the ground radar");
             Assert.That(blips[high.Id].Heading.X, Is.GreaterThan(0.99f), "gives the heading");
             Assert.That(w.Sweep[1].ContainsKey(high.Id), Is.False, "blips are only for the enemy team");
+        }
+    }
+
+    public class StalemateTests
+    {
+        /// <summary>A fight that gives no shot: an enemy hanging still off our wing, never in front of the nose for long.</summary>
+        private static (World w, Aircraft me, BotBrain bot, Aircraft them) Scene(BotStyle style)
+        {
+            var w = new World(5);
+            var bot = new BotBrain(4) { Style = style };
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
+            var them = T.Jet(w, 1, new Vector3(1500, 6000, 0), SimMath.Forward, 0f, null);
+            them.Frozen = true;
+            return (w, me, bot, them);
+        }
+
+        [Test]
+        public void ABotWithMissilesExtendsOutOfAFightThatGivesNoShot()
+        {
+            float saved = SimConfig.BotPatience;
+            SimConfig.BotPatience = 0.05f; // in this test, no patience at all
+            try
+            {
+                var (w, me, bot, them) = Scene(BotStyle.Full);
+                bool extended = false;
+                float far = 0f;
+                T.Run(w, 12f, () => { extended |= bot.Extending; far = Math.Max(far, Vector3.Distance(me.Position, them.Position)); });
+                Assert.That(extended, Is.True);
+                Assert.That(far, Is.GreaterThan(2500f), "runs away from it (until it drops into the blind spot behind)");
+                Assert.That(me.Alive, Is.True, me.DeathCause);
+            }
+            finally { SimConfig.BotPatience = saved; }
+        }
+
+        [Test]
+        public void AGunsOnlyBotStaysInTheFight()
+        {
+            float saved = SimConfig.BotPatience;
+            SimConfig.BotPatience = 0.05f;
+            try
+            {
+                var (w, _, bot, _) = Scene(BotStyle.GunsOnly);
+                bool extended = false;
+                T.Run(w, 5f, () => extended |= bot.Extending);
+                Assert.That(extended, Is.False, "nothing to come back with");
+            }
+            finally { SimConfig.BotPatience = saved; }
         }
     }
 

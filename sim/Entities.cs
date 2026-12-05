@@ -92,6 +92,13 @@ namespace AllTheCircles.Sim
         public float ThreatTime;      // its seconds to impact
         public Vector3 ThreatDirection;
         public readonly List<Missile> Threats = new List<Missile>(); // every one we know of, most urgent first
+        /// <summary>
+        /// 0..1: the strongest tone any enemy jet that our team can see holds on us with its missile seeker (its LockProgress).
+        /// Heat seekers give no warning, so this is not a sensor in the jet: it stands for the pilot seeing a jet in a
+        /// firing position. Only the game's "tracked" tone uses it; bots do not.
+        /// </summary>
+        public float Tracked;
+        public Vector3 TrackedFrom;   // unit vector toward that jet
 
         public ControlInput Input;
 

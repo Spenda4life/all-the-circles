@@ -6,6 +6,8 @@ Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple contr
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md): what's next
 
+The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
+
 ## Play (Godot)
 
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
@@ -57,12 +59,13 @@ sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
           Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
-          effects and trails, immediate-mode HUD, menu and map, procedural sound, input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
+          effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
 tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
+  SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
 docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results).
 ```
 
@@ -85,5 +88,9 @@ dotnet run -c Release --project tools/BalanceHarness -- plans 50
 ```
 
 The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
+
+```
+dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
+```
 
 Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.

@@ -47,7 +47,7 @@ Questions to ask of any mechanic:
 5. **Teamwork over heroics.** Mechanics should reward coordination: shared sensors, mutual support, roles that need each other.
 6. **Bots play by the player's rules.** Same physics, same stick, same sensors. No cheating AI.
 7. **The sim is engine-free.** Pure C#, deterministic and testable from the command line, so it can become a server-authoritative online game.
-8. **Everything built in code.** Procedural terrain, models and sky. No asset pipeline to maintain while the design is still moving. **Sound is on hold** (2026-12-05): it has to sound awesome and cinematic (heard from outside, like the chase camera), and whether that means licensed recordings or our own generated sound is still open.
+8. **Everything built in code.** Procedural terrain, models and sky. No asset pipeline to maintain while the design is still moving. **Sound** has to sound awesome and cinematic (heard from outside, like the chase camera). Generated sound is in the game (`game/Audio`, 2026-12-05); whether to keep it or move to licensed recordings is still open.
 
 ## How we got here
 

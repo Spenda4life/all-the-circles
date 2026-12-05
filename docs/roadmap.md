@@ -24,14 +24,17 @@ Test both bars from the vision before building more.
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
-- [ ] Bots that never defend beat full bots (about 70%) since flares went automatic: beaming costs more than it saves
+- [ ] Bots that never defend beat full bots (about 75%) since flares went automatic: beaming costs more than it saves
 - [ ] Rush needs a new edge now fuel isn't a loadout choice
 - [ ] More cycles at 4v4: big teams blur the plans
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
 - [ ] Match approved by play-testing: controls, lock, flares, guns, map orders
-- [ ] Bots finish 1v1 gun fights instead of circling until the fuel runs out
+- [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
+- [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
+- [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
+- [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
 
 ## Next: prove it online
 - [ ] Network test with simulated delay
@@ -39,8 +42,9 @@ Test both bars from the vision before building more.
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays
 
-## On hold: sound
-- [ ] Decide recordings (licensed) or our own generated sound. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). A reworked synth and a half-built recordings loader are parked on the `sound-pass-wip` branch, not yet heard.
+## Sound
+Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
+- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on `sound-pass-wip`.
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
