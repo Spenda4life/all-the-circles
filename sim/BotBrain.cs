@@ -34,6 +34,11 @@ namespace AllTheCircles.Sim
         private readonly float _skill;
         private float _aimYaw, _aimPitch, _nextWobble;
         private readonly float _tacticAlt, _tacticOffset;
+        // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
+        private readonly float _patience;
+        private float _lastChance = -1f, _extendUntil;
+        /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
+        public bool Extending { get; private set; }
 
         public BotBrain(int seed)
         {
@@ -42,11 +47,13 @@ namespace AllTheCircles.Sim
             float r = _rng.Value();
             _tacticAlt = r < 0.2f ? SimConfig.AltLow + 700f : r < 0.7f ? SimConfig.AltMid : SimConfig.AltHigh;
             _tacticOffset = _rng.Range(-6000f, 6000f);
+            _patience = _rng.Range(SimConfig.BotPatience * 0.7f, SimConfig.BotPatience * 1.3f);
         }
 
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             input = new ControlInput(); // start clean: held buttons must not stick
+            Extending = false;
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
             bool burner = false;
@@ -57,6 +64,7 @@ namespace AllTheCircles.Sim
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
             else
             {
+                _lastChance = -1f; _extendUntil = 0f;
                 maxG = 4f;
                 desired = me.Order.Kind != OrderKind.None ? OrderPilot.Fly(w, me, out speed) : Advance(w, me, target);
                 burner = me.Order.Kind == OrderKind.Follow && me.FuelFraction > 0.4f;
@@ -145,6 +153,23 @@ namespace AllTheCircles.Sim
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
             if (Style.Guns && d < 1100f && SimMath.Angle(me.Forward, lead) < SimMath.Lerp(1.6f, 0.9f, _skill) * SimMath.Deg2Rad)
                 input.FireGun = true;
+
+            // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
+            // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge.
+            if (_lastChance < 0f || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
+            if (_extendUntil > w.Time)
+            {
+                if (d > SimConfig.ExtendRange) _extendUntil = 0f;
+                else
+                {
+                    _lastChance = w.Time; Extending = true;
+                    speed = 1000f; burner = true; maxG = Math.Min(maxG, 4f);
+                    float climb = me.Altitude - w.Surface(me.Position) < 1500f ? 0.25f : 0.08f; // low: get away from the ground too
+                    return SimMath.SafeNormalize(SimMath.Flat(-to) + new Vector3(0, climb, 0), me.Forward);
+                }
+            }
+            else if (Style.Missiles && me.Missiles > 0 && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f)
+                _extendUntil = w.Time + SimConfig.ExtendTime;
 
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
             speed = best * 1.05f;
