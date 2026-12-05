@@ -2,13 +2,13 @@ using System.Collections.Generic;
 
 namespace AllTheCircles.Sim
 {
+    /// <summary>Only one jet flies for now; the others come back with the "jets and balance" step.</summary>
     public enum AircraftType
     {
-        Interceptor = 0,
-        Fighter = 1,
-        Truck = 2,
+        Fighter = 0,
     }
 
+    /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>
     public enum EngineState
     {
         Cruise = 0,
@@ -17,111 +17,95 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// Stat block for one aircraft. All balance numbers live in this file, so tuning never means
-    /// touching behaviour code. Units: metres, seconds, m/s, m/s², degrees.
+    /// What a jet carries. How it flies is physics: <see cref="Flight.Airframe"/> and <see cref="Flight.FlyByWire"/>.
     /// </summary>
     public sealed class AircraftDef
     {
         public AircraftType Type;
         public string Name;
-        public string Lean;
         public string Description;
 
-        // --- The headline knobs ---
-        public int Missiles;
-        public float Fuel;          // units
-        public float CruiseSpeed;   // level top speed without the burner
-        public float CruiseBurn;    // fuel units per second
-        public float BurnerSpeed;   // level top speed on the burner
-        public float BurnerBurn;    // fuel units per second
-
-        // --- Handling ---
-        public float MaxTurnRate;   // deg/s at corner speed
-        public float CornerSpeed;   // speed with the best turn rate
-        public float CruiseThrust;  // m/s²; drag follows from thrust and top speed
-        public float BurnerThrust;  // m/s²
-        public float TurnBleed;     // m/s² lost at a full pull at corner speed
-        public float RollRate;      // deg/s
-        public float StallSpeed;    // below this the nose drops
-
-        public int Countermeasures = 6;
+        public int Missiles = 4;
+        public int Flares = 24;   // dropped in pairs
         public float Health = 100f;
-
-        /// <summary>Drag coefficient that makes level flight settle at the engine state's top speed.</summary>
-        public float DragK(EngineState e) => e == EngineState.Burner
-            ? BurnerThrust / (BurnerSpeed * BurnerSpeed)
-            : CruiseThrust / (CruiseSpeed * CruiseSpeed);
-
-        /// <summary>Tightest turn circle, flown at corner speed.</summary>
-        public float TurnRadius => CornerSpeed / (MaxTurnRate * SimMath.Deg2Rad);
     }
 
+    /// <summary>
+    /// A heat-seeking missile, flown as a point mass: a motor that burns for a few seconds, drag that rises through the sound
+    /// barrier, and fins whose turning force grows with dynamic pressure, so it is agile fast and low and sluggish slow and high.
+    /// Range is whatever it has the energy for.
+    /// </summary>
     public sealed class MissileDef
     {
         public string Name = "missile";
-        public float MaxLaunchRange = 6000f;
-        public float MinLaunchRange = 700f;
-        public float BoostTime = 14f;
-        public float BoostAccel = 150f;
-        public float DragK = 0.8e-4f;         // speed loss = DragK * v²
-        public float MaxG = 60f;
-        public float TurnBleed = 30f;       // m/s² lost at a full pull
-        public float MinSpeed = 220f;       // below this after boost, the missile is spent
-        public float MaxAge = 18f;
-        public float SeekerHalfAngle = 45f; // degrees
-        public float SeekerMemory = 0.5f;   // seconds it coasts on a target outside the seeker
-        public float FuseRadius = 15f;
-        public float Damage = 100f;
-        public float NavConstant = 4f;      // proportional navigation gain
+        public float LaunchMass = 86f;     // kg
+        public float Propellant = 27f;     // kg, burnt evenly over BurnTime
+        public float BurnTime = 5.5f;      // s
+        public float Thrust = 9000f;       // N
+        public float DragArea = 0.0127f;   // m², reference area for the drag coefficient
+        public float LiftArea = 0.12f;     // m², fins and body: lateral force = q * this * pull (pull 0..1)
+        public float InducedArea = 0.55f;  // m²: induced drag = lateral force² / (q * this)
+        public float MaxG = 35f;           // structural limit
+        public float NavConstant = 4f;     // proportional navigation gain
+        public float MaxAge = 30f;         // s, self-destruct
+        public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
+        public float ArmTime = 0.6f;       // s before the fuse is live
+
+        // Seeker
+        public float GimbalHalfAngle = 40f;   // degrees the seeker head can look off the missile's nose
+        public float TrackGate = 5f;          // degrees around the tracked source where a brighter one can steal the track
+        public float RailHalfAngle = 25f;     // degrees off the jet's nose the seeker can lock before launch
+        public float LockTime = 0.6f;         // s of steady tone before it will launch
+        public float RangeAtUnitHeat = 7000f; // m: a full-dry-power jet seen from behind is detected this far out
+        public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
+        public float FlareRejection = 4f;     // a flare must outshine the jet by 1 to 1 + this (each seeker differs) to decoy it
+
+        // Warhead
+        public float FuseRadius = 14f;      // m: bursts at closest approach inside this
+        public float LethalRadius = 6f;     // m: full damage inside this
+        public float BlastRadius = 22f;     // m: no damage beyond this
+        public float Damage = 130f;
     }
 
     public sealed class GunDef
     {
-        public float RoundsPerSecond = 15f;
-        public float MuzzleSpeed = 950f;
-        public float Lifetime = 1.5f;
-        public float HitRadius = 18f;
-        public float Damage = 20f;
-        public float HeadOnDamage = 0.25f;  // damage multiplier from dead ahead, 1 from the side or behind: guns want a tail
-        public float SpreadRadians = 0.004f;
-        public float SecondsToOverheat = 3f;
+        public float RoundsPerSecond = 30f;
+        public float MuzzleSpeed = 1000f;
+        public float Drag = 2e-4f;          // per metre at sea-level density: speed loss = Drag * density ratio * v²
+        public float Lifetime = 2f;
+        public float HitRadius = 6f;        // about the jet's size
+        public float Damage = 12f;
+        public float SpreadRadians = 0.003f;
+        public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
+    }
+
+    public sealed class FlareDef
+    {
+        public float Heat = 1.2f;     // a jet at full dry power seen from behind is 1, on full burner about 4
+        public float BurnTime = 3f;   // s; heat falls to nothing over this
+        public float Eject = 25f;     // m/s, down and out of the jet
+        public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
+        public float Interval = 0.5f; // s between pairs
     }
 
     public static class WeaponDefs
     {
         public static readonly MissileDef Missile = new MissileDef();
         public static readonly GunDef Gun = new GunDef();
+        public static readonly FlareDef Flare = new FlareDef();
     }
 
     public static class AircraftDefs
     {
-        public static readonly AircraftDef Interceptor = new AircraftDef
-        {
-            Type = AircraftType.Interceptor, Name = "Interceptor", Lean = "BOOST",
-            Description = "Fastest jet. Runs down anyone who has spent their speed and guns them. Its burner lights it up for missiles.",
-            Missiles = 4, Fuel = 660f, CruiseSpeed = 200f, CruiseBurn = 1.1f, BurnerSpeed = 650f, BurnerBurn = 6f,
-            MaxTurnRate = 34f, CornerSpeed = 140f, CruiseThrust = 11f, BurnerThrust = 34f, TurnBleed = 17f, RollRate = 220f, StallSpeed = 70f, Countermeasures = 6,
-        };
-
         public static readonly AircraftDef Fighter = new AircraftDef
         {
-            Type = AircraftType.Fighter, Name = "Fighter", Lean = "TURN",
-            Description = "Tightest turn. Breaks missiles and out-turns anything close in. Every turn costs speed, so don't get caught slow.",
-            Missiles = 4, Fuel = 600f, CruiseSpeed = 180f, CruiseBurn = 1.0f, BurnerSpeed = 500f, BurnerBurn = 5f,
-            MaxTurnRate = 38f, CornerSpeed = 125f, CruiseThrust = 9f, BurnerThrust = 24f, TurnBleed = 24f, RollRate = 300f, StallSpeed = 55f, Countermeasures = 5,
+            Type = AircraftType.Fighter, Name = "Fighter",
+            Description = "A light fighter: four heat-seekers, a gun and flares.",
         };
 
-        public static readonly AircraftDef Truck = new AircraftDef
-        {
-            Type = AircraftType.Truck, Name = "Truck", Lean = "MISSILE",
-            Description = "Eight missiles. Punishes anyone on the burner and drains countermeasures. Slow, and clumsy up close.",
-            Missiles = 8, Fuel = 630f, CruiseSpeed = 170f, CruiseBurn = 1.05f, BurnerSpeed = 440f, BurnerBurn = 5f,
-            MaxTurnRate = 33f, CornerSpeed = 128f, CruiseThrust = 9.5f, BurnerThrust = 22f, TurnBleed = 19f, RollRate = 220f, StallSpeed = 60f, Countermeasures = 8,
-        };
-
-        public static readonly IReadOnlyList<AircraftDef> All = new[] { Interceptor, Fighter, Truck };
+        public static readonly IReadOnlyList<AircraftDef> All = new[] { Fighter };
 
         public static AircraftDef Get(AircraftType type) => All[(int)type];
     }
@@ -136,19 +120,17 @@ namespace AllTheCircles.Sim
         public const float ArenaRadius = 35000f;
         public const float OutOfBoundsKillTime = 15f;
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 720f;      // backstop: fuel normally ends a match first
+        public const float TimeLimit = 720f;
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 4000f;
+        public static float SpawnSpeed = 220f;
         public static float MergeRange = 8000f;
-
-        // Flight
-        public static float BrakeDrag = 14f;       // m/s²
-        public static float FastTurnLoss = 0.5f;  // turn rate above corner speed ∝ speed^-this (1 = a hard G limit, 0 = none)
-        public static float CoastDrag = 0.35f;    // how fast speed above cruise fades (1 = as drag says; lower lasts longer)
         public const float BingoFraction = 0.25f;
+        public const float CrashClearance = 2f;     // m above the ground or sea
 
-        public static float LevelAngle = 0.15f; // rad: the wings bank 45° at this aim error, far less below it
-        public static float MaxAimLead = 45f;   // degrees the player's aim may lead the nose
+        // Autopilot
+        public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at
+        public const float MinClearance = 350f;     // m: the autopilot keeps this much ground under it
 
         // Sensors
         public static float VisualRange = 3000f;
@@ -161,39 +143,12 @@ namespace AllTheCircles.Sim
         public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
         public static float BlindRange = 800f;     // ...beyond this
         public static float LowRadarRange = 5000f; // radar loses jets under SweepFloor beyond this
-        public static float LateWarning = 2f;      // seconds of warning from a missile whose shooter your team can't see
 
-        // Auto-lock
-        public static float LockHalfAngle = 20f;   // degrees
-        public static float LockTime = 2.5f;       // seconds at neutral heat, aspect and angle
-        public static float LockDrainTime = 0.75f;
-        public static float LockAfterShot = 0.5f;
-        public static float LockHeatBurner = 2.5f;
-        public static float LockHeatCold = 0.6f;   // braking or out of fuel
-        public static float LockAspectFront = 0.7f;
-        public static float LockAspectRear = 1.3f;
-        public const float LockAngleEdge = 0.6f;
-        public const float LockAngleCentre = 1.2f;
+        // Missile warning: an ultraviolet sensor sees a burning motor, and anyone sees a missile close by.
+        public static float WarnMotorRange = 10000f;
+        public static float WarnVisualRange = 2500f;
+
         public static float MissileLaunchCooldown = 1f;
-
-        // Shot quality, 0..1, set by aspect and range at launch. A poor shot can be shaken by a hard turn alone.
-        public static float ShotSolid = 0.6f;      // at or above this, only a countermeasure beats it
-        public static float ShakeWindow = 4.5f;    // a turn counts in the missile's last seconds only
-        public static float ShakeMin = 0.3f;       // seconds of hard turn that shake the worst shot...
-        public static float ShakeMax = 3f;         // ...and one just short of solid
-        public static float ShotFront = 0.15f;     // a cruising target, nose-on
-        public static float ShotSide = 0.7f;
-        public static float ShotHeight = 0.3f;     // added when ShotFullHeight above the target, taken away when below
-        public static float ShotFullHeight = 2000f;
-        public static float ShotLong = 0.4f;       // multiplier at ShotLongRange
-        public static float ShotCloseRange = 2000f; // no range penalty inside this
-        public static float ShotLongRange = 8000f;
-        public static float ShotBurner = 0.9f;     // while the target burns, the missile gets at least this, whatever the shot
-
-        // Countermeasures
-        public static float CmWindow = 3f;       // works on missiles this many seconds from impact
-        public static float CmTurnFraction = 0.6f; // of the turn rate available right now
-        public const float CmCooldown = 0.75f;
 
         // Map altitude presets
         public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;

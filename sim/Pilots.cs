@@ -1,111 +1,149 @@
 using System;
 using System.Numerics;
+using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Turns "I want to fly that way" into stick inputs. Bots roll the target into the lift plane and pull.
-    /// The player's mouse aim does the same in a hard turn, but otherwise keeps the wings level.
+    /// Turns "I want to fly that way, at this speed" into the same stick, throttle and brake a player uses. The fly-by-wire
+    /// does the rest, so a bot flies the same physics with the same limits as a person.
     /// </summary>
     public static class Autopilot
     {
-        public static void SteerToward(Aircraft a, Vector3 worldDir, ref ControlInput input, float aggression = 1f)
-        {
-            worldDir = SimMath.SafeNormalize(worldDir, a.Forward);
-            Quaternion inv = Quaternion.Inverse(a.Rotation);
-            Vector3 local = Vector3.Transform(worldDir, inv); // x right, y up, z forward
+        private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
+        private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
+        private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
 
-            float angleOff = SimMath.Angle(SimMath.Forward, local);
-            const float sens = 10f; // high gain: the flight model has no rotational inertia, so this stays stable
-
-            // Pull toward the target when it's above the nose. Push only gently (negative g is weak).
-            float pitch = SimMath.Clamp(local.Y * sens, -0.35f, 1f);
-            if (local.Z < 0 && local.Y >= 0) pitch = 1f;
-
-            // Aggressive roll puts the target straight "up" in the canopy. Near the nose, level the wings instead.
-            float rollToTarget = SimMath.Clamp(MathF.Atan2(local.X, Math.Max(local.Y, -1f)) * 1.5f, -1f, 1f);
-            float wingsLevel = SimMath.Clamp(a.Right.Y * 2f, -1f, 1f); // right wing high → roll right
-            float influence = SimMath.InverseLerp(0f, 2.5f * SimMath.Deg2Rad, angleOff);
-            float roll = SimMath.Lerp(wingsLevel, rollToTarget, influence);
-
-            float yaw = SimMath.Clamp(local.X * sens, -1f, 1f);
-
-            input.Pitch = pitch * aggression;
-            input.Roll = roll;
-            input.Yaw = yaw;
-        }
-
-        // Mouse-aim feel. Radians.
-        private const float PushLimit = 0.45f; // aim this far below the nose is pushed to; past it, roll inverted and pull
+        /// <summary>The stick deflection that, after the flight computer's stick curve, asks for <paramref name="x"/> of full.</summary>
+        private static float Unshape(float x, float expo) => MathF.Sign(x) * MathF.Pow(Math.Min(Math.Abs(x), 1f), 1f / Math.Max(expo, 0.1f));
 
         /// <summary>
-        /// The player's version: the wings always want to be level. Bank grows with how far the aim is off the nose, so
-        /// small corrections barely tip the wings, a hard turn banks fully, and a still mouse rolls upright from any attitude.
+        /// Roll the wanted direction into the lift plane and pull, no harder than <paramref name="maxG"/>. Close to the nose
+        /// the wings come level and small errors are pulled, pushed or yawed out.
         /// </summary>
-        public static void SteerSelfLevelling(Aircraft a, Vector3 worldDir, ref ControlInput input)
+        public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue)
         {
+            var b = a.Body;
+            var fbw = b.Fbw;
             worldDir = SimMath.SafeNormalize(worldDir, a.Forward);
-            Vector3 local = Vector3.Transform(worldDir, Quaternion.Inverse(a.Rotation));
-            float angleOff = SimMath.Angle(SimMath.Forward, local);
-            const float sens = 10f;
+            Vector3 local = Vector3.Transform(worldDir, Quaternion.Conjugate(a.Rotation)); // x right, y up, z forward
+            float off = SimMath.Angle(SimMath.Forward, local);
 
-            // Where the lift should point: up, plus the direction the aim is off the nose.
-            Vector3 fwd = a.Forward;
-            Vector3 up = SimMath.Up - fwd * fwd.Y; // shrinks to nothing in a vertical climb, where "level" means nothing
-            Vector3 error = SimMath.SafeNormalize(worldDir - fwd * Vector3.Dot(worldDir, fwd), a.Up) * angleOff;
-            float upLength = up.Length();
-            if (upLength > 1e-3f)
+            float bank = MathF.Atan2(-a.Right.Y, a.Up.Y);           // right wing down is positive
+            bool steep = Math.Abs(a.Forward.Y) > 0.85f;             // near vertical "level" means nothing
+            float toTarget = MathF.Atan2(local.X, local.Y);         // roll that puts the target straight up in the canopy
+            bool push = local.Y < 0f && local.Z > 0f && off < PushWithin;
+            float level = steep ? 0f : -bank;
+            float rollErr = push ? level : SimMath.Lerp(level, toTarget, SimMath.InverseLerp(1.5f * SimMath.Deg2Rad, 6f * SimMath.Deg2Rad, off));
+            if (rollErr > MathF.PI) rollErr -= 2f * MathF.PI;
+            if (rollErr < -MathF.PI) rollErr += 2f * MathF.PI;
+
+            float q = 0.5f * Atmosphere.Density(a.Altitude) * b.Speed * b.Speed;
+            float rollScale = fbw.RollRate * (0.45f + 0.55f * SimMath.Clamp01(q / 4000f));
+            input.Roll = Unshape(SimMath.Clamp(rollErr * RollGain / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
+
+            // Pull: the nose error in the lift plane, asked as a turn rate, turned into g. Less while the wings are still rolling.
+            float v = Math.Max(b.Speed, 40f);
+            float inPlane = MathF.Atan2(local.Y, local.Z);
+            float across = MathF.Sqrt(local.X * local.X + local.Y * local.Y);
+            float aligned = across > 1e-4f ? Math.Max(0f, local.Y / across) : 1f;
+            if (local.Z < 0f) inPlane = MathF.PI * 0.5f; // behind: pull as hard as allowed
+            float hold = SimMath.Clamp(a.Up.Y, 0.3f, 1.2f);
+            float gTop = Math.Min(maxG, fbw.MaxG);
+            float want = TurnGain * inPlane * v / SimMath.G;
+            float pitch;
+            if (push)
+                pitch = -Math.Min(1f, -want / Math.Max(hold - fbw.MinG, 0.5f));
+            else
+                pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
+            input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
+
+            // Rudder finishes the last degree with the wings level.
+            input.Yaw = off < 3f * SimMath.Deg2Rad ? SimMath.Clamp(local.X * 40f, -1f, 1f) : 0f;
+        }
+
+        /// <summary>Throttle and brake for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>
+        public static void HoldSpeed(Aircraft a, float speed, ref ControlInput input, bool burner)
+        {
+            float err = speed - a.Speed;
+            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, 0f, burner ? 1f : 0.6f);
+            input.Brake = err < -35f ? SimMath.Clamp01((-err - 35f) / 50f) : 0f;
+        }
+
+        /// <summary>
+        /// Keeps a wanted direction out of the ground, the arena edge and the stall. Looks along the flight path for the next
+        /// few seconds and pulls up early when it would pass too close to the ground.
+        /// </summary>
+        public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired)
+        {
+            desired = SimMath.SafeNormalize(desired, me.Forward);
+            // Two guesses at where we will be: straight on, and still turning as now (for a few seconds).
+            Vector3 v = me.Velocity, acc = me.Acceleration;
+            float worst = float.MaxValue, when = 0f;
+            for (float t = 0f; t <= 9f; t += 1f)
             {
-                Vector3 u = up / upLength;
-                float below = -Vector3.Dot(error, u);
-                if (below > 0f)
-                {
-                    // A shallow dive is a push, not a roll. Pushing while banked drifts the wrong way, so bank less too.
-                    float pushed = Math.Min(below, PushLimit), rest = angleOff - pushed * pushed / Math.Max(angleOff, 1e-4f);
-                    error = (error + u * pushed) * (rest / Math.Max(angleOff, 1e-4f));
-                }
+                float bend = Math.Min(t, 4f);
+                Vector3 straight = me.Position + v * t;
+                Vector3 curved = straight + acc * (0.5f * bend * bend);
+                float c = Math.Min(straight.Y - w.Surface(straight), curved.Y - w.Surface(curved));
+                if (c < worst) { worst = c; when = t; }
             }
-            float errorSize = error.Length();
-            Vector3 lift = up + error * (errorSize / (SimConfig.LevelAngle * SimConfig.LevelAngle));
-            float x = Vector3.Dot(lift, a.Right), y = Vector3.Dot(lift, a.Up);
-            input.Roll = x * x + y * y > 1e-8f ? SimMath.Clamp(MathF.Atan2(x, y) * 1.5f, -1f, 1f) : 0f;
-
-            float push = angleOff < PushLimit * 1.5f ? -1f : -0.35f;
-            input.Pitch = local.Z < 0 && local.Y >= 0 ? 1f : SimMath.Clamp(local.Y * sens, push, 1f);
-            input.Yaw = SimMath.Clamp(local.X * sens * 4f, -1f, 1f); // rudder finishes the last degree with the wings level
+            float floor = SimConfig.MinClearance;
+            if (worst < floor)
+            {
+                float urgency = SimMath.Clamp01((floor - worst) / floor + (9f - when) / 18f);
+                Vector3 up = SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward)) * 0.6f + new Vector3(0, 0.8f, 0);
+                if (desired.Y < up.Y || urgency > 0.5f)
+                    desired = SimMath.SafeNormalize(Vector3.Lerp(desired, Vector3.Normalize(up), urgency), up);
+            }
+            // Stay inside the arena.
+            float r = SimMath.Flat(me.Position).Length();
+            if (r > SimConfig.ArenaRadius * 0.85f)
+            {
+                Vector3 home = SimMath.SafeNormalize(-SimMath.Flat(me.Position), SimMath.Forward);
+                float t = SimMath.InverseLerp(SimConfig.ArenaRadius * 0.85f, SimConfig.ArenaRadius * 0.97f, r);
+                desired = SimMath.SafeNormalize(Vector3.Lerp(desired, home + new Vector3(0, desired.Y, 0), t), home);
+            }
+            if (me.Altitude > SimConfig.ServiceCeiling && desired.Y > 0) desired = Vector3.Normalize(SimMath.Flat(desired) + new Vector3(0, -0.1f, 0));
+            // Too slow to climb: level off and let the speed come back.
+            if (me.Speed < me.BestTurnSpeed * 0.55f && desired.Y > -0.1f && worst > floor)
+                desired = SimMath.SafeNormalize(SimMath.Flat(desired), me.Forward) + new Vector3(0, -0.2f, 0);
+            return SimMath.SafeNormalize(desired, me.Forward);
         }
     }
 
     /// <summary>
-    /// The local player's pilot. The Godot layer writes the aim direction and button presses here, and the sim
-    /// consumes them on the next tick. While the map is open it flies the standing order instead.
+    /// The local player's pilot. The Godot layer writes the stick and buttons here and the sim reads them on the next tick.
+    /// While the map is open it flies the standing order instead, never on the burner.
     /// </summary>
-    public sealed class MouseAimPilot : IPilot
+    public sealed class PlayerPilot : IPilot
     {
-        public Vector3 AimDirection = SimMath.Forward;
+        public ControlInput Stick;
         public bool FollowOrder;
-        public bool BurnerHeld, BrakeHeld, GunHeld;
-
-        // Presses latched until the next tick consumes them.
-        public bool FireMissilePressed, CountermeasurePressed;
+        public bool GunHeld, FlaresHeld;
+        public bool FireMissilePressed; // latched until the next tick reads it
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = new ControlInput();
-            Vector3 dir = AimDirection;
             if (FollowOrder)
             {
-                dir = BotBrain.ApplySafety(self, OrderPilot.Fly(world, self, out var engine));
-                // On the map only the formation brake is automatic: burning is always the player's call.
-                input.Engine = engine == EngineState.Burner ? EngineState.Cruise : engine;
+                Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed));
+                Autopilot.Steer(self, dir, ref input, 4f);
+                Autopilot.HoldSpeed(self, speed, ref input, burner: false);
             }
-            Autopilot.SteerSelfLevelling(self, dir, ref input);
-            if (BurnerHeld) input.Engine = EngineState.Burner;
-            else if (BrakeHeld) input.Engine = EngineState.Brake;
-            input.FireGun = GunHeld && !FollowOrder;
+            else
+            {
+                input.Pitch = Stick.Pitch;
+                input.Roll = Stick.Roll;
+                input.Yaw = Stick.Yaw;
+                input.Throttle = Stick.Throttle;
+                input.Brake = Stick.Brake;
+                input.FireGun = GunHeld;
+            }
+            input.Flares = FlaresHeld;
             input.FireMissile = FireMissilePressed;
-            input.Countermeasure = CountermeasurePressed;
-            FireMissilePressed = CountermeasurePressed = false;
+            FireMissilePressed = false;
         }
     }
 }

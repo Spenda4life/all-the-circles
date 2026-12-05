@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
 using Godot;
 
 namespace AllTheCircles.Game
@@ -7,25 +8,23 @@ namespace AllTheCircles.Game
     public enum Phase { Menu, Playing, Paused, Over }
 
     /// <summary>
-    /// Owns the simulation and everything that draws it. Runs the sim at a fixed 60 Hz and draws
-    /// with interpolation. Input is fed to a <see cref="MouseAimPilot"/>, the same kind of object a network peer would drive later.
-    /// The whole sandbox (arena, camera, HUD) is built from code here; Main.tscn is just this node.
+    /// Owns the match and everything that draws it. The sim ticks at a fixed 60 Hz (the jets fly at 240 Hz inside each tick)
+    /// and drawing interpolates between ticks. The player flies with the flight test's controls through a
+    /// <see cref="PlayerPilot"/>, the same kind of object a network peer would drive later. Main.tscn is just this node.
     /// </summary>
     public partial class GameRoot : Node3D
     {
         // ---- menu selections
-        public AircraftType ChosenType = AircraftType.Fighter;
         public int TeamSize = 4;
-        public float MouseSensitivity = 1f;
-        public bool InvertStick; // stick forward = nose down
+        public float MouseSensitivity = 1f; // mouse look
+        public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
 
         // ---- runtime
         public Phase Phase = Phase.Menu;
         public World World;
         public Aircraft Player;
-        public MouseAimPilot Pilot;
+        public PlayerPilot Pilot;
         public Camera3D Cam;
-        public Vector3 AimDirection = Vector3.Forward;
         public float TimeScale = 1f;
         public readonly List<string> KillFeed = new List<string>();
         public Aircraft SpectateTarget;
@@ -42,33 +41,39 @@ namespace AllTheCircles.Game
         private MapView _map;
         private DevMenu _dev;
         private Sfx _sfx;
+        private FlightWorld _scenery;
+        private FlightHud _flightHud;
+        private readonly FlightControls _controls = new FlightControls();
+        private readonly ChaseCamera _chase = new ChaseCamera();
+        private Aircraft _following;
         private bool _gunBlocked; // the trigger must be released before the gun works again
         private float _accumulator;
         private float _alpha;
         private int _seed;
         private readonly Dictionary<int, Node3D> _aircraftViews = new Dictionary<int, Node3D>();
+        private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
         private FxSystem _fx;
         private Hud _hud;
-        private Quaternion _aimRot = Quaternion.Identity;
-        private Vector3 _camVelocity;
-        private Vector2 _padCursor;
-        private bool _padCursorActive;
 
         public float Alpha => _alpha;
+        public static Terrain Terrain => Terrain.Shared;
 
         public override void _Ready()
         {
-            Engine.MaxFps = 120;
-            if (!_flightArgUsed && System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--flight") >= 0)
+            Engine.MaxFps = 0; // as fast as vsync allows
+            var args = OS.GetCmdlineUserArgs();
+            if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
                 CallDeferred(MethodName.StartFlightTest);
             }
-            Visuals.BuildEnvironment(this);
+            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            _scenery = new FlightWorld { Name = "Scenery", Terrain = Terrain };
+            AddChild(_scenery);
 
-            Cam = new Camera3D { Name = "Camera", Near = 1f, Far = 80000f, Fov = 65f, Current = true };
+            Cam = new Camera3D { Name = "Camera", Near = 0.3f, Far = 100000f, Fov = 62f, Current = true };
             AddChild(Cam);
             Cam.Position = new Vector3(0, 6000, 14000);
             Cam.RotationDegrees = new Vector3(-10f, 0f, 0f);
@@ -79,6 +84,8 @@ namespace AllTheCircles.Game
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
+            _flightHud = new FlightHud { Name = "Instruments", Cam = Cam, Visible = false };
+            hudLayer.AddChild(_flightHud);
             _map = new MapView { Name = "Map", Root = this }; // below the HUD's overlays
             hudLayer.AddChild(_map);
             _hud = new Hud { Name = "Hud", Root = this };
@@ -91,11 +98,16 @@ namespace AllTheCircles.Game
             DevMenu.Load();
             _seed = System.Environment.TickCount;
 
+            foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
-            if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--autostart") >= 0) StartMatch();
+            if (System.Array.IndexOf(args, "--autostart") >= 0) StartMatch();
         }
 
-        public override void _Input(InputEvent e) => InputReader.Feed(e);
+        public override void _Input(InputEvent e)
+        {
+            InputReader.Feed(e);
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
+        }
 
         // ------------------------------------------------------------------ match lifecycle
 
@@ -104,48 +116,43 @@ namespace AllTheCircles.Game
             ClearViews();
             KillFeed.Clear();
             _seed++;
-            var rng = new SimRandom(_seed);
 
-            var team0 = new List<AircraftType> { ChosenType };
-            var team1 = new List<AircraftType>();
-            FillTeam(team0, rng);
-            FillTeam(team1, rng);
-
-            World = World.CreateMatch(team0, team1, _seed);
-            Player = World.Aircraft[0]; // our chosen plane is spawned first
-            Pilot = new MouseAimPilot();
-            Player.Pilot = Pilot;
+            var team = new List<AircraftType>();
+            for (int i = 0; i < TeamSize; i++) team.Add(AircraftType.Fighter);
+            World = World.CreateMatch(team, team, _seed, Terrain);
+            Player = World.Aircraft[0]; // our jet is spawned first
+            Pilot = new PlayerPilot();
+            Player.Pilot = _shotDir != null ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run lets a bot fly
             Player.IsPlayer = true;
             Player.Name = "You";
-            foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{a.Def.Name}";
+            int n = 1;
+            foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
 
             foreach (var a in World.Aircraft)
             {
-                var view = Visuals.BuildAircraft(a);
+                var view = new Node3D { Name = $"Jet {a.Id}" };
+                var jet = new JetModel { Tint = Visuals.TeamColor(a.Team) };
+                view.AddChild(jet);
                 _worldRoot.AddChild(view);
                 view.Position = a.Position.G();
                 view.Quaternion = a.Rotation.G();
                 _aircraftViews[a.Id] = view;
+                _jets[a.Id] = jet;
             }
 
             TimeScale = 1f;
             SpectateTarget = null;
+            _following = null;
             _accumulator = 0f;
-            _camVelocity = Vector3.Zero;
             Toast = null;
             ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
-            ResetAim();
+            _chase.Reset(Player.Rotation.G());
             Phase = Phase.Playing;
-            SetMapOpen(true);
+            SetMapOpen(_shotDir == null);
         }
 
-        private void FillTeam(List<AircraftType> team, SimRandom rng)
-        {
-            while (team.Count < TeamSize) team.Add((AircraftType)((int)(rng.Value() * 3) % 3));
-        }
-
-        /// <summary>The new flight model, on its own: one jet, no combat.</summary>
+        /// <summary>The flight model on its own: one jet, no combat.</summary>
         public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
@@ -186,22 +193,14 @@ namespace AllTheCircles.Game
                 Pilot.GunHeld = false;
                 Pilot.FireMissilePressed = false;
             }
-            if (!open && Player != null) { ResetAim(); _gunBlocked = true; }
+            if (!open) _gunBlocked = true;
             UpdateCursor();
-        }
-
-        private void ResetAim()
-        {
-            var fwd = Player.Forward.G();
-            _aimRot = Conv.Look(fwd);
-            AimDirection = fwd;
-            if (Pilot != null) Pilot.AimDirection = Player.Forward;
         }
 
         private void UpdateCursor()
         {
-            bool capture = Phase == Phase.Playing && !MapOpen;
-            LockCursor(capture);
+            bool capture = Phase == Phase.Playing && !MapOpen && _shotDir == null;
+            Input.MouseMode = capture ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
             if (capture) InputReader.FlushMouse();
         }
 
@@ -225,18 +224,16 @@ namespace AllTheCircles.Game
             foreach (var v in _aircraftViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _aircraftViews.Clear();
+            _jets.Clear();
             _missileViews.Clear();
             _fx?.Clear();
         }
-
-        private static void LockCursor(bool locked) =>
-            Input.MouseMode = locked ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
 
         // ------------------------------------------------------------------ frame
 
         public override void _Process(double delta)
         {
-            float dt = (float)delta;
+            float dt = Mathf.Min((float)delta, 0.1f);
             Frame(dt);
             _sfx.Tick(dt);
         }
@@ -244,6 +241,7 @@ namespace AllTheCircles.Game
         private void Frame(float dt)
         {
             InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
+            _controls.Refresh(GetWindow().HasFocus());
             MoveCursorWithStick(dt);
             bool dev = DevOpen;
             if (InputReader.Pressed(GameKey.F1)) { if (DevOpen) CloseDev(); else OpenDev(); }
@@ -251,7 +249,7 @@ namespace AllTheCircles.Game
             _dev.Tick();
             if (dev || DevOpen) // modal: nothing underneath sees this frame's input
             {
-                _hud.Visible = !DevOpen;
+                _hud.Visible = _flightHud.Visible = false;
                 return;
             }
             _hud.Visible = true;
@@ -263,6 +261,10 @@ namespace AllTheCircles.Game
                 // Slow orbit over the arena behind the menu.
                 var orbit = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(2f * dt)), Vector3.Zero);
                 Cam.GlobalTransform = orbit * Cam.GlobalTransform;
+                Cam.Fov = 62f;
+                _scenery.Follow(Cam, Vector3.Zero);
+                _flightHud.Visible = false;
+                if (_shotDir != null) RunShots(dt);
                 return;
             }
 
@@ -270,12 +272,13 @@ namespace AllTheCircles.Game
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over)
             {
-                if (Player.Alive && Phase == Phase.Playing) ReadPlayerInput(dt);
+                if (Player.Alive && Phase == Phase.Playing) ReadPlayerInput();
                 StepSim(dt);
             }
-            SyncViews();
+            SyncViews(dt);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
+            if (_shotDir != null) RunShots(dt);
         }
 
         private PadMode CurrentPadMode()
@@ -287,6 +290,9 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>In menus and on the map, the left stick drives the mouse cursor.</summary>
+        private Vector2 _padCursor;
+        private bool _padCursorActive;
+
         private void MoveCursorWithStick(float dt)
         {
             Vector2 stick = InputReader.Stick;
@@ -335,69 +341,24 @@ namespace AllTheCircles.Game
             SpectateTarget = list[(idx + 1) % list.Count];
         }
 
-        private void ReadPlayerInput(float dt)
+        /// <summary>
+        /// Stick and throttle go straight to the flight computer. Weapons: A or left mouse guns, B or right mouse missile,
+        /// X or Space flares. While the map is open the autopilot flies, and only flares still work.
+        /// </summary>
+        private void ReadPlayerInput()
         {
-            Pilot.BurnerHeld = InputReader.Held(GameKey.Shift);
-            Pilot.BrakeHeld = InputReader.Held(GameKey.S);
-            if (InputReader.Pressed(GameKey.Space)) Pilot.CountermeasurePressed = true;
-            if (MapOpen) { Pilot.GunHeld = false; ResetAim(); return; } // the camera tracks the nose behind the map
+            var s = _controls.Read();
+            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle, Brake = s.Brake };
+            Pilot.FlaresHeld = InputReader.Held(GameKey.Space);
+            if (MapOpen) { Pilot.GunHeld = false; return; }
 
-            if (InputReader.UsingPad) StickAim(dt);
-            else MouseAim(dt);
-
-            Pilot.AimDirection = AimDirection.S();
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;
             Pilot.GunHeld = InputReader.MouseHeld(0) && !_gunBlocked;
             if (InputReader.MousePressed(1))
             {
                 Pilot.FireMissilePressed = true;
-                if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + 0.4f;
+                if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + 0.6f;
             }
-        }
-
-        private void MouseAim(float dt)
-        {
-            // Free mouse aim: rotate the aim frame in its own axes so loops over the top work.
-            // 0.22 degrees per pixel at sensitivity 1.
-            Vector2 md = InputReader.MouseDelta() * 0.22f * MouseSensitivity;
-            float yaw = -md.X, pitch = -md.Y; // mouse right turns right, mouse up pitches up
-            _aimRot = (_aimRot * new Quaternion(Vector3.Up, Mathf.DegToRad(yaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(pitch))).Normalized();
-            Vector3 aimFwd = _aimRot * Vector3.Forward;
-            // Gently keep the horizon level, except near vertical where "level" is undefined.
-            if (Mathf.Abs(aimFwd.Y) < 0.8f)
-                _aimRot = _aimRot.Slerp(Conv.Look(aimFwd), Mathf.Min(1f, 2f * dt)).Normalized();
-            // The aim can't run far ahead of the nose, so when the mouse stops the turn ends soon after and the wings level.
-            Vector3 nose = Player.Forward.G();
-            aimFwd = _aimRot * Vector3.Forward;
-            float over = nose.AngleTo(aimFwd) - Mathf.DegToRad(SimConfig.MaxAimLead);
-            if (over > 0f)
-            {
-                Vector3 axis = aimFwd.Cross(nose);
-                if (axis.LengthSquared() > 1e-6f) _aimRot = (new Quaternion(axis.Normalized(), over) * _aimRot).Normalized();
-            }
-            AimDirection = _aimRot * Vector3.Forward;
-        }
-
-        /// <summary>
-        /// The stick says how far to lead the nose, so holding it turns and letting go stops the turn and levels the wings.
-        /// </summary>
-        private void StickAim(float dt)
-        {
-            Vector2 stick = InputReader.Stick;
-            Vector3 nose = InterpRotation(Player) * Vector3.Forward;
-            // Carry the view frame round with the nose, so holding the stick back flies a whole loop.
-            Vector3 fwd = _aimRot * Vector3.Forward;
-            Vector3 axis = fwd.Cross(nose);
-            Quaternion frame = axis.LengthSquared() > 1e-10f
-                ? (new Quaternion(axis.Normalized(), fwd.AngleTo(nose)) * _aimRot).Normalized() : _aimRot;
-            bool upright = (frame * Vector3.Up).Y > 0f;
-            if (Mathf.Abs(nose.Y) < 0.8f && (upright || stick == Vector2.Zero))
-                frame = frame.Slerp(Conv.Look(nose), Mathf.Min(1f, 2f * dt)).Normalized();
-
-            float lead = Mathf.DegToRad(SimConfig.MaxAimLead) * stick.Length(); // scaled again by the stick below: fine control near the centre
-            var aim = frame * new Quaternion(Vector3.Up, -stick.X * lead) * new Quaternion(Vector3.Right, (InvertStick ? -stick.Y : stick.Y) * lead);
-            AimDirection = aim * Vector3.Forward;
-            _aimRot = _aimRot.Slerp(frame, 1f - Mathf.Exp(-8f * dt)).Normalized(); // the camera eases after the nose
         }
 
         private void StepSim(float frameDt)
@@ -416,7 +377,6 @@ namespace AllTheCircles.Game
 
         private void ProcessEvents()
         {
-            bool fooledForMe = false; // the sim reports the fooled missile before the countermeasure itself
             foreach (var e in World.Events)
             {
                 _sfx.OnEvent(e);
@@ -426,13 +386,14 @@ namespace AllTheCircles.Game
                 switch (e.Type)
                 {
                     case SimEventType.Kill:
-                        _fx.Explosion(pos, 120f);
+                        _fx.Explosion(pos, 40f);
                         AddFeed(e.Text);
                         if (target == Player) SetMapOpen(false);
                         else if (actor == Player) ShowToast("KILL", Hud.HudGreen);
                         break;
                     case SimEventType.MissileHit:
-                        _fx.Explosion(pos, 60f);
+                        _fx.Explosion(pos, 25f);
+                        if (actor == Player && target != null && target.Alive) ShowToast("HIT", Hud.HudGreen);
                         break;
                     case SimEventType.GunHit:
                         _fx.Spark(pos);
@@ -440,36 +401,22 @@ namespace AllTheCircles.Game
                         if (target == Player) ShowToast("TAKING GUNFIRE", Hud.Warn, 1f);
                         break;
                     case SimEventType.MissileLaunched:
-                        if (actor == Player || (target == Player && Player.KnownContacts.Contains(e.ActorId))) AddFeed(e.Text);
+                        if (actor == Player) AddFeed(e.Text);
                         break;
                     case SimEventType.MissileDefeated:
-                        // A defeated missile emits a second event when it finally dies; ignore that one.
-                        bool fooled = e.Text == "fooled by countermeasures";
-                        if (!fooled && e.Text != "overshot" && e.Text != "shaken by the turn") break;
                         if (target == Player)
                         {
                             ShowToast("MISSILE DEFEATED", Hud.HudGreen);
-                            AddFeed($"Missile defeated: {e.Text}");
-                            if (fooled) fooledForMe = true;
+                            AddFeed($"Missile on you: {e.Text}");
                         }
                         else if (actor == Player) AddFeed($"Your missile: {e.Text}");
                         break;
-                    case SimEventType.Countermeasure:
-                        if (actor != null) _fx.Countermeasure(pos, actor.Velocity.G());
-                        if (actor == Player && !fooledForMe) ShowToast("NO MISSILE IN THE AIR", Hud.Amber);
-                        break;
-                    case SimEventType.CountermeasureWasted:
-                        if (actor != null) _fx.Countermeasure(pos, actor.Velocity.G());
-                        if (actor == Player) ShowToast($"WASTED: {e.Text}", Hud.Warn);
-                        break;
-                    case SimEventType.CountermeasureEmpty:
-                        if (actor == Player) ShowToast("NO COUNTERMEASURES LEFT", Hud.Warn);
+                    case SimEventType.FlaresEmpty:
+                        if (actor == Player) ShowToast("NO FLARES LEFT", Hud.Warn);
                         break;
                     case SimEventType.Flameout:
                         AddFeed(e.Text);
                         if (actor == Player) ShowToast("FLAMEOUT", Hud.Warn, 3f);
-                        break;
-                    case SimEventType.Sweep:
                         break;
                     case SimEventType.MatchOver:
                         AddFeed(e.Text);
@@ -491,23 +438,18 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ drawing
 
         public Vector3 InterpPosition(Aircraft a) => a.PrevPosition.G().Lerp(a.Position.G(), _alpha);
-        public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha);
+        public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha).Normalized();
 
-        private void SyncViews()
+        private void SyncViews(float dt)
         {
+            bool frozen = Phase == Phase.Paused || World.State == MatchState.Over;
             foreach (var a in World.Aircraft)
             {
                 if (!_aircraftViews.TryGetValue(a.Id, out var view)) continue;
                 if (!a.Alive) { view.Visible = false; continue; }
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
-                var burner = view.GetNodeOrNull<Node3D>("Burner");
-                if (burner != null)
-                {
-                    burner.Visible = a.Engine == EngineState.Burner;
-                    float f = 0.85f + 0.15f * Mathf.Sin(Time.GetTicksMsec() * 0.04f + a.Id);
-                    burner.Scale = new Vector3(1f, 1f, f) * Visuals.ModelScale;
-                }
+                _jets[a.Id].Show(a.Body, dt, frozen);
             }
 
             var seen = new HashSet<int>();
@@ -521,7 +463,9 @@ namespace AllTheCircles.Game
                     _missileViews[m.Id] = mv;
                 }
                 mv.Position = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
-                mv.Quaternion = Conv.Look(m.Direction.G());
+                mv.Quaternion = Conv.Look(m.Velocity.G());
+                var trail = mv.GetNodeOrNull<Trail>("Trail");
+                if (trail != null) trail.Emitting = m.MotorBurning;
             }
             var dead = new List<int>();
             foreach (var kv in _missileViews) if (!seen.Contains(kv.Key)) dead.Add(kv.Key);
@@ -537,32 +481,56 @@ namespace AllTheCircles.Game
             }
 
             _fx.SyncBullets(World.Bullets);
+            _fx.SyncFlares(World.Flares, _alpha, frozen ? 0f : dt);
         }
 
         private void UpdateCamera(float dt)
         {
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
-            Vector3 pos = InterpPosition(follow);
-            Quaternion camRot = follow == Player
-                ? _aimRot
-                : Conv.Look(InterpRotation(follow) * Vector3.Forward);
-            Vector3 desired = pos + camRot * new Vector3(0f, 14f, 75f);
-            Cam.Position = SmoothDamp(Cam.Position, desired, ref _camVelocity, 0.05f, dt);
-            Cam.Quaternion = camRot;
+            if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
+            Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
+            _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
+                (x, z) => Terrain.Surface(x, -z));
+            _scenery.Follow(Cam, follow.Velocity.G());
+
+            _flightHud.Body = follow.Body;
+            _flightHud.Visible = !MapOpen && Player.Alive && Phase != Phase.Menu;
+            _flightHud.QueueRedraw();
         }
 
-        /// <summary>Critically damped spring toward a target (same curve as Unity's SmoothDamp).</summary>
-        private static Vector3 SmoothDamp(Vector3 current, Vector3 target, ref Vector3 velocity, float smoothTime, float dt)
+        // ------------------------------------------------------------------ screenshots
+
+        // `godot --path . -- --shot=C:/somewhere` saves the menu, then starts a match with a bot in your seat and saves the start,
+        // the first merge and the first missile in the air, then quits. For checking the look without playing.
+        private string _shotDir;
+        private int _shot;
+        private double _shotClock;
+
+        private void RunShots(float dt)
         {
-            smoothTime = Mathf.Max(0.0001f, smoothTime);
-            float omega = 2f / smoothTime;
-            float x = omega * dt;
-            float exp = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x);
-            Vector3 change = current - target;
-            Vector3 temp = (velocity + omega * change) * dt;
-            velocity = (velocity - omega * temp) * exp;
-            return target + (change + temp) * exp;
+            _shotClock += dt;
+            void Save(string name)
+            {
+                DirAccess.MakeDirRecursiveAbsolute(_shotDir);
+                GetViewport().GetTexture().GetImage().SavePng($"{_shotDir}/{_shot}-{name}.png");
+                GD.Print($"shot {name} at {World?.Time ?? 0:0} s, {Engine.GetFramesPerSecond():0} fps");
+                _shot++;
+                _shotClock = 0;
+            }
+            switch (_shot)
+            {
+                case 0: if (_shotClock > 1.5) { Save("menu"); StartMatch(); } break;
+                case 1: if (_shotClock > 3.0) { Save("start"); TimeScale = 6f; } break;
+                case 2:
+                    if (NearestKnownRange() < 3000f || World.Time > 240f) { TimeScale = 1f; if (_shotClock > 1.5) Save("merge"); }
+                    else _shotClock = 0;
+                    break;
+                case 3:
+                    if (World.Missiles.Count > 0 && _shotClock > 1.0 || _shotClock > 60.0) Save("fight");
+                    break;
+                default: GetTree().Quit(); break;
+            }
         }
     }
 }

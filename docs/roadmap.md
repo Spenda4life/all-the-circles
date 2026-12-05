@@ -5,22 +5,17 @@
 - [ ] Flight feel approved by play-testing
 - [x] Visual slice: jet model, sky, clouds, terrain, sea, speed effects
 - [ ] Visuals approved by play-testing
+- [x] Weapons and sensors on the new physics, then bots (the match now flies the flight sim; the arcade model is gone)
+- [ ] Match approved by play-testing: controls, lock, flares, guns, map orders
+- [ ] Bots: finish 1v1 gun fights instead of circling until the fuel runs out
 - [ ] Network test with simulated delay
-- [ ] Weapons and sensors on the new physics, then bots
 - [ ] Jets and balance; check whether the triangle still emerges
 
-The phases below belong to the older sandbox.
-
-## Phase 1: arcade core *(this round)*
-- [x] Missile > Boost > Turn > Missile sim, three jets, fuel, auto-lock, one countermeasure
-- [x] Bots, balance harness with a verb matrix, sim tests
-- [x] Map command view, orders and formation
-- [x] Procedural sound
-- [x] 3rd-person HUD and simplified controls
+## Retired: arcade prototype
+The first sandbox (three jets, the Missile > Boost > Turn triangle, the countermeasure turn rule, shot quality, the jet picker) was dropped for good on 2026-12-05 by the owner's decision; the match flies only the flight sim now. Its map orders, bots-as-teammates, sim tests and balance harness carried over. Nothing in the phases below brings the arcade rules back.
 
 ## Phase 2: make it feel right
-- [ ] Play-test the feel: lock tone, countermeasure timing, burner, turn bleed, guns
-- [ ] Fix Interceptor vs Fighter
+- [ ] Play-test the feel: seeker tone, flares, burner, energy bleed, guns
 - [ ] Rounds: best-of-N with re-picks
 - [ ] Better bots: slash and extend, split and bracket
 

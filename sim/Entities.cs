@@ -1,21 +1,26 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
+using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// One tick of pilot intent. Axes are continuous; the one-shot actions (missile, countermeasure)
-    /// are consumed by the world on the tick they're set.
+    /// One tick of pilot intent: the same stick, throttle and brake the flight test reads, plus the weapons.
+    /// FireMissile is one-shot and consumed on the tick it is set; the gun and flares are held.
     /// </summary>
     public struct ControlInput
     {
-        public float Pitch;     // -1..1, positive pulls the nose up
-        public float Roll;      // -1..1, positive rolls right
-        public float Yaw;       // -1..1, positive yaws right
-        public EngineState Engine;
-        public bool FireGun;         // held
-        public bool FireMissile;     // one-shot
-        public bool Countermeasure;  // one-shot
+        public float Pitch;     // -1..1, + pulls the nose up (asks the flight computer for g)
+        public float Roll;      // -1..1, + rolls right
+        public float Yaw;       // -1..1, + nose right
+        public float Throttle;  // 0 = cruise power, 0.6 = full dry, 1 = full burner
+        public float Brake;     // 0..1
+        public bool FireGun;
+        public bool FireMissile;
+        public bool Flares;
+
+        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Yaw = Yaw, Throttle = Throttle, Brake = Brake };
     }
 
     /// <summary>Anything that flies a plane: a bot, a local player, later a network peer.</summary>
@@ -34,15 +39,27 @@ namespace AllTheCircles.Sim
         public bool IsPlayer;
         public Order Order;
 
-        // Kinematic state
-        public Vector3 Position;
+        /// <summary>The physics. Everything about where the jet is and how it moves is read from here.</summary>
+        public readonly FlightBody Body = new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw };
+        /// <summary>Tests only: a jet that hangs still and is never stepped.</summary>
+        public bool Frozen;
+
+        public Vector3 Position { get => Body.Position; set => Body.Position = value; }
+        public Quaternion Rotation { get => Body.Rotation; set => Body.Rotation = value; }
+        public Vector3 Velocity => Body.Velocity;
+        public float Speed => Body.Speed;
+        public float Fuel { get => Body.Fuel; set => Body.Fuel = value; }
+        public float LoadFactor => Body.G;
+        public float TurnRate => Body.TurnRate;
         public Vector3 PrevPosition;
-        public Quaternion Rotation = Quaternion.Identity;
         public Quaternion PrevRotation = Quaternion.Identity;
-        public float Speed;
-        public EngineState Engine;    // what the engine is really doing (no burner without fuel)
-        public float LoadFactor = 1f; // G, for the HUD
-        public float TurnRate;        // rad/s actually being pulled
+        /// <summary>World acceleration over the last tick, gravity included (for gun lead).</summary>
+        public Vector3 Acceleration;
+        /// <summary>Height above the ground or sea under the jet.</summary>
+        public float Clearance;
+
+        public EngineState Engine => Body.Fuel > 0f && Body.Burner ? EngineState.Burner
+                                   : Body.Brake > 0.3f ? EngineState.Brake : EngineState.Cruise;
 
         // Status
         public float Health;
@@ -52,40 +69,37 @@ namespace AllTheCircles.Sim
         public float OutOfBoundsTime;
 
         // Stores
-        public float Fuel;
         public int Missiles;
-        public int Countermeasures;
+        public int Flares;
         public float GunHeat;         // 0..1
         public bool GunOverheated;
-        public float GunCooldown, MissileCooldown, CmCooldown;
+        public float GunCooldown, MissileCooldown, FlareCooldown;
 
-        // Auto-lock
+        // The missile seeker on the rail: which jet it hears, and how long it has held the tone (1 = may launch).
         public int LockTargetId = -1;
-        public float LockProgress;    // 0..1, 1 = may fire
+        public float LockProgress;
+        /// <summary>Whether a missile fired now would reach the locked jet if it flew straight on.</summary>
+        public bool LockInRange;
+        public float NextEnvelope;
 
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
-        public float LockedOnMe;      // strongest enemy lock on us, 0..1
-        public Vector3 LockedFrom;    // direction to whoever has it
-        public Missile Threat;        // most urgent missile homing on us
+        public Missile Threat;        // most urgent missile homing on us that we know about
         public float ThreatTime;      // its seconds to impact
         public Vector3 ThreatDirection;
-        public readonly List<Missile> Threats = new List<Missile>(); // every missile homing on us, most urgent first
+        public readonly List<Missile> Threats = new List<Missile>(); // every one we know of, most urgent first
 
         public ControlInput Input;
 
         public AircraftType Type => Def.Type;
-        public Vector3 Forward => Vector3.Transform(SimMath.Forward, Rotation);
-        public Vector3 Up => Vector3.Transform(SimMath.Up, Rotation);
-        public Vector3 Right => Vector3.Transform(SimMath.Right, Rotation);
-        public Vector3 Velocity => Forward * Speed;
+        public Vector3 Forward => Body.Forward;
+        public Vector3 Up => Body.Up;
+        public Vector3 Right => Body.Right;
         public float Altitude => Position.Y;
-        public float FuelFraction => Def.Fuel > 0 ? Fuel / Def.Fuel : 0f;
-
-        /// <summary>Turning hard enough, and cool enough, for a countermeasure to work.</summary>
-        public bool BreakingHard => Engine != EngineState.Burner &&
-                                    TurnRate >= SimConfig.CmTurnFraction * FlightModel.MaxTurnRate(Def, Speed);
+        public float FuelFraction => Body.Frame.MaxFuel > 0 ? Fuel / Body.Frame.MaxFuel : 0f;
+        /// <summary>The speed of the best turn here and now (see <see cref="FlightBody.BestTurnSpeed"/>).</summary>
+        public float BestTurnSpeed => Body.BestTurnSpeed;
 
         /// <summary>Specific energy as an "energy height" in metres: altitude + v²/2g.</summary>
         public float EnergyHeight => Position.Y + Speed * Speed / (2f * SimMath.G);
@@ -97,11 +111,12 @@ namespace AllTheCircles.Sim
             Def = def;
             Name = def.Name;
             Health = def.Health;
-            Fuel = def.Fuel;
             Missiles = def.Missiles;
-            Countermeasures = def.Countermeasures;
+            Flares = def.Flares;
         }
     }
+
+    public enum TrackKind { None, Aircraft, Flare }
 
     public sealed class Missile
     {
@@ -109,21 +124,29 @@ namespace AllTheCircles.Sim
         public MissileDef Def;
         public int ShooterId;
         public int Team;
-        public int TargetId;
+        public int TargetId;       // the jet it was fired at
 
         public Vector3 Position;
         public Vector3 PrevPosition;
-        public Vector3 Direction;
-        public float Speed;
+        public Vector3 Velocity;
+        public float Mass;
         public float Age;
         public bool Alive = true;
-        public bool Tracking = true;
-        public float OutOfConeTime;
-        public bool Detected;      // the target's team knows it is there
-        public float Quality = 1f; // World.ShotQuality at launch
-        public float Shake;        // seconds of hard turning it has had to follow
 
-        public Vector3 Velocity => Direction * Speed;
+        // Seeker
+        public TrackKind Track = TrackKind.Aircraft;
+        public int TrackId;        // aircraft or flare id
+        public Vector3 LastSeen;   // line of sight when the seeker last had something
+        public float Blind;        // seconds with nothing in view
+        public float FlareThreshold = 1.5f; // a flare must be this many times brighter than the source to steal the track
+        public bool Detected;      // the target's team knows it is there
+        public float LastG;        // lateral g it pulled last step
+
+        public bool Tracking => Track != TrackKind.None;
+        public float Speed => Velocity.Length();
+        public Vector3 Direction => SimMath.SafeNormalize(Velocity, SimMath.Forward);
+        public bool MotorBurning => Age < Def.BurnTime;
+        public bool Homing(int aircraftId) => Track == TrackKind.Aircraft && TrackId == aircraftId;
 
         /// <summary>Estimated seconds until it reaches the target.</summary>
         public float TimeToImpact(Aircraft target)
@@ -134,6 +157,19 @@ namespace AllTheCircles.Sim
             float closing = Vector3.Dot(Velocity - target.Velocity, to / d);
             return closing < 20f ? 99f : d / closing;
         }
+    }
+
+    /// <summary>A burning decoy: hot at first, fading out over a few seconds, falling away behind the jet.</summary>
+    public sealed class Flare
+    {
+        public int Id;
+        public int OwnerId;
+        public Vector3 Position;
+        public Vector3 PrevPosition;
+        public Vector3 Velocity;
+        public float Age;
+
+        public float Heat(FlareDef d) => d.Heat * SimMath.Clamp01(1f - Age / d.BurnTime);
     }
 
     public struct Bullet
@@ -157,13 +193,12 @@ namespace AllTheCircles.Sim
     public enum SimEventType
     {
         MissileLaunched,
-        MissileHit,
-        MissileDefeated,
+        MissileHit,       // burst close enough to hurt
+        MissileDefeated,  // stopped chasing its target (Text says why)
         GunHit,
         Kill,
-        Countermeasure,       // popped and worked, or popped with nothing to fool
-        CountermeasureWasted, // a missile was in the air and it didn't work (Text says why)
-        CountermeasureEmpty,
+        Flares,           // a pair dropped
+        FlaresEmpty,
         Flameout,
         Sweep,
         MatchOver,

@@ -14,6 +14,10 @@ namespace AllTheCircles.Sim.Flight
         public const float Cell = 50f;   // metres between samples
         public const float Tile = Size * Cell;
 
+        private static readonly Lazy<Terrain> _shared = new Lazy<Terrain>(() => new Terrain());
+        /// <summary>The ground everyone flies over, built once per run on first use (a second or two).</summary>
+        public static Terrain Shared => _shared.Value;
+
         public readonly float[] Heights = new float[Size * Size];
         public readonly int Seed;
         public float Min { get; private set; }

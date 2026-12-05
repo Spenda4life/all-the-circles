@@ -86,11 +86,6 @@ namespace AllTheCircles.Game
                 y += rowH;
             }
 
-            foreach (var d in AircraftDefs.All)
-                if (d.Name == page)
-                    Text(R(x, y + 8 * s, w, 24 * s),
-                        $"<color=#73ff8c>Turn radius {d.TurnRadius:0} m · full circle {360f / d.MaxTurnRate:0.0} s · cruise {d.Fuel / d.CruiseBurn / 60f:0.0} min · burner {d.Fuel / d.BurnerBurn / 60f:0.0} min</color>", text);
-
             float by = H - 64 * s, bw = 200 * s;
             if (Button(R(x, by, bw, 40 * s), "Reset this page", btn)) Tuning.Reset(page);
             if (Button(R(x + bw + 10 * s, by, bw, 40 * s), "Reset everything", btn)) Tuning.Reset();
@@ -100,7 +95,7 @@ namespace AllTheCircles.Game
                 Note("Copied to the clipboard");
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt("Esc", "B")})</b>", btn)) OnClose?.Invoke();
-            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, countermeasures, fuel, health and start distance apply from the next match.</color>", text);
+            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health and start distance apply from the next match.</color>", text);
         }
     }
 }
