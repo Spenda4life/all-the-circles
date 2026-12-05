@@ -5,6 +5,8 @@ Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple contr
 - **Design:** [docs/design.md](docs/design.md)
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md)
 
+The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
+
 ## Play (Godot)
 
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
