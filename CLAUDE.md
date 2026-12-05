@@ -1,0 +1,47 @@
+# All the Circles
+
+Online dogfighting on real flight physics, 1v1 to 4v4. Godot 4.7 .NET (C#), with an engine-free simulation underneath. Direction is in [GOALS.md](GOALS.md); design in [docs/design.md](docs/design.md); roadmap in [docs/roadmap.md](docs/roadmap.md); design calls and their reasons in [docs/decisions.md](docs/decisions.md).
+
+## Commands
+
+Needs the .NET 8 SDK or newer. On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Major` for the tools and tests (the game project already sets `RollForward`).
+
+```bash
+dotnet build AllTheCircles.csproj                              # the game (sim/ + game/); no editor needed
+dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
+tools/check-sim-purity.sh                                      # fails if sim/ references Godot
+dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
+dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
+```
+
+The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Running the game itself needs the Godot editor (owner only).
+
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
+
+## Architecture rules
+
+- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests` and `tools/BalanceHarness`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it.
+- Tunable numbers live in `sim/Definitions.cs` (loadout, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
+- Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
+- Visuals, HUD and world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no art assets, no new scenes unless unavoidable. `game/Audio/` is engine-free generated sound.
+- Do not bump `Godot.NET.Sdk` (4.7.2) in `AllTheCircles.csproj` or the target framework: it must match the owner's editor.
+- The arcade mode is retired; nothing brings back its rules (see [docs/decisions.md](docs/decisions.md)).
+
+## Conventions
+
+- Lean: the smallest change that does the job; no speculative abstractions; no new dependencies without a reason in `docs/decisions.md`.
+- LF line endings (`.gitattributes`). Comments explain why, briefly.
+- Docs in the same PR: `docs/design.md` for behaviour and measured numbers, `docs/roadmap.md` for items done or added, `README.md` for controls and commands, `docs/decisions.md` for design calls.
+
+## Workflow
+
+Agentic: humans are out of the loop for implementation. Follow the account-wide rules and the `agent-work` (worker) and `agent-review` (reviewer) skills of the `agent-workflow` plugin (enabled in `.claude/settings.json`). Take `agent-ready` issues in priority order, toward [GOALS.md](GOALS.md). Make design calls yourself and record them in `docs/decisions.md`; never stop for implementation input.
+
+- Worker: branch `agent/<issue>-<slug>`, PR with `Closes #n`, label `review-ready`. Never merges its own PR.
+- Reviewer (a different model): re-runs the checks on a fresh checkout, then merges or labels `changes-requested`.
+- Gameplay or feel changes merge as normal and get labelled `needs-playtest` (never blocking).
+- No GitHub Actions; the reviewer's fresh-checkout run is the gate. Use `gh api` (REST) for issues, labels and PRs.
+
+## Cloud sessions
+
+Need the .NET 8 SDK and `api.nuget.org` on the network allowlist (NuGet restores `Godot.NET.Sdk` and the NUnit packages; even BalanceHarness restores through it). Without it nothing builds: say so in the PR rather than skipping the checks silently.
