@@ -2,8 +2,9 @@
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
-- **Design:** [docs/design.md](docs/design.md)
-- **Roadmap:** [docs/roadmap.md](docs/roadmap.md)
+- **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
+- **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
+- **Roadmap:** [docs/roadmap.md](docs/roadmap.md): what's next
 
 ## Play (Godot)
 
@@ -58,9 +59,10 @@ game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet
           effects and trails, immediate-mode HUD, menu and map, procedural sound, input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
 tools/
+  Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: length, kills by weapon, missile hit rate, crashes.
-docs/     Design and roadmap.
+docs/     Vision (why), design (what), roadmap (when).
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.

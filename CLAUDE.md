@@ -1,6 +1,14 @@
 # CLAUDE.md
 
-Guidance for Claude working in this repo. Player-facing docs are [README.md](README.md), [docs/design.md](docs/design.md) and [docs/roadmap.md](docs/roadmap.md); read design.md before changing gameplay.
+Guidance for Claude working in this repo.
+
+## The docs, and which one to update
+
+- [docs/vision.md](docs/vision.md): **why.** Mission, the two bars (look and feel; the board-game test), principles, and the history of past directions. Read it before proposing gameplay changes. Change it only when the user changes the direction.
+- [docs/design.md](docs/design.md): **what.** The game as built today, with real numbers. Update it whenever behaviour changes.
+- [docs/roadmap.md](docs/roadmap.md): **when.** Tick items off; add new ones under the right phase.
+- [README.md](README.md): how to install and play, controls tables, repo layout.
+- New explorations (for example the board-game model of the rules) go in `docs/` as their own file, linked from the roadmap.
 
 ## What this is
 
@@ -11,6 +19,8 @@ The core intent: **simple for the player, complex behind the scenes.**
 - The controls are simple: a fly-by-wire layer turns the stick into a g request and a roll rate. "Arcade" only ever meant easy to fly, never simplified physics. The old arcade model (a Missile > Boost > Turn triangle, a countermeasure rule, shot quality) was deliberately removed. Don't bring back scripted outcomes.
 - The weapons are physical too. Whether a missile reaches its target, or a flare fools it, comes out of the simulation (heat, seeker gate, energy, proportional navigation), not a dice roll or a rule.
 - Fuel is the match clock. Matches open on a map (positioning phase), then the fight happens in third person.
+
+Every feature is judged against two bars (see vision.md): is it smooth and fun just to fly, and would the mechanics still be a good game played as a board game, without stick skill?
 
 The user is the designer and play-tester. Feel and visuals are approved by them playing, so give them a way to try a change (Flight test, F1 sliders) rather than declaring it done.
 
@@ -66,11 +76,12 @@ Use a folder in the scratchpad for `--shot` output and look at the PNGs to verif
 - **Build the game** (`dotnet build AllTheCircles.csproj`) after touching `game/`; for visual changes, use `--shot`.
 - **Tuning numbers** go in `sim/Definitions.cs` (or `Airframe` for flight constants), not inline. If a number should be play-tunable, expose it in `sim/Tuning.cs`.
 - **Performance matters:** eight jets at 240 Hz must stay cheap (design.md records roughly 36 ms for 10 s of sim). Avoid allocations in per-tick code.
-- **Keep the docs in step.** When behaviour changes, update design.md (it describes the game as it is now, with real numbers), tick off roadmap.md, and fix the README's controls tables if bindings change. Docs are written in plain, short, concrete English: numbers and what the player experiences, not code jargon.
+- **Keep the docs in step** (see the doc list at the top). Fix the README's controls tables if bindings change. Docs are written in plain, short, concrete English: numbers and what the player experiences, not code jargon.
+- **Godot `.uid` files:** every script has a `.cs.uid` beside it and they are committed. For a new script, generate one by running Godot once (`--headless --path . --import`) and commit it with the script.
 - **Code style:** block-scoped `namespace AllTheCircles.Sim { ... }`, `AllTheCircles.Sim.Flight` or `AllTheCircles.Game`; braces on new lines; `_camelCase` private fields; nullable disabled; `///` summaries explaining *why* or what the player feels. Comments in the same plain English as the docs.
 - **Controls** follow MSFS/FlightGear conventions: left stick pitch/roll, right stick look, L1/R1 ramped yaw, R2 power then burner, L2 brake. Keyboard and controller must both work for anything new (`game/InputReader.cs`); menus are driveable by controller.
 - **Git:** work happens on feature branches (currently `flight-sim`); `main` is the base. Commit messages are a short summary line ("Flight computer: smooth out rudder wobble and Dutch roll") with a plain-English body. Commit or push only when asked.
 
 ## Current state (Dec 2026)
 
-The NvN match now runs on the flight sim, with one airframe for everyone and physical weapons; the Flight Lab is kept as a test bed. Next on the roadmap: play-test the match, fix bots circling in 1v1 gun fights, a network test with simulated delay, then more jets and balance. See [docs/roadmap.md](docs/roadmap.md) for the live list and design.md's "Open questions".
+The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The roadmap's current phase is "find the game": next is the board-game test (write the rules as a board game and look for strategic gaps), alongside play-testing the match. See [docs/roadmap.md](docs/roadmap.md).

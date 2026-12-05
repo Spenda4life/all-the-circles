@@ -1,40 +1,35 @@
 # Roadmap
 
-## Now: flight sim rebuild
+*What we're doing and in what order. Why is in [vision.md](vision.md); the game as built is in [design.md](design.md).*
+
+## Done: flight sim rebuild
 - [x] Flight slice: physics, fly-by-wire, controls, chase camera, HUD, sliders
-- [ ] Flight feel approved by play-testing
+- [x] Flight feel approved by play-testing (2026-12-03)
 - [x] Visual slice: jet model, sky, clouds, terrain, sea, speed effects
-- [ ] Visuals approved by play-testing
-- [x] Weapons and sensors on the new physics, then bots (the match now flies the flight sim; the arcade model is gone)
+- [x] Visuals approved by play-testing (2026-12-04)
+- [x] Weapons, sensors and bots on the new physics; the match flies the flight sim and the arcade model is gone
+
+## Now: find the game
+Test both bars from the vision before building more.
+
+**Bar 2, the board-game test** *(next)*
+- [ ] Write the current rules as a board game: map, turns, resources (fuel, energy, heat, missiles, flares), what each move costs and what it counters
+- [ ] Find the gaps: decisions with no counter, resources that never run short, phases with nothing to decide
+- [ ] Propose and try strategy changes on paper first, then in the sim
+
+**Bar 1, the match plays well**
 - [ ] Match approved by play-testing: controls, lock, flares, guns, map orders
-- [ ] Bots: finish 1v1 gun fights instead of circling until the fuel runs out
+- [ ] Bots finish 1v1 gun fights instead of circling until the fuel runs out
+
+## Next: prove it online
 - [ ] Network test with simulated delay
-- [ ] Jets and balance; check whether the triangle still emerges
-
-The phases below belong to the older arcade sandbox. Its mechanics (three jets, countermeasure rule, shot quality) are gone; the later phases still apply.
-
-## Phase 1: arcade core *(this round)*
-- [x] Missile > Boost > Turn > Missile sim, three jets, fuel, auto-lock, one countermeasure
-- [x] Bots, balance harness with a verb matrix, sim tests
-- [x] Map command view, orders and formation
-- [x] Procedural sound
-- [x] 3rd-person HUD and simplified controls
-
-## Phase 2: make it feel right
-- [ ] Play-test the feel: lock tone, countermeasure timing, burner, turn bleed, guns
-- [ ] Fix Interceptor vs Fighter
-- [ ] Rounds: best-of-N with re-picks
-- [ ] Better bots: slash and extend, split and bracket
-
-## Phase 3: networking
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
-- [ ] Lobby, team select, aircraft pick; bots fill empty slots
+- [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays
 
-## Phase 4: content and presentation
-- [ ] Aircraft models, effects, sky, terrain and terrain masking
-- [ ] Maps of different sizes
-- [ ] Stealth and AWACS, if the core wants them
-
-## Phase 5: online
+## Later
+- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics
+- [ ] Rounds: best-of-N
+- [ ] Maps of different sizes, terrain masking
+- [ ] Stealth and AWACS, if the strategy wants them
 - [ ] Matchmaking, ranking, cosmetic progression

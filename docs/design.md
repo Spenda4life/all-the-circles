@@ -1,10 +1,8 @@
 # All the Circles: design
 
-*Codename. Online dogfighting on real flight physics, 1v1 to 4v4, elimination.*
+*The game as it is built today, with real numbers. Why it is this way is in [vision.md](vision.md); what comes next is in [roadmap.md](roadmap.md).*
 
-Simple for the user, complex behind the scenes: as true a physics sim as the machine and network allow, clean visuals, smooth controls. Every jet flies the flight model in [The flight sim](#the-flight-sim), and the weapons are physical too: what a missile can reach, and whether a flare fools it, comes out of the simulation, not a rule.
-
-The old arcade sandbox (three jets, a Missile > Boost > Turn triangle, a countermeasure turn rule and shot quality) is gone. Whether a triangle like it emerges from the physics is the "jets and balance" step on the roadmap.
+Every jet flies the flight model in [The flight sim](#the-flight-sim), and the weapons are physical too: what a missile can reach, and whether a flare fools it, comes out of the simulation, not a rule.
 
 ## The match
 
