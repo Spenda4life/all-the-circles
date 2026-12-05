@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>disable</Nullable>
+    <!-- Zero-warning baseline (issue 11): a new warning fails the build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />

@@ -16,7 +16,7 @@ dotnet run -c Release --project tools/SoundLab                 # generated sound
 
 The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Running the game itself needs the Godot editor (owner only).
 
-**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
 
 ## Architecture rules
 
