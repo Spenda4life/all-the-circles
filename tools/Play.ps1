@@ -24,8 +24,15 @@ $env:DOTNET_ROLL_FORWARD = 'Major'
 
 $branch = git rev-parse --abbrev-ref HEAD
 $upstream = git for-each-ref --format='%(upstream:short)' "refs/heads/$branch"
+if ($upstream) {
+    # The branch may track one that was never pushed or was deleted on GitHub: ask GitHub, not the local config.
+    $remote = git config "branch.$branch.remote"
+    $remoteRef = git config "branch.$branch.merge"
+    git ls-remote --exit-code --heads $remote $remoteRef *> $null
+    if ($LASTEXITCODE -eq 2) { $upstream = $null } # 2 = GitHub answered and the branch is not there
+}
 if (-not $upstream) {
-    # Nothing to update from: this branch has never been pushed.
+    # Nothing to update from: this branch is not on GitHub.
     Write-Host "Branch '$branch' is only on this computer, so there is nothing to update. Playing it as is." -ForegroundColor Yellow
 }
 else {
