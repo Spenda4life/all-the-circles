@@ -27,6 +27,8 @@ namespace AllTheCircles.Sim
 
         public int Missiles = 4;
         public int Flares = 24;   // dropped in pairs
+        /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
+        public float Fuel = 1500f;
         public float Health = 100f;
     }
 
@@ -120,7 +122,7 @@ namespace AllTheCircles.Sim
         public const float ArenaRadius = 35000f;
         public const float OutOfBoundsKillTime = 15f;
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 720f;
+        public const float TimeLimit = 480f;  // backstop; fuel should end most matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 4000f;
         public static float SpawnSpeed = 220f;

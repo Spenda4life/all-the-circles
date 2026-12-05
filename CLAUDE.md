@@ -53,6 +53,7 @@ The .NET SDK is at `C:\Users\Mike\.dotnet\sdk-install\dotnet.exe` (on PATH in Gi
 ```bash
 DOTNET_ROLL_FORWARD=Major dotnet test tools/SimTests                                     # NUnit sim tests, no Godot
 DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- 40     # bot-vs-bot stats (CRASHES=1 lists crashes)
+DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- plans 50  # strategy matrix: team plans vs each other (~2 min)
 dotnet build AllTheCircles.csproj                                                        # compile the game
 ```
 
@@ -72,7 +73,7 @@ Use a folder in the scratchpad for `--shot` output and look at the PNGs to verif
 
 ## Working conventions
 
-- **Verify the sim from the command line.** After changing `sim/`, run the tests; after changing weapons, bots or tuning, run the harness and compare against the "Measured" table in design.md (update the table if the numbers change meaningfully). Add a test in `tools/SimTests` for new physics behaviour (`FlightBodyTests.cs` and `TerrainTests.cs` show the style: fly the body and assert on outcomes).
+- **Verify the sim from the command line.** After changing `sim/`, run the tests; after changing weapons, bots or tuning, run the harness and compare against the "Measured" table in design.md (update the table if the numbers change meaningfully). After anything that could shift strategy, rerun the plan matrix and update docs/strategy.md; the goal is a rock-paper-scissors between plans. Add a test in `tools/SimTests` for new physics behaviour (`FlightBodyTests.cs` and `TerrainTests.cs` show the style: fly the body and assert on outcomes).
 - **Build the game** (`dotnet build AllTheCircles.csproj`) after touching `game/`; for visual changes, use `--shot`.
 - **Tuning numbers** go in `sim/Definitions.cs` (or `Airframe` for flight constants), not inline. If a number should be play-tunable, expose it in `sim/Tuning.cs`.
 - **Performance matters:** eight jets at 240 Hz must stay cheap (design.md records roughly 36 ms for 10 s of sim). Avoid allocations in per-tick code.

@@ -41,6 +41,7 @@ namespace AllTheCircles.Sim
                 string p = "Loadout";
                 Add(p, "Missiles", 0, 16, 1, () => d.Missiles, v => d.Missiles = (int)MathF.Round(v));
                 Add(p, "Flares", 0, 60, 2, () => d.Flares, v => d.Flares = (int)MathF.Round(v));
+                Add(p, "Fuel at start (kg)", 100, 8000, 50, () => d.Fuel, v => d.Fuel = v);
                 Add(p, "Health", 20, 400, 10, () => d.Health, v => d.Health = v);
             }
 

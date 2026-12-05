@@ -23,6 +23,8 @@ namespace AllTheCircles.Game
         public Phase Phase = Phase.Menu;
         public World World;
         public Aircraft Player;
+        /// <summary>The plan the enemy bots fly this match (shown after it).</summary>
+        public TeamPlan EnemyPlan;
         public PlayerPilot Pilot;
         public Camera3D Cam;
         public float TimeScale = 1f;
@@ -128,6 +130,8 @@ namespace AllTheCircles.Game
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
+            EnemyPlan = Plans.All[(int)(World.Random.NextUInt() % (uint)Plans.All.Count)];
+            EnemyPlan.Assign(World, 1 - Player.Team);
 
             foreach (var a in World.Aircraft)
             {

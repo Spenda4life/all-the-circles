@@ -148,7 +148,7 @@ namespace AllTheCircles.Game
             string result = w.Winner < 0 ? "DRAW" : w.Winner == Root.Player.Team ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
-                $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}</color>", _labelCenter);
+                $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: menu</color>", _labelCenter);
         }
 

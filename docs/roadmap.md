@@ -13,8 +13,11 @@
 Test both bars from the vision before building more.
 
 **Bar 2, strategy you can simulate** *(next)*
-- [ ] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table
-- [ ] Find the gaps: a plan that beats everything, a plan that never wins, decisions that don't change the result
+- [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
+- [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
+- [ ] Decide what forces a team to commit (vision question)
+- [ ] Radar gives you away (information and stealth)
+- [ ] Loadout: fuel, missiles and flares traded by weight
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**

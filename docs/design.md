@@ -8,7 +8,7 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 
 - **One jet for everyone**, the light fighter (`FlightDefaults.Frame`): 4 heat-seeking missiles, 24 flares (dropped in pairs), a gun, 100 hull. Loadout numbers are in `sim/Definitions.cs`.
 - **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, L2 brake, right stick or mouse to look. A or left mouse guns, B or right mouse missile, X or Space flares, Y or Tab map.
-- **Fuel is the match clock.** About 10 minutes at cruise and much less on the burner. With no fuel you glide. 12 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
+- **Fuel is the match clock.** Jets start with 1,500 kg (the tank holds 2,400): about 30 minutes at cruise but under 3 minutes on the burner, so the burner is what you budget. With no fuel you glide. 8 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
 - **The world ticks at 60 Hz**; inside each tick every jet is stepped 4 times (240 Hz), missiles twice, and bullets with sub-tick timing so fast closures don't pass through each other.
 
 ## Weapons
@@ -26,6 +26,8 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 
 Bots fly the same physics through the same stick (`Autopilot.Steer`: roll the target into the lift plane, pull g for the turn rate wanted). They defend a missile by going off the burner, beaming it, dropping flares in its last 2.5 s and breaking across it in the last 1.3 s; fire missiles when SHOOT shows and no teammate's missile is already on that target; gun with the lead pip inside 1,100 m; and try to hold the best-turn speed. A terrain check looks 9 s ahead on straight and curved paths and pulls up. The map's orders fly through the same autopilot, gently and never on the burner.
 
+Without orders, a bot team flies a **team plan** (`sim/Plans.cs`): High, Low, Rush, Bracket, Bait, Stack or Cap, each giving every jet a role (approach height, offset, place in the order, when to commit). The enemy team in a match picks one at random, and the result screen says which. How the plans do against each other is in [strategy.md](strategy.md).
+
 ## Positioning phase
 
 Matches start on the map with the teams 30 km apart and already flying. Click to set a waypoint and altitude, click a teammate to fly formation, `Ctrl`+click to select a bot teammate and order it. Go in together, high, low, or split. `Tab` swaps between the map and the 3rd-person view at any time, and the sim never pauses. A formation leader flies a little under cruise so followers can catch up. The map never uses the burner for you.
@@ -34,20 +36,20 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 `dotnet run -c Release --project tools/BalanceHarness -- 50`. Set `CRASHES=1` to list crashes.
 
-50 matches per size, all bots:
+50 matches per size, all bots freelancing (no team plan), 1,500 kg of fuel:
 
-| Size | Avg length | Gun kills | Missile kills | Crashes | Missiles fired | Hits (Pk) | Decoyed by flares |
-|---|---|---|---|---|---|---|---|
-| 1v1 | 410 s | 14 | 9 | 27 | 139 | 12 (9%) | 121 |
-| 2v2 | 261 s | 38 | 64 | 14 | 414 | 73 (18%) | 339 |
-| 4v4 | 298 s | 88 | 160 | 20 | 999 | 176 (18%) | 791 |
+| Size | Avg length | Gun kills | Missile kills | Crashes | Flameouts | Missiles fired | Hits (Pk) | Decoyed by flares |
+|---|---|---|---|---|---|---|---|---|
+| 1v1 | 254 s | 14 | 14 | 21 | 44 | 152 | 20 (13%) | 130 |
+| 2v2 | 218 s | 49 | 59 | 15 | 38 | 449 | 66 (15%) | 367 |
+| 4v4 | 224 s | 84 | 169 | 5 | 29 | 1085 | 188 (17%) | 844 |
 
-Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In a 10-match check the crashes were jets out of fuel gliding down late in long matches; this 50-match run did not break them down. In 1v1 style matchups, a full bot beats a missiles-only one 60%, a guns-only one 60% and one that never defends 72%. Bots are a rough guide; play-testing comes first.
+Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. The crashes are jets out of fuel gliding down: the burner budget bites. In 1v1 style matchups, a full bot beats a missiles-only one 76%, a guns-only one 76% and one that never defends 70%. Bots are a rough guide; play-testing comes first.
 
 ## Open questions
 
 1. **Bot gun fights.** In 1v1 bots circle each other without finishing with guns; most 1v1 matches end on fuel or time.
-2. **Does a triangle emerge?** Burner speed against heat, turning against missile energy, and guns against a slow turner are all in the physics now. Whether they make a rock-paper-scissors is unmeasured.
+2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): plans matter a lot, but there's no clean cycle yet, and Low and Rush never pay.
 3. **Jets.** More airframes once one plays well.
 4. **Rounds.** Best-of-N between rounds.
 

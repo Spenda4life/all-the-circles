@@ -61,8 +61,8 @@ project.godot, AllTheCircles.csproj   Godot project.
 tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
-  BalanceHarness/  Bot-vs-bot matches: length, kills by weapon, missile hit rate, crashes.
-docs/     Vision (why), design (what), roadmap (when).
+  BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
+docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results).
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.
@@ -78,5 +78,11 @@ On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Majo
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- 40
 ```
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- plans 50
+```
+
+The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
 
 Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.

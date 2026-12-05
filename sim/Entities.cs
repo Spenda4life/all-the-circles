@@ -97,7 +97,10 @@ namespace AllTheCircles.Sim
         public Vector3 Up => Body.Up;
         public Vector3 Right => Body.Right;
         public float Altitude => Position.Y;
-        public float FuelFraction => Body.Frame.MaxFuel > 0 ? Fuel / Body.Frame.MaxFuel : 0f;
+        /// <summary>kg on board at the start of the match.</summary>
+        public float StartFuel;
+        /// <summary>Fuel left, as a fraction of what the jet started the match with.</summary>
+        public float FuelFraction => StartFuel > 0 ? Fuel / StartFuel : 0f;
         /// <summary>The speed of the best turn here and now (see <see cref="FlightBody.BestTurnSpeed"/>).</summary>
         public float BestTurnSpeed => Body.BestTurnSpeed;
 

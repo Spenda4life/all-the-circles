@@ -56,6 +56,7 @@ namespace AllTheCircles.Sim
         {
             var a = new Aircraft(_nextId++, team, AircraftDefs.Get(type)) { Pilot = pilot };
             a.Body.Reset(position, forward, speed);
+            a.Fuel = a.StartFuel = Math.Min(a.Def.Fuel, a.Body.Frame.MaxFuel);
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
             a.Clearance = position.Y - Surface(position);
