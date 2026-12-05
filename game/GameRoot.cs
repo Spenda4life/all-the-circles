@@ -16,6 +16,8 @@ namespace AllTheCircles.Game
     {
         // ---- menu selections
         public int TeamSize = 4;
+        /// <summary>What the player takes into the match, picked on the menu.</summary>
+        public Loadout PlayerLoadout = Loadouts.Standard;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
 
@@ -126,6 +128,7 @@ namespace AllTheCircles.Game
             Pilot = new PlayerPilot();
             Player.Pilot = _shotDir != null ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run lets a bot fly
             Player.IsPlayer = true;
+            Player.Apply(PlayerLoadout);
             Player.Name = "You";
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";

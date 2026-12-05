@@ -35,6 +35,8 @@ namespace AllTheCircles.Sim
         public int Team;
         public string Name;
         public AircraftDef Def;
+        /// <summary>What it took into the match (null: the aircraft's defaults).</summary>
+        public Loadout Loadout;
         public IPilot Pilot;
         public bool IsPlayer;
         public Order Order;
@@ -116,6 +118,23 @@ namespace AllTheCircles.Sim
             Health = def.Health;
             Missiles = def.Missiles;
             Flares = def.Flares;
+        }
+
+        /// <summary>The weight and drag of what's still on board. Call after anything changes the missile or flare count.</summary>
+        public void UpdateStores()
+        {
+            Body.StoresMass = Missiles * WeaponDefs.Missile.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag;
+        }
+
+        /// <summary>Arm and fuel the jet for the match. Only before it starts: fuel and weapons are reset.</summary>
+        public void Apply(Loadout l)
+        {
+            Loadout = l;
+            Missiles = l.Missiles;
+            Flares = l.Flares;
+            Fuel = StartFuel = Math.Min(l.Fuel, Body.Frame.MaxFuel);
+            UpdateStores();
         }
     }
 

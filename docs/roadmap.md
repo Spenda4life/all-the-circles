@@ -20,7 +20,8 @@ Test both bars from the vision before building more.
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, parked on `radar-rwr-experiment` ([strategy.md](strategy.md) round 3)
 - [ ] Information and stealth, take two: direction-only warning, or hiding in clouds and valleys
-- [ ] Loadout: fuel, missiles and flares traded by weight
+- [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
+- [ ] Low never pays: find what would make hiding low worth it
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**

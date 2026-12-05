@@ -15,21 +15,36 @@ using AllTheCircles.Sim.Flight;
 //       Strategy matrix: every team plan (sim/Plans.cs) against every other, at 2v2 and 4v4 (or e.g. "4").
 //       Each cell is the row plan's share of decided matches. Looking for a cycle: A beats B beats C beats A.
 //
-// Set CRASHES=1 to list crashes.
+//   dotnet run -c Release --project tools/BalanceHarness -- loadouts [matches] [sizes] [plan]
+//       Loadout matrix: every loadout (sim/Definitions.cs Loadouts) against every other, whole team the same.
+//       Teams fly the named plan (e.g. High), or freelance if none is given.
+//
+// Set CRASHES=1 to list crashes. NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 
 var argList = args.ToList();
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
-if (plansMode) argList.RemoveAt(0);
+bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
+if (plansMode || loadoutMode) argList.RemoveAt(0);
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : 20;
 var terrain = Terrain.Shared;
 var clock = System.Diagnostics.Stopwatch.StartNew();
 
-if (plansMode)
+if (plansMode || loadoutMode)
 {
     var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
-    RunPlanMatrix(sizes);
+    if (plansMode) RunPlanMatrix(sizes);
+    else
+    {
+        var plan = argList.Count > 2 ? Plans.All.First(p => p.Name.Equals(argList[2], StringComparison.OrdinalIgnoreCase)) : null;
+        var ls = Loadouts.All;
+        RunMatrix($"LOADOUTS{(plan != null ? ", flying " + plan.Name : ", freelance")}", ls.Select(l => l.Name).ToArray(), sizes, (w, team, i) =>
+        {
+            plan?.Assign(w, team);
+            foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(ls[i]);
+        });
+    }
 }
 else RunStandard();
 Console.WriteLine($"\n{clock.Elapsed.TotalSeconds:0} s");
@@ -141,56 +156,69 @@ void RunStandard()
 
 void RunPlanMatrix(int[] sizes)
 {
-    var plans = Plans.All;
+    var all = Plans.All;
+    // NOLOADOUTS=1: every jet keeps the standard loadout, whatever its role asks for (to measure what loadouts add).
+    bool standard = Environment.GetEnvironmentVariable("NOLOADOUTS") != null;
+    RunMatrix(standard ? "PLANS (standard loadout)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
+    {
+        all[i].Assign(w, team);
+        if (standard) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
+    });
+}
+
+/// <summary>Every option against every other. setup(world, team, option) prepares one side.</summary>
+void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int> setup)
+{
+    var plans = names.Select(n => new { Name = n }).ToArray();
     foreach (int size in sizes)
     {
-        Console.WriteLine($"PLANS, {size}v{size} ({matches} matches a pairing): row plan's win % of decided matches, (draws)\n");
-        var cells = new Tally[plans.Count, plans.Count];
-        for (int r = 0; r < plans.Count; r++)
-            for (int c = r; c < plans.Count; c++)
+        Console.WriteLine($"{title}, {size}v{size} ({matches} matches a pairing): row's win % of decided matches, (draws)\n");
+        var cells = new Tally[plans.Length, plans.Length];
+        for (int r = 0; r < plans.Length; r++)
+            for (int c = r; c < plans.Length; c++)
             {
-                var pr = plans[r]; var pc = plans[c];
+                int rr = r, cc = c;
                 cells[r, c] = Play(size, matches, (w, swap) =>
                 {
-                    pr.Assign(w, swap ? 1 : 0);
-                    pc.Assign(w, swap ? 0 : 1);
+                    setup(w, swap ? 1 : 0, rr);
+                    setup(w, swap ? 0 : 1, cc);
                 });
             }
 
-        Console.WriteLine("".PadRight(9) + string.Concat(plans.Select(p => p.Name.PadLeft(11))) + "   overall");
-        for (int r = 0; r < plans.Count; r++)
+        Console.WriteLine("".PadRight(11) + string.Concat(plans.Select(p => p.Name.PadLeft(12))) + "   overall");
+        for (int r = 0; r < plans.Length; r++)
         {
-            Console.Write(plans[r].Name.PadRight(9));
+            Console.Write(plans[r].Name.PadRight(11));
             int wins = 0, losses = 0;
-            for (int c = 0; c < plans.Count; c++)
+            for (int c = 0; c < plans.Length; c++)
             {
                 var t = r <= c ? cells[r, c] : cells[c, r].Flipped();
-                if (r == c) { Console.Write($"({t.Draws})".PadLeft(11)); continue; }
+                if (r == c) { Console.Write($"({t.Draws})".PadLeft(12)); continue; }
                 wins += t.Wins; losses += t.Losses;
-                Console.Write($"{t.Rate,4:0}% ({t.Draws})".PadLeft(11));
+                Console.Write($"{t.Rate,4:0}% ({t.Draws})".PadLeft(12));
             }
             Console.WriteLine($"   {(wins + losses == 0 ? 0 : 100f * wins / (wins + losses)),5:0}%");
         }
 
         // How the matches went, per plan, all its matches (mirror included).
-        Console.WriteLine($"\n{"plan",-9} {"secs",5} {"timeout",8} {"flameouts",10} {"gun",5} {"msl",5} {"crash",6} {"pk",5} {"fuel left",10}");
-        for (int p = 0; p < plans.Count; p++)
+        Console.WriteLine($"\n{"plan",-11} {"secs",5} {"timeout",8} {"flameouts",10} {"gun",5} {"msl",5} {"crash",6} {"pk",5} {"fuel left",10}");
+        for (int p = 0; p < plans.Length; p++)
         {
             var sum = new Tally();
-            for (int q = 0; q < plans.Count; q++) sum.Add(p <= q ? cells[p, q] : cells[q, p]);
-            Console.WriteLine($"{plans[p].Name,-9} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}%");
+            for (int q = 0; q < plans.Length; q++) sum.Add(p <= q ? cells[p, q] : cells[q, p]);
+            Console.WriteLine($"{plans[p].Name,-11} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}%");
         }
 
         // Cycles: A beats B, B beats C, C beats A, each by a clear margin.
         const float clear = 60f;
-        var beats = new bool[plans.Count, plans.Count];
-        for (int r = 0; r < plans.Count; r++)
-            for (int c = 0; c < plans.Count; c++)
+        var beats = new bool[plans.Length, plans.Length];
+        for (int r = 0; r < plans.Length; r++)
+            for (int c = 0; c < plans.Length; c++)
                 if (r != c) beats[r, c] = (r <= c ? cells[r, c] : cells[c, r].Flipped()).Rate >= clear;
         var cycles = new List<string>();
-        for (int a = 0; a < plans.Count; a++)
-            for (int b = 0; b < plans.Count; b++)
-                for (int c = 0; c < plans.Count; c++)
+        for (int a = 0; a < plans.Length; a++)
+            for (int b = 0; b < plans.Length; b++)
+                for (int c = 0; c < plans.Length; c++)
                     if (a < b && a < c && b != c && beats[a, b] && beats[b, c] && beats[c, a])
                         cycles.Add($"{plans[a].Name} > {plans[b].Name} > {plans[c].Name} > {plans[a].Name}");
         Console.WriteLine($"\nCycles (each step won {clear:0}%+): {(cycles.Count == 0 ? "none" : "")}");

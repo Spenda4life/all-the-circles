@@ -129,6 +129,41 @@ Overall win %, round 2 → round 3:
 
 **Decision:** not merged. The code is parked on the `radar-rwr-experiment` branch. A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink.
 
+## Round 4: loadouts (2026-12-05)
+
+Everything a jet carries is now real weight and drag (a missile 86 kg plus drag on its rail, a flare 1 kg, fuel its own weight), and it gets lighter as it fires and burns. Five loadouts each change one thing from Standard (table in [design.md](design.md)). The first try (Light with 2 missiles and 900 kg, Long range with 2 missiles) made anything with fewer missiles lose: Light won 15 to 24%. So each loadout now changes one thing only.
+
+**Loadout against loadout** (whole team the same, freelance; `loadouts 50`):
+
+| Loadout | 2v2 | 4v4 |
+|---|---|---|
+| Standard | 58% | 58% |
+| Heavy | 55% | 67% |
+| Long range | 55% | 54% |
+| Light | 34% | 42% |
+| Defensive | 50% | 30% |
+
+On their own, loadouts are a dial, not a rock-paper-scissors: no cycles, nothing dominant. Light is short of fuel for bots that love the burner. Defensive's two missiles hurt in bigger fights.
+
+**Loadouts as role tools.** Rush and the flankers take Long range, Bait's bait takes Defensive, and its trap takes Heavy. Plan matrix, everyone on Standard → roles' loadouts (`NOLOADOUTS=1` gives the first):
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 65% → 65% | 59% → 60% |
+| Low | 30% → 20% | 23% → 19% |
+| **Rush** | **27% → 43%** | **35% → 47%** |
+| Bracket | 52% → 52% | 54% → 55% |
+| Bait | 65% → 59% | 64% → 64% |
+| Stack | 59% → 58% | 60% → 51% |
+| Flank | 41% → 42% | 30% → 32% |
+| Pincer | 57% → 55% | 65% → 60% |
+| Cap | 56% → 56% | 62% → 63% |
+
+1. **Long range rescued Rush.** It ran dry before; now it beats Low (71%), Flank (60%) and High (59%) at 2v2. Flameouts fell by two thirds.
+2. **More cycles at 2v2: four, up from two.** Rush > Flank > Pincer > Rush, Bracket > Stack > Cap > Bracket, Bracket > Flank > Pincer > Bracket, and Bait > Flank > Pincer > Bait. At 4v4: Bracket > Stack > Cap > Bracket.
+3. **Tried and dropped:** Heavy for Cap made waiting dominant at 4v4 (79%), because a waiting team burns no fuel and gets the extra missiles for free. A Defensive decoy for Pincer cost it too many missiles. Both are back on Standard.
+4. **Still open:** Low is dead (19 to 20%), and Cap still stalls against itself and against Flank. Seven of nine plans now sit between 42% and 65%.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.

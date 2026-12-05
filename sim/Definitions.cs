@@ -41,6 +41,7 @@ namespace AllTheCircles.Sim
     {
         public string Name = "missile";
         public float LaunchMass = 86f;     // kg
+        public float RailDrag = 0.0004f;   // drag coefficient each one adds to the jet while it hangs on its rail
         public float Propellant = 27f;     // kg, burnt evenly over BurnTime
         public float BurnTime = 5.5f;      // s
         public float Thrust = 9000f;       // N
@@ -90,6 +91,7 @@ namespace AllTheCircles.Sim
         public float Eject = 25f;     // m/s, down and out of the jet
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
         public float Interval = 0.5f; // s between pairs
+        public float Mass = 1f;       // kg each, in the dispenser
 
         /// <summary>
         /// Automatic dispenser: the missile warning sensor drops a pair every Interval while a seen missile is between
@@ -98,6 +100,31 @@ namespace AllTheCircles.Sim
         /// </summary>
         public bool Auto = true;
         public float AutoFirst = 2.5f, AutoLast = 0.3f;
+    }
+
+    /// <summary>
+    /// What a jet takes into the match, chosen before it starts. There is no budget: every kilo is carried by the same wing
+    /// and engine, and missiles hang in the airflow, so a heavy jet turns wider, climbs slower and tops out lower.
+    /// </summary>
+    public sealed class Loadout
+    {
+        public string Name, Summary;
+        public int Missiles, Flares;
+        public float Fuel; // kg
+
+        public override string ToString() => Name;
+    }
+
+    public static class Loadouts
+    {
+        // Each one changes one thing from Standard.
+        public static readonly Loadout Standard = new Loadout { Name = "Standard", Summary = "4 missiles, 24 flares, 1,500 kg of fuel", Missiles = 4, Flares = 24, Fuel = 1500f };
+        public static readonly Loadout Heavy = new Loadout { Name = "Heavy", Summary = "6 missiles: two more shots, more weight and drag", Missiles = 6, Flares = 24, Fuel = 1500f };
+        public static readonly Loadout LongRange = new Loadout { Name = "Long range", Summary = "A full tank (2,400 kg): burner to spare, heavier", Missiles = 4, Flares = 24, Fuel = 2400f };
+        public static readonly Loadout Light = new Loadout { Name = "Light", Summary = "1,000 kg of fuel: the best turner, short legs", Missiles = 4, Flares = 24, Fuel = 1000f };
+        public static readonly Loadout Defensive = new Loadout { Name = "Defensive", Summary = "Flare pods on two rails: 48 flares, 2 missiles", Missiles = 2, Flares = 48, Fuel = 1500f };
+
+        public static readonly IReadOnlyList<Loadout> All = new[] { Standard, Heavy, LongRange, Light, Defensive };
     }
 
     public static class WeaponDefs

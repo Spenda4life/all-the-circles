@@ -691,4 +691,35 @@ namespace AllTheCircles.Tests
             Assert.That(first.tenths, Is.GreaterThan(0));
         }
     }
+
+    public class LoadoutTests
+    {
+        [Test]
+        public void WhatYouCarryIsWeightAndDrag()
+        {
+            var w = new World(1);
+            var heavy = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            var light = T.Jet(w, 1, new Vector3(3000f, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            heavy.Apply(Loadouts.Heavy);
+            light.Apply(Loadouts.Light);
+            Assert.That(heavy.Missiles, Is.EqualTo(6));
+            Assert.That(light.Fuel, Is.EqualTo(1000f));
+            Assert.That(heavy.Body.Mass, Is.GreaterThan(light.Body.Mass + 600f), "two missiles and 500 kg of fuel");
+            Assert.That(heavy.Body.StoresDrag, Is.GreaterThan(light.Body.StoresDrag));
+            Assert.That(heavy.BestTurnSpeed, Is.GreaterThan(light.BestTurnSpeed), "a heavier jet needs more speed for its best turn");
+        }
+
+        [Test]
+        public void FiringAMissileMakesTheJetLighter()
+        {
+            var w = new World(1);
+            var a = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            a.Apply(Loadouts.Standard);
+            float before = a.Body.Mass, drag = a.Body.StoresDrag;
+            a.Missiles--;
+            a.UpdateStores();
+            Assert.That(before - a.Body.Mass, Is.EqualTo(WeaponDefs.Missile.LaunchMass).Within(0.01f));
+            Assert.That(a.Body.StoresDrag, Is.LessThan(drag));
+        }
+    }
 }

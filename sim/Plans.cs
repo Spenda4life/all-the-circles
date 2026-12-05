@@ -21,6 +21,7 @@ namespace AllTheCircles.Sim
         public float CommitRange = SimConfig.MergeRange; // m: fight a known enemy this close
         public float Behind;                       // m: aim this far behind the enemy instead of at them (a flank)
         public bool CommitFromBehind;              // only commit once in their rear half, or very close
+        public Loadout Loadout;                    // null: whatever the jet already carries
     }
 
     /// <summary>A team's plan: a role for each jet. Plans are what the strategy matrix pits against each other.</summary>
@@ -38,7 +39,12 @@ namespace AllTheCircles.Sim
             var mates = new List<Aircraft>();
             foreach (var a in w.Aircraft) if (a.Team == team) mates.Add(a);
             for (int i = 0; i < mates.Count; i++)
-                if (mates[i].Pilot is BotBrain bot) { bot.Plan = this; bot.Role = RoleFor(i, mates.Count); }
+                if (mates[i].Pilot is BotBrain bot)
+                {
+                    bot.Plan = this;
+                    bot.Role = RoleFor(i, mates.Count);
+                    if (bot.Role.Loadout != null) mates[i].Apply(bot.Role.Loadout);
+                }
         }
     }
 
@@ -69,7 +75,7 @@ namespace AllTheCircles.Sim
         {
             Name = "Rush",
             Summary = "Burner all the way in and commit early. Fast to the fight, hot and thirsty.",
-            RoleFor = (i, n) => new Role { Name = "rush", Altitude = 4000f, Lateral = Abreast(i, n), Speed = 360f, Burner = true, CommitRange = 12000f },
+            RoleFor = (i, n) => new Role { Name = "rush", Altitude = 4000f, Lateral = Abreast(i, n), Speed = 360f, Burner = true, CommitRange = 12000f, Loadout = Loadouts.LongRange },
         };
 
         public static readonly TeamPlan Bracket = new TeamPlan
@@ -84,8 +90,8 @@ namespace AllTheCircles.Sim
             Name = "Bait",
             Summary = "One jet goes in ahead and drags the enemy back onto the rest, who wait high and cold behind it.",
             RoleFor = (i, n) => i == 0
-                ? new Role { Name = "bait", Altitude = 4000f, Bait = true }
-                : new Role { Name = "trap", Altitude = 7000f, Lateral = Abreast(i - 1, n - 1, 1500f), Trail = 7000f },
+                ? new Role { Name = "bait", Altitude = 4000f, Bait = true, Loadout = Loadouts.Defensive }
+                : new Role { Name = "trap", Altitude = 7000f, Lateral = Abreast(i - 1, n - 1, 1500f), Trail = 7000f, Loadout = Loadouts.Heavy },
         };
 
         public static readonly TeamPlan Stack = new TeamPlan
@@ -101,7 +107,7 @@ namespace AllTheCircles.Sim
         {
             Name = "Flank",
             Summary = "Low and fast round one side, under their radar, and come up behind them.",
-            RoleFor = (i, n) => new Role { Name = "flank", Altitude = 600f, Lateral = 9000f + 1000f * i, Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+            RoleFor = (i, n) => new Role { Name = "flank", Altitude = 600f, Lateral = 9000f + 1000f * i, Speed = 330f, Behind = 6000f, CommitFromBehind = true, Loadout = Loadouts.LongRange },
         };
 
         public static readonly TeamPlan Pincer = new TeamPlan
@@ -110,7 +116,7 @@ namespace AllTheCircles.Sim
             Summary = "Half go in high and straight to hold their eyes; the other half flank low and hit them from behind.",
             RoleFor = (i, n) => i % 2 == 0
                 ? new Role { Name = "anvil", Altitude = 7000f, Lateral = Abreast(i / 2, (n + 1) / 2), Speed = 200f }
-                : new Role { Name = "hammer", Altitude = 600f, Lateral = 9000f + 1000f * (i / 2), Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+                : new Role { Name = "hammer", Altitude = 600f, Lateral = 9000f + 1000f * (i / 2), Speed = 330f, Behind = 6000f, CommitFromBehind = true, Loadout = Loadouts.LongRange },
         };
 
         public static readonly TeamPlan Cap = new TeamPlan

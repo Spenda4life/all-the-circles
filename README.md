@@ -48,7 +48,7 @@ Flares are automatic: when a missile is close they drop by themselves until they
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 
-In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button.
+In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the loadout picker (Standard, Heavy, Long range, Light, Defensive).
 
 ## Repository layout
 

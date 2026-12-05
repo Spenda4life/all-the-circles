@@ -75,7 +75,11 @@ namespace AllTheCircles.Sim.Flight
             Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(Fbw.MaxAlpha), 0.01f));
 
         public float Speed => Velocity.Length();
-        public float Mass => Frame.EmptyMass + Fuel;
+        /// <summary>kg of weapons on board (missiles, flares). The match sets it from the loadout; it drops as they're used.</summary>
+        public float StoresMass;
+        /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
+        public float StoresDrag;
+        public float Mass => Frame.EmptyMass + Fuel + StoresMass;
         public Vector3 Forward => Vector3.Transform(SimMath.Forward, Rotation);
         public Vector3 Up => Vector3.Transform(SimMath.Up, Rotation);
         public Vector3 Right => Vector3.Transform(SimMath.Right, Rotation);
@@ -169,7 +173,7 @@ namespace AllTheCircles.Sim.Flight
             var f = Frame;
             float s = Stalled(alpha), sin = MathF.Sin(alpha);
             float wave = f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
-            return f.ZeroLiftDrag + wave + (1f - s) * f.InducedDrag * cl * cl + s * 1.8f * sin * sin
+            return f.ZeroLiftDrag + StoresDrag + wave + (1f - s) * f.InducedDrag * cl * cl + s * 1.8f * sin * sin
                  + f.SideDrag * beta * beta + f.BrakeDrag * Brake;
         }
 

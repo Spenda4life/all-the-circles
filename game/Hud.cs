@@ -87,12 +87,11 @@ namespace AllTheCircles.Game
             Text(R(x, y, w, 24 * _scale), "<color=#cccccc>codename · air combat on real flight physics · you + bots</color>", _labelCenter);
             y += 40 * _scale;
 
-            var def = AircraftDefs.Fighter;
             float top = y;
             Text(R(x, y, w / 2f - 20, 260 * _scale),
                 $"<color=white><b>Light fighter</b></color>\n<size={Px(13)}>Everyone flies the same jet. It flies like the flight test: pull for g, " +
                 $"roll to point the lift, and keep your speed near the best-turn mark on the speed tape.\n\n" +
-                $"{def.Missiles} heat-seeking missiles · {def.Flares} flares · 30 mm gun\n\n" +
+                $"Heat-seeking missiles, flares and a 30 mm gun. Pick a loadout: everything you carry is weight the wing has to lift.\n\n" +
                 "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.</size>",
@@ -107,6 +106,16 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ry += 44 * _scale;
+            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Loadout</color>", _label);
+            ry += 28 * _scale;
+            for (int i = 0; i < Loadouts.All.Count; i++)
+            {
+                var l = Loadouts.All[i];
+                if (Button(R(rx + i * 100 * _scale, ry, 94 * _scale, 32 * _scale), l.Name, _buttonCenter, Root.PlayerLoadout == l)) Root.PlayerLoadout = l;
+            }
+            ry += 36 * _scale;
+            Text(R(rx, ry, w / 2f, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
+            ry += 30 * _scale;
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
             Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
             ry += 34 * _scale;
