@@ -49,7 +49,7 @@ Tally Play(int size, BotStyle s0, BotStyle s1, int n)
                             t.Crashes++; t.CrashText[e.Text] = t.CrashText.GetValueOrDefault(e.Text) + 1;
                             var c = w.Get(e.TargetId);
                             if (Environment.GetEnvironmentVariable("CRASHES") != null)
-                                Console.WriteLine($"  crash t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0}");
+                                Console.WriteLine($"  crash t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
                         }
                         else if (e.Text.EndsWith("guns")) t.Guns++;
                         else t.MissileKills++;
