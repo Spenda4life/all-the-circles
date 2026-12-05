@@ -164,6 +164,45 @@ On their own, loadouts are a dial, not a rock-paper-scissors: no cycles, nothing
 3. **Tried and dropped:** Heavy for Cap made waiting dominant at 4v4 (79%), because a waiting team burns no fuel and gets the extra missiles for free. A Defensive decoy for Pincer cost it too many missiles. Both are back on Standard.
 4. **Still open:** Low is dead (19 to 20%), and Cap still stalls against itself and against Flank. Seven of nine plans now sit between 42% and 65%.
 
+## Round 5: pylons (2026-12-05)
+
+Loadouts are now four pylons filled in mirrored pairs: missiles, countermeasure pods (24 more flares) or jammer pods (own radar reaches further; enemy radar and seekers see less of you). Fuel is the same for everyone. Six loadouts (table in [design.md](design.md)). The Round 4 loadouts are gone.
+
+**Loadout against loadout** (whole team the same; `loadouts 40`, overall win %):
+
+| Loadout | Freelance 2v2 | 4v4 | High 2v2 | 4v4 | Pincer 2v2 | 4v4 | Bait 2v2 | 4v4 |
+|---|---|---|---|---|---|---|---|---|
+| Missiles x2 | 66% | **79%** | 60% | **77%** | 60% | 71% | 72% | **78%** |
+| Missiles + Flares | 61% | 54% | 58% | 66% | 54% | 58% | 54% | 58% |
+| Missiles + Jammers | 66% | 70% | 58% | 69% | **70%** | **73%** | **75%** | 63% |
+| Flares x2 | 34% | 27% | 42% | 34% | 37% | 28% | 18% | 26% |
+| Flares + Jammers | 38% | 35% | 45% | 32% | 34% | 34% | 41% | 38% |
+| Jammers x2 | 35% | 35% | 38% | 22% | 47% | 35% | 41% | 34% |
+
+1. **Shots win.** Every loadout without missiles loses (18 to 47%). Bots can't finish with the gun often enough to make up for it.
+2. **Flare pods never pay.** Missiles + Flares loses to Missiles x2 everywhere (13 to 50%). Flares already decoy most missiles (hit rate about 13%), so more of them don't save you; fewer shots costs you. With only 12 built-in flares the result was the same, so the built-in count went back to 24.
+3. **One jammer pair is worth one missile pair.** Missiles + Jammers is level with Missiles x2: it wins at 2v2 (61 to 65%) and loses a little at 4v4 (40 to 54%), where more missiles fill the sky. It's the best loadout for Pincer and Bait at 2v2. Two pairs is too much weight for too few shots.
+4. **No cycle among whole-team loadouts.** As in round 4, the same loadout for everyone is a dial.
+
+**Pylons as role tools.** Jets that go in low (Low, Stack's low half, Flank, Pincer's hammers) take Missiles + Jammers, so radar finds them later. Bait's bait takes Missiles + Flares to survive the drag. Everyone else flies Missiles x2. Plan matrix, round 4 → round 5 (`plans 50`):
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 65% → 64% | 60% → 52% |
+| **Low** | **20% → 40%** | **19% → 35%** |
+| Rush | 43% → 28% | 47% → 39% |
+| Bracket | 52% → 48% | 55% → 51% |
+| Bait | 59% → 52% | 64% → 53% |
+| Stack | 58% → 53% | 51% → 56% |
+| **Flank** | **42% → 53%** | 32% → 40% |
+| Pincer | 55% → 59% | 60% → 58% |
+| Cap | 56% → 56% | 63% → 67% |
+
+5. **Jammers revived going low.** Low doubled (it now beats Stack 63% and Flank 60% at 2v2), and Flank went from 42% to 53%. Hiding finally pays, through the loadout.
+6. **Eight cycles at 2v2, up from four.** Low > Stack > Cap > Low; Low > Flank > Bracket > Low; Low > Flank > Pincer > Low; Bracket > Stack > Bait > Bracket; Bracket > Stack > Flank > Bracket; Bracket > Stack > Cap > Bracket; Bait > Flank > Pincer > Bait; Stack > Flank > Pincer > Stack. At 4v4 one: Low > Flank > Rush > Low.
+7. **Rush lost the most** (28% and 39%): it lived on the extra fuel of Long range, and fuel is no longer a choice. A bait that carried no missiles (Flares + Jammers) cost Bait too much at 2v2 (37%), so the bait carries missiles.
+8. **Still open:** Rush needs a new edge. Cap is the strongest 4v4 plan (67%) and still draws against itself and against Flank. 4v4 has few cycles: big teams blur the plans.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.

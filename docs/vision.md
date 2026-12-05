@@ -15,7 +15,7 @@
 
 Strategic depth comes from three places, each tested in simulation before it ships:
 1. **Team plans and roles:** stacking high and low, bracketing, baiting, splitting, when to commit.
-2. **Pre-match loadout:** missiles against fuel against flares, where the weight changes how the jet flies.
+2. **Pre-match loadout:** four pylons filled with missiles, flare pods or jammer pods, where the weight changes how the jet flies. Fuel is fixed: nobody wants to carry more.
 3. **Information and stealth:** what you can see, what gives you away, where you can hide.
 
 ## The two bars

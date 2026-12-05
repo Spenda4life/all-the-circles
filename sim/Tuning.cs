@@ -39,11 +39,18 @@ namespace AllTheCircles.Sim
             foreach (var d in AircraftDefs.All)
             {
                 string p = "Loadout";
-                Add(p, "Missiles", 0, 16, 1, () => d.Missiles, v => d.Missiles = (int)MathF.Round(v));
-                Add(p, "Flares", 0, 60, 2, () => d.Flares, v => d.Flares = (int)MathF.Round(v));
+                Add(p, "Flares in the fuselage", 0, 60, 2, () => d.Flares, v => d.Flares = (int)MathF.Round(v));
                 Add(p, "Fuel at start (kg)", 100, 8000, 50, () => d.Fuel, v => d.Fuel = v);
                 Add(p, "Health", 20, 400, 10, () => d.Health, v => d.Health = v);
             }
+
+            var pod = WeaponDefs.Pods;
+            Add("Loadout", "Flares per countermeasure pod", 0, 40, 2, () => pod.FlaresPerPod, v => pod.FlaresPerPod = (int)MathF.Round(v));
+            Add("Loadout", "Countermeasure pod mass (kg)", 0, 300, 5, () => pod.CountermeasureMass, v => pod.CountermeasureMass = v);
+            Add("Loadout", "Jammer pod mass (kg)", 0, 400, 5, () => pod.JammerMass, v => pod.JammerMass = v);
+            Add("Loadout", "Jammers: own radar reach, per pair", 1, 2, 0.05f, () => pod.JammerRadarBoost, v => pod.JammerRadarBoost = v);
+            Add("Loadout", "Jammers: enemy radar reach on us, per pair", 0.2f, 1, 0.05f, () => pod.JammerRadarHide, v => pod.JammerRadarHide = v);
+            Add("Loadout", "Jammers: heat a seeker sees, per pair", 0.2f, 1, 0.05f, () => pod.JammerHeatMask, v => pod.JammerHeatMask = v);
 
             var m = WeaponDefs.Missile;
             Add("Missile", "Motor thrust (kN)", 2, 40, 0.5f, () => m.Thrust / 1000f, v => m.Thrust = v * 1000f);

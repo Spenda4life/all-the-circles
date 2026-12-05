@@ -37,6 +37,9 @@ namespace AllTheCircles.Sim
         public AircraftDef Def;
         /// <summary>What it took into the match (null: the aircraft's defaults).</summary>
         public Loadout Loadout;
+        /// <summary>Pairs of jammer pods: each makes its radar reach further, enemy radar reach it less far, and seekers see less of its heat.</summary>
+        public int JammerPairs;
+        public int StartFlares;
         public IPilot Pilot;
         public bool IsPlayer;
         public Order Order;
@@ -116,15 +119,16 @@ namespace AllTheCircles.Sim
             Def = def;
             Name = def.Name;
             Health = def.Health;
-            Missiles = def.Missiles;
-            Flares = def.Flares;
+            Flares = StartFlares = def.Flares;
         }
 
         /// <summary>The weight and drag of what's still on board. Call after anything changes the missile or flare count.</summary>
         public void UpdateStores()
         {
-            Body.StoresMass = Missiles * WeaponDefs.Missile.LaunchMass + Flares * WeaponDefs.Flare.Mass;
-            Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag;
+            var p = WeaponDefs.Pods;
+            int cm = Loadout != null ? 2 * Loadout.Count(Store.Countermeasures) : 0, jam = 2 * JammerPairs;
+            Body.StoresMass = Missiles * WeaponDefs.Missile.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
+            Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
         }
 
         /// <summary>Arm and fuel the jet for the match. Only before it starts: fuel and weapons are reset.</summary>
@@ -132,8 +136,8 @@ namespace AllTheCircles.Sim
         {
             Loadout = l;
             Missiles = l.Missiles;
-            Flares = l.Flares;
-            Fuel = StartFuel = Math.Min(l.Fuel, Body.Frame.MaxFuel);
+            Flares = StartFlares = Def.Flares + l.ExtraFlares;
+            JammerPairs = l.JammerPairs;
             UpdateStores();
         }
     }

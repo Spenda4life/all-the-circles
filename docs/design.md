@@ -7,17 +7,17 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 ## The match
 
 - **One jet for everyone**, the light fighter (`FlightDefaults.Frame`): heat-seeking missiles, flares (dropped in pairs), a gun, 100 hull.
-- **Loadouts**, picked on the menu (`Loadouts` in `sim/Definitions.cs`). Each changes one thing from Standard, and everything carried is real weight: a missile is 86 kg and adds drag on its rail, a flare 1 kg, fuel its own weight. The jet gets lighter as it fires and burns. A heavy jet needs more speed for its best turn and climbs slower.
+- **Pylons**, filled on the menu (`Loadout` and `PodDef` in `sim/Definitions.cs`). Every jet has the gun, 24 flares in the fuselage and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner), so there are six loadouts. Everything carried is real weight and drag; the jet gets lighter as it fires and burns.
 
-  | Loadout | Missiles | Flares | Fuel | Trade |
-  |---|---|---|---|---|
-  | Standard | 4 | 24 | 1,500 kg | |
-  | Heavy | 6 | 24 | 1,500 kg | two more shots, +172 kg and more drag |
-  | Long range | 4 | 24 | 2,400 kg | burner to spare, +900 kg |
-  | Light | 4 | 24 | 1,000 kg | 500 kg lighter, short legs |
-  | Defensive | 2 | 48 | 1,500 kg | flare pods on two rails |
+  | A pair of | Adds | Weight | Effect |
+  |---|---|---|---|
+  | Missiles | 2 heat-seekers | 86 kg each | more shots |
+  | Countermeasure pods | 24 flares | 40 kg each, plus flares | survive more missiles |
+  | Jammer pods | electronic warfare | 110 kg each | own radar reaches 1.3× as far; enemy radar reaches this jet 0.75× as far; seekers see 0.7× its heat (harder to lock, and flares outshine it sooner) |
 
-  Bot plans give roles a loadout: Rush and the flankers fly Long range, Bait's bait flies Defensive, and its trap flies Heavy.
+  Two jammer pairs multiply: radar 1.69×, hidden to 0.56×, heat 0.49×. Standard is missiles on both pairs (4 missiles, 24 flares). The jammer numbers are on the F1 Loadout page.
+
+  Bot plans give roles pylons: jets that go in low (Low, Stack's low half, Flank, Pincer's hammers) carry Missiles + Jammers, Bait's bait carries Missiles + Flares, the rest Missiles x2.
 - **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, L2 brake, right stick or mouse to look. A or left mouse guns, B or right mouse missile, Y or Tab map. Flares are automatic, so there's no button.
 - **Fuel is the match clock.** Jets start with 1,500 kg (the tank holds 2,400): about 30 minutes at cruise but under 3 minutes on the burner, so the burner is what you budget. With no fuel you glide. 8 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
 - **The world ticks at 60 Hz**; inside each tick every jet is stepped 4 times (240 Hz), missiles twice, and bullets with sub-tick timing so fast closures don't pass through each other.
@@ -60,7 +60,7 @@ Most misses are flares; almost none run out of energy, because bots fire only on
 ## Open questions
 
 1. **Bot gun fights.** In 1v1 bots circle each other without finishing with guns; most 1v1 matches end on fuel or time.
-2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): plans matter a lot, but there's no clean cycle yet, and Low and Rush never pay.
+2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): eight counter cycles at 2v2, one at 4v4. Rush is weak since fuel stopped being a loadout choice.
 3. **Jets.** More airframes once one plays well.
 4. **Rounds.** Best-of-N between rounds.
 

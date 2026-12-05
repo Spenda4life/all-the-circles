@@ -106,14 +106,18 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ry += 44 * _scale;
-            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Loadout</color>", _label);
+            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Pylons</color>", _label);
             ry += 28 * _scale;
-            for (int i = 0; i < Loadouts.All.Count; i++)
+            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
+            for (int row = 0; row < 2; row++)
             {
-                var l = Loadouts.All[i];
-                if (Button(R(rx + i * 100 * _scale, ry, 94 * _scale, 32 * _scale), l.Name, _buttonCenter, Root.PlayerLoadout == l)) Root.PlayerLoadout = l;
+                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
+                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
+                for (int i = 0; i < stores.Length; i++)
+                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
+                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
+                ry += 36 * _scale;
             }
-            ry += 36 * _scale;
             Text(R(rx, ry, w / 2f, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
             ry += 30 * _scale;
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);

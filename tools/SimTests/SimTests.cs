@@ -299,7 +299,7 @@ namespace AllTheCircles.Tests
             pilot.FireMissile = true;
             w.Tick(SimConfig.Dt);
             Assert.That(w.Missiles, Is.Empty);
-            Assert.That(me.Missiles, Is.EqualTo(me.Def.Missiles));
+            Assert.That(me.Missiles, Is.EqualTo(Loadouts.Standard.Missiles));
         }
     }
 
@@ -317,7 +317,7 @@ namespace AllTheCircles.Tests
             var (w, m, them, events) = Chase(2500f, 0.2f, false, bearing: 90f);
             var drops = events.Where(e => e.Type == SimEventType.Flares && e.ActorId == them.Id).ToList();
             Assert.That(drops, Is.Not.Empty, "flares without a button");
-            Assert.That(them.Flares, Is.LessThan(them.Def.Flares));
+            Assert.That(them.Flares, Is.LessThan(them.StartFlares));
         }
 
         /// <summary>A shot from behind; the target flies straight on with the given power, or defends.</summary>
@@ -700,13 +700,37 @@ namespace AllTheCircles.Tests
             var w = new World(1);
             var heavy = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
             var light = T.Jet(w, 1, new Vector3(3000f, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
-            heavy.Apply(Loadouts.Heavy);
-            light.Apply(Loadouts.Light);
-            Assert.That(heavy.Missiles, Is.EqualTo(6));
-            Assert.That(light.Fuel, Is.EqualTo(1000f));
-            Assert.That(heavy.Body.Mass, Is.GreaterThan(light.Body.Mass + 600f), "two missiles and 500 kg of fuel");
+            heavy.Apply(Loadouts.Of(Store.Jammer, Store.Jammer));
+            light.Apply(Loadouts.Of(Store.Countermeasures, Store.Countermeasures));
+            Assert.That(heavy.Missiles, Is.EqualTo(0));
+            Assert.That(light.Flares, Is.EqualTo(light.Def.Flares + 48));
+            Assert.That(heavy.Body.Mass, Is.GreaterThan(light.Body.Mass + 200f), "four jammer pods weigh more than four flare pods");
             Assert.That(heavy.Body.StoresDrag, Is.GreaterThan(light.Body.StoresDrag));
             Assert.That(heavy.BestTurnSpeed, Is.GreaterThan(light.BestTurnSpeed), "a heavier jet needs more speed for its best turn");
+        }
+
+        [Test]
+        public void EveryPairIsMirroredAndOrderDoesNotMatter()
+        {
+            Assert.That(Loadouts.All.Count, Is.EqualTo(6));
+            Assert.That(Loadouts.Of(Store.Jammer, Store.Missiles), Is.SameAs(Loadouts.Of(Store.Missiles, Store.Jammer)));
+            Assert.That(Loadouts.Standard.Missiles, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void JammersHideFromRadarAndSeekers()
+        {
+            var w = new World(1);
+            var looker = T.Jet(w, 0, new Vector3(0, 5000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            var plain = T.Jet(w, 1, new Vector3(-300f, 5000f, 13000f), SimMath.Forward, 220f, new FixedPilot());
+            var jammed = T.Jet(w, 1, new Vector3(300f, 5000f, 13000f), SimMath.Forward, 220f, new FixedPilot());
+            jammed.Apply(Loadouts.Of(Store.Jammer, Store.Missiles));
+            Assert.That(Sensors.Sees(looker, plain), Is.True, "13 km is inside radar range");
+            Assert.That(Sensors.Sees(looker, jammed), Is.False, "a jammer pair cuts it to about 11 km");
+            Assert.That(Heat.Of(jammed, looker.Position), Is.LessThan(Heat.Of(plain, looker.Position) * 0.75f));
+
+            looker.Apply(Loadouts.Of(Store.Jammer, Store.Missiles));
+            Assert.That(Sensors.Sees(looker, jammed), Is.True, "our own jammers boost our radar back");
         }
 
         [Test]

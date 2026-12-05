@@ -25,8 +25,7 @@ namespace AllTheCircles.Sim
         public string Name;
         public string Description;
 
-        public int Missiles = 4;
-        public int Flares = 24;   // dropped in pairs
+        public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
         public float Fuel = 1500f;
         public float Health = 100f;
@@ -102,33 +101,72 @@ namespace AllTheCircles.Sim
         public float AutoFirst = 2.5f, AutoLast = 0.3f;
     }
 
+    /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
+    public enum Store { Missiles, Countermeasures, Jammer }
+
     /// <summary>
-    /// What a jet takes into the match, chosen before it starts. There is no budget: every kilo is carried by the same wing
-    /// and engine, and missiles hang in the airflow, so a heavy jet turns wider, climbs slower and tops out lower.
+    /// Pods: their weight and drag, and what electronic warfare does. Missiles are in <see cref="MissileDef"/>.
+    /// Every effect is per pair of jammer pods, multiplied: two pairs is the effect squared.
+    /// </summary>
+    public sealed class PodDef
+    {
+        public int FlaresPerPod = 12;          // a countermeasure pod: a pair adds 24
+        public float CountermeasureMass = 40f; // kg each, empty
+        public float CountermeasureDrag = 0.0003f;
+        public float JammerMass = 110f;        // kg each
+        public float JammerDrag = 0.0005f;
+        /// <summary>Own radar reach, per pair: a stronger, smarter radar.</summary>
+        public float JammerRadarBoost = 1.3f;
+        /// <summary>How far enemy radar can pick this jet up, per pair: it jams them.</summary>
+        public float JammerRadarHide = 0.75f;
+        /// <summary>How much of this jet's heat a seeker sees, per pair: an infrared jammer. Harder to lock, and flares outshine it sooner.</summary>
+        public float JammerHeatMask = 0.7f;
+    }
+
+    /// <summary>
+    /// What a jet takes into the match: four pylons, filled in mirrored pairs. Everything has weight, and what hangs under the
+    /// wings has drag, so a jet with more on it turns wider and climbs slower. The gun and 24 flares in the fuselage are always there.
     /// </summary>
     public sealed class Loadout
     {
-        public string Name, Summary;
-        public int Missiles, Flares;
-        public float Fuel; // kg
+        public Store Outer, Inner;
 
+        public int Count(Store s) => (Outer == s ? 1 : 0) + (Inner == s ? 1 : 0); // pairs of this store
+        public int Missiles => 2 * Count(Store.Missiles);
+        public int ExtraFlares => 2 * Count(Store.Countermeasures) * WeaponDefs.Pods.FlaresPerPod;
+        public int JammerPairs => Count(Store.Jammer);
+
+        public string Name => Outer == Inner ? $"{Short(Outer)} x2" : $"{Short(Outer)} + {Short(Inner)}";
+        public string Summary => $"{Missiles} missiles · {AircraftDefs.Fighter.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
+        public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : "Jammers";
         public override string ToString() => Name;
     }
 
     public static class Loadouts
     {
-        // Each one changes one thing from Standard.
-        public static readonly Loadout Standard = new Loadout { Name = "Standard", Summary = "4 missiles, 24 flares, 1,500 kg of fuel", Missiles = 4, Flares = 24, Fuel = 1500f };
-        public static readonly Loadout Heavy = new Loadout { Name = "Heavy", Summary = "6 missiles: two more shots, more weight and drag", Missiles = 6, Flares = 24, Fuel = 1500f };
-        public static readonly Loadout LongRange = new Loadout { Name = "Long range", Summary = "A full tank (2,400 kg): burner to spare, heavier", Missiles = 4, Flares = 24, Fuel = 2400f };
-        public static readonly Loadout Light = new Loadout { Name = "Light", Summary = "1,000 kg of fuel: the best turner, short legs", Missiles = 4, Flares = 24, Fuel = 1000f };
-        public static readonly Loadout Defensive = new Loadout { Name = "Defensive", Summary = "Flare pods on two rails: 48 flares, 2 missiles", Missiles = 2, Flares = 48, Fuel = 1500f };
+        public static Loadout Of(Store a, Store b)
+        {
+            foreach (var l in All) if ((l.Outer == a && l.Inner == b) || (l.Outer == b && l.Inner == a)) return l;
+            return null;
+        }
 
-        public static readonly IReadOnlyList<Loadout> All = new[] { Standard, Heavy, LongRange, Light, Defensive };
+        /// <summary>Every combination: which pair is outer doesn't matter.</summary>
+        public static readonly IReadOnlyList<Loadout> All = new[]
+        {
+            new Loadout { Outer = Store.Missiles, Inner = Store.Missiles },
+            new Loadout { Outer = Store.Missiles, Inner = Store.Countermeasures },
+            new Loadout { Outer = Store.Missiles, Inner = Store.Jammer },
+            new Loadout { Outer = Store.Countermeasures, Inner = Store.Countermeasures },
+            new Loadout { Outer = Store.Countermeasures, Inner = Store.Jammer },
+            new Loadout { Outer = Store.Jammer, Inner = Store.Jammer },
+        };
+
+        public static Loadout Standard => All[0];
     }
 
     public static class WeaponDefs
     {
+        public static readonly PodDef Pods = new PodDef();
         public static readonly MissileDef Missile = new MissileDef();
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
@@ -139,7 +177,7 @@ namespace AllTheCircles.Sim
         public static readonly AircraftDef Fighter = new AircraftDef
         {
             Type = AircraftType.Fighter, Name = "Fighter",
-            Description = "A light fighter: four heat-seekers, a gun and flares.",
+            Description = "A light fighter: a gun, flares, and four pylons.",
         };
 
         public static readonly IReadOnlyList<AircraftDef> All = new[] { Fighter };
