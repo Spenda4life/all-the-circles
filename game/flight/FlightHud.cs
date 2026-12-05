@@ -1,12 +1,18 @@
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
 using Godot;
 
 namespace AllTheCircles.Game
 {
-    /// <summary>A quiet flight HUD: where the nose points, where you are really going, and a few numbers.</summary>
+    /// <summary>
+    /// A quiet flight HUD: where the nose points, where you are really going, and a few numbers. The flight test and the
+    /// match both draw it; the match adds its combat overlay on top.
+    /// </summary>
     public partial class FlightHud : HudCanvas
     {
-        public FlightLab Lab;
+        public FlightLab Lab;      // the flight test's extras (help, data, pause); null in the match
+        public FlightBody Body;
+        public Camera3D Cam;
 
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
@@ -17,8 +23,8 @@ namespace AllTheCircles.Game
 
         private bool Project(Vector3 world, out Vector2 p)
         {
-            p = Lab.Cam.UnprojectPosition(world);
-            return !Lab.Cam.IsPositionBehind(world);
+            p = Cam.UnprojectPosition(world);
+            return !Cam.IsPositionBehind(world);
         }
 
         private static Vector3 Dir(float azimuth, float elevation) => new Vector3(
@@ -52,13 +58,13 @@ namespace AllTheCircles.Game
 
         protected override void DrawUi()
         {
-            if (Lab == null) return;
+            if (Body == null || Cam == null) return;
             float s = Mathf.Max(1f, H / 1080f);
             int px(float v) => Mathf.RoundToInt(v * s);
             var big = new TextStyle { Size = px(28), Color = Ink, Bold = true };
             var small = new TextStyle { Size = px(14), Color = Ink };
             var mid = new TextStyle { Size = px(22), Color = Colors.White, Bold = true }.Centered();
-            var b = Lab.Body;
+            var b = Body;
             _fps = Mathf.Lerp(_fps, (float)Engine.GetFramesPerSecond(), 0.05f);
 
             // Nose and flight path.
@@ -124,6 +130,7 @@ namespace AllTheCircles.Game
                 DrawCircle(c + new Vector2(Mathf.Clamp(-slip / 12f, -1f, 1f) * 60 * s, 0), 4.5f * s, Ink);
             }
 
+            if (Lab == null) return;
             if (Lab.ShowData)
             {
                 var i = b.Input;

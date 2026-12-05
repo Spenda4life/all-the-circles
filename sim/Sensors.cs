@@ -5,8 +5,8 @@ namespace AllTheCircles.Sim
 {
     /// <summary>
     /// Who can see whom. Each jet has eyes (short, with a blind spot behind) and a forward radar cone, shared live with
-    /// the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. You are warned of locks and missiles from jets
-    /// your team can see; an unseen shooter's missile only gives itself away at the end.
+    /// the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. Heat seekers are passive, so nobody is
+    /// warned of a lock; a missile warning sensor sees a burning motor, and a coasting missile is only seen close by.
     /// </summary>
     public static class Sensors
     {
@@ -40,23 +40,18 @@ namespace AllTheCircles.Sim
 
             foreach (var a in all)
             {
-                a.LockedOnMe = 0f;
                 a.Threat = null;
                 a.Threats.Clear();
                 a.ThreatTime = float.MaxValue;
                 if (!a.Alive) continue;
-                foreach (var e in all)
-                {
-                    if (!e.Alive || e.Team == a.Team || e.LockTargetId != a.Id || !a.KnownContacts.Contains(e.Id) || e.LockProgress <= a.LockedOnMe) continue;
-                    a.LockedOnMe = e.LockProgress;
-                    a.LockedFrom = SimMath.SafeNormalize(e.Position - a.Position, SimMath.Forward);
-                }
                 foreach (var m in w.Missiles)
                 {
-                    if (!m.Alive || !m.Tracking || m.TargetId != a.Id) continue;
-                    float t = m.TimeToImpact(a);
-                    if (!m.Detected && (t <= SimConfig.LateWarning || a.KnownContacts.Contains(m.ShooterId))) m.Detected = true;
+                    if (!m.Alive || !m.Homing(a.Id)) continue;
+                    // The warning sensor sees a burning motor; after burnout you need to have seen it, or see it now.
+                    float d = Vector3.Distance(m.Position, a.Position);
+                    if (!m.Detected && ((m.MotorBurning && d <= SimConfig.WarnMotorRange) || d <= SimConfig.WarnVisualRange)) m.Detected = true;
                     if (!m.Detected) continue;
+                    float t = m.TimeToImpact(a);
                     a.Threats.Add(m);
                     if (a.Threat != null && t >= a.ThreatTime) continue;
                     a.Threat = m;

@@ -132,14 +132,6 @@ namespace AllTheCircles.Game
                     _lockSolid.Target = full ? 1f : 0f;
                     _lockTrem.Target = blocked ? 1f : 0f;
                 }
-                // Being locked
-                warn = p.LockedOnMe > 0.05f;
-                if (warn)
-                {
-                    _warnG.Target = 0.05f + 0.15f * p.LockedOnMe;
-                    _warnRate.Target = 3f + 5f * p.LockedOnMe;
-                    _warnPan.Target = PanOf(p.LockedFrom.G());
-                }
                 // Missile
                 msl = p.Threat != null;
                 if (msl)
@@ -148,11 +140,11 @@ namespace AllTheCircles.Game
                     float u = 1f - Mathf.Clamp((p.ThreatTime - 1f) / 9f, 0f, 1f);
                     _mslG.Target = 0.18f + 0.10f * u;
                     _mslRate.Target = 2f + 10f * u * MathF.Sqrt(u);
-                    _mslF.Target = p.ThreatTime <= SimConfig.CmWindow ? 2500f : 1900f;
+                    _mslF.Target = p.ThreatTime <= 2.5f ? 2500f : 1900f;
                     _mslPan.Target = PanOf(p.ThreatDirection.G());
                 }
                 // Airframe
-                float s = Mathf.Clamp(p.Speed / p.Def.BurnerSpeed, 0f, 1.2f);
+                float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
                 bool fuel = p.Fuel > 0f;
                 float brake = p.Engine == EngineState.Brake ? 0.5f : 1f;
                 _engG.Target = fuel ? (0.05f + 0.03f * s) * brake : 0f;
@@ -209,22 +201,14 @@ namespace AllTheCircles.Game
             Vector3 pos = e.Position.G();
             switch (e.Type)
             {
-                case SimEventType.Countermeasure:
+                case SimEventType.Flares:
                     if (!mine) break;
-                    _cueDuck = 0.4f;
-                    Play(3, 0.40f, 0.10f, tone: 1f, f0: 220f, f1: 60f);
-                    Play(3, 0.35f, 0.30f, noise: 1f, c0: 9000f, c1: 2500f);
-                    Remaining(p, 0.22f);
+                    _cueDuck = Mathf.Max(_cueDuck, 0.15f);
+                    Play(3, 0.30f, 0.08f, tone: 1f, f0: 220f, f1: 60f);
+                    Play(3, 0.25f, 0.25f, noise: 1f, c0: 9000f, c1: 2500f);
+                    if (p.Flares <= 6) Remaining(p, 0.2f);
                     break;
-                case SimEventType.CountermeasureWasted:
-                    if (!mine) break;
-                    _cueDuck = 0.6f;
-                    Play(3, 0.40f, 0.12f, noise: 1f, c0: 500f, c1: 150f);
-                    Play(3, 0.30f, 0.38f, tone: 1f, f0: 210f, f1: 110f, harm: 1f, delay: 0.04f, flat: true);
-                    Play(3, 0.22f, 0.38f, tone: 1f, f0: 223f, f1: 115f, harm: 1f, delay: 0.04f, flat: true);
-                    Remaining(p, 0.50f);
-                    break;
-                case SimEventType.CountermeasureEmpty:
+                case SimEventType.FlaresEmpty:
                     if (!mine) break;
                     _cueDuck = 0.5f;
                     Play(3, 0.45f, 0.06f, tone: 1f, f0: 130f, f1: 80f);
@@ -233,7 +217,6 @@ namespace AllTheCircles.Game
                     break;
                 case SimEventType.MissileDefeated:
                     if (!onMe || !p.Alive || e.Time == _lastChime) break;
-                    if (e.Text != "fooled by countermeasures" && e.Text != "overshot" && e.Text != "shaken by the turn") break;
                     _lastChime = e.Time;
                     Play(3, 0.20f, 0.10f, tone: 1f, f0: 880f, f1: 880f, delay: 0.06f);
                     Play(3, 0.22f, 0.30f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.15f);
@@ -268,14 +251,14 @@ namespace AllTheCircles.Game
 
         private void Remaining(Aircraft p, float d)
         {
-            int n = p.Countermeasures;
+            int n = p.Flares / 2; // pairs left
             _cueDuck = Mathf.Max(_cueDuck, d + (n == 0 ? 0.6f : 0.35f));
             if (n == 0) Play(3, 0.26f, 0.6f, tone: 1f, f0: 620f, f1: 150f, harm: 0.3f, delay: d, flat: true);
             else if (n == 1) Play(3, 0.26f, 0.35f, tone: 1f, f0: 440f, f1: 440f, harm: 0.2f, delay: d, flat: true);
             else if (n <= 3)
                 for (int i = 0; i < n; i++)
                     Play(3, 0.22f, 0.06f, tone: 1f, f0: 700f, f1: 700f, delay: d + i * 0.11f, flat: true);
-            else Play(3, 0.16f, 0.16f, tone: 1f, f0: 800f + 600f * n / Mathf.Max(1, p.Def.Countermeasures), delay: d);
+            else Play(3, 0.16f, 0.16f, tone: 1f, f0: 800f + 600f * n / Mathf.Max(1, p.Def.Flares / 2), delay: d);
         }
 
         private Camera3D Cam() => GetViewport()?.GetCamera3D();

@@ -21,9 +21,7 @@ namespace AllTheCircles.Game
         public string Message;
         public double MessageUntil;
 
-        private static bool _invertPitch; // false: pull back to climb, as in flight sims
-        /// <summary>Built once per run; it takes a second or two.</summary>
-        public static Terrain Terrain;
+        public static Terrain Terrain => Terrain.Shared;
         private Node3D _view;
         private JetModel _jet;
         private FlightWorld _world;
@@ -33,12 +31,8 @@ namespace AllTheCircles.Game
         private SVec3 _prevPos;
         private SQuat _prevRot;
 
-        // Camera
-        private Quaternion _camRot = Quaternion.Identity;
-        private Vector2 _look, _mouseLook;
-        private float _fov = 62f, _shakeTime;
-        private double _mouseIdle;
-        private readonly FastNoiseLite _noise = new FastNoiseLite { Frequency = 1f };
+        private readonly ChaseCamera _chase = new ChaseCamera();
+        private readonly FlightControls _controls = new FlightControls();
 
         // Buttons
         private readonly System.Collections.Generic.HashSet<int> _wasDown = new System.Collections.Generic.HashSet<int>();
@@ -47,11 +41,10 @@ namespace AllTheCircles.Game
         {
             Engine.MaxFps = 0; // as fast as vsync allows: smoothness matters more here than a frame cap
             DevMenu.Load();
-            Terrain ??= new Terrain();
             GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
             _world = new FlightWorld { Terrain = Terrain };
             AddChild(_world);
-            Cam = new Camera3D { Near = 0.3f, Far = 100000f, Fov = _fov, Current = true };
+            Cam = new Camera3D { Near = 0.3f, Far = 100000f, Fov = 62f, Current = true };
             AddChild(Cam);
 
             _view = new Node3D { Name = "Jet" };
@@ -61,7 +54,7 @@ namespace AllTheCircles.Game
 
             var layer = new CanvasLayer();
             AddChild(layer);
-            _hud = new FlightHud { Lab = this };
+            _hud = new FlightHud { Lab = this, Body = Body, Cam = Cam };
             layer.AddChild(_hud);
             _dev = new DevMenu { Visible = false, OnClose = CloseDev };
             layer.AddChild(_dev);
@@ -77,11 +70,7 @@ namespace AllTheCircles.Game
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
-            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
-            {
-                _mouseLook += m.ScreenRelative * 0.2f;
-                _mouseIdle = 0;
-            }
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative);
         }
 
         private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
@@ -96,8 +85,7 @@ namespace AllTheCircles.Game
             _prevRot = Body.Rotation;
             _accumulator = 0f;
             _alpha = 1f;
-            _look = _mouseLook = Vector2.Zero;
-            _camRot = Body.Rotation.G();
+            _chase.Reset(Body.Rotation.G());
             _jet?.ClearTrails();
             SetPaused(false);
         }
@@ -119,8 +107,6 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ input
 
-        private int _pad = -1;
-
         private bool Edge(int id, bool down)
         {
             bool was = _wasDown.Contains(id);
@@ -128,30 +114,12 @@ namespace AllTheCircles.Game
             return down && !was;
         }
 
-        private bool Pad(JoyButton b) => _pad >= 0 && Input.IsJoyButtonPressed(_pad, b);
-        private float Axis(JoyAxis a) => _pad >= 0 ? Input.GetJoyAxis(_pad, a) : 0f;
-        private static bool Key(Key k) => Input.IsPhysicalKeyPressed(k);
-        private static float Pair(Key plus, Key minus) => (Key(plus) ? 1f : 0f) - (Key(minus) ? 1f : 0f);
-
-        /// <summary>Round dead zone, rescaled so movement starts from zero at its edge.</summary>
-        private static Vector2 DeadZone(Vector2 s, float zone)
-        {
-            float len = s.Length();
-            return len <= zone ? Vector2.Zero : s / len * Mathf.Min(1f, (len - zone) / (0.97f - zone));
-        }
-
-        private static float Trigger(float v) => Mathf.Clamp((v - 0.06f) / 0.9f, 0f, 1f);
+        private bool Pad(JoyButton b) => _controls.Button(b);
+        private static bool Key(Key k) => FlightControls.Key(k);
 
         private void ReadButtons()
         {
-            _pad = -1;
-            if (GetWindow().HasFocus())
-                foreach (int id in Input.GetConnectedJoypads())
-                {
-                    _pad = id;
-                    if (Axis(JoyAxis.LeftX) != 0f || Axis(JoyAxis.LeftY) != 0f) break; // prefer a live one
-                }
-
+            _controls.Refresh(GetWindow().HasFocus());
             if (Edge(1, Key(Godot.Key.F1) || Pad(JoyButton.LeftStick))) { if (_dev.Open) CloseDev(); else OpenDev(); }
             bool esc = Edge(2, Key(Godot.Key.Escape) || Pad(JoyButton.Start));
             if (esc) { if (_dev.Open) CloseDev(); else SetPaused(!Paused); }
@@ -162,31 +130,15 @@ namespace AllTheCircles.Game
             if (Edge(6, Key(Godot.Key.F3) || Pad(JoyButton.DpadDown))) ShowData = !ShowData;
             if (Edge(7, Key(Godot.Key.I) || Pad(JoyButton.DpadRight)))
             {
-                _invertPitch = !_invertPitch;
-                Say(_invertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
+                FlightControls.InvertPitch = !FlightControls.InvertPitch;
+                Say(FlightControls.InvertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
             }
-            if (Edge(8, Key(Godot.Key.V))) // quick look centre
-                _mouseLook = Vector2.Zero;
+            if (Edge(8, Key(Godot.Key.V))) _chase.CentreLook();
         }
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
 
-        private PilotInput ReadPilot()
-        {
-            Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
-            float pitch = stick.Y + Pair(Godot.Key.S, Godot.Key.W) + Pair(Godot.Key.Down, Godot.Key.Up);
-            float roll = stick.X + Pair(Godot.Key.D, Godot.Key.A) + Pair(Godot.Key.Right, Godot.Key.Left);
-            float yaw = Pair(Godot.Key.E, Godot.Key.Q)
-                + (Pad(JoyButton.RightShoulder) ? 1f : 0f) - (Pad(JoyButton.LeftShoulder) ? 1f : 0f);
-            return new PilotInput
-            {
-                Pitch = Mathf.Clamp(_invertPitch ? -pitch : pitch, -1f, 1f),
-                Roll = Mathf.Clamp(roll, -1f, 1f),
-                Yaw = Mathf.Clamp(yaw, -1f, 1f),
-                Throttle = Mathf.Max(Trigger(Axis(JoyAxis.TriggerRight)), Key(Godot.Key.Shift) ? 1f : 0f),
-                Brake = Mathf.Max(Trigger(Axis(JoyAxis.TriggerLeft)), Key(Godot.Key.Ctrl) ? 1f : 0f),
-            };
-        }
+        private PilotInput ReadPilot() => _controls.Read();
 
         // ------------------------------------------------------------------ screenshots
 
@@ -273,64 +225,8 @@ namespace AllTheCircles.Game
             _hud.QueueRedraw();
         }
 
-        /// <summary>
-        /// Chase camera. Eases after the jet, leads a little along the flight path so you see where you are going, and
-        /// swings round it with the right stick (or mouse), easing back when released.
-        /// </summary>
-        private void MoveCamera(float dt)
-        {
-            Vector3 pos = _view.Position;
-            Quaternion jet = _view.Quaternion;
-
-            // Aim between the nose and the flight path, with the jet's own roll.
-            Vector3 vel = Body.Velocity.G();
-            Vector3 nose = jet * Vector3.Forward;
-            Vector3 path = vel.LengthSquared() > 25f ? vel.Normalized() : nose;
-            Vector3 ahead = nose.Dot(path) > 0f ? (nose + path).Normalized() : nose;
-            Vector3 axis = nose.Cross(ahead);
-            Quaternion want = axis.LengthSquared() > 1e-10f ? new Quaternion(axis.Normalized(), nose.AngleTo(ahead)) * jet : jet;
-            _camRot = _camRot.Slerp(want.Normalized(), 1f - Mathf.Exp(-CameraTuning.Follow * dt)).Normalized();
-
-            // Look: the stick's position is the view direction. The mouse accumulates, then drifts home.
-            Vector2 right = DeadZone(new Vector2(Axis(JoyAxis.RightX), Axis(JoyAxis.RightY)), 0.1f);
-            Vector2 lookWant = new Vector2(right.X * 160f, right.Y * 75f) + _scriptLook;
-            if (!Paused)
-            {
-                _mouseIdle += dt;
-                _mouseLook = new Vector2(Mathf.Clamp(_mouseLook.X, -170f, 170f), Mathf.Clamp(_mouseLook.Y, -75f, 75f));
-                if (_mouseIdle > 0.8) _mouseLook *= Mathf.Exp(-3f * dt);
-                lookWant += _mouseLook;
-            }
-            _look = _look.Lerp(lookWant, 1f - Mathf.Exp(-CameraTuning.Look * dt));
-            var look = new Quaternion(Vector3.Up, Mathf.DegToRad(-_look.X)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-_look.Y));
-
-            Quaternion rot = (_camRot * look).Normalized();
-            float speed = Body.Speed;
-            float back = CameraTuning.Distance + Mathf.Clamp((speed - 150f) * 0.008f, -1f, 3f);
-            Vector3 offset = rot * new Vector3(0f, CameraTuning.Distance * 0.2f, back);
-
-            // Buffet: a light, smooth shake as the wing nears its limit, plus a rumble on the burner.
-            _shakeTime += dt * 22f;
-            float shake = Body.Buffet * 0.15f + (Body.Burner ? 0.02f : 0f);
-            if (Paused) shake = 0f;
-            offset += rot * new Vector3(_noise.GetNoise2D(_shakeTime, 0f), _noise.GetNoise2D(0f, _shakeTime), 0f) * shake;
-
-            Vector3 cam = pos + offset;
-            float floor = Terrain.Surface(cam.X, -cam.Z) + 3f;
-            if (cam.Y < floor) cam.Y = floor;
-            Cam.Position = cam;
-            Cam.Quaternion = rot;
-            float fov = 60f + Mathf.Clamp((speed - 120f) * 0.045f, -2f, 16f) + (Body.Burner ? 3f : 0f);
-            _fov = Mathf.Lerp(_fov, fov, 1f - Mathf.Exp(-2.5f * dt));
-            Cam.Fov = _fov;
-        }
+        private void MoveCamera(float dt) =>
+            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, _controls.Look(), dt, Paused, (x, z) => Terrain.Surface(x, -z), _scriptLook);
     }
 
-    /// <summary>Camera feel, adjustable in the dev menu.</summary>
-    public static class CameraTuning
-    {
-        public static float Follow = 7f;     // 1/s: how tightly the view follows the jet's turns
-        public static float Look = 9f;       // 1/s
-        public static float Distance = 24f;  // m
-    }
 }

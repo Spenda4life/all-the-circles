@@ -49,9 +49,10 @@ namespace AllTheCircles.Sim
             return l != null && l.Alive && l.Team == a.Team && !WouldCycle(w, a, id, out _);
         }
 
-        public static Vector3 Fly(World w, Aircraft a, out EngineState engine)
+        /// <summary>Where to fly for the standing order, and how fast.</summary>
+        public static Vector3 Fly(World w, Aircraft a, out float speed)
         {
-            engine = EngineState.Cruise;
+            speed = SimConfig.CruiseSpeed;
             if (a.Order.Kind == OrderKind.Follow && !ValidLeader(w, a, a.Order.LeaderId))
             {
                 var old = w.Get(a.Order.LeaderId);
@@ -59,8 +60,8 @@ namespace AllTheCircles.Sim
             }
             Vector3 ahead = SimMath.SafeNormalize(SimMath.Flat(a.Forward), SimMath.Forward);
 
-            // A formation travels at its slowest member's cruise speed, so nobody burns fuel just to keep up.
-            if (a.Order.Kind != OrderKind.Follow && a.Speed > SlowestInFormation(w, a) * 0.96f) engine = EngineState.Brake;
+            // A leader goes a little under cruise, so the formation can catch up.
+            if (a.Order.Kind != OrderKind.Follow && HasFollowers(w, a)) speed *= 0.93f;
 
             if (a.Order.Kind == OrderKind.MoveTo)
             {
@@ -69,15 +70,14 @@ namespace AllTheCircles.Sim
                 // 0° (straight in) at 1.6 radii, 90° on the circle, 140° inside.
                 float angle = r >= 1f ? 90f * (1f - SimMath.Clamp01((r - 1f) / 0.6f)) : 90f + 50f * (1f - r);
                 Vector3 heading = SimMath.Yaw(SimMath.SafeNormalize(flat, ahead), angle * SimMath.Deg2Rad);
-                return HoldAltitude(a, Gentle(ahead, heading), a.Order.Point.Y);
+                return HoldAltitude(w, a, Gentle(ahead, heading), a.Order.Point.Y);
             }
-            if (a.Order.Kind == OrderKind.Follow) return FlyFormation(w, a, w.Get(a.Order.LeaderId), ahead, out engine);
-            return HoldAltitude(a, ahead, Math.Max(a.Altitude, SimConfig.AltLow));
+            if (a.Order.Kind == OrderKind.Follow) return FlyFormation(w, a, w.Get(a.Order.LeaderId), ahead, out speed);
+            return HoldAltitude(w, a, ahead, Math.Max(a.Altitude, SimConfig.AltLow));
         }
 
-        private static Vector3 FlyFormation(World w, Aircraft a, Aircraft leader, Vector3 ahead, out EngineState engine)
+        private static Vector3 FlyFormation(World w, Aircraft a, Aircraft leader, Vector3 ahead, out float speed)
         {
-            engine = EngineState.Cruise;
             Vector3 fwd = SimMath.SafeNormalize(SimMath.Flat(leader.Forward), ahead);
             Vector3 right = SimMath.Yaw(fwd, MathF.PI * 0.5f);
             int slot = FormationSlot(w, a);
@@ -86,17 +86,9 @@ namespace AllTheCircles.Sim
             Vector3 off = spot - a.Position, flat = SimMath.Flat(off);
             float behind = Vector3.Dot(flat, fwd);
             Vector3 lateral = flat - fwd * behind;
+            speed = leader.Speed + SimMath.Clamp(behind * 0.04f, -50f, 80f);
 
-            float wanted = leader.Speed + SimMath.Clamp(behind * 0.04f, -40f, 40f);
-            bool pointed = Vector3.Dot(ahead, SimMath.SafeNormalize(flat, ahead)) > 0.7f;
-            bool burn = pointed && a.FuelFraction > SimConfig.BingoFraction &&
-                        ((behind > 400f && leader.Engine == EngineState.Burner && a.Speed < wanted + 30f) ||
-                         (behind > 400f && a.Speed < wanted && a.FuelFraction > 0.4f));
-            if (burn) engine = EngineState.Burner;
-            else if (behind < 1500f && lateral.Length() < 1500f && a.Speed > wanted + (behind > 0f ? 40f : 5f) &&
-                     a.Speed > a.Def.StallSpeed * 1.5f) engine = EngineState.Brake;
-
-            if (flat.Length() > 2500f) return HoldAltitude(a, Gentle(ahead, Vector3.Normalize(flat)), spot.Y);
+            if (flat.Length() > 2500f) return HoldAltitude(w, a, Gentle(ahead, Vector3.Normalize(flat)), spot.Y);
             // Close in: match the leader's heading and climb, slide over.
             Vector3 heading = Vector3.Normalize(fwd * 1500f + lateral);
             float leaderSlope = leader.Forward.Y / Math.Max(0.5f, SimMath.Flat(leader.Forward).Length());
@@ -104,28 +96,30 @@ namespace AllTheCircles.Sim
             return Vector3.Normalize(new Vector3(heading.X, slope, heading.Z));
         }
 
-        /// <summary>Turn limit for orders: about half a pull, so the autopilot doesn't throw speed away.</summary>
+        /// <summary>Turn limit for orders: a few degrees ahead of the nose, so the autopilot turns gently and keeps its speed.</summary>
         private static Vector3 Gentle(Vector3 ahead, Vector3 heading)
         {
-            const float max = 3f * SimMath.Deg2Rad;
+            const float max = 20f * SimMath.Deg2Rad;
             if (Vector3.Dot(ahead, heading) < -0.999f) return SimMath.Yaw(ahead, max);
             return SimMath.RotateTowards(ahead, heading, max);
         }
 
-        public static Vector3 HoldAltitude(Aircraft a, Vector3 heading, float altitude)
+        /// <summary>Climb or descend toward an altitude, never lower than the ground ahead allows.</summary>
+        public static Vector3 HoldAltitude(World w, Aircraft a, Vector3 heading, float altitude)
         {
-            float climb = SimMath.Clamp((altitude - a.Altitude) / 2500f, -0.35f, 0.3f);
-            return Vector3.Normalize(new Vector3(heading.X, climb, heading.Z));
+            Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
+            float ground = 0f;
+            for (float d = 0f; d <= 6000f; d += 1500f) ground = Math.Max(ground, w.Surface(a.Position + flat * d));
+            altitude = Math.Max(altitude, ground + SimConfig.MinClearance + 150f);
+            float climb = SimMath.Clamp((altitude - a.Altitude) / 2500f, -0.3f, 0.3f);
+            return Vector3.Normalize(new Vector3(flat.X, climb, flat.Z));
         }
 
-        private static float SlowestInFormation(World w, Aircraft leader)
+        private static bool HasFollowers(World w, Aircraft leader)
         {
-            float slowest = float.MaxValue;
             foreach (var b in w.Aircraft)
-                if (b.Alive && b.Team == leader.Team && b.Order.Kind == OrderKind.Follow && b.Order.LeaderId == leader.Id &&
-                    b.Def.CruiseSpeed < leader.Def.CruiseSpeed)
-                    slowest = System.Math.Min(slowest, b.Def.CruiseSpeed);
-            return slowest;
+                if (b.Alive && b != leader && b.Order.Kind == OrderKind.Follow && b.Order.LeaderId == leader.Id) return true;
+            return false;
         }
 
         private static int FormationSlot(World w, Aircraft a)

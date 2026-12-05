@@ -20,6 +20,9 @@ namespace AllTheCircles.Game
         private float _flicker;
         private int _frames;
 
+        /// <summary>Set before adding to the tree: the fin and rudder are painted this colour (team markings). Clear = grey.</summary>
+        public Color Tint = new Color(0, 0, 0, 0);
+
         private static readonly Color Paint = new Color(0.47f, 0.5f, 0.54f), PaintDark = new Color(0.33f, 0.35f, 0.38f),
             Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f);
 
@@ -120,11 +123,12 @@ namespace AllTheCircles.Game
             // Fin and rudder.
             Vector3 finRoot = new Vector3(0f, 0.55f, 2.4f), finTip = new Vector3(0f, 3.55f, 5.3f);
             var fin = new MeshBuilder();
-            fin.Surface(finRoot, 4.4f, finTip, 1.45f, Vector3.Right, 0.2f, 0.07f, 0f, 0.72f, Paint);
+            Color finPaint = Tint.A > 0f ? Tint : Paint;
+            fin.Surface(finRoot, 4.4f, finTip, 1.45f, Vector3.Right, 0.2f, 0.07f, 0f, 0.72f, finPaint);
             AddMesh(fin, paint, true);
             Vector3 rHinge = finRoot + Vector3.Back * 4.4f * 0.72f, rTip = finTip + Vector3.Back * 1.45f * 0.72f;
             var rud = new MeshBuilder();
-            rud.Surface(finRoot - rHinge, 4.4f, finTip - rHinge, 1.45f, Vector3.Right, 0.2f, 0.07f, 0.72f, 1f, PaintDark);
+            rud.Surface(finRoot - rHinge, 4.4f, finTip - rHinge, 1.45f, Vector3.Right, 0.2f, 0.07f, 0.72f, 1f, Tint.A > 0f ? Tint.Darkened(0.25f) : PaintDark);
             _rudder = AddHinged(rud, paint, rHinge);
             _rudderAxis = new Quaternion(Vector3.Up, (rTip - rHinge).Normalized());
 

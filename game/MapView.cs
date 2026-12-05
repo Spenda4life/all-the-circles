@@ -191,8 +191,8 @@ namespace AllTheCircles.Game
             Fill(R(0, _map.End.Y, W, H - _map.End.Y), new Color(0.03f, 0.04f, 0.05f, 1f));
             Text(R(12 * _s, _map.End.Y + 7 * _s, W, 20 * _s),
                 _note != null && Now < _noteUntil ? $"<color=#ffcc4d><b>{_note}</b></color>"
-                : InputReader.UsingPad ? "<b>Stick</b> cursor · <b>A</b> go there, or follow a teammate · <b>B</b> select jet (empty = you) · <b>D-pad up/down</b> altitude · <b>RB</b> zoom · <b>RT</b> burn · <b>X</b> countermeasure · <b>Y</b> fly"
-                : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>Shift</b> burn · <b>Space</b> countermeasure · <b>Tab</b> fly", _small);
+                : InputReader.UsingPad ? "<b>Stick</b> cursor · <b>A</b> go there, or follow a teammate · <b>B</b> select jet (empty = you) · <b>D-pad up/down</b> altitude · <b>RB</b> zoom · <b>X</b> flares · <b>Y</b> fly"
+                : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>Space</b> flares · <b>Tab</b> fly", _small);
         }
 
         private void DrawGrid()
@@ -265,7 +265,6 @@ namespace AllTheCircles.Game
             if (_selected.Contains(a)) Circle(p, 15 * _s, Colors.White, 2f);
             string warn = "";
             if (a.Threat != null) { Circle(p, 21 * _s, Enemy, Flash ? 4f : 2f); warn = $" <color=#ff5540><b>MISSILE {Mathf.Min(a.ThreatTime, 99f):0}s</b></color>"; }
-            else if (a.LockedOnMe > 0.1f) { Circle(p, 21 * _s, Amber, 2f); warn = " <color=#ffcc4d><b>LOCKED</b></color>"; }
             Tag(p, $"{(a == Me ? "YOU" : a.Name)} {a.Altitude / 1000f:0.0}km F{a.FuelFraction * 100f:0}%{warn}", c);
         }
 
@@ -343,12 +342,12 @@ namespace AllTheCircles.Game
                 bool sel = _selected.Contains(a);
                 Fill(r, sel ? new Color(0.12f, 0.24f, 0.18f) : new Color(0.08f, 0.09f, 0.11f));
                 Box(r, sel ? Self : new Color(1, 1, 1, 0.15f), sel ? 2f : 1f);
-                string who = a == Me ? "YOU (" + a.Def.Name + ")" : a.Name;
+                string who = a == Me ? "YOU" : a.Name;
                 var t = R(r.Position.X + 8 * _s, r.Position.Y + 5 * _s, r.Size.X, r.Size.Y);
                 if (!a.Alive) { Text(t, $"{who}  DOWN", _label.With(Grey)); continue; }
                 string fuel = a.FuelFraction < SimConfig.BingoFraction ? "#ff5540" : "#ffffff";
                 string hidden = a.Altitude < SimConfig.SweepFloor ? " <color=#73ff8c>hidden</color>" : "";
-                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{a.Altitude:0} m · {a.Speed:0} m/s · <color={fuel}>fuel {a.FuelFraction * 100f:0}%</color>{hidden}\nmissiles {a.Missiles} · countermeasures {a.Countermeasures}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
+                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{a.Altitude:0} m · {a.Speed:0} m/s · <color={fuel}>fuel {a.FuelFraction * 100f:0}%</color>{hidden}\nmissiles {a.Missiles} · flares {a.Flares}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
             }
         }
 
@@ -363,15 +362,9 @@ namespace AllTheCircles.Game
             if (!Me.Alive) text = "YOU ARE DOWN: you can still command your team";
             else if (Me.Threat != null)
             {
-                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt("TAB", "Y")}: fly, break and {InputReader.Prompt("SPACE", "X")}";
+                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt("TAB", "Y")}: fly, beam it, burner off, {InputReader.Prompt("SPACE", "X")} flares";
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
-            }
-            else if (Me.LockedOnMe > 0.1f)
-            {
-                text = $"ENEMY LOCK {Me.LockedOnMe * 100f:0}%   {InputReader.Prompt("TAB", "Y")}: fly";
-                bg = Flash ? new Color(0.75f, 0.42f, 0f) : new Color(0.4f, 0.22f, 0f);
-                Box(R(0, 0, W, H), bg, 6 * _s);
             }
             else if (Me.OutOfBoundsTime > 0f) { text = "LEAVING THE ARENA"; bg = new Color(0.6f, 0.1f, 0f); }
             else if (near < SimConfig.MergeRange) { text = $"MERGE {near / 1000f:0.0} km   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
