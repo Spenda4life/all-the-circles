@@ -23,6 +23,8 @@ Test both bars from the vision before building more.
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
+- [x] Speed brake removed: one less control; bots idle the engine to slow down
+- [ ] Bots that never defend beat full bots (about 70%) since flares went automatic: beaming costs more than it saves
 - [ ] Rush needs a new edge now fuel isn't a loadout choice
 - [ ] More cycles at 4v4: big teams blur the plans
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working

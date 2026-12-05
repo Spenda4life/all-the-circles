@@ -23,7 +23,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | Left stick | WASD or arrows | Pitch and roll |
 | Right stick | Mouse | Look around (eases back) |
 | L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
-| R2 / L2 | Shift / Ctrl | Power, then burner / brake |
+| R2 | Shift | Power, then burner |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
 | Left stick click | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
@@ -35,7 +35,7 @@ The flying is the flight test's, plus weapons.
 |---|---|---|
 | WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate) |
 | Q / E | L1 / R1 | Yaw |
-| Shift / Ctrl | R2 / L2 | Power, then burner / brake |
+| Shift | R2 | Power, then burner |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |

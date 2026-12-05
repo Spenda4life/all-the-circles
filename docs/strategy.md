@@ -203,6 +203,8 @@ Loadouts are now four pylons filled in mirrored pairs: missiles, countermeasure 
 7. **Rush lost the most** (28% and 39%): it lived on the extra fuel of Long range, and fuel is no longer a choice. A bait that carried no missiles (Flares + Jammers) cost Bait too much at 2v2 (37%), so the bait carries missiles.
 8. **Still open:** Rush needs a new edge. Cap is the strongest 4v4 plan (67%) and still draws against itself and against Flank. 4v4 has few cycles: big teams blur the plans.
 
+**Speed brake removed** (same day). The plan matrix moved a little: at 2v2 every plan now sits between 36% (Rush) and 58% (Flank), with seven cycles; at 4v4 Cap still leads (66%) and Low trails (35%), no cycles. Bots slow down by idling the engine instead.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.

@@ -355,7 +355,7 @@ namespace AllTheCircles.Game
         private void ReadPlayerInput()
         {
             var s = _controls.Read();
-            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle, Brake = s.Brake };
+            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle };
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;

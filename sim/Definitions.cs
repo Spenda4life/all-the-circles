@@ -13,7 +13,6 @@ namespace AllTheCircles.Sim
     {
         Cruise = 0,
         Burner = 1,
-        Brake = 2,
     }
 
     /// <summary>

@@ -20,7 +20,6 @@ namespace AllTheCircles.Sim.Flight
         public float ZeroLiftDrag = 0.016f;
         public float InducedDrag = 0.21f;    // CD = CD0 + this * CL²
         public float WaveDrag = 0.012f;      // added through the sound barrier
-        public float BrakeDrag = 0.09f;
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
 

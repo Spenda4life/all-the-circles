@@ -18,8 +18,9 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
   Two jammer pairs multiply: radar 1.69×, hidden to 0.56×, heat 0.49×. Standard is missiles on both pairs (4 missiles, 24 flares). The jammer numbers are on the F1 Loadout page.
 
   Bot plans give roles pylons: jets that go in low (Low, Stack's low half, Flank, Pincer's hammers) carry Missiles + Jammers, Bait's bait carries Missiles + Flares, the rest Missiles x2.
-- **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, L2 brake, right stick or mouse to look. A or left mouse guns, B or right mouse missile, Y or Tab map. Flares are automatic, so there's no button.
+- **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, right stick or mouse to look. A or left mouse guns, B or right mouse missile, Y or Tab map. Flares are automatic, so there's no button.
 - **Fuel is the match clock.** Jets start with 1,500 kg (the tank holds 2,400): about 30 minutes at cruise but under 3 minutes on the burner, so the burner is what you budget. With no fuel you glide. 8 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
+- **No speed brake.** Releasing the throttle gives cruise power; slow down by pulling g. The map's autopilot and bots can wind the engine back to idle.
 - **The world ticks at 60 Hz**; inside each tick every jet is stepped 4 times (240 Hz), missiles twice, and bullets with sub-tick timing so fast closures don't pass through each other.
 
 ## Weapons
@@ -51,11 +52,11 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 | Size | Avg length | Gun kills | Missile kills | Crashes | Flameouts | Missiles fired | Hits (Pk) | Decoyed by flares |
 |---|---|---|---|---|---|---|---|---|
-| 1v1 | 254 s | 14 | 14 | 21 | 44 | 152 | 20 (13%) | 130 |
-| 2v2 | 218 s | 49 | 59 | 15 | 38 | 449 | 66 (15%) | 367 |
-| 4v4 | 224 s | 84 | 169 | 5 | 29 | 1085 | 188 (17%) | 844 |
+| 1v1 | 342 s | 10 | 7 | 33 | 66 | 104 | 8 (8%) | 97 |
+| 2v2 | 268 s | 38 | 55 | 15 | 39 | 450 | 59 (13%) | 373 |
+| 4v4 | 279 s | 75 | 158 | 6 | 47 | 1077 | 173 (16%) | 851 |
 
-Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. The crashes are jets out of fuel gliding down: the burner budget bites. In 1v1 style matchups, a full bot beats a missiles-only one 76%, a guns-only one 76% and one that never defends 70%. Bots are a rough guide; play-testing comes first.
+Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. The crashes are jets out of fuel gliding down: the burner budget bites. In 1v1 style matchups, a full bot beats a missiles-only one 55 to 65% and a guns-only one 80 to 89%, but loses to one that never defends (about 30%): the dispenser defends it anyway, and it never spends energy beaming. Bots are a rough guide; play-testing comes first.
 
 ## Open questions
 

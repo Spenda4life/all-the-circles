@@ -117,7 +117,7 @@ namespace AllTheCircles.Game
             Fill(R(x, y, w, 5 * s), new Color(1, 1, 1, 0.15f));
             Fill(R(x, y, w * 0.6f * Mathf.Min(b.Power, 1f), 5 * s), Ink);
             if (b.Power > 1f) Fill(R(x + w * 0.6f, y, w * 0.4f * Mathf.Min(b.Power - 1f, 1f), 5 * s), Amber);
-            Text(R(x, y + 8 * s, w, 20 * s), b.Fuel <= 0 ? "NO FUEL" : $"{(b.Burner ? "BURNER" : b.Brake > 0.3f ? "BRAKE" : "POWER")}   fuel {100f * b.Fuel / b.Frame.MaxFuel:0}%",
+            Text(R(x, y + 8 * s, w, 20 * s), b.Fuel <= 0 ? "NO FUEL" : $"{(b.Burner ? "BURNER" : "POWER")}   fuel {100f * b.Fuel / b.Frame.MaxFuel:0}%",
                 (b.Burner ? small.With(Amber) : small).Centered());
 
             // Sideslip: a small ball that shows what the shoulder buttons are doing. Hidden when centred.
@@ -142,8 +142,8 @@ namespace AllTheCircles.Game
             }
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
-                    "<b>Left stick</b> fly · <b>Right stick</b> look · <b>L1/R1</b> yaw · <b>R2</b> power, then burner · <b>L2</b> brake · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows, Q/E yaw, Shift burner, Ctrl brake, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    "<b>Left stick</b> fly · <b>Right stick</b> look · <b>L1/R1</b> yaw · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
+                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows, Q/E yaw, Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)

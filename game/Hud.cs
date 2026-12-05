@@ -137,8 +137,8 @@ namespace AllTheCircles.Game
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · L2: brake · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · Ctrl: brake · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
+                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip",
                 _desc);
         }

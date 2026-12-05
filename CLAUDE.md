@@ -80,7 +80,7 @@ Use a folder in the scratchpad for `--shot` output and look at the PNGs to verif
 - **Keep the docs in step** (see the doc list at the top). Fix the README's controls tables if bindings change. Docs are written in plain, short, concrete English: numbers and what the player experiences, not code jargon.
 - **Godot `.uid` files:** every script has a `.cs.uid` beside it and they are committed. For a new script, generate one by running Godot once (`--headless --path . --import`) and commit it with the script.
 - **Code style:** block-scoped `namespace AllTheCircles.Sim { ... }`, `AllTheCircles.Sim.Flight` or `AllTheCircles.Game`; braces on new lines; `_camelCase` private fields; nullable disabled; `///` summaries explaining *why* or what the player feels. Comments in the same plain English as the docs.
-- **Controls** follow MSFS/FlightGear conventions: left stick pitch/roll, right stick look, L1/R1 ramped yaw, R2 power then burner, L2 brake. Keyboard and controller must both work for anything new (`game/InputReader.cs`); menus are driveable by controller.
+- **Controls** follow MSFS/FlightGear conventions: left stick pitch/roll, right stick look, L1/R1 ramped yaw, R2 power then burner. No speed brake (removed). Keyboard and controller must both work for anything new (`game/InputReader.cs`); menus are driveable by controller.
 - **Git:** work happens on feature branches (currently `flight-sim`); `main` is the base. Commit messages are a short summary line ("Flight computer: smooth out rudder wobble and Dutch roll") with a plain-English body. Commit or push only when asked.
 
 ## Current state (Dec 2026)

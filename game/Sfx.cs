@@ -146,11 +146,10 @@ namespace AllTheCircles.Game
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
                 bool fuel = p.Fuel > 0f;
-                float brake = p.Engine == EngineState.Brake ? 0.5f : 1f;
-                _engG.Target = fuel ? (0.05f + 0.03f * s) * brake : 0f;
+                _engG.Target = fuel ? (0.05f + 0.03f * s) : 0f;
                 _engF.Target = 55f + 50f * s;
                 _burnG.Target = fuel && p.Engine == EngineState.Burner ? 0.22f : 0f;
-                _windG.Target = 0.05f * s * s * (p.Engine == EngineState.Brake ? 2f : 1f);
+                _windG.Target = 0.05f * s * s;
 
                 bool firing = p.Input.FireGun && !p.GunOverheated;
                 if (firing && _gunG.Cur == 0f) _gunPulse = 0f;

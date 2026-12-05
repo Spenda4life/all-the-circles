@@ -5,7 +5,7 @@ using AllTheCircles.Sim.Flight;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Turns "I want to fly that way, at this speed" into the same stick, throttle and brake a player uses. The fly-by-wire
+    /// Turns "I want to fly that way, at this speed" into the same stick and throttle a player uses. The fly-by-wire
     /// does the rest, so a bot flies the same physics with the same limits as a person.
     /// </summary>
     public static class Autopilot
@@ -62,12 +62,11 @@ namespace AllTheCircles.Sim
             input.Yaw = off < 3f * SimMath.Deg2Rad ? SimMath.Clamp(local.X * 40f, -1f, 1f) : 0f;
         }
 
-        /// <summary>Throttle and brake for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>
+        /// <summary>Throttle for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>
         public static void HoldSpeed(Aircraft a, float speed, ref ControlInput input, bool burner)
         {
             float err = speed - a.Speed;
-            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, 0f, burner ? 1f : 0.6f);
-            input.Brake = err < -35f ? SimMath.Clamp01((-err - 35f) / 50f) : 0f;
+            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, -1f, burner ? 1f : 0.6f); // too fast: idle, there's no brake
         }
 
         /// <summary>
@@ -138,7 +137,6 @@ namespace AllTheCircles.Sim
                 input.Roll = Stick.Roll;
                 input.Yaw = Stick.Yaw;
                 input.Throttle = Stick.Throttle;
-                input.Brake = Stick.Brake;
                 input.FireGun = GunHeld;
             }
             input.FireMissile = FireMissilePressed;
