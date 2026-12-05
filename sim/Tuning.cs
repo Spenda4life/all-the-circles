@@ -67,6 +67,9 @@ namespace AllTheCircles.Sim
             Add("Flares", "Ejection speed (m/s)", 0, 80, 1, () => fl.Eject, v => fl.Eject = v);
             Add("Flares", "Drag (x0.001)", 1, 100, 1, () => fl.Drag * 1000f, v => fl.Drag = v / 1000f);
             Add("Flares", "Seconds between pairs", 0.1f, 2, 0.05f, () => fl.Interval, v => fl.Interval = v);
+            Add("Flares", "Automatic (1 = on)", 0, 1, 1, () => fl.Auto ? 1f : 0f, v => fl.Auto = v > 0.5f);
+            Add("Flares", "Auto: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.AutoFirst, v => fl.AutoFirst = v);
+            Add("Flares", "Auto: stop at seconds to impact", 0, 2, 0.1f, () => fl.AutoLast, v => fl.AutoLast = v);
             Add("Flares", "Seeker steal gate (deg)", 1, 20, 0.5f, () => m.TrackGate, v => m.TrackGate = v);
             Add("Flares", "Seeker flare rejection", 0, 10, 0.25f, () => m.FlareRejection, v => m.FlareRejection = v);
 

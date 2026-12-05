@@ -120,7 +120,7 @@ namespace AllTheCircles.Sim
     {
         public ControlInput Stick;
         public bool FollowOrder;
-        public bool GunHeld, FlaresHeld;
+        public bool GunHeld;
         public bool FireMissilePressed; // latched until the next tick reads it
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
@@ -141,7 +141,6 @@ namespace AllTheCircles.Sim
                 input.Brake = Stick.Brake;
                 input.FireGun = GunHeld;
             }
-            input.Flares = FlaresHeld;
             input.FireMissile = FireMissilePressed;
             FireMissilePressed = false;
         }

@@ -19,6 +19,8 @@ namespace AllTheCircles.Sim
         public bool Hold;                          // orbit at home until an enemy is known inside CommitRange
         public bool Bait;                          // when an enemy closes, turn back toward the team until they can join in
         public float CommitRange = SimConfig.MergeRange; // m: fight a known enemy this close
+        public float Behind;                       // m: aim this far behind the enemy instead of at them (a flank)
+        public bool CommitFromBehind;              // only commit once in their rear half, or very close
     }
 
     /// <summary>A team's plan: a role for each jet. Plans are what the strategy matrix pits against each other.</summary>
@@ -95,6 +97,22 @@ namespace AllTheCircles.Sim
                 : new Role { Name = "low", Altitude = 600f, Lateral = Abreast(i / 2, n / 2) },
         };
 
+        public static readonly TeamPlan Flank = new TeamPlan
+        {
+            Name = "Flank",
+            Summary = "Low and fast round one side, under their radar, and come up behind them.",
+            RoleFor = (i, n) => new Role { Name = "flank", Altitude = 600f, Lateral = 9000f + 1000f * i, Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+        };
+
+        public static readonly TeamPlan Pincer = new TeamPlan
+        {
+            Name = "Pincer",
+            Summary = "Half go in high and straight to hold their eyes; the other half flank low and hit them from behind.",
+            RoleFor = (i, n) => i % 2 == 0
+                ? new Role { Name = "anvil", Altitude = 7000f, Lateral = Abreast(i / 2, (n + 1) / 2), Speed = 200f }
+                : new Role { Name = "hammer", Altitude = 600f, Lateral = 9000f + 1000f * (i / 2), Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+        };
+
         public static readonly TeamPlan Cap = new TeamPlan
         {
             Name = "Cap",
@@ -102,6 +120,6 @@ namespace AllTheCircles.Sim
             RoleFor = (i, n) => new Role { Name = "cap", Altitude = 6000f, Lateral = Abreast(i, n, 3000f), Hold = true, CommitRange = 15000f },
         };
 
-        public static readonly IReadOnlyList<TeamPlan> All = new[] { High, Low, Rush, Bracket, Bait, Stack, Cap };
+        public static readonly IReadOnlyList<TeamPlan> All = new[] { High, Low, Rush, Bracket, Bait, Stack, Flank, Pincer, Cap };
     }
 }

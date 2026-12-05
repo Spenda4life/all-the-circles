@@ -90,6 +90,14 @@ namespace AllTheCircles.Sim
         public float Eject = 25f;     // m/s, down and out of the jet
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
         public float Interval = 0.5f; // s between pairs
+
+        /// <summary>
+        /// Automatic dispenser: the missile warning sensor drops a pair every Interval while a seen missile is between
+        /// AutoLast and AutoFirst seconds from impact. Flares only work late, so this is when a good pilot would press.
+        /// Off: flares are a button (ControlInput.Flares), kept for the balance harness.
+        /// </summary>
+        public bool Auto = true;
+        public float AutoFirst = 2.5f, AutoLast = 0.3f;
     }
 
     public static class WeaponDefs

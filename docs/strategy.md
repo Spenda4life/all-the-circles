@@ -18,6 +18,8 @@ Bots fly each plan through the same physics, stick and sensors as a player (`sim
 | **Bracket** | Two halves 6 km apart, turning in on the enemy from both sides | Each half fights alone if the timing slips |
 | **Bait** | One jet goes in ahead and drags the enemy back onto the rest, who trail 7 km behind, high and cold | The bait is exposed |
 | **Stack** | Half at 8 km, half at 600 m, on the same line | Split support; the low half has no energy |
+| **Flank** | Low (600 m) and fast (330 m/s) round one side, aiming 6 km behind them; cuts for their tail once in sight, and only commits from their rear half or inside 3 km | Long way round, fuel, no height |
+| **Pincer** | Half go in high and slow as the anvil; the other half flank low and fast as the hammer | Each half is outnumbered until the other arrives |
 | **Cap** | Orbit at home at 6 km, fight anything the team sees inside 15 km | Gives the enemy the first move |
 
 ## Baseline: 2026-12-04
@@ -68,6 +70,40 @@ Each dead plan points at a missing price on something else:
 | Rush never pays | **Something to reach first:** for example, a team that waits loses ground radar coverage or a scoring zone. (Map objectives weren't chosen, so this needs a decision.) | Rush beats Cap and slow setups like Bait |
 | Stack and Bait have no answer | **Loadout:** extra fuel lets you go wide and fast, extra missiles let you win the long-range exchange; weight costs turn performance | Builds that punish split teams (Rush with missiles) and builds that punish waiting |
 | Cap against Cap stalls | **A reason to move** (see the first open question) | No stalemates |
+
+## Round 2: automatic flares, Flank and Pincer (2026-12-04)
+
+**Automatic flares** (the button is gone; the warning sensor drops a pair every 0.5 s in a missile's last 2.5 s). Same bots, same plans, auto against the old button:
+
+| | Missile hit rate 2v2 / 4v4 | Flares used a match 2v2 / 4v4 | Plan results |
+|---|---|---|---|
+| Button (bots press it, with reaction time) | 15% / 17% | 14 / 42 | baseline |
+| Automatic | 16% / 16% | 21 / 50 | within noise of the baseline |
+
+**The game plays the same with one less button.** Missiles hit as often as before. The dispenser spends flares on every missile it sees, so you run out 20 to 50% sooner. That's the "eventually you're toast" pressure.
+
+**Low and fast to get behind them.** At first the flankers always saw the enemy first (low under their radar), but only 5 of 33 kills came from behind: they kept their wide offset and ended up fighting on the beam. Once they cut straight for the tail as soon as they see the enemy, 11 of 35 came from behind. Popping up to the enemy's height on the way in made it worse (26 kills, 5 from behind), so that was dropped.
+
+Overall win % with automatic flares:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 62% | 58% |
+| Low | 27% | 21% |
+| Rush | 25% | 34% |
+| Bracket | 50% | 54% |
+| Bait | 66% | 66% |
+| Stack | 64% | 60% |
+| Flank | 40% | 36% |
+| **Pincer** | **62%** | **62%** |
+| Cap | 58% | 61% |
+
+1. **Flank alone is a counter, not a plan.** It beats Bracket (66%), Pincer (62%) and Rush (74%) at 2v2, because those teams are split or committed forward and don't see it coming. It loses badly to Stack (4%), Bait (18%) and High (26%), which keep a jet high and looking. Against Cap nobody engages (50 draws).
+2. **Pincer works.** Low and fast to the rear pays when someone else holds their attention. It's one of the three best plans at both sizes, and it beats Rush, Bracket, Bait (2v2) and Stack (4v4). That's the squad idea working in the numbers: neither half wins alone.
+3. **The first real cycles at 2v2:** Low > Flank > Bracket > Low, Bait > Flank > Pincer > Bait, and Bracket > Stack > Flank > Bracket. Plans now counter each other. At 4v4 the same patterns show but none clears 60% at every step.
+4. **Still open:** Low and Rush are weak, and Cap still draws against itself and against Flank.
+
+Full run: `plans 50`, about 4 minutes for 9 plans.
 
 ## Open questions for the vision
 

@@ -9,7 +9,7 @@ namespace AllTheCircles.Game
     {
         public GameRoot Root;
 
-        private const int Sr = 32000, N = 256, MaxVoices = 32;
+        private const int Sr = 32000, N = 256, MaxVoices = 48;
         private const float Inv = 1f / Sr, BlockDt = N * Inv, Tau = MathF.PI * 2f;
 
         /// <summary>Control value: smoothed per block, linear inside it.</summary>
@@ -202,11 +202,10 @@ namespace AllTheCircles.Game
             switch (e.Type)
             {
                 case SimEventType.Flares:
-                    if (!mine) break;
-                    _cueDuck = Mathf.Max(_cueDuck, 0.15f);
-                    Play(3, 0.30f, 0.08f, tone: 1f, f0: 220f, f1: 60f);
-                    Play(3, 0.25f, 0.25f, noise: 1f, c0: 9000f, c1: 2500f);
-                    if (p.Flares <= 6) Remaining(p, 0.2f);
+                    if (!mine) { WorldNoise(pos, 0.14f, 0.5f, 6000f, 1800f, 700f, 0f); break; }
+                    _cueDuck = Mathf.Max(_cueDuck, 0.12f);
+                    FlarePair();
+                    if (p.Flares <= 6) Remaining(p, 0.25f);
                     break;
                 case SimEventType.FlaresEmpty:
                     if (!mine) break;
@@ -248,6 +247,29 @@ namespace AllTheCircles.Game
                     break;
             }
         }
+
+        /// <summary>
+        /// A dispenser salvo: four cartridges fired in quick succession, alternating sides, each a hard mechanical "chk"
+        /// with a pyro pop and a thump you feel through the seat. A short hiss of burning flares trails off underneath.
+        /// The automatic program fires one every half second, so a missile defence is a staccato burst of these.
+        /// </summary>
+        private void FlarePair()
+        {
+            const int shots = 4;
+            const float gap = 0.055f;
+            for (int k = 0; k < shots; k++)
+            {
+                float d = k * gap + Rand01() * 0.006f, pan = (k % 2 == 0 ? -1f : 1f) * 0.55f;
+                Play(3, 0.34f, 0.006f, noise: 1f, c0: 15000f, c1: 12000f, delay: d, attack: 0.0005f, pan: pan);          // the click
+                Play(3, 0.40f, 0.035f, noise: 1f, c0: 4200f, c1: 900f, delay: d + 0.002f, attack: 0.001f, pan: pan);    // the pop
+                Play(3, 0.50f, 0.05f, tone: 1f, f0: 320f, f1: 70f, delay: d, attack: 0.001f, pan: pan * 0.5f);        // the thump
+            }
+            // The flares burning away, both sides.
+            Play(2, 0.12f, 0.55f, noise: 1f, c0: 7000f, c1: 1500f, delay: 0.05f, attack: 0.03f, pan: -0.6f);
+            Play(2, 0.12f, 0.55f, noise: 1f, c0: 7000f, c1: 1500f, delay: 0.08f, attack: 0.03f, pan: 0.6f);
+        }
+
+        private float Rand01() => 0.5f + 0.5f * Noise();
 
         private void Remaining(Aircraft p, float d)
         {

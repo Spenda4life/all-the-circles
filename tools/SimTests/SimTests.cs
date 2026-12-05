@@ -305,6 +305,21 @@ namespace AllTheCircles.Tests
 
     public class MissileTests
     {
+        // These tests drive the flares by hand, through the old button, to test the seeker itself.
+        private bool _auto;
+        [SetUp] public void ManualFlares() { _auto = WeaponDefs.Flare.Auto; WeaponDefs.Flare.Auto = false; }
+        [TearDown] public void RestoreFlares() => WeaponDefs.Flare.Auto = _auto;
+
+        [Test]
+        public void TheDispenserFiresByItselfLateInTheShot()
+        {
+            WeaponDefs.Flare.Auto = true;
+            var (w, m, them, events) = Chase(2500f, 0.2f, false, bearing: 90f);
+            var drops = events.Where(e => e.Type == SimEventType.Flares && e.ActorId == them.Id).ToList();
+            Assert.That(drops, Is.Not.Empty, "flares without a button");
+            Assert.That(them.Flares, Is.LessThan(them.Def.Flares));
+        }
+
         /// <summary>A shot from behind; the target flies straight on with the given power, or defends.</summary>
         private static (World w, Missile m, Aircraft them, List<SimEvent> events) Chase(float range, float targetThrottle, bool flares = false,
             float alt = 5000f, int seed = 7, float bearing = 0f)

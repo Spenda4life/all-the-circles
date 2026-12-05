@@ -39,11 +39,12 @@ The flying is the flight test's, plus weapons.
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
-| Space | X | Flares, a pair every half second while held |
 | Tab | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more |
 | H, Esc | Back, Start | Tips, pause |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
+
+Flares are automatic: when a missile is close they drop by themselves until they run out. Your part is to throttle back and put the missile on your beam so they work.
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 

@@ -60,7 +60,7 @@ namespace AllTheCircles.Sim
 
             if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
-            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit)
+            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
             else
             {
@@ -199,6 +199,22 @@ namespace AllTheCircles.Sim
             return best;
         }
 
+        /// <summary>Which way the enemy is heading: a contact's track, else a map blip's, else from their side toward ours.</summary>
+        private static Vector3 EnemyHeading(World w, Aircraft me, Aircraft target)
+        {
+            if (target != null) return SimMath.SafeNormalize(SimMath.Flat(target.Velocity), SimMath.Flat(target.Forward));
+            Vector3 sum = Vector3.Zero;
+            foreach (var blip in w.Sweep[me.Team].Values) sum += SimMath.Flat(blip.Heading);
+            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
+        }
+
+        /// <summary>Behind their wing line, or close enough that it no longer matters.</summary>
+        private static bool InTheirRear(Aircraft me, Aircraft target)
+        {
+            Vector3 fromThem = me.Position - target.Position;
+            return fromThem.Length() < 3000f || Vector3.Dot(SimMath.SafeNormalize(fromThem, target.Forward), target.Forward) < -0.2f;
+        }
+
         private static Vector3 TeamCentre(World w, Aircraft me, bool includeMe)
         {
             Vector3 sum = Vector3.Zero;
@@ -228,11 +244,14 @@ namespace AllTheCircles.Sim
             }
 
             Vector3 goal = EnemyGuess(w, me, target);
+            if (r.Behind > 0f) goal -= EnemyHeading(w, me, target) * r.Behind;
             Vector3 axis = SimMath.SafeNormalize(goal - TeamCentre(w, me, true), ahead);
             Vector3 right = SimMath.Yaw(axis, MathF.PI * 0.5f);
             float along = Vector3.Dot(goal - SimMath.Flat(me.Position), axis);
             // Keep the offset until the last few km, then turn in on them.
-            Vector3 aim = goal + right * (r.Lateral * SimMath.Clamp01((along - 5000f) / 8000f));
+            // A flank keeps its offset only until it has them in sight; then it cuts for the point behind them.
+            float offset = r.Behind > 0f && target != null ? 0f : r.Lateral * SimMath.Clamp01((along - 5000f) / 8000f);
+            Vector3 aim = goal + right * offset;
             Vector3 heading = SimMath.SafeNormalize(SimMath.Flat(aim - me.Position), ahead);
 
             if (r.Trail > 0f)

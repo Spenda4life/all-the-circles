@@ -347,13 +347,12 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Stick and throttle go straight to the flight computer. Weapons: A or left mouse guns, B or right mouse missile,
-        /// X or Space flares. While the map is open the autopilot flies, and only flares still work.
+        /// Flares are automatic. While the map is open the autopilot flies.
         /// </summary>
         private void ReadPlayerInput()
         {
             var s = _controls.Read();
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle, Brake = s.Brake };
-            Pilot.FlaresHeld = InputReader.Held(GameKey.Space);
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;

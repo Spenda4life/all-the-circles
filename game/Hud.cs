@@ -95,7 +95,7 @@ namespace AllTheCircles.Game
                 $"{def.Missiles} heat-seeking missiles · {def.Flares} flares · 30 mm gun\n\n" +
                 "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
-                "Flares only fool it if they outshine you, so throttle back, put it on your beam and drop them.</size>",
+                "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.</size>",
                 _desc);
 
             float rx = x + w / 2f + 20, ry = top;
@@ -124,8 +124,8 @@ namespace AllTheCircles.Game
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · L2: brake · right stick: look · A: gun · B: missile · X: flares · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · Ctrl: brake · mouse: look · LMB: gun · RMB: missile · Space: flares · Tab: map · H: help · Esc: pause\n") +
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · L2: brake · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
+                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · Ctrl: brake · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip",
                 _desc);
         }
@@ -394,10 +394,10 @@ namespace AllTheCircles.Game
             if (t < 1.3f) return "BREAK HARD";
             var los = SimMath.SafeNormalize(me.Threat.Position - me.Position, SimMath.Forward);
             bool beam = Mathf.Abs(SVec3.Dot(los, me.Forward)) < 0.45f;
-            if (t > 2.5f) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
+            if (t > WeaponDefs.Flare.AutoFirst) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
             if (me.Flares <= 0) return "NO FLARES: BREAK INTO IT";
-            good = Root.Pilot != null && Root.Pilot.FlaresHeld;
-            return good ? "FLARES · HOLD THE TURN" : $"{InputReader.Prompt("SPACE", "X")}: FLARES NOW";
+            good = beam;
+            return beam ? "FLARES OUT · HOLD THE BEAM" : "FLARES OUT · BEAM IT";
         }
 
         private void DrawWarnings(Aircraft me)
