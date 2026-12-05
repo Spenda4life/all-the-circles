@@ -534,6 +534,19 @@ namespace AllTheCircles.Tests
             Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
         }
 
+        [TestCase(-700f, true, TestName = "TrackedByASeenJetOnOurTail")]
+        [TestCase(-2500f, false, TestName = "NotTrackedByAJetInTheBlindSpot")]
+        public void TrackedOnlyByJetsWeCanSee(float behind, bool tracked)
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
+            var them = T.Jet(w, 1, me.Position + new Vector3(0, 0, behind), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
+            T.Run(w, WeaponDefs.Missile.LockTime + 0.3f);
+            Assert.That(them.LockTargetId, Is.EqualTo(me.Id), "their seeker has us either way");
+            Assert.That(me.Tracked, Is.EqualTo(tracked ? 1f : 0f));
+            if (tracked) Assert.That(me.TrackedFrom.Z, Is.LessThan(-0.9f), "from behind");
+        }
+
         [Test]
         public void ContactsAreSharedWithTheTeam()
         {
