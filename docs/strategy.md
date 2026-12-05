@@ -205,6 +205,27 @@ Loadouts are now four pylons filled in mirrored pairs: missiles, countermeasure 
 
 **Speed brake removed** (same day). The plan matrix moved a little: at 2v2 every plan now sits between 36% (Rush) and 58% (Flank), with seven cycles; at 4v4 Cap still leads (66%) and Low trails (35%), no cycles. Bots slow down by idling the engine instead.
 
+## Round 6: main merged, late break (2026-12-05)
+
+Two bot changes since round 5: from main, bots leave a turning fight that gives no shot for about 25 s and come back with room; and bots now defend a missile late (break across its nose 1.5 s out, toward a close enemy) instead of beaming it for 9 s, which had made them lose 76% to bots that never defend. Matches are much shorter (2v2 freelance about 110 s), and gun kills outnumber missile kills.
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 41% | 44% |
+| Low | 52% | 41% |
+| Rush | 35% | 27% |
+| Bracket | 59% | 55% |
+| Bait | 47% | 56% |
+| Stack | 56% | 53% |
+| Flank | 57% | 46% |
+| Pincer | 55% | 63% |
+| Cap | 49% | 66% |
+
+1. **Tighter and more even at 2v2:** every plan but Rush between 41% and 59%. Four cycles: High > Pincer > Bracket > High; High > Pincer > Cap > High; Low > Flank > Bracket > Low; Rush > Flank > Pincer > Rush.
+2. **4v4 has cycles again** (three, from none): High > Low > Bait > High; Low > Bait > Stack > Low; Bracket > Bait > Flank > Bracket.
+3. **High fell** (64% to 41% at 2v2): shorter fights spend less of the height it buys.
+4. **Still open:** Rush is the weakest plan (35%, 27%), and Cap and Pincer lead at 4v4.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.

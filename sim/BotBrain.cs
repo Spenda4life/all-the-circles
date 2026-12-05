@@ -86,8 +86,9 @@ namespace AllTheCircles.Sim
         // ---------------------------------------------------------------- survival
 
         /// <summary>
-        /// A heat seeker is beaten by being cold and hard to follow: off the burner, missile on the wing so the flares separate
-        /// across its view, flares as it closes, and a hard break at the end so it overshoots.
+        /// A heat seeker is beaten late: the dispenser drops flares, and a hard break across its nose in the last moments makes it
+        /// overshoot. Until then the bot keeps fighting: defending early (beaming for seconds) halved its own shots and handed the
+        /// shooter a gun kill, and didn't make the missile miss more. If an enemy is close, the break turns toward it, not away.
         /// </summary>
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
@@ -100,9 +101,12 @@ namespace AllTheCircles.Sim
                 if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, _skill))) _reaction = _rng.Range(1.5f, 4f); // looking the other way
                 Vector3 seen = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
+                var near = PickTarget(w, me);
+                if (near != null && Vector3.Distance(near.Position, me.Position) < 3000f)
+                    _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
             }
             float t = me.ThreatTime - _reaction;
-            if (t > 9f) return false;
+            if (t > SimConfig.BotDefendTime) return false;
 
             speed = me.BestTurnSpeed * 0.9f; // and no burner: HoldSpeed is called without it
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
@@ -110,6 +114,12 @@ namespace AllTheCircles.Sim
             Vector3 way = t < 1.3f ? SimMath.SafeNormalize(from * 0.7f + beam, beam) : beam; // at the end, break across its nose
             desired = SimMath.SafeNormalize(way + new Vector3(0, -0.12f, 0), me.Forward);
             input.Flares = t < 2.5f && t > 0.3f && me.Flares > 0;
+            if (Style.Guns) // a snap shot if the break swings the nose across someone
+            {
+                var tg = PickTarget(w, me);
+                if (tg != null && Vector3.Distance(tg.Position, me.Position) < 1100f
+                    && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < 2f * SimMath.Deg2Rad) input.FireGun = true;
+            }
             return true;
         }
 
