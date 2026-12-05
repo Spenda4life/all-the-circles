@@ -116,10 +116,17 @@ namespace AllTheCircles.Tests
             var b = Jet(speed, 5000f);
             b.Rotation = SimMath.LookRotation(new Vector3(0, vertical, 0), SimMath.Forward);
             b.Velocity = b.Forward * speed;
-            float turned = 0f;
-            Fly(b, 1f, new PilotInput { Roll = 1f, Pitch = pull, Throttle = 1f }, () => turned += b.RollRate * FlightBody.StepTime * Deg);
-            TestContext.WriteLine($"REPORT vertical {vertical} {speed} m/s pull {pull}: rolled {turned:0} deg in 1 s, speed {b.Speed:0}");
-            Assert.That(turned, Is.GreaterThan(speed < 90f ? 65f : 120f));
+            float turned = 0f, slip = 0f;
+            Fly(b, 1f, new PilotInput { Roll = 1f, Pitch = pull, Throttle = 1f }, () =>
+            {
+                turned += b.RollRate * FlightBody.StepTime * Deg;
+                slip = MathF.Max(slip, MathF.Abs(b.Beta) * Deg);
+            });
+            TestContext.WriteLine($"REPORT vertical {vertical} {speed} m/s pull {pull}: rolled {turned:0} deg in 1 s, speed {b.Speed:0}, sideslip {slip:0.0}");
+            // Pulling while slow, a faster roll would twist the jet sideways (inertia coupling): it rolls slower, but cleanly.
+            float needed = pull > 0f ? (speed < 90f ? 30f : 110f) : (speed < 90f ? 65f : 120f);
+            Assert.That(turned, Is.GreaterThan(needed));
+            Assert.That(slip, Is.LessThan(8f), "no sideslip departure");
         }
 
         [Test]
@@ -171,6 +178,54 @@ namespace AllTheCircles.Tests
             Assert.That(MathF.Abs(Bank(b)), Is.LessThan(12f), "yaw, not roll");
             Fly(b, 2.5f);
             Assert.That(MathF.Abs(b.Beta) * Deg, Is.LessThan(0.5f), "settles back");
+        }
+
+        /// <summary>Letting go of yaw swings the nose back once: no overshoot, no rudder slamming side to side (Dutch roll).</summary>
+        [Test]
+        public void ReleasedYawSettlesWithoutWobble([Values(55f, 90f, 140f, 250f)] float speed, [Values(0f, 1f)] float pull)
+        {
+            var b = Jet(speed);
+            Fly(b, 2f, new PilotInput { Yaw = 1f, Pitch = pull, Throttle = 0.6f });
+            float held = b.Beta, held_rudder = b.Rudder;
+            float overshoot = 0f, rudderBack = 0f, yawFlips = 0f, lastYaw = 0f;
+            Fly(b, 5f, new PilotInput { Throttle = 0.6f }, () =>
+            {
+                overshoot = MathF.Max(overshoot, b.Beta * MathF.Sign(-held));
+                rudderBack = MathF.Max(rudderBack, -b.Rudder * MathF.Sign(held_rudder));
+                if (MathF.Abs(b.YawRate) > 0.02f) { if (lastYaw != 0f && MathF.Sign(b.YawRate) != MathF.Sign(lastYaw)) yawFlips++; lastYaw = b.YawRate; }
+            });
+            Assert.That(MathF.Abs(held) * Deg, Is.GreaterThan(2f), "the yaw did something");
+            Assert.That(overshoot * Deg, Is.LessThan(0.4f), "sideslip doesn't swing past centre");
+            Assert.That(rudderBack * Deg, Is.LessThan(13f), "rudder doesn't slam the other way");
+            Assert.That(yawFlips, Is.LessThanOrEqualTo(1f), "the nose swings back once");
+            Assert.That(MathF.Abs(b.Beta) * Deg, Is.LessThan(0.3f), "settled");
+        }
+
+        /// <summary>
+        /// Slow and pulling, a full roll (or a roll reversal) used to throw the jet into 20-45° of sideslip and rock it side
+        /// to side. The flight computer now keeps rolls within what the rudder can coordinate.
+        /// </summary>
+        [Test]
+        public void HardRollsWhileSlowDontDepart([Values(80f, 100f, 130f)] float speed, [Values(0, 1, 2)] int manoeuvre)
+        {
+            var b = Jet(speed, manoeuvre == 2 ? 3000f : 6000f);
+            if (manoeuvre < 2) SetBank(b, 180f);
+            Func<float, PilotInput> stick = manoeuvre switch
+            {
+                0 => t => new PilotInput { Roll = t < 1.2f ? 1f : 0f },                          // roll upright
+                1 => t => new PilotInput { Roll = t < 1.2f ? 1f : 0f, Pitch = t < 2f ? 1f : 0f }, // and pull through
+                _ => t => new PilotInput { Pitch = 1f, Roll = t < 1f ? -1f : t < 2f ? 1f : t < 3f ? -1f : 0f }, // reversals at full pull
+            };
+            float peak = 0f, t0 = 0f;
+            for (int i = 0; i < 6 * FlightBody.StepRate; i++)
+            {
+                b.Input = stick(t0);
+                b.Step();
+                t0 += FlightBody.StepTime;
+                peak = MathF.Max(peak, MathF.Abs(b.Beta) * Deg);
+            }
+            Assert.That(peak, Is.LessThan(15f), "sideslip stays small (it was 20-45° before)");
+            Assert.That(MathF.Abs(b.Beta) * Deg, Is.LessThan(1.5f), "and it settles");
         }
 
         [Test]

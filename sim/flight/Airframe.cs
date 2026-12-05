@@ -26,7 +26,7 @@ namespace AllTheCircles.Sim.Flight
 
         // Stability and damping (moment coefficients)
         public float PitchStability = -0.25f, PitchDamping = -4.5f;
-        public float YawStability = 0.14f, YawDamping = -0.35f;
+        public float YawStability = 0.14f, YawDamping = -1.0f;
         public float RollFromSlip = -0.06f, RollDamping = -0.35f;
 
         // Control surfaces: moment coefficient per radian, and what the actuators can do
@@ -55,7 +55,7 @@ namespace AllTheCircles.Sim.Flight
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
         public float RollSharpness = 9f;
-        public float SlipSharpness = 2.6f;  // 1/s: how eagerly the nose follows the yaw request
+        public float SlipSharpness = 3.2f;  // 1/s: how quickly sideslip follows the yaw request, on a critically damped curve
         public float StickExpo = 1.6f;      // 1 = linear, higher = finer near the centre
         public float StickSmoothing = 0.045f; // s
 
@@ -63,6 +63,12 @@ namespace AllTheCircles.Sim.Flight
         public float SlipLimit = 0.16f;     // rad of sideslip at a full hold, at low speed
         public float SlipRampUp = 0.5f, SlipRampDown = 0.3f; // s from none to full and back
         public float SlipReferenceSpeed = 150f; // above this the limit shrinks with dynamic pressure
+        public float SlipCorrectionRate = 0.3f; // rad/s: the fastest the nose swings to take out stray sideslip
+        public float RudderShare = 0.6f;    // of full rudder that roll coordination may plan on using
+        public float MinRollAccel = 1.5f;   // rad/s²: rolls always start at least this briskly
+        public float MinCoupledRoll = 0.7f; // rad/s: the roll rate kept however hard the jet is pitching
+        public float CouplingShare = 0.6f;  // of full rudder that rolling while pulling may use up (inertia coupling)
+        public float YawFadeQ = 500f;       // Pa: below this the sideslip loop fades out (fully on at twice this)
 
         // Assists
         public float LevelStrength = 1.2f;  // 1/s; 0 holds whatever bank you leave
