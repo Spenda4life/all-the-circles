@@ -12,10 +12,10 @@
 ## Now: find the game
 Test both bars from the vision before building more.
 
-**Bar 2, the board-game test** *(next)*
-- [ ] Write the current rules as a board game: map, turns, resources (fuel, energy, heat, missiles, flares), what each move costs and what it counters
-- [ ] Find the gaps: decisions with no counter, resources that never run short, phases with nothing to decide
-- [ ] Propose and try strategy changes on paper first, then in the sim
+**Bar 2, strategy you can simulate** *(next)*
+- [ ] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table
+- [ ] Find the gaps: a plan that beats everything, a plan that never wins, decisions that don't change the result
+- [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
 - [ ] Match approved by play-testing: controls, lock, flares, guns, map orders

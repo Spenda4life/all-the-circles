@@ -4,11 +4,11 @@ Guidance for Claude working in this repo.
 
 ## The docs, and which one to update
 
-- [docs/vision.md](docs/vision.md): **why.** Mission, the two bars (look and feel; the board-game test), principles, and the history of past directions. Read it before proposing gameplay changes. Change it only when the user changes the direction.
+- [docs/vision.md](docs/vision.md): **why.** Mission, the two bars (look and feel; strategy you can simulate), principles, and the history of past directions. Read it before proposing gameplay changes. Change it only when the user changes the direction.
 - [docs/design.md](docs/design.md): **what.** The game as built today, with real numbers. Update it whenever behaviour changes.
 - [docs/roadmap.md](docs/roadmap.md): **when.** Tick items off; add new ones under the right phase.
 - [README.md](README.md): how to install and play, controls tables, repo layout.
-- New explorations (for example the board-game model of the rules) go in `docs/` as their own file, linked from the roadmap.
+- New explorations (for example strategy-simulation results) go in `docs/` as their own file, linked from the roadmap.
 
 ## What this is
 
@@ -20,7 +20,7 @@ The core intent: **simple for the player, complex behind the scenes.**
 - The weapons are physical too. Whether a missile reaches its target, or a flare fools it, comes out of the simulation (heat, seeker gate, energy, proportional navigation), not a dice roll or a rule.
 - Fuel is the match clock. Matches open on a map (positioning phase), then the fight happens in third person.
 
-Every feature is judged against two bars (see vision.md): is it smooth and fun just to fly, and would the mechanics still be a good game played as a board game, without stick skill?
+Every feature is judged against two bars (see vision.md): is it smooth and fun just to fly, and, without stick skill, does the strategy hold up: strategies that beat and lose to each other, rock-paper-scissors style, shown by simulating them against each other? ("Board game" is the user's metaphor for this, not a literal board game.)
 
 The user is the designer and play-tester. Feel and visuals are approved by them playing, so give them a way to try a change (Flight test, F1 sliders) rather than declaring it done.
 
@@ -84,4 +84,4 @@ Use a folder in the scratchpad for `--shot` output and look at the PNGs to verif
 
 ## Current state (Dec 2026)
 
-The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The roadmap's current phase is "find the game": next is the board-game test (write the rules as a board game and look for strategic gaps), alongside play-testing the match. See [docs/roadmap.md](docs/roadmap.md).
+The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The roadmap's current phase is "find the game": next is the strategy test (simulate strategies against each other and look for a counter cycle), alongside play-testing the match. See [docs/roadmap.md](docs/roadmap.md).
