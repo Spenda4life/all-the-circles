@@ -40,7 +40,7 @@ Questions to ask of any mechanic:
 
 ## Principles
 
-1. **Simple for the player, complex behind the scenes.** "Arcade" means easy to use, never fake physics.
+1. **Simple for the player, complex behind the scenes.** "Arcade" means easy to use, never fake physics. Fewer buttons is better: if the game plays the same with an input automated (like flares), automate it.
 2. **Outcomes come out of the simulation, not rules.** Whether a missile reaches you or a flare fools it follows from heat, energy, geometry and drag. No dice rolls, no hit chances, no scripted counters. If a rock-paper-scissors exists, it should come out of the physics.
 3. **Every advantage has a price.** Speed costs heat and fuel. Altitude costs time. Shooting early costs a missile. Hiding low costs energy and sight.
 4. **Fuel is the clock.** Time pressure is physical, not a timer, and sized for a 5 to 8 minute match.
