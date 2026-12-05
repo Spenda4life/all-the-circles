@@ -97,6 +97,7 @@ namespace AllTheCircles.Sim
             Add("General", "Missile warning: coasting seen to (m)", 0, 10000, 100, () => SimConfig.WarnVisualRange, v => SimConfig.WarnVisualRange = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
+            Add("General", "Radar heard by enemies to (m)", 0, 80000, 1000, () => SimConfig.RwrRange, v => SimConfig.RwrRange = v);
         }
 
         private static void AddFlight()

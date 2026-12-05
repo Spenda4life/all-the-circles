@@ -549,6 +549,70 @@ namespace AllTheCircles.Tests
             Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
         }
 
+        [TestCase(true, true, TestName = "ARadarPointedAtYouIsHeardTwiceAsFar")]
+        [TestCase(false, false, TestName = "ARadarPointedAwayIsNotHeard")]
+        public void WarningReceiver(bool facingMe, bool heard)
+        {
+            // 25 km: beyond the radar's 15 km either way, inside the 30 km a radar is heard.
+            var (_, me, other) = Scene(new Vector3(0, 0, 25000), facingMe ? -SimMath.Forward : SimMath.Forward);
+            Assert.That(me.KnownContacts, Is.Empty, "too far to see");
+            Assert.That(other.KnownContacts, Is.Empty, "too far to see");
+            Assert.That(me.KnownEmitters.Contains(other.Id), Is.EqualTo(heard));
+            Assert.That(other.KnownEmitters, Does.Contain(me.Id), "my radar points at them, so they hear me");
+        }
+
+        [Test]
+        public void SilentJetsAreNotHeardAndSeeOnlyWithEyes()
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
+            var them = T.Jet(w, 1, T.At(0, 9000), -SimMath.Forward);
+            me.RadarUse = RadarUse.Off;
+            them.RadarUse = RadarUse.Off;
+            Sensors.Update(w);
+            Assert.That(me.KnownContacts, Is.Empty, "9 km is radar range, not eyes");
+            Assert.That(me.KnownEmitters, Is.Empty);
+            Assert.That(them.KnownEmitters, Is.Empty);
+            them.RadarUse = RadarUse.On;
+            Sensors.Update(w);
+            Assert.That(them.KnownContacts, Does.Contain(me.Id), "their radar sees me");
+            Assert.That(me.KnownEmitters, Does.Contain(them.Id), "and gives them away");
+            Assert.That(me.KnownContacts, Is.Empty, "but I still only hear them");
+        }
+
+        [Test]
+        public void TheTeamRemembersWhereARadarWasHeard()
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
+            var them = T.Jet(w, 1, T.At(0, 25000), -SimMath.Forward);
+            me.RadarUse = RadarUse.Off;
+            Sensors.Update(w);
+            Assert.That(w.LatestBlip(0, them.Id, out var blip), Is.True);
+            Assert.That(blip.Position.Z, Is.EqualTo(them.Position.Z).Within(1f));
+            Assert.That(w.LatestBlip(1, me.Id, out _), Is.False, "a silent jet leaves nothing to hear");
+            them.RadarUse = RadarUse.Off; // they go quiet: the track ages, then is forgotten
+            w.Time += SimConfig.HeardMemory * 0.5f;
+            Sensors.Update(w);
+            Assert.That(w.LatestBlip(0, them.Id, out _), Is.True, "still remembered");
+            w.Time += SimConfig.HeardMemory;
+            Sensors.Update(w);
+            Assert.That(w.LatestBlip(0, them.Id, out _), Is.False, "forgotten");
+        }
+
+        [Test]
+        public void AutoRadarGoesSilentLow()
+        {
+            var w = new World(1);
+            var low = T.Jet(w, 0, new Vector3(0, 600, 0), SimMath.Forward);
+            var high = T.Jet(w, 0, new Vector3(2000, 4000, 0), SimMath.Forward);
+            var enemy = T.Jet(w, 1, new Vector3(0, 4000, 20000), -SimMath.Forward);
+            Sensors.Update(w);
+            Assert.That(low.RadarOn, Is.False);
+            Assert.That(high.RadarOn, Is.True);
+            Assert.That(enemy.OwnEmitters, Is.EquivalentTo(new[] { high.Id }));
+        }
+
         [Test]
         public void ContactsAreSharedWithTheTeam()
         {

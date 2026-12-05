@@ -21,6 +21,7 @@ namespace AllTheCircles.Sim
         public float CommitRange = SimConfig.MergeRange; // m: fight a known enemy this close
         public float Behind;                       // m: aim this far behind the enemy instead of at them (a flank)
         public bool CommitFromBehind;              // only commit once in their rear half, or very close
+        public RadarUse Radar = RadarUse.On;       // silent roles see only with eyes and the team, but nobody hears them coming
     }
 
     /// <summary>A team's plan: a role for each jet. Plans are what the strategy matrix pits against each other.</summary>
@@ -62,7 +63,7 @@ namespace AllTheCircles.Sim
         {
             Name = "Low",
             Summary = "Stay under the ground radar and below enemy radar's reach, pop up late.",
-            RoleFor = (i, n) => new Role { Name = "sneak", Altitude = 600f, Lateral = Abreast(i, n) },
+            RoleFor = (i, n) => new Role { Name = "sneak", Altitude = 600f, Lateral = Abreast(i, n), Radar = RadarUse.Off },
         };
 
         public static readonly TeamPlan Rush = new TeamPlan
@@ -94,14 +95,14 @@ namespace AllTheCircles.Sim
             Summary = "Half high, half low on the same line: the low half is hidden, the high half has the energy.",
             RoleFor = (i, n) => i % 2 == 0
                 ? new Role { Name = "high", Altitude = 8000f, Lateral = Abreast(i / 2, (n + 1) / 2) }
-                : new Role { Name = "low", Altitude = 600f, Lateral = Abreast(i / 2, n / 2) },
+                : new Role { Name = "low", Altitude = 600f, Lateral = Abreast(i / 2, n / 2), Radar = RadarUse.Off },
         };
 
         public static readonly TeamPlan Flank = new TeamPlan
         {
             Name = "Flank",
             Summary = "Low and fast round one side, under their radar, and come up behind them.",
-            RoleFor = (i, n) => new Role { Name = "flank", Altitude = 600f, Lateral = 9000f + 1000f * i, Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+            RoleFor = (i, n) => new Role { Name = "flank", Altitude = 600f, Lateral = 9000f + 1000f * i, Speed = 330f, Behind = 6000f, CommitFromBehind = true, Radar = RadarUse.Off },
         };
 
         public static readonly TeamPlan Pincer = new TeamPlan
@@ -110,7 +111,7 @@ namespace AllTheCircles.Sim
             Summary = "Half go in high and straight to hold their eyes; the other half flank low and hit them from behind.",
             RoleFor = (i, n) => i % 2 == 0
                 ? new Role { Name = "anvil", Altitude = 7000f, Lateral = Abreast(i / 2, (n + 1) / 2), Speed = 200f }
-                : new Role { Name = "hammer", Altitude = 600f, Lateral = 9000f + 1000f * (i / 2), Speed = 330f, Behind = 6000f, CommitFromBehind = true },
+                : new Role { Name = "hammer", Altitude = 600f, Lateral = 9000f + 1000f * (i / 2), Speed = 330f, Behind = 6000f, CommitFromBehind = true, Radar = RadarUse.Off },
         };
 
         public static readonly TeamPlan Cap = new TeamPlan

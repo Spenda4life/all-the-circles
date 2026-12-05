@@ -52,7 +52,7 @@ namespace AllTheCircles.Sim
             input = new ControlInput(); // start clean: held buttons must not stick
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
-            bool burner = false;
+            bool burner = false, fighting = false;
             var target = PickTarget(w, me);
 
             bool planned = Role != null && me.Order.Kind == OrderKind.None;
@@ -61,7 +61,10 @@ namespace AllTheCircles.Sim
             if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
+            {
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
+                fighting = true;
+            }
             else
             {
                 maxG = 4f;
@@ -70,6 +73,13 @@ namespace AllTheCircles.Sim
                 else desired = Advance(w, me, target);
                 if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
             }
+
+            // Radar: the role's rule on the way in. A silent jet pops up (switches on) once it's in a fight or close to where
+            // the enemy should be: from there, being heard is too late to help them, and eyes alone can't find a jet 5 km above.
+            me.RadarUse = Role == null ? RadarUse.Auto : Role.Radar;
+            if (Role != null && Role.Radar == RadarUse.Off &&
+                (fighting || Vector3.Distance(SimMath.Flat(me.Position), EnemyGuess(w, me, target)) < SimConfig.PopUpRange))
+                me.RadarUse = RadarUse.On;
 
             Autopilot.Steer(me, Autopilot.ApplySafety(w, me, desired), ref input, maxG);
             Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
@@ -182,15 +192,16 @@ namespace AllTheCircles.Sim
 
         private static Vector3 Home(int team) => new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth);
 
-        /// <summary>Where the enemy probably is: a contact, else the freshest map blip moved on along its heading, else their side's start.</summary>
+        /// <summary>Where the enemy probably is: a contact, else the nearest heard radar or map blip moved on along its heading, else their side's start.</summary>
         private static Vector3 EnemyGuess(World w, Aircraft me, Aircraft target)
         {
             if (target != null) return SimMath.Flat(target.Position);
             Vector3 centre = SimMath.Flat(me.Position);
             Vector3 best = Home(1 - me.Team);
             float bestD = float.MaxValue;
-            foreach (var blip in w.Sweep[me.Team].Values)
+            foreach (var e in w.Aircraft)
             {
+                if (e.Team == me.Team || !w.LatestBlip(me.Team, e.Id, out var blip)) continue;
                 float age = w.Time - blip.Time;
                 Vector3 p = SimMath.Flat(blip.Position + blip.Heading * (Math.Min(age, 12f) * 230f));
                 float d = Vector3.Distance(p, centre);
@@ -199,12 +210,13 @@ namespace AllTheCircles.Sim
             return best;
         }
 
-        /// <summary>Which way the enemy is heading: a contact's track, else a map blip's, else from their side toward ours.</summary>
+        /// <summary>Which way the enemy is heading: a contact's track, else heard radars' and map blips', else from their side toward ours.</summary>
         private static Vector3 EnemyHeading(World w, Aircraft me, Aircraft target)
         {
             if (target != null) return SimMath.SafeNormalize(SimMath.Flat(target.Velocity), SimMath.Flat(target.Forward));
             Vector3 sum = Vector3.Zero;
-            foreach (var blip in w.Sweep[me.Team].Values) sum += SimMath.Flat(blip.Heading);
+            foreach (var e in w.Aircraft)
+                if (e.Team != me.Team && w.LatestBlip(me.Team, e.Id, out var blip)) sum += SimMath.Flat(blip.Heading);
             return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
         }
 
@@ -307,8 +319,9 @@ namespace AllTheCircles.Sim
             float best = float.MaxValue;
             if (target != null) { goal = target.Position; best = Vector3.Distance(goal, me.Position); }
             else
-                foreach (var blip in w.Sweep[me.Team].Values)
+                foreach (var e in w.Aircraft)
                 {
+                    if (e.Team == me.Team || !w.LatestBlip(me.Team, e.Id, out var blip)) continue;
                     float age = w.Time - blip.Time;
                     Vector3 p = blip.Position + blip.Heading * (Math.Min(age, 12f) * 230f);
                     float d = SimMath.Flat(p - me.Position).Length();

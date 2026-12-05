@@ -37,6 +37,16 @@ namespace AllTheCircles.Sim
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
         public readonly Dictionary<int, SweepBlip>[] Sweep = { new Dictionary<int, SweepBlip>(), new Dictionary<int, SweepBlip>() };
         public float NextSweep;
+        /// <summary>Per team: where each enemy radar was last heard (Sensors.Update). Kept for SimConfig.HeardMemory seconds.</summary>
+        public readonly Dictionary<int, SweepBlip>[] Heard = { new Dictionary<int, SweepBlip>(), new Dictionary<int, SweepBlip>() };
+
+        /// <summary>The newest thing a team has on an enemy it can't see: a heard radar or a ground-radar blip.</summary>
+        public bool LatestBlip(int team, int enemyId, out SweepBlip blip)
+        {
+            bool swept = Sweep[team].TryGetValue(enemyId, out blip);
+            if (Heard[team].TryGetValue(enemyId, out var heard) && (!swept || heard.Time > blip.Time)) { blip = heard; return true; }
+            return swept;
+        }
 
         private int _nextId;
 

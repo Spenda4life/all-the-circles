@@ -15,7 +15,7 @@ using AllTheCircles.Sim.Flight;
 //       Strategy matrix: every team plan (sim/Plans.cs) against every other, at 2v2 and 4v4 (or e.g. "4").
 //       Each cell is the row plan's share of decided matches. Looking for a cycle: A beats B beats C beats A.
 //
-// Set CRASHES=1 to list crashes.
+// Set CRASHES=1 to list crashes. Set RADAR=on|off|auto to give every plan role that radar rule (default: each role's own).
 
 var argList = args.ToList();
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
@@ -24,6 +24,11 @@ string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : 20;
 var terrain = Terrain.Shared;
+RadarUse? radarOverride = Environment.GetEnvironmentVariable("RADAR")?.ToLowerInvariant() switch
+{
+    "on" => RadarUse.On, "off" => RadarUse.Off, "auto" => RadarUse.Auto, _ => null,
+};
+if (radarOverride != null) Console.WriteLine($"Every role's radar: {radarOverride}\n");
 var clock = System.Diagnostics.Stopwatch.StartNew();
 
 if (plansMode)
@@ -154,6 +159,8 @@ void RunPlanMatrix(int[] sizes)
                 {
                     pr.Assign(w, swap ? 1 : 0);
                     pc.Assign(w, swap ? 0 : 1);
+                    if (radarOverride != null)
+                        foreach (var a in w.Aircraft) if (a.Pilot is BotBrain b && b.Role != null) b.Role.Radar = radarOverride.Value;
                 });
             }
 

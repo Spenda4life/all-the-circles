@@ -85,6 +85,13 @@ namespace AllTheCircles.Sim
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
+        /// <summary>When this jet's radar is on (see <see cref="RadarUse"/>). Bots get it from their role; the player is on Auto.</summary>
+        public RadarUse RadarUse = RadarUse.Auto;
+        /// <summary>Whether the radar is emitting this tick: it sees far ahead, and every enemy in its cone can hear it.</summary>
+        public bool RadarOn = true;
+        /// <summary>Enemy radars this jet's warning receiver hears (they are pointed at it), and every one the team hears.</summary>
+        public readonly HashSet<int> OwnEmitters = new HashSet<int>();
+        public readonly HashSet<int> KnownEmitters = new HashSet<int>();
         public Missile Threat;        // most urgent missile homing on us that we know about
         public float ThreatTime;      // its seconds to impact
         public Vector3 ThreatDirection;

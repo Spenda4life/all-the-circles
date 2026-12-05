@@ -324,7 +324,7 @@ namespace AllTheCircles.Game
             Bar(R(x + 70 * _scale, y + 80 * _scale, bw - 84 * _scale, 10 * _scale), hull, hull < 0.35f ? Warn : HudGreen);
         }
 
-        /// <summary>Own radar cone, nose up. Filled = we see it ourselves, outline = a teammate does.</summary>
+        /// <summary>Own radar cone, nose up. Filled = we see it ourselves, outline = a teammate does. Amber ticks on the rim: enemy radars pointed at us.</summary>
         private void DrawScope(World w, Aircraft me)
         {
             float sw = 310 * _scale, sh = 318 * _scale, radius = 142 * _scale;
@@ -338,7 +338,19 @@ namespace AllTheCircles.Game
             DrawArc(apex, radius, 0f, Mathf.Tau, 64, new Color(line, 0.2f), 1f, true); // behind us only missiles show
             DrawLine(apex, apex + Vector2.FromAngle(from) * radius, line, 1f);
             DrawLine(apex, apex + Vector2.FromAngle(to) * radius, line, 1f);
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"RADAR {SimConfig.RadarRange / 1000f:0} km", _small);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), me.RadarOn ? $"RADAR {SimConfig.RadarRange / 1000f:0} km" : "RADAR SILENT (LOW)", _small);
+
+            // Warning receiver: an enemy radar pointed at us, as a tick on the rim in its direction. It hears us; we hear it.
+            foreach (var id in me.OwnEmitters)
+            {
+                var a = w.Get(id);
+                if (a == null || !a.Alive) continue;
+                Relative(me, SimMath.Flat(a.Position - me.Position), out var ef, out var er);
+                var e = new Vector2(er, -ef);
+                if (e.LengthSquared() < 1e-6f) continue;
+                e = e.Normalized();
+                DrawLine(apex + e * (radius + 2 * _scale), apex + e * (radius + 12 * _scale), Amber, 3f * _scale);
+            }
 
             foreach (var id in me.KnownContacts)
             {

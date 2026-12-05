@@ -153,6 +153,12 @@ namespace AllTheCircles.Sim
         public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
         public static float BlindRange = 800f;     // ...beyond this
         public static float LowRadarRange = 5000f; // radar loses jets under SweepFloor beyond this
+        /// <summary>m: a radar that is on can be heard this far by anyone inside its cone (the warning receiver). About twice its own reach.</summary>
+        public static float RwrRange = 30000f;
+        /// <summary>s: a team remembers where it last heard a radar this long, as a rough position to steer for.</summary>
+        public static float HeardMemory = 20f;
+        /// <summary>m: a bot flying a silent role switches its radar on this close to where it thinks the enemy is.</summary>
+        public static float PopUpRange = 10000f;
 
         // Missile warning: an ultraviolet sensor sees a burning motor, and anyone sees a missile close by.
         public static float WarnMotorRange = 10000f;
