@@ -1,15 +1,25 @@
+using System.Threading.Tasks;
+using AllTheCircles.Game.Audio;
 using AllTheCircles.Sim;
 using Godot;
 using MathF = System.MathF;
 
 namespace AllTheCircles.Game
 {
-    /// <summary>All game audio, synthesised: continuous tones from player state, one-shots from sim events.</summary>
+    /// <summary>
+    /// All game audio, synthesised: continuous tones from player state, one-shots from sim events.
+    /// The weapon sounds (missiles, flares, explosions) are rendered once at startup by
+    /// <see cref="SoundBank"/> and played back here with distance; the lock and warning tones are
+    /// <see cref="SeekerTone"/> and <see cref="Rwr"/> through the headset path. Both live in game/Audio,
+    /// which tools/SoundLab also compiles to render WAVs for auditioning.
+    /// </summary>
     public partial class Sfx : Node
     {
         public GameRoot Root;
 
-        private const int Sr = 32000, N = 256, MaxVoices = 32;
+        private const int Sr = Dsp.Sr, N = 256, MaxVoices = 32, MaxSamples = 20;
+        /// <summary>Seconds to impact inside which flares work best (the bots' window too): the warning turns frantic.</summary>
+        private const float FlareWindow = 2.5f;
         private const float Inv = 1f / Sr, BlockDt = N * Inv, Tau = MathF.PI * 2f;
 
         /// <summary>Control value: smoothed per block, linear inside it.</summary>
@@ -46,13 +56,42 @@ namespace AllTheCircles.Game
         private float _peakDt = 0.016f;
         private uint _rng = 0x9E3779B9;
 
-        private Ramp _gate, _bed, _duckLock, _duckWarn, _duckMsl, _under;
-        private Ramp _lockG, _lockF, _lockRate, _lockSolid, _lockTrem;
-        private Ramp _warnG, _warnRate, _warnPan;
-        private Ramp _mslG, _mslF, _mslRate, _mslPan;
+        private Ramp _gate, _bed, _under;
         private Ramp _engG, _engF, _burnG, _windG, _gunG, _gunHeat;
-        private float _lockPh, _lockPulse, _tremPh, _warnPh, _warnLfo, _mslPh, _mslPulse;
         private float _engPh, _engLp, _burnPh, _burnLp, _windLp, _gunPulse, _gunLp, _gunPh;
+
+        // Avionics: seeker tone (our lock) and radar warning (their lock, missiles), through the headset.
+        private readonly SeekerTone _seeker = new SeekerTone();
+        private readonly Rwr _rwr = new Rwr();
+        private Comms _commsL, _commsR;
+        private readonly float[] _al = new float[N], _ar = new float[N];
+        private float _duckSeeker = 1f, _duckTrack = 1f, _duckLaunch = 1f;
+
+        /// <summary>A pre-rendered one-shot playing, with its distance applied (level, darkening, delay).</summary>
+        private struct SVoice
+        {
+            public Buf B;
+            public int Pos, Delay, Kind;
+            public float GL, GR, Lp, SL, SR;
+            public int Fade;     // samples left in a fade-out once cut (0 = not cut)
+            public bool Mine;
+        }
+        private const int KindOther = 0, KindFlares = 1;
+        /// <summary>Own flare pairs allowed to sound at once. Held, the button drops a pair every 0.5 s.</summary>
+        private const int MaxOwnFlares = 2;
+        private const int FadeLen = Sr / 50; // 20 ms
+        private readonly SVoice[] _sv = new SVoice[MaxSamples];
+
+        private sealed class Bank
+        {
+            public Buf[] Launch, LaunchFar, Pair, Hit, Boom;
+            public Buf Empty;
+        }
+        // Written once by the render task, read by the audio code. Null until it lands, and for good if it fails:
+        // the one-shots then fall back to the plain synth.
+        private volatile Bank _bank;
+        private int _pick;
+        private readonly System.Random _rand = new System.Random();
 
         private World _seenWorld;
         private Aircraft _seenPlayer;
@@ -65,6 +104,29 @@ namespace AllTheCircles.Game
             _player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Sr, BufferLength = 0.2f } };
             AddChild(_player);
             _under.Target = 1f;
+            // Rendering the one-shots takes about a second: do it off the main thread. Until it lands, and if it fails,
+            // the one-shots use the plain synth instead (see OnEvent).
+            Task.Run(() =>
+            {
+                try
+                {
+                    _bank = new Bank
+                    {
+                        Launch = new[] { SoundBank.MissileLaunch(101u, true), SoundBank.MissileLaunch(202u, true), SoundBank.MissileLaunch(303u, true) },
+                        LaunchFar = new[] { SoundBank.MissileLaunch(77u, false), SoundBank.MissileLaunch(88u, false) },
+                        Pair = new[] { SoundBank.FlarePair(31u), SoundBank.FlarePair(62u), SoundBank.FlarePair(93u), SoundBank.FlarePair(124u) },
+                        Hit = new[] { SoundBank.Explosion(5u, false), SoundBank.Explosion(6u, false) },
+                        Boom = new[] { SoundBank.Explosion(9u, true), SoundBank.Explosion(10u, true) },
+                        Empty = SoundBank.DispenserEmpty(3u),
+                    };
+                }
+                catch (System.Exception ex)
+                {
+                    string msg = "Sfx: rendering the sound bank failed; missiles, flares and explosions fall back to the plain synth.\n" + ex;
+                    GD.PushError(msg);
+                    GD.PrintErr(msg);
+                }
+            });
             StartStream();
         }
 
@@ -103,7 +165,10 @@ namespace AllTheCircles.Game
             bool running = Root.World != null && (Root.Phase == Phase.Playing || Root.Phase == Phase.Over);
             _gate.Target = running ? 1f : 0f;
             if (Root.Phase == Phase.Menu && _gate.Cur == 0f)
+            {
                 for (int i = 0; i < MaxVoices; i++) _v[i].On = false;
+                for (int i = 0; i < MaxSamples; i++) _sv[i].B = null;
+            }
 
             if (Root.World != _seenWorld || p != _seenPlayer)
             {
@@ -111,7 +176,8 @@ namespace AllTheCircles.Game
                 _wasHot = _wasBingo = false; _lastChime = -1f; _cueDuck = 0f;
             }
 
-            _lockG.Target = _warnG.Target = _mslG.Target = 0f;
+            _seeker.Active = false;
+            _rwr.Track = 0f; _rwr.Launch = false;
             _engG.Target = _burnG.Target = _windG.Target = _gunG.Target = 0f;
             bool msl = false, warn = false, locking = false, solid = false;
 
@@ -123,25 +189,27 @@ namespace AllTheCircles.Game
                 if (locking)
                 {
                     bool full = q >= 1f;
-                    bool blocked = full && Root.World.ShotBlocker(p) != null;
                     solid = full;
-                    if (_lockG.Cur == 0f) _lockPulse = 0f;
-                    _lockG.Target = full ? 0.20f : 0.12f + 0.06f * q;
-                    _lockF.Target = blocked ? 880f : full ? 1320f : 500f * MathF.Pow(2f, 1.2f * q);
-                    _lockRate.Target = 3f + 11f * q * MathF.Sqrt(q);
-                    _lockSolid.Target = full ? 1f : 0f;
-                    _lockTrem.Target = blocked ? 1f : 0f;
+                    _seeker.Active = true;
+                    _seeker.Progress = q;
+                    _seeker.Locked = full;
+                    _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
+                }
+                // Tracked: an enemy jet we can see holds a tone on us (heat seekers give no real warning; see Aircraft.Tracked).
+                warn = p.Tracked > 0.05f;
+                if (warn)
+                {
+                    _rwr.Track = p.Tracked;
+                    _rwr.Pan = PanOf(p.TrackedFrom.G());
                 }
                 // Missile
                 msl = p.Threat != null;
                 if (msl)
                 {
-                    if (_mslG.Cur == 0f) _mslPulse = 0f;
-                    float u = 1f - Mathf.Clamp((p.ThreatTime - 1f) / 9f, 0f, 1f);
-                    _mslG.Target = 0.18f + 0.10f * u;
-                    _mslRate.Target = 2f + 10f * u * MathF.Sqrt(u);
-                    _mslF.Target = p.ThreatTime <= 2.5f ? 2500f : 1900f;
-                    _mslPan.Target = PanOf(p.ThreatDirection.G());
+                    _rwr.Launch = true;
+                    _rwr.Urgency = 1f - Mathf.Clamp((p.ThreatTime - 1f) / 9f, 0f, 1f);
+                    _rwr.Window = p.ThreatTime <= FlareWindow;
+                    _rwr.Pan = PanOf(p.ThreatDirection.G());
                 }
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
@@ -184,9 +252,9 @@ namespace AllTheCircles.Game
             // Mix priorities
             if (running) _cueDuck = Mathf.Max(0f, _cueDuck - dt);
             float cue = _cueDuck > 0f ? 0.4f : 1f;
-            _duckMsl.Target = cue;
-            _duckLock.Target = cue * (msl ? 0.55f : 1f);
-            _duckWarn.Target = cue * (msl ? 0.35f : solid ? 0.7f : 1f);
+            _duckLaunch = cue;
+            _duckSeeker = cue * (msl ? 0.55f : 1f);
+            _duckTrack = cue * (msl ? 0.35f : solid ? 0.7f : 1f);
             _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : warn || locking ? 0.75f : 1f) * (Root.MapOpen ? 0.35f : 1f);
         }
 
@@ -202,36 +270,60 @@ namespace AllTheCircles.Game
             switch (e.Type)
             {
                 case SimEventType.Flares:
-                    if (!mine) break;
+                    // One pair per event, every 0.5 s while held: one short pair sound each, at most two of ours at once.
+                    if (!mine)
+                    {
+                        if (_bank != null) WorldSample(Pick(_bank.Pair), pos, 0.5f, 500f, kind: KindFlares);
+                        else WorldNoise(pos, 0.2f, 0.25f, 9000f, 2500f, 500f, 0f);
+                        break;
+                    }
                     _cueDuck = Mathf.Max(_cueDuck, 0.15f);
-                    Play(3, 0.30f, 0.08f, tone: 1f, f0: 220f, f1: 60f);
-                    Play(3, 0.25f, 0.25f, noise: 1f, c0: 9000f, c1: 2500f);
-                    if (p.Flares <= 6) Remaining(p, 0.2f);
+                    if (_bank != null) { CutOwnFlares(MaxOwnFlares - 1); Sample(Pick(_bank.Pair), 0.8f, KindFlares); }
+                    else
+                    {
+                        Play(3, 0.30f, 0.08f, tone: 1f, f0: 220f, f1: 60f);
+                        Play(3, 0.25f, 0.25f, noise: 1f, c0: 9000f, c1: 2500f);
+                    }
+                    if (p.Flares <= 6) Remaining(p, 0.25f);
                     break;
                 case SimEventType.FlaresEmpty:
                     if (!mine) break;
                     _cueDuck = 0.5f;
-                    Play(3, 0.45f, 0.06f, tone: 1f, f0: 130f, f1: 80f);
-                    Play(3, 0.45f, 0.06f, tone: 1f, f0: 130f, f1: 80f, delay: 0.11f);
-                    Play(3, 0.22f, 0.25f, tone: 1f, f0: 98f, f1: 98f, harm: 1f, delay: 0.24f, flat: true);
+                    if (_bank != null) Sample(_bank.Empty, 0.8f);
+                    else
+                    {
+                        Play(3, 0.45f, 0.06f, tone: 1f, f0: 130f, f1: 80f);
+                        Play(3, 0.45f, 0.06f, tone: 1f, f0: 130f, f1: 80f, delay: 0.11f);
+                    }
+                    Play(3, 0.20f, 0.25f, tone: 1f, f0: 98f, f1: 98f, harm: 1f, delay: 0.26f, flat: true);
                     break;
                 case SimEventType.MissileDefeated:
+                    // Any missile that stops chasing us (decoyed, lost us, out of energy, into the ground) is beaten.
                     if (!onMe || !p.Alive || e.Time == _lastChime) break;
                     _lastChime = e.Time;
                     Play(3, 0.20f, 0.10f, tone: 1f, f0: 880f, f1: 880f, delay: 0.06f);
                     Play(3, 0.22f, 0.30f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.15f);
                     break;
                 case SimEventType.MissileLaunched:
-                    if (mine)
+                    if (_bank != null)
+                    {
+                        if (mine) Sample(Pick(_bank.Launch), 0.9f);
+                        else WorldSample(Pick(_bank.LaunchFar), pos, onMe ? 0.8f : 0.6f, 700f, onMe ? 0.12f : 0f);
+                    }
+                    else if (mine)
                     {
                         Play(2, 0.40f, 0.9f, noise: 1f, c0: 3500f, c1: 300f, attack: 0.03f);
                         Play(2, 0.25f, 0.3f, tone: 1f, f0: 150f, f1: 50f);
                     }
                     else WorldNoise(pos, 0.25f, 0.8f, 2500f, 250f, 500f, 0f);
                     break;
-                case SimEventType.MissileHit: WorldNoise(pos, 0.5f, 0.25f, 6000f, 900f, 900f, mine ? 0.3f : 0f); break;
+                case SimEventType.MissileHit:
+                    if (_bank != null) WorldSample(Pick(_bank.Hit), pos, 0.8f, 900f, mine ? 0.15f : 0f);
+                    else WorldNoise(pos, 0.5f, 0.25f, 6000f, 900f, 900f, mine ? 0.3f : 0f);
+                    break;
                 case SimEventType.Kill:
-                    WorldNoise(pos, 0.7f, 1.4f, 1400f, 90f, 1200f, mine || onMe ? 0.3f : 0f);
+                    if (_bank != null) WorldSample(Pick(_bank.Boom), pos, 0.9f, 1200f, mine || onMe ? 0.25f : 0f);
+                    else WorldNoise(pos, 0.7f, 1.4f, 1400f, 90f, 1200f, mine || onMe ? 0.3f : 0f);
                     if (onMe) Play(2, 0.6f, 1.2f, tone: 1f, f0: 90f, f1: 25f);
                     break;
                 case SimEventType.GunHit:
@@ -269,6 +361,37 @@ namespace AllTheCircles.Game
             return c == null || Root.MapOpen ? 0f : Mathf.Clamp(dir.Dot(c.GlobalBasis.X), -1f, 1f) * 0.6f;
         }
 
+        private Buf Pick(Buf[] set)
+        {
+            if (set == null || set.Length == 0) return null;
+            // Never the same one twice running.
+            int k = set.Length == 1 ? 0 : (_pick + 1 + _rand.Next(set.Length - 1)) % set.Length;
+            _pick = k;
+            return set[k];
+        }
+
+        /// <summary>A one-shot from our own jet: full level, no distance.</summary>
+        private void Sample(Buf b, float gain, int kind = KindOther) => StartSample(b, gain, 0f, 0f, 1f, true, kind);
+
+        /// <summary>Fades out the oldest of our own flare sounds until at most <paramref name="keep"/> still play.</summary>
+        private void CutOwnFlares(int keep)
+        {
+            while (true)
+            {
+                int n = 0, oldest = -1;
+                for (int i = 0; i < MaxSamples; i++)
+                {
+                    ref var v = ref _sv[i];
+                    if (v.B == null || !v.Mine || v.Kind != KindFlares || v.Fade > 0) continue;
+                    n++;
+                    if (oldest < 0 || v.Pos > _sv[oldest].Pos) oldest = i;
+                }
+                if (n <= keep) return;
+                _sv[oldest].Fade = FadeLen;
+            }
+        }
+
+        /// <summary>The plain synth's distant noise burst: the fallback while the sound bank is missing.</summary>
         private void WorldNoise(Vector3 pos, float gain, float dur, float c0, float c1, float refDist, float floor)
         {
             var p = Root.Player;
@@ -278,14 +401,63 @@ namespace AllTheCircles.Game
             float d = to.Length(), x = d / refDist;
             float g = Mathf.Max(floor, 1f / (1f + x * x));
             if (g < 0.02f) return;
-            if (Root.TimeScale > 1f)
-            {
-                int low = 0;
-                for (int i = 0; i < MaxVoices; i++) if (_v[i].On && _v[i].Prio == 0) low++;
-                if (low >= 4) return;
-            }
             float dark = 1f / (1f + d / 2500f);
             Play(0, gain * g, dur, noise: 1f, c0: c0 * dark, c1: c1, pan: d > 1f ? PanOf(to / d) : 0f);
+        }
+
+        /// <summary>
+        /// A one-shot out in the world: quieter with distance (floor keeps it audible), darker as the air eats the
+        /// highs, and late by the time sound takes to get here (capped so a far kill is still heard in time).
+        /// </summary>
+        private void WorldSample(Buf b, Vector3 pos, float gain, float refDist, float floor = 0f, int kind = KindOther)
+        {
+            if (b == null) return;
+            var p = Root.Player;
+            var cam = Cam();
+            Vector3 ear = p != null && p.Alive ? p.Position.G() : cam != null ? cam.GlobalPosition : pos;
+            Vector3 to = pos - ear;
+            float d = to.Length(), x = d / refDist;
+            float g = Mathf.Max(floor, 0.8f / (1f + x * x) + 0.2f / (1f + x));
+            if (g < 0.02f) return;
+            float lp = Dsp.OnePole(14000f / (1f + d / 700f));
+            float delay = Mathf.Min(d / 343f, 0.6f);
+            StartSample(b, gain * g, d > 1f ? PanOf(to / d) : 0f, delay, lp, false, kind);
+        }
+
+        private void StartSample(Buf b, float gain, float pan, float delay, float lp, bool mine, int kind)
+        {
+            if (b == null) return;
+            int slot = -1, oldest = -1, most = -1;
+            for (int i = 0; i < MaxSamples; i++)
+            {
+                if (_sv[i].B == null) { slot = i; break; }
+                if (!_sv[i].Mine && _sv[i].Pos > most) { most = _sv[i].Pos; oldest = i; }
+            }
+            if (slot < 0) slot = oldest;
+            if (slot < 0) return;
+            Dsp.Pan(pan, out float gl, out float gr);
+            _sv[slot] = new SVoice { B = b, Delay = (int)(delay * Sr), GL = gain * gl, GR = gain * gr, Lp = lp, Mine = mine, Kind = kind };
+        }
+
+        private void RenderSample(ref SVoice v)
+        {
+            var b = v.B;
+            float c = v.Lp;
+            for (int i = 0; i < N; i++)
+            {
+                if (v.Delay > 0) { v.Delay--; continue; }
+                if (v.Pos >= b.Length) { v.B = null; return; }
+                float g = 1f;
+                if (v.Fade > 0)
+                {
+                    g = v.Fade / (float)FadeLen;
+                    if (--v.Fade == 0) { v.B = null; return; }
+                }
+                v.SL += (b.L[v.Pos] - v.SL) * c;
+                v.SR += (b.R[v.Pos] - v.SR) * c;
+                _l[i] += v.SL * v.GL * g; _r[i] += v.SR * v.GR * g;
+                v.Pos++;
+            }
         }
 
         private void Play(int prio, float gain, float dur, float tone = 0f, float f0 = 440f, float f1 = 0f, float harm = 0f,
@@ -322,8 +494,6 @@ namespace AllTheCircles.Game
         private static float Sin(float ph) => MathF.Sin(ph * Tau);
         private static float Buzz(float ph) => Sin(ph) + 0.33f * MathF.Sin(ph * 3f * Tau) + 0.2f * MathF.Sin(ph * 5f * Tau);
         private static float Smooth(float x) { x = Mathf.Clamp(x, 0f, 1f); return x * x * (3f - 2f * x); }
-        /// <summary>1 during the first `duty` of the cycle, soft edges of width e, zero at both ends.</summary>
-        private static float Pulse(float ph, float duty, float e) => Smooth(ph / e) * Smooth((duty - ph) / e);
 
         private void RenderBlock()
         {
@@ -331,43 +501,17 @@ namespace AllTheCircles.Game
             System.Array.Clear(_l); System.Array.Clear(_r);
             if (_gate.Silent) { System.Array.Clear(_out); return; }
 
-            _bed.Begin(0.06f); _duckLock.Begin(0.03f); _duckWarn.Begin(0.03f); _duckMsl.Begin(0.03f);
-            _lockG.Begin(0.015f); _lockF.Begin(0.015f); _lockRate.Begin(0.05f); _lockSolid.Begin(0.008f); _lockTrem.Begin(0.02f);
-            _warnG.Begin(0.05f); _warnRate.Begin(0.1f); _warnPan.Begin(0.1f);
-            _mslG.Begin(0.01f); _mslF.Begin(0.02f); _mslRate.Begin(0.05f); _mslPan.Begin(0.1f);
+            _bed.Begin(0.06f);
             _engG.Begin(0.2f); _engF.Begin(0.2f); _burnG.Begin(0.12f); _windG.Begin(0.2f);
             _gunG.Begin(0.01f); _gunHeat.Begin(0.05f);
 
-            if (!_lockG.Silent)
-                for (int i = 0; i < N; i++)
-                {
-                    float solid = _lockSolid.Next();
-                    float pulse = Pulse(Adv(ref _lockPulse, _lockRate.Next()), 0.5f, 0.06f);
-                    float env = pulse + (1f - pulse) * solid;
-                    float trem = 1f - _lockTrem.Next() * (0.5f + 0.5f * Sin(Adv(ref _tremPh, 20f))) * 0.8f;
-                    float s = Sin(Adv(ref _lockPh, _lockF.Next())) * env * trem * _lockG.Next() * _duckLock.Next();
-                    _l[i] += s; _r[i] += s;
-                }
-
-            if (!_warnG.Silent)
-                for (int i = 0; i < N; i++)
-                {
-                    float w = Mathf.Clamp(Sin(Adv(ref _warnLfo, _warnRate.Next())) * 4f, -1f, 1f);
-                    float s = Buzz(Adv(ref _warnPh, 340f + 50f * w)) * _warnG.Next() * _duckWarn.Next();
-                    float pan = _warnPan.Next();
-                    _l[i] += s * MathF.Min(1f, 1f - pan); _r[i] += s * MathF.Min(1f, 1f + pan);
-                }
-
-            if (!_mslG.Silent)
-                for (int i = 0; i < N; i++)
-                {
-                    float ph = Adv(ref _mslPulse, _mslRate.Next());
-                    float env = Pulse(ph, 0.6f, 0.06f);
-                    float x = Adv(ref _mslPh, _mslF.Next() * (1f - 0.35f * ph));
-                    float s = (Sin(x) + 0.3f * MathF.Sin(2f * x * Tau)) * env * _mslG.Next() * _duckMsl.Next();
-                    float pan = _mslPan.Next();
-                    _l[i] += s * MathF.Min(1f, 1f - pan); _r[i] += s * MathF.Min(1f, 1f + pan);
-                }
+            if (!_seeker.Silent || !_rwr.Silent)
+            {
+                System.Array.Clear(_al); System.Array.Clear(_ar);
+                _seeker.Render(_al, _ar, N, _duckSeeker);
+                _rwr.Render(_al, _ar, N, _duckTrack, _duckLaunch);
+                for (int i = 0; i < N; i++) { _l[i] += _commsL.Tick(_al[i]); _r[i] += _commsR.Tick(_ar[i]); }
+            }
 
             if (!(_engG.Silent && _burnG.Silent && _windG.Silent && _gunG.Silent))
             {
@@ -394,6 +538,7 @@ namespace AllTheCircles.Game
             }
 
             for (int k = 0; k < MaxVoices; k++) if (_v[k].On) RenderVoice(ref _v[k]);
+            for (int k = 0; k < MaxSamples; k++) if (_sv[k].B != null) RenderSample(ref _sv[k]);
 
             for (int i = 0; i < N; i++)
             {

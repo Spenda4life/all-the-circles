@@ -7,6 +7,8 @@
 - [ ] Visuals approved by play-testing
 - [x] Weapons and sensors on the new physics, then bots (the match now flies the flight sim; the arcade model is gone)
 - [ ] Match approved by play-testing: controls, lock, flares, guns, map orders
+- [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
+- [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [ ] Bots: finish 1v1 gun fights instead of circling until the fuel runs out
 - [ ] Network test with simulated delay
 - [ ] Jets and balance; check whether the triangle still emerges
