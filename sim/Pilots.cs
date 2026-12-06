@@ -85,7 +85,7 @@ namespace AllTheCircles.Sim
             float pullout = PulloutMargin(w, me);
             if (pullout < SimConfig.MinClearance)
             {
-                Vector3 level = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Flat(desired));
+                Vector3 level = PulloutHeading(me, desired);
                 Vector3 climb = Vector3.Normalize(level * 0.6f + new Vector3(0, 0.8f, 0));
                 float urgency = SimMath.Clamp01((SimConfig.MinClearance - pullout) / (SimConfig.MinClearance * 0.5f));
                 if (desired.Y < climb.Y) desired = SimMath.SafeNormalize(Vector3.Lerp(desired, climb, Math.Max(urgency, 0.6f)), climb);
@@ -106,7 +106,7 @@ namespace AllTheCircles.Sim
             if (worst < floor)
             {
                 float urgency = SimMath.Clamp01((floor - worst) / floor + (9f - when) / 18f);
-                Vector3 up = SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward)) * 0.6f + new Vector3(0, 0.8f, 0);
+                Vector3 up = (me.Forward.Y < -0.5f ? PulloutHeading(me, desired) : SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward))) * 0.6f + new Vector3(0, 0.8f, 0);
                 if (desired.Y < up.Y || urgency > 0.5f)
                     desired = SimMath.SafeNormalize(Vector3.Lerp(desired, Vector3.Normalize(up), urgency), up);
                 if (urgency > 0.3f) maxG = Math.Max(maxG, SimMath.Lerp(maxG, fullG, SimMath.InverseLerp(0.3f, 0.7f, urgency)));
@@ -125,6 +125,14 @@ namespace AllTheCircles.Sim
                 desired = SimMath.SafeNormalize(SimMath.Flat(desired), me.Forward) + new Vector3(0, -0.2f, 0);
             return SimMath.SafeNormalize(desired, me.Forward);
         }
+
+        /// <summary>
+        /// Which way to come out of a dive. Steep down, neither the nose's heading nor the wanted one means much (both
+        /// swing about as the jet rolls or the target moves, and a pull-out chasing them corkscrews into the ground), so
+        /// the pull goes through the canopy, the way the jet already lifts.
+        /// </summary>
+        private static Vector3 PulloutHeading(Aircraft me, Vector3 desired) =>
+            SimMath.SafeNormalize(SimMath.Flat(me.Forward) + SimMath.Flat(me.Up) * Math.Max(0f, -me.Forward.Y), SimMath.Flat(desired));
 
         /// <summary>
         /// Height left over the ground if the jet started pulling out of its dive now: reaction and roll-out time on the

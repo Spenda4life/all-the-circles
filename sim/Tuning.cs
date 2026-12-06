@@ -117,6 +117,8 @@ namespace AllTheCircles.Sim
             Add("Bots", "Nose low when slow (share)", 0, 1, 0.05f, () => SimConfig.BotNoseLow, v => SimConfig.BotNoseLow = v);
             Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
             Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
+            Add("Bots", "Aim ahead of a moving lead (s)", 0, 3, 0.05f, () => SimConfig.BotAimAhead, v => SimConfig.BotAimAhead = v);
+            Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
         }
 
         private static void AddFlight()
