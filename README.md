@@ -5,6 +5,7 @@ Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple contr
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md): what's next
+- **Goals and decisions:** [GOALS.md](GOALS.md), [docs/decisions.md](docs/decisions.md). Development is agent-driven; agents start from [CLAUDE.md](CLAUDE.md).
 
 The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
 
@@ -66,7 +67,8 @@ tools/
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
-docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results).
+  check-sim-purity.sh  Fails if sim/ references Godot.
+docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.

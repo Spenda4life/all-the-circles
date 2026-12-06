@@ -79,7 +79,8 @@ namespace AllTheCircles.Sim
                 if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
             }
 
-            Autopilot.Steer(me, Autopilot.ApplySafety(w, me, desired), ref input, maxG);
+            desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
+            Autopilot.Steer(me, desired, ref input, maxG);
             Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
         }
 

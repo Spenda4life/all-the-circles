@@ -220,6 +220,52 @@ namespace AllTheCircles.Tests
             Assert.That(a.Alive, Is.True, a.DeathCause);
         }
 
+        /// <summary>
+        /// Issue 12: a fast, steep dive toward a ridge that rises 2 km in 3 km (peak at 0, 12800). Before the fix the
+        /// cruise cap of 4 g held the pull-out and the jet hit the ground; with a heat seeker on its tail it must still live.
+        /// </summary>
+        [TestCase(false, TestName = "AFastDiveTowardRisingGroundPullsOut")]
+        [TestCase(true, TestName = "AFastDiveTowardRisingGroundPullsOutWithAMissileBehind")]
+        public void FastDiveTowardRisingGround(bool missile)
+        {
+            var w = new World(1, Terrain.Shared);
+            var park = T.Park(w, 1);
+            var start = new Vector3(0, Terrain.Shared.Surface(0, 12800) + 800f, 12800 - 6000);
+            var fwd = Vector3.Normalize(new Vector3(0, -0.8f, 1));
+            var me = T.Jet(w, 0, start, fwd, 320f, new BotBrain(3));
+            if (missile)
+                w.Missiles.Add(new Missile
+                {
+                    Id = 100, Def = WeaponDefs.Missile, ShooterId = park.Id, Team = 1, TargetId = me.Id, TrackId = me.Id,
+                    Position = me.Position - fwd * 1500f, Velocity = fwd * 570f, Mass = 80f, Age = 10f,
+                });
+            bool threatened = false;
+            float lowest = float.MaxValue;
+            T.Run(w, 20f, () => { threatened |= me.Threat != null; lowest = Math.Min(lowest, me.Clearance); });
+            Assert.That(me.Alive, Is.True, me.DeathCause);
+            Assert.That(lowest, Is.GreaterThan(200f), "pulls out with room to spare");
+            Assert.That(threatened, Is.EqualTo(missile), "the missile case really defends a missile");
+        }
+
+        [Test]
+        public void PulloutMarginShrinksWithDiveAndSpeed()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            var level = T.Jet(w, 0, new Vector3(0, 3000, 0), SimMath.Forward, 250f);
+            var gentle = T.Jet(w, 0, new Vector3(2000, 3000, 0), Vector3.Normalize(new Vector3(0, -0.3f, 1)), 250f);
+            var steep = T.Jet(w, 0, new Vector3(4000, 3000, 0), Vector3.Normalize(new Vector3(0, -1.5f, 1)), 250f);
+            var fast = T.Jet(w, 0, new Vector3(6000, 3000, 0), Vector3.Normalize(new Vector3(0, -1.5f, 1)), 380f);
+            var inverted = T.Jet(w, 0, new Vector3(8000, 3000, 0), Vector3.Normalize(new Vector3(0, -1.5f, 1)), 250f);
+            inverted.Rotation = Quaternion.Concatenate(inverted.Rotation, Quaternion.CreateFromAxisAngle(inverted.Forward, MathF.PI));
+            Assume.That(inverted.Up.Y, Is.LessThan(0f), "flipped on its back");
+            Assert.That(Autopilot.PulloutMargin(w, level), Is.EqualTo(float.MaxValue));
+            float g = Autopilot.PulloutMargin(w, gentle), s = Autopilot.PulloutMargin(w, steep);
+            Assert.That(g, Is.GreaterThan(s));
+            Assert.That(Autopilot.PulloutMargin(w, fast), Is.LessThan(s));
+            Assert.That(Autopilot.PulloutMargin(w, inverted), Is.LessThan(s), "rolling upright first costs height");
+        }
+
         [Test]
         public void FlameoutLeavesNoThrust()
         {

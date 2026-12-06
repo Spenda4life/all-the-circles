@@ -34,7 +34,8 @@ Test both bars from the vision before building more.
 - [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
-- [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
+- [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground
+- [ ] Bots win turning fights on tactics, not only by extending
 
 ## Next: prove it online
 - [ ] Network test with simulated delay

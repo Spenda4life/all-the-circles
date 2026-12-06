@@ -1,88 +1,50 @@
-# CLAUDE.md
+# All the Circles
 
-Guidance for Claude working in this repo.
-
-## The docs, and which one to update
-
-- [docs/vision.md](docs/vision.md): **why.** Mission, the two bars (look and feel; strategy you can simulate), principles, and the history of past directions. Read it before proposing gameplay changes. Change it only when the user changes the direction.
-- [docs/design.md](docs/design.md): **what.** The game as built today, with real numbers. Update it whenever behaviour changes.
-- [docs/roadmap.md](docs/roadmap.md): **when.** Tick items off; add new ones under the right phase.
-- [README.md](README.md): how to install and play, controls tables, repo layout.
-- New explorations (for example strategy-simulation results) go in `docs/` as their own file, linked from the roadmap.
-
-## What this is
-
-**All the Circles** (codename): an online jet dogfighting game, 1v1 to 4v4, elimination. Godot 4.7 (.NET build), C#.
-
-The core intent: **simple for the player, complex behind the scenes.**
-- The physics is as true a sim as performance allows: a 6-DOF rigid body with lift, drag, stall, wave drag, engine spool and burning fuel. Turn rate, top speed and climb *come out of* the model; never set them directly.
-- The controls are simple: a fly-by-wire layer turns the stick into a g request and a roll rate. "Arcade" only ever meant easy to fly, never simplified physics. The old arcade model (a Missile > Boost > Turn triangle, a countermeasure rule, shot quality) was deliberately removed. Don't bring back scripted outcomes.
-- The weapons are physical too. Whether a missile reaches its target, or a flare fools it, comes out of the simulation (heat, seeker gate, energy, proportional navigation), not a dice roll or a rule.
-- Fuel is the match clock. Matches open on a map (positioning phase), then the fight happens in third person.
-
-Every feature is judged against two bars (see vision.md): is it smooth and fun just to fly, and, without stick skill, does the strategy hold up: strategies that beat and lose to each other, rock-paper-scissors style, shown by simulating them against each other? ("Board game" is the user's metaphor for this, not a literal board game.)
-
-The user is the designer and play-tester. Feel and visuals are approved by them playing, so give them a way to try a change (Flight test, F1 sliders) rather than declaring it done.
-
-## Architecture: the one hard rule
-
-```
-sim/    Pure C#. Only System.* (System.Numerics for vectors). NO Godot types, ever.
-game/   Godot layer: reads the sim, draws it, feeds input in. Never owns game state.
-tools/  Command-line projects (tests, balance harness) that compile sim/ directly.
-```
-
-- `sim/` must stay engine-free so it can be tested from the command line and later run on a headless, server-authoritative dedicated server (roadmap: network test). `tools/SimTests` compiles `sim/**/*.cs` without Godot, so a Godot reference in `sim/` breaks the tests.
-- **Determinism:** randomness goes through `SimRandom` (seeded xorshift), never `System.Random`, `DateTime` or wall-clock time. The sim advances only by its fixed tick.
-- **Timing:** the world ticks at 60 Hz; jets sub-step 4× (240 Hz), missiles 2×, bullets use sub-tick timing. Keep new physics inside this scheme.
-- **Axes:** the sim is +X right, +Y up, **+Z forward**. Godot is -Z forward. Convert only via `game/Conv.cs` (`.G()` sim→Godot, `.S()` Godot→sim). Rotation signs are documented at the top of `sim/SimMath.cs`.
-- **Units:** SI inside the sim (m, m/s, kg, s, radians unless a name says Deg). The HUD shows speed in **knots and Mach only**: never km/h or mph.
-- Everything is built in code: no art files, no imported models, sounds generated in code (`game/Sfx.cs`, `game/Audio/`; `tools/SoundLab` renders them to WAV). `game/Main.tscn` is one node; `GameRoot.cs` builds the rest. The only other scene is `game/flight/FlightLab.tscn`.
-
-### Where things live
-- `sim/flight/`: `FlightBody` (rigid body and `FlyByWire`), `Airframe` (aircraft constants), `Terrain` (the seeded height grid; the game draws exactly these heights, so what you see is what you hit).
-- `sim/World.cs`: the match loop. `Weapons.cs` (heat, `MissileFlight.InRange`, `Gunnery.Aim` lead), `Sensors.cs`, `Pilots.cs` (`Autopilot.Steer`, and the local player's pilot), `BotBrain.cs`, `Orders.cs` (map orders).
-- `sim/Definitions.cs`: **every gameplay number**. `sim/Tuning.cs`: the F1 dev-menu sliders (saved per machine, only values that differ from code defaults).
-- `game/GameRoot.cs`: the sim loop, menu, camera and command-line args. `game/flight/`: jet model, world rendering (terrain, sky, clouds), flight HUD and the Flight Lab.
-- Bots fly through the same stick and fly-by-wire as the player. Keep it that way: no bot-only physics.
+Online dogfighting on real flight physics, 1v1 to 4v4. Godot 4.7 .NET (C#), with an engine-free simulation underneath. Direction is in [GOALS.md](GOALS.md); why in [docs/vision.md](docs/vision.md) (read before proposing gameplay changes); design in [docs/design.md](docs/design.md); roadmap in [docs/roadmap.md](docs/roadmap.md); design calls and their reasons in [docs/decisions.md](docs/decisions.md); team-plan results in [docs/strategy.md](docs/strategy.md).
 
 ## Commands
 
-The .NET SDK is at `C:\Users\Mike\.dotnet\sdk-install\dotnet.exe` (on PATH in Git Bash). The machine has .NET 10, so set `DOTNET_ROLL_FORWARD=Major` for the tool projects.
+Needs the .NET 8 SDK or newer. On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Major` for the tools and tests (the game project already sets `RollForward`).
 
 ```bash
-DOTNET_ROLL_FORWARD=Major dotnet test tools/SimTests                                     # NUnit sim tests, no Godot
-DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- 40     # bot-vs-bot stats (CRASHES=1 lists crashes)
-DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- plans 50  # strategy matrix: team plans vs each other (~2 min)
-dotnet build AllTheCircles.csproj                                                        # compile the game
+dotnet build AllTheCircles.csproj                              # the game (sim/ + game/); no editor needed
+dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
+tools/check-sim-purity.sh                                      # fails if sim/ references Godot
+dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
+dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
+dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts against each other
+dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
 
-Godot (.NET build) is installed by winget at:
-`%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine.Mono_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe`
-(the non-Mono `GodotEngine.GodotEngine` package beside it can't run C#; don't use it). `Godot.NET.Sdk` in `AllTheCircles.csproj` must match the editor version.
+The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Running the game itself needs the Godot editor (owner only).
 
-Launch args (after `--`):
-- `--flight`: Flight Lab, one jet on the physics model, no combat.
-- `--flight --shot=<folder>`: flies six set pieces and saves screenshots, then quits. Use it to check visuals without playing.
-- `--shot=<folder>`: saves the menu, then a 4v4 with a bot in the player's seat at the start, first merge and first missile.
-- `--autostart`: straight into a match.
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
 
-Use a folder in the scratchpad for `--shot` output and look at the PNGs to verify visual changes.
+## Architecture rules
 
-`tools/Play.ps1` is the user's desktop-shortcut launcher: it pulls the current branch from GitHub (fast-forward only, skipped if the branch isn't on GitHub), builds and starts Godot. Be careful with it: it runs on the user's machine unattended.
+- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests` and `tools/BalanceHarness`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it.
+- Tunable numbers live in `sim/Definitions.cs` (loadout, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
+- Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
+- Visuals, HUD and world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no art assets, no new scenes unless unavoidable. `game/Audio/` is engine-free generated sound.
+- Do not bump `Godot.NET.Sdk` (4.7.2) in `AllTheCircles.csproj` or the target framework: it must match the owner's editor.
+- Bots fly through the same stick and fly-by-wire as the player; no bot-only physics.
+- The arcade mode is retired; nothing brings back its rules (see [docs/decisions.md](docs/decisions.md)).
 
-## Working conventions
+## Conventions
 
-- **Verify the sim from the command line.** After changing `sim/`, run the tests; after changing weapons, bots or tuning, run the harness and compare against the "Measured" table in design.md (update the table if the numbers change meaningfully). After anything that could shift strategy, rerun the plan matrix and update docs/strategy.md; the goal is a rock-paper-scissors between plans. Add a test in `tools/SimTests` for new physics behaviour (`FlightBodyTests.cs` and `TerrainTests.cs` show the style: fly the body and assert on outcomes).
-- **Build the game** (`dotnet build AllTheCircles.csproj`) after touching `game/`; for visual changes, use `--shot`.
-- **Tuning numbers** go in `sim/Definitions.cs` (or `Airframe` for flight constants), not inline. If a number should be play-tunable, expose it in `sim/Tuning.cs`.
-- **Performance matters:** eight jets at 240 Hz must stay cheap (design.md records roughly 36 ms for 10 s of sim). Avoid allocations in per-tick code.
-- **Keep the docs in step** (see the doc list at the top). Fix the README's controls tables if bindings change. Docs are written in plain, short, concrete English: numbers and what the player experiences, not code jargon.
-- **Godot `.uid` files:** every script has a `.cs.uid` beside it and they are committed. For a new script, generate one by running Godot once (`--headless --path . --import`) and commit it with the script.
-- **Code style:** block-scoped `namespace AllTheCircles.Sim { ... }`, `AllTheCircles.Sim.Flight` or `AllTheCircles.Game`; braces on new lines; `_camelCase` private fields; nullable disabled; `///` summaries explaining *why* or what the player feels. Comments in the same plain English as the docs.
-- **Controls** follow MSFS/FlightGear conventions: left stick pitch/roll, right stick look, L1/R1 ramped yaw, R2 power then burner. No speed brake (removed). Keyboard and controller must both work for anything new (`game/InputReader.cs`); menus are driveable by controller.
-- **Git:** work happens on feature branches (currently `flight-sim`); `main` is the base. Commit messages are a short summary line ("Flight computer: smooth out rudder wobble and Dutch roll") with a plain-English body. Commit or push only when asked.
+- Lean: the smallest change that does the job; no speculative abstractions; no new dependencies without a reason in `docs/decisions.md`.
+- LF line endings (`.gitattributes`). Comments explain why, briefly.
+- Docs in the same PR: `docs/design.md` for behaviour and measured numbers, `docs/roadmap.md` for items done or added, `README.md` for controls and commands, `docs/decisions.md` for design calls.
 
-## Current state (Dec 2026)
+## Workflow
 
-The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The roadmap's current phase is "find the game": next is the strategy test (simulate strategies against each other and look for a counter cycle), alongside play-testing the match. See [docs/roadmap.md](docs/roadmap.md).
+Agentic: humans are out of the loop for implementation. Follow the account-wide rules and the `agent-work` (worker) and `agent-review` (reviewer) skills of the `agent-workflow` plugin (enabled in `.claude/settings.json`). Take `agent-ready` issues in priority order, toward [GOALS.md](GOALS.md). Make design calls yourself and record them in `docs/decisions.md`; never stop for implementation input.
+
+- Worker: branch `agent/<issue>-<slug>`, PR with `Closes #n`, label `review-ready`. Never merges its own PR.
+- Reviewer (a different model): re-runs the checks on a fresh checkout, then merges or labels `changes-requested`.
+- Gameplay or feel changes merge as normal and get labelled `needs-playtest` (never blocking).
+- No GitHub Actions; the reviewer's fresh-checkout run is the gate. Use `gh api` (REST) for issues, labels and PRs.
+
+## Cloud sessions
+
+Need the .NET 8 SDK and `api.nuget.org` on the network allowlist (NuGet restores `Godot.NET.Sdk` and the NUnit packages; even BalanceHarness restores through it). Without it nothing builds: say so in the PR rather than skipping the checks silently.

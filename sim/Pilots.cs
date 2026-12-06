@@ -13,6 +13,8 @@ namespace AllTheCircles.Sim
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
+        private const float PulloutG = 0.8f;      // share of the available g a pull-out is planned at: room for lag and the roll
+        private const float PulloutReaction = 0.5f; // s on the present path before the pull starts
 
         /// <summary>The stick deflection that, after the flight computer's stick curve, asks for <paramref name="x"/> of full.</summary>
         private static float Unshape(float x, float expo) => MathF.Sign(x) * MathF.Pow(Math.Min(Math.Abs(x), 1f), 1f / Math.Max(expo, 0.1f));
@@ -71,11 +73,24 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Keeps a wanted direction out of the ground, the arena edge and the stall. Looks along the flight path for the next
-        /// few seconds and pulls up early when it would pass too close to the ground.
+        /// few seconds and pulls up early when it would pass too close to the ground; in a dive it also works out how much
+        /// height a full pull-out costs at this speed and starts it in time. Near the ground <paramref name="maxG"/> is raised
+        /// to the airframe's limit: a cruise or extend cap on the pull must never fly a jet into a hill.
         /// </summary>
-        public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired)
+        public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired, ref float maxG)
         {
             desired = SimMath.SafeNormalize(desired, me.Forward);
+            float fullG = me.Body.Fbw.MaxG;
+            // A dive is safe only while there is room to pull out of it at the g this speed allows.
+            float pullout = PulloutMargin(w, me);
+            if (pullout < SimConfig.MinClearance)
+            {
+                Vector3 level = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Flat(desired));
+                Vector3 climb = Vector3.Normalize(level * 0.6f + new Vector3(0, 0.8f, 0));
+                float urgency = SimMath.Clamp01((SimConfig.MinClearance - pullout) / (SimConfig.MinClearance * 0.5f));
+                if (desired.Y < climb.Y) desired = SimMath.SafeNormalize(Vector3.Lerp(desired, climb, Math.Max(urgency, 0.6f)), climb);
+                maxG = Math.Max(maxG, fullG);
+            }
             // Two guesses at where we will be: straight on, and still turning as now (for a few seconds).
             Vector3 v = me.Velocity, acc = me.Acceleration;
             float worst = float.MaxValue, when = 0f;
@@ -94,6 +109,7 @@ namespace AllTheCircles.Sim
                 Vector3 up = SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward)) * 0.6f + new Vector3(0, 0.8f, 0);
                 if (desired.Y < up.Y || urgency > 0.5f)
                     desired = SimMath.SafeNormalize(Vector3.Lerp(desired, Vector3.Normalize(up), urgency), up);
+                if (urgency > 0.3f) maxG = Math.Max(maxG, SimMath.Lerp(maxG, fullG, SimMath.InverseLerp(0.3f, 0.7f, urgency)));
             }
             // Stay inside the arena.
             float r = SimMath.Flat(me.Position).Length();
@@ -108,6 +124,34 @@ namespace AllTheCircles.Sim
             if (me.Speed < me.BestTurnSpeed * 0.55f && desired.Y > -0.1f && worst > floor)
                 desired = SimMath.SafeNormalize(SimMath.Flat(desired), me.Forward) + new Vector3(0, -0.2f, 0);
             return SimMath.SafeNormalize(desired, me.Forward);
+        }
+
+        /// <summary>
+        /// Height left over the ground if the jet started pulling out of its dive now: reaction and roll-out time on the
+        /// present path, then a circular pull at 80% of the g this speed allows (full g at or above corner speed, less below
+        /// it), over the highest ground under that arc. Large when level or climbing.
+        /// </summary>
+        public static float PulloutMargin(World w, Aircraft me)
+        {
+            float v = me.Speed;
+            if (v < 1f) return float.MaxValue;
+            float sinDive = -me.Velocity.Y / v;
+            if (sinDive < 0.05f) return float.MaxValue;
+            float cosDive = MathF.Sqrt(Math.Max(0f, 1f - sinDive * sinDive));
+            var fbw = me.Body.Fbw;
+            float corner = Math.Max(me.BestTurnSpeed, 1f);
+            float n = PulloutG * fbw.MaxG * Math.Min(1f, v * v / (corner * corner));
+            float radius = v * v / (SimMath.G * Math.Max(n - 1f, 0.5f)); // at the bottom gravity works against the pull
+            // Wings to roll the right way up first: up to half a turn at the roll rate, plus a moment to react.
+            float rollOut = MathF.Acos(SimMath.Clamp(me.Up.Y, -1f, 1f)) / Math.Max(fbw.RollRate, 0.5f);
+            float lag = PulloutReaction + rollOut;
+            float lost = v * sinDive * lag + radius * (1f - cosDive);
+            float reach = v * cosDive * lag + radius * sinDive + v * 1.5f; // and a little level flight past the bottom
+            Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
+            float ground = w.Surface(me.Position);
+            for (float d = Terrain.Cell; d <= reach; d += Terrain.Cell)
+                ground = Math.Max(ground, w.Surface(me.Position + flat * d));
+            return me.Position.Y - lost - ground;
         }
     }
 
@@ -127,8 +171,9 @@ namespace AllTheCircles.Sim
             input = new ControlInput();
             if (FollowOrder)
             {
-                Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed));
-                Autopilot.Steer(self, dir, ref input, 4f);
+                float maxG = 4f;
+                Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed), ref maxG);
+                Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
             }
             else

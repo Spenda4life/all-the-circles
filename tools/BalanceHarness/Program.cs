@@ -30,6 +30,8 @@ if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.Fi
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : 20;
 var terrain = Terrain.Shared;
 var clock = System.Diagnostics.Stopwatch.StartNew();
+bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
+void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
 if (plansMode || loadoutMode)
 {
@@ -95,10 +97,15 @@ Tally RunMatch(World w, bool swap)
                 case SimEventType.Kill:
                     if (e.ActorId < 0)
                     {
-                        t.Crashes++; t.CrashText[e.Text] = t.CrashText.GetValueOrDefault(e.Text) + 1;
                         var c = w.Get(e.TargetId);
-                        if (Environment.GetEnvironmentVariable("CRASHES") != null)
-                            Console.WriteLine($"  crash t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
+                        // A jet with fuel left that hits the ground is a bot bug; an empty tank is the clock running out.
+                        bool fuelled = c.Fuel > 0f;
+                        t.Crashes++;
+                        if (fuelled) t.FuelledCrashes++; else t.EmptyCrashes++;
+                        string why = (fuelled ? "fuelled: " : "empty: ") + e.Text;
+                        t.CrashText[why] = t.CrashText.GetValueOrDefault(why) + 1;
+                        if (showCrashes)
+                            t.CrashLines.Add($"  crash {(fuelled ? "FUELLED" : "empty")} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
                     }
                     else if (e.Text.EndsWith("guns")) t.Guns++;
                     else t.MissileKills++;
@@ -127,15 +134,16 @@ Tally RunMatch(World w, bool swap)
 void RunStandard()
 {
     Console.WriteLine($"TEAM SIZES ({matches} matches each, full bots)\n");
-    Console.WriteLine("size   secs  merge  timeout   gun  msl  crash  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left");
+    Console.WriteLine("size   secs  merge  timeout   gun  msl  crash fuel/empty  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left");
     foreach (int size in new[] { 1, 2, 4 })
     {
         var t = Play(size, matches, (w, swap) => { });
-        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4} {t.Crashes,6}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%");
-        foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}");
+        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%");
+        PrintCrashes(t);
     }
 
     Console.WriteLine($"\nSTYLES, 1v1: row wins/losses/draws (decided win %)\n");
+    var matrix = new Tally();
     var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence };
     Console.WriteLine("".PadRight(13) + string.Concat(styles.Select(s => s.Name.PadLeft(18))));
     foreach (var r in styles)
@@ -148,10 +156,13 @@ void RunStandard()
             {
                 foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? r : c;
             });
+            matrix.Add(t);
             Console.Write($"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)".PadLeft(18));
         }
         Console.WriteLine();
     }
+    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty");
+    PrintCrashes(matrix);
 }
 
 void RunPlanMatrix(int[] sizes)
@@ -229,21 +240,23 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
 
 sealed class Tally
 {
-    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed;
+    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed;
     public int RowSurvivors, ColSurvivors;
     public float Time, MergeTime, Fuel;
     public readonly Dictionary<string, int> CrashText = new Dictionary<string, int>();
+    public readonly List<string> CrashLines = new List<string>();
     public float Rate => Wins + Losses == 0 ? 50f : 100f * Wins / (Wins + Losses);
     public float Pk => Shots == 0 ? 0f : 100f * Hits / Shots;
 
     public void Add(Tally o)
     {
         Matches += o.Matches; Wins += o.Wins; Losses += o.Losses; Draws += o.Draws; Merged += o.Merged; TimedOut += o.TimedOut;
-        Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
+        Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; FuelledCrashes += o.FuelledCrashes; EmptyCrashes += o.EmptyCrashes; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
         Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed;
         RowSurvivors += o.RowSurvivors; ColSurvivors += o.ColSurvivors;
         Time += o.Time; MergeTime += o.MergeTime; Fuel += o.Fuel;
         foreach (var kv in o.CrashText) CrashText[kv.Key] = CrashText.GetValueOrDefault(kv.Key) + kv.Value;
+        CrashLines.AddRange(o.CrashLines);
     }
 
     /// <summary>The same matches seen from the other side.</summary>
