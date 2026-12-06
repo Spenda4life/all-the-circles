@@ -155,6 +155,9 @@ namespace AllTheCircles.Sim
 
         public static float MissileLaunchCooldown = 1f;
 
+        // Network: the server sends a snapshot every this many ticks (3 = 20 Hz at 60 Hz ticks).
+        public const int SnapshotInterval = 3;
+
         // Map altitude presets
         public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;
     }

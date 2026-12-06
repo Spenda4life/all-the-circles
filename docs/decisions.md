@@ -26,3 +26,18 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Why.** Both had 0 warnings when measured, so the switch costs nothing today. The game and SimTests restore packages from nuget.org (`Godot.NET.Sdk`, NUnit), which the cloud session that made this change could not reach; turning errors on there without seeing the warning count could break the owner's editor build.
 
 **Alternatives.** A `Directory.Build.props` covering every project: rejected for now because it would switch the unmeasured projects on too.
+
+## 2026-12-06: Network test, step 1: snapshots, inputs and a simulated link
+
+**Decision (agent, issue #18).** The network layer lives in `sim/net` (System.* only) and runs in one process for now:
+
+- **Server-authoritative snapshots.** The server's `World` is the only one stepped. Every 3 ticks (20 Hz, `SimConfig.SnapshotInterval`) it sends the full state of every jet (position, velocity, attitude, body rates, engine, fuel, health, stores, seeker lock), every live missile and the ground-radar blips. A client `World` from the same `CreateMatch` seed has the same ids, so a snapshot overwrites it in place and `Sensors.Update` rebuilds contacts and threats. Flares, bullets and events are not sent yet: no client reading needs them over the network in this test.
+- **Inputs every tick, newest wins.** The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
+- **`SimulatedLink`**: one-way delay, uniform jitter (which can reorder, like UDP) and loss, seeded. Messages cross it as bytes (`BinaryWriter`), so the serialisation is exercised on every message.
+- **Clock.** The network side counts ticks rather than reading `World.Time`, whose float sum drifts by tenths of a second over a match.
+- **Bots as the remote pilots.** Each client runs a `BotBrain` on its own delayed world, so the test shows what latency does to a pilot, not only to the picture.
+
+**Why.** Full snapshots are the simplest thing that is correct; at about 6 KB/s per client in 1v1 there is no bandwidth reason for deltas yet. Running bots through the clients turned up the real finding: at 250 ms one way a pilot flying its own jet from stale state cannot hold it, so step 2 (client-side prediction) is required, not a polish item.
+
+**Alternatives.** Lockstep with input exchange: rejected, it needs bit-exact determinism (issue #17) and makes every player wait for the slowest. Delta-compressed snapshots: later, when the bandwidth matters. Real sockets now: the issue asks for a simulated link first, and the message types will carry over.
+

@@ -46,6 +46,21 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 Before it, 1v1 averaged 336 s with 21 crashes against 29 kills: after the first passes both jets sank to the terrain floor in a slow, flat turning fight nobody could win, and circled until the tanks ran dry. One crash in this run (2v2) was a jet with fuel left, diving into terrain at 247 m/s. Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In 1v1 style matchups, a full bot beats a missiles-only one 67%, a guns-only one 64% and one that never defends 65%. Bots are a rough guide; play-testing comes first.
 
+## Network test
+
+The match runs server-authoritative through simulated links (`sim/net`, headless, `dotnet run -c Release --project tools/NetTest -- 10`). The server owns the only real `World` and sends a snapshot of every jet, missile and radar blip 20 times a second (`SimConfig.SnapshotInterval`), about 6 KB/s per client in 1v1. Each client keeps its own `World`, overwritten by the newest snapshot that arrives and never stepped, and sends its stick and buttons every tick (about 2 KB/s). The missile button travels as a running shot count, so a lost packet cannot swallow a shot. Each link adds a one-way delay, up to 10% jitter, and drops 2% of messages each way. Step 1 has no prediction or interpolation: a client sees the world one trip late.
+
+10 matches per link, 1v1, bots on both clients (2026-12-06):
+
+| One-way delay | Avg length | Kills (gun / missile / crash) | Input delay | Round trip | Position error, mean / p95 | Dead-reckoned |
+|---|---|---|---|---|---|---|
+| none (local) | 84 s | 2 / 8 / 0 | - | - | - | - |
+| 0 ms | 84 s | 3 / 7 / 0 | 0 ms | 17 ms | 4 / 8 m | 0 m |
+| 100 ms | 145 s | 0 / 9 / 0 | 117 ms | 250 ms | 23 / 34 m | 0 / 1 m |
+| 250 ms | 27 s | 0 / 0 / 10 | 269 ms | 561 ms | 69 / 81 m | 1 / 2 m |
+
+At 250 ms every match ends in under 30 s with a bot flying into the ground: flying its own jet from half-second-old state, its roll loop swings from stop to stop and the jet spirals down. At 100 ms bots still fight but no longer land gun kills. Dead reckoning (last position plus velocity times its age) takes the error from tens of metres to one or two, so step 2 (client prediction of the player's own jet, interpolation of the others) has an easy start.
+
 ## Open questions
 
 1. **Bot fights.** The stalemate extension ends 1v1 fights, but by leaving, not by winning the turning fight: guns-only bots still circle. Better fight tactics (vertical, lag pursuit, energy) are open.

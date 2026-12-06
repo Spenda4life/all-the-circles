@@ -11,7 +11,7 @@
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered (1v1 averages 103 s, no fuel-out crashes)
 - [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
-- [ ] Network test with simulated delay
+- [ ] Network test with simulated delay (step 1 done: snapshots and inputs over a simulated link, `tools/NetTest`; next, client prediction and interpolation)
 - [ ] Jets and balance; check whether the triangle still emerges
 
 ## Retired: arcade prototype

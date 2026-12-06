@@ -11,16 +11,17 @@ dotnet build AllTheCircles.csproj                              # the game (sim/ 
 dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
 tools/check-sim-purity.sh                                      # fails if sim/ references Godot
 dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
+dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
 
 The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Running the game itself needs the Godot editor (owner only).
 
-**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness, NetTest and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
 
 ## Architecture rules
 
-- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests` and `tools/BalanceHarness`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it.
+- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests`, `tools/BalanceHarness` and `tools/NetTest`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it.
 - Tunable numbers live in `sim/Definitions.cs` (loadout, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
 - Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
 - Visuals, HUD and world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no art assets, no new scenes unless unavoidable. `game/Audio/` is engine-free generated sound.

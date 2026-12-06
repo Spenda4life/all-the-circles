@@ -57,12 +57,14 @@ In menus the left stick moves the cursor and A clicks; Start launches. The menu 
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
           Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
+          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and clients in one process).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
 tools/
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: length, kills by weapon, missile hit rate, crashes.
+  NetTest/         Matches through simulated links (0, 100, 250 ms, 2% loss): input delay, position error, traffic.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/ references Godot.
 docs/     Design, roadmap and decisions.
@@ -80,6 +82,10 @@ On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Majo
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- 40
+```
+
+```bash
+dotnet run -c Release --project tools/NetTest -- 10   # matches per link; CRASHES=1 lists crashes
 ```
 
 ```bash
