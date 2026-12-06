@@ -9,8 +9,7 @@ namespace AllTheCircles.Sim.Flight
         public float Pitch;    // + pulls the nose up
         public float Roll;     // + rolls right
         public float Yaw;      // + nose right: a held button, so -1, 0 or 1
-        public float Throttle; // 0 = cruise, up to 1 = full burner
-        public float Brake;    // 0..1
+        public float Throttle; // 0 = cruise, up to 1 = full burner; the autopilot can go below 0, down to idle at -1
     }
 
     /// <summary>Standard atmosphere to 20 km.</summary>
@@ -48,7 +47,6 @@ namespace AllTheCircles.Sim.Flight
         public Vector3 Rates;                   // body axes, rad/s (x = -pitch up, y = yaw right, z = -roll right)
         public float Elevator, Aileron, Rudder; // surface deflections, rad: + = nose up, roll right, nose right
         public float Power;                     // engine, 0..2: 0-1 dry, 1-2 burner
-        public float Brake;
         public float Fuel;
         public PilotInput Input;
 
@@ -75,7 +73,11 @@ namespace AllTheCircles.Sim.Flight
             Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(Fbw.MaxAlpha), 0.01f));
 
         public float Speed => Velocity.Length();
-        public float Mass => Frame.EmptyMass + Fuel;
+        /// <summary>kg of weapons on board (missiles, flares). The match sets it from the loadout; it drops as they're used.</summary>
+        public float StoresMass;
+        /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
+        public float StoresDrag;
+        public float Mass => Frame.EmptyMass + Fuel + StoresMass;
         public Vector3 Forward => Vector3.Transform(SimMath.Forward, Rotation);
         public Vector3 Up => Vector3.Transform(SimMath.Up, Rotation);
         public Vector3 Right => Vector3.Transform(SimMath.Right, Rotation);
@@ -92,7 +94,7 @@ namespace AllTheCircles.Sim.Flight
             Rotation = SimMath.LookRotation(forward, SimMath.Up);
             Velocity = Vector3.Normalize(forward) * speed;
             Rates = Vector3.Zero;
-            Elevator = Aileron = Rudder = Brake = _pitch = _roll = _slip = _rollCmd = _betaRef = _betaRefRate = 0f;
+            Elevator = Aileron = Rudder = _pitch = _roll = _slip = _rollCmd = _betaRef = _betaRefRate = 0f;
             Power = Fbw.CruiseThrottle;
             Fuel = Frame.MaxFuel;
             // Start trimmed: nose up just enough to carry the weight.
@@ -169,8 +171,8 @@ namespace AllTheCircles.Sim.Flight
             var f = Frame;
             float s = Stalled(alpha), sin = MathF.Sin(alpha);
             float wave = f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
-            return f.ZeroLiftDrag + wave + (1f - s) * f.InducedDrag * cl * cl + s * 1.8f * sin * sin
-                 + f.SideDrag * beta * beta + f.BrakeDrag * Brake;
+            return f.ZeroLiftDrag + StoresDrag + wave + (1f - s) * f.InducedDrag * cl * cl + s * 1.8f * sin * sin
+                 + f.SideDrag * beta * beta;
         }
 
         private void Forces(Air a, out Vector3 force, out Vector3 moment)
@@ -208,12 +210,12 @@ namespace AllTheCircles.Sim.Flight
 
         private void Engine(float dt)
         {
-            // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner. Braking idles.
-            float t = SimMath.Clamp01(Input.Throttle);
-            float want = t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
-            if (Input.Brake > 0.05f) want = SimMath.Lerp(want, 0.05f, Input.Brake * 2f);
+            // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
+            // There is no speed brake: below 0 (only the autopilot asks for it) the engine winds back to idle.
+            float t = SimMath.Clamp(Input.Throttle, -1f, 1f);
+            float want = t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, 0.05f, -t)
+                       : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
             Power += (want - Power) * (1f - MathF.Exp(-dt / Frame.SpoolTime * 2.2f));
-            Brake += (SimMath.Clamp01(Input.Brake) - Brake) * (1f - MathF.Exp(-dt * 6f));
             float flow = Frame.DryFuelFlow * Math.Min(Power, 1f) + (Frame.BurnerFuelFlow - Frame.DryFuelFlow) * SimMath.Clamp01(Power - 1f);
             Fuel = Math.Max(0f, Fuel - flow * dt);
         }

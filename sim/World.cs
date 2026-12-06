@@ -56,6 +56,8 @@ namespace AllTheCircles.Sim
         {
             var a = new Aircraft(_nextId++, team, AircraftDefs.Get(type)) { Pilot = pilot };
             a.Body.Reset(position, forward, speed);
+            a.Fuel = a.StartFuel = Math.Min(a.Def.Fuel, a.Body.Frame.MaxFuel);
+            a.Apply(Loadouts.Standard);
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
             a.Clearance = position.Y - Surface(position);
@@ -204,7 +206,9 @@ namespace AllTheCircles.Sim
             }
 
             if (c.FireMissile) TryFireMissile(a);
-            if (c.Flares && a.FlareCooldown <= 0f) DropFlares(a);
+            var fl = WeaponDefs.Flare;
+            bool autoFlares = fl.Auto && a.Flares > 0 && a.Threat != null && a.ThreatTime < fl.AutoFirst && a.ThreatTime > fl.AutoLast;
+            if ((autoFlares || (!fl.Auto && c.Flares)) && a.FlareCooldown <= 0f) DropFlares(a);
         }
 
         // ------------------------------------------------------------------ seeker on the rail
@@ -254,6 +258,7 @@ namespace AllTheCircles.Sim
             var target = Get(a.LockTargetId);
             var d = WeaponDefs.Missile;
             a.Missiles--;
+            a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;
             var m = new Missile
             {
@@ -293,6 +298,8 @@ namespace AllTheCircles.Sim
             if (a.Flares <= 0) { Emit(SimEventType.FlaresEmpty, a.Id, -1, a.Position, null); return; }
             int n = Math.Min(2, a.Flares);
             a.Flares -= n;
+            a.UpdateStores();
+            if (a.Flares == 0) Emit(SimEventType.FlaresEmpty, a.Id, -1, a.Position, null);
             for (int i = 0; i < n; i++)
             {
                 float side = i == 0 ? -1f : 1f;

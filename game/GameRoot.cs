@@ -16,6 +16,8 @@ namespace AllTheCircles.Game
     {
         // ---- menu selections
         public int TeamSize = 4;
+        /// <summary>What the player takes into the match, picked on the menu.</summary>
+        public Loadout PlayerLoadout = Loadouts.Standard;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
 
@@ -23,6 +25,8 @@ namespace AllTheCircles.Game
         public Phase Phase = Phase.Menu;
         public World World;
         public Aircraft Player;
+        /// <summary>The plan the enemy bots fly this match (shown after it).</summary>
+        public TeamPlan EnemyPlan;
         public PlayerPilot Pilot;
         public Camera3D Cam;
         public float TimeScale = 1f;
@@ -124,10 +128,13 @@ namespace AllTheCircles.Game
             Pilot = new PlayerPilot();
             Player.Pilot = _shotDir != null ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run lets a bot fly
             Player.IsPlayer = true;
+            Player.Apply(PlayerLoadout);
             Player.Name = "You";
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
+            EnemyPlan = Plans.All[(int)(World.Random.NextUInt() % (uint)Plans.All.Count)];
+            EnemyPlan.Assign(World, 1 - Player.Team);
 
             foreach (var a in World.Aircraft)
             {
@@ -343,13 +350,12 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Stick and throttle go straight to the flight computer. Weapons: A or left mouse guns, B or right mouse missile,
-        /// X or Space flares. While the map is open the autopilot flies, and only flares still work.
+        /// Flares are automatic. While the map is open the autopilot flies.
         /// </summary>
         private void ReadPlayerInput()
         {
             var s = _controls.Read();
-            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle, Brake = s.Brake };
-            Pilot.FlaresHeld = InputReader.Held(GameKey.Space);
+            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Yaw = s.Yaw, Throttle = s.Throttle };
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;

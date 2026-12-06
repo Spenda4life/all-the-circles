@@ -2,8 +2,9 @@
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
-- **Design:** [docs/design.md](docs/design.md)
-- **Roadmap:** [docs/roadmap.md](docs/roadmap.md)
+- **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
+- **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
+- **Roadmap:** [docs/roadmap.md](docs/roadmap.md): what's next
 - **Goals and decisions:** [GOALS.md](GOALS.md), [docs/decisions.md](docs/decisions.md). Development is agent-driven; agents start from [CLAUDE.md](CLAUDE.md).
 
 The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
@@ -25,7 +26,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | Left stick | WASD or arrows | Pitch and roll |
 | Right stick | Mouse | Look around (eases back) |
 | L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
-| R2 / L2 | Shift / Ctrl | Power, then burner / brake |
+| R2 | Shift | Power, then burner |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
 | Left stick click | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
@@ -37,19 +38,20 @@ The flying is the flight test's, plus weapons.
 |---|---|---|
 | WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate) |
 | Q / E | L1 / R1 | Yaw |
-| Shift / Ctrl | R2 / L2 | Power, then burner / brake |
+| Shift | R2 | Power, then burner |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
-| Space | X | Flares, a pair every half second while held |
 | Tab | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more |
 | H, Esc | Back, Start | Tips, pause |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
+Flares are automatic: when a missile is close they drop by themselves until they run out. Your part is to throttle back and put the missile on your beam so they work.
+
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 
-In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button.
+In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the pylon picker: outer and inner pairs, each missiles, flare pods or jammer pods.
 
 ## Repository layout
 
@@ -61,11 +63,12 @@ game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
 tools/
+  Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
-  BalanceHarness/  Bot-vs-bot matches: length, kills by weapon, missile hit rate, crashes.
+  BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/ references Godot.
-docs/     Design, roadmap and decisions.
+docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.
@@ -83,6 +86,12 @@ dotnet run -c Release --project tools/BalanceHarness -- 40
 ```
 
 ```bash
+dotnet run -c Release --project tools/BalanceHarness -- plans 50
+```
+
+The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
+
+```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
 

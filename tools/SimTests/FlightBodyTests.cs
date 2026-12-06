@@ -262,7 +262,7 @@ namespace AllTheCircles.Tests
             var b = Jet(60f + seed * 40f, 8000f);
             float worst = 0f;
             for (int i = 0; i < 200; i++)
-                Fly(b, 0.25f, new PilotInput { Pitch = (float)rng.NextDouble() * 2 - 1, Roll = (float)rng.NextDouble() * 2 - 1, Yaw = rng.Next(3) - 1, Throttle = (float)rng.NextDouble(), Brake = rng.Next(5) == 0 ? 1 : 0 },
+                Fly(b, 0.25f, new PilotInput { Pitch = (float)rng.NextDouble() * 2 - 1, Roll = (float)rng.NextDouble() * 2 - 1, Yaw = rng.Next(3) - 1, Throttle = (float)rng.NextDouble() },
                     () => worst = MathF.Max(worst, float.IsFinite(b.Position.X + b.Velocity.Y + b.Rotation.W) ? b.Rates.Length() : 999f));
             Assert.That(worst, Is.LessThan(12f));
         }

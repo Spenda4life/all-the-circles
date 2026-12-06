@@ -1,16 +1,26 @@
 # All the Circles: design
 
-*Codename. Online dogfighting on real flight physics, 1v1 to 4v4, elimination.*
+*The game as it is built today, with real numbers. Why it is this way is in [vision.md](vision.md); what comes next is in [roadmap.md](roadmap.md).*
 
-Simple for the user, complex behind the scenes: as true a physics sim as the machine and network allow, clean visuals, smooth controls. Every jet flies the flight model in [The flight sim](#the-flight-sim), and the weapons are physical too: what a missile can reach, and whether a flare fools it, comes out of the simulation, not a rule.
-
-The old arcade sandbox (three jets, a Missile > Boost > Turn triangle, a countermeasure turn rule and shot quality) is gone. Whether a triangle like it emerges from the physics is the "jets and balance" step on the roadmap.
+Every jet flies the flight model in [The flight sim](#the-flight-sim), and the weapons are physical too: what a missile can reach, and whether a flare fools it, comes out of the simulation, not a rule.
 
 ## The match
 
-- **One jet for everyone**, the light fighter (`FlightDefaults.Frame`): 4 heat-seeking missiles, 24 flares (dropped in pairs), a gun, 100 hull. Loadout numbers are in `sim/Definitions.cs`.
-- **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, L2 brake, right stick or mouse to look. A or left mouse guns, B or right mouse missile, X or Space flares, Y or Tab map.
-- **Fuel is the match clock.** About 10 minutes at cruise and much less on the burner. With no fuel you glide. 12 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
+- **One jet for everyone**, the light fighter (`FlightDefaults.Frame`): heat-seeking missiles, flares (dropped in pairs), a gun, 100 hull.
+- **Pylons**, filled on the menu (`Loadout` and `PodDef` in `sim/Definitions.cs`). Every jet has the gun, 24 flares in the fuselage and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner), so there are six loadouts. Everything carried is real weight and drag; the jet gets lighter as it fires and burns.
+
+  | A pair of | Adds | Weight | Effect |
+  |---|---|---|---|
+  | Missiles | 2 heat-seekers | 86 kg each | more shots |
+  | Countermeasure pods | 24 flares | 40 kg each, plus flares | survive more missiles |
+  | Jammer pods | electronic warfare | 110 kg each | own radar reaches 1.3× as far; enemy radar reaches this jet 0.75× as far; seekers see 0.7× its heat (harder to lock, and flares outshine it sooner) |
+
+  Two jammer pairs multiply: radar 1.69×, hidden to 0.56×, heat 0.49×. Standard is missiles on both pairs (4 missiles, 24 flares). The jammer numbers are on the F1 Loadout page.
+
+  Bot plans give roles pylons: jets that go in low (Low, Stack's low half, Flank, Pincer's hammers) carry Missiles + Jammers, Bait's bait carries Missiles + Flares, the rest Missiles x2.
+- **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate, L1/R1 yaw, R2 power and then burner, right stick or mouse to look. A or left mouse guns, B or right mouse missile, Y or Tab map. Flares are automatic, so there's no button.
+- **Fuel is the match clock.** Jets start with 1,500 kg (the tank holds 2,400): about 30 minutes at cruise but under 3 minutes on the burner, so the burner is what you budget. With no fuel you glide. 8 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
+- **No speed brake.** Releasing the throttle gives cruise power; slow down by pulling g. The map's autopilot and bots can wind the engine back to idle.
 - **The world ticks at 60 Hz**; inside each tick every jet is stepped 4 times (240 Hz), missiles twice, and bullets with sub-tick timing so fast closures don't pass through each other.
 
 ## Weapons
@@ -18,7 +28,7 @@ The old arcade sandbox (three jets, a Missile > Boost > Turn triangle, a counter
 - **Heat.** A jet's heat is its engine (more power is hotter, the burner much hotter) times its aspect (1 from the tail, 0.5 on the beam, 0.1 from the nose), plus a little from skin friction at speed. A seeker detects a source out to 7 km × √heat: a full-power tail out to 7 km, a burner tail much farther, a cold nose barely at all.
 - **Lock.** Before launch the seeker hears the brightest enemy within 25° of the nose. After 0.6 s of steady tone it will launch. The HUD box closes on the target, solid when locked, and says SHOOT when a fly-out simulation (`MissileFlight.InRange`) says the missile would reach the target if it flew straight on. Out of range still fires.
 - **Missile.** A rocket flown as a point mass: 5.5 s of motor, then it coasts. Drag rises through Mach 1, the fins can only pull what dynamic pressure allows (so it turns poorly slow or high), and every turn costs induced drag. Guidance is proportional navigation. It bursts at closest approach inside 14 m, full damage inside 6 m, none beyond 22 m, so a near miss can wound. It gives up when it is slower than 160 m/s with the motor out, after 30 s, or when it hits the ground.
-- **Flares.** Physical objects ejected down and out of the jet; drag slows them and they fall behind, burning out over 3 s. Each missile has its own threshold (1 to 5 times the source's brightness). A flare inside its 5° track gate that outshines the target by that much steals the track, and a seeker that loses its source keeps flying the last line of sight for 0.4 s, then gives up. It never searches again. So: off the burner, put the missile on your beam (so you are cold and the flare separates across its view), and drop flares in its last 2.5 s.
+- **Flares.** Physical objects ejected down and out of the jet; drag slows them and they fall behind, burning out over 3 s. Each missile has its own threshold (1 to 5 times the source's brightness). A flare inside its 5° track gate that outshines the target by that much steals the track, and a seeker that loses its source keeps flying the last line of sight for 0.4 s, then gives up. It never searches again. **Flares are automatic:** the missile warning sensor drops a pair every 0.5 s while a missile it has seen is 2.5 to 0.3 s from impact, until they run out (24, so about five missiles' worth). The pilot's job is to make them work: off the burner, and put the missile on your beam so you are cold and the flare separates across its view. Dev mode can turn the button back on (Flares page).
 - **Gun.** 30 rounds/s at 1,000 m/s on top of the jet's own velocity; rounds slow in the air and drop. 6 m hit radius, 12 damage a round, 4 s of firing to overheat. The HUD's lead pip (`Gunnery.Aim`) allows for drag, drop and the target's acceleration: put the nose on it.
 - **Warnings** are physical: you see a missile's motor out to 10 km while it burns, and the missile itself inside 2.5 km. There is no lock warning sensor. The headset does sound a "tracked" buzz when an enemy jet your team can see holds a seeker tone on you (`Aircraft.Tracked`): a stand-in for spotting a jet in a firing position, to be confirmed in play-testing. Your team shares what each of you sees.
 - **Seeing.** Eyes 3 km with a blind spot in the 45° behind the tail (beyond 800 m), forward radar 15 km and ±45° (5 km against jets below 1,000 m), shared live with the team. A ground-radar sweep updates the map every 45 s, position and heading only, and misses jets below 1,000 m.
@@ -26,7 +36,9 @@ The old arcade sandbox (three jets, a Missile > Boost > Turn triangle, a counter
 
 ## Bots
 
-Bots fly the same physics through the same stick (`Autopilot.Steer`: roll the target into the lift plane, pull g for the turn rate wanted). They defend a missile by going off the burner, beaming it, dropping flares in its last 2.5 s and breaking across it in the last 1.3 s; fire missiles when SHOOT shows and no teammate's missile is already on that target; gun with the lead pip inside 1,100 m; and try to hold the best-turn speed. A turning fight that gives a bot no shot for about 25 s (each bot 17 to 33 s, `SimConfig.BotPatience`) is a stalemate: a bot with missiles left runs out at full power, climbing if low, until it is 4 km away or 30 s have passed, then turns back in. A chasing enemy shows it a nose; one that stays shows it a fresh merge. Guns-only bots stay. A terrain check looks 9 s ahead on straight and curved paths and pulls up; in a dive it also works out the height a pull-out costs at this speed (roll upright, then 80% of the g the speed allows, over the highest ground under the arc) and starts it in time. Near the ground the pull is allowed the airframe's full 9 g, whatever cap the cruise (4 g), an extension or a slow fight had set (`Autopilot.ApplySafety`). The map's orders fly through the same autopilot, gently and never on the burner.
+Bots fly the same physics through the same stick (`Autopilot.Steer`: roll the target into the lift plane, pull g for the turn rate wanted). They defend a missile late: until 1.5 s from impact they keep fighting and the dispenser does the flares, then they break hard across its nose, toward the nearest enemy if one is inside 3 km, taking a gun snap shot if the break swings the nose across someone; fire missiles when SHOOT shows and no teammate's missile is already on that target; gun with the lead pip inside 1,100 m; and try to hold the best-turn speed. A turning fight that gives a bot no shot for about 25 s (each bot 17 to 33 s, `SimConfig.BotPatience`) is a stalemate: a bot with missiles left runs out at full power, climbing if low, until it is 4 km away or 30 s have passed, then turns back in. A chasing enemy shows it a nose; one that stays shows it a fresh merge. Guns-only bots stay. A terrain check looks 9 s ahead on straight and curved paths and pulls up; in a dive it also works out the height a pull-out costs at this speed (roll upright, then 80% of the g the speed allows, over the highest ground under the arc) and starts it in time. Near the ground the pull is allowed the airframe's full 9 g, whatever cap the cruise (4 g), an extension or a slow fight had set (`Autopilot.ApplySafety`). The map's orders fly through the same autopilot, gently and never on the burner.
+
+Without orders, a bot team flies a **team plan** (`sim/Plans.cs`): High, Low, Rush, Bracket, Bait, Stack, Flank, Pincer or Cap, each giving every jet a role (approach height, offset, place in the order, when to commit). The enemy team in a match picks one at random, and the result screen says which. How the plans do against each other is in [strategy.md](strategy.md).
 
 ## Positioning phase
 
@@ -36,20 +48,20 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 `dotnet run -c Release --project tools/BalanceHarness -- 50`. Crashes are counted apart: a jet with fuel left that hits the ground is a bot bug, an empty tank is the clock. Set `CRASHES=1` to list each one.
 
-50 matches per size, all bots (2026-12-06, after the pull-out check):
+50 matches per size, all bots freelancing (no team plan), after merging the late break and pylons with the pull-out check (2026-12-06):
 
-| Size | Avg length | Gun kills | Missile kills | Crashes (fuelled / empty) | Missiles fired | Hits (Pk) | Decoyed by flares |
-|---|---|---|---|---|---|---|---|
-| 1v1 | 105 s | 19 | 31 | 0 / 0 | 202 | 37 (18%) | 156 |
-| 2v2 | 123 s | 53 | 67 | 0 / 1 | 451 | 78 (17%) | 373 |
-| 4v4 | 158 s | 95 | 181 | 0 / 0 | 1,021 | 201 (20%) | 779 |
+| Size | Avg length | Gun kills | Missile kills | Crashes (fuelled / empty) | Flameouts | Missiles fired | Hits (Pk) | Decoyed by flares |
+|---|---|---|---|---|---|---|---|---|
+| 1v1 | 89 s | 30 | 20 | 0 / 0 | 0 | 254 | 26 (10%) | 246 |
+| 2v2 | 128 s | 78 | 49 | 0 / 1 | 6 | 544 | 62 (11%) | 510 |
+| 4v4 | 180 s | 142 | 117 | 0 / 2 | 26 | 1,151 | 131 (11%) | 1,028 |
 
-The 1v1 style matrix had 0 fuelled and 8 empty-tank crashes. Before the pull-out check one 2v2 jet with 85% fuel crashed: it came out of an extension in a 60° dive at 200 m/s, the cruise cap held its pull to 4 g, and it hit the ground at 247 m/s. Before the stalemate extension, 1v1 averaged 336 s with 21 crashes against 29 kills: after the first passes both jets sank to the terrain floor in a slow, flat turning fight nobody could win, and circled until the tanks ran dry. Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In 1v1 style matchups, a full bot beats a missiles-only one 70%, a guns-only one 65% and one that never defends 65%. Bots are a rough guide; play-testing comes first.
+The 1v1 style matrix had 0 fuelled and 2 empty-tank crashes. Before the pull-out check a fuelled jet could come out of an extension in a steep dive with the cruise cap holding its pull to 4 g and hit the ground. Before the stalemate extension, 1v1 averaged over 330 s with 21 to 35 crashes: both jets sank to the terrain floor in a slow, flat turning fight nobody could win, and circled until the tanks ran dry. Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In 1v1 style matchups a full bot beats a missiles-only one 80% and a guns-only one 59%, and is about even with one that never defends (47%). Gun kills outnumber missile kills. Bots are a rough guide; play-testing comes first.
 
 ## Open questions
 
 1. **Bot fights.** The stalemate extension ends 1v1 fights, but by leaving, not by winning the turning fight: guns-only bots still circle. Better fight tactics (vertical, lag pursuit, energy) are open.
-2. **Does a triangle emerge?** Burner speed against heat, turning against missile energy, and guns against a slow turner are all in the physics now. Whether they make a rock-paper-scissors is unmeasured.
+2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): four counter cycles at 2v2 and three at 4v4 (round 6). Rush is weak since fuel stopped being a loadout choice.
 3. **Jets.** More airframes once one plays well.
 4. **Rounds.** Best-of-N between rounds.
 

@@ -87,15 +87,14 @@ namespace AllTheCircles.Game
             Text(R(x, y, w, 24 * _scale), "<color=#cccccc>codename · air combat on real flight physics · you + bots</color>", _labelCenter);
             y += 40 * _scale;
 
-            var def = AircraftDefs.Fighter;
             float top = y;
             Text(R(x, y, w / 2f - 20, 260 * _scale),
                 $"<color=white><b>Light fighter</b></color>\n<size={Px(13)}>Everyone flies the same jet. It flies like the flight test: pull for g, " +
                 $"roll to point the lift, and keep your speed near the best-turn mark on the speed tape.\n\n" +
-                $"{def.Missiles} heat-seeking missiles · {def.Flares} flares · 30 mm gun\n\n" +
+                $"Heat-seeking missiles, flares and a 30 mm gun. Pick a loadout: everything you carry is weight the wing has to lift.\n\n" +
                 "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
-                "Flares only fool it if they outshine you, so throttle back, put it on your beam and drop them.</size>",
+                "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.</size>",
                 _desc);
 
             float rx = x + w / 2f + 20, ry = top;
@@ -107,6 +106,20 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ry += 44 * _scale;
+            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Pylons</color>", _label);
+            ry += 28 * _scale;
+            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
+            for (int row = 0; row < 2; row++)
+            {
+                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
+                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
+                for (int i = 0; i < stores.Length; i++)
+                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
+                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
+                ry += 36 * _scale;
+            }
+            Text(R(rx, ry, w / 2f, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
+            ry += 30 * _scale;
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
             Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
             ry += 34 * _scale;
@@ -124,8 +137,8 @@ namespace AllTheCircles.Game
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · L2: brake · right stick: look · A: gun · B: missile · X: flares · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · Ctrl: brake · mouse: look · LMB: gun · RMB: missile · Space: flares · Tab: map · H: help · Esc: pause\n") +
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
+                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip",
                 _desc);
         }
@@ -148,7 +161,7 @@ namespace AllTheCircles.Game
             string result = w.Winner < 0 ? "DRAW" : w.Winner == Root.Player.Team ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
-                $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}</color>", _labelCenter);
+                $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: menu</color>", _labelCenter);
         }
 
@@ -394,10 +407,10 @@ namespace AllTheCircles.Game
             if (t < 1.3f) return "BREAK HARD";
             var los = SimMath.SafeNormalize(me.Threat.Position - me.Position, SimMath.Forward);
             bool beam = Mathf.Abs(SVec3.Dot(los, me.Forward)) < 0.45f;
-            if (t > 2.5f) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
+            if (t > WeaponDefs.Flare.AutoFirst) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
             if (me.Flares <= 0) return "NO FLARES: BREAK INTO IT";
-            good = Root.Pilot != null && Root.Pilot.FlaresHeld;
-            return good ? "FLARES · HOLD THE TURN" : $"{InputReader.Prompt("SPACE", "X")}: FLARES NOW";
+            good = beam;
+            return beam ? "FLARES OUT · HOLD THE BEAM" : "FLARES OUT · BEAM IT";
         }
 
         private void DrawWarnings(Aircraft me)
