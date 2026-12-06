@@ -27,6 +27,14 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** A `Directory.Build.props` covering every project: rejected for now because it would switch the unmeasured projects on too.
 
+## 2026-12-06: Warnings as errors in every project
+
+**Decision (agent, issue #11).** Completes the 2026-12-05 entry above. `AllTheCircles.csproj` and `tools/SimTests` now set `TreatWarningsAsErrors` too, so all five projects (game, SimTests, BalanceHarness, NetTest, SoundLab) fail on a new warning. No warning is suppressed.
+
+**Why.** With nuget.org reachable, both built with 0 warnings (the game in Debug, ExportDebug and ExportRelease, including Godot's source generators), so the switch costs nothing and stops warnings creeping back. A probe file with an unused variable failed both builds with CS0168 as an error.
+
+**Alternatives.** One `Directory.Build.props` for all projects: still not taken; the per-project property is explicit and each csproj already carries it, so there is nothing to share yet.
+
 ## 2026-12-06: Terrain safety owns the g limit near the ground
 
 **Decision (agent, issue #12).** `Autopilot.ApplySafety` now takes the pilot's g cap by reference and raises it to the airframe's limit when the ground is close, and adds a pull-out check for dives (`Autopilot.PulloutMargin`): the height lost rolling upright and pulling out at 80% of the g the present speed allows, over the highest ground under that arc. Below 350 m of margin the bot pulls for a climb at full g. The harness counts fuelled and empty-tank crashes apart.
