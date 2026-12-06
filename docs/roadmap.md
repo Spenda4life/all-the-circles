@@ -8,6 +8,7 @@
 - [x] Visual slice: jet model, sky, clouds, terrain, sea, speed effects
 - [x] Visuals approved by play-testing (2026-12-04)
 - [x] Weapons, sensors and bots on the new physics; the match flies the flight sim and the arcade model is gone
+- [x] Sim tests cover the weapon and flight rules in design.md: missile give-up, proximity fuse, seeker memory, flare burn-out, gun rounds, fuel burn, engine spool and lapse, fly-by-wire limits (#13)
 
 ## Now: find the game
 Test both bars from the vision before building more.
