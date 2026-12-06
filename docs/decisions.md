@@ -27,6 +27,14 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** A `Directory.Build.props` covering every project: rejected for now because it would switch the unmeasured projects on too.
 
+## 2026-12-06: Warnings as errors in every project
+
+**Decision (agent, issue #11).** Completes the 2026-12-05 entry above. `AllTheCircles.csproj` and `tools/SimTests` now set `TreatWarningsAsErrors` too, so all five projects (game, SimTests, BalanceHarness, NetTest, SoundLab) fail on a new warning. No warning is suppressed.
+
+**Why.** With nuget.org reachable, both built with 0 warnings (the game in Debug, ExportDebug and ExportRelease, including Godot's source generators), so the switch costs nothing and stops warnings creeping back. A probe file with an unused variable failed both builds with CS0168 as an error.
+
+**Alternatives.** One `Directory.Build.props` for all projects: still not taken; the per-project property is explicit and each csproj already carries it, so there is nothing to share yet.
+
 ## 2026-12-06: Terrain safety owns the g limit near the ground
 
 **Decision (agent, issue #12).** `Autopilot.ApplySafety` now takes the pilot's g cap by reference and raises it to the airframe's limit when the ground is close, and adds a pull-out check for dives (`Autopilot.PulloutMargin`): the height lost rolling upright and pulling out at 80% of the g the present speed allows, over the highest ground under that arc. Below 350 m of margin the bot pulls for a climb at full g. The harness counts fuelled and empty-tank crashes apart.
@@ -71,3 +79,11 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Tried and dropped.** A high yo-yo (climb when fast in lag) never triggered in the harness; an oblique loop (pull up when above the best turn speed) and a low yo-yo cost 3 to 15 points; passing a head-on enemy 300 to 1,500 m to one side and lead-turning in lost 21 to 42% or ran matches into the time limit, because the classic bot still tracks and shoots. Nose-low turns and a g governor tuned for the mirror only changed who ran out of fuel first.
 
 **Alternatives.** Making the old bot's extension smarter for everyone: that is what this does, behind the style flag, so the harness can still measure the difference.
+
+## 2026-12-06: Sim tests pin the numbers design.md states
+
+**Decision (agent, issue #13).** The weapon and flight rules in [design.md](design.md) each have a behaviour test (`tools/SimTests/WeaponTests.cs`, `tools/SimTests/EngineAndLimitTests.cs`) that reads its threshold from the definitions (`WeaponDefs`, `Airframe`, `FlyByWire`), so it keeps testing the rule if the number is retuned. Separately, one test per file asserts the numbers themselves (160 m/s, 30 s, 6 and 22 m, 0.4 s, 3 s, the gun's figures, and the fly-by-wire's 9 g and -3 g). Retuning one of those means changing that test and design.md together.
+
+**Why.** The issue asks for a test that fails if a number *or* the behaviour regresses. Behaviour tests alone follow any retune silently, and the design doc would drift; numbers alone don't prove the sim uses them.
+
+**Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
