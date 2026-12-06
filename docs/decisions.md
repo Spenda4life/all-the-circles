@@ -64,6 +64,22 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Alternatives.** Lockstep with input exchange: rejected, it needs bit-exact determinism (issue #17) and makes every player wait for the slowest. Delta-compressed snapshots: later, when the bandwidth matters. Real sockets now: the issue asks for a simulated link first, and the message types will carry over.
 
 
+## 2026-12-06: Turning-fight tactics: don't run in front of a nose, lag a turning target, hold the best turn speed
+
+**Decision (agent, issue #14).** `BotStyle.Tactics` (on for every style but `Classic`, the old bot kept as the harness yardstick) adds:
+
+- **Extension discipline.** A bot leaves a stalemate only when the enemy's nose is at least 150° off it (`SimConfig.BotExtendAngle`), or once the stalemate has lasted 1.5 times its patience (`BotExtendWait`). A bot with only its gun (no missiles, or none left) now extends too; it comes back to a fresh gun pass.
+- **Lag pursuit.** Behind a target pulling 3 g or more, closing faster than 40 m/s inside 1,500 m with the lead more than 15° off: aim at where the target was 0.8 s ago, dry power.
+- **Best-turn speed.** With no gun shot near, the pull eases from the airframe's limit at the best turn speed to 5 g at 85% of it; below that the nose goes a little low (with 1,500 m of ground under the jet) to get the speed back.
+
+**Why.** Measured in 1v1 fights started just past a neutral merge (now a harness section), 400 matches a variant against the classic bot. Lag pursuit and the speed hold alone: 44 to 47%. The deciding moment was the extension: a bot that runs while the enemy's nose is on it takes a missile or a gun burst up the tailpipe (without the rule the tactics bot died 36 of 209 times while running; with it, almost never). With the nose rule the tactics bot won 56% at 60°, 59% at 90°, 65% at 120°, 68% at 150°; and with the rule in place lag pursuit was worth about 8 points (58% → 66%) and the speed hold about 3. Never extending at all wins 99% against the classic bot but two tactics bots then circle at the terrain floor until the tanks run dry (414 s), so the 1.5× patience fallback keeps mirror fights at 73 s. Guns-only bots that stay circle the same way (433 s, 2 kills in 200 matches); extending, they finish in 74 s with 200 gun kills. In team fights flameouts went from hundreds to none and timeouts more than halved ([strategy.md](strategy.md) round 7).
+
+**Not reached.** The issue asks for a tactics bot to beat the old one in over 60% of the harness's 1v1 style-matrix matches: it is 46 to 50%, because about 84% of those matches are decided within 8 s of the jets first closing inside 1.5 km, by a head-on gun pass that is a coin toss (#33). It also asks for fewer fights ending through an extension: nearly every turning fight still has one (#34).
+
+**Tried and dropped.** A high yo-yo (climb when fast in lag) never triggered in the harness; an oblique loop (pull up when above the best turn speed) and a low yo-yo cost 3 to 15 points; passing a head-on enemy 300 to 1,500 m to one side and lead-turning in lost 21 to 42% or ran matches into the time limit, because the classic bot still tracks and shoots. Nose-low turns and a g governor tuned for the mirror only changed who ran out of fuel first.
+
+**Alternatives.** Making the old bot's extension smarter for everyone: that is what this does, behind the style flag, so the harness can still measure the difference.
+
 ## 2026-12-06: Sim tests pin the numbers design.md states
 
 **Decision (agent, issue #13).** The weapon and flight rules in [design.md](design.md) each have a behaviour test (`tools/SimTests/WeaponTests.cs`, `tools/SimTests/EngineAndLimitTests.cs`) that reads its threshold from the definitions (`WeaponDefs`, `Airframe`, `FlyByWire`), so it keeps testing the rule if the number is retuned. Separately, one test per file asserts the numbers themselves (160 m/s, 30 s, 6 and 22 m, 0.4 s, 3 s, the gun's figures, and the fly-by-wire's 9 g and -3 g). Retuning one of those means changing that test and design.md together.

@@ -36,7 +36,7 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 
 ## Bots
 
-Bots fly the same physics through the same stick (`Autopilot.Steer`: roll the target into the lift plane, pull g for the turn rate wanted). They defend a missile late: until 1.5 s from impact they keep fighting and the dispenser does the flares, then they break hard across its nose, toward the nearest enemy if one is inside 3 km, taking a gun snap shot if the break swings the nose across someone; fire missiles when SHOOT shows and no teammate's missile is already on that target; gun with the lead pip inside 1,100 m; and try to hold the best-turn speed. A turning fight that gives a bot no shot for about 25 s (each bot 17 to 33 s, `SimConfig.BotPatience`) is a stalemate: a bot with missiles left runs out at full power, climbing if low, until it is 4 km away or 30 s have passed, then turns back in. A chasing enemy shows it a nose; one that stays shows it a fresh merge. Guns-only bots stay. A terrain check looks 9 s ahead on straight and curved paths and pulls up; in a dive it also works out the height a pull-out costs at this speed (roll upright, then 80% of the g the speed allows, over the highest ground under the arc) and starts it in time. Near the ground the pull is allowed the airframe's full 9 g, whatever cap the cruise (4 g), an extension or a slow fight had set (`Autopilot.ApplySafety`). The map's orders fly through the same autopilot, gently and never on the burner.
+Bots fly the same physics through the same stick (`Autopilot.Steer`: roll the target into the lift plane, pull g for the turn rate wanted). They defend a missile late: until 1.5 s from impact they keep fighting and the dispenser does the flares, then they break hard across its nose, toward the nearest enemy if one is inside 3 km, taking a gun snap shot if the break swings the nose across someone; fire missiles when SHOOT shows and no teammate's missile is already on that target; gun with the lead pip inside 1,100 m; and try to hold the best-turn speed. In a turning fight bots fly **tactics** (`BotBrain.Tactics`, numbers on the F1 Bots page): behind a target that is pulling at least 3 g and closing faster than 40 m/s inside 1,500 m, with the lead more than 15° off the nose, they fly lag pursuit (the nose on where the target was 0.8 s ago, dry power) instead of chasing the lead into an overshoot. With no gun shot near (the lead more than 30° off, or beyond 1,600 m) they hold the best turn speed: below it the pull eases toward 5 g by 85% of it, and under 85% the nose goes a little low to get the speed back while there is 1,500 m of ground under them. A turning fight that gives a bot no shot for about 25 s (each bot 17 to 33 s, `SimConfig.BotPatience`) is a stalemate: a bot with missiles left, or with its gun, runs out at full power, climbing if low, until it is 4 km away or 30 s have passed, then turns back in. A chasing enemy shows it a nose; one that stays shows it a fresh merge. It runs only when the enemy's nose is at least 150° off it (pointed away), since running with their nose on it hands them a shot up the tailpipe, unless the stalemate has lasted 1.5 times its patience. The `Classic` style is the bot without tactics (lead pursuit and flat turns, runs out whatever the enemy's nose does, guns-only stays), kept in the harness as the yardstick. A terrain check looks 9 s ahead on straight and curved paths and pulls up; in a dive it also works out the height a pull-out costs at this speed (roll upright, then 80% of the g the speed allows, over the highest ground under the arc) and starts it in time. Near the ground the pull is allowed the airframe's full 9 g, whatever cap the cruise (4 g), an extension or a slow fight had set (`Autopilot.ApplySafety`). The map's orders fly through the same autopilot, gently and never on the burner.
 
 Without orders, a bot team flies a **team plan** (`sim/Plans.cs`): High, Low, Rush, Bracket, Bait, Stack, Flank, Pincer or Cap, each giving every jet a role (approach height, offset, place in the order, when to commit). The enemy team in a match picks one at random, and the result screen says which. How the plans do against each other is in [strategy.md](strategy.md).
 
@@ -48,15 +48,27 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 `dotnet run -c Release --project tools/BalanceHarness -- 50`. Crashes are counted apart: a jet with fuel left that hits the ground is a bot bug, an empty tank is the clock. Set `CRASHES=1` to list each one.
 
-50 matches per size, all bots freelancing (no team plan), after merging the late break and pylons with the pull-out check (2026-12-06):
+50 matches per size, all bots freelancing (no team plan), with turning-fight tactics (2026-12-06):
 
-| Size | Avg length | Gun kills | Missile kills | Crashes (fuelled / empty) | Flameouts | Missiles fired | Hits (Pk) | Decoyed by flares |
-|---|---|---|---|---|---|---|---|---|
-| 1v1 | 89 s | 30 | 20 | 0 / 0 | 0 | 254 | 26 (10%) | 246 |
-| 2v2 | 128 s | 78 | 49 | 0 / 1 | 6 | 544 | 62 (11%) | 510 |
-| 4v4 | 180 s | 142 | 117 | 0 / 2 | 26 | 1,151 | 131 (11%) | 1,028 |
+| Size | Avg length | Gun kills | Missile kills | Crashes (fuelled / empty) | Flameouts | Timeouts | Missiles fired | Hits (Pk) | Decoyed by flares | Extensions |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | 90 s | 28 | 22 | 0 / 0 | 0 | 0 | 270 | 29 (11%) | 259 | 29 |
+| 2v2 | 105 s | 77 | 52 | 0 / 0 | 0 | 0 | 540 | 63 (12%) | 501 | 52 |
+| 4v4 | 135 s | 161 | 117 | 0 / 0 | 0 | 0 | 1,150 | 133 (12%) | 1,018 | 158 |
 
-The 1v1 style matrix had 0 fuelled and 2 empty-tank crashes. Before the pull-out check a fuelled jet could come out of an extension in a steep dive with the cruise cap holding its pull to 4 g and hit the ground. Before the stalemate extension, 1v1 averaged over 330 s with 21 to 35 crashes: both jets sank to the terrain floor in a slow, flat turning fight nobody could win, and circled until the tanks ran dry. Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In 1v1 style matchups a full bot beats a missiles-only one 80% and a guns-only one 59%, and is about even with one that never defends (47%). Gun kills outnumber missile kills. Bots are a rough guide; play-testing comes first.
+Before tactics (same day) 2v2 and 4v4 ran 128 s and 180 s with 6 and 26 flameouts, 3 and 8 timeouts, and 1 and 2 empty-tank crashes: jets out of missiles, or with only a gun, circled until their fuel ran out. The 1v1 style matrix had 0 crashes. Before the pull-out check a fuelled jet could come out of an extension in a steep dive with the cruise cap holding its pull to 4 g and hit the ground. Before the stalemate extension, 1v1 averaged over 330 s with 21 to 35 crashes: both jets sank to the terrain floor in a slow, flat turning fight nobody could win, and circled until the tanks ran dry. Most misses are flares; almost none run out of energy, because bots fire only on SHOOT. In 1v1 style matchups a full bot beats a missiles-only one 79% and a guns-only one 72%, and is about even with one that never defends (45%). Gun kills outnumber missile kills. Bots are a rough guide; play-testing comes first.
+
+**Most 1v1 matches are decided at the first merge.** About 84% end within 8 s of the jets first closing inside 1.5 km, nearly all by a head-on gun pass, which is a coin toss between equal bots. So in the style matrix a tactics bot only draws with the classic one (46%). The harness's **turning fights** section starts the fight just past a neutral merge instead (two jets passing abeam 300 to 900 m apart, 3 to 6 km up, 170 to 240 m/s; 200 matches each):
+
+| Matchup | Row wins (decided) | Avg length | Timeouts | Gun / missile kills | Extensions |
+|---|---|---|---|---|---|
+| Tactics v Classic | 63% | 68 s | 0 | 117 / 84 | 471 |
+| Guns-only v Classic | 49% | 84 s | 0 | 172 / 28 | 531 |
+| Tactics v Tactics | - | 73 s | 2 | 141 / 58 | 533 |
+| Classic v Classic | - | 61 s | 0 | 82 / 117 | 472 |
+| Guns-only v Guns-only | - | 74 s | 0 | 200 / 0 | 513 |
+
+Before tactics, two guns-only bots never left a turning fight: 433 s on average, 2 kills in 200 matches, the rest empty tanks. Most of the tactics bot's edge is not running out in front of a nose (the classic bot dies doing it); lag pursuit adds about 8 points and the best-turn speed hold about 3. Nearly every turning fight still sees an extension (#34): nobody wins the slow circle at the terrain floor.
 
 ## Network test
 
@@ -75,8 +87,8 @@ At 250 ms every match ends within 35 s with a bot flying into the ground: flying
 
 ## Open questions
 
-1. **Bot fights.** The stalemate extension ends 1v1 fights, but by leaving, not by winning the turning fight: guns-only bots still circle. Better fight tactics (vertical, lag pursuit, energy) are open.
-2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): four counter cycles at 2v2 and three at 4v4 (round 6). Rush is weak since fuel stopped being a loadout choice.
+1. **Bot fights.** Tactics win turning fights against the old bot (63%) and guns-only bots now finish fights, but most 1v1 matches are still decided by the first head-on pass (#33), and nearly every turning fight still needs a stalemate extension: nobody wins the slow circle at the terrain floor (#34).
+2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): two counter cycles at 2v2 and one at 4v4 (round 7, after turning-fight tactics). Low is the weakest plan again; Cap leads at 4v4.
 3. **Jets.** More airframes once one plays well.
 4. **Rounds.** Best-of-N between rounds.
 

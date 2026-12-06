@@ -104,6 +104,19 @@ namespace AllTheCircles.Sim
             Add("General", "Missile warning: coasting seen to (m)", 0, 10000, 100, () => SimConfig.WarnVisualRange, v => SimConfig.WarnVisualRange = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
+
+            // Turning-fight tactics (BotStyle.Tactics)
+            Add("Bots", "Lag pursuit inside (m)", 0, 5000, 100, () => SimConfig.BotLagRange, v => SimConfig.BotLagRange = v);
+            Add("Bots", "Lag pursuit above closure (m/s)", 0, 300, 5, () => SimConfig.BotLagClosure, v => SimConfig.BotLagClosure = v);
+            Add("Bots", "Lag point behind target (s)", 0, 3, 0.1f, () => SimConfig.BotLagTime, v => SimConfig.BotLagTime = v);
+            Add("Bots", "Lag only a target pulling (g)", 0, 9, 0.5f, () => SimConfig.BotLagTurnG, v => SimConfig.BotLagTurnG = v);
+            Add("Bots", "Extend only with their nose off us by (deg)", 0, 180, 5, () => SimConfig.BotExtendAngle, v => SimConfig.BotExtendAngle = v);
+            Add("Bots", "Or extend anyway after patience x", 1, 10, 0.25f, () => SimConfig.BotExtendWait, v => SimConfig.BotExtendWait = v);
+            Add("Bots", "Ease the pull below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
+            Add("Bots", "Eased pull (g)", 1, 9, 0.5f, () => SimConfig.BotSustainG, v => SimConfig.BotSustainG = v);
+            Add("Bots", "Nose low when slow (share)", 0, 1, 0.05f, () => SimConfig.BotNoseLow, v => SimConfig.BotNoseLow = v);
+            Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
+            Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
         }
 
         private static void AddFlight()

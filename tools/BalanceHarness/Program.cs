@@ -9,7 +9,10 @@ using AllTheCircles.Sim.Flight;
 //
 //   dotnet run -c Release --project tools/BalanceHarness [-- matches [tuning.txt]]
 //       1. Team sizes 1v1 to 4v4: length, how kills happen, missile hit rate, crashes, fuel left.
-//       2. Style matrix: bots allowed only some weapons or no defence, 1v1. Shows what each tool is worth.
+//       2. Style matrix: bots allowed only some weapons or no defence, or flying without turning-fight tactics
+//          (Classic), 1v1. Shows what each tool is worth.
+//       3. Turning fights: 1v1 from a neutral pass (no head-on gun pass first), tactics against the classic bot and
+//          the mirrors, with how many fights needed a stalemate extension.
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- plans [matches] [sizes] [tuning.txt]
 //       Strategy matrix: every team plan (sim/Plans.cs) against every other, at 2v2 and 4v4 (or e.g. "4").
@@ -53,7 +56,7 @@ Console.WriteLine($"\n{clock.Elapsed.TotalSeconds:0} s");
 
 // ------------------------------------------------------------------ one match
 
-Tally Play(int size, int n, Action<World, bool> setup)
+Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create = null)
 {
     var results = new Tally[n];
     var types = Enumerable.Repeat(AircraftType.Fighter, size).ToArray();
@@ -61,7 +64,7 @@ Tally Play(int size, int n, Action<World, bool> setup)
     {
         int seed = i + 1;
         bool swap = seed % 2 == 0; // alternate which side is "row" so spawn order cancels out
-        var w = World.CreateMatch(types, types, seed * 7919, terrain);
+        var w = create != null ? create(seed) : World.CreateMatch(types, types, seed * 7919, terrain);
         setup(w, swap);
         results[i] = RunMatch(w, swap);
     });
@@ -75,9 +78,16 @@ Tally RunMatch(World w, bool swap)
     var t = new Tally();
     float merged = -1f;
     int flaresStart = w.Aircraft.Sum(a => a.Flares);
+    var extending = new bool[w.Aircraft.Count];
     while (w.State == MatchState.Running)
     {
         w.Tick(SimConfig.Dt);
+        for (int i = 0; i < w.Aircraft.Count; i++)
+        {
+            bool now = (w.Aircraft[i].Pilot as BotBrain)?.Extending == true;
+            if (now && !extending[i]) t.Extensions++; // a stalemate left: counted once per run-out
+            extending[i] = now;
+        }
         if (merged < 0f)
             foreach (var a in w.Aircraft)
                 foreach (var b in w.Aircraft)
@@ -118,6 +128,7 @@ Tally RunMatch(World w, bool swap)
     t.Matches++;
     if (w.Time >= w.TimeLimit - 0.01f) t.TimedOut++;
     if (merged >= 0f) { t.Merged++; t.MergeTime += merged; }
+    if (t.Extensions > 0) t.Extended++;
     t.FlaresUsed += flaresStart - w.Aircraft.Sum(a => a.Flares);
     t.Fuel += w.Aircraft.Average(a => a.FuelFraction);
     int winner = w.Winner;
@@ -134,17 +145,17 @@ Tally RunMatch(World w, bool swap)
 void RunStandard()
 {
     Console.WriteLine($"TEAM SIZES ({matches} matches each, full bots)\n");
-    Console.WriteLine("size   secs  merge  timeout   gun  msl  crash fuel/empty  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left");
+    Console.WriteLine("size   secs  merge  timeout   gun  msl  crash fuel/empty  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left  extends");
     foreach (int size in new[] { 1, 2, 4 })
     {
         var t = Play(size, matches, (w, swap) => { });
-        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%");
+        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}");
         PrintCrashes(t);
     }
 
     Console.WriteLine($"\nSTYLES, 1v1: row wins/losses/draws (decided win %)\n");
     var matrix = new Tally();
-    var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence };
+    var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence, BotStyle.Classic };
     Console.WriteLine("".PadRight(13) + string.Concat(styles.Select(s => s.Name.PadLeft(18))));
     foreach (var r in styles)
     {
@@ -161,8 +172,39 @@ void RunStandard()
         }
         Console.WriteLine();
     }
-    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty");
+    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches");
     PrintCrashes(matrix);
+
+    // Turning fights: two jets just past a neutral merge, no head-on pass to decide it. Tactics against the classic bot,
+    // then the mirrors, to see whether the fights end in a kill or need a stalemate extension.
+    Console.WriteLine($"\nTURNING FIGHTS, 1v1 from a neutral pass ({matches * 4} matches each)\n");
+    Console.WriteLine("matchup              row w/l/d (win %)  secs  timeout   gun  msl  crash fuel/empty  extends  fights extended");
+    foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly) })
+    {
+        var t = Play(1, matches * 4, (w, swap) =>
+        {
+            foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? r : c;
+        }, NeutralPass);
+        Console.WriteLine($"{r.Name + " v " + c.Name,-19} {$"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)",18}  {t.Time / t.Matches,4:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Extensions,7}  {t.Extended,6} ({100f * t.Extended / t.Matches:0}%)");
+        PrintCrashes(t);
+    }
+}
+
+// Two jets passing abeam on opposite headings, 300 to 900 m apart, 3 to 6 km up, at 170 to 240 m/s: the turning fight
+// starts now, with no head-on gun pass first.
+World NeutralPass(int seed)
+{
+    var w = new World(seed * 7919, terrain);
+    var r = new SimRandom(seed * 31 + 7);
+    float lateral = r.Range(300f, 900f), alt = r.Range(3000f, 6000f);
+    for (int team = 0; team < 2; team++)
+    {
+        float side = team == 0 ? -1f : 1f;
+        w.Spawn(AircraftType.Fighter, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+            new System.Numerics.Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
+    }
+    Sensors.Update(w);
+    return w;
 }
 
 void RunPlanMatrix(int[] sizes)
@@ -240,7 +282,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
 
 sealed class Tally
 {
-    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed;
+    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed, Extensions, Extended;
     public int RowSurvivors, ColSurvivors;
     public float Time, MergeTime, Fuel;
     public readonly Dictionary<string, int> CrashText = new Dictionary<string, int>();
@@ -252,7 +294,7 @@ sealed class Tally
     {
         Matches += o.Matches; Wins += o.Wins; Losses += o.Losses; Draws += o.Draws; Merged += o.Merged; TimedOut += o.TimedOut;
         Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; FuelledCrashes += o.FuelledCrashes; EmptyCrashes += o.EmptyCrashes; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
-        Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed;
+        Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed; Extensions += o.Extensions; Extended += o.Extended;
         RowSurvivors += o.RowSurvivors; ColSurvivors += o.ColSurvivors;
         Time += o.Time; MergeTime += o.MergeTime; Fuel += o.Fuel;
         foreach (var kv in o.CrashText) CrashText[kv.Key] = CrashText.GetValueOrDefault(kv.Key) + kv.Value;

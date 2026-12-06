@@ -670,20 +670,7 @@ namespace AllTheCircles.Tests
             finally { SimConfig.BotPatience = saved; }
         }
 
-        [Test]
-        public void AGunsOnlyBotStaysInTheFight()
-        {
-            float saved = SimConfig.BotPatience;
-            SimConfig.BotPatience = 0.05f;
-            try
-            {
-                var (w, _, bot, _) = Scene(BotStyle.GunsOnly);
-                bool extended = false;
-                T.Run(w, 5f, () => extended |= bot.Extending);
-                Assert.That(extended, Is.False, "nothing to come back with");
-            }
-            finally { SimConfig.BotPatience = saved; }
-        }
+        // A guns-only bot extends too now (BotStyle.Tactics): see BotTacticsTests.
     }
 
     public class OrderTests

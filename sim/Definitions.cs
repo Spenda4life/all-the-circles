@@ -211,6 +211,18 @@ namespace AllTheCircles.Sim
         public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting and the dispenser does the flares
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
+        // Turning-fight tactics (BotStyle.Tactics)
+        public static float BotLagRange = 1500f;    // m: inside this, behind the target, a bot may fly lag pursuit
+        public static float BotLagClosure = 40f;    // m/s of closure above which it does, rather than chase the lead into an overshoot
+        public static float BotLagTime = 0.8f;      // s: the lag point is where the target was this long ago
+        public static float BotLagTurnG = 3f;       // g: only a target turning at least this hard is lagged; one running away is chased
+        public static float BotExtendAngle = 150f;  // deg: a tactics bot leaves a stalemate only with the enemy's nose at least this far off it...
+        public static float BotExtendWait = 1.5f;   // ...or once the stalemate has lasted this many times its patience
+        public static float BotSlowShare = 0.85f;   // x best turn speed: from best down to this the pull eases to BotSustainG; slower, the nose goes low
+        public static float BotSustainG = 5f;       // g a slow bot pulls when no shot is near: about what the jet holds without bleeding
+        public static float BotNoseLow = 0.25f;     // how far a slow bot drops the nose to get speed back (vertical share of the aim)
+        public static float BotVerticalFloor = 1500f; // m over the ground a bot wants before dropping the nose for speed
+        public static float BotShotCone = 30f;      // deg: with the lead this close to the nose (inside 1,600 m), a bot pulls for the shot whatever its speed
 
         // Sensors
         public static float VisualRange = 3000f;

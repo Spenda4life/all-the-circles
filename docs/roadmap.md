@@ -26,8 +26,8 @@ Test both bars from the vision before building more.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice
-- [ ] More cycles at 4v4: three after the late break ([strategy.md](strategy.md) round 6), Cap and Pincer lead
+- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table, 56% and 55% in [strategy.md](strategy.md) round 7; check it holds)
+- [ ] More cycles at 4v4: one after turning-fight tactics ([strategy.md](strategy.md) round 7), Cap leads
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -36,7 +36,8 @@ Test both bars from the vision before building more.
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
 - [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground
-- [ ] Bots win turning fights on tactics, not only by extending
+- [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
+- [ ] Bots win turning fights on tactics, not only by extending: nearly every turning fight still needs an extension (#34), and the first head-on pass decides most 1v1 matches (#33)
 
 ## Next: prove it online
 - [ ] Network test with simulated delay (step 1 done: snapshots and inputs over a simulated link, `tools/NetTest`; next, client prediction and interpolation)

@@ -226,6 +226,36 @@ Two bot changes since round 5: from main, bots leave a turning fight that gives 
 3. **High fell** (64% to 41% at 2v2): shorter fights spend less of the height it buys.
 4. **Still open:** Rush is the weakest plan (35%, 27%), and Cap and Pincer lead at 4v4.
 
+## Round 7: turning-fight tactics (2026-12-06)
+
+Bots now fly lag pursuit, hold the best turn speed, never run out of a stalemate with the enemy's nose on them, and extend with only a gun too (design.md, Bots). Before is `origin/main` the same day, rerun; after is with tactics. Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 41% → 41% | 49% → 44% |
+| Low | 56% → 43% | 43% → 35% |
+| **Rush** | **32% → 56%** | **31% → 55%** |
+| Bracket | 64% → 56% | 51% → 47% |
+| Bait | 48% → 45% | 51% → 51% |
+| Stack | 60% → 48% | 55% → 46% |
+| Flank | 50% → 56% | 46% → 52% |
+| Pincer | 57% → 54% | 59% → 56% |
+| Cap | 42% → 53% | 65% → 63% |
+
+How the matches went (each plan's matches summed over the nine plans, so a match counts once per side):
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 781 → 422 | 1,138 → 353 |
+| Flameouts | 513 → 0 | 1,572 → 0 |
+| Crashes | 70 → 4 | 156 → 28 |
+
+1. **Fights finish.** Flameouts are gone and timeouts more than halved: jets out of missiles, or with only a gun, used to circle until their tanks ran dry. What timeouts remain are mostly Flank and Cap never meeting.
+2. **Tighter.** At 2v2 every plan sits between 41% and 56% (before, 32% to 64%); at 4v4 between 35% and 63%.
+3. **Rush revived** (32% → 56%, 31% → 55%): it arrives first with missiles and fuel, and long fights no longer drain it.
+4. **Cycles:** at 2v2 two (Low > Pincer > Bracket > Low, Low > Pincer > Bait > Low), from none; at 4v4 one (Bait > Flank > Cap > Bait), as before (then High > Pincer > Bait > High).
+5. **Still open:** Low is the weakest plan again (43%, 35%), Cap leads at 4v4, and Cap and Flank still draw against themselves.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.
