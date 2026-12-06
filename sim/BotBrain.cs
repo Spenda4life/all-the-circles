@@ -24,6 +24,9 @@ namespace AllTheCircles.Sim
     public sealed class BotBrain : IPilot
     {
         public BotStyle Style = BotStyle.Full;
+        /// <summary>The team plan and this jet's part in it. Null: the old freelance approach, each bot by its own route.</summary>
+        public TeamPlan Plan;
+        public Role Role;
 
         private readonly SimRandom _rng;
         private int _reactingTo = -1;
@@ -59,15 +62,21 @@ namespace AllTheCircles.Sim
             bool burner = false;
             var target = PickTarget(w, me);
 
+            bool planned = Role != null && me.Order.Kind == OrderKind.None;
+            float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
+
             if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
-            else if (target != null && Vector3.Distance(me.Position, target.Position) < SimConfig.MergeRange)
+            else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
+            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
             else
             {
                 _lastChance = -1f; _extendUntil = 0f;
                 maxG = 4f;
-                desired = me.Order.Kind != OrderKind.None ? OrderPilot.Fly(w, me, out speed) : Advance(w, me, target);
-                burner = me.Order.Kind == OrderKind.Follow && me.FuelFraction > 0.4f;
+                if (me.Order.Kind != OrderKind.None) desired = OrderPilot.Fly(w, me, out speed);
+                else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
+                else desired = Advance(w, me, target);
+                if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
             }
 
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
@@ -78,8 +87,9 @@ namespace AllTheCircles.Sim
         // ---------------------------------------------------------------- survival
 
         /// <summary>
-        /// A heat seeker is beaten by being cold and hard to follow: off the burner, missile on the wing so the flares separate
-        /// across its view, flares as it closes, and a hard break at the end so it overshoots.
+        /// A heat seeker is beaten late: the dispenser drops flares, and a hard break across its nose in the last moments makes it
+        /// overshoot. Until then the bot keeps fighting: defending early (beaming for seconds) halved its own shots and handed the
+        /// shooter a gun kill, and didn't make the missile miss more. If an enemy is close, the break turns toward it, not away.
         /// </summary>
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
@@ -92,9 +102,12 @@ namespace AllTheCircles.Sim
                 if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, _skill))) _reaction = _rng.Range(1.5f, 4f); // looking the other way
                 Vector3 seen = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
+                var near = PickTarget(w, me);
+                if (near != null && Vector3.Distance(near.Position, me.Position) < 3000f)
+                    _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
             }
             float t = me.ThreatTime - _reaction;
-            if (t > 9f) return false;
+            if (t > SimConfig.BotDefendTime) return false;
 
             speed = me.BestTurnSpeed * 0.9f; // and no burner: HoldSpeed is called without it
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
@@ -102,6 +115,12 @@ namespace AllTheCircles.Sim
             Vector3 way = t < 1.3f ? SimMath.SafeNormalize(from * 0.7f + beam, beam) : beam; // at the end, break across its nose
             desired = SimMath.SafeNormalize(way + new Vector3(0, -0.12f, 0), me.Forward);
             input.Flares = t < 2.5f && t > 0.3f && me.Flares > 0;
+            if (Style.Guns) // a snap shot if the break swings the nose across someone
+            {
+                var tg = PickTarget(w, me);
+                if (tg != null && Vector3.Distance(tg.Position, me.Position) < 1100f
+                    && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < 2f * SimMath.Deg2Rad) input.FireGun = true;
+            }
             return true;
         }
 
@@ -193,6 +212,128 @@ namespace AllTheCircles.Sim
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        // ---------------------------------------------------------------- team plan
+
+        private static Vector3 Home(int team) => new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth);
+
+        /// <summary>Where the enemy probably is: a contact, else the freshest map blip moved on along its heading, else their side's start.</summary>
+        private static Vector3 EnemyGuess(World w, Aircraft me, Aircraft target)
+        {
+            if (target != null) return SimMath.Flat(target.Position);
+            Vector3 centre = SimMath.Flat(me.Position);
+            Vector3 best = Home(1 - me.Team);
+            float bestD = float.MaxValue;
+            foreach (var blip in w.Sweep[me.Team].Values)
+            {
+                float age = w.Time - blip.Time;
+                Vector3 p = SimMath.Flat(blip.Position + blip.Heading * (Math.Min(age, 12f) * 230f));
+                float d = Vector3.Distance(p, centre);
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            return best;
+        }
+
+        /// <summary>Which way the enemy is heading: a contact's track, else a map blip's, else from their side toward ours.</summary>
+        private static Vector3 EnemyHeading(World w, Aircraft me, Aircraft target)
+        {
+            if (target != null) return SimMath.SafeNormalize(SimMath.Flat(target.Velocity), SimMath.Flat(target.Forward));
+            Vector3 sum = Vector3.Zero;
+            foreach (var blip in w.Sweep[me.Team].Values) sum += SimMath.Flat(blip.Heading);
+            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
+        }
+
+        /// <summary>Behind their wing line, or close enough that it no longer matters.</summary>
+        private static bool InTheirRear(Aircraft me, Aircraft target)
+        {
+            Vector3 fromThem = me.Position - target.Position;
+            return fromThem.Length() < 3000f || Vector3.Dot(SimMath.SafeNormalize(fromThem, target.Forward), target.Forward) < -0.2f;
+        }
+
+        private static Vector3 TeamCentre(World w, Aircraft me, bool includeMe)
+        {
+            Vector3 sum = Vector3.Zero;
+            int n = 0;
+            foreach (var a in w.Aircraft)
+                if (a.Alive && a.Team == me.Team && (includeMe || a != me)) { sum += SimMath.Flat(a.Position); n++; }
+            return n > 0 ? sum / n : SimMath.Flat(me.Position);
+        }
+
+        /// <summary>Fly this jet's part of the plan toward the enemy: its offset from the team's line, its height, its place in the order.</summary>
+        private Vector3 Approach(World w, Aircraft me, Aircraft target, ref float speed, ref bool burner)
+        {
+            var r = Role;
+            speed = r.Speed;
+            burner = r.Burner;
+            Vector3 ahead = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward);
+
+            if (r.Hold)
+            {
+                // A combat air patrol: circle a point at home, offset by the role, and wait.
+                Vector3 post = Home(me.Team) * 0.8f + new Vector3(r.Lateral, 0, 0);
+                Vector3 off = SimMath.Flat(post - me.Position);
+                float k = off.Length() / 4000f;
+                float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);
+                Vector3 orbit = SimMath.Yaw(SimMath.SafeNormalize(off, ahead), angle * SimMath.Deg2Rad);
+                return OrderPilot.HoldAltitude(w, me, orbit, r.Altitude);
+            }
+
+            Vector3 goal = EnemyGuess(w, me, target);
+            if (r.Behind > 0f) goal -= EnemyHeading(w, me, target) * r.Behind;
+            Vector3 axis = SimMath.SafeNormalize(goal - TeamCentre(w, me, true), ahead);
+            Vector3 right = SimMath.Yaw(axis, MathF.PI * 0.5f);
+            float along = Vector3.Dot(goal - SimMath.Flat(me.Position), axis);
+            // Keep the offset until the last few km, then turn in on them.
+            // A flank keeps its offset only until it has them in sight; then it cuts for the point behind them.
+            float offset = r.Behind > 0f && target != null ? 0f : r.Lateral * SimMath.Clamp01((along - 5000f) / 8000f);
+            Vector3 aim = goal + right * offset;
+            Vector3 heading = SimMath.SafeNormalize(SimMath.Flat(aim - me.Position), ahead);
+
+            if (r.Trail > 0f)
+            {
+                float front = float.MinValue, mine = Vector3.Dot(SimMath.Flat(me.Position), axis);
+                foreach (var a in w.Aircraft)
+                    if (a.Alive && a.Team == me.Team && a != me) front = Math.Max(front, Vector3.Dot(SimMath.Flat(a.Position), axis));
+                if (front > float.MinValue)
+                {
+                    float gap = front - mine;
+                    if (gap < r.Trail - 500f) speed *= 0.75f;
+                    else if (gap > r.Trail + 1500f) speed *= 1.15f;
+                }
+            }
+            return OrderPilot.HoldAltitude(w, me, heading, r.Altitude);
+        }
+
+        /// <summary>
+        /// The bait: once an enemy is close, run back toward the team (dry power, staying cold) until a teammate is near
+        /// enough to take the shot. False when there's no one to drag or no one to drag them onto.
+        /// </summary>
+        private bool Drag(World w, Aircraft me, out Vector3 desired, ref float speed)
+        {
+            desired = me.Forward;
+            Aircraft chaser = null;
+            float d = 12000f;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = w.Get(id);
+                if (e == null || !e.Alive) continue;
+                float de = Vector3.Distance(e.Position, me.Position);
+                if (de < d) { d = de; chaser = e; }
+            }
+            if (chaser == null) return false;
+            bool anyMate = false;
+            foreach (var a in w.Aircraft)
+            {
+                if (!a.Alive || a.Team != me.Team || a == me) continue;
+                anyMate = true;
+                if (Vector3.Distance(a.Position, chaser.Position) < 6000f) return false; // the trap has closed: fight
+            }
+            if (!anyMate) return false;
+            Vector3 toTeam = SimMath.Flat(TeamCentre(w, me, false) - me.Position);
+            desired = OrderPilot.HoldAltitude(w, me, SimMath.SafeNormalize(toTeam, me.Forward), Role.Altitude);
+            speed = 300f; // all the dry power there is
+            return true;
         }
 
         /// <summary>No order: close on the nearest known enemy or map blip, each bot by its own route until it's near.</summary>

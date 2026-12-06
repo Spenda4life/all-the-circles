@@ -19,7 +19,8 @@ namespace AllTheCircles.Sim
             // +1 seen from straight ahead, -1 from straight behind.
             float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
             float aspect = r < 0f ? SimMath.Lerp(0.5f, 1f, -r) : SimMath.Lerp(0.5f, 0.1f, r);
-            return engine * aspect + 0.04f * b.Mach * b.Mach; // the skin warms with speed
+            float heat = engine * aspect + 0.04f * b.Mach * b.Mach; // the skin warms with speed
+            return t.JammerPairs > 0 ? heat * MathF.Pow(WeaponDefs.Pods.JammerHeatMask, t.JammerPairs) : heat;
         }
 
         /// <summary>How far away a source this hot can be picked up.</summary>

@@ -13,7 +13,6 @@ namespace AllTheCircles.Sim
     {
         Cruise = 0,
         Burner = 1,
-        Brake = 2,
     }
 
     /// <summary>
@@ -25,8 +24,9 @@ namespace AllTheCircles.Sim
         public string Name;
         public string Description;
 
-        public int Missiles = 4;
-        public int Flares = 24;   // dropped in pairs
+        public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
+        /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
+        public float Fuel = 1500f;
         public float Health = 100f;
     }
 
@@ -39,6 +39,7 @@ namespace AllTheCircles.Sim
     {
         public string Name = "missile";
         public float LaunchMass = 86f;     // kg
+        public float RailDrag = 0.0004f;   // drag coefficient each one adds to the jet while it hangs on its rail
         public float Propellant = 27f;     // kg, burnt evenly over BurnTime
         public float BurnTime = 5.5f;      // s
         public float Thrust = 9000f;       // N
@@ -88,10 +89,83 @@ namespace AllTheCircles.Sim
         public float Eject = 25f;     // m/s, down and out of the jet
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
         public float Interval = 0.5f; // s between pairs
+        public float Mass = 1f;       // kg each, in the dispenser
+
+        /// <summary>
+        /// Automatic dispenser: the missile warning sensor drops a pair every Interval while a seen missile is between
+        /// AutoLast and AutoFirst seconds from impact. Flares only work late, so this is when a good pilot would press.
+        /// Off: flares are a button (ControlInput.Flares), kept for the balance harness.
+        /// </summary>
+        public bool Auto = true;
+        public float AutoFirst = 2.5f, AutoLast = 0.3f;
+    }
+
+    /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
+    public enum Store { Missiles, Countermeasures, Jammer }
+
+    /// <summary>
+    /// Pods: their weight and drag, and what electronic warfare does. Missiles are in <see cref="MissileDef"/>.
+    /// Every effect is per pair of jammer pods, multiplied: two pairs is the effect squared.
+    /// </summary>
+    public sealed class PodDef
+    {
+        public int FlaresPerPod = 12;          // a countermeasure pod: a pair adds 24
+        public float CountermeasureMass = 40f; // kg each, empty
+        public float CountermeasureDrag = 0.0003f;
+        public float JammerMass = 110f;        // kg each
+        public float JammerDrag = 0.0005f;
+        /// <summary>Own radar reach, per pair: a stronger, smarter radar.</summary>
+        public float JammerRadarBoost = 1.3f;
+        /// <summary>How far enemy radar can pick this jet up, per pair: it jams them.</summary>
+        public float JammerRadarHide = 0.75f;
+        /// <summary>How much of this jet's heat a seeker sees, per pair: an infrared jammer. Harder to lock, and flares outshine it sooner.</summary>
+        public float JammerHeatMask = 0.7f;
+    }
+
+    /// <summary>
+    /// What a jet takes into the match: four pylons, filled in mirrored pairs. Everything has weight, and what hangs under the
+    /// wings has drag, so a jet with more on it turns wider and climbs slower. The gun and 24 flares in the fuselage are always there.
+    /// </summary>
+    public sealed class Loadout
+    {
+        public Store Outer, Inner;
+
+        public int Count(Store s) => (Outer == s ? 1 : 0) + (Inner == s ? 1 : 0); // pairs of this store
+        public int Missiles => 2 * Count(Store.Missiles);
+        public int ExtraFlares => 2 * Count(Store.Countermeasures) * WeaponDefs.Pods.FlaresPerPod;
+        public int JammerPairs => Count(Store.Jammer);
+
+        public string Name => Outer == Inner ? $"{Short(Outer)} x2" : $"{Short(Outer)} + {Short(Inner)}";
+        public string Summary => $"{Missiles} missiles · {AircraftDefs.Fighter.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
+        public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : "Jammers";
+        public override string ToString() => Name;
+    }
+
+    public static class Loadouts
+    {
+        public static Loadout Of(Store a, Store b)
+        {
+            foreach (var l in All) if ((l.Outer == a && l.Inner == b) || (l.Outer == b && l.Inner == a)) return l;
+            return null;
+        }
+
+        /// <summary>Every combination: which pair is outer doesn't matter.</summary>
+        public static readonly IReadOnlyList<Loadout> All = new[]
+        {
+            new Loadout { Outer = Store.Missiles, Inner = Store.Missiles },
+            new Loadout { Outer = Store.Missiles, Inner = Store.Countermeasures },
+            new Loadout { Outer = Store.Missiles, Inner = Store.Jammer },
+            new Loadout { Outer = Store.Countermeasures, Inner = Store.Countermeasures },
+            new Loadout { Outer = Store.Countermeasures, Inner = Store.Jammer },
+            new Loadout { Outer = Store.Jammer, Inner = Store.Jammer },
+        };
+
+        public static Loadout Standard => All[0];
     }
 
     public static class WeaponDefs
     {
+        public static readonly PodDef Pods = new PodDef();
         public static readonly MissileDef Missile = new MissileDef();
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
@@ -102,7 +176,7 @@ namespace AllTheCircles.Sim
         public static readonly AircraftDef Fighter = new AircraftDef
         {
             Type = AircraftType.Fighter, Name = "Fighter",
-            Description = "A light fighter: four heat-seekers, a gun and flares.",
+            Description = "A light fighter: a gun, flares, and four pylons.",
         };
 
         public static readonly IReadOnlyList<AircraftDef> All = new[] { Fighter };
@@ -120,7 +194,7 @@ namespace AllTheCircles.Sim
         public const float ArenaRadius = 35000f;
         public const float OutOfBoundsKillTime = 15f;
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 720f;
+        public const float TimeLimit = 480f;  // backstop; fuel should end most matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 4000f;
         public static float SpawnSpeed = 220f;
@@ -134,6 +208,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
+        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting and the dispenser does the flares
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
 

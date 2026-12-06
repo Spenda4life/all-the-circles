@@ -1,6 +1,6 @@
 # All the Circles
 
-Online dogfighting on real flight physics, 1v1 to 4v4. Godot 4.7 .NET (C#), with an engine-free simulation underneath. Direction is in [GOALS.md](GOALS.md); design in [docs/design.md](docs/design.md); roadmap in [docs/roadmap.md](docs/roadmap.md); design calls and their reasons in [docs/decisions.md](docs/decisions.md).
+Online dogfighting on real flight physics, 1v1 to 4v4. Godot 4.7 .NET (C#), with an engine-free simulation underneath. Direction is in [GOALS.md](GOALS.md); why in [docs/vision.md](docs/vision.md) (read before proposing gameplay changes); design in [docs/design.md](docs/design.md); roadmap in [docs/roadmap.md](docs/roadmap.md); design calls and their reasons in [docs/decisions.md](docs/decisions.md); team-plan results in [docs/strategy.md](docs/strategy.md).
 
 ## Commands
 
@@ -11,13 +11,15 @@ dotnet build AllTheCircles.csproj                              # the game (sim/ 
 dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
 tools/check-sim-purity.sh                                      # fails if sim/ references Godot
 dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
+dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
+dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts against each other
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
 
 The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Running the game itself needs the Godot editor (owner only).
 
-**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness, NetTest and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR.
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. BalanceHarness, NetTest and SoundLab treat warnings as errors, so any warning in `sim/` or `game/Audio/` fails their build (the game and SimTests follow once their warning count is confirmed at 0, issue #11). For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
 
 ## Architecture rules
 
@@ -26,6 +28,7 @@ The harness takes an optional second argument, a tuning file in the dev menu's e
 - Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
 - Visuals, HUD and world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no art assets, no new scenes unless unavoidable. `game/Audio/` is engine-free generated sound.
 - Do not bump `Godot.NET.Sdk` (4.7.2) in `AllTheCircles.csproj` or the target framework: it must match the owner's editor.
+- Bots fly through the same stick and fly-by-wire as the player; no bot-only physics.
 - The arcade mode is retired; nothing brings back its rules (see [docs/decisions.md](docs/decisions.md)).
 
 ## Conventions

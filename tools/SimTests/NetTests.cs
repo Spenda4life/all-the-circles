@@ -17,7 +17,7 @@ namespace AllTheCircles.Tests
             var m = new InputMessage
             {
                 Tick = 1234, AircraftId = 3, MissileShots = 2,
-                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Yaw = 1f, Throttle = 0.8f, Brake = 0.1f, FireGun = true, Flares = true },
+                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Yaw = 1f, Throttle = 0.8f, FireGun = true, Flares = true },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
             Assert.That(r.Tick, Is.EqualTo(1234));
@@ -27,7 +27,6 @@ namespace AllTheCircles.Tests
             Assert.That(r.Input.Roll, Is.EqualTo(-0.25f));
             Assert.That(r.Input.Yaw, Is.EqualTo(1f));
             Assert.That(r.Input.Throttle, Is.EqualTo(0.8f));
-            Assert.That(r.Input.Brake, Is.EqualTo(0.1f));
             Assert.That(r.Input.FireGun && r.Input.Flares, Is.True);
             Assert.That(r.Input.FireMissile, Is.False, "the missile travels as a shot count, not a flag");
 

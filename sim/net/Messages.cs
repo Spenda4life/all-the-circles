@@ -29,7 +29,6 @@ namespace AllTheCircles.Sim.Net
             w.Write(Input.Roll);
             w.Write(Input.Yaw);
             w.Write(Input.Throttle);
-            w.Write(Input.Brake);
             w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0)));
             w.Write(MissileShots);
             w.Flush();
@@ -44,7 +43,6 @@ namespace AllTheCircles.Sim.Net
             m.Input.Roll = r.ReadSingle();
             m.Input.Yaw = r.ReadSingle();
             m.Input.Throttle = r.ReadSingle();
-            m.Input.Brake = r.ReadSingle();
             byte bits = r.ReadByte();
             m.Input.FireGun = (bits & GunBit) != 0;
             m.Input.Flares = (bits & FlareBit) != 0;
@@ -60,7 +58,7 @@ namespace AllTheCircles.Sim.Net
         public bool Alive;
         public Vector3 Position, Velocity, Acceleration, Rates;
         public Quaternion Rotation;
-        public float Power, Brake, Fuel, Health, GunHeat;
+        public float Power, Fuel, Health, GunHeat;
         public bool GunOverheated;
         public int Missiles, Flares, Kills;
         public int LockTargetId;
@@ -104,7 +102,7 @@ namespace AllTheCircles.Sim.Net
                     Id = a.Id, Alive = a.Alive,
                     Position = a.Position, Velocity = a.Velocity, Acceleration = a.Acceleration, Rates = a.Body.Rates,
                     Rotation = a.Rotation,
-                    Power = a.Body.Power, Brake = a.Body.Brake, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
+                    Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
                     GunOverheated = a.GunOverheated,
                     Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills,
                     LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
@@ -144,7 +142,6 @@ namespace AllTheCircles.Sim.Net
                 a.Body.Rotation = s.Rotation;
                 a.Body.Rates = s.Rates;
                 a.Body.Power = s.Power;
-                a.Body.Brake = s.Brake;
                 a.Body.Fuel = s.Fuel;
                 a.PrevPosition = s.Position;
                 a.PrevRotation = s.Rotation;
@@ -191,7 +188,7 @@ namespace AllTheCircles.Sim.Net
                 w.Write((byte)((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0)));
                 Write(w, a.Position); Write(w, a.Velocity); Write(w, a.Acceleration); Write(w, a.Rates);
                 Write(w, a.Rotation);
-                w.Write(a.Power); w.Write(a.Brake); w.Write(a.Fuel); w.Write(a.Health); w.Write(a.GunHeat);
+                w.Write(a.Power); w.Write(a.Fuel); w.Write(a.Health); w.Write(a.GunHeat);
                 w.Write((short)a.Missiles); w.Write((short)a.Flares); w.Write((short)a.Kills);
                 w.Write(a.LockTargetId); w.Write(a.LockProgress);
                 w.Write(a.AckInputTick);
@@ -227,7 +224,7 @@ namespace AllTheCircles.Sim.Net
                 a.Alive = (bits & 1) != 0; a.GunOverheated = (bits & 2) != 0; a.LockInRange = (bits & 4) != 0;
                 a.Position = ReadV(r); a.Velocity = ReadV(r); a.Acceleration = ReadV(r); a.Rates = ReadV(r);
                 a.Rotation = ReadQ(r);
-                a.Power = r.ReadSingle(); a.Brake = r.ReadSingle(); a.Fuel = r.ReadSingle(); a.Health = r.ReadSingle(); a.GunHeat = r.ReadSingle();
+                a.Power = r.ReadSingle(); a.Fuel = r.ReadSingle(); a.Health = r.ReadSingle(); a.GunHeat = r.ReadSingle();
                 a.Missiles = r.ReadInt16(); a.Flares = r.ReadInt16(); a.Kills = r.ReadInt16();
                 a.LockTargetId = r.ReadInt32(); a.LockProgress = r.ReadSingle();
                 a.AckInputTick = r.ReadInt32();

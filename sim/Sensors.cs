@@ -17,6 +17,8 @@ namespace AllTheCircles.Sim
             bool blind = d > SimConfig.BlindRange && SimMath.Angle(-a.Forward, to) < SimConfig.BlindHalfAngle * SimMath.Deg2Rad;
             if (d <= SimConfig.VisualRange && !blind) return true;
             float range = b.Altitude < SimConfig.SweepFloor ? Math.Min(SimConfig.RadarRange, SimConfig.LowRadarRange) : SimConfig.RadarRange;
+            if (a.JammerPairs > 0) range *= MathF.Pow(WeaponDefs.Pods.JammerRadarBoost, a.JammerPairs);
+            if (b.JammerPairs > 0) range *= MathF.Pow(WeaponDefs.Pods.JammerRadarHide, b.JammerPairs);
             return d <= range && SimMath.Angle(a.Forward, to) <= SimConfig.RadarHalfAngle * SimMath.Deg2Rad;
         }
 
