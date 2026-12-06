@@ -38,7 +38,7 @@ Test both bars from the vision before building more.
 - [ ] Bots win turning fights on tactics, not only by extending
 
 ## Next: prove it online
-- [ ] Network test with simulated delay
+- [ ] Network test with simulated delay (step 1 done: snapshots and inputs over a simulated link, `tools/NetTest`; next, client prediction and interpolation)
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays
