@@ -3,16 +3,20 @@ using System.Numerics;
 
 namespace AllTheCircles.Sim
 {
-    /// <summary>Which weapons and defences a bot may use. The narrow styles exist for the balance harness.</summary>
+    /// <summary>
+    /// Which weapons, defences and fight tactics a bot may use. The narrow styles exist for the balance harness; Classic is
+    /// the bot from before turning-fight tactics (pure lead pursuit, flat turns), kept as the yardstick for them.
+    /// </summary>
     public sealed class BotStyle
     {
         public string Name;
-        public bool Missiles, Guns, Defend, Burner;
+        public bool Missiles, Guns, Defend, Burner, Tactics;
 
-        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true };
-        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true };
-        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true };
-        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true };
+        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true };
+        public static readonly BotStyle Classic = new BotStyle { Name = "Classic", Missiles = true, Guns = true, Defend = true, Burner = true };
     }
 
     /// <summary>
@@ -175,7 +179,10 @@ namespace AllTheCircles.Sim
                 input.FireGun = true;
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
-            // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge.
+            // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge. With tactics
+            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when a tank runs
+            // dry), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
+            // Only if the stalemate drags on well past its patience does it go anyway.
             if (_lastChance < 0f || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             if (_extendUntil > w.Time)
             {
@@ -188,7 +195,9 @@ namespace AllTheCircles.Sim
                     return SimMath.SafeNormalize(SimMath.Flat(-to) + new Vector3(0, climb, 0), me.Forward);
                 }
             }
-            else if (Style.Missiles && me.Missiles > 0 && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f)
+            else if ((Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f
+                     && (!Style.Tactics || w.Time - _lastChance > _patience * SimConfig.BotExtendWait
+                         || SimMath.Angle(target.Forward, -to) > SimConfig.BotExtendAngle * SimMath.Deg2Rad))
                 _extendUntil = w.Time + SimConfig.ExtendTime;
 
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
@@ -208,10 +217,51 @@ namespace AllTheCircles.Sim
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
             if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
+            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, ref speed, ref burner, ref maxG);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>
+        /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
+        /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
+        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, hold the best turn
+        /// speed: as the speed falls below it the pull eases toward what the jet can sustain, and once well below it the nose
+        /// goes a little low (the vertical, while there is height) to get the speed back. Turn rate grows with speed up to
+        /// the best turn speed, so a jet that bleeds below it loses angles it never gets back.
+        /// </summary>
+        private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
+            ref float speed, ref bool burner, ref float maxG)
+        {
+            Vector3 dir = (target.Position - me.Position) / Math.Max(d, 1f);
+            float best = me.BestTurnSpeed;
+            float tail = Vector3.Dot(target.Forward, dir); // 1: dead astern of them, -1: head on
+            float leadOff = SimMath.Angle(me.Forward, lead);
+            bool shot = leadOff < SimConfig.BotShotCone * SimMath.Deg2Rad && d < 1600f; // the gun is nearly there: take it
+
+            if (tail > 0.2f && d < SimConfig.BotLagRange)
+            {
+                Vector3 acc = target.Acceleration;
+                float pulling = (acc - target.Forward * Vector3.Dot(acc, target.Forward)).Length() / SimMath.G;
+                // 15°: inside that the lead is a nudge away, so chase it.
+                if (pulling > SimConfig.BotLagTurnG && closing > SimConfig.BotLagClosure && leadOff > 15f * SimMath.Deg2Rad)
+                {
+                    Vector3 lag = target.Position - target.Velocity * SimConfig.BotLagTime;
+                    aim = SimMath.SafeNormalize(lag - me.Position, dir);
+                    burner = false;
+                    speed = Math.Min(speed, best);
+                }
+                return aim;
+            }
+
+            if (shot) return aim;
+            float share = me.Speed / best;
+            maxG = Math.Min(maxG, SimMath.Lerp(SimConfig.BotSustainG, maxG, SimMath.InverseLerp(SimConfig.BotSlowShare, 1f, share)));
+            if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)
+                aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
+            return aim;
         }
 
         // ---------------------------------------------------------------- team plan
