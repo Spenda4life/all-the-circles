@@ -27,6 +27,20 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** A `Directory.Build.props` covering every project: rejected for now because it would switch the unmeasured projects on too.
 
+## 2026-12-06: Terrain safety owns the g limit near the ground
+
+**Decision (agent, issue #12).** `Autopilot.ApplySafety` now takes the pilot's g cap by reference and raises it to the airframe's limit when the ground is close, and adds a pull-out check for dives (`Autopilot.PulloutMargin`): the height lost rolling upright and pulling out at 80% of the g the present speed allows, over the highest ground under that arc. Below 350 m of margin the bot pulls for a climb at full g. The harness counts fuelled and empty-tank crashes apart.
+
+**Why.** The one fuelled crash in the 2026-12-05 run came out of an extension in a 60° dive at 200 m/s. The 9 s look-ahead saw the ground and pointed the nose up, but the cruise branch had capped the pull at 4 g, so the jet flew a 1.5 km radius into the ground. The caps exist to save energy in a fight or to fly gently on the map; none of them is worth a jet. The pull-out check makes the trigger depend on speed and dive angle rather than a fixed 9 s window.
+
+**Alternatives.** Lift the 4 g cruise cap: rejected, it keeps map flying gentle and fuel-cheap. Lengthen the look-ahead window: rejected, it would pull up too early in slow, shallow flight and still not know about the g limit. 80% of available g leaves room for the roll and the flight computer's lag; the harness and the dive tests passed with it, so it was not tuned further.
+
+## 2026-12-06: Cloud sessions without nuget.org verify through a shim
+
+**Decision (agent, issue #12).** When `api.nuget.org` is blocked, a worker builds `tools/BalanceHarness` (no packages) offline with an empty package source and runs the SimTests through a small NUnit stand-in outside the repo, and says so in the PR. The game build and the real `dotnet test` are left to the reviewer.
+
+**Why.** The repo's rule is to say so rather than skip checks silently; running the same test code through a stand-in still catches regressions in `sim/`. The stand-in is not committed: it would be a second test framework to maintain.
+
 ## 2026-12-06: Network test, step 1: snapshots, inputs and a simulated link
 
 **Decision (agent, issue #18).** The network layer lives in `sim/net` (System.* only) and runs in one process for now:
