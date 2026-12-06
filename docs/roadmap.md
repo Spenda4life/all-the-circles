@@ -10,7 +10,8 @@
 - [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered (1v1 averages 103 s, no fuel-out crashes)
-- [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
+- [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground (0 fuelled crashes in 50 matches per size)
+- [ ] Bots win turning fights on tactics, not only by extending
 - [ ] Network test with simulated delay
 - [ ] Jets and balance; check whether the triangle still emerges
 
