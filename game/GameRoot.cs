@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
+using AllTheCircles.Sim.Net;
 using Godot;
 
 namespace AllTheCircles.Game
@@ -20,6 +21,8 @@ namespace AllTheCircles.Game
         public Loadout PlayerLoadout = Loadouts.Standard;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
+        /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
+        public static readonly LinkSettings NetPlaytest = new LinkSettings();
 
         // ---- runtime
         public Phase Phase = Phase.Menu;
@@ -32,6 +35,11 @@ namespace AllTheCircles.Game
         public float TimeScale = 1f;
         public readonly List<string> KillFeed = new List<string>();
         public Aircraft SpectateTarget;
+        /// <summary>
+        /// Set when the match runs through the simulated network: <see cref="World"/> is then the client's picture
+        /// (<see cref="NetSession.View"/>) and the authoritative world is <see cref="NetSession.Server"/>.
+        /// </summary>
+        public NetSession Net;
 
         public bool MapOpen;
         public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
@@ -135,6 +143,15 @@ namespace AllTheCircles.Game
             foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
             EnemyPlan = Plans.All[(int)(World.Random.NextUInt() % (uint)Plans.All.Count)];
             EnemyPlan.Assign(World, 1 - Player.Team);
+            Net = null;
+            if (NetPlaytest.On && _shotDir == null)
+            {
+                // The world set up above becomes the server; the player flies, sees and hears a client's copy of it.
+                Net = new NetSession(World, World.CreateMatch(team, team, _seed, Terrain), Player.Id, Pilot,
+                    NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss, _seed);
+                World = Net.View;
+                Player = World.Get(Player.Id);
+            }
 
             foreach (var a in World.Aircraft)
             {
@@ -167,6 +184,7 @@ namespace AllTheCircles.Game
             ClearViews();
             MapOpen = false;
             World = null;
+            Net = null;
             Player = null;
             Pilot = null;
             SpectateTarget = null;
@@ -372,10 +390,12 @@ namespace AllTheCircles.Game
             if (World.State == MatchState.Over) { _alpha = 1f; return; } // hold the last frame still
             const float dt = SimConfig.Dt;
             _accumulator += Mathf.Min(frameDt, 0.1f) * TimeScale;
+            Net?.SetLink(NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss); // the sliders apply at once
             while (_accumulator >= dt)
             {
                 _accumulator -= dt;
-                World.Tick(dt);
+                if (Net != null) Net.Step();
+                else World.Tick(dt);
                 ProcessEvents();
             }
             _alpha = _accumulator / dt;

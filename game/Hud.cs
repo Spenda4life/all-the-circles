@@ -174,6 +174,9 @@ namespace AllTheCircles.Game
 
             DrawTeamStatus(w);
             DrawFeed();
+            if (Root.Net != null)
+                Text(R(0, H - 26 * _scale, W, 22 * _scale), // bottom edge: the top is the score and the feed
+                    $"{GameRoot.NetPlaytest.Label} · round trip {Root.Net.RoundTrip * 1000f:0} ms", _small.With(Amber).Centered());
 
             if (!me.Alive)
             {
