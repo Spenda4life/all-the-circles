@@ -370,6 +370,35 @@ Tactics bots now point at the other jet when its nose comes round to them in a f
 3. **Still open:** Stack trails at 2v2 (39%) and Low at 4v4 (41%); Cap and Flank still draw against themselves.
 
 
+## Round 12: no fuelled jet into the hills (2026-12-07, #60)
+
+The autopilot's terrain safety now counts the dive a jet is curving into and the slope on the side its pull-out goes, lets no dive get steeper near the floor, and unloads a jet that is slow and low (design.md, Bots; #60). Before is round 11's after (`origin/main`, 9ad4f76), rerun with the same arguments. Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 46% → 47% | 50% → 50% |
+| Low | 48% → 48% | 41% → 40% |
+| Rush | 50% → 51% | 57% → 58% |
+| Bracket | 54% → 53% | 50% → 48% |
+| Bait | 52% → 52% | 57% → 58% |
+| Stack | 39% → 38% | 42% → 42% |
+| Flank | 60% → 61% | 54% → 56% |
+| Pincer | 49% → 50% | 43% → 44% |
+| Cap | 55% → 54% | 57% → 55% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 312 → 324 | 152 → 154 |
+| Flameouts | 0 → 2 | 2 → 0 |
+| Crashes (all fuelled) | 0 → 0 | 3 → 0 |
+| Gun / missile kills | 5,250 / 3,470 → 5,189 / 3,454 | 12,952 / 7,449 → 13,013 / 7,396 |
+
+(Counted as round 9 did. The three 4v4 crashes before were two matches, Bracket v Pincer seed 34 and the Flank mirror seed 31; `CRASHES=1` now lists each plan-matrix crash under its pairing with its seed.)
+
+1. **No crashes.** Neither size has a crash of any kind; the standard harness (`-- 100`) has no fuelled crash either (the turning fights from a neutral pass keep six empty-tank ones, as on `origin/main`).
+2. **Within noise** otherwise: every plan moved 2 points or less except Flank at 4v4 (+2) and Cap (−2), inside a cell's ±7.
+3. **Cycles:** five at 2v2 (High > Flank > Rush > High, High > Flank > Stack > High, High > Pincer > Rush > High, High > Pincer > Bracket > High, High > Pincer > Stack > High), was six; one at 4v4 (High > Flank > Cap > High), was one (Bracket > Flank > Pincer > Bracket). They still come and go.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

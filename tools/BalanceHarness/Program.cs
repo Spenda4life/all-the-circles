@@ -32,7 +32,7 @@ using AllTheCircles.Sim.Flight;
 //       other, freelance: what each variant measures at, then each pairing from the normal start and, at 1v1, from a
 //       neutral pass. Default sizes 1 and 2.
 //
-// Set CRASHES=1 to list crashes. NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 //
 // Machine-readable output (Report.cs):
 //   ... -- [mode args] --json out.json        also write every table's numbers to out.json (same seeds: same file)
@@ -129,14 +129,14 @@ Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create =
         bool swap = seed % 2 == 0; // alternate which side is "row" so spawn order cancels out
         var w = create != null ? create(seed) : World.CreateMatch(types, types, seed * 7919, terrain);
         setup(w, swap);
-        results[i] = RunMatch(w, swap);
+        results[i] = RunMatch(w, swap, seed);
     });
     var total = new Tally();
     foreach (var r in results) total.Add(r);
     return total;
 }
 
-Tally RunMatch(World w, bool swap)
+Tally RunMatch(World w, bool swap, int seed = 0)
 {
     var t = new Tally();
     float merged = -1f, firstKill = -1f;
@@ -179,7 +179,7 @@ Tally RunMatch(World w, bool swap)
                         string why = (fuelled ? "fuelled: " : "empty: ") + e.Text;
                         t.CrashText[why] = t.CrashText.GetValueOrDefault(why) + 1;
                         if (showCrashes)
-                            t.CrashLines.Add($"  crash {(fuelled ? "FUELLED" : "empty")} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
+                            t.CrashLines.Add($"  crash {(fuelled ? "FUELLED" : "empty")} seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
                     }
                     else if (e.Text.EndsWith("guns")) t.Guns++;
                     else t.MissileKills++;
@@ -357,6 +357,16 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
             report.Add($"{title} {size}v{size}", $"{plans[p].Name} all", sum);
             Console.WriteLine($"{plans[p].Name,-11} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}%");
         }
+
+        // CRASHES=1: every crash, under the pairing it happened in (#60).
+        if (showCrashes)
+            for (int r = 0; r < plans.Length; r++)
+                for (int c = r; c < plans.Length; c++)
+                    if (cells[r, c].Crashes > 0)
+                    {
+                        Console.WriteLine($"  {plans[r].Name} v {plans[c].Name}:");
+                        PrintCrashes(cells[r, c]);
+                    }
 
         // Cycles: A beats B, B beats C, C beats A, each by a clear margin.
         const float clear = 60f;

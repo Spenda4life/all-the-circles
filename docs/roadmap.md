@@ -36,7 +36,7 @@ Test both bars from the vision before building more.
 - [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
-- [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground
+- [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground; the check counts the dive a jet is curving into and the slope on the pull's side, and no steeper dive near the floor, so slow rolling fights over the hills no longer end in the ground (#60)
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
 - [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
