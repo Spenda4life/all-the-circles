@@ -283,6 +283,34 @@ Tactics bots now point the nose where the lead is moving to, pull the full g, an
 3. **Cycles:** at 2v2 none (was two; with a cell good to ±7 points, a cycle needing three 60% steps comes and goes); at 4v4 one, High > Pincer > Rush > High (was Bait > Flank > Cap > Bait).
 4. **Still open:** Low is the weakest plan (39%, 31%), Cap leads at both sizes, and Cap and Flank still draw against themselves.
 
+## Round 9: bots jink out of a head-on gun pass (2026-12-07)
+
+Tactics bots now pull out of the line of fire when they meet an enemy nose to nose with its gun on them, instead of holding still for their own shot (design.md, Bots; #33). Before is `origin/main` the same day, rerun (it differs from round 8's after by the changes merged since). Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 40% → 50% | 44% → 50% |
+| Low | 44% → 45% | 35% → 41% |
+| Rush | 59% → 52% | 57% → 58% |
+| Bracket | 56% → 50% | 55% → 47% |
+| **Bait** | **38% → 54%** | 51% → 58% |
+| **Stack** | **49% → 39%** | 48% → 43% |
+| Flank | 53% → 55% | 50% → 54% |
+| Pincer | 53% → 50% | 49% → 44% |
+| Cap | 60% → 58% | 62% → 55% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 370 → 323 | 177 → 186 |
+| Flameouts | 0 → 0 | 0 → 4 |
+| Crashes (all fuelled) | 0 → 2 | 4 → 0 |
+| Gun / missile kills | 6,696 / 3,108 → 4,450 / 4,010 | 14,096 / 7,618 → 11,359 / 8,471 |
+
+1. **Tighter.** 39% to 58% at 2v2 (was 38% to 60%), 41% to 58% at 4v4 (was 35% to 62%). Bait gained most and Stack lost most; Cap no longer leads at 4v4.
+2. **Fewer gun kills, more missiles**, as in 1v1, where most gun kills had been head-on passes.
+3. **Cycles:** one at each size: Low > Pincer > Bracket > Low at 2v2 (was that and two through Flank), High > Flank > Cap > High at 4v4 (was High > Pincer > Bracket > High).
+4. **Still open:** Stack is now the weakest plan at 2v2 and Low at 4v4, and Cap and Flank still draw against themselves.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):
