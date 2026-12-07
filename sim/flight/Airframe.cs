@@ -37,6 +37,11 @@ namespace AllTheCircles.Sim.Flight
         public float DryThrust = 62000f, BurnerThrust = 138000f; // N at sea level
         public float SpoolTime = 0.9f;                            // s
         public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner
+        /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
+        public float BurnerHeat = 3f;
+
+        /// <summary>A separate copy to change (the harness's jet variants); the shared default stays as it is.</summary>
+        public Airframe Clone() => (Airframe)MemberwiseClone();
     }
 
     /// <summary>The shared jet the flight test flies and the dev menu edits. Tests make their own.</summary>

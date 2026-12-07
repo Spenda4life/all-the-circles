@@ -118,6 +118,9 @@ namespace AllTheCircles.Sim
             Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
             Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
             Add("Bots", "Aim ahead of a moving lead (s)", 0, 3, 0.05f, () => SimConfig.BotAimAhead, v => SimConfig.BotAimAhead = v);
+            Add("Bots", "Jink a head-on gun inside (m)", 0, 3000, 50, () => SimConfig.BotJinkRange, v => SimConfig.BotJinkRange = v);
+            Add("Bots", "Jink on after their gun is off (s)", 0, 3, 0.05f, () => SimConfig.BotJinkHold, v => SimConfig.BotJinkHold = v);
+            Add("Bots", "Jink when their lead is inside (deg)", 0, 30, 0.5f, () => SimConfig.BotJinkCone, v => SimConfig.BotJinkCone = v);
             Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
         }
 
@@ -159,6 +162,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
         }
 

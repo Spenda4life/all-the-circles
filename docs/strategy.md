@@ -283,32 +283,128 @@ Tactics bots now point the nose where the lead is moving to, pull the full g, an
 3. **Cycles:** at 2v2 none (was two; with a cell good to ±7 points, a cycle needing three 60% steps comes and goes); at 4v4 one, High > Pincer > Rush > High (was Bait > Flank > Cap > Bait).
 4. **Still open:** Low is the weakest plan (39%, 31%), Cap leads at both sizes, and Cap and Flank still draw against themselves.
 
-## Round 9: gun rounds hit the jet's shape (2026-12-07)
+## Round 9: bots jink out of a head-on gun pass (2026-12-07)
 
-A gun round now has to pass through an ellipsoid of the jet's length, span and height (15 × 11.5 × 3 m), turned with the jet, instead of within 6 m of its centre, and does 25 damage instead of 12 (four hits kill instead of nine; design.md, Gun; #55). Before is round 8's code as it stands on `origin/main`, rerun the same day. Overall win %:
+Tactics bots now pull out of the line of fire when they meet an enemy nose to nose with its gun on them, instead of holding still for their own shot (design.md, Bots; #33). Before is `origin/main` the same day, rerun (it differs from round 8's after by the changes merged since). Overall win %:
 
 | Plan | 2v2 | 4v4 |
 |---|---|---|
-| High | 40% → 42% | 44% → 48% |
-| Low | 44% → 45% | 35% → 40% |
-| Rush | 59% → 61% | 57% → 59% |
-| Bracket | 56% → 53% | 55% → 52% |
-| Bait | 38% → 42% | 51% → 55% |
-| **Stack** | 49% → 48% | **48% → 42%** |
-| Flank | 53% → 51% | 50% → 50% |
-| Pincer | 53% → 51% | 49% → 48% |
-| Cap | 60% → 58% | 62% → 57% |
+| High | 40% → 50% | 44% → 50% |
+| Low | 44% → 45% | 35% → 41% |
+| Rush | 59% → 52% | 57% → 58% |
+| Bracket | 56% → 50% | 55% → 47% |
+| **Bait** | **38% → 54%** | 51% → 58% |
+| **Stack** | **49% → 39%** | 48% → 43% |
+| Flank | 53% → 55% | 50% → 54% |
+| Pincer | 53% → 50% | 49% → 44% |
+| Cap | 60% → 58% | 62% → 55% |
 
 | | 2v2 before → after | 4v4 before → after |
 |---|---|---|
-| Timeouts | 370 → 337 | 177 → 159 |
-| Flameouts | 0 → 0 | 0 → 0 |
-| Crashes | 0 → 0 | 4 → 2 |
+| Timeouts | 370 → 323 | 177 → 186 |
+| Flameouts | 0 → 0 | 0 → 4 |
+| Crashes (all fuelled) | 0 → 2 | 4 → 0 |
+| Gun / missile kills | 6,696 / 3,108 → 4,450 / 4,010 | 14,096 / 7,618 → 11,359 / 8,471 |
 
-1. **Nothing broke.** Every plan moved by 6 points or less (a cell is good to about ±7), and fights got a little shorter (4v4 High 179 s → 166 s, Rush 126 s → 112 s).
-2. **Spread a little tighter at 4v4:** 40% to 59% (was 35% to 62%); 2v2 42% to 61% (was 38% to 60%). Low gained (35% → 40% at 4v4), Cap and Stack lost.
-3. **Cycles:** at 2v2 three (High > Flank > Bracket > High, High > Flank > Pincer > High, Low > Pincer > Bracket > Low), as before but for Bracket in place of Stack; at 4v4 two (High > Pincer > Rush > High, Rush > Flank > Pincer > Rush), was one.
-4. **Still open:** Rush and Cap lead, Low trails, and Cap and Flank still draw against themselves.
+1. **Tighter.** 39% to 58% at 2v2 (was 38% to 60%), 41% to 58% at 4v4 (was 35% to 62%). Bait gained most and Stack lost most; Cap no longer leads at 4v4.
+2. **Fewer gun kills, more missiles**, as in 1v1, where most gun kills had been head-on passes.
+3. **Cycles:** one at each size: Low > Pincer > Bracket > Low at 2v2 (was that and two through Flank), High > Flank > Cap > High at 4v4 (was High > Pincer > Bracket > High).
+4. **Still open:** Stack is now the weakest plan at 2v2 and Low at 4v4, and Cap and Flank still draw against themselves.
+
+## Round 10: gun rounds hit the jet's shape (2026-12-07)
+
+A gun round now has to pass through an ellipsoid of the jet's length, span and height (15 × 11.5 × 3 m), turned with the jet, instead of within 6 m of its centre, and does 25 damage instead of 12 (four hits kill instead of nine; design.md, Gun; #55). Before is `origin/main` the same day (round 9's after, with the jink), rerun. Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 50% → 49% | 50% → 53% |
+| Low | 45% → 48% | 41% → 40% |
+| Rush | 52% → 53% | 58% → 59% |
+| Bracket | 50% → 49% | 47% → 48% |
+| Bait | 54% → 54% | 58% → 56% |
+| Stack | 39% → 39% | 43% → 43% |
+| Flank | 55% → 59% | 54% → 57% |
+| Pincer | 50% → 47% | 44% → 42% |
+| Cap | 58% → 56% | 55% → 53% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 323 → 312 | 186 → 173 |
+| Flameouts | 0 → 2 | 4 → 2 |
+| Crashes (all fuelled) | 2 → 2 | 0 → 0 |
+| Gun / missile kills | 4,450 / 4,010 → 5,191 / 3,444 | 11,359 / 8,471 → 13,025 / 7,343 |
+
+Crashes count each plan in the match, so 2 is one match: Bracket v Stack before, Bait v Flank after.
+
+1. **Nothing broke.** Every plan moved by 4 points or less (a cell is good to about ±7), and fights got shorter (2v2 Rush 120 s → 110 s, 4v4 Stack 155 s → 137 s).
+2. **The gun takes back kills from missiles**, as in the team sizes: four hits kill, so a pass that connects ends the fight.
+3. **Cycles:** five at 2v2 (High > Flank > Stack > High, High > Pincer > Stack > High, Low > Stack > Cap > Low, Low > Pincer > Bracket > Low, Bracket > Stack > Cap > Bracket), was one; four at 4v4 (High > Pincer > Rush > High, Rush > Cap > Pincer > Rush, Bracket > Flank > Pincer > Bracket, Bracket > Flank > Cap > Bracket), was one. The spread is the same (39% to 59% at 2v2, 40% to 59% at 4v4); with cells good to ±7 points, a cycle of three 60% steps comes and goes, so read this as more cells near 60%, not a new rock-paper-scissors.
+4. **Still open:** Stack is the weakest plan at 2v2 and Low at 4v4, Flank and Cap draw against themselves, and Flank and Cap time out most (a third of their matches at 2v2).
+
+## Jets: does a triangle emerge? (2026-12-07, #21)
+
+GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):
+
+| Jet | Buys | Pays |
+|---|---|---|
+| **Burner** | +25% burner thrust | +300 kg engine, +25% burner fuel flow (same fuel per newton), burner heat 3 → 4.5 (new airframe number `BurnerHeat`) |
+| **Turner** | +25% wing area | +300 kg wing; drag grows with the area |
+| **Carrier** | 6 missiles (a third pylon pair) | +500 kg structure, two more missiles' weight and rail drag on the same wing |
+
+```bash
+DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- jets 100 2
+```
+
+**What the physics makes of them** at 4,000 m with 1,500 kg of fuel, their missiles and 24 flares, full burner. Measured by flying each one: top speed level, sustained turn at full stick with the bank holding the height, best turn at the speed where the wing just makes 9 g; heat on full burner seen from dead astern and the range a seeker hears it from; seconds of full burner on the start fuel.
+
+| Jet | Mass | Wing loading | Top speed | Sustained turn | Best turn | Burner heat (seeker range) | Burner time |
+|---|---|---|---|---|---|---|---|
+| Standard | 9,468 kg | 182 kg/m² | 405 m/s | 20.3°/s at 106 m/s | 29.7°/s at 169 m/s | 4.0 (14.0 km) | 176 s |
+| Burner | 9,768 kg | 188 kg/m² | **460 m/s** | 22.2°/s at 118 m/s | 29.2°/s at 172 m/s | **5.5 (16.4 km)** | **141 s** |
+| Turner | 9,768 kg | **150 kg/m²** | **363 m/s** | 22.1°/s at 96 m/s | **32.7°/s at 154 m/s** | 4.0 (14.0 km) | 176 s |
+| Carrier | 10,140 kg | 195 kg/m² | 398 m/s | **18.9°/s** at 106 m/s | 28.7°/s at 175 m/s | 4.0 (14.0 km) | 176 s |
+
+Each variant does differ the way it should: the Burner is 55 m/s faster and hotter, the Turner turns 3°/s tighter and is 42 m/s slower, the Carrier turns worst.
+
+**Jet against jet**, freelance bots (no team plan), row jet's share of decided matches (draws in brackets). Seeds 1 to 200 (1v1) and 1 to 100 (2v2) for every cell, sides alternating. At 200 matches a cell is good to about ±7 points, at 100 about ±10.
+
+From the normal start (teams 30 km apart, head on), 1v1:
+
+| | Standard | Burner | Turner | Carrier | **Overall** |
+|---|---|---|---|---|---|
+| Standard | | 56% (4) | 47% (1) | 56% (4) | **53%** |
+| Burner | 44% (4) | | 46% (3) | 56% (2) | **49%** |
+| Turner | 53% (1) | 54% (3) | | 58% (2) | **55%** |
+| Carrier | 44% (4) | 44% (2) | 42% (2) | | **44%** |
+
+2v2:
+
+| | Standard | Burner | Turner | Carrier | **Overall** |
+|---|---|---|---|---|---|
+| Standard | | 45% | 49% (1) | 45% | **46%** |
+| Burner | 55% | | 40% | 48% (2) | **48%** |
+| Turner | 51% (1) | 60% | | 64% (1) | **58%** |
+| Carrier | 55% | 52% (2) | 36% (1) | | **48%** |
+
+From a neutral pass (the turning-fight start: abeam 300 to 900 m apart, 3 to 6 km up, 170 to 240 m/s), 1v1:
+
+| | Standard | Burner | Turner | Carrier | **Overall** |
+|---|---|---|---|---|---|
+| Standard | | 45% | 13% (1) | 77% | **45%** |
+| Burner | 55% | | 18% | 73% | **49%** |
+| Turner | **87%** (1) | **83%** | | **96%** | **89%** |
+| Carrier | 23% | 27% | 4% | | **18%** |
+
+### What it says
+
+1. **No triangle: a line, and mostly noise.** No three jets beat each other in a circle at any size or start (the harness's cycle check finds none). From the normal start every cell sits between 36% and 64%, almost all inside the noise. Where the jets do separate, from a neutral pass, it's a ladder: Turner > Burner ≈ Standard > Carrier.
+2. **The merge hides the airframe.** From the normal start fights last about 74 s and end with 94% of the fuel still in the tanks: most are settled by the first head-on gun pass (design.md, Bots; #33), where a tighter or faster jet barely matters. Neither the Burner's thirst nor the Carrier's extra shots comes into play in a fight that short.
+3. **When the fight is a turning fight, the wing wins it.** The Turner beats every jet 83 to 96% from a neutral pass, and the Carrier, heavier on the same wing, loses to every jet. Bots always turn with the enemy, so the jet that turns best wins and the one that turns worst loses.
+4. **Speed is never spent.** The Burner's 55 m/s goes unused: freelance bots don't extend and come back (only a stalemate makes them extend), don't pick when to fight, and don't run from a turner. It pays a little for being hot and thirsty (7 of the 200 Burner-Turner neutral-pass fights end with a jet out of fuel and in the ground), and does about as well as the Standard.
+5. **Two more missiles add little.** With missiles hitting about 9% of the time and most fights ending to the gun, the Carrier's extra pair gives about 4% more missile kills (278 against 267 for Standard, normal start); the weight costs it more than that.
+
+**So: not yet.** The physics gives each jet a real edge, but the bots fight only one way (turn with whatever is in front), so only the turning edge is worth anything. A triangle would need the burner jet to choose its fights (slash and extend, never turn with a turner) and the carrier to fight at range, and the head-on merge to stop deciding most matches (#33). No second jet goes in the game on these numbers ([decisions.md](decisions.md)).
 
 ## Open questions for the vision
 

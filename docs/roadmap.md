@@ -27,8 +27,8 @@ Test both bars from the vision before building more.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 60% and 55% in [strategy.md](strategy.md) round 8; check it holds)
-- [ ] More cycles: none at 2v2 and one at 4v4 after bots aim ahead ([strategy.md](strategy.md) round 8), Cap leads
+- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 52% and 58% in [strategy.md](strategy.md) round 9; check it holds)
+- [ ] More cycles: one at each size after the head-on jink ([strategy.md](strategy.md) round 9); Stack (2v2) and Low (4v4) trail
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -39,7 +39,8 @@ Test both bars from the vision before building more.
 - [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
-- [ ] The first head-on pass decides most 1v1 matches (#33)
+- [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
+- [ ] The tactics bot's turning-fight edge (72% against the old bot) carries into whole 1v1 matches (54%) (#54)
 - [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
 
 ## Next: prove it online
@@ -56,7 +57,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
-- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics
+- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants while bots only turn with the enemy; next, bots that fly to their jet's strength
 - [ ] Rounds: best-of-N
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

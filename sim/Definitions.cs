@@ -228,6 +228,9 @@ namespace AllTheCircles.Sim
         public static float BotVerticalFloor = 1500f; // m over the ground a bot wants before dropping the nose for speed
         public static float BotShotCone = 30f;      // deg: with the lead this close to the nose (inside 1,600 m), a bot pulls for the shot whatever its speed
         public static float BotAimAhead = 0.9f;     // s: the nose goes where the aim point is moving to this far ahead; pointed at it, the steering lags behind the lead
+        public static float BotJinkRange = 1200f;   // m: inside this, head-on with their lead on us, a tactics bot jinks out of the line of fire
+        public static float BotJinkHold = 0.5f;     // s a jink goes on after their gun is off us
+        public static float BotJinkCone = 2f;       // deg: their lead this close to their nose counts as their gun on us (bots fire inside 0.9 to 1.6)
         public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
 
         // Sensors

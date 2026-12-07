@@ -57,6 +57,16 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheSessionServerRewindsGunRoundsLikeNetMatchDoes()
+        {
+            var n = Make(0.15f);
+            Assert.That(n.Server.History, Is.SameAs(n.History), "step 3's lag compensation is on in the play-test");
+            for (int i = 0; i < 300 && n.Server.State == MatchState.Running; i++) n.Step();
+            Assert.That(n.Remote.Delay, Is.GreaterThan(0));
+            Assert.That(n.Server.Get(n.PlayerId).ViewDelay, Is.GreaterThan(0.15f), "the shooter's view lag reaches the server");
+        }
+
+        [Test]
         public void EventsReachTheClientOnceAndOneTripLate()
         {
             var n = Make(0.1f);

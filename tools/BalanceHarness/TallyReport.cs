@@ -34,6 +34,7 @@ static class TallyReport
             ["fuelLeftPct"] = 100f * t.Fuel / n,
             ["extensions"] = t.Extensions,
             ["fightsExtended"] = t.Extended,
+            ["atMergePct"] = t.AtMergePct,
         });
     }
 
