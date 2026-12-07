@@ -74,8 +74,12 @@ namespace AllTheCircles.Sim
         public float MuzzleSpeed = 1000f;
         public float Drag = 2e-4f;          // per metre at sea-level density: speed loss = Drag * density ratio * v²
         public float Lifetime = 2f;
-        public float HitRadius = 6f;        // about the jet's size
-        public float Damage = 12f;
+        /// <summary>
+        /// Rounds hit the jet's shape: an ellipsoid of the airframe's length, span and height (<see cref="Flight.Airframe"/>),
+        /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
+        /// </summary>
+        public float HitScale = 1f;
+        public float Damage = 25f;          // four hits kill: rounds must hit the shape now, not a 6 m sphere
         public float SpreadRadians = 0.003f;
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
@@ -230,6 +234,15 @@ namespace AllTheCircles.Sim
         public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
         public static float BotRemergeAngle = 90f;  // deg: in a fight, the other jet's nose this close to us (inside BotRemergeRange) is a fresh merge: a tactics bot points at it
         public static float BotRemergeRange = 3000f; // m
+        // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
+        public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
+        public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
+        public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
+        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
+        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, it may sit in the blind cone)
+        public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
+        public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
+        public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
 
         // Sensors
         public static float VisualRange = 3000f;

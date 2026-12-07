@@ -268,6 +268,7 @@ namespace AllTheCircles.Sim.Net
         public const int Length = 128; // about 2 s, well past SimConfig.MaxRewind
         private readonly World _w;
         private readonly Vector3[,] _pos;
+        private readonly Quaternion[,] _rot;
         private readonly Dictionary<int, int> _index = new Dictionary<int, int>();
         private int _last = -1; // newest tick recorded
 
@@ -275,34 +276,45 @@ namespace AllTheCircles.Sim.Net
         {
             _w = w;
             _pos = new Vector3[Length, w.Aircraft.Count];
+            _rot = new Quaternion[Length, w.Aircraft.Count];
             for (int i = 0; i < w.Aircraft.Count; i++) _index[w.Aircraft[i].Id] = i;
             Record();
         }
 
-        /// <summary>Notes where every jet is now. Call after each tick.</summary>
+        /// <summary>Notes where every jet is and how it is turned now. Call after each tick.</summary>
         public void Record()
         {
             _last = _w.Ticks;
-            for (int i = 0; i < _w.Aircraft.Count; i++) _pos[_last % Length, i] = _w.Aircraft[i].Position;
+            for (int i = 0; i < _w.Aircraft.Count; i++)
+            {
+                _pos[_last % Length, i] = _w.Aircraft[i].Position;
+                _rot[_last % Length, i] = _w.Aircraft[i].Rotation;
+            }
         }
 
-        public bool PositionAt(Aircraft a, float tick, out Vector3 position)
+        public bool PositionAt(Aircraft a, float tick, out Vector3 position) => PoseAt(a, tick, out position, out _);
+
+        public bool PoseAt(Aircraft a, float tick, out Vector3 position, out Quaternion rotation)
         {
             position = a.Position;
+            rotation = a.Rotation;
             if (!_index.TryGetValue(a.Id, out int i)) return false;
             if (tick >= _w.Ticks) return true; // now (or later: the jet as it is)
             int t0 = (int)MathF.Floor(tick);
-            if (!At(a, i, t0, out var p0) || !At(a, i, t0 + 1, out var p1)) return false;
+            if (!At(a, i, t0, out var p0, out var q0) || !At(a, i, t0 + 1, out var p1, out var q1)) return false;
             position = Vector3.Lerp(p0, p1, tick - t0);
+            rotation = Quaternion.Slerp(q0, q1, tick - t0);
             return true;
         }
 
-        private bool At(Aircraft a, int i, int tick, out Vector3 p)
+        private bool At(Aircraft a, int i, int tick, out Vector3 p, out Quaternion q)
         {
             p = a.Position;
+            q = a.Rotation;
             if (tick == _w.Ticks) return true;
             if (tick > _last || tick <= _last - Length || tick < 0) return false;
             p = _pos[tick % Length, i];
+            q = _rot[tick % Length, i];
             return true;
         }
     }

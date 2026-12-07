@@ -494,9 +494,10 @@ namespace AllTheCircles.Sim
                     {
                         if (!a.Alive || a.Team == b.Team) continue;
                         Vector3 p0 = a.PrevPosition, p1 = a.Position;
-                        if (back > 0f && History.PositionAt(a, Ticks - back, out var r1) && History.PositionAt(a, Ticks - 1 - back, out var r0))
-                            (p0, p1) = (r0, r1);
-                        if (SimMath.ClosestApproach(b.PrevPosition, b.Position, p0, p1) <= g.HitRadius)
+                        Quaternion q0 = a.PrevRotation, q1 = a.Rotation;
+                        if (back > 0f && History.PoseAt(a, Ticks - back, out var r1, out var s1) && History.PoseAt(a, Ticks - 1 - back, out var r0, out var s0))
+                            (p0, p1, q0, q1) = (r0, r1, s0, s1);
+                        if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
                         {
                             remove = true;
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
@@ -508,6 +509,19 @@ namespace AllTheCircles.Sim
                 if (remove) Bullets.RemoveAt(i);
                 else Bullets[i] = b;
             }
+        }
+
+        /// <summary>
+        /// Whether a round's last step went through a jet that moved p0→p1 and turned q0→q1 over the same step: an
+        /// ellipsoid of the airframe's span, height and length (times <paramref name="scale"/>), turned as the jet was
+        /// halfway through the step. A sphere round its largest half-axis is checked first, which most rounds miss.
+        /// </summary>
+        public static bool RoundHits(in Bullet b, Vector3 p0, Vector3 p1, Quaternion q0, Quaternion q1, Airframe frame, float scale)
+        {
+            var half = new Vector3(frame.Span, frame.Height, frame.Length) * (0.5f * scale);
+            float bound = MathF.Max(half.X, MathF.Max(half.Y, half.Z));
+            if (SimMath.ClosestApproach(b.PrevPosition, b.Position, p0, p1) > bound) return false;
+            return SimMath.PassesThroughEllipsoid(b.PrevPosition, b.Position, p0, p1, Quaternion.Slerp(q0, q1, 0.5f), half);
         }
 
         // ------------------------------------------------------------------ outcomes

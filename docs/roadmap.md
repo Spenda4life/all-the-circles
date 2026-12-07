@@ -28,7 +28,7 @@ Test both bars from the vision before building more.
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
 - [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 52% and 58% in [strategy.md](strategy.md) round 9; check it holds)
-- [ ] More cycles: two at each size after the re-merge, within noise of round 9's one ([strategy.md](strategy.md) round 10); Stack (2v2) and Low (4v4) trail
+- [ ] More cycles: six at 2v2 and one at 4v4 after the re-merge, within noise of round 10's five and four ([strategy.md](strategy.md) round 11); Stack (2v2) and Low (4v4) trail
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -40,8 +40,8 @@ Test both bars from the vision before building more.
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
 - [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
-- [x] The tactics bot's edge carries into whole 1v1 matches: it points at each head-on re-merge in the turning fight and keeps its pull when slow, and beats the old bot 66% of whole matches (was 54%) and 88% of turning fights (was 72%) (#54)
-- [ ] Gun rounds hit the jet's shape, not a 6 m sphere (#55)
+- [x] The tactics bot's edge carries into whole 1v1 matches: it points at each head-on re-merge in the turning fight and keeps its pull when slow, and beats the old bot 58% of whole matches in the style matrix and 63% of 800 in `duel` (was 50%) and 86% of turning fights (was 72%); with the 6 m sphere, where it was tuned, 66% (was 54%) (#54)
+- [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
 
 ## Next: prove it online
 - [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
@@ -57,7 +57,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
-- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants while bots only turn with the enemy; next, bots that fly to their jet's strength
+- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md); next, physics that give speed and missiles a reason (#58)
 - [ ] Rounds: best-of-N
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

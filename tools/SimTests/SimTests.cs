@@ -548,7 +548,8 @@ namespace AllTheCircles.Tests
                 hits += w.Events.Count(e => e.Type == SimEventType.GunHit);
                 w.Events.Clear();
             });
-            Assert.That(hits, Is.GreaterThan(5));
+            Assert.That(hits, Is.GreaterThanOrEqualTo(4));
+            Assert.That(them.Alive, Is.False, "four hits kill");
         }
 
         [Test]
@@ -568,6 +569,56 @@ namespace AllTheCircles.Tests
                 w.Events.Clear();
             });
             Assert.That(hits, Is.EqualTo(0));
+        }
+
+        /// <summary>
+        /// One round past a frozen jet at 5 km facing +Z, flying along <paramref name="dir"/> and passing
+        /// <paramref name="offset"/> from its centre at closest approach. True if it hit.
+        /// </summary>
+        private static bool RoundPasses(Vector3 dir, Vector3 offset, Vector3? jetUp = null)
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = T.Jet(w, 1, new Vector3(0, 5000, 0), SimMath.Forward, 0f);
+            them.Frozen = true;
+            them.Rotation = SimMath.LookRotation(SimMath.Forward, jetUp ?? SimMath.Up);
+            Vector3 start = them.Position + offset - dir * 200f;
+            w.Bullets.Add(new Bullet { Position = start, PrevPosition = start, Velocity = dir * 1000f, OwnerId = 0, Team = 0 });
+            return T.Record(w, 0.4f).Any(e => e.Type == SimEventType.GunHit && e.TargetId == them.Id);
+        }
+
+        [Test]
+        public void ARoundThroughThePlanformHitsButTheSameMissNoseOnMisses()
+        {
+            // 4 m from the centre: inside the old 6 m sphere both ways. The jet is 15 m long and 3 m tall.
+            Assert.That(RoundPasses(-SimMath.Up, new Vector3(0, 0, 4f)), Is.True, "from above, 4 m forward of the centre: through the fuselage");
+            Assert.That(RoundPasses(-SimMath.Up, new Vector3(4f, 0, 0)), Is.True, "from above, 4 m out: through the wing");
+            Assert.That(RoundPasses(-SimMath.Forward, new Vector3(0, 4f, 0)), Is.False, "nose-on, 4 m above the centre: over the jet");
+            Assert.That(RoundPasses(SimMath.Forward, new Vector3(0, 4f, 0)), Is.False, "dead astern, 4 m above: over the jet");
+            Assert.That(RoundPasses(SimMath.Right, new Vector3(0, 4f, 0)), Is.False, "from the side, 4 m above: over the jet");
+            Assert.That(RoundPasses(SimMath.Right, new Vector3(0, 0, 4f)), Is.True, "from the side, 4 m forward: through the fuselage");
+            Assert.That(RoundPasses(-SimMath.Forward, new Vector3(0, 1f, 0)), Is.True, "nose-on, dead centre: a hit");
+        }
+
+        [Test]
+        public void TheHitShapeTurnsWithTheJet()
+        {
+            // Rolled 90° (wings vertical): the round 4 m above the centre nose-on now meets the wing.
+            Assert.That(RoundPasses(-SimMath.Forward, new Vector3(0, 4f, 0), jetUp: SimMath.Right), Is.True);
+            Assert.That(RoundPasses(-SimMath.Forward, new Vector3(4f, 0, 0), jetUp: SimMath.Right), Is.False, "and 4 m to the side is now over it");
+        }
+
+        [Test]
+        public void TheHitShapeScaleIsTunable()
+        {
+            var g = WeaponDefs.Gun;
+            float was = g.HitScale;
+            try
+            {
+                g.HitScale = 3f; // 9 m tall
+                Assert.That(RoundPasses(-SimMath.Forward, new Vector3(0, 4f, 0)), Is.True);
+            }
+            finally { g.HitScale = was; }
         }
 
         [Test]
