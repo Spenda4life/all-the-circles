@@ -163,7 +163,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>The only place orders change (a network client would send a request here).</summary>
-        private void Give(Aircraft a, Order o) { if (CanOrder(a)) a.Order = o; }
+        private void Give(Aircraft a, Order o) { if (CanOrder(a)) Root.GiveOrder(a, o); }
         private void Note(string s) { _note = s; _noteUntil = Now + 3f; }
 
         // ------------------------------------------------------------ drawing

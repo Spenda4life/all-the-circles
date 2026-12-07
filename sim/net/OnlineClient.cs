@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using AllTheCircles.Sim.Flight;
+
+namespace AllTheCircles.Sim.Net
+{
+    /// <summary>
+    /// A friend's side of online play (docs/network.md): the lobby, then the match. The match is a <see cref="NetClient"/>
+    /// (the same prediction and smoothing the simulated-link play-test uses) fed by real packets: snapshots arrive inside an
+    /// envelope that also carries what snapshots leave out (orders, who is a person, events), and the inputs it sends go
+    /// out a few to a packet, so a lost one is usually covered by the next. Engine-free.
+    /// </summary>
+    public sealed class OnlineClient : IDisposable
+    {
+        public enum Status { Connecting, Lobby, InMatch, Closed }
+
+        /// <summary>The <see cref="NetClient"/>'s two links, fed and drained by the packets.</summary>
+        private sealed class Pipe : INetLink
+        {
+            public readonly List<byte[]> Queue = new List<byte[]>();
+            public long BytesSent { get; private set; }
+            public void Send(byte[] data, float now) { Queue.Add(data); BytesSent += data.Length; }
+            public void Receive(float now, List<byte[]> into) { into.AddRange(Queue); Queue.Clear(); }
+        }
+
+        private readonly ITransport _transport;
+        private readonly Terrain _terrain;
+        private readonly ByteWriter _w = new ByteWriter();
+        private double _now, _lastHeard, _nextHello, _started = -1;
+
+        public Status State { get; private set; } = Status.Connecting;
+        public string CloseReason { get; private set; }
+
+        // ---- lobby, as the host last told us
+        public int MyId { get; private set; } = -1;
+        public string HostName { get; private set; } = "";
+        public int TeamSize { get; private set; } = 4;
+        public bool HostInMatch { get; private set; }
+        public readonly List<LobbyPlayer> Players = new List<LobbyPlayer>();
+        public LobbyPlayer Me => Players.Find(p => p.Id == MyId);
+
+        // ---- what we ask for in the lobby
+        public string Name;
+        public int WantTeam = -1;
+        public Store Outer = Store.Missiles, Inner = Store.Missiles;
+
+        // ---- the match
+        public MatchStart Match { get; private set; }
+        public World World => Net?.View;
+        public Aircraft Jet { get; private set; }
+        public NetClient Net { get; private set; }
+        /// <summary>The game writes the stick here every frame, exactly as it would offline.</summary>
+        public readonly PlayerPilot Pilot = new PlayerPilot { FollowOrder = true };
+        /// <summary>Let a bot fly our jet (testing without hands).</summary>
+        public bool BotSeat;
+        /// <summary>0..1: how far drawing is between the last two ticks.</summary>
+        public float Alpha { get; private set; }
+        /// <summary>True once the first snapshot is in and the mirror runs.</summary>
+        public bool Running => _ticking;
+
+        // ---- stats for --netstats
+        /// <summary>Seconds from a tick of stick to seeing the host's answer for it.</summary>
+        public float RoundTrip => Net != null && Net.RoundTrips.Count > 0 ? Net.RoundTrips[Net.RoundTrips.Count - 1] : 0f;
+        public float LastCorrection => Net != null && Net.Corrections.Count > 0 ? Net.Corrections[Net.Corrections.Count - 1] : 0f;
+        public float MaxCorrection;
+        public int LastSnapshotBytes { get; private set; }
+        public int Snapshots { get; private set; }
+
+        private MatchStart _pendingStart;
+        private string _savedTuning;
+        private readonly Pipe _down = new Pipe(), _up = new Pipe();
+        private readonly List<byte[]> _recent = new List<byte[]>(); // the last few inputs, newest last, resent with each packet
+        private int _tick, _envelopeTick;
+        private float _accumulator;
+        private bool _ticking, _eventsFresh;
+        private uint _eventSeq;
+        private ushort _orderSeq;
+        private readonly List<NetOrder> _orders = new List<NetOrder>();
+        private int _corrections;
+
+        public OnlineClient(ITransport transport, string name, Terrain terrain)
+        {
+            _transport = transport;
+            _terrain = terrain;
+            Name = LobbyPlayer.CleanName(name, "Pilot");
+        }
+
+        // ------------------------------------------------------------------ frame
+
+        /// <summary>Call every frame: reads packets, keeps the connection alive, says hello while in the lobby.</summary>
+        public void Poll(double now)
+        {
+            _now = now;
+            if (_started < 0) { _started = now; _lastHeard = now; }
+            if (State == Status.Closed) return;
+            _transport.Update(now);
+            while (State != Status.Closed && _transport.Receive(out _, out byte[] data, out int length))
+            {
+                var r = new ByteReader(data, length);
+                switch ((PacketType)r.U8())
+                {
+                    case PacketType.Lobby: _lastHeard = now; OnLobby(ref r); break;
+                    case PacketType.Snapshot: _lastHeard = now; OnSnapshot(ref r, length); break;
+                    case PacketType.Reject: Close(r.Str()); break;
+                    case PacketType.Closed: Close("The host stopped hosting"); break;
+                }
+            }
+            if (State == Status.Closed) return;
+            if (now - _lastHeard > NetConfig.Timeout)
+            {
+                Close(State == Status.Connecting ? "No answer from the host. Check the address, and that UDP port " + NetConfig.DefaultPort + " is open on the host." : "Lost connection to the host");
+                return;
+            }
+            if (State != Status.InMatch && now >= _nextHello) SendHello();
+        }
+
+        private void Close(string why)
+        {
+            if (State == Status.Closed) return;
+            State = Status.Closed;
+            CloseReason = why;
+            RestoreTuning();
+        }
+
+        private void SendHello()
+        {
+            _nextHello = _now + 1.0 / NetConfig.LobbyRate;
+            _w.Reset();
+            _w.U8((int)PacketType.Hello);
+            _w.U16(NetConfig.ProtocolVersion);
+            _w.Str(Name);
+            _w.I8(WantTeam);
+            _w.U8((int)Outer);
+            _w.U8((int)Inner);
+            _transport.Send(0, _w.Buffer, _w.Length);
+        }
+
+        private void OnLobby(ref ByteReader r)
+        {
+            int version = r.U16();
+            int myId = r.U8();
+            int teamSize = r.U8();
+            bool inMatch = r.Bool();
+            string host = r.Str();
+            int n = r.U8();
+            var players = new List<LobbyPlayer>();
+            for (int i = 0; i < n && r.Ok; i++) players.Add(LobbyPlayer.Read(ref r));
+            MatchStart start = r.Bool() ? MatchStart.Read(ref r) : null;
+            if (!r.Ok || version != NetConfig.ProtocolVersion) return;
+
+            MyId = myId;
+            TeamSize = teamSize;
+            HostInMatch = inMatch;
+            HostName = host;
+            Players.Clear();
+            Players.AddRange(players);
+            if (State == Status.Connecting) State = Status.Lobby;
+            if (WantTeam < 0 && Me != null) WantTeam = Me.Team;
+
+            if (!inMatch && State == Status.InMatch) LeaveMatch(); // the host went back to the lobby
+            if (start != null && start.SlotOf(MyId) >= 0 && (Match == null || start.MatchId != Match.MatchId))
+                _pendingStart = start;
+        }
+
+        /// <summary>Back to the lobby: forget the match and put our own dev-menu values back.</summary>
+        private void LeaveMatch()
+        {
+            State = Status.Lobby;
+            Match = null;
+            Net = null;
+            Jet = null;
+            _pendingStart = null;
+            RestoreTuning();
+        }
+
+        private void RestoreTuning()
+        {
+            if (_savedTuning == null) return;
+            Tuning.ImportShared(_savedTuning);
+            _savedTuning = null;
+        }
+
+        /// <summary>
+        /// True once when a match we have a seat in has started: <see cref="World"/> and <see cref="Jet"/> are then ready to draw.
+        /// </summary>
+        public bool TakeMatch()
+        {
+            if (_pendingStart == null || State == Status.Closed) return false;
+            Match = _pendingStart;
+            _pendingStart = null;
+            _savedTuning ??= Tuning.ExportShared();
+            Tuning.ImportShared(Match.Tuning); // fly the host's jet, or prediction would disagree with it
+
+            var view = MatchSetup.Create(Match, _terrain);
+            foreach (var a in view.Aircraft) a.Pilot = null; // the mirror is never ticked
+            view.Events.Clear(); // events come from the host
+            int slot = Match.SlotOf(MyId);
+            Jet = view.Get(slot);
+            IPilot pilot = BotSeat ? new BotBrain(MyId * 31 + Match.Seed) : Pilot;
+            Jet.Pilot = pilot;
+            Pilot.FollowOrder = true;
+            _down.Queue.Clear();
+            _up.Queue.Clear();
+            Net = new NetClient(view, slot, pilot, _down, _up);
+            _recent.Clear();
+            _tick = 0;
+            _envelopeTick = -1;
+            _accumulator = 0f;
+            _ticking = false;
+            _eventsFresh = true;
+            _eventSeq = 0;
+            _orders.Clear();
+            _corrections = 0;
+            MaxCorrection = 0f;
+            State = Status.InMatch;
+            return true;
+        }
+
+        /// <summary>Runs the mirror forward by a frame, 60 ticks a second like the host, from the first snapshot on.</summary>
+        public void Update(float frameDt)
+        {
+            if (State != Status.InMatch || Net == null || !_ticking) return;
+            const float dt = SimConfig.Dt;
+            _accumulator += Math.Min(frameDt, 0.25f);
+            while (_accumulator >= dt)
+            {
+                _accumulator -= dt;
+                _tick++;
+                Net.Step(_tick * dt, _tick, dt);
+                SendInput();
+            }
+            Alpha = _accumulator / dt;
+            for (; _corrections < Net.Corrections.Count; _corrections++) MaxCorrection = Math.Max(MaxCorrection, Net.Corrections[_corrections]);
+        }
+
+        /// <summary>The newest input with the couple before it, the events we have, and the orders the host hasn't confirmed.</summary>
+        private void SendInput()
+        {
+            foreach (var m in _up.Queue) _recent.Add(m);
+            _up.Queue.Clear();
+            while (_recent.Count > NetConfig.InputRedundancy + 1) _recent.RemoveAt(0);
+            _w.Reset();
+            _w.U8((int)PacketType.Input);
+            _w.U8(Match.MatchId);
+            _w.U32(_eventSeq);
+            _w.U8(_recent.Count);
+            foreach (var m in _recent) { _w.U8(m.Length); _w.Raw(m); }
+            _w.U8(_orders.Count);
+            foreach (var o in _orders) o.Write(_w);
+            _transport.Send(0, _w.Buffer, _w.Length);
+        }
+
+        /// <summary>A map order. Shown at once; the host has the last word.</summary>
+        public void SendOrder(Aircraft a, Order o)
+        {
+            if (World == null || a == null) return;
+            if (_orders.Count >= 32) _orders.RemoveAt(0);
+            _orders.Add(new NetOrder { Seq = ++_orderSeq, AircraftId = a.Id, Order = o });
+            a.Order = o;
+        }
+
+        /// <summary>Leave the game: tell the host, close the socket.</summary>
+        public void Dispose()
+        {
+            if (State != Status.Closed)
+            {
+                _w.Reset();
+                _w.U8((int)PacketType.Bye);
+                for (int k = 0; k < 3; k++) _transport.Send(0, _w.Buffer, _w.Length);
+            }
+            Close("Left the game");
+            _transport.Update(double.MaxValue);
+            _transport.Dispose();
+        }
+
+        // ------------------------------------------------------------------ snapshots
+
+        private static string NullIfEmpty(string s) => string.IsNullOrEmpty(s) ? null : s;
+
+        private struct Status8 { public int Id; public bool Person; public Order Order; }
+
+        private void OnSnapshot(ref ByteReader r, int length)
+        {
+            if (State != Status.InMatch || Net == null) return;
+            if (r.U8() != Match.MatchId) return;
+            ushort orderApplied = (ushort)r.U16();
+            int jets = r.U8();
+            var status = new Status8[jets];
+            for (int i = 0; i < jets; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool(), Order = NetOrder.ReadOrder(ref r) };
+            uint firstSeq = r.U32();
+            int ne = r.U8();
+            var events = new List<(SimEvent Event, string Cause)>(ne);
+            for (int i = 0; i < ne && r.Ok; i++)
+                events.Add((new SimEvent { Type = (SimEventType)r.U8(), Time = r.F32(), ActorId = r.I8(), TargetId = r.I8(), Position = r.Vec3(), Text = NullIfEmpty(r.Str()) }, NullIfEmpty(r.Str())));
+            byte[] snapshot = r.Rest();
+            if (!r.Ok || snapshot.Length < 4) return;
+            int tick = BitConverter.ToInt32(snapshot, 0);
+            LastSnapshotBytes = length;
+            Snapshots++;
+            var view = World;
+
+            // Events in order, each once: the host repeats them until we say we have them.
+            if (ne > 0)
+            {
+                if (_eventsFresh) { _eventSeq = firstSeq - 1; _eventsFresh = false; }
+                for (int i = 0; i < events.Count; i++)
+                {
+                    uint seq = firstSeq + (uint)i;
+                    if (seq != _eventSeq + 1) continue; // already had it (or a gap: it will come again)
+                    _eventSeq = seq;
+                    var (e, cause) = events[i];
+                    view.Events.Add(e);
+                    if (e.Type == SimEventType.Kill && view.Get(e.TargetId) is Aircraft dead) dead.DeathCause = cause;
+                }
+            }
+
+            // Orders the host has confirmed stop being resent; until then ours stand over what it says.
+            while (_orders.Count > 0 && !Seq.Newer(_orders[0].Seq, orderApplied)) _orders.RemoveAt(0);
+            if (tick > _envelopeTick)
+            {
+                _envelopeTick = tick;
+                foreach (var s in status)
+                {
+                    var a = view.Get(s.Id);
+                    if (a == null) continue;
+                    a.IsPlayer = s.Person;
+                    if (!_orders.Exists(o => o.AircraftId == s.Id)) a.Order = s.Order;
+                }
+            }
+
+            _down.Queue.Add(snapshot);
+            if (!_ticking)
+            {
+                // Our clock starts at the host's: every delay is then a trip, and the host's pilot absorbs whatever is left.
+                _ticking = true;
+                _tick = tick;
+                _accumulator = 0f;
+            }
+        }
+    }
+}

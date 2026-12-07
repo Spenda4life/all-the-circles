@@ -82,7 +82,7 @@ namespace AllTheCircles.Sim.Net
         public readonly World View;
         public readonly int AircraftId;
         public readonly IPilot Pilot;
-        public readonly SimulatedLink Down, Up;
+        public readonly INetLink Down, Up;
         public readonly bool Predict;
         public int SnapshotTick { get; private set; } = -1;
         public float SnapshotTime { get; private set; }
@@ -104,7 +104,7 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Snapshot> _history = new List<Snapshot>(); // received snapshots, oldest first
         private (Vector3 Position, Quaternion Rotation)[] _prev = new (Vector3, Quaternion)[0]; // each jet's pose a tick ago
 
-        public NetClient(World view, int aircraftId, IPilot pilot, SimulatedLink down, SimulatedLink up, bool predict = true)
+        public NetClient(World view, int aircraftId, IPilot pilot, INetLink down, INetLink up, bool predict = true)
         {
             View = view;
             AircraftId = aircraftId;

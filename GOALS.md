@@ -6,15 +6,15 @@ The owner sets direction here and in issues. Agents read this as commander's int
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
-## Current milestone: flight sim rebuild ("Now" in [docs/roadmap.md](docs/roadmap.md))
+## Current milestone: play online with friends ("Now" in [docs/roadmap.md](docs/roadmap.md))
 
-In priority order:
+The owner's only milestone for now (2026-12-07): one player hosts a match on their own PC and friends join over the network ([docs/network.md](docs/network.md)).
 
-1. **Bots win turning fights on tactics**, not only by extending away from a stalemate: vertical, lag pursuit, energy management. Guns-only bots should finish fights too.
-2. **No fuelled bot flies into terrain.** Crashes in the balance harness come only from jets with empty tanks.
-3. **Network test with simulated delay.** Run the match through a client/server split with injected latency and loss; the sim stays engine-free (System.* only) so it can run headless.
-4. **Measure whether a jet triangle emerges** from the physics (burner speed vs heat, turning vs missile energy, guns vs a slow turner). Measure first; add jets only when one plays well.
-5. **Engineering hygiene.** Zero build warnings; sim tests cover weapons and flight; the sim-purity check passes.
+1. **Online play works and feels right**: server-authoritative host, client prediction and interpolation, lag compensation, bots in empty seats, LAN and direct-address joining. Built; next is play-testing it with friends.
+2. **Fix what play-testing online finds** before anything else (feel, dropped packets, the lobby).
+3. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
+
+The flight-sim rebuild goals (bots on tactics, no fuelled crashes, the network test, the jet triangle measurement) are done or measured; "find the game" resumes after this milestone.
 
 Play-testing items (feel, visuals, match, sound) are the owner's; agents ship changes that can be play-tested and label them `needs-playtest`.
 

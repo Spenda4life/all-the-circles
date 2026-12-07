@@ -16,6 +16,14 @@ The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone
 3. Press **Play** (F5). Godot builds the C# project, then the game builds its world, jets and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; the only other scene is the flight test (`game/flight/`).
 4. Pick a match size and press **Enter**.
 
+### Online with friends
+One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and pylons, the host picks the size and presses **Launch**, and bots fill the empty seats. Up to 8 people.
+
+- Over the internet the host forwards **UDP port 47800** on their router to their PC. Windows asks the host to let the game through the firewall the first time: allow it.
+- Two copies on one PC: `godot --path . -- --host` and `godot --path . -- --join=127.0.0.1`.
+- Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
+- More: `--port=N`, `--name=NAME`, `--netstats` (round trip and corrections every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in). How it works: [docs/network.md](docs/network.md).
+
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Flight test
@@ -44,7 +52,7 @@ The flying is the flight test's, plus weapons.
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | Tab | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
-| H, Esc | Back, Start | Tips, pause |
+| H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are automatic: when a missile is close they drop by themselves until they run out. Your part is to throttle back and put the missile on your beam so they work.
@@ -61,7 +69,8 @@ In menus the left stick moves the cursor and A clicks; Start launches. The menu 
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
           Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
-          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients in one process).
+          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients;
+          online play over plain UDP: host, client, lobby, LAN search).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
@@ -72,7 +81,7 @@ tools/
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/, game/Audio/ or tools/ reference Godot (also run by SimTests).
-docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
+docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), network (online play), decisions.
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.

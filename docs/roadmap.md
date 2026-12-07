@@ -11,8 +11,22 @@
 - [x] Sim tests cover the weapon and flight rules in design.md: missile give-up, proximity fuse, seeker memory, flare burn-out, gun rounds, fuel burn, engine spool and lapse, fly-by-wire limits (#13)
 - [x] Balance harness writes JSON (`--json`), diffs two runs (`--compare`) and checks itself for determinism (`--determinism`) (#16)
 
-## Now: find the game
-Test both bars from the vision before building more.
+## Now: play online with friends
+The only milestone for now (2026-12-07): one player hosts a match on their own PC and friends join over the network. How it works: [network.md](network.md).
+- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
+- [x] In-game latency toggle for play-testing (#20): the dev menu's Network test page plays the match through the simulated links
+- [x] Server-authoritative host on a player's PC: friends' sticks fly their jets through `RemotePilot`, gun rounds rewound, the network test's prediction and interpolation on the clients
+- [x] Plain UDP behind a swappable transport; fake lag and loss for testing (`--netlag`, `--netloss`)
+- [x] Lobby: host, join from a LAN list or by address, team and pylon pick, bots fill empty seats
+- [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
+- [ ] Network feel approved by play-testing at 100 and 150 ms one way
+- [ ] Play-tested with friends on a LAN
+- [ ] Play-tested over the internet (port forwarded)
+- [ ] Flares drawn on clients (the snapshot doesn't carry them yet)
+- [ ] A relay or rented server, so nobody has to forward a port
+
+## Paused: find the game
+Test both bars from the vision before building more. Resumes after online play.
 
 **Bar 2, strategy you can simulate** *(next)*
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
@@ -44,13 +58,9 @@ Test both bars from the vision before building more.
 - [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
 - [x] The tactics bot wins the first pass too: it jinks from 1,800 m, before the other gun reaches, at a 3° lead, and beats the old bot 75% of whole matches in the style matrix, both sides (was 57%), and 74% of 800 in `duel` (was 62%) (#69)
 
-## Next: prove it online
-- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
-- [x] In-game latency toggle for play-testing (#20): the dev menu's Network test page plays the match through the simulated links
-- [ ] Network feel approved by play-testing at 100 and 150 ms one way
-- [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
-- [ ] Lobby, team select; bots fill empty slots
+## Next: after online play
 - [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
+- [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
