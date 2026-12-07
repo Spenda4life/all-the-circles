@@ -90,6 +90,8 @@ namespace AllTheCircles.Sim.Net
         public int StaleSnapshots { get; private set; }
         /// <summary>Server time, s on the tick clock, the other jets are shown at (-1 until a snapshot arrives).</summary>
         public float RenderTime { get; private set; } = -1f;
+        /// <summary>The newest own input tick the server had applied in the newest snapshot (-1: none yet).</summary>
+        public int AckTick => _ack;
 
         /// <summary>Seconds from sending an input to seeing a snapshot that includes it.</summary>
         public readonly List<float> RoundTrips = new List<float>();

@@ -47,7 +47,8 @@ namespace AllTheCircles.Sim.Net
             }
         }
 
-        private struct LoggedEvent { public uint Seq; public SimEvent Event; public string Cause; }
+        /// <summary>An event as sent. A flare pair carries the pair as it was at the end of <see cref="FlareTick"/>, so a client can fly it.</summary>
+        private struct LoggedEvent { public uint Seq; public SimEvent Event; public string Cause; public int FlareTick; public Flare[] Flares; }
 
         private readonly ITransport _transport;
         private readonly ByteWriter _w = new ByteWriter();
@@ -352,7 +353,9 @@ namespace AllTheCircles.Sim.Net
             foreach (var e in _world.Events)
             {
                 string cause = e.Type == SimEventType.Kill ? _world.Get(e.TargetId)?.DeathCause : null;
-                _events.Add(new LoggedEvent { Seq = _nextEventSeq++, Event = e, Cause = cause });
+                var le = new LoggedEvent { Seq = _nextEventSeq++, Event = e, Cause = cause };
+                if (e.Type == SimEventType.Flares) { le.FlareTick = _world.Ticks; le.Flares = NewFlares(e.ActorId); }
+                _events.Add(le);
             }
             if (_events.Count > 2048) _events.RemoveRange(0, _events.Count - 1024);
 
@@ -361,6 +364,17 @@ namespace AllTheCircles.Sim.Net
             foreach (var p in _peers) if (p.Pilot != null && p.Jet != null) _acks[p.Jet.Id] = p.Pilot.AppliedTick;
             _lastSnapshot = Snapshot.Capture(_world, _world.Ticks, _acks).ToBytes();
             foreach (var p in _peers) if (p.Jet != null) SendSnapshot(p, _lastSnapshot);
+        }
+
+        /// <summary>Copies of the flares this jet released this tick (a pair, or fewer if one is already in the ground).</summary>
+        private Flare[] NewFlares(int ownerId)
+        {
+            var found = new List<Flare>(2);
+            float fresh = SimConfig.Dt * 1.5f; // released in this tick's weapons step, then flown once
+            foreach (var f in _world.Flares)
+                if (f.OwnerId == ownerId && f.Age < fresh)
+                    found.Add(new Flare { Id = f.Id, OwnerId = f.OwnerId, Position = f.Position, PrevPosition = f.Position, Velocity = f.Velocity, Age = f.Age });
+            return found.ToArray();
         }
 
         // ------------------------------------------------------------------ sending
@@ -385,7 +399,8 @@ namespace AllTheCircles.Sim.Net
 
         /// <summary>
         /// The snapshot, with what it leaves out: each jet's order and whether a person flies it, and the events this client
-        /// hasn't confirmed (repeated until it does, so none are lost).
+        /// hasn't confirmed (repeated until it does, so none are lost). A flare-pair event carries the pair, so the client can
+        /// draw it: flares never go in the snapshot itself.
         /// </summary>
         private void SendSnapshot(Peer p, byte[] snapshot)
         {
@@ -419,11 +434,28 @@ namespace AllTheCircles.Sim.Net
                 _w.Vec3(e.Position);
                 _w.Str(e.Text);
                 _w.Str(le.Cause);
+                if (e.Type == SimEventType.Flares) WriteFlares(le);
             }
 
             _w.Raw(snapshot);
             LastPacketBytes = _w.Length;
             _transport.Send(p.PeerId, _w.Buffer, _w.Length);
+        }
+
+        /// <summary>A released pair: the tick, their age then, and each flare's id, place and speed (docs/network.md, "Flares").</summary>
+        private void WriteFlares(in LoggedEvent le)
+        {
+            int n = le.Flares?.Length ?? 0;
+            _w.I32(le.FlareTick);
+            _w.U8(n);
+            if (n == 0) return;
+            _w.F32(le.Flares[0].Age);
+            foreach (var f in le.Flares)
+            {
+                _w.I32(f.Id);
+                _w.Vec3(f.Position);
+                _w.Vec3(f.Velocity);
+            }
         }
 
         /// <summary>Tells everyone the host has gone, then closes the socket.</summary>

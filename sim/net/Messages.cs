@@ -153,7 +153,8 @@ namespace AllTheCircles.Sim.Net
 
     /// <summary>
     /// The server's world at one tick: every jet, missile and gun round, the match state and the ground-radar blips. Flares
-    /// are left out (the dispenser is automatic and nothing a client does reads them), and so are events.
+    /// are left out (nothing a client does reads them; online, each released pair rides once on its event and the client
+    /// flies it, see OnlineClient), and so are events.
     /// </summary>
     public sealed class Snapshot
     {
