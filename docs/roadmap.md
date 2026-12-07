@@ -43,7 +43,7 @@ Test both bars from the vision before building more.
 - [ ] Network test with simulated delay (step 1 done: snapshots and inputs over a simulated link, `tools/NetTest`; next, client prediction and interpolation)
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
-- [ ] Deterministic replays
+- [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
