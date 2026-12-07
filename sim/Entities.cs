@@ -49,6 +49,8 @@ namespace AllTheCircles.Sim
         /// <summary>Pairs of jammer pods: each makes its radar reach further, enemy radar reach it less far, and seekers see less of its heat.</summary>
         public int JammerPairs;
         public int StartFlares;
+        /// <summary>The missile on its pylons: the shared one, which the dev menu tunes. Harness jet variants (#58) may carry another.</summary>
+        public MissileDef MissileKind = WeaponDefs.Missile;
         public IPilot Pilot;
         public bool IsPlayer;
         public Order Order;
@@ -150,8 +152,8 @@ namespace AllTheCircles.Sim
         {
             var p = WeaponDefs.Pods;
             int cm = Loadout != null ? 2 * Loadout.Count(Store.Countermeasures) : 0, jam = 2 * JammerPairs;
-            Body.StoresMass = Missiles * WeaponDefs.Missile.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
-            Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
+            Body.StoresMass = Missiles * MissileKind.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
+            Body.StoresDrag = Missiles * MissileKind.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
         }
 
         /// <summary>

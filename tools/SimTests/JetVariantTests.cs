@@ -50,6 +50,38 @@ namespace AllTheCircles.Tests
             Assert.That(a.Body.StoresMass, Is.EqualTo(stores + 2 * WeaponDefs.Missile.LaunchMass).Within(1e-3f));
         }
 
+        [Test]
+        public void TheStrikerFiresItsOwnMissileAndLeavesTheSharedOneAlone()
+        {
+            float burn = WeaponDefs.Missile.BurnTime, mass = WeaponDefs.Missile.LaunchMass;
+            var w = new World(1);
+            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            Assert.That(a.MissileKind, Is.SameAs(WeaponDefs.Missile), "a jet carries the shared, tunable missile by default");
+            float stores = a.Body.StoresMass;
+            Get("Striker").Apply(a);
+            Assert.That(a.MissileKind, Is.Not.SameAs(WeaponDefs.Missile));
+            Assert.That(a.MissileKind.BurnTime, Is.EqualTo(burn * 1.6f).Within(1e-3f));
+            Assert.That(a.Body.StoresMass, Is.EqualTo(stores + 4 * (a.MissileKind.LaunchMass - mass)).Within(1e-2f), "heavier on the rails");
+            Assert.That(WeaponDefs.Missile.BurnTime, Is.EqualTo(burn));
+            Assert.That(WeaponDefs.Missile.LaunchMass, Is.EqualTo(mass));
+            Get("Standard").Apply(a);
+            Assert.That(a.MissileKind, Is.SameAs(WeaponDefs.Missile));
+        }
+
+        [Test]
+        public void AFiredMissileIsTheShootersKind()
+        {
+            var w = new World(1);
+            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var t = w.Spawn(AircraftType.Fighter, 1, new Vector3(0f, 4000f, 3000f), SimMath.Forward, 250f, null);
+            Get("Striker").Apply(a);
+            a.LockTargetId = t.Id;
+            a.LockProgress = 1f;
+            Assert.That(w.TryFireMissile(a), Is.True);
+            Assert.That(w.Missiles.Single().Def, Is.SameAs(a.MissileKind));
+            Assert.That(a.Missiles, Is.EqualTo(3));
+        }
+
         /// <summary>What each variant buys shows up in the physics, and so does what it pays.</summary>
         [Test]
         public void EachVariantBuysWhatItSaysAndPays()
@@ -70,6 +102,17 @@ namespace AllTheCircles.Tests
 
             Assert.That(carrier.SustainedTurn, Is.LessThan(std.SustainedTurn), "carrier: turns worse");
             Assert.That(carrier.BestTurn, Is.LessThan(std.BestTurn), "carrier: turns worse");
+
+            var cruiser = Jets.Measure(Get("Cruiser"));
+            Assert.That(cruiser.DryTopSpeed, Is.GreaterThan(std.DryTopSpeed + 20f), "cruiser: faster without the burner");
+            Assert.That(cruiser.BestTurn, Is.LessThan(std.BestTurn), "cruiser: heavier");
+
+            var delta = Jets.Measure(Get("Delta"));
+            Assert.That(delta.BestTurn, Is.EqualTo(turner.BestTurn).Within(0.1f), "delta: the turner's wing at its g limit");
+            Assert.That(delta.SustainedTurn, Is.LessThan(turner.SustainedTurn), "delta: bleeds more in a sustained turn");
+
+            var dry = Jets.Measure(Get("Dry"));
+            Assert.That(dry.BurnerSeconds, Is.LessThan(0.7f * turner.BurnerSeconds), "dry: less fuel");
         }
     }
 }

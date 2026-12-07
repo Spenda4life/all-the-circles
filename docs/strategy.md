@@ -398,7 +398,7 @@ Each variant does differ the way it should: the Burner is 55 m/s faster and hott
 
 **Jet against jet**, freelance bots (no team plan), row jet's share of decided matches. Seeds 1 to 200 (1v1) and 1 to 100 (2v2) for every cell, sides alternating. At 200 matches a cell is good to about ±7 points, at 100 about ±10. Each cell is **before → after** bots fly to their jet's strength (#52; both runs 2026-12-07, after the head-on jink of #33, so "before" is not the first measurement of #21, which the merge decided).
 
-These matrices were measured before #57 (gun rounds hit the jet's shape, 25 damage) and #61 (the re-merge) merged; rerun pending (#62).
+These matrices were measured before #57 (gun rounds hit the jet's shape, 25 damage) and #61 (the re-merge) merged; the rerun is with the candidates below (#58).
 
 **Flying to the jet's strength** (`sim/Matchup.cs`, design.md, Bots). Each bot reads its edge over the jet it fights from the two airframes as built: best turn rate (weight over wing lift at the g limit) and top speed (burner thrust over drag area). A jet that turns worse by more than 2% and is faster by more than 2% **slashes**: one pass, then as the range opens with the enemy's nose more than 90° off, it zooms away on the burner (climbing, the enemy kept 120° off its nose so the eyes' blind cone doesn't lose them) and comes back for another pass, fighting at twice its best turn speed instead of slowing to turn. A jet that turns worse and has more missiles left **ripples**: no pause before a shot, and a second one with the first still flying. Two jets of one type read exactly even, so the standard jets fly as before (harness `-- 20`: no differences). Who does what here: the Standard, Burner and Carrier slash against the Turner; the Carrier ripples against the Standard; the Burner, within 2% of the Standard's turn, turns with it.
 
@@ -439,7 +439,84 @@ How the 1v1 matches went, summed over the four jets (a match counts for both its
 4. **Speed is still worth little.** The Burner gains no more from slashing than the Standard does (42% and 36% against the Turner; the Burner was already at 26%). Its extra 55 m/s only shows near top speed, which a fight at twice the best turn speed (about 340 m/s) never reaches, and its plume is hotter.
 5. **Rippling is noise.** Two missiles in the air against the Standard: 44 → 48% (normal start) and 20 → 26% (neutral pass), inside the noise. Flares beat both missiles about as often as one.
 
-**So: dominance, not a triangle.** No second jet goes in the game on these numbers. What's missing is recorded in [decisions.md](decisions.md) (2026-12-07, "Bots fly to their jet's strength"); measuring the physics changes it suggests is #58.
+**So: dominance, not a triangle.** No second jet goes in the game on these numbers. What's missing is recorded in [decisions.md](decisions.md) (2026-12-07, "Bots fly to their jet's strength"); the physics changes it suggests are measured below (#58).
+
+### Giving speed, fuel and missiles a physics reason (2026-12-07, #58)
+
+Four more harness-only variants, each one physics or weapon change the #52 decision named (`tools/BalanceHarness/Jets.cs`). The Striker needed one sim change: a jet carries a reference to its missile (`Aircraft.MissileKind`, the shared tunable one by default), so the standard jets are bit for bit as before (harness `-- 20 --json` against `origin/main`: no differences).
+
+| Jet | Buys | Pays | The candidate it tests |
+|---|---|---|---|
+| **Cruiser** | +40% dry thrust (the burner's total thrust unchanged) | +300 kg engine, +40% dry fuel flow | Speed without the plume: fast and cool |
+| **Delta** | +25% wing area | +300 kg, drag with the area, **induced drag ×1.25** (the standard span: a quarter lower aspect ratio) | A turner that pays in drag at fight speeds. The Turner gets its area at no induced-drag cost, as if its span grew too |
+| **Dry** | +25% wing area | +300 kg, drag with the area, **900 kg of fuel** (from 1,500: the wing root takes the tank) | A turner that pays in fuel |
+| **Striker** | missiles that burn 60% longer (8.8 s, same thrust) | +16 kg of propellant a missile (102 kg each), rail drag ×1.2 | Per-jet missile energy instead of more missiles |
+
+What the physics makes of them (the same measurement as above, plus top speed on full dry power):
+
+| Jet | Mass | Wing loading | Top speed (dry) | Sustained turn | Best turn | Burner time |
+|---|---|---|---|---|---|---|
+| Standard | 9,468 kg | 182 kg/m² | 405 m/s (313) | 20.3°/s at 106 m/s | 29.7°/s at 169 m/s | 176 s |
+| Cruiser | 9,768 kg | 188 kg/m² | 405 m/s (**340**) | 19.7°/s at 106 m/s | 29.2°/s at 172 m/s | 176 s |
+| Delta | 9,768 kg | 150 kg/m² | 362 m/s | **20.6°/s** at 89 m/s | 32.7°/s at 154 m/s | 176 s |
+| Dry | **9,168 kg** | **141 kg/m²** | 363 m/s | **23.6°/s** at 95 m/s | **33.7°/s** at 149 m/s | **106 s** |
+| Striker | 9,533 kg | 183 kg/m² | 402 m/s | 20.2°/s at 106 m/s | 29.6°/s at 170 m/s | 176 s |
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+dotnet run -c Release --project tools/BalanceHarness -- jets 100 2
+```
+
+All eight jets, after #57 (gun rounds hit the jet's shape) and #61; the first four rows are the rerun of the matrices above. From the normal start, 1v1 (200 a cell, ±7 points):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 50% | 39% | 54% | 58% | 42% | 47% | 44% | **48%** |
+| Burner | 50% | | 45% | 51% | 49% | 49% | 47% | 49% | **48%** |
+| Turner | 62% | 56% | | 59% | 63% | 53% | 52% | 63% | **58%** |
+| Carrier | 46% | 49% | 41% | | 45% | 47% | 41% | 46% | **45%** |
+| Cruiser | 42% | 52% | 37% | 55% | | 46% | 42% | 45% | **46%** |
+| Delta | 58% | 51% | 48% | 53% | 55% | | 41% | 60% | **52%** |
+| Dry | 53% | 53% | 48% | 60% | 58% | 59% | | 62% | **56%** |
+| Striker | 57% | 51% | 37% | 55% | 55% | 40% | 38% | | **47%** |
+
+From a neutral pass, 1v1 (200 a cell):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 46% | 10% | 68% | 54% | 21% | 12% | 54% | **38%** |
+| Burner | 54% | | 19% | 70% | 48% | 22% | 20% | 52% | **40%** |
+| Turner | 90% | 81% | | 95% | 91% | 51% | 48% | 92% | **78%** |
+| Carrier | 32% | 30% | 6% | | 37% | 16% | 4% | 50% | **25%** |
+| Cruiser | 47% | 52% | 9% | 63% | | 22% | 7% | 46% | **35%** |
+| Delta | 80% | 78% | 49% | 85% | 78% | | 41% | 82% | **70%** |
+| Dry | 89% | 81% | 53% | 96% | 93% | 59% | | 84% | **79%** |
+| Striker | 46% | 49% | 8% | 51% | 55% | 19% | 16% | | **35%** |
+
+2v2 (100 a cell, ±10 points):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 40% | 40% | 48% | 53% | 44% | 44% | 49% | **45%** |
+| Burner | 60% | | 44% | 43% | 48% | 50% | 51% | 43% | **48%** |
+| Turner | 60% | 56% | | 55% | 59% | 46% | 49% | 61% | **55%** |
+| Carrier | 52% | 57% | 45% | | 37% | 62% | 47% | 43% | **49%** |
+| Cruiser | 47% | 52% | 41% | 63% | | 57% | 48% | 50% | **51%** |
+| Delta | 56% | 50% | 54% | 38% | 43% | | 47% | 56% | **49%** |
+| Dry | 56% | 49% | 51% | 53% | 52% | 53% | | 61% | **54%** |
+| Striker | 51% | 57% | 39% | 57% | 50% | 44% | 39% | | **48%** |
+
+The harness's cycle check (each step 60%+) finds none at either size or start. Fights run 99 to 107 s (1v1 normal start), 49 to 54 s (neutral pass), 115 to 136 s (2v2), and every jet ends them with 72 to 83% of its fuel on average.
+
+### What the candidates say
+
+1. **Since #57 the normal start is close to even.** Gun rounds that must hit the jet's shape made the first head-on pass less decisive: the Turner's 1v1 overall from the normal start is 58% (61% before #57), every other jet 45 to 52%. From a neutral pass the wing still decides: the Turner wins 78% and every standard-wing jet loses to every big-wing one 4 to 22%.
+2. **Cool speed: no answer (Cruiser, noise).** Dry thrust buys only 27 m/s of dry top speed (313 → 340 m/s at 4 km): the transonic drag rise sits just above, so a bigger core engine can't make a jet fast without the burner. And the jet chasing it lights its own burner and goes 405 m/s. It turns a little worse for the engine's weight and is within noise of the Standard everywhere (46%, 35%, 51%). Bots read speed from burner thrust, so it doesn't slash; it would have nothing to slash with.
+3. **A turner that pays in drag: narrows it, no triangle (Delta).** Keeping the standard span costs the bigger wing 1.5°/s of sustained turn (22.1 → 20.6°/s) and the Delta 6 to 8 points against the Turner's results (58 → 52%, 78 → 70%). The best turn, at the g limit, is unchanged, and that is what the turning fight is decided by. It is the more honest turner and still dominates from a neutral pass.
+4. **A turner that pays in fuel: it isn't paying (Dry).** Fuel is not a clock in these fights: jets end with three quarters of their tanks. 600 kg less fuel makes the jet 600 kg lighter, and that buys a further 1°/s of best turn; the Dry is the strongest jet in the matrix (56%, 79%, 54%) despite 12 and 18 flameouts in each start's 1,600 matches. Fuel would only cost a turner in longer fights (the vision's fuel clock: bigger arenas, hunting, returns to base), not in a duel that starts at the merge.
+5. **Missile energy: noise (Striker).** A motor that burns 60% longer gives the Standard's results within noise (47%, 35%, 48%): 57% against the Standard from the normal start, inside ±7. It does not touch the Turner (37%, 8%): the missiles that decide these fights are the short ones fired inside a turning fight, where flares beat them, not tail chases a longer motor would win.
+
+**So: still no triangle, and nothing for a second jet.** Each candidate does what it says in the physics; none turns into an edge that beats the wing, because every fight still comes to a turning fight, and the wing wins that. What this leaves is recorded in [decisions.md](decisions.md) (2026-12-07, "The jets' candidates give no triangle").
 
 ## Open questions for the vision
 
