@@ -28,6 +28,11 @@ namespace AllTheCircles.Sim
         public readonly SimRandom Random;
         /// <summary>The ground. Null means flat sea everywhere.</summary>
         public Terrain Terrain;
+        /// <summary>
+        /// Past jet positions, for lag compensation: a gun round with a <see cref="Bullet.Rewind"/> is hit-tested against the
+        /// jets where they were that long ago. Null (a local match): rounds hit jets where they are.
+        /// </summary>
+        public IPoseHistory History;
 
         /// <summary>Ticks run since the match began. The clock counts these, so it never drifts.</summary>
         public int Ticks;
@@ -292,7 +297,8 @@ namespace AllTheCircles.Sim
             dir = Vector3.Normalize(dir);
             var vel = a.Velocity + dir * g.MuzzleSpeed;
             var pos = a.Position + a.Forward * 8f + vel * late; // rounds fired part-way through the tick start part-way along
-            Bullets.Add(new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, OwnerId = a.Id, Team = a.Team });
+            a.RoundsFired++;
+            Bullets.Add(new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, OwnerId = a.Id, Team = a.Team, Rewind = a.ViewDelay });
         }
 
         /// <summary>A pair of flares, thrown down and out to either side.</summary>
@@ -483,10 +489,14 @@ namespace AllTheCircles.Sim
                 bool remove = b.Age > g.Lifetime || b.Position.Y < Surface(b.Position);
                 if (!remove)
                 {
+                    float back = History != null && b.Rewind > 0f ? b.Rewind / SimConfig.Dt : 0f; // ticks
                     foreach (var a in Aircraft)
                     {
                         if (!a.Alive || a.Team == b.Team) continue;
-                        if (SimMath.ClosestApproach(b.PrevPosition, b.Position, a.PrevPosition, a.Position) <= g.HitRadius)
+                        Vector3 p0 = a.PrevPosition, p1 = a.Position;
+                        if (back > 0f && History.PositionAt(a, Ticks - back, out var r1) && History.PositionAt(a, Ticks - 1 - back, out var r0))
+                            (p0, p1) = (r0, r1);
+                        if (SimMath.ClosestApproach(b.PrevPosition, b.Position, p0, p1) <= g.HitRadius)
                         {
                             remove = true;
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
