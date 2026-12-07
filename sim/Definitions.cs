@@ -232,6 +232,15 @@ namespace AllTheCircles.Sim
         public static float BotJinkHold = 0.5f;     // s a jink goes on after their gun is off us
         public static float BotJinkCone = 2f;       // deg: their lead this close to their nose counts as their gun on us (bots fire inside 0.9 to 1.6)
         public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
+        // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
+        public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
+        public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
+        public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
+        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
+        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, it may sit in the blind cone)
+        public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
+        public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
+        public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
 
         // Sensors
         public static float VisualRange = 3000f;

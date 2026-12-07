@@ -122,6 +122,14 @@ namespace AllTheCircles.Sim
             Add("Bots", "Jink on after their gun is off (s)", 0, 3, 0.05f, () => SimConfig.BotJinkHold, v => SimConfig.BotJinkHold = v);
             Add("Bots", "Jink when their lead is inside (deg)", 0, 30, 0.5f, () => SimConfig.BotJinkCone, v => SimConfig.BotJinkCone = v);
             Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
+            Add("Bots", "Fly to the jet's edge beyond (share)", 0, 0.5f, 0.01f, () => SimConfig.BotEdge, v => SimConfig.BotEdge = v);
+            Add("Bots", "Slash: pass made inside (m)", 0, 5000, 100, () => SimConfig.BotSlashPass, v => SimConfig.BotSlashPass = v);
+            Add("Bots", "Slash: run with their nose off by (deg)", 0, 180, 5, () => SimConfig.BotSlashAngle, v => SimConfig.BotSlashAngle = v);
+            Add("Bots", "Slash: run with them off the nose by (deg)", 90, 180, 5, () => SimConfig.BotSlashRunAngle, v => SimConfig.BotSlashRunAngle = v);
+            Add("Bots", "Slash: keep the tally out of sight (s)", 0, 30, 1, () => SimConfig.BotSlashTally, v => SimConfig.BotSlashTally = v);
+            Add("Bots", "Slash: turn back if not opening after (s)", 0, 30, 0.5f, () => SimConfig.BotSlashRunMin, v => SimConfig.BotSlashRunMin = v);
+            Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
+            Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
         }
 
         private static void AddFlight()

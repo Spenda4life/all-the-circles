@@ -367,44 +367,50 @@ DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -
 
 Each variant does differ the way it should: the Burner is 55 m/s faster and hotter, the Turner turns 3°/s tighter and is 42 m/s slower, the Carrier turns worst.
 
-**Jet against jet**, freelance bots (no team plan), row jet's share of decided matches (draws in brackets). Seeds 1 to 200 (1v1) and 1 to 100 (2v2) for every cell, sides alternating. At 200 matches a cell is good to about ±7 points, at 100 about ±10.
+**Jet against jet**, freelance bots (no team plan), row jet's share of decided matches. Seeds 1 to 200 (1v1) and 1 to 100 (2v2) for every cell, sides alternating. At 200 matches a cell is good to about ±7 points, at 100 about ±10. Each cell is **before → after** bots fly to their jet's strength (#52; both runs 2026-12-07, after the head-on jink of #33, so "before" is not the first measurement of #21, which the merge decided).
+
+These matrices were measured before #57 (gun rounds hit the jet's shape, 25 damage) merged; rerun pending (#62).
+
+**Flying to the jet's strength** (`sim/Matchup.cs`, design.md, Bots). Each bot reads its edge over the jet it fights from the two airframes as built: best turn rate (weight over wing lift at the g limit) and top speed (burner thrust over drag area). A jet that turns worse by more than 2% and is faster by more than 2% **slashes**: one pass, then as the range opens with the enemy's nose more than 90° off, it zooms away on the burner (climbing, the enemy kept 120° off its nose so the eyes' blind cone doesn't lose them) and comes back for another pass, fighting at twice its best turn speed instead of slowing to turn. A jet that turns worse and has more missiles left **ripples**: no pause before a shot, and a second one with the first still flying. Two jets of one type read exactly even, so the standard jets fly as before (harness `-- 20`: no differences). Who does what here: the Standard, Burner and Carrier slash against the Turner; the Carrier ripples against the Standard; the Burner, within 2% of the Standard's turn, turns with it.
 
 From the normal start (teams 30 km apart, head on), 1v1:
 
 | | Standard | Burner | Turner | Carrier | **Overall** |
 |---|---|---|---|---|---|
-| Standard | | 56% (4) | 47% (1) | 56% (4) | **53%** |
-| Burner | 44% (4) | | 46% (3) | 56% (2) | **49%** |
-| Turner | 53% (1) | 54% (3) | | 58% (2) | **55%** |
-| Carrier | 44% (4) | 44% (2) | 42% (2) | | **44%** |
+| Standard | | 54 → 54% | 23 → **36%** | 56 → 52% | **44 → 47%** |
+| Burner | 46 → 46% | | 26 → **42%** | 56 → 56% | **42 → 48%** |
+| Turner | 77 → **64%** | 74 → **58%** | | 87 → **61%** | **80 → 61%** |
+| Carrier | 44 → 48% | 44 → 44% | 13 → **39%** | | **34 → 44%** |
 
 2v2:
 
 | | Standard | Burner | Turner | Carrier | **Overall** |
 |---|---|---|---|---|---|
-| Standard | | 45% | 49% (1) | 45% | **46%** |
-| Burner | 55% | | 40% | 48% (2) | **48%** |
-| Turner | 51% (1) | 60% | | 64% (1) | **58%** |
-| Carrier | 55% | 52% (2) | 36% (1) | | **48%** |
+| Standard | | 45 → 45% | 39 → 39% | 53 → 47% | **45 → 44%** |
+| Burner | 55 → 55% | | 43 → 42% | 42 → 42% | **47 → 46%** |
+| Turner | 61 → 61% | 57 → 58% | | 63 → 58% | **60 → 59%** |
+| Carrier | 47 → 53% | 58 → 58% | 37 → 42% | | **47 → 51%** |
 
 From a neutral pass (the turning-fight start: abeam 300 to 900 m apart, 3 to 6 km up, 170 to 240 m/s), 1v1:
 
 | | Standard | Burner | Turner | Carrier | **Overall** |
 |---|---|---|---|---|---|
-| Standard | | 45% | 13% (1) | 77% | **45%** |
-| Burner | 55% | | 18% | 73% | **49%** |
-| Turner | **87%** (1) | **83%** | | **96%** | **89%** |
-| Carrier | 23% | 27% | 4% | | **18%** |
+| Standard | | 52 → 52% | 5 → 10% | 80 → 74% | **45 → 45%** |
+| Burner | 48 → 48% | | 10 → 15% | 79 → 79% | **46 → 48%** |
+| Turner | 95 → 90% | 90 → 85% | | 98 → 95% | **94 → 90%** |
+| Carrier | 20 → 26% | 21 → 21% | 2 → 5% | | **14 → 18%** |
+
+How the 1v1 matches went, summed over the four jets (a match counts for both its jets): from the normal start fights run 104 to 116 s (111 to 139 s before), kills move from the gun to missiles (gun/missile 1,691/1,486 before, 1,287/1,914 after: slashers fire from range and their runs give heat shots), crashes 22 → 2 (fuelled 6 → 0), and 15 to 17% of first kills come at the merge (22 to 37% after: a slasher comes back at speed for a fresh head-on pass). In 2v2 the Turner's matches run 121 → 165 s with 1 → 9 timeouts: slashers keep leaving and coming back.
 
 ### What it says
 
-1. **No triangle: a line, and mostly noise.** No three jets beat each other in a circle at any size or start (the harness's cycle check finds none). From the normal start every cell sits between 36% and 64%, almost all inside the noise. Where the jets do separate, from a neutral pass, it's a ladder: Turner > Burner ≈ Standard > Carrier.
-2. **The merge hides the airframe.** From the normal start fights last about 74 s and end with 94% of the fuel still in the tanks: most are settled by the first head-on gun pass (design.md, Bots; #33), where a tighter or faster jet barely matters. Neither the Burner's thirst nor the Carrier's extra shots comes into play in a fight that short.
-3. **When the fight is a turning fight, the wing wins it.** The Turner beats every jet 83 to 96% from a neutral pass, and the Carrier, heavier on the same wing, loses to every jet. Bots always turn with the enemy, so the jet that turns best wins and the one that turns worst loses.
-4. **Speed is never spent.** The Burner's 55 m/s goes unused: freelance bots don't extend and come back (only a stalemate makes them extend), don't pick when to fight, and don't run from a turner. It pays a little for being hot and thirsty (7 of the 200 Burner-Turner neutral-pass fights end with a jet out of fuel and in the ground), and does about as well as the Standard.
-5. **Two more missiles add little.** With missiles hitting about 9% of the time and most fights ending to the gun, the Carrier's extra pair gives about 4% more missile kills (278 against 267 for Standard, normal start); the weight costs it more than that.
+1. **Still no triangle: the Turner dominates.** No three jets beat each other in a circle at any size or start (the harness's cycle check finds none). Before, the Turner won 74 to 87% of 1v1 matches against every jet from the normal start; the head-on jink (#33) had let the turning fight decide them, and the wing wins the turning fight. The rest are within noise of each other.
+2. **Slashing narrows it, from the normal start only.** Flying to their strength, the three worse turners take 13 to 26 points back from the Turner in 1v1 (Turner overall 80% → 61%). From a neutral pass it barely helps (2 to 10% → 5 to 15%), and in 2v2 not at all: a run from one enemy hands a shot to the other.
+3. **Running costs as much as it gains.** Tuning showed why (1v1, 100 to 200 a pairing): a run straight away lost sight of the enemy in the blind cone behind (the bot then cruised away at 4 g and was gunned); a run on the burner hands the turner a heat shot (burner heat 4 against 1 dry, a 14 km seeker range); a dry run is caught and gunned; a flat run against a chasing turner never opens the range. Every flat run tried *lost* to just staying; from the normal start runs began to pay (Standard and Burner against the Turner 28 and 32% fighting fast without running, 36 and 42% with) once the run became a zoom (a climb), ended as soon as the range stops opening, and the slasher kept its speed between passes. Against the Standard the Burner turns within 2%, and slashing there cost it up to 9 points, so it doesn't.
+4. **Speed is still worth little.** The Burner gains no more from slashing than the Standard does (42% and 36% against the Turner; the Burner was already at 26%). Its extra 55 m/s only shows near top speed, which a fight at twice the best turn speed (about 340 m/s) never reaches, and its plume is hotter.
+5. **Rippling is noise.** Two missiles in the air against the Standard: 44 → 48% (normal start) and 20 → 26% (neutral pass), inside the noise. Flares beat both missiles about as often as one.
 
-**So: not yet.** The physics gives each jet a real edge, but the bots fight only one way (turn with whatever is in front), so only the turning edge is worth anything. A triangle would need the burner jet to choose its fights (slash and extend, never turn with a turner) and the carrier to fight at range, and the head-on merge to stop deciding most matches (#33). No second jet goes in the game on these numbers ([decisions.md](decisions.md)).
+**So: dominance, not a triangle.** No second jet goes in the game on these numbers. What's missing is recorded in [decisions.md](decisions.md) (2026-12-07, "Bots fly to their jet's strength"); measuring the physics changes it suggests is #58.
 
 ## Open questions for the vision
 
