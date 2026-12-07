@@ -88,6 +88,14 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
 
+## 2026-12-07: The purity check guards sim/, game/Audio/ and tools/, and SimTests runs it
+
+**Decision (agent, issue #22).** `tools/check-sim-purity.sh` scans `sim/`, `game/Audio/` (SoundLab compiles it without the engine) and the tool projects under `tools/` (their `bin/`, `obj/` and `out/` skipped) for Godot references. It uses only POSIX character classes in GNU grep, so it runs the same under Git Bash on Windows, and `[[:space:]]` absorbs a CRLF checkout's `\r`. It takes an optional root folder, so `tools/SimTests/PurityCheckTests.cs` runs it against the repository and against temporary fixtures with a planted `using Godot;` in each folder. On Windows the test looks for Git Bash (never WSL's `bash.exe`, which can't read Windows paths) and is ignored, not failed, without it.
+
+**Why.** The check was a step people had to remember; with SimTests calling it, `dotnet test` catches a slip too. The fixtures prove the script still fails, so a broken pattern can't pass silently.
+
+**Alternatives.** Re-implementing the scan in C# inside SimTests: rejected, two copies of the pattern would drift. Scanning the whole of `game/`: no, the rest of it is the Godot layer.
+
 ## 2026-12-06: Speed brake removed
 
 **Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).

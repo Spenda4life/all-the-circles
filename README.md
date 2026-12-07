@@ -69,7 +69,7 @@ tools/
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   NetTest/         Matches through simulated links (0, 100, 250 ms, 2% loss): input delay, position error, traffic.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
-  check-sim-purity.sh  Fails if sim/ references Godot.
+  check-sim-purity.sh  Fails if sim/, game/Audio/ or tools/ reference Godot (also run by SimTests).
 docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
 ```
 
