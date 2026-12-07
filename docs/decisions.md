@@ -101,3 +101,11 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 - **`World.Time`** is a summed float (#27): repeatable, but not exact.
 
 **Alternatives.** Hashing by reflection over every field: slower and it would pick up derived properties; the hand-written list names what the game shows and the bots read. Checking a fixed hash value baked into the test: rejected, it would break on every sim change and on any machine whose maths library rounds differently.
+
+## 2026-12-06: The terrain build-time test measures CPU time, not wall time
+
+**Decision (agent, issue #31).** `TerrainTests.BuildsQuickly` times `new Terrain(3)` by the process's CPU time (`Process.TotalProcessorTime` before and after, so the `Parallel.For` worker threads count) and fails above 8 s of CPU. It still reports the wall time beside it.
+
+**Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
+
+**Alternatives.** Calling thread CPU time: misses the worker threads. Best of several builds: each build costs seconds and a long load spike still fails every try. A ratio against a reference workload timed in the same run: the reference and the build see different slices of a changing load, so the ratio is noisy too.

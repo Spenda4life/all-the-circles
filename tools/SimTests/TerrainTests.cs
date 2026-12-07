@@ -50,13 +50,22 @@ namespace AllTheCircles.Tests
             Assert.That(T.Max, Is.InRange(1800f, 3200f));
         }
 
+        // Process CPU time, not wall time: other processes on a loaded machine stretch the wall
+        // clock but not the CPU this build itself burns. Process-wide because the build runs on
+        // Parallel.For worker threads. Tests in this project run one at a time, so little else
+        // in the process is busy. The idle cost is about 4 s of CPU (2.6 s wall on 2 cores).
         [Test]
         public void BuildsQuickly()
         {
+            var proc = Process.GetCurrentProcess();
+            var cpu0 = proc.TotalProcessorTime;
             var sw = Stopwatch.StartNew();
             new Terrain(3);
-            TestContext.WriteLine($"REPORT terrain build: {sw.ElapsedMilliseconds} ms");
-            Assert.That(sw.ElapsedMilliseconds, Is.LessThan(4000));
+            sw.Stop();
+            proc.Refresh();
+            double cpuMs = (proc.TotalProcessorTime - cpu0).TotalMilliseconds;
+            TestContext.WriteLine($"REPORT terrain build: {cpuMs:F0} ms CPU, {sw.ElapsedMilliseconds} ms wall");
+            Assert.That(cpuMs, Is.LessThan(8000));
         }
     }
 }
