@@ -219,10 +219,12 @@ namespace AllTheCircles.Sim
         public static float BotExtendAngle = 150f;  // deg: a tactics bot leaves a stalemate only with the enemy's nose at least this far off it...
         public static float BotExtendWait = 1.5f;   // ...or once the stalemate has lasted this many times its patience
         public static float BotSlowShare = 0.85f;   // x best turn speed: from best down to this the pull eases to BotSustainG; slower, the nose goes low
-        public static float BotSustainG = 5f;       // g a slow bot pulls when no shot is near: about what the jet holds without bleeding
+        public static float BotSustainG = 9f;       // g a slow bot pulls when no shot is near (9: no easing; an eased pull lost angles it never got back)
         public static float BotNoseLow = 0.25f;     // how far a slow bot drops the nose to get speed back (vertical share of the aim)
         public static float BotVerticalFloor = 1500f; // m over the ground a bot wants before dropping the nose for speed
         public static float BotShotCone = 30f;      // deg: with the lead this close to the nose (inside 1,600 m), a bot pulls for the shot whatever its speed
+        public static float BotAimAhead = 0.9f;     // s: the nose goes where the aim point is moving to this far ahead; pointed at it, the steering lags behind the lead
+        public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
 
         // Sensors
         public static float VisualRange = 3000f;
