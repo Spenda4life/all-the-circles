@@ -42,6 +42,8 @@ Test both bars from the vision before building more.
 
 ## Next: prove it online
 - [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), `tools/NetTest`; at 150 ms one way corrections are centimetres and no bot crashes
+- [x] In-game latency toggle for play-testing (#20): the dev menu's Network test page plays the match through the simulated links
+- [ ] Network feel approved by play-testing at 100 and 150 ms one way
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)

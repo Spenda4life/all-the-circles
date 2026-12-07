@@ -190,3 +190,15 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 **Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
 
 **Alternatives.** Calling thread CPU time: misses the worker threads. Best of several builds: each build costs seconds and a long load spike still fails every try. A ratio against a reference workload timed in the same run: the reference and the build see different slices of a changing load, so the ratio is noisy too.
+
+## 2026-12-07: How the in-game network toggle plays a match
+
+**Decision (agent, issue #20).** The Network test page of the dev menu (off by default) routes the local player through `sim/net/NetSession.cs`: the match `GameRoot` sets up becomes the server, a second world from the same `CreateMatch` call becomes the client's, and `GameRoot.World` points at the client's world for the whole match, so the HUD, map, sound and kill feed all show the client's picture with no other change to the game layer. Calls inside it:
+
+- **Bots stay on the server**, flown from the true world, as on a host. Only the player is behind the link.
+- **Events arrive with snapshots.** Snapshots carry no events, so the session holds each server event until the client has a snapshot at or after its tick, then delivers it once. A real client would get them on a reliable channel; this is the same timing without building one. The player's death cause is copied across with the kill, since snapshots do not carry it.
+- **Map orders cross at once.** Orders are slow map commands; this is a test of flying feel. Order latency can be added when there is a real order message.
+- **On or off from the next match; delay, jitter and loss live.** Switching a running match between local and networked would need its two worlds rebuilt mid-flight. The sliders change both links each frame.
+- **Saved like every other slider** (the tuning file), so it survives a restart. To keep a networked match from passing for a local one, an amber line at the bottom of the HUD names the link and the round trip whenever it is on.
+
+**Alternatives.** Driving the HUD from the server world and only delaying the player's jet: cheaper, but it would show the others in the present and hide the very lag the owner is meant to feel. Running the bots as network clients too (as `NetMatch` does): costs a client world per bot each tick for nothing the player can see.
