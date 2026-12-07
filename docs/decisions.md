@@ -88,6 +88,20 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
 
+## 2026-12-06: The sim is deterministic on one machine; what that does and does not cover
+
+**Decision (agent, issue #17).** `tools/SimTests/DeterminismTests.cs` runs a seeded 2v2 (teams 8 km apart over the real ground, so missiles, flares and guns all come into it) for 60 s and folds every tick's state into a 64-bit FNV-1a hash: each jet's body (position, velocity, attitude, rates, surfaces, engine, fuel, alpha, beta, g), health, stores, gun heat and cooldowns, seeker lock, stick and buttons, contact sets in iteration order, every missile, flare and round, the radar blips and the tick's events. It then runs a different 1v1, and reruns the 2v2 ticked in lockstep with a third (3v3) world, and requires the hashes to match on all 3,600 ticks. The interleaving and the match in between catch static state shared between `World` instances or left behind by an earlier match, so a pass cannot come from a warm-up. `TerrainTests.SameSeedSameGround` now compares every height of two builds bit for bit.
+
+Nothing needed changing. The audit of `sim/`: every random draw goes through a seeded `SimRandom` (the world's, or each bot's, seeded from the world's); no wall clock, `System.Random`, `System.HashCode` or string-keyed collections; the only `HashSet`/`Dictionary` are int-keyed (contacts, radar blips), whose iteration order depends only on the sequence of adds and removes, which the sim repeats; the only parallelism is the terrain build's `Parallel.For`, where each row writes only its own cells; static fields are configuration (`SimConfig`, the defs, `Tuning`), read but never written by a match. The hash uses FNV-1a rather than `System.HashCode`, which is seeded per process.
+
+**Limits (not covered).**
+- **Same machine and runtime only.** Floats are IEEE single precision, but `MathF.Sin/Cos/Pow/Sqrt` and friends call the platform's maths library and may differ in the last bit between OSes, CPUs (x64 vs Arm) and .NET versions; the JIT may also use FMA or vector instructions differently. Server authority does not need more: the server's `World` is the only one stepped. Lockstep or replay-by-inputs across machines would need fixed-point or a software maths library, and was rejected for networking (see the 2026-12-06 network entry).
+- **Tuning is global.** Changing a `SimConfig` or `Tuning` value mid-run changes every world in the process; matches are deterministic only for the same tuning.
+- **Pilots.** Bots are deterministic; a human or network pilot is deterministic only given the same input per tick, so a replay must record inputs per tick (and missile shots as counts, as the net layer already does).
+- **`World.Time`** is a summed float (#27): repeatable, but not exact.
+
+**Alternatives.** Hashing by reflection over every field: slower and it would pick up derived properties; the hand-written list names what the game shows and the bots read. Checking a fixed hash value baked into the test: rejected, it would break on every sim change and on any machine whose maths library rounds differently.
+
 ## 2026-12-06: The terrain build-time test measures CPU time, not wall time
 
 **Decision (agent, issue #31).** `TerrainTests.BuildsQuickly` times `new Terrain(3)` by the process's CPU time (`Process.TotalProcessorTime` before and after, so the `Parallel.For` worker threads count) and fails above 8 s of CPU. It still reports the wall time beside it.
