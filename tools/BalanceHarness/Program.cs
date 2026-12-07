@@ -27,10 +27,10 @@ using AllTheCircles.Sim.Flight;
 //       One 1v1 pairing (default Full v Classic, issue #54), from the normal start and from a neutral pass: kills by
 //       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
 //
-//   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes]
-//       Jet matrix (Jets.cs, issues #21, #58): harness-only airframe variants (burner, turner, carrier, and #58's candidates) against each
-//       other, freelance: what each variant measures at, then each pairing from the normal start and, at 1v1, from a
-//       neutral pass. Default sizes 1 and 2.
+//   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes] [jets]
+//       Jet matrix (Jets.cs, issues #21, #58, #63): harness-only airframe variants (burner, turner, carrier, and the candidates of #58
+//       and #63) against each other, freelance: what each variant measures at, then each pairing from the normal start and, at
+//       1v1, from a neutral pass. Default sizes 1 and 2; jets, e.g. "Standard,Turner,Delta", picks some (default all).
 //
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 //
@@ -98,7 +98,8 @@ return 0;
 void RunMode()
 {
     if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
-    else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 });
+    else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
+        argList.Count > 2 ? argList[2].Split(',') : null);
     else if (plansMode || loadoutMode)
     {
         var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
@@ -302,10 +303,11 @@ void RunDuel(string rowName, string colName)
 
 // ------------------------------------------------------------------ jets (#21)
 
-void RunJetMatrix(int[] sizes)
+void RunJetMatrix(int[] sizes, string[] only)
 {
-    Jets.PrintPerformance(report);
-    var jets = Jets.All;
+    var jets = only == null ? Jets.All
+        : only.Select(n => Jets.All.First(j => j.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray();
+    Jets.PrintPerformance(report, jets);
     Action<World, int, int> fly = (w, team, i) => { foreach (var a in w.Aircraft) if (a.Team == team) jets[i].Apply(a); };
     var names = jets.Select(j => j.Name).ToArray();
     RunMatrix("JETS", names, sizes, fly);
