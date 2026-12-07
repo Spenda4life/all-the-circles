@@ -44,7 +44,9 @@ Test both bars from the vision before building more.
 - [ ] Gun rounds hit the jet's shape, not a 6 m sphere (#55)
 
 ## Next: prove it online
-- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), `tools/NetTest`; at 150 ms one way corrections are centimetres and no bot crashes
+- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
+- [x] In-game latency toggle for play-testing (#20): the dev menu's Network test page plays the match through the simulated links
+- [ ] Network feel approved by play-testing at 100 and 150 ms one way
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
@@ -55,7 +57,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
-- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics
+- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants while bots only turn with the enemy; next, bots that fly to their jet's strength
 - [ ] Rounds: best-of-N
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

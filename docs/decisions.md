@@ -121,6 +121,21 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 **Alternatives.** Smoothing corrections visually: left to the game client (#20), the bots need the true state. Extrapolating the other jets to the present: it would cut the 60 m "behind now", but at the cost of jets that jump when they turn; that trade belongs with lag compensation for hits. Delta-compressed bullets: 7.6 KB/s per client is not yet a reason.
 
+## 2026-12-07: Network test, step 3: lag compensation for gun rounds
+
+**Decision (agent, issue #47).** The server rewinds the other jets for gun rounds; clients keep showing them interpolated in the past, not extrapolated to the present.
+
+- Each input carries its **view lag**: ticks between the input and the render time the client showed the others at. The server's `RemotePilot` adds the input's own delay and sets `Aircraft.ViewDelay`, clamped to `SimConfig.MaxRewind` (0.7 s, enough for 250 ms one way with jitter). A lost input's slot reuses the freshest input's view lag.
+- Each round takes its shooter's `ViewDelay` when fired (`Bullet.Rewind`) and keeps it for its whole flight: it is tested against each jet where it was that long before the current tick (`World.History`, an `IPoseHistory`; `sim/net`'s `PoseHistory` keeps 2 s of positions and reads between ticks). The shooter is not rewound: it is predicted, so the server already has it where its pilot saw it. Too old for the history: the round tests against the present.
+- A world without a history (every local match, the harness) is unchanged, bit for bit.
+- Missiles are not rewound: they fly for seconds and steer themselves, so where the target was when the shot was taken barely matters.
+
+**What it does to the victim.** A jet can be hit up to the shooter's rewind (about 0.4 s at 150 ms one way, at most 0.7 s) after it left the shooter's lead on its own screen: it breaks, sees the tracers pass, and still takes the hit. The air has little cover, so this is mostly felt as hits after a jink; a jet that died in the meantime is never hit (rewound positions are tested only for jets alive now). The cap bounds what a client can claim: a client that lies about its view lag gains at most 0.7 s.
+
+**Why.** The shooter's lead is aimed at what it sees, so testing against that is the only way to make a well-led burst hit at any latency, and it costs nothing locally. Measured (40 matches a link, 1v1): at 150 ms, 7.5 gun hits a match with it, 6.8 without, 7.8 locally; accuracy 26.5, 21.4 and 22.4 hits per 100 rounds.
+
+**Alternatives.** Extrapolating the other jets to the present on the client: a jet pulling 9 g moves tens of metres off a straight line in 0.4 s, so the picture would jump at every snapshot and leads would be aimed at guesses; it would also feed the bots' and missiles' sensors a guessed world. Both together: possible later for drawing (#20 may smooth), but hits stay rewound. Rewinding the whole world state (rotations, other rounds): positions are all the hit test reads.
+
 ## 2026-12-07: The fly-by-wire brakes alpha changes by what the elevator can do
 
 **Decision (agent, issue #30).** The pitch loop's alpha term (`PitchSharpness` times the alpha error) is capped by a stopping profile: the alpha rate from which the elevator, braking with `FlyByWire.PitchBrakeShare` (0.5) of its full pitch acceleration at this dynamic pressure, after swinging over for `PitchBrakeShare * SurfaceLimit / SurfaceRate` seconds, stops exactly on the wanted alpha. The tighter of the two wins. It is a dev-menu slider ("Pitch braking share").
@@ -223,3 +238,25 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 **Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
 
 **Alternatives.** Calling thread CPU time: misses the worker threads. Best of several builds: each build costs seconds and a long load spike still fails every try. A ratio against a reference workload timed in the same run: the reference and the build see different slices of a changing load, so the ratio is noisy too.
+
+## 2026-12-07: How the in-game network toggle plays a match
+
+**Decision (agent, issue #20).** The Network test page of the dev menu (off by default) routes the local player through `sim/net/NetSession.cs`: the match `GameRoot` sets up becomes the server, a second world from the same `CreateMatch` call becomes the client's, and `GameRoot.World` points at the client's world for the whole match, so the HUD, map, sound and kill feed all show the client's picture with no other change to the game layer. Calls inside it:
+
+- **Bots stay on the server**, flown from the true world, as on a host. Only the player is behind the link.
+- **Events arrive with snapshots.** Snapshots carry no events, so the session holds each server event until the client has a snapshot at or after its tick, then delivers it once. A real client would get them on a reliable channel; this is the same timing without building one. The player's death cause is copied across with the kill, since snapshots do not carry it.
+- **Map orders cross at once.** Orders are slow map commands; this is a test of flying feel. Order latency can be added when there is a real order message.
+- **On or off from the next match; delay, jitter and loss live.** Switching a running match between local and networked would need its two worlds rebuilt mid-flight. The sliders change both links each frame.
+- **Saved like every other slider** (the tuning file), so it survives a restart. To keep a networked match from passing for a local one, an amber line at the bottom of the HUD names the link and the round trip whenever it is on.
+
+**Alternatives.** Driving the HUD from the server world and only delaying the player's jet: cheaper, but it would show the others in the present and hide the very lag the owner is meant to feel. Running the bots as network clients too (as `NetMatch` does): costs a client world per bot each tick for nothing the player can see.
+
+## 2026-12-07: No second jet yet; airframe variants stay in the harness
+
+**Decision (agent, issue #21).** The jet triangle was measured with three harness-only variants of the default airframe (`tools/BalanceHarness/Jets.cs`, `jets` mode): Burner (+25% burner thrust, paid in weight, fuel flow and a hotter plume), Turner (+25% wing area, paid in weight and drag) and Carrier (a third missile pair, paid in weight and rail drag). No triangle: within noise from the normal start, and a ladder (Turner > Burner ≈ Standard > Carrier) from a neutral pass ([strategy.md](strategy.md)). So no second jet goes in the game. The next step is bots that fly to their jet's strength (the burner jet slashes and extends instead of turning, the carrier shoots from range), and the head-on merge deciding fewer fights (#33); then rerun `jets`.
+
+The burner plume's heat moved from a constant in `Heat.Of` to an airframe number, `Airframe.BurnerHeat` (3, unchanged, and in the dev menu), so a bigger engine can be a hotter one. `Airframe.Clone()` lets the harness change a copy without touching the shared jet.
+
+**Why.** GOALS item 4: measure first; add jets only when one plays well. A jet that only wins by turning better, or only loses, would be a straight upgrade or a trap, not a choice.
+
+**Alternatives.** Per-jet missile energy for the carrier (a longer motor) instead of more pylons: needs a per-aircraft missile definition in the sim, a larger change for a first measurement; tried if the carrier ever needs a reason beyond shot count. A different fly-by-wire g limit per jet: left out, since the limit is the pilot's and the flight computer's, not the airframe's.

@@ -23,6 +23,11 @@ using AllTheCircles.Sim.Flight;
 //       Loadout matrix: every loadout (sim/Definitions.cs Loadouts) against every other, whole team the same.
 //       Teams fly the named plan (e.g. High), or freelance if none is given.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes]
+//       Jet matrix (Jets.cs, issue #21): harness-only airframe variants (burner, turner, missile carrier) against each
+//       other, freelance: what each variant measures at, then each pairing from the normal start and, at 1v1, from a
+//       neutral pass. Default sizes 1 and 2.
+//
 // Set CRASHES=1 to list crashes. NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 //
 // Machine-readable output (Report.cs):
@@ -49,7 +54,8 @@ if (jsonAt >= 0)
 bool determinism = argList.Remove("--determinism");
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
 bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
-if (plansMode || loadoutMode) argList.RemoveAt(0);
+bool jetsMode = argList.Count > 0 && argList[0] == "jets";
+if (plansMode || loadoutMode || jetsMode) argList.RemoveAt(0);
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
@@ -58,7 +64,7 @@ var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -86,7 +92,8 @@ return 0;
 
 void RunMode()
 {
-    if (plansMode || loadoutMode)
+    if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 });
+    else if (plansMode || loadoutMode)
     {
         var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
         if (plansMode) RunPlanMatrix(sizes);
@@ -276,8 +283,21 @@ void RunPlanMatrix(int[] sizes)
     });
 }
 
-/// <summary>Every option against every other. setup(world, team, option) prepares one side.</summary>
-void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int> setup)
+// ------------------------------------------------------------------ jets (#21)
+
+void RunJetMatrix(int[] sizes)
+{
+    Jets.PrintPerformance(report);
+    var jets = Jets.All;
+    Action<World, int, int> fly = (w, team, i) => { foreach (var a in w.Aircraft) if (a.Team == team) jets[i].Apply(a); };
+    var names = jets.Select(j => j.Name).ToArray();
+    RunMatrix("JETS", names, sizes, fly);
+    // The normal start is mostly decided by the first head-on gun pass; this one starts the turning fight instead.
+    if (sizes.Contains(1)) RunMatrix("JETS from a neutral pass", names, new[] { 1 }, fly, NeutralPass);
+}
+
+/// <summary>Every option against every other. setup(world, team, option) prepares one side; create, if given, lays out a 1v1.</summary>
+void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int> setup, Func<int, World> create = null)
 {
     var plans = names.Select(n => new { Name = n }).ToArray();
     foreach (int size in sizes)
@@ -292,7 +312,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
                 {
                     setup(w, swap ? 1 : 0, rr);
                     setup(w, swap ? 0 : 1, cc);
-                });
+                }, create);
             }
 
         Console.WriteLine("".PadRight(11) + string.Concat(plans.Select(p => p.Name.PadLeft(12))) + "   overall");

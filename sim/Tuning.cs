@@ -160,6 +160,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
         }
 

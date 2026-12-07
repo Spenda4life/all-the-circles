@@ -43,13 +43,15 @@ The flying is the flight test's, plus weapons.
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | Tab | Y | Map / fly |
-| F1 | | Dev mode: sliders for missiles, flares, guns and more |
+| F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are automatic: when a missile is close they drop by themselves until they run out. Your part is to throttle back and put the missile on your beam so they work.
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+
+**Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the pylon picker: outer and inner pairs, each missiles, flare pods or jammer pods.
 
@@ -67,7 +69,7 @@ tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
-  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic.
+  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/, game/Audio/ or tools/ reference Godot (also run by SimTests).
 docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
@@ -99,6 +101,12 @@ dotnet run -c Release --project tools/BalanceHarness -- plans 50
 ```
 
 The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+```
+
+The jet matrix: harness-only airframe variants (burner, turner, missile carrier, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn and heat ([docs/strategy.md](docs/strategy.md), #21).
 
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out

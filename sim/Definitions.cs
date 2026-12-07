@@ -253,6 +253,11 @@ namespace AllTheCircles.Sim
         public const float InterpolationDelay = 0.1f;
         /// <summary>s past the newest snapshot a client dead-reckons another jet before it holds it still.</summary>
         public const float MaxExtrapolation = 0.25f;
+        /// <summary>
+        /// s at most the server rewinds the other jets for a remote pilot's gun rounds (lag compensation). Covers 250 ms one
+        /// way with jitter (2 x 0.275 + 0.1 + a tick); past it the shooter has to lead the present a little.
+        /// </summary>
+        public const float MaxRewind = 0.7f;
 
         // Map altitude presets
         public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;
