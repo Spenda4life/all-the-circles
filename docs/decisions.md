@@ -87,3 +87,35 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Why.** The issue asks for a test that fails if a number *or* the behaviour regresses. Behaviour tests alone follow any retune silently, and the design doc would drift; numbers alone don't prove the sim uses them.
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
+
+## 2026-12-06: Speed brake removed
+
+**Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).
+
+**Why.** One control fewer, following the vision's rule that fewer buttons is better when the game plays the same ([vision.md](vision.md), principle 1). PR #23 gives no other reason.
+
+**Measured.** The plan matrix moved a little: at 2v2 every plan sits between 36% (Rush) and 58% (Flank), with seven cycles (eight before); at 4v4 Cap still leads (66%), Low trails (35%), no cycles ([strategy.md](strategy.md#round-5-pylons-2026-12-05), end of round 5). How it feels to a player is not known yet: it waits on play-testing.
+
+## 2026-12-06: Automatic flares
+
+**Decision (agent, PR #23).** The flare button is gone. The missile warning sensor drops a pair every 0.5 s while a missile it has seen is 2.5 to 0.3 s from impact, until the 24 flares run out. The pilot's part is to throttle back and put the missile on the beam so the flares work. Dev mode can turn the button back on (F1, Flares page).
+
+**Why.** "If the game plays the same with an input automated (like flares), automate it" ([vision.md](vision.md), principle 1), and the measurement showed it does.
+
+**Measured.** Bots pressing the button with reaction time against the automatic dispenser, same bots and plans: missile hit rate 15% / 17% (2v2 / 4v4) against 16% / 16%, plan results within noise. The dispenser spends flares on every missile it sees, so a jet runs out 20 to 50% sooner (14 / 42 flares a match against 21 / 50), which is the intended "eventually you're toast" pressure ([strategy.md](strategy.md#round-2-automatic-flares-flank-and-pincer-2026-12-04), round 2). Feel waits on play-testing.
+
+## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
+
+**Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
+
+**Why.** Fuel is the clock (vision principle 4: time pressure is physical, sized for a 5 to 8 minute match), and the vision says of fuel "nobody wants to carry more", so it is the same for everyone. The round 4 loadouts were a dial, not a rock-paper-scissors (no cycles), and anything with fewer missiles lost. PR #23 states no further reason for fixing fuel, and no pylon variant with a fuel choice was measured.
+
+**Measured** ([strategy.md](strategy.md#round-5-pylons-2026-12-05), round 5). Whole-team loadouts are still a dial: every loadout without missiles loses (18 to 47%), flare pods never pay (Missiles + Flares loses to Missiles x2 at 13 to 50%), and one jammer pair is worth about one missile pair. As role tools, jammers revived going low (Low 20% → 40% at 2v2, Flank 42% → 53%), and the 2v2 plan matrix has eight counter cycles, up from four; 4v4 has one. Rush lost the most (to 28% and 39%) because it lived on Long range's extra fuel; giving it a new edge is open on the [roadmap](roadmap.md).
+
+## 2026-12-06: Radar warning receiver measured and parked
+
+**Decision (agent, PR #23).** Not merged. The radar warning receiver (a radar that is on can be heard by any enemy inside its cone out to 30 km, shared with the team; the low plans fly silent; amber ticks on the HUD scope) is parked on the `radar-rwr-experiment` branch.
+
+**Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
+
+**Alternatives.** A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink. Not measured yet.
