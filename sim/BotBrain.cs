@@ -50,6 +50,11 @@ namespace AllTheCircles.Sim
         // Spoiling a head-on gun pass (BotStyle.Tactics): which way, out of the line of fire, and until when.
         private Vector3 _jinkSide;
         private float _jinkUntil;
+        // Slashing (Matchup.Slash): has this pass come inside the slash range since the last run out?
+        private bool _slashIn, _slashRun;
+        // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
+        private Aircraft _tally;
+        private float _tallySeen = float.MinValue;
         /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
         public bool Extending { get; private set; }
         /// <summary>Jinking out of a head-on gun pass (for the harness and debugging).</summary>
@@ -72,7 +77,7 @@ namespace AllTheCircles.Sim
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
             bool burner = false;
-            var target = PickTarget(w, me);
+            var target = PickTarget(w, me) ?? Tally(w);
 
             bool planned = Role != null && me.Order.Kind == OrderKind.None;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
@@ -171,13 +176,16 @@ namespace AllTheCircles.Sim
             float offNose = SimMath.Angle(me.Forward, to);
             bool behind = Vector3.Dot(target.Forward, dir) > 0.4f;
             float best = me.BestTurnSpeed;
+            // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
+            var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
 
-            // Missile: a tone, a shot that can get there, and a moment's thought.
+            // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
+            // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange)
             {
-                if (_fireAt <= 0f) _fireAt = w.Time + _rng.Range(0.2f, 1f);
-                if (w.Time >= _fireAt && MissilesOn(w, me, locked) == 0) { input.FireMissile = true; _fireAt = 0f; }
+                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f); _fireAt = w.Time + (edge.Ripple ? 0f : think); }
+                if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (edge.Ripple ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
             }
             else _fireAt = 0f;
 
@@ -195,25 +203,36 @@ namespace AllTheCircles.Sim
             bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
                 || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotNearShot * SimMath.Deg2Rad);
             if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
+            bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
+            if (edge.Slash && me.KnownContacts.Contains(target.Id)) { _tally = target; _tallySeen = w.Time; }
             if (_extendUntil > w.Time)
             {
-                if (d > SimConfig.ExtendRange) _extendUntil = 0f;
+                // A slashing run is over at its range, or once it stops opening the range: chased, it only shows them its tail.
+                bool runDone = _slashRun && w.Time - (_extendUntil - SimConfig.ExtendTime) > SimConfig.BotSlashRunMin && closing > 0f;
+                if (runDone || d > SimConfig.ExtendRange) _extendUntil = 0f;
                 else
                 {
                     _lastChance = w.Time; Extending = true;
                     speed = 1000f; burner = true; maxG = Math.Min(maxG, 4f);
                     float climb = me.Altitude - w.Surface(me.Position) < 1500f ? 0.25f : 0.08f; // low: get away from the ground too
-                    return SimMath.SafeNormalize(SimMath.Flat(-to) + new Vector3(0, climb, 0), me.Forward);
+                    Vector3 run = _slashRun ? SlashRun(me, to) : SimMath.Flat(-to);
+                    if (_slashRun) climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
+                    return SimMath.SafeNormalize(run + new Vector3(0, climb, 0), me.Forward);
                 }
             }
-            else if ((Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f
+            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f
                      && (!Style.Tactics || w.Time - _lastChance > _patience * SimConfig.BotExtendWait
                          || SimMath.Angle(target.Forward, -to) > SimConfig.BotExtendAngle * SimMath.Deg2Rad))
+            {
                 _extendUntil = w.Time + SimConfig.ExtendTime;
+                _slashRun = slashOut;
+                _slashIn = false;
+            }
 
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
             speed = best * 1.05f;
             burner = me.Speed < best * 0.95f || (behind && d > 1500f && closing < 40f);
+            if (edge.Slash) { speed = best * SimConfig.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
             if (me.Speed < best * 0.8f) maxG = Math.Min(maxG, 5f);        // slow: ease off, a full pull would only bleed more
 
@@ -236,6 +255,39 @@ namespace AllTheCircles.Sim
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>
+        /// A faster jet that turns worse (<see cref="Matchup.Slash"/>) makes one pass and leaves: once it has been inside
+        /// <see cref="SimConfig.BotSlashPass"/> and the range starts to open with no shot near, it runs out (the stalemate
+        /// extension, at once instead of after its patience) and comes back for a fresh pass. Staying, it would be turning
+        /// with a jet that turns better. Not with the enemy's nose on it: running then hands them a shot up the tailpipe.
+        /// </summary>
+        private bool SlashDone(Aircraft me, Aircraft target, float d, float closing, bool shooting)
+        {
+            if (d < SimConfig.BotSlashPass) _slashIn = true;
+            return _slashIn && closing < 0f && !shooting
+                && SimMath.Angle(target.Forward, me.Position - target.Position) > SimConfig.BotSlashAngle * SimMath.Deg2Rad;
+        }
+
+        /// <summary>
+        /// A slashing jet runs with the enemy behind its wing, where the eyes' blind cone can hide them for a moment; a pilot
+        /// who has just passed them knows where they are. For <see cref="SimConfig.BotSlashTally"/> after last seeing them it
+        /// keeps fighting them; then they are lost like any other contact.
+        /// </summary>
+        private Aircraft Tally(World w) =>
+            _tally != null && _tally.Alive && w.Time - _tallySeen < SimConfig.BotSlashTally ? _tally : null;
+
+        /// <summary>
+        /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
+        /// be lost, but off to the side nearer the nose, keeping them <see cref="SimConfig.BotSlashRunAngle"/> off the nose.
+        /// </summary>
+        private static Vector3 SlashRun(Aircraft me, Vector3 to)
+        {
+            Vector3 toward = SimMath.SafeNormalize(SimMath.Flat(to), me.Forward);
+            float a = SimConfig.BotSlashRunAngle * SimMath.Deg2Rad;
+            Vector3 left = SimMath.Yaw(toward, a), right = SimMath.Yaw(toward, -a);
+            return Vector3.Dot(left, me.Forward) >= Vector3.Dot(right, me.Forward) ? left : right;
         }
 
         /// <summary>

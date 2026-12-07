@@ -1,0 +1,59 @@
+using System;
+
+namespace AllTheCircles.Sim
+{
+    /// <summary>
+    /// How a bot means to fight one enemy, read from the two airframes as built (issue #52): which jet turns better, which
+    /// is faster, and who carries more missiles. A pilot knows the other jet's type, not its fuel state, so the edges come
+    /// from the design numbers (empty mass, wing, engine, drag) with the same fuel in both, never from what has been burnt
+    /// or fired: two jets of one type always read exactly even and fight as they always have.
+    /// </summary>
+    public readonly struct Matchup
+    {
+        /// <summary>Our best turn rate over theirs at the same height (above 1: we turn better).</summary>
+        public readonly float Turn;
+        /// <summary>Our top speed over theirs on full burner (above 1: we are faster).</summary>
+        public readonly float Speed;
+        /// <summary>Turns worse but is faster: make one pass, then run and come back, never stay in their turning fight.</summary>
+        public readonly bool Slash;
+        /// <summary>More missiles left than they have: shoot at the first good tone, and a second one with the first still flying.</summary>
+        public readonly bool Ripple;
+
+        public Matchup(float turn, float speed, bool slash, bool ripple)
+        {
+            Turn = turn; Speed = speed; Slash = slash; Ripple = ripple;
+        }
+
+        public static readonly Matchup Even = new Matchup(1f, 1f, false, false);
+
+        public static Matchup Of(Aircraft me, Aircraft them)
+        {
+            float turn = MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
+            float speed = MathF.Sqrt(SpeedFactor(me) / SpeedFactor(them));
+            float edge = SimConfig.BotEdge;
+            bool slash = turn < 1f - edge && speed > 1f + edge;
+            bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
+            return new Matchup(turn, speed, slash, ripple);
+        }
+
+        /// <summary>
+        /// The best turn rate goes as one over the best turn speed, which goes as the square root of this: weight times the
+        /// g limit over the lift the wing makes at the flight computer's alpha limit. Weight is the empty jet and its start fuel.
+        /// </summary>
+        public static float TurnLoading(Aircraft a)
+        {
+            var b = a.Body;
+            return (b.Frame.EmptyMass + a.StartFuel) * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.Fbw.MaxAlpha), 0.01f);
+        }
+
+        /// <summary>
+        /// Top speed goes as the square root of this: burner thrust over the drag area at speed (the clean wing's drag and
+        /// the transonic rise). Stores left out: they are the loadout, not the jet.
+        /// </summary>
+        public static float SpeedFactor(Aircraft a)
+        {
+            var f = a.Body.Frame;
+            return f.BurnerThrust / Math.Max(f.WingArea * (f.ZeroLiftDrag + f.WaveDrag), 0.01f);
+        }
+    }
+}
