@@ -118,6 +118,9 @@ namespace AllTheCircles.Sim
             Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
             Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
             Add("Bots", "Aim ahead of a moving lead (s)", 0, 3, 0.05f, () => SimConfig.BotAimAhead, v => SimConfig.BotAimAhead = v);
+            Add("Bots", "Jink a head-on gun inside (m)", 0, 3000, 50, () => SimConfig.BotJinkRange, v => SimConfig.BotJinkRange = v);
+            Add("Bots", "Jink on after their gun is off (s)", 0, 3, 0.05f, () => SimConfig.BotJinkHold, v => SimConfig.BotJinkHold = v);
+            Add("Bots", "Jink when their lead is inside (deg)", 0, 30, 0.5f, () => SimConfig.BotJinkCone, v => SimConfig.BotJinkCone = v);
             Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
         }
 
