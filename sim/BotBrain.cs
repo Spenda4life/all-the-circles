@@ -3,16 +3,20 @@ using System.Numerics;
 
 namespace AllTheCircles.Sim
 {
-    /// <summary>Which weapons and defences a bot may use. The narrow styles exist for the balance harness.</summary>
+    /// <summary>
+    /// Which weapons, defences and fight tactics a bot may use. The narrow styles exist for the balance harness; Classic is
+    /// the bot from before turning-fight tactics (pure lead pursuit, flat turns), kept as the yardstick for them.
+    /// </summary>
     public sealed class BotStyle
     {
         public string Name;
-        public bool Missiles, Guns, Defend, Burner;
+        public bool Missiles, Guns, Defend, Burner, Tactics;
 
-        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true };
-        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true };
-        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true };
-        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true };
+        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true };
+        public static readonly BotStyle Classic = new BotStyle { Name = "Classic", Missiles = true, Guns = true, Defend = true, Burner = true };
     }
 
     /// <summary>
@@ -40,8 +44,21 @@ namespace AllTheCircles.Sim
         // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
         private readonly float _patience;
         private float _lastChance = -1f, _extendUntil;
+        // Where the fight's aim point was a tick ago, to see how fast it is moving (BotStyle.Tactics).
+        private Vector3 _lastAim;
+        private float _lastAimTime = -1f;
+        // Spoiling a head-on gun pass (BotStyle.Tactics): which way, out of the line of fire, and until when.
+        private Vector3 _jinkSide;
+        private float _jinkUntil;
+        // Slashing (Matchup.Slash): has this pass come inside the slash range since the last run out?
+        private bool _slashIn, _slashRun;
+        // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
+        private Aircraft _tally;
+        private float _tallySeen = float.MinValue;
         /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
         public bool Extending { get; private set; }
+        /// <summary>Jinking out of a head-on gun pass (for the harness and debugging).</summary>
+        public bool Jinking { get; private set; }
 
         public BotBrain(int seed)
         {
@@ -56,11 +73,11 @@ namespace AllTheCircles.Sim
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             input = new ControlInput(); // start clean: held buttons must not stick
-            Extending = false;
+            Extending = Jinking = false;
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
             bool burner = false;
-            var target = PickTarget(w, me);
+            var target = PickTarget(w, me) ?? Tally(w);
 
             bool planned = Role != null && me.Order.Kind == OrderKind.None;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
@@ -79,7 +96,8 @@ namespace AllTheCircles.Sim
                 if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
             }
 
-            Autopilot.Steer(me, Autopilot.ApplySafety(w, me, desired), ref input, maxG);
+            desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
+            Autopilot.Steer(me, desired, ref input, maxG);
             Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
         }
 
@@ -158,13 +176,16 @@ namespace AllTheCircles.Sim
             float offNose = SimMath.Angle(me.Forward, to);
             bool behind = Vector3.Dot(target.Forward, dir) > 0.4f;
             float best = me.BestTurnSpeed;
+            // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
+            var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
 
-            // Missile: a tone, a shot that can get there, and a moment's thought.
+            // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
+            // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange)
             {
-                if (_fireAt <= 0f) _fireAt = w.Time + _rng.Range(0.2f, 1f);
-                if (w.Time >= _fireAt && MissilesOn(w, me, locked) == 0) { input.FireMissile = true; _fireAt = 0f; }
+                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f); _fireAt = w.Time + (edge.Ripple ? 0f : think); }
+                if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (edge.Ripple ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
             }
             else _fireAt = 0f;
 
@@ -174,27 +195,52 @@ namespace AllTheCircles.Sim
                 input.FireGun = true;
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
-            // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge.
-            if (_lastChance < 0f || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
+            // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge. With tactics
+            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when a tank runs
+            // dry), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
+            // Only if the stalemate drags on well past its patience does it go anyway.
+            // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
+            bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
+                || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotNearShot * SimMath.Deg2Rad);
+            if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
+            bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
+            if (edge.Slash && me.KnownContacts.Contains(target.Id)) { _tally = target; _tallySeen = w.Time; }
             if (_extendUntil > w.Time)
             {
-                if (d > SimConfig.ExtendRange) _extendUntil = 0f;
+                // A slashing run is over at its range, or once it stops opening the range: chased, it only shows them its tail.
+                bool runDone = _slashRun && w.Time - (_extendUntil - SimConfig.ExtendTime) > SimConfig.BotSlashRunMin && closing > 0f;
+                if (runDone || d > SimConfig.ExtendRange) _extendUntil = 0f;
                 else
                 {
                     _lastChance = w.Time; Extending = true;
                     speed = 1000f; burner = true; maxG = Math.Min(maxG, 4f);
                     float climb = me.Altitude - w.Surface(me.Position) < 1500f ? 0.25f : 0.08f; // low: get away from the ground too
-                    return SimMath.SafeNormalize(SimMath.Flat(-to) + new Vector3(0, climb, 0), me.Forward);
+                    Vector3 run = _slashRun ? SlashRun(me, to) : SimMath.Flat(-to);
+                    if (_slashRun) climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
+                    return SimMath.SafeNormalize(run + new Vector3(0, climb, 0), me.Forward);
                 }
             }
-            else if (Style.Missiles && me.Missiles > 0 && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f)
+            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f
+                     && (!Style.Tactics || w.Time - _lastChance > _patience * SimConfig.BotExtendWait
+                         || SimMath.Angle(target.Forward, -to) > SimConfig.BotExtendAngle * SimMath.Deg2Rad))
+            {
                 _extendUntil = w.Time + SimConfig.ExtendTime;
+                _slashRun = slashOut;
+                _slashIn = false;
+            }
 
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
             speed = best * 1.05f;
             burner = me.Speed < best * 0.95f || (behind && d > 1500f && closing < 40f);
+            if (edge.Slash) { speed = best * SimConfig.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
-            if (me.Speed < best * 0.8f) maxG = Math.Min(maxG, 5f);        // slow: ease off, a full pull would only bleed more
+            // Slow: the classic bot eases off, since a full pull only bleeds more. A tactics bot doesn't while it has the
+            // height to dive for speed (Tactics eases it by BotSustainG, 9 g by default: no easing): an eased pull loses the
+            // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
+            if (me.Speed < best * 0.8f && (!Style.Tactics || me.Altitude - w.Surface(me.Position) < SimConfig.BotVerticalFloor))
+                maxG = Math.Min(maxG, 5f);
+
+            if (Style.Tactics && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
 
             if (w.Time >= _nextWobble)
             {
@@ -207,10 +253,141 @@ namespace AllTheCircles.Sim
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
             if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
+            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, ref speed, ref burner, ref maxG);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
+            if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>
+        /// A faster jet that turns worse (<see cref="Matchup.Slash"/>) makes one pass and leaves: once it has been inside
+        /// <see cref="SimConfig.BotSlashPass"/> and the range starts to open with no shot near, it runs out (the stalemate
+        /// extension, at once instead of after its patience) and comes back for a fresh pass. Staying, it would be turning
+        /// with a jet that turns better. Not with the enemy's nose on it: running then hands them a shot up the tailpipe.
+        /// </summary>
+        private bool SlashDone(Aircraft me, Aircraft target, float d, float closing, bool shooting)
+        {
+            if (d < SimConfig.BotSlashPass) _slashIn = true;
+            return _slashIn && closing < 0f && !shooting
+                && SimMath.Angle(target.Forward, me.Position - target.Position) > SimConfig.BotSlashAngle * SimMath.Deg2Rad;
+        }
+
+        /// <summary>
+        /// A slashing jet runs with the enemy behind its wing, where the eyes' blind cone can hide them for a moment; a pilot
+        /// who has just passed them knows where they are. For <see cref="SimConfig.BotSlashTally"/> after last seeing them it
+        /// keeps fighting them; then they are lost like any other contact.
+        /// </summary>
+        private Aircraft Tally(World w) =>
+            _tally != null && _tally.Alive && w.Time - _tallySeen < SimConfig.BotSlashTally ? _tally : null;
+
+        /// <summary>
+        /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
+        /// be lost, but off to the side nearer the nose, keeping them <see cref="SimConfig.BotSlashRunAngle"/> off the nose.
+        /// </summary>
+        private static Vector3 SlashRun(Aircraft me, Vector3 to)
+        {
+            Vector3 toward = SimMath.SafeNormalize(SimMath.Flat(to), me.Forward);
+            float a = SimConfig.BotSlashRunAngle * SimMath.Deg2Rad;
+            Vector3 left = SimMath.Yaw(toward, a), right = SimMath.Yaw(toward, -a);
+            return Vector3.Dot(left, me.Forward) >= Vector3.Dot(right, me.Forward) ? left : right;
+        }
+
+        /// <summary>
+        /// A head-on pass with their gun on us: get out of the line of fire instead of holding the nose steady for our own
+        /// shot. Nose to nose there is no deflection to solve, so whoever holds still on the lead first wins: a coin toss.
+        /// Their lead predicts the path we were flying; a full pull across the line of sight takes us off it. Toward the side
+        /// they pass on, a little up, so the jink is also the lead turn into the fight after. Our gun still fires if the nose
+        /// swings across them.
+        /// </summary>
+        private bool Jink(World w, Aircraft me, Aircraft target, float d, Vector3 dir, out Vector3 away)
+        {
+            away = me.Forward;
+            bool headOn = Vector3.Dot(target.Forward, dir) < -0.9f && Vector3.Dot(me.Forward, dir) > 0.9f;
+            if (headOn && d < SimConfig.BotJinkRange
+                && SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotJinkCone * SimMath.Deg2Rad)
+            {
+                if (w.Time >= _jinkUntil) // a new jink: pick its side once, so the pull doesn't flip as the jets pass
+                {
+                    Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, dir), me.Right);
+                    Vector3 up = Vector3.Cross(dir, right);
+                    float side = Vector3.Dot(target.Position - me.Position, right) >= 0f ? 1f : -1f;
+                    _jinkSide = SimMath.SafeNormalize(right * side + up * 0.5f, up);
+                }
+                _jinkUntil = w.Time + SimConfig.BotJinkHold;
+            }
+            if (w.Time >= _jinkUntil || d > SimConfig.BotJinkRange) return false;
+            away = SimMath.SafeNormalize(me.Forward + _jinkSide * 2f, me.Forward); // well off the nose: a full pull
+            return true;
+        }
+
+        /// <summary>
+        /// Point the nose where the aim point is moving to, not where it is. The autopilot pulls in proportion to the nose's
+        /// error, so a nose chasing a lead that sweeps round with a turning target settles some degrees behind it and the
+        /// gun never comes on: in a turning fight between equal jets that was the whole stalemate. A pilot pulls the pipper
+        /// through to where the target will be. A jump (the aim changing mode, or the first tick of a fight) is not motion.
+        /// </summary>
+        private Vector3 AimAhead(World w, Vector3 aim)
+        {
+            Vector3 was = _lastAim;
+            float since = w.Time - _lastAimTime;
+            bool tracking = _lastAimTime >= 0f && since > 0f && since < 0.1f;
+            _lastAim = aim; _lastAimTime = w.Time;
+            float step = tracking ? SimMath.Angle(was, aim) : 0f;
+            if (step < 1e-5f || step > 0.2f) return aim;
+            Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
+            float ahead = MathF.Atan(step / since * SimConfig.BotAimAhead); // never past a right angle, however fast it sweeps
+            return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
+        }
+
+        /// <summary>
+        /// The other jet's nose is coming round to us inside the fight: a fresh merge, not a chase. Between two jets turning
+        /// into each other the fight is a string of these head-on passes, and each goes to whoever gets the nose on first,
+        /// so point at them now rather than drop the nose for speed.
+        /// </summary>
+        private static bool Remerge(Aircraft target, Vector3 dir, float d) =>
+            d < SimConfig.BotRemergeRange && SimMath.Angle(target.Forward, -dir) < SimConfig.BotRemergeAngle * SimMath.Deg2Rad;
+
+        /// <summary>
+        /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
+        /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
+        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, the other jet's nose
+        /// not coming round to us (<see cref="Remerge"/>) and well below the best turn speed, the nose goes a little low (the
+        /// vertical, while there is height) to get the speed back. Below the best turn speed the pull may ease toward
+        /// <see cref="SimConfig.BotSustainG"/>; by default it doesn't: with the nose aimed ahead (<see cref="AimAhead"/>) an
+        /// eased pull only gave the other jet the angles.
+        /// </summary>
+        private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
+            ref float speed, ref bool burner, ref float maxG)
+        {
+            Vector3 dir = (target.Position - me.Position) / Math.Max(d, 1f);
+            float best = me.BestTurnSpeed;
+            float tail = Vector3.Dot(target.Forward, dir); // 1: dead astern of them, -1: head on
+            float leadOff = SimMath.Angle(me.Forward, lead);
+            bool shot = leadOff < SimConfig.BotShotCone * SimMath.Deg2Rad && d < 1600f; // the gun is nearly there: take it
+
+            if (tail > 0.2f && d < SimConfig.BotLagRange)
+            {
+                Vector3 acc = target.Acceleration;
+                float pulling = (acc - target.Forward * Vector3.Dot(acc, target.Forward)).Length() / SimMath.G;
+                // 15°: inside that the lead is a nudge away, so chase it.
+                if (pulling > SimConfig.BotLagTurnG && closing > SimConfig.BotLagClosure && leadOff > 15f * SimMath.Deg2Rad)
+                {
+                    Vector3 lag = target.Position - target.Velocity * SimConfig.BotLagTime;
+                    aim = SimMath.SafeNormalize(lag - me.Position, dir);
+                    burner = false;
+                    speed = Math.Min(speed, best);
+                }
+                return aim;
+            }
+
+            if (shot || Remerge(target, dir, d)) return aim;
+            float share = me.Speed / best;
+            maxG = Math.Min(maxG, SimMath.Lerp(SimConfig.BotSustainG, maxG, SimMath.InverseLerp(SimConfig.BotSlowShare, 1f, share)));
+            if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)
+                aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
+            return aim;
         }
 
         // ---------------------------------------------------------------- team plan

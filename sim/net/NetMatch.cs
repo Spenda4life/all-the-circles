@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace AllTheCircles.Sim.Net
+{
+    /// <summary>
+    /// The server's stand-in for a pilot on the far end of a link. Each server tick it flies one input slot, in order: the
+    /// input the client made on tick <see cref="AppliedTick"/>, <see cref="Delay"/> ticks after it was made. So every input
+    /// is flown once, on one server tick, and a client replaying its unacknowledged inputs one per tick lines up with the
+    /// server. A slot whose input was lost is flown on the freshest input that has arrived instead (it stands in). The delay
+    /// is the longest trip seen lately: it rises at once to an input that would have missed its slot (one slot is flown
+    /// twice), and falls a tick when a couple of seconds of inputs all came early (one slot is skipped). It also sets the
+    /// jet's <see cref="Aircraft.ViewDelay"/>: how far behind this server tick the pilot saw the other jets when making the
+    /// input (the delay plus the client's view lag, at most <see cref="SimConfig.MaxRewind"/>), for lag compensation.
+    /// </summary>
+    public sealed class RemotePilot : IPilot
+    {
+        /// <summary>The client tick whose input was flown on the last server tick (-1: none yet).</summary>
+        public int AppliedTick { get; private set; } = -1;
+        /// <summary>Ticks from an input being made to the server flying it (-1: no input yet).</summary>
+        public int Delay { get; private set; } = -1;
+        /// <summary>Slots flown on a stand-in because their own input never came.</summary>
+        public int StoodIn { get; private set; }
+        /// <summary>The server tick about to be flown. The server sets it before it offers inputs and ticks.</summary>
+        public int Now;
+
+        private const int Window = 120; // arrivals per look at whether the delay can come down
+        private readonly Dictionary<int, InputMessage> _queue = new Dictionary<int, InputMessage>();
+        private readonly List<int> _old = new List<int>();
+        private InputMessage _freshest;
+        private bool _have;
+        private int _shotsFired, _windowMax, _windowCount;
+
+        /// <summary>Hands the pilot an input that just arrived.</summary>
+        public void Offer(InputMessage m)
+        {
+            int trip = Now - m.Tick;
+            if (Delay < 0 || trip > Delay) Delay = trip;
+            _windowMax = Math.Max(_windowMax, trip);
+            if (++_windowCount >= Window)
+            {
+                if (_windowMax < Delay) Delay--;
+                _windowMax = _windowCount = 0;
+            }
+            if (!_have || m.Tick > _freshest.Tick) { _freshest = m; _have = true; }
+            _queue[m.Tick] = m;
+        }
+
+        public void Think(World w, Aircraft self, float dt, ref ControlInput input)
+        {
+            if (!_have) { input = new ControlInput(); self.ViewDelay = 0f; return; }
+            int slot = Now - Delay;
+            if (!_queue.TryGetValue(slot, out var m))
+            {
+                m = _freshest;
+                if (slot > AppliedTick && m.Tick < slot) StoodIn++;
+            }
+            _old.Clear();
+            foreach (int t in _queue.Keys) if (t <= slot) _old.Add(t);
+            foreach (int t in _old) _queue.Remove(t);
+            input = m.Input;
+            // A stand-in's view lag is a good guess for the lost input's: the client renders a steady distance behind its ticks.
+            self.ViewDelay = SimMath.Clamp((Delay + m.ViewLag) * SimConfig.Dt, 0f, SimConfig.MaxRewind);
+            // The shot count is cumulative, so a stand-in or a lost message cannot swallow a shot.
+            input.FireMissile = m.MissileShots > _shotsFired;
+            if (input.FireMissile) _shotsFired = m.MissileShots;
+            AppliedTick = slot;
+        }
+    }
+
+    /// <summary>
+    /// A client: its own <see cref="World"/>, never stepped as a whole, with a pilot (a bot here) flying one jet from what that
+    /// world shows. The newest snapshot sets the match, missiles, gun rounds, radar and every jet's status. With
+    /// <see cref="Predict"/> on (step 2), the client's own jet is predicted: it flies each input the moment it is made, and on
+    /// each snapshot it is reset to the server's state and the inputs the server has not yet applied are flown again. The
+    /// other jets are interpolated between snapshots, <see cref="SimConfig.InterpolationDelay"/> behind the client's estimate
+    /// of the server's clock. With it off (step 1), every jet is shown as the newest snapshot had it: one trip late.
+    /// </summary>
+    public sealed class NetClient
+    {
+        public readonly World View;
+        public readonly int AircraftId;
+        public readonly IPilot Pilot;
+        public readonly SimulatedLink Down, Up;
+        public readonly bool Predict;
+        public int SnapshotTick { get; private set; } = -1;
+        public float SnapshotTime { get; private set; }
+        public int Snapshots { get; private set; }
+        public int StaleSnapshots { get; private set; }
+        /// <summary>Server time, s on the tick clock, the other jets are shown at (-1 until a snapshot arrives).</summary>
+        public float RenderTime { get; private set; } = -1f;
+
+        /// <summary>Seconds from sending an input to seeing a snapshot that includes it.</summary>
+        public readonly List<float> RoundTrips = new List<float>();
+        /// <summary>Metres the own jet moved when a snapshot corrected the prediction, one sample per snapshot applied.</summary>
+        public readonly List<float> Corrections = new List<float>();
+
+        private int _shots, _ack = -1;
+        private bool _synced, _haveOffset;
+        private float _offset; // s from the server's clock to ours: the shortest trip a snapshot has taken lately
+        private readonly List<byte[]> _inbox = new List<byte[]>();
+        private readonly List<(int Tick, ControlInput Input)> _pending = new List<(int, ControlInput)>();
+        private readonly List<Snapshot> _history = new List<Snapshot>(); // received snapshots, oldest first
+        private (Vector3 Position, Quaternion Rotation)[] _prev = new (Vector3, Quaternion)[0]; // each jet's pose a tick ago
+
+        public NetClient(World view, int aircraftId, IPilot pilot, SimulatedLink down, SimulatedLink up, bool predict = true)
+        {
+            View = view;
+            AircraftId = aircraftId;
+            Pilot = pilot;
+            Down = down;
+            Up = up;
+            Predict = predict;
+        }
+
+        /// <summary>Takes in what has arrived by <paramref name="now"/>, then flies one tick and sends the input.</summary>
+        public void Step(float now, int tick, float dt)
+        {
+            _inbox.Clear();
+            Down.Receive(now, _inbox);
+            Snapshot newest = null;
+            foreach (var data in _inbox)
+            {
+                var s = Snapshot.FromBytes(data);
+                if (Predict) Remember(s);
+                if (s.Tick <= SnapshotTick || (newest != null && s.Tick <= newest.Tick)) { StaleSnapshots++; continue; }
+                newest = s;
+            }
+            var me = View.Get(AircraftId);
+            if (_prev.Length != View.Aircraft.Count) _prev = new (Vector3, Quaternion)[View.Aircraft.Count];
+            for (int i = 0; i < _prev.Length; i++) _prev[i] = (View.Aircraft[i].Position, View.Aircraft[i].Rotation);
+            if (newest != null)
+            {
+                Vector3 predicted = me?.Position ?? Vector3.Zero;
+                newest.ApplyTo(View);
+                SnapshotTick = newest.Tick;
+                SnapshotTime = newest.Time;
+                Snapshots++;
+                foreach (var a in newest.Aircraft)
+                    if (a.Id == AircraftId && a.AckInputTick > _ack)
+                    {
+                        _ack = a.AckInputTick;
+                        RoundTrips.Add(now - _ack * dt);
+                    }
+                // The shortest trip lately: it falls at once to a faster snapshot and creeps up after slower ones, so jitter
+                // moves the clock little and a link that slows down is followed.
+                float lag = now - newest.Tick * dt;
+                if (!_haveOffset || lag < _offset) _offset = lag;
+                else _offset += (lag - _offset) * 0.02f;
+                _haveOffset = true;
+                if (Predict && me != null && me.Alive && _ack >= 0) Reconcile(me, predicted, dt); // until an input is in, fly free
+            }
+            else if (Predict) View.Time += dt;
+
+            if (Predict && _haveOffset) Interpolate(now, dt);
+
+            if (me == null || !me.Alive || View.State != MatchState.Running) return;
+            var input = me.Input;
+            input.FireMissile = false;
+            Pilot.Think(View, me, dt, ref input);
+            me.Input = input;
+            if (input.FireMissile) _shots++;
+            // How far behind this tick the other jets are shown: interpolated at the render time, or as the newest snapshot.
+            float viewLag = Predict ? (RenderTime >= 0f ? tick - RenderTime / dt : 0f) : (SnapshotTick >= 0 ? tick - SnapshotTick : 0f);
+            Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots, ViewLag = viewLag }.ToBytes(), now);
+            if (!Predict) return;
+            me.Fly(dt);
+            me.Clearance = me.Position.Y - View.Surface(me.Position);
+            _pending.Add((tick, input));
+        }
+
+        /// <summary>
+        /// The snapshot has just put the own jet where the server had it after input <see cref="_ack"/>: fly the inputs made
+        /// since then again, and note how far that moved it from where it was predicted to be.
+        /// </summary>
+        private void Reconcile(Aircraft me, Vector3 predicted, float dt)
+        {
+            _pending.RemoveAll(p => p.Tick <= _ack);
+            var held = me.Input;
+            foreach (var (_, input) in _pending)
+            {
+                me.Input = input;
+                me.Fly(dt);
+            }
+            me.Input = held;
+            me.Clearance = me.Position.Y - View.Surface(me.Position);
+            if (_synced) Corrections.Add(Vector3.Distance(predicted, me.Position)); // the first snapshot only syncs
+            _synced = true;
+        }
+
+        private void Remember(Snapshot s)
+        {
+            int i = _history.Count;
+            while (i > 0 && _history[i - 1].Tick > s.Tick) i--;
+            if (i > 0 && _history[i - 1].Tick == s.Tick) return;
+            _history.Insert(i, s);
+        }
+
+        /// <summary>Puts every other jet where the snapshots on either side of the render time say it was.</summary>
+        private void Interpolate(float now, float dt)
+        {
+            RenderTime = now - _offset - SimConfig.InterpolationDelay;
+            // Keep one snapshot at or before the render time, and everything after it.
+            int keep = 0;
+            while (keep + 1 < _history.Count && _history[keep + 1].Tick * dt <= RenderTime) keep++;
+            if (keep > 0) _history.RemoveRange(0, keep);
+            if (_history.Count == 0) return;
+
+            Snapshot a = _history[0], b = _history.Count > 1 ? _history[1] : null;
+            for (int i = 0; i < View.Aircraft.Count; i++)
+            {
+                var jet = View.Aircraft[i];
+                if (jet.Id == AircraftId) continue;
+                if (!Find(a, jet.Id, out var sa)) continue;
+                float ta = a.Tick * dt;
+                if (b != null && RenderTime > ta && Find(b, jet.Id, out var sb))
+                    Between(sa, sb, b.Tick * dt - ta, RenderTime - ta).ApplyPose(jet, View);
+                else
+                    Ahead(sa, SimMath.Clamp(RenderTime - ta, -SimConfig.MaxExtrapolation, SimConfig.MaxExtrapolation)).ApplyPose(jet, View);
+                (jet.PrevPosition, jet.PrevRotation) = _prev[i];
+            }
+            Sensors.Update(View);
+        }
+
+        private static bool Find(Snapshot s, int id, out AircraftState state)
+        {
+            foreach (var a in s.Aircraft) if (a.Id == id) { state = a; return true; }
+            state = default;
+            return false;
+        }
+
+        /// <summary>
+        /// The state <paramref name="t"/> s after <paramref name="a"/>, of a span <paramref name="span"/> s long to
+        /// <paramref name="b"/>. Position follows a cubic through both ends with both velocities, which keeps a hard turn round
+        /// where a straight line would cut the corner.
+        /// </summary>
+        public static AircraftState Between(AircraftState a, AircraftState b, float span, float t)
+        {
+            float u = SimMath.Clamp01(t / span), u2 = u * u, u3 = u2 * u;
+            var s = a;
+            s.Position = (2f * u3 - 3f * u2 + 1f) * a.Position + (u3 - 2f * u2 + u) * span * a.Velocity
+                       + (-2f * u3 + 3f * u2) * b.Position + (u3 - u2) * span * b.Velocity;
+            s.Velocity = Vector3.Lerp(a.Velocity, b.Velocity, u);
+            s.Acceleration = Vector3.Lerp(a.Acceleration, b.Acceleration, u);
+            s.Rates = Vector3.Lerp(a.Rates, b.Rates, u);
+            s.Rotation = Quaternion.Slerp(a.Rotation, b.Rotation, u);
+            return s;
+        }
+
+        /// <summary>Dead reckoning: <paramref name="t"/> s on from <paramref name="a"/> at its velocity and acceleration.</summary>
+        public static AircraftState Ahead(AircraftState a, float t)
+        {
+            var s = a;
+            s.Position = a.Position + a.Velocity * t + a.Acceleration * (0.5f * t * t);
+            s.Velocity = a.Velocity + a.Acceleration * t;
+            return s;
+        }
+    }
+
+    /// <summary>
+    /// The server's record of where each jet was over the last <see cref="Length"/> ticks, taken after every tick. The
+    /// current tick, mid-step, is read from the jets themselves. For lag compensation (<see cref="World.History"/>) and for
+    /// measuring the clients' picture against the truth.
+    /// </summary>
+    public sealed class PoseHistory : IPoseHistory
+    {
+        public const int Length = 128; // about 2 s, well past SimConfig.MaxRewind
+        private readonly World _w;
+        private readonly Vector3[,] _pos;
+        private readonly Quaternion[,] _rot;
+        private readonly Dictionary<int, int> _index = new Dictionary<int, int>();
+        private int _last = -1; // newest tick recorded
+
+        public PoseHistory(World w)
+        {
+            _w = w;
+            _pos = new Vector3[Length, w.Aircraft.Count];
+            _rot = new Quaternion[Length, w.Aircraft.Count];
+            for (int i = 0; i < w.Aircraft.Count; i++) _index[w.Aircraft[i].Id] = i;
+            Record();
+        }
+
+        /// <summary>Notes where every jet is and how it is turned now. Call after each tick.</summary>
+        public void Record()
+        {
+            _last = _w.Ticks;
+            for (int i = 0; i < _w.Aircraft.Count; i++)
+            {
+                _pos[_last % Length, i] = _w.Aircraft[i].Position;
+                _rot[_last % Length, i] = _w.Aircraft[i].Rotation;
+            }
+        }
+
+        public bool PositionAt(Aircraft a, float tick, out Vector3 position) => PoseAt(a, tick, out position, out _);
+
+        public bool PoseAt(Aircraft a, float tick, out Vector3 position, out Quaternion rotation)
+        {
+            position = a.Position;
+            rotation = a.Rotation;
+            if (!_index.TryGetValue(a.Id, out int i)) return false;
+            if (tick >= _w.Ticks) return true; // now (or later: the jet as it is)
+            int t0 = (int)MathF.Floor(tick);
+            if (!At(a, i, t0, out var p0, out var q0) || !At(a, i, t0 + 1, out var p1, out var q1)) return false;
+            position = Vector3.Lerp(p0, p1, tick - t0);
+            rotation = Quaternion.Slerp(q0, q1, tick - t0);
+            return true;
+        }
+
+        private bool At(Aircraft a, int i, int tick, out Vector3 p, out Quaternion q)
+        {
+            p = a.Position;
+            q = a.Rotation;
+            if (tick == _w.Ticks) return true;
+            if (tick > _last || tick <= _last - Length || tick < 0) return false;
+            p = _pos[tick % Length, i];
+            q = _rot[tick % Length, i];
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// A whole match played through simulated links: an authoritative server <see cref="World"/> and one client per jet, each
+    /// with a bot flying from its own copy of the world. Measures how far each client's picture is from the truth, how much
+    /// prediction has to correct, and how long inputs take to arrive. Engine-free, so it runs headless (tools/NetTest).
+    /// </summary>
+    public sealed class NetMatch
+    {
+        public readonly World Server;
+        public readonly List<NetClient> Clients = new List<NetClient>();
+        public readonly Dictionary<int, RemotePilot> Remote = new Dictionary<int, RemotePilot>();
+        public int Tick { get; private set; }
+
+        /// <summary>Seconds from a client making an input to the server flying it, one sample per input used.</summary>
+        public readonly List<float> InputDelays = new List<float>();
+        /// <summary>Each client's other jets vs the server's truth now, metres, one sample per client, jet and tick.</summary>
+        public readonly List<float> PositionError = new List<float>();
+        /// <summary>
+        /// With prediction: each client's other jets vs where the server had them at the client's render time, metres, one
+        /// sample per client, jet and tick. What interpolation itself gets wrong, apart from showing the past.
+        /// </summary>
+        public readonly List<float> InterpolationError = new List<float>();
+        public int GunHits, GunKills, MissileKills, Crashes;
+        /// <summary>Where the server's jets were; with lag compensation on, gun rounds are hit-tested against it.</summary>
+        public readonly PoseHistory History;
+        public readonly List<string> CrashCauses = new List<string>();
+
+        private readonly Dictionary<int, int> _acks = new Dictionary<int, int>(), _before = new Dictionary<int, int>();
+        private readonly List<byte[]> _inbox = new List<byte[]>();
+
+        /// <param name="predict">Step 2's client prediction and interpolation; false shows the newest snapshot as it is (step 1).</param>
+        /// <param name="loadouts">Per server jet in spawn order (null: standard). Clients learn them only from snapshots.</param>
+        /// <param name="lagCompensation">Step 3: hit-test each gun round against the other jets as its shooter saw them.</param>
+        public NetMatch(int teamSize, int seed, float latency, float jitter, float loss, Flight.Terrain terrain = null,
+            bool predict = true, IList<Loadout> loadouts = null, bool lagCompensation = true)
+        {
+            var types = new AircraftType[teamSize];
+            Server = World.CreateMatch(types, types, seed, terrain);
+            History = new PoseHistory(Server);
+            if (lagCompensation) Server.History = History;
+            for (int i = 0; i < Server.Aircraft.Count; i++)
+            {
+                var a = Server.Aircraft[i];
+                if (loadouts != null && i < loadouts.Count && loadouts[i] != null) a.Apply(loadouts[i]);
+                var pilot = new RemotePilot();
+                a.Pilot = pilot;
+                Remote[a.Id] = pilot;
+                var view = World.CreateMatch(types, types, seed, terrain); // same seed: same ids and spawn points
+                int linkSeed = seed * 131 + a.Id * 2;
+                Clients.Add(new NetClient(view, a.Id, new BotBrain(seed * 31 + a.Id),
+                    new SimulatedLink(latency, jitter, loss, linkSeed), new SimulatedLink(latency, jitter, loss, linkSeed + 1), predict));
+            }
+        }
+
+        public bool Running => Server.State == MatchState.Running;
+
+        /// <summary>Corrections of every client's own jet, metres.</summary>
+        public IEnumerable<float> Corrections
+        {
+            get { foreach (var c in Clients) foreach (var x in c.Corrections) yield return x; }
+        }
+
+        public void Step()
+        {
+            const float dt = SimConfig.Dt;
+            // The network runs on the tick count (World.Time is derived from it), so every delay here is in whole ticks.
+            int start = Tick;
+            float now = start * dt;
+
+            // 1. Inputs that have arrived go to the server's remote pilots, then the server ticks.
+            foreach (var kv in Remote) kv.Value.Now = start;
+            foreach (var c in Clients)
+            {
+                _inbox.Clear();
+                c.Up.Receive(now, _inbox);
+                foreach (var data in _inbox)
+                {
+                    var m = InputMessage.FromBytes(data);
+                    if (Remote.TryGetValue(m.AircraftId, out var p)) p.Offer(m);
+                }
+            }
+            foreach (var kv in Remote) _before[kv.Key] = kv.Value.AppliedTick;
+            Server.Tick(dt);
+            Tick++;
+            History.Record();
+            foreach (var kv in Remote)
+                if (kv.Value.AppliedTick > _before[kv.Key]) InputDelays.Add((start - kv.Value.AppliedTick) * dt); // flies the step from `start`
+            foreach (var e in Server.Events)
+                if (e.Type == SimEventType.GunHit) GunHits++;
+                else if (e.Type == SimEventType.Kill)
+                {
+                    if (e.ActorId < 0) { Crashes++; CrashCauses.Add($"{e.Text} at {Tick * dt:0} s"); }
+                    else if (e.Text != null && e.Text.EndsWith("guns")) GunKills++;
+                    else MissileKills++;
+                }
+            Server.Events.Clear();
+            now = Tick * dt;
+
+            // 2. Snapshots out, every few ticks and on the last one.
+            if (Tick % SimConfig.SnapshotInterval == 0 || !Running)
+            {
+                foreach (var kv in Remote) _acks[kv.Key] = kv.Value.AppliedTick;
+                byte[] data = Snapshot.Capture(Server, Tick, _acks).ToBytes();
+                foreach (var c in Clients) c.Down.Send(data, now);
+            }
+
+            // 3. Clients take in what has arrived, fly, and send input. Then measure their picture against the truth.
+            foreach (var c in Clients)
+            {
+                c.Step(now, Tick, dt);
+                if (c.SnapshotTick < 0) continue;
+                for (int i = 0; i < Server.Aircraft.Count; i++)
+                {
+                    var truth = Server.Aircraft[i];
+                    if (!truth.Alive || truth.Id == c.AircraftId) continue;
+                    var seen = c.View.Get(truth.Id);
+                    PositionError.Add(Vector3.Distance(seen.Position, truth.Position));
+                    if (c.Predict && c.RenderTime >= 0f && History.PositionAt(truth, c.RenderTime / SimConfig.Dt, out var then))
+                        InterpolationError.Add(Vector3.Distance(seen.Position, then));
+                }
+            }
+        }
+
+        public void Run()
+        {
+            while (Running) Step();
+        }
+    }
+}

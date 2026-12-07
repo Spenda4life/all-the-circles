@@ -28,6 +28,16 @@ namespace AllTheCircles.Sim
         void Think(World world, Aircraft self, float dt, ref ControlInput input);
     }
 
+    /// <summary>Where the jets were: lets the server hit-test a round against the past its shooter saw (lag compensation).</summary>
+    public interface IPoseHistory
+    {
+        /// <summary>
+        /// Where <paramref name="a"/> was and how it was turned at <paramref name="tick"/> (fractional, on the world's tick
+        /// count); false if not kept. The gun hits the jet's shape, so the orientation matters as much as the position.
+        /// </summary>
+        bool PoseAt(Aircraft a, float tick, out Vector3 position, out Quaternion rotation);
+    }
+
     public sealed class Aircraft
     {
         public int Id;
@@ -39,6 +49,8 @@ namespace AllTheCircles.Sim
         /// <summary>Pairs of jammer pods: each makes its radar reach further, enemy radar reach it less far, and seekers see less of its heat.</summary>
         public int JammerPairs;
         public int StartFlares;
+        /// <summary>The missile on its pylons: the shared one, which the dev menu tunes. Harness jet variants (#58) may carry another.</summary>
+        public MissileDef MissileKind = WeaponDefs.Missile;
         public IPilot Pilot;
         public bool IsPlayer;
         public Order Order;
@@ -57,6 +69,12 @@ namespace AllTheCircles.Sim
         public float TurnRate => Body.TurnRate;
         public Vector3 PrevPosition;
         public Quaternion PrevRotation = Quaternion.Identity;
+        /// <summary>
+        /// s the pilot's picture of the other jets is behind the world: 0 for a pilot in the world, the round trip plus the
+        /// interpolation delay for one at the far end of a link. Gun rounds it fires are hit-tested against the other jets as
+        /// they were that long ago when the world has a <see cref="World.History"/> (lag compensation).
+        /// </summary>
+        public float ViewDelay;
         /// <summary>World acceleration over the last tick, gravity included (for gun lead).</summary>
         public Vector3 Acceleration;
         /// <summary>Height above the ground or sea under the jet.</summary>
@@ -68,6 +86,8 @@ namespace AllTheCircles.Sim
         public float Health;
         public bool Alive = true;
         public int Kills;
+        /// <summary>Gun rounds fired this match (for accuracy in the test tools).</summary>
+        public int RoundsFired;
         public string DeathCause;
         public float OutOfBoundsTime;
 
@@ -132,8 +152,23 @@ namespace AllTheCircles.Sim
         {
             var p = WeaponDefs.Pods;
             int cm = Loadout != null ? 2 * Loadout.Count(Store.Countermeasures) : 0, jam = 2 * JammerPairs;
-            Body.StoresMass = Missiles * WeaponDefs.Missile.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
-            Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
+            Body.StoresMass = Missiles * MissileKind.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
+            Body.StoresDrag = Missiles * MissileKind.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
+        }
+
+        /// <summary>
+        /// Flies one tick on <see cref="Input"/>'s stick: <see cref="World.FlightSteps"/> steps of the body. The server's
+        /// world does this for every jet; a client does it to predict its own (sim/net).
+        /// </summary>
+        public void Fly(float dt)
+        {
+            PrevPosition = Position;
+            PrevRotation = Rotation;
+            if (Frozen) return;
+            Vector3 v0 = Velocity;
+            Body.Input = Input.Stick;
+            for (int i = 0; i < World.FlightSteps; i++) Body.Step();
+            Acceleration = (Velocity - v0) / dt;
         }
 
         /// <summary>Arm and fuel the jet for the match. Only before it starts: fuel and weapons are reset.</summary>
@@ -211,6 +246,8 @@ namespace AllTheCircles.Sim
         public float Age;
         public int OwnerId;
         public int Team;
+        /// <summary>s back in time the round looks for the jets it can hit: its shooter's <see cref="Aircraft.ViewDelay"/> when it fired.</summary>
+        public float Rewind;
     }
 
     /// <summary>Last ground-radar return on an enemy: no type, no altitude.</summary>

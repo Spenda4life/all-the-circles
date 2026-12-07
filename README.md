@@ -5,6 +5,7 @@ Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple contr
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
 - **Roadmap:** [docs/roadmap.md](docs/roadmap.md): what's next
+- **Goals and decisions:** [GOALS.md](GOALS.md), [docs/decisions.md](docs/decisions.md). Development is agent-driven; agents start from [CLAUDE.md](CLAUDE.md).
 
 The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
 
@@ -14,14 +15,6 @@ The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone
 2. Open Godot → **Import** → pick `project.godot` in this folder.
 3. Press **Play** (F5). Godot builds the C# project, then the game builds its world, jets and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; the only other scene is the flight test (`game/flight/`).
 4. Pick a match size and press **Enter**.
-
-### Online with friends
-One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and pylons, the host picks the size and presses **Launch**, and bots fill the empty seats. Up to 8 people.
-
-- Over the internet the host forwards **UDP port 47800** on their router to their PC. Windows asks the host to let the game through the firewall the first time: allow it.
-- Two copies on one PC: `godot --path . -- --host` and `godot --path . -- --join=127.0.0.1`.
-- Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
-- More: `--port=N`, `--name=NAME`, `--netstats` (ping and corrections every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in). How it works: [docs/network.md](docs/network.md).
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
@@ -50,13 +43,15 @@ The flying is the flight test's, plus weapons.
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | Tab | Y | Map / fly |
-| F1 | | Dev mode: sliders for missiles, flares, guns and more |
-| H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
+| F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
+| H, Esc | Back, Start | Tips, pause |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are automatic: when a missile is close they drop by themselves until they run out. Your part is to throttle back and put the missile on your beam so they work.
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+
+**Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the pylon picker: outer and inner pairs, each missiles, flare pods or jammer pods.
 
@@ -66,7 +61,7 @@ In menus the left stick moves the cursor and A clicks; Start launches. The menu 
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
           Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
-          Net/ (online play over plain UDP: host, client prediction and interpolation, lobby, LAN search).
+          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients in one process).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
@@ -74,8 +69,10 @@ tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
+  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
-docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), network (online play), decisions.
+  check-sim-purity.sh  Fails if sim/, game/Audio/ or tools/ reference Godot (also run by SimTests).
+docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
 ```
 
 Keeping the sim engine-free means it can be tested and balanced from the command line, and later run on a headless dedicated server.
@@ -90,6 +87,13 @@ On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Majo
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- 40
+dotnet run -c Release --project tools/BalanceHarness -- 40 --json after.json            # also write the numbers as JSON
+dotnet run -c Release --project tools/BalanceHarness -- --compare before.json after.json  # what moved, as a Markdown table
+dotnet run -c Release --project tools/BalanceHarness -- --determinism                   # same seeds twice: identical or exit 1
+```
+
+```bash
+dotnet run -c Release --project tools/NetTest -- 10   # matches per link (optional team size after); CRASHES=1 lists crashes
 ```
 
 ```bash
@@ -98,8 +102,20 @@ dotnet run -c Release --project tools/BalanceHarness -- plans 50
 
 The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
 
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+```
+
+The jet matrix: harness-only airframe variants (burner, turner, missile carrier and #58's candidates, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn and heat ([docs/strategy.md](docs/strategy.md), #21).
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- duel 400 Full Classic
+```
+
+One 1v1 pairing of bot styles (`tools/BalanceHarness/Duel.cs`), from the normal start and from a neutral pass: every kill sorted by the phase of the match it came in (the first pass, the first turning fight, a stalemate run, the re-entry after it), and how the jets leave the first pass. `DUELTRACE=3,7` prints those seeds second by second (#54).
+
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
 
-Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.
+Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness with `--json`, and `--compare` the two runs.

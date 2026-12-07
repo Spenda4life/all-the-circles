@@ -28,8 +28,24 @@ namespace AllTheCircles.Sim
         public readonly SimRandom Random;
         /// <summary>The ground. Null means flat sea everywhere.</summary>
         public Terrain Terrain;
+        /// <summary>
+        /// Past jet positions, for lag compensation: a gun round with a <see cref="Bullet.Rewind"/> is hit-tested against the
+        /// jets where they were that long ago. Null (a local match): rounds hit jets where they are.
+        /// </summary>
+        public IPoseHistory History;
 
-        public float Time;
+        /// <summary>Ticks run since the match began. The clock counts these, so it never drifts.</summary>
+        public int Ticks;
+        /// <summary>
+        /// Match clock in seconds, derived from <see cref="Ticks"/> (the sim always ticks at <see cref="SimConfig.TickRate"/>).
+        /// A float summed every tick drifted tenths of a second over a match (#27). Setting it (a network snapshot)
+        /// sets the tick count to the nearest tick.
+        /// </summary>
+        public float Time
+        {
+            get => (float)(Ticks / (double)SimConfig.TickRate);
+            set => Ticks = (int)Math.Round(value * (double)SimConfig.TickRate);
+        }
         public MatchState State = MatchState.Running;
         public int Winner = -1; // -1 = draw / undecided
         public float TimeLimit = SimConfig.TimeLimit;
@@ -127,7 +143,7 @@ namespace AllTheCircles.Sim
         public void Tick(float dt)
         {
             if (State == MatchState.Over) return;
-            Time += dt;
+            Ticks++;
 
             // 1. Pilots decide.
             foreach (var a in Aircraft)
@@ -144,14 +160,8 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
-                a.PrevPosition = a.Position;
-                a.PrevRotation = a.Rotation;
-                if (a.Frozen) continue;
-                Vector3 v0 = a.Velocity;
                 bool hadFuel = a.Fuel > 0f;
-                a.Body.Input = a.Input.Stick;
-                for (int i = 0; i < FlightSteps; i++) a.Body.Step();
-                a.Acceleration = (a.Velocity - v0) / dt;
+                a.Fly(dt);
                 if (hadFuel && a.Fuel <= 0f) Emit(SimEventType.Flameout, a.Id, -1, a.Position, a.Name + " is out of fuel");
             }
 
@@ -219,7 +229,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             if (!a.Alive || a.Missiles <= 0) { a.LockTargetId = -1; a.LockProgress = 0f; a.LockInRange = false; return; }
             var current = Get(a.LockTargetId);
             if (current != null && !RailSees(a, current)) current = null;
@@ -246,7 +256,7 @@ namespace AllTheCircles.Sim
 
         private static bool RailSees(Aircraft a, Aircraft t)
         {
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             Vector3 to = t.Position - a.Position;
             return SimMath.Angle(a.Forward, to) <= d.RailHalfAngle * SimMath.Deg2Rad &&
                    to.Length() <= Heat.DetectRange(d, Heat.Of(t, a.Position));
@@ -256,7 +266,7 @@ namespace AllTheCircles.Sim
         {
             if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
             var target = Get(a.LockTargetId);
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             a.Missiles--;
             a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;
@@ -287,7 +297,8 @@ namespace AllTheCircles.Sim
             dir = Vector3.Normalize(dir);
             var vel = a.Velocity + dir * g.MuzzleSpeed;
             var pos = a.Position + a.Forward * 8f + vel * late; // rounds fired part-way through the tick start part-way along
-            Bullets.Add(new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, OwnerId = a.Id, Team = a.Team });
+            a.RoundsFired++;
+            Bullets.Add(new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, OwnerId = a.Id, Team = a.Team, Rewind = a.ViewDelay });
         }
 
         /// <summary>A pair of flares, thrown down and out to either side.</summary>
@@ -478,10 +489,15 @@ namespace AllTheCircles.Sim
                 bool remove = b.Age > g.Lifetime || b.Position.Y < Surface(b.Position);
                 if (!remove)
                 {
+                    float back = History != null && b.Rewind > 0f ? b.Rewind / SimConfig.Dt : 0f; // ticks
                     foreach (var a in Aircraft)
                     {
                         if (!a.Alive || a.Team == b.Team) continue;
-                        if (SimMath.ClosestApproach(b.PrevPosition, b.Position, a.PrevPosition, a.Position) <= g.HitRadius)
+                        Vector3 p0 = a.PrevPosition, p1 = a.Position;
+                        Quaternion q0 = a.PrevRotation, q1 = a.Rotation;
+                        if (back > 0f && History.PoseAt(a, Ticks - back, out var r1, out var s1) && History.PoseAt(a, Ticks - 1 - back, out var r0, out var s0))
+                            (p0, p1, q0, q1) = (r0, r1, s0, s1);
+                        if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
                         {
                             remove = true;
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
@@ -493,6 +509,19 @@ namespace AllTheCircles.Sim
                 if (remove) Bullets.RemoveAt(i);
                 else Bullets[i] = b;
             }
+        }
+
+        /// <summary>
+        /// Whether a round's last step went through a jet that moved p0→p1 and turned q0→q1 over the same step: an
+        /// ellipsoid of the airframe's span, height and length (times <paramref name="scale"/>), turned as the jet was
+        /// halfway through the step. A sphere round its largest half-axis is checked first, which most rounds miss.
+        /// </summary>
+        public static bool RoundHits(in Bullet b, Vector3 p0, Vector3 p1, Quaternion q0, Quaternion q1, Airframe frame, float scale)
+        {
+            var half = new Vector3(frame.Span, frame.Height, frame.Length) * (0.5f * scale);
+            float bound = MathF.Max(half.X, MathF.Max(half.Y, half.Z));
+            if (SimMath.ClosestApproach(b.PrevPosition, b.Position, p0, p1) > bound) return false;
+            return SimMath.PassesThroughEllipsoid(b.PrevPosition, b.Position, p0, p1, Quaternion.Slerp(q0, q1, 0.5f), half);
         }
 
         // ------------------------------------------------------------------ outcomes

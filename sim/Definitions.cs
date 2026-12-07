@@ -66,6 +66,9 @@ namespace AllTheCircles.Sim
         public float LethalRadius = 6f;     // m: full damage inside this
         public float BlastRadius = 22f;     // m: no damage beyond this
         public float Damage = 130f;
+
+        /// <summary>A separate copy to change (the harness's jet variants); the shared missile stays as it is.</summary>
+        public MissileDef Clone() => (MissileDef)MemberwiseClone();
     }
 
     public sealed class GunDef
@@ -74,8 +77,12 @@ namespace AllTheCircles.Sim
         public float MuzzleSpeed = 1000f;
         public float Drag = 2e-4f;          // per metre at sea-level density: speed loss = Drag * density ratio * v²
         public float Lifetime = 2f;
-        public float HitRadius = 6f;        // about the jet's size
-        public float Damage = 12f;
+        /// <summary>
+        /// Rounds hit the jet's shape: an ellipsoid of the airframe's length, span and height (<see cref="Flight.Airframe"/>),
+        /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
+        /// </summary>
+        public float HitScale = 1f;
+        public float Damage = 25f;          // four hits kill: rounds must hit the shape now, not a 6 m sphere
         public float SpreadRadians = 0.003f;
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
@@ -205,12 +212,43 @@ namespace AllTheCircles.Sim
         // Autopilot
         public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at
         public const float MinClearance = 350f;     // m: the autopilot keeps this much ground under it
+        public static float SlowUnloadShare = 0.6f;   // x best turn speed: slower than this and low, the autopilot unloads to get speed back (#60)...
+        public static float SlowUnloadHeight = 1500f; // ...under this height over the ground...
+        public static float SlowUnloadAlpha = 0.5f;   // ...pulling no more than the lift of the alpha limit, down to this share of it at 3/4 of that speed
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
         public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting and the dispenser does the flares
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
+        // Turning-fight tactics (BotStyle.Tactics)
+        public static float BotLagRange = 1500f;    // m: inside this, behind the target, a bot may fly lag pursuit
+        public static float BotLagClosure = 40f;    // m/s of closure above which it does, rather than chase the lead into an overshoot
+        public static float BotLagTime = 0.8f;      // s: the lag point is where the target was this long ago
+        public static float BotLagTurnG = 3f;       // g: only a target turning at least this hard is lagged; one running away is chased
+        public static float BotExtendAngle = 150f;  // deg: a tactics bot leaves a stalemate only with the enemy's nose at least this far off it...
+        public static float BotExtendWait = 1.5f;   // ...or once the stalemate has lasted this many times its patience
+        public static float BotSlowShare = 0.85f;   // x best turn speed: from best down to this the pull eases to BotSustainG; slower, the nose goes low
+        public static float BotSustainG = 9f;       // g a slow bot pulls when no shot is near (9: no easing; an eased pull lost angles it never got back)
+        public static float BotNoseLow = 0.25f;     // how far a slow bot drops the nose to get speed back (vertical share of the aim)
+        public static float BotVerticalFloor = 1500f; // m over the ground a bot wants before dropping the nose for speed
+        public static float BotShotCone = 30f;      // deg: with the lead this close to the nose (inside 1,600 m), a bot pulls for the shot whatever its speed
+        public static float BotAimAhead = 0.9f;     // s: the nose goes where the aim point is moving to this far ahead; pointed at it, the steering lags behind the lead
+        public static float BotJinkRange = 1200f;   // m: inside this, head-on with their lead on us, a tactics bot jinks out of the line of fire
+        public static float BotJinkHold = 0.5f;     // s a jink goes on after their gun is off us
+        public static float BotJinkCone = 2f;       // deg: their lead this close to their nose counts as their gun on us (bots fire inside 0.9 to 1.6)
+        public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
+        public static float BotRemergeAngle = 90f;  // deg: in a fight, the other jet's nose this close to us (inside BotRemergeRange) is a fresh merge: a tactics bot points at it
+        public static float BotRemergeRange = 3000f; // m
+        // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
+        public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
+        public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
+        public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
+        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
+        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, it may sit in the blind cone)
+        public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
+        public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
+        public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
 
         // Sensors
         public static float VisualRange = 3000f;
@@ -229,6 +267,18 @@ namespace AllTheCircles.Sim
         public static float WarnVisualRange = 2500f;
 
         public static float MissileLaunchCooldown = 1f;
+
+        // Network: the server sends a snapshot every this many ticks (3 = 20 Hz at 60 Hz ticks).
+        public const int SnapshotInterval = 3;
+        /// <summary>s a client shows other jets behind its estimate of the server's clock: two snapshots, so one can be lost or late.</summary>
+        public const float InterpolationDelay = 0.1f;
+        /// <summary>s past the newest snapshot a client dead-reckons another jet before it holds it still.</summary>
+        public const float MaxExtrapolation = 0.25f;
+        /// <summary>
+        /// s at most the server rewinds the other jets for a remote pilot's gun rounds (lag compensation). Covers 250 ms one
+        /// way with jitter (2 x 0.275 + 0.1 + a tick); past it the shooter has to lead the present a little.
+        /// </summary>
+        public const float MaxRewind = 0.7f;
 
         // Map altitude presets
         public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;

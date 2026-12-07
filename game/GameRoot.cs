@@ -6,14 +6,12 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum Phase { Menu, Join, Lobby, Playing, Paused, Over }
+    public enum Phase { Menu, Playing, Paused, Over }
 
     /// <summary>
     /// Owns the match and everything that draws it. The sim ticks at a fixed 60 Hz (the jets fly at 240 Hz inside each tick)
     /// and drawing interpolates between ticks. The player flies with the flight test's controls through a
-    /// <see cref="PlayerPilot"/>, the same kind of object a network peer drives. Main.tscn is just this node.
-    /// Online, the host ticks the world as offline and a <see cref="NetServer"/> feeds remote players in and snapshots out;
-    /// a client draws the mirror world its <see cref="NetClient"/> keeps (docs/network.md).
+    /// <see cref="PlayerPilot"/>, the same kind of object a network peer would drive later. Main.tscn is just this node.
     /// </summary>
     public partial class GameRoot : Node3D
     {
@@ -23,6 +21,8 @@ namespace AllTheCircles.Game
         public Loadout PlayerLoadout = Loadouts.Standard;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
+        /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
+        public static readonly LinkSettings NetPlaytest = new LinkSettings();
 
         // ---- runtime
         public Phase Phase = Phase.Menu;
@@ -35,28 +35,13 @@ namespace AllTheCircles.Game
         public float TimeScale = 1f;
         public readonly List<string> KillFeed = new List<string>();
         public Aircraft SpectateTarget;
+        /// <summary>
+        /// Set when the match runs through the simulated network: <see cref="World"/> is then the client's picture
+        /// (<see cref="NetSession.View"/>) and the authoritative world is <see cref="NetSession.Server"/>.
+        /// </summary>
+        public NetSession Net;
 
         public bool MapOpen;
-
-        // ---- online play
-        public NetServer Server;
-        public NetClient Client;
-        public LanFinder Finder;
-        public bool Online => Server != null || Client != null;
-        public bool IsClient => Client != null;
-        /// <summary>Why we're back at the menu (a refused join, a lost host), or a hosting problem.</summary>
-        public string NetMessage;
-        /// <summary>Joins, leaves, drop-outs: shown in the lobby.</summary>
-        public readonly List<string> NetNotes = new List<string>();
-        public string PlayerName = LobbyPlayer.CleanName(System.Environment.UserName, "Pilot");
-        public string JoinAddress = "";
-        public List<string> HostAddresses = new List<string>();
-        public int Port = NetConfig.DefaultPort;
-        private float _netLag, _netLoss;
-        private bool _botSeat, _netStats;
-        private int _autoLaunchPlayers;
-        private float _quitAfter;
-        private double _nextStats, _overSince;
         public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
@@ -126,35 +111,8 @@ namespace AllTheCircles.Game
             _seed = System.Environment.TickCount;
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
-            ReadNetArgs(args);
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
-            if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
-        }
-
-        /// <summary>
-        /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
-        /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match).
-        /// </summary>
-        private void ReadNetArgs(string[] args)
-        {
-            string join = null;
-            bool host = false;
-            foreach (string a in args)
-            {
-                string v = a.Contains('=') ? a.Substring(a.IndexOf('=') + 1) : "";
-                if (a == "--host") host = true;
-                else if (a.StartsWith("--join=")) join = v;
-                else if (a.StartsWith("--port=") && int.TryParse(v, out int port)) Port = port;
-                else if (a.StartsWith("--name=")) PlayerName = LobbyPlayer.CleanName(v, PlayerName);
-                else if (a.StartsWith("--netlag=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lag)) _netLag = lag / 1000f;
-                else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
-                else if (a == "--botseat") _botSeat = true;
-                else if (a == "--netstats") _netStats = true;
-                else if (a.StartsWith("--autostart=") && int.TryParse(v, out int n)) _autoLaunchPlayers = n;
-                else if (a.StartsWith("--quit=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q)) _quitAfter = q;
-            }
-            if (host) HostGame();
-            else if (join != null) JoinGame(join);
+            if (System.Array.IndexOf(args, "--autostart") >= 0) StartMatch();
         }
 
         public override void _Input(InputEvent e)
@@ -185,12 +143,16 @@ namespace AllTheCircles.Game
             foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
             EnemyPlan = Plans.All[(int)(World.Random.NextUInt() % (uint)Plans.All.Count)];
             EnemyPlan.Assign(World, 1 - Player.Team);
-            BeginMatchViews();
-        }
+            Net = null;
+            if (NetPlaytest.On && _shotDir == null)
+            {
+                // The world set up above becomes the server; the player flies, sees and hears a client's copy of it.
+                Net = new NetSession(World, World.CreateMatch(team, team, _seed, Terrain), Player.Id, Pilot,
+                    NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss, _seed);
+                World = Net.View;
+                Player = World.Get(Player.Id);
+            }
 
-        /// <summary>Builds the views for <see cref="World"/> and starts flying: shared by offline, host and client.</summary>
-        private void BeginMatchViews()
-        {
             foreach (var a in World.Aircraft)
             {
                 var view = new Node3D { Name = $"Jet {a.Id}" };
@@ -214,192 +176,15 @@ namespace AllTheCircles.Game
             SetMapOpen(_shotDir == null);
         }
 
-        /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
-        public void Restart()
-        {
-            if (Server != null) LaunchOnline();
-            else if (!IsClient) StartMatch();
-        }
-
-        // ------------------------------------------------------------------ online
-
-        private ITransport Wrap(ITransport t) => _netLag > 0f || _netLoss > 0f ? new LaggyTransport(t, _netLag, _netLoss, System.Environment.TickCount, _netLag * 0.2f) : t;
-        private static double Now => Time.GetTicksMsec() / 1000.0;
-
-        /// <summary>Become the server: open the port and show the lobby.</summary>
-        public void HostGame()
-        {
-            LeaveOnline();
-            try
-            {
-                Server = new NetServer(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize };
-            }
-            catch (System.Exception e)
-            {
-                NetMessage = $"Couldn't host on port {Port}: {e.Message}";
-                return;
-            }
-            HostAddresses = LanFinder.LocalAddresses();
-            NetNotes.Clear();
-            NetMessage = null;
-            Phase = Phase.Lobby;
-            UpdateCursor();
-        }
-
-        /// <summary>The join screen: games on the LAN, or type an address.</summary>
-        public void OpenJoin()
-        {
-            LeaveOnline();
-            try { Finder = new LanFinder(Port); } catch (System.Exception) { Finder = null; }
-            Phase = Phase.Join;
-            UpdateCursor();
-        }
-
-        public void JoinGame(string address)
-        {
-            address = (address ?? "").Trim();
-            if (address.Length == 0) { NetMessage = "Type the host's address first"; return; }
-            LeaveOnline();
-            JoinAddress = address;
-            try
-            {
-                Client = new NetClient(Wrap(UdpTransport.Join(address, Port)), PlayerName, Terrain) { BotSeat = _botSeat };
-            }
-            catch (System.Exception e)
-            {
-                NetMessage = $"Couldn't reach {address}: {e.Message}";
-                Phase = Phase.Join;
-                return;
-            }
-            NetNotes.Clear();
-            NetMessage = null;
-            Phase = Phase.Lobby;
-            UpdateCursor();
-        }
-
-        /// <summary>Host: start the match for everyone in the lobby.</summary>
-        public void LaunchOnline()
-        {
-            if (Server == null) return;
-            ClearViews();
-            KillFeed.Clear();
-            Server.TeamSize = TeamSize;
-            var s = Server.CreateMatch(++_seed);
-            World = MatchSetup.Create(s, Terrain);
-            Player = World.Get(s.SlotOf(0));
-            Pilot = Player.Pilot as PlayerPilot ?? new PlayerPilot();
-            Player.Pilot = _botSeat ? new BotBrain(1) : (IPilot)Pilot;
-            Server.BeginMatch(World, s);
-            EnemyPlan = PlanOf(s, 1 - Player.Team);
-            BeginMatchViews();
-        }
-
-        private static TeamPlan PlanOf(MatchStart s, int team) => s.Plan[team] >= 0 && s.Plan[team] < Plans.All.Count ? Plans.All[s.Plan[team]] : null;
-
-        /// <summary>Client: the host launched and our mirror of the match is ready.</summary>
-        private void StartClientMatch()
-        {
-            ClearViews();
-            KillFeed.Clear();
-            World = Client.World;
-            Player = Client.Jet;
-            Pilot = Client.Pilot;
-            EnemyPlan = PlanOf(Client.Match, 1 - Player.Team);
-            BeginMatchViews();
-        }
-
-        /// <summary>Back to the lobby after a match (the host takes everyone; a client follows the host).</summary>
-        public void BackToLobby()
-        {
-            if (Server != null) Server.EndMatch();
-            ClearViews();
-            MapOpen = false;
-            World = null;
-            Player = null;
-            Pilot = null;
-            SpectateTarget = null;
-            Phase = Online ? Phase.Lobby : Phase.Menu;
-            UpdateCursor();
-        }
-
-        /// <summary>Stop hosting or leave the game, and go back to the menu.</summary>
-        public void LeaveOnline(string message = null)
-        {
-            bool was = Online || Finder != null;
-            Server?.Dispose();
-            Server = null;
-            Client?.Dispose();
-            Client = null;
-            Finder?.Dispose();
-            Finder = null;
-            if (message != null) NetMessage = message;
-            if (was) ReturnToMenu();
-        }
-
-        /// <summary>A map order: set at once offline or on the host, sent to the host from a client.</summary>
-        public void GiveOrder(Aircraft a, Order o)
-        {
-            if (IsClient) Client.SendOrder(a, o);
-            else a.Order = o;
-        }
-
-        private void PollNetwork()
-        {
-            double now = Now;
-            Finder?.Poll(now);
-            if (Server != null)
-            {
-                Server.HostPlayer.Name = PlayerName;
-                Server.HostPlayer.Outer = PlayerLoadout.Outer;
-                Server.HostPlayer.Inner = PlayerLoadout.Inner;
-                if (Phase == Phase.Lobby) Server.TeamSize = TeamSize;
-                Server.Poll(now);
-                foreach (var n in Server.Notices) Note(n);
-                Server.Notices.Clear();
-                if (Phase == Phase.Lobby && _autoLaunchPlayers > 0 && Server.Players.Count >= _autoLaunchPlayers) { _autoLaunchPlayers = 0; LaunchOnline(); }
-            }
-            if (Client != null)
-            {
-                Client.Name = PlayerName;
-                Client.Outer = PlayerLoadout.Outer;
-                Client.Inner = PlayerLoadout.Inner;
-                Client.Poll(now);
-                if (Client.State == NetClient.Status.Closed) { LeaveOnline(Client.CloseReason); return; }
-                if (Client.TakeMatch()) StartClientMatch();
-                else if (World != null && Client.State != NetClient.Status.InMatch) BackToLobby();
-            }
-            if (_netStats && now >= _nextStats)
-            {
-                _nextStats = now + 5.0;
-                if (Server != null) GD.Print($"[net] host: {Server.RemoteCount} remote, snapshot {Server.LastSnapshotBytes} B, phase {Phase}, t={World?.Time ?? 0:0}");
-                if (Client != null) GD.Print($"[net] client: {Client.State}, delay {Client.Delay * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B, {Client.Snapshots} received, t={World?.Time ?? 0:0}");
-            }
-            if (Phase != Phase.Over) _overSince = now;
-            if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || now - _overSince > 5.0)) { LeaveOnline(); GetTree().Quit(); }
-        }
-
-        private void Note(string text)
-        {
-            NetNotes.Add(text);
-            if (NetNotes.Count > 6) NetNotes.RemoveAt(0);
-            if (World != null) AddFeed(text);
-        }
-
         /// <summary>The flight model on its own: one jet, no combat.</summary>
         public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
         {
-            if (Online && Phase != Phase.Lobby && Phase != Phase.Menu)
-            {
-                // From a match: the host takes everyone back to the lobby; a client leaves the game.
-                if (Server != null) { BackToLobby(); return; }
-                LeaveOnline();
-                return;
-            }
             ClearViews();
             MapOpen = false;
             World = null;
+            Net = null;
             Player = null;
             Pilot = null;
             SpectateTarget = null;
@@ -420,15 +205,8 @@ namespace AllTheCircles.Game
             _dev.Save();
         }
 
-        /// <summary>Offline the match stops. Online it can't: the jet flies its map order while the menu is up.</summary>
-        public void Pause()
-        {
-            Phase = Phase.Paused;
-            if (Online && Pilot != null) { Pilot.FollowOrder = true; Pilot.GunHeld = false; }
-            UpdateCursor();
-        }
-
-        public void Resume() { Phase = Phase.Playing; _gunBlocked = true; SetMapOpen(MapOpen); UpdateCursor(); }
+        public void Pause() { Phase = Phase.Paused; UpdateCursor(); }
+        public void Resume() { Phase = Phase.Playing; _gunBlocked = true; UpdateCursor(); }
 
         /// <summary>Switch between flying and the command map. The jet flies its standing order while the map is open.</summary>
         public void SetMapOpen(bool open)
@@ -487,7 +265,6 @@ namespace AllTheCircles.Game
 
         private void Frame(float dt)
         {
-            PollNetwork();
             InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
             _controls.Refresh(GetWindow().HasFocus());
             MoveCursorWithStick(dt);
@@ -518,11 +295,10 @@ namespace AllTheCircles.Game
 
             HandleGlobalKeys();
             if (World == null) return; // returned to menu this frame
-            if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
+            if (Phase == Phase.Playing || Phase == Phase.Over)
             {
                 if (Player.Alive && Phase == Phase.Playing) ReadPlayerInput();
-                if (IsClient) ClientStep(dt);
-                else StepSim(dt);
+                StepSim(dt);
             }
             SyncViews(dt);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
@@ -568,16 +344,15 @@ namespace AllTheCircles.Game
                 if (Phase == Phase.Playing) Pause();
                 else if (Phase == Phase.Paused) Resume();
             }
-            if (Phase == Phase.Over && IsClient && InputReader.Pressed(GameKey.Enter)) { LeaveOnline(); return; }
-            if (Phase == Phase.Over && !IsClient)
+            if (Phase == Phase.Over)
             {
-                if (InputReader.Pressed(GameKey.R)) Restart();
+                if (InputReader.Pressed(GameKey.R)) StartMatch();
                 else if (InputReader.Pressed(GameKey.Enter)) { ReturnToMenu(); return; }
             }
             if (Phase == Phase.Playing && InputReader.Pressed(GameKey.Tab)) SetMapOpen(!MapOpen);
             if (!Player.Alive && Phase == Phase.Playing)
             {
-                if (InputReader.Pressed(GameKey.T) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
+                if (InputReader.Pressed(GameKey.T)) TimeScale = TimeScale > 1f ? 1f : 4f;
                 if ((!MapOpen && InputReader.Pressed(GameKey.F)) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
             }
         }
@@ -615,23 +390,15 @@ namespace AllTheCircles.Game
             if (World.State == MatchState.Over) { _alpha = 1f; return; } // hold the last frame still
             const float dt = SimConfig.Dt;
             _accumulator += Mathf.Min(frameDt, 0.1f) * TimeScale;
+            Net?.SetLink(NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss); // the sliders apply at once
             while (_accumulator >= dt)
             {
                 _accumulator -= dt;
-                Server?.BeforeTick();
-                World.Tick(dt);
-                Server?.AfterTick();
+                if (Net != null) Net.Step();
+                else World.Tick(dt);
                 ProcessEvents();
             }
             _alpha = _accumulator / dt;
-        }
-
-        /// <summary>A client doesn't tick the world: its mirror moves on and the host's events come in.</summary>
-        private void ClientStep(float frameDt)
-        {
-            Client.Update(frameDt);
-            ProcessEvents();
-            _alpha = Client.Alpha;
         }
 
         private void ProcessEvents()
@@ -696,11 +463,7 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ drawing
 
-        public Vector3 InterpPosition(Aircraft a)
-        {
-            var p = a.PrevPosition.G().Lerp(a.Position.G(), _alpha);
-            return IsClient && a == Player ? p + Client.VisualOffset.G() : p;
-        }
+        public Vector3 InterpPosition(Aircraft a) => a.PrevPosition.G().Lerp(a.Position.G(), _alpha);
         public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha).Normalized();
 
         private void SyncViews(float dt)
@@ -770,33 +533,17 @@ namespace AllTheCircles.Game
         private int _shot;
         private double _shotClock;
 
-        private void Save(string name)
-        {
-            DirAccess.MakeDirRecursiveAbsolute(_shotDir);
-            GetViewport().GetTexture().GetImage().SavePng($"{_shotDir}/{_shot}-{name}.png");
-            GD.Print($"shot {name} at {World?.Time ?? 0:0} s, {Engine.GetFramesPerSecond():0} fps");
-            _shot++;
-            _shotClock = 0;
-        }
-
-        /// <summary>Online with --shot (add --botseat): the lobby, then the match from this seat, then quit.</summary>
-        private void RunNetShots(float dt)
-        {
-            _shotClock += dt;
-            switch (_shot)
-            {
-                case 0: if ((Phase == Phase.Lobby && _shotClock > 1.0) || World != null) Save("lobby"); break;
-                case 1: if (World != null && World.Time > 6f) Save("online-start"); break;
-                case 2: if (World != null && (NearestKnownRange() < 3000f || World.Time > 90f) && _shotClock > 1.0) Save("online-merge"); break;
-                case 3: if (World != null && (World.Missiles.Count > 0 || World.Bullets.Count > 0 || _shotClock > 30.0)) Save("online-fight"); break;
-                default: LeaveOnline(); GetTree().Quit(); break;
-            }
-        }
-
         private void RunShots(float dt)
         {
-            if (Online) { RunNetShots(dt); return; }
             _shotClock += dt;
+            void Save(string name)
+            {
+                DirAccess.MakeDirRecursiveAbsolute(_shotDir);
+                GetViewport().GetTexture().GetImage().SavePng($"{_shotDir}/{_shot}-{name}.png");
+                GD.Print($"shot {name} at {World?.Time ?? 0:0} s, {Engine.GetFramesPerSecond():0} fps");
+                _shot++;
+                _shotClock = 0;
+            }
             switch (_shot)
             {
                 case 0: if (_shotClock > 1.5) { Save("menu"); StartMatch(); } break;

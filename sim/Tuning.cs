@@ -11,8 +11,6 @@ namespace AllTheCircles.Sim
     {
         public string Key, Label, Page;
         public float Min, Max, Step, Default;
-        /// <summary>Owned by this machine's game layer (the camera): never sent to other players online.</summary>
-        public bool Local;
         public Func<float> Get;
         public Action<float> Apply;
 
@@ -84,7 +82,7 @@ namespace AllTheCircles.Sim
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 1, () => g.Damage, v => g.Damage = v);
-            Add("Gun", "Hit radius (m)", 2, 50, 1, () => g.HitRadius, v => g.HitRadius = v);
+            Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
             Add("Gun", "Round drag (x0.0001)", 0, 20, 0.25f, () => g.Drag * 1e4f, v => g.Drag = v * 1e-4f);
@@ -100,12 +98,43 @@ namespace AllTheCircles.Sim
             Add("General", "Blind spot half-angle (deg)", 0, 90, 5, () => SimConfig.BlindHalfAngle, v => SimConfig.BlindHalfAngle = v);
             Add("General", "Blind spot starts at (m)", 0, 5000, 100, () => SimConfig.BlindRange, v => SimConfig.BlindRange = v);
             Add("General", "Radar range vs low jets (m)", 500, 40000, 500, () => SimConfig.LowRadarRange, v => SimConfig.LowRadarRange = v);
+            Add("General", "Slow: unload below best turn speed x", 0, 1, 0.05f, () => SimConfig.SlowUnloadShare, v => SimConfig.SlowUnloadShare = v);
+            Add("General", "Slow: unload under height (m)", 0, 6000, 100, () => SimConfig.SlowUnloadHeight, v => SimConfig.SlowUnloadHeight = v);
+            Add("General", "Slow: unload to alpha limit x", 0.1f, 1, 0.05f, () => SimConfig.SlowUnloadAlpha, v => SimConfig.SlowUnloadAlpha = v);
             Add("General", "Low means under (m)", 0, 5000, 100, () => SimConfig.SweepFloor, v => SimConfig.SweepFloor = v);
             Add("General", "Ground radar every (s)", 2, 300, 1, () => SimConfig.SweepPeriod, v => SimConfig.SweepPeriod = v);
             Add("General", "Missile warning: motor seen to (m)", 0, 30000, 500, () => SimConfig.WarnMotorRange, v => SimConfig.WarnMotorRange = v);
             Add("General", "Missile warning: coasting seen to (m)", 0, 10000, 100, () => SimConfig.WarnVisualRange, v => SimConfig.WarnVisualRange = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
+
+            // Turning-fight tactics (BotStyle.Tactics)
+            Add("Bots", "Lag pursuit inside (m)", 0, 5000, 100, () => SimConfig.BotLagRange, v => SimConfig.BotLagRange = v);
+            Add("Bots", "Lag pursuit above closure (m/s)", 0, 300, 5, () => SimConfig.BotLagClosure, v => SimConfig.BotLagClosure = v);
+            Add("Bots", "Lag point behind target (s)", 0, 3, 0.1f, () => SimConfig.BotLagTime, v => SimConfig.BotLagTime = v);
+            Add("Bots", "Lag only a target pulling (g)", 0, 9, 0.5f, () => SimConfig.BotLagTurnG, v => SimConfig.BotLagTurnG = v);
+            Add("Bots", "Extend only with their nose off us by (deg)", 0, 180, 5, () => SimConfig.BotExtendAngle, v => SimConfig.BotExtendAngle = v);
+            Add("Bots", "Or extend anyway after patience x", 1, 10, 0.25f, () => SimConfig.BotExtendWait, v => SimConfig.BotExtendWait = v);
+            Add("Bots", "Ease the pull below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
+            Add("Bots", "Eased pull (g)", 1, 9, 0.5f, () => SimConfig.BotSustainG, v => SimConfig.BotSustainG = v);
+            Add("Bots", "Nose low when slow (share)", 0, 1, 0.05f, () => SimConfig.BotNoseLow, v => SimConfig.BotNoseLow = v);
+            Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
+            Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
+            Add("Bots", "Aim ahead of a moving lead (s)", 0, 3, 0.05f, () => SimConfig.BotAimAhead, v => SimConfig.BotAimAhead = v);
+            Add("Bots", "Jink a head-on gun inside (m)", 0, 3000, 50, () => SimConfig.BotJinkRange, v => SimConfig.BotJinkRange = v);
+            Add("Bots", "Jink on after their gun is off (s)", 0, 3, 0.05f, () => SimConfig.BotJinkHold, v => SimConfig.BotJinkHold = v);
+            Add("Bots", "Jink when their lead is inside (deg)", 0, 30, 0.5f, () => SimConfig.BotJinkCone, v => SimConfig.BotJinkCone = v);
+            Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
+            Add("Bots", "Re-merge: their nose on us inside (deg)", 0, 180, 5, () => SimConfig.BotRemergeAngle, v => SimConfig.BotRemergeAngle = v);
+            Add("Bots", "Re-merge inside (m)", 0, 8000, 100, () => SimConfig.BotRemergeRange, v => SimConfig.BotRemergeRange = v);
+            Add("Bots", "Fly to the jet's edge beyond (share)", 0, 0.5f, 0.01f, () => SimConfig.BotEdge, v => SimConfig.BotEdge = v);
+            Add("Bots", "Slash: pass made inside (m)", 0, 5000, 100, () => SimConfig.BotSlashPass, v => SimConfig.BotSlashPass = v);
+            Add("Bots", "Slash: run with their nose off by (deg)", 0, 180, 5, () => SimConfig.BotSlashAngle, v => SimConfig.BotSlashAngle = v);
+            Add("Bots", "Slash: run with them off the nose by (deg)", 90, 180, 5, () => SimConfig.BotSlashRunAngle, v => SimConfig.BotSlashRunAngle = v);
+            Add("Bots", "Slash: keep the tally out of sight (s)", 0, 30, 1, () => SimConfig.BotSlashTally, v => SimConfig.BotSlashTally = v);
+            Add("Bots", "Slash: turn back if not opening after (s)", 0, 30, 0.5f, () => SimConfig.BotSlashRunMin, v => SimConfig.BotSlashRunMin = v);
+            Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
+            Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
         }
 
         private static void AddFlight()
@@ -118,6 +147,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Max angle of attack (deg)", 8, 40, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
             Add(feel, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
             Add(feel, "Pitch sharpness", 1, 15, 0.25f, () => c.PitchSharpness, v => c.PitchSharpness = v);
+            Add(feel, "Pitch braking share", 0.1f, 1, 0.05f, () => c.PitchBrakeShare, v => c.PitchBrakeShare = v);
             Add(feel, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
             Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
             Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
@@ -134,6 +164,8 @@ namespace AllTheCircles.Sim
             Add(jet, "Empty mass (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
             Add(jet, "Fuel (kg)", 200, 8000, 100, () => f.MaxFuel, v => f.MaxFuel = v);
             Add(jet, "Wing area (m2)", 15, 120, 1, () => f.WingArea, v => f.WingArea = v);
+            Add(jet, "Length (m), for gun hits", 5, 30, 0.5f, () => f.Length, v => f.Length = v);
+            Add(jet, "Height (m), for gun hits", 1, 8, 0.25f, () => f.Height, v => f.Height = v);
             Add(jet, "Lift slope (per rad)", 1, 6, 0.1f, () => f.LiftSlope, v => f.LiftSlope = v);
             Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
             Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);
@@ -143,6 +175,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
         }
 
@@ -151,7 +184,6 @@ namespace AllTheCircles.Sim
         {
             foreach (var t in All) if (t.Key == page + "." + label) return;
             Add(page, label, min, max, step, get, apply);
-            All[All.Count - 1].Local = true;
         }
 
         private static void Add(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
@@ -195,25 +227,6 @@ namespace AllTheCircles.Sim
                 if (!float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v)) continue;
                 foreach (var t in All) if (t.Key == key) t.Set(v);
             }
-        }
-
-        /// <summary>
-        /// Every value that changes the match (not the camera), as "key = value" lines. The host sends this at the start of an
-        /// online match so every client flies the same jet; <see cref="ImportShared"/> puts it in place of the client's own.
-        /// </summary>
-        public static string ExportShared()
-        {
-            var sb = new StringBuilder();
-            foreach (var t in All)
-                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(Format(t.Get())).Append('\n');
-            return sb.ToString();
-        }
-
-        /// <summary>Resets every shared value to its default, then applies <paramref name="text"/> (from <see cref="ExportShared"/>).</summary>
-        public static void ImportShared(string text)
-        {
-            foreach (var t in All) if (!t.Local) t.Apply(t.Default);
-            Import(text);
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);

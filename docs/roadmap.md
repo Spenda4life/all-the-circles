@@ -8,21 +8,11 @@
 - [x] Visual slice: jet model, sky, clouds, terrain, sea, speed effects
 - [x] Visuals approved by play-testing (2026-12-04)
 - [x] Weapons, sensors and bots on the new physics; the match flies the flight sim and the arcade model is gone
+- [x] Sim tests cover the weapon and flight rules in design.md: missile give-up, proximity fuse, seeker memory, flare burn-out, gun rounds, fuel burn, engine spool and lapse, fly-by-wire limits (#13)
+- [x] Balance harness writes JSON (`--json`), diffs two runs (`--compare`) and checks itself for determinism (`--determinism`) (#16)
 
-## Now: play online with friends
-The only milestone for now (2026-12-07): one player hosts a match on their own PC and friends join over the network. Design in [network.md](network.md), decisions in [decisions.md](decisions.md).
-- [x] Server-authoritative host: the host's game runs the match, remote players' sticks fly their jets
-- [x] Client prediction for your own jet, interpolation for everything else, events and map orders delivered
-- [x] Plain UDP behind a swappable transport; fake lag and loss for testing (`--netlag`, `--netloss`)
-- [x] Lobby: host, join from a LAN list or by address, team and pylon pick, bots fill empty seats
-- [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
-- [ ] Play-tested with friends on a LAN
-- [ ] Play-tested over the internet (port forwarded)
-- [ ] Lag compensation for gun hits, if internet play shows the lead is off
-- [ ] A relay or rented server, so nobody has to forward a port (Steam relay if the game goes on Steam)
-
-## Paused: find the game
-Test both bars from the vision before building more. Resumes after online play.
+## Now: find the game
+Test both bars from the vision before building more.
 
 **Bar 2, strategy you can simulate** *(next)*
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
@@ -30,15 +20,15 @@ Test both bars from the vision before building more. Resumes after online play.
 - [ ] Decide what forces a team to commit (vision question)
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
-- [x] Radar gives you away: measured, didn't help silent plans, parked on `radar-rwr-experiment` ([strategy.md](strategy.md) round 3)
+- [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
 - [ ] Information and stealth, take two: direction-only warning, or hiding in clouds and valleys
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice
-- [ ] More cycles at 4v4: three after the late break ([strategy.md](strategy.md) round 6), Cap and Pincer lead
+- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 52% and 58% in [strategy.md](strategy.md) round 9; check it holds)
+- [ ] More cycles: six at 2v2 and one at 4v4 after the re-merge, within noise of round 10's five and four ([strategy.md](strategy.md) round 11); Stack (2v2) and Low (4v4) trail
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -46,19 +36,28 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
 - [ ] Sound approved in a live match (the "tracked" buzz, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
-- [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
+- [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground; the check counts the dive a jet is curving into and the slope on the pull's side, and no steeper dive near the floor, so slow rolling fights over the hills no longer end in the ground (#60)
+- [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
+- [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
+- [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
+- [x] The tactics bot's edge carries into whole 1v1 matches: it points at each head-on re-merge in the turning fight and keeps its pull when slow, and beats the old bot 58% of whole matches in the style matrix and 63% of 800 in `duel` (was 50%) and 86% of turning fights (was 72%); with the 6 m sphere, where it was tuned, 66% (was 54%) (#54)
+- [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
 
-## Next: after online play
-- [ ] Deterministic replays
-- [ ] A headless dedicated server program (the server code in `sim/Net` is already engine-free)
+## Next: prove it online
+- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
+- [x] In-game latency toggle for play-testing (#20): the dev menu's Network test page plays the match through the simulated links
+- [ ] Network feel approved by play-testing at 100 and 150 ms one way
+- [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
+- [ ] Lobby, team select; bots fill empty slots
+- [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
-- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on `sound-pass-wip`.
+- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader were parked on a `sound-pass-wip` branch, which is not on GitHub (owner's PC, if anywhere).
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
-- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics
+- [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle
 - [ ] Rounds: best-of-N
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

@@ -105,6 +105,20 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
+        /// Whether a point moving a0→a1 over one step passes through an ellipsoid moving c0→c1, turned by
+        /// <paramref name="rotation"/> (body to world), with half-axes <paramref name="semiAxes"/> along the body's
+        /// right, up and forward. The relative path is taken into the body frame and squashed to a unit sphere, so the
+        /// test is exact for straight relative motion and the step's one orientation.
+        /// </summary>
+        public static bool PassesThroughEllipsoid(Vector3 a0, Vector3 a1, Vector3 c0, Vector3 c1, Quaternion rotation, Vector3 semiAxes)
+        {
+            var toBody = Quaternion.Conjugate(rotation);
+            Vector3 r0 = Vector3.Transform(a0 - c0, toBody) / semiAxes;
+            Vector3 r1 = Vector3.Transform(a1 - c1, toBody) / semiAxes;
+            return ClosestApproach(r0, r1, Vector3.Zero, Vector3.Zero) <= 1f;
+        }
+
+        /// <summary>
         /// Lead point for a target that is also turning. The target's lift vector gives its acceleration
         /// (Up × turn rate × speed), which is added as ½·a·t² on top of the straight-line lead.
         /// </summary>

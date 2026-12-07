@@ -8,6 +8,8 @@
     <Nullable>disable</Nullable>
     <!-- Let a machine with only a newer .NET runtime (9, 10, ...) run it. -->
     <RollForward>Major</RollForward>
+    <!-- Zero-warning baseline (issue 11): a new warning fails the build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <!-- The command-line tools are separate projects. -->

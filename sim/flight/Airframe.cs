@@ -12,6 +12,7 @@ namespace AllTheCircles.Sim.Flight
         // Mass and size
         public float EmptyMass = 7600f, MaxFuel = 2400f; // kg
         public float WingArea = 52f, Span = 11.5f, Chord = 5.2f;
+        public float Length = 15f, Height = 3f; // m: with Span, the shape a gun round has to pass through (World.StepBullets)
         public float RollInertia = 14000f, PitchInertia = 75000f, YawInertia = 86000f; // kg m²
 
         // Lift and drag
@@ -36,6 +37,11 @@ namespace AllTheCircles.Sim.Flight
         public float DryThrust = 62000f, BurnerThrust = 138000f; // N at sea level
         public float SpoolTime = 0.9f;                            // s
         public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner
+        /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
+        public float BurnerHeat = 3f;
+
+        /// <summary>A separate copy to change (the harness's jet variants); the shared default stays as it is.</summary>
+        public Airframe Clone() => (Airframe)MemberwiseClone();
     }
 
     /// <summary>The shared jet the flight test flies and the dev menu edits. Tests make their own.</summary>
@@ -53,6 +59,7 @@ namespace AllTheCircles.Sim.Flight
         public float RollRate = 4.9f;       // rad/s at full stick
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
+        public float PitchBrakeShare = 0.5f; // of the elevator's full pitch acceleration that a change of alpha plans to stop with
         public float RollSharpness = 9f;
         public float SlipSharpness = 3.2f;  // 1/s: how quickly sideslip follows the yaw request, on a critically damped curve
         public float StickExpo = 1.6f;      // 1 = linear, higher = finer near the centre
