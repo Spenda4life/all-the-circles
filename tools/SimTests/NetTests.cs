@@ -48,6 +48,7 @@ namespace AllTheCircles.Tests
             });
             server.Aircraft[1].Health = 37f;
             server.Aircraft[1].Missiles = 2;
+            server.Bullets.Add(new Bullet { Position = new Vector3(4, 5, 6), Velocity = new Vector3(0, 0, 1200), Age = 0.75f, OwnerId = 1, Team = 1 });
 
             var acks = new Dictionary<int, int> { [0] = 117 };
             var bytes = Snapshot.Capture(server, 120, acks).ToBytes();
@@ -60,6 +61,8 @@ namespace AllTheCircles.Tests
             Assert.That(snap.Missiles.Single().Id, Is.EqualTo(99));
             Assert.That(snap.Missiles.Single().Track, Is.EqualTo(TrackKind.Aircraft));
             Assert.That(snap.Missiles.Single().Detected, Is.True);
+            Assert.That(snap.Bullets.Single().Age, Is.EqualTo(0.75f).Within(1e-3f));
+            Assert.That(snap.Bullets.Single().OwnerId, Is.EqualTo(1));
 
             var client = World.CreateMatch(One, One, 42);
             snap.ApplyTo(client);
@@ -72,6 +75,7 @@ namespace AllTheCircles.Tests
                 Assert.That(c.Velocity, Is.EqualTo(s.Velocity));
                 Assert.That(c.Rotation, Is.EqualTo(s.Rotation));
                 Assert.That(c.Body.Rates, Is.EqualTo(s.Body.Rates));
+                Assert.That(c.Body.Controls, Is.EqualTo(s.Body.Controls), "the flight computer's memory, for prediction");
                 Assert.That(c.Fuel, Is.EqualTo(s.Fuel));
                 Assert.That(c.Health, Is.EqualTo(s.Health));
                 Assert.That(c.Missiles, Is.EqualTo(s.Missiles));
@@ -81,6 +85,9 @@ namespace AllTheCircles.Tests
             Assert.That(cm.Position, Is.EqualTo(new Vector3(1, 2, 3)));
             Assert.That(cm.Homing(1), Is.True);
             Assert.That(client.Aircraft[1].Threat, Is.SameAs(cm), "sensors are rebuilt from the snapshot");
+            var cb = client.Bullets.Single();
+            Assert.That(cb.Position, Is.EqualTo(new Vector3(4, 5, 6)));
+            Assert.That(cb.Team, Is.EqualTo(1), "the team comes from the owner");
         }
 
         [Test]
@@ -136,50 +143,125 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void RemotePilotHoldsTheNewestInputAndFiresOncePerShot()
+        public void RemotePilotFliesEachInputOnceAtAFixedDelay()
         {
             var w = World.CreateMatch(One, One, 1);
             var me = w.Aircraft[0];
             var p = new RemotePilot();
             var input = new ControlInput();
+            ControlInput Fly(int now) { p.Now = now; p.Think(w, me, SimConfig.Dt, ref input); return input; }
 
-            p.Think(w, me, SimConfig.Dt, ref input);
-            Assert.That(input.Pitch, Is.Zero, "nothing arrived yet: hands off");
+            Assert.That(Fly(0).Pitch, Is.Zero, "nothing arrived yet: hands off");
             Assert.That(p.AppliedTick, Is.EqualTo(-1));
 
-            Assert.That(p.Offer(new InputMessage { Tick = 5, Input = new ControlInput { Pitch = 0.5f }, MissileShots = 1 }), Is.True);
-            Assert.That(p.Offer(new InputMessage { Tick = 4, Input = new ControlInput { Pitch = -1f } }), Is.False, "overtaken in transit");
-            p.Think(w, me, SimConfig.Dt, ref input);
-            Assert.That(input.Pitch, Is.EqualTo(0.5f));
+            // Inputs made on ticks 1 and 2 arrive on server tick 6: a delay of 5 ticks. Each flies on its own tick.
+            p.Now = 6;
+            p.Offer(new InputMessage { Tick = 1, Input = new ControlInput { Pitch = 0.1f }, MissileShots = 1 });
+            p.Offer(new InputMessage { Tick = 2, Input = new ControlInput { Pitch = 0.2f }, MissileShots = 1 });
+            Assert.That(p.Delay, Is.EqualTo(5), "the longest trip sets the delay");
+            Assert.That(Fly(6).Pitch, Is.EqualTo(0.1f));
             Assert.That(input.FireMissile, Is.True);
-            Assert.That(p.AppliedTick, Is.EqualTo(5));
-
-            p.Think(w, me, SimConfig.Dt, ref input);
-            Assert.That(input.Pitch, Is.EqualTo(0.5f), "held while nothing new comes");
+            Assert.That(p.AppliedTick, Is.EqualTo(1));
+            Assert.That(Fly(7).Pitch, Is.EqualTo(0.2f), "the next tick flies the next input, not the newest");
             Assert.That(input.FireMissile, Is.False, "one shot per count");
+            Assert.That(p.AppliedTick, Is.EqualTo(2));
 
-            // The message with the second shot is lost; the next one still carries the count.
-            p.Offer(new InputMessage { Tick = 7, MissileShots = 2 });
-            p.Think(w, me, SimConfig.Dt, ref input);
-            Assert.That(input.FireMissile, Is.True);
+            // Input 3 is lost: its slot flies on the freshest input there is, and still counts as slot 3.
+            Assert.That(Fly(8).Pitch, Is.EqualTo(0.2f), "nothing newer had arrived on tick 8");
+            Assert.That(p.AppliedTick, Is.EqualTo(3));
+            Assert.That(p.StoodIn, Is.EqualTo(1));
+            p.Now = 9;
+            p.Offer(new InputMessage { Tick = 4, Input = new ControlInput { Pitch = 0.4f }, MissileShots = 2 });
+            Assert.That(Fly(9).Pitch, Is.EqualTo(0.4f));
+            Assert.That(input.FireMissile, Is.True, "the lost message's shot comes with the next count");
+            Assert.That(p.AppliedTick, Is.EqualTo(4));
         }
 
         [Test]
         public void ClientsSeeTheServerOneTripLate()
         {
-            var fast = new NetMatch(1, 7919, 0f, 0f, 0f);
+            var fast = new NetMatch(1, 7919, 0f, 0f, 0f, predict: false);
             for (int i = 0; i < 600 && fast.Running; i++) fast.Step();
             Assert.That(fast.InputDelays, Is.Not.Empty);
             Assert.That(fast.InputDelays.Max(), Is.LessThan(1e-4f), "no latency: an input flies the very next step");
             Assert.That(fast.PositionError.Max(), Is.LessThan(20f), "only the snapshot interval behind");
 
-            var slow = new NetMatch(1, 7919, 0.1f, 0f, 0.02f);
+            var slow = new NetMatch(1, 7919, 0.1f, 0f, 0.02f, predict: false);
             for (int i = 0; i < 600 && slow.Running; i++) slow.Step();
             Assert.That(slow.InputDelays.Min(), Is.GreaterThanOrEqualTo(0.1f - 1e-4f));
             Assert.That(slow.InputDelays.Max(), Is.LessThan(0.1f + 2f * SimConfig.Dt));
             Assert.That(slow.Clients.All(c => c.RoundTrips.Min() >= 0.2f - 1e-4f), Is.True);
             Assert.That(slow.PositionError.Average(), Is.GreaterThan(fast.PositionError.Average()));
-            Assert.That(slow.ExtrapolatedError.Average(), Is.LessThan(slow.PositionError.Average()), "dead reckoning helps");
+        }
+
+        [Test]
+        public void ControlStateLetsACopyFlyExactlyAsTheOriginal()
+        {
+            var w = World.CreateMatch(One, One, 3);
+            var a = w.Aircraft[0];
+            a.Input = new ControlInput { Pitch = 0.7f, Roll = -0.4f, Yaw = 1f, Throttle = 0.9f };
+            for (int i = 0; i < 30; i++) a.Fly(SimConfig.Dt);
+
+            var copy = World.CreateMatch(One, One, 3).Aircraft[0];
+            var state = AircraftState.Of(a, -1);
+            state.ApplyTo(copy, w);
+            copy.Input = a.Input;
+            for (int i = 0; i < 30; i++) { a.Fly(SimConfig.Dt); copy.Fly(SimConfig.Dt); }
+            Assert.That(copy.Position, Is.EqualTo(a.Position), "replaying the same inputs from a snapshot is exact");
+            Assert.That(copy.Rotation, Is.EqualTo(a.Rotation));
+        }
+
+        [Test]
+        public void SnapshotsCarryLoadoutsSoTheClientJetWeighsTheSame()
+        {
+            var loadouts = new[] { Loadouts.Of(Store.Jammer, Store.Jammer), Loadouts.Of(Store.Countermeasures, Store.Jammer) };
+            var nm = new NetMatch(1, 11, 0.05f, 0f, 0f, loadouts: loadouts);
+            Assert.That(nm.Clients[0].View.Aircraft[0].JammerPairs, Is.Zero, "the client starts on the standard loadout");
+            for (int i = 0; i < 30; i++) nm.Step();
+            foreach (var c in nm.Clients)
+                foreach (var s in nm.Server.Aircraft)
+                {
+                    var v = c.View.Get(s.Id);
+                    Assert.That(v.Loadout, Is.SameAs(s.Loadout));
+                    Assert.That(v.JammerPairs, Is.EqualTo(s.JammerPairs));
+                    Assert.That(v.StartFlares, Is.EqualTo(s.StartFlares));
+                    Assert.That(v.Missiles, Is.EqualTo(s.Missiles));
+                    Assert.That(v.Body.StoresMass, Is.EqualTo(s.Body.StoresMass));
+                    Assert.That(v.Body.StoresDrag, Is.EqualTo(s.Body.StoresDrag));
+                }
+            Assert.That(nm.Server.Aircraft[0].JammerPairs, Is.EqualTo(2));
+        }
+
+        // The thresholds of docs/decisions.md (2026-12-07): at 150 ms and 2% loss, a correction under 1 m at p99 and 10 m at
+        // most; other jets within 0.5 m on average and 2 m at p95 of where the server had them at the time shown.
+        [Test]
+        public void PredictionAndInterpolationStayCloseToTheServerAt150ms()
+        {
+            var nm = new NetMatch(1, 7919, 0.15f, 0.015f, 0.02f);
+            for (int i = 0; i < 1800 && nm.Running; i++) nm.Step();
+            var fix = nm.Corrections.OrderBy(x => x).ToList();
+            Assert.That(fix.Count, Is.GreaterThan(500), "a correction is measured on every snapshot");
+            Assert.That(fix[(int)(0.99f * fix.Count)], Is.LessThan(1f), "inputs and server ticks line up: a lost input costs almost nothing");
+            Assert.That(fix.Max(), Is.LessThan(10f));
+            var err = nm.InterpolationError.OrderBy(x => x).ToList();
+            Assert.That(err.Count, Is.GreaterThan(1000));
+            Assert.That(err.Average(), Is.LessThan(0.5f));
+            Assert.That(err[(int)(0.95f * err.Count)], Is.LessThan(2f));
+            foreach (var c in nm.Clients)
+            {
+                float now = nm.Tick * SimConfig.Dt;
+                Assert.That(now - c.RenderTime, Is.InRange(0.15f + SimConfig.InterpolationDelay - 1e-3f, 0.15f + 0.015f + SimConfig.Dt + SimConfig.InterpolationDelay + 1e-3f),
+                    "other jets are shown one trip (seen a tick at a time) plus the interpolation delay behind");
+            }
+        }
+
+        [Test]
+        public void PredictionKeepsABotFlyingAt250ms()
+        {
+            // Without prediction a bot flying its jet from half-second-old state spirals into the ground within 35 s (#18).
+            var nm = new NetMatch(1, 7919, 0.25f, 0.025f, 0.02f);
+            for (int i = 0; i < 45 * 60 && nm.Running; i++) nm.Step();
+            Assert.That(nm.Crashes, Is.Zero, string.Join("; ", nm.CrashCauses));
         }
     }
 }

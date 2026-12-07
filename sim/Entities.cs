@@ -136,6 +136,21 @@ namespace AllTheCircles.Sim
             Body.StoresDrag = Missiles * WeaponDefs.Missile.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
         }
 
+        /// <summary>
+        /// Flies one tick on <see cref="Input"/>'s stick: <see cref="World.FlightSteps"/> steps of the body. The server's
+        /// world does this for every jet; a client does it to predict its own (sim/net).
+        /// </summary>
+        public void Fly(float dt)
+        {
+            PrevPosition = Position;
+            PrevRotation = Rotation;
+            if (Frozen) return;
+            Vector3 v0 = Velocity;
+            Body.Input = Input.Stick;
+            for (int i = 0; i < World.FlightSteps; i++) Body.Step();
+            Acceleration = (Velocity - v0) / dt;
+        }
+
         /// <summary>Arm and fuel the jet for the match. Only before it starts: fuel and weapons are reset.</summary>
         public void Apply(Loadout l)
         {

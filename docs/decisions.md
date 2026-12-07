@@ -54,7 +54,7 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Decision (agent, issue #18).** The network layer lives in `sim/net` (System.* only) and runs in one process for now:
 
 - **Server-authoritative snapshots.** The server's `World` is the only one stepped. Every 3 ticks (20 Hz, `SimConfig.SnapshotInterval`) it sends the full state of every jet (position, velocity, attitude, body rates, engine, fuel, health, stores, seeker lock), every live missile and the ground-radar blips. A client `World` from the same `CreateMatch` seed has the same ids, so a snapshot overwrites it in place and `Sensors.Update` rebuilds contacts and threats. Flares, bullets and events are not sent yet: no client reading needs them over the network in this test.
-- **Inputs every tick, newest wins.** The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
+- **Inputs every tick, newest wins** (superseded by the 2026-12-07 entry: one input slot per server tick). The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
 - **`SimulatedLink`**: one-way delay, uniform jitter (which can reorder, like UDP) and loss, seeded. Messages cross it as bytes (`BinaryWriter`), so the serialisation is exercised on every message.
 - **Clock.** The network side counts ticks. (`World.Time` was then a float summed every tick and drifted by tenths of a second over a match; since #27 it is the tick count too.)
 - **Bots as the remote pilots.** Each client runs a `BotBrain` on its own delayed world, so the test shows what latency does to a pilot, not only to the picture.
@@ -87,6 +87,20 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Why.** The issue asks for a test that fails if a number *or* the behaviour regresses. Behaviour tests alone follow any retune silently, and the design doc would drift; numbers alone don't prove the sim uses them.
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
+
+## 2026-12-07: Network test, step 2: client prediction and interpolation
+
+**Decision (agent, issue #19).**
+
+- **The server flies inputs in slots** (`RemotePilot`): each server tick flies the input made `Delay` ticks earlier, every input exactly once. A lost input's slot flies on the freshest input that has arrived. `Delay` is the longest trip seen lately: it rises at once when an input would miss its slot (one slot is flown twice) and falls a tick after 120 arrivals that all came early (one slot is skipped). This replaces step 1's "newest input wins", whose ack did not line up with server ticks: every lost input then moved the predicted jet a whole tick (3.7 m).
+- **Prediction replays from the full flight state.** Snapshots carry the flight computer's memory (`FlightBody.ControlState`: surface positions and filtered requests), so replaying the unacknowledged inputs from a snapshot is exact. `Aircraft.Fly` is the one flight step for the server and the client. The first snapshot after the server has an input syncs the jet; corrections are measured from then on.
+- **Interpolation** 100 ms (two snapshots) behind the client's estimate of the server clock, which is the shortest trip lately (falls at once, creeps up 2% a snapshot). Positions on a cubic Hermite through both snapshots' positions and velocities; dead reckoning past the newest snapshot for at most 250 ms.
+- **Snapshots carry each jet's pylons** (one byte), applied with `UpdateStores`, so the client's jet has the server's mass, drag and jammer pairs whatever loadout it spawned with; **and gun rounds** (27 bytes each). Missiles and rounds are shown from the newest snapshot, not predicted or interpolated.
+- **Thresholds** at 150 ms one way and 2% loss, checked by `NetTests.PredictionAndInterpolationStayCloseToTheServerAt150ms`: corrections under 1 m at the 99th percentile and under 10 m at most; other jets within 0.5 m on average and 2 m at the 95th percentile of where the server had them at the time shown. Measured: 0.1 m at most, and under 0.01 m.
+
+**Why.** Prediction against an authoritative server is the standard answer, and in a single-process test with the same code on both ends it is exact apart from lost inputs and delay steps, so the thresholds have room for real machines. Sending the flight computer's memory (36 bytes a jet) was cheaper than predicting it and keeping a history of it. Two snapshots of interpolation delay survive one lost snapshot at 20 Hz.
+
+**Alternatives.** Smoothing corrections visually: left to the game client (#20), the bots need the true state. Extrapolating the other jets to the present: it would cut the 60 m "behind now", but at the cost of jets that jump when they turn; that trade belongs with lag compensation for hits. Delta-compressed bullets: 7.6 KB/s per client is not yet a reason.
 
 ## 2026-12-07: The fly-by-wire brakes alpha changes by what the elevator can do
 

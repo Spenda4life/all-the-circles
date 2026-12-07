@@ -55,6 +55,28 @@ namespace AllTheCircles.Sim.Flight
         private float _rollCmd;               // roll rate request after the coordination limit
         private float _betaRef, _betaRefRate; // the sideslip the yaw loop is steering along, and how fast it moves
 
+        /// <summary>The flight computer's memory: surface positions and filtered requests. With the public state above it is
+        /// everything a step depends on, so a copy of the body that is given both flies on exactly as the original.</summary>
+        public struct ControlState
+        {
+            public float Elevator, Aileron, Rudder, Pitch, Roll, Slip, RollCmd, BetaRef, BetaRefRate;
+        }
+
+        public ControlState Controls
+        {
+            get => new ControlState
+            {
+                Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, Slip = _slip,
+                RollCmd = _rollCmd, BetaRef = _betaRef, BetaRefRate = _betaRefRate,
+            };
+            set
+            {
+                Elevator = value.Elevator; Aileron = value.Aileron; Rudder = value.Rudder;
+                _pitch = value.Pitch; _roll = value.Roll; _slip = value.Slip;
+                _rollCmd = value.RollCmd; _betaRef = value.BetaRef; _betaRefRate = value.BetaRefRate;
+            }
+        }
+
         // Readouts from the last step
         public float Alpha { get; private set; }
         public float Beta { get; private set; }
