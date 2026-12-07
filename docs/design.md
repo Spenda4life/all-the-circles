@@ -92,6 +92,8 @@ The match runs server-authoritative through simulated links (`sim/net`, headless
 
 Without prediction (step 1, every jet as the newest snapshot had it) a bot flying its own jet from state a round trip old swings its roll loop stop to stop and spirals into the ground: 7 of 10 matches at 150 ms, all 10 at 250 ms, and no gun kill lands at 100 ms. With prediction no bot crashes, and gun kills come back. Corrections are near zero because the sim is the same code on both ends and inputs line up with server ticks; a lost input costs centimetres, and the rare metres are the server's input delay stepping a tick when jitter moves the longest trip. The other jets are drawn where they really were, but about 60 m behind where they are at 150 ms: guns lead what the client sees, and hits are decided on the server, so lag compensation is the next question.
 
+**Determinism.** On one machine and runtime the same seed and the same inputs give the same match bit for bit: a seeded 2v2 hashed every tick for 60 s repeats exactly, also after and beside other matches in the same process (`tools/SimTests/DeterminismTests.cs`). Across machines it is not guaranteed (platform maths in `MathF`), so only the server steps the real world; see [decisions.md](decisions.md).
+
 ## Open questions
 
 1. **Bot fights.** Tactics win turning fights against the old bot (63%) and guns-only bots now finish fights, but most 1v1 matches are still decided by the first head-on pass (#33), and nearly every turning fight still needs a stalemate extension: nobody wins the slow circle at the terrain floor (#34).
@@ -103,7 +105,7 @@ Without prediction (step 1, every jet as the newest snapshot had it) a bot flyin
 
 `sim/flight/`: a six-degree-of-freedom rigid body stepped at 240 Hz. Lift, drag, stall, wave drag, control surfaces with rate limits, engine spool and thrust lapse, and burning fuel making the jet lighter. Turn rate, top speed and climb come out of these; they are never set directly.
 
-The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
+The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones. It moves alpha toward what the stick asks no faster than the elevator can stop it (`PitchBrakeShare` of its authority, after the time it takes to swing over), so a slow full push or pull from trim makes one approach to the alpha limit: at 80 to 130 m/s and 1,000 to 9,000 m it passes the limit by at most 0.01 rad (it was up to 0.18 rad, with a wobble) and reaches it about 0.2 s later than before. Above about 150 m/s nothing changes.
 
 Measured for the default light fighter at 1,000 m: cruise 200 m/s, burner 399 m/s (Mach 1.2), best turn 33 deg/s at 142 m/s (243 m radius). Eight jets simulate 10 s in about 36 ms.
 

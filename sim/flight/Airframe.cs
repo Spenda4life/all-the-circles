@@ -53,6 +53,7 @@ namespace AllTheCircles.Sim.Flight
         public float RollRate = 4.9f;       // rad/s at full stick
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
+        public float PitchBrakeShare = 0.5f; // of the elevator's full pitch acceleration that a change of alpha plans to stop with
         public float RollSharpness = 9f;
         public float SlipSharpness = 3.2f;  // 1/s: how quickly sideslip follows the yaw request, on a critically damped curve
         public float StickExpo = 1.6f;      // 1 = linear, higher = finer near the centre
