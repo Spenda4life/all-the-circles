@@ -98,7 +98,7 @@ At 250 ms every match ends within 35 s with a bot flying into the ground: flying
 
 `sim/flight/`: a six-degree-of-freedom rigid body stepped at 240 Hz. Lift, drag, stall, wave drag, control surfaces with rate limits, engine spool and thrust lapse, and burning fuel making the jet lighter. Turn rate, top speed and climb come out of these; they are never set directly.
 
-The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
+The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones. It moves alpha toward what the stick asks no faster than the elevator can stop it (`PitchBrakeShare` of its authority, after the time it takes to swing over), so a slow full push or pull from trim makes one approach to the alpha limit: at 80 to 130 m/s and 1,000 to 9,000 m it passes the limit by at most 0.01 rad (it was up to 0.18 rad, with a wobble) and reaches it about 0.2 s later than before. Above about 150 m/s nothing changes.
 
 Measured for the default light fighter at 1,000 m: cruise 200 m/s, burner 399 m/s (Mach 1.2), best turn 33 deg/s at 142 m/s (243 m radius). Eight jets simulate 10 s in about 36 ms.
 
