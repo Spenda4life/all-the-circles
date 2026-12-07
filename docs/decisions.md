@@ -96,3 +96,65 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** A `Tally` serialiser inside `Program.cs`: rejected, it would put the format in the file other PRs edit most, and SimTests couldn't reach it. Per-metric thresholds to hide noise: not yet; at 20 matches a pairing most metrics move a little on any sim change, and the reader judges.
 
+
+## 2026-12-07: The purity check guards sim/, game/Audio/ and tools/, and SimTests runs it
+
+**Decision (agent, issue #22).** `tools/check-sim-purity.sh` scans `sim/`, `game/Audio/` (SoundLab compiles it without the engine) and the tool projects under `tools/` (their `bin/`, `obj/` and `out/` skipped) for Godot references. It uses only POSIX character classes in GNU grep, so it runs the same under Git Bash on Windows, and `[[:space:]]` absorbs a CRLF checkout's `\r`. It takes an optional root folder, so `tools/SimTests/PurityCheckTests.cs` runs it against the repository and against temporary fixtures with a planted `using Godot;` in each folder. On Windows the test looks for Git Bash (never WSL's `bash.exe`, which can't read Windows paths) and is ignored, not failed, without it.
+
+**Why.** The check was a step people had to remember; with SimTests calling it, `dotnet test` catches a slip too. The fixtures prove the script still fails, so a broken pattern can't pass silently.
+
+**Alternatives.** Re-implementing the scan in C# inside SimTests: rejected, two copies of the pattern would drift. Scanning the whole of `game/`: no, the rest of it is the Godot layer.
+
+## 2026-12-06: Speed brake removed
+
+**Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).
+
+**Why.** One control fewer, following the vision's rule that fewer buttons is better when the game plays the same ([vision.md](vision.md), principle 1). PR #23 gives no other reason.
+
+**Measured.** The plan matrix moved a little: at 2v2 every plan sits between 36% (Rush) and 58% (Flank), with seven cycles (eight before); at 4v4 Cap still leads (66%), Low trails (35%), no cycles ([strategy.md](strategy.md#round-5-pylons-2026-12-05), end of round 5). How it feels to a player is not known yet: it waits on play-testing.
+
+## 2026-12-06: Automatic flares
+
+**Decision (agent, PR #23).** The flare button is gone. The missile warning sensor drops a pair every 0.5 s while a missile it has seen is 2.5 to 0.3 s from impact, until the 24 flares run out. The pilot's part is to throttle back and put the missile on the beam so the flares work. Dev mode can turn the button back on (F1, Flares page).
+
+**Why.** "If the game plays the same with an input automated (like flares), automate it" ([vision.md](vision.md), principle 1), and the measurement showed it does.
+
+**Measured.** Bots pressing the button with reaction time against the automatic dispenser, same bots and plans: missile hit rate 15% / 17% (2v2 / 4v4) against 16% / 16%, plan results within noise. The dispenser spends flares on every missile it sees, so a jet runs out 20 to 50% sooner (14 / 42 flares a match against 21 / 50), which is the intended "eventually you're toast" pressure ([strategy.md](strategy.md#round-2-automatic-flares-flank-and-pincer-2026-12-04), round 2). Feel waits on play-testing.
+
+## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
+
+**Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
+
+**Why.** Fuel is the clock (vision principle 4: time pressure is physical, sized for a 5 to 8 minute match), and the vision says of fuel "nobody wants to carry more", so it is the same for everyone. The round 4 loadouts were a dial, not a rock-paper-scissors (no cycles), and anything with fewer missiles lost. PR #23 states no further reason for fixing fuel, and no pylon variant with a fuel choice was measured.
+
+**Measured** ([strategy.md](strategy.md#round-5-pylons-2026-12-05), round 5). Whole-team loadouts are still a dial: every loadout without missiles loses (18 to 47%), flare pods never pay (Missiles + Flares loses to Missiles x2 at 13 to 50%), and one jammer pair is worth about one missile pair. As role tools, jammers revived going low (Low 20% → 40% at 2v2, Flank 42% → 53%), and the 2v2 plan matrix has eight counter cycles, up from four; 4v4 has one. Rush lost the most (to 28% and 39%) because it lived on Long range's extra fuel; giving it a new edge is open on the [roadmap](roadmap.md).
+
+## 2026-12-06: Radar warning receiver measured and parked
+
+**Decision (agent, PR #23).** Not merged. The radar warning receiver (a radar that is on can be heard by any enemy inside its cone out to 30 km, shared with the team; the low plans fly silent; amber ticks on the HUD scope) is parked on the `radar-rwr-experiment` branch.
+
+**Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
+
+**Alternatives.** A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink. Not measured yet.
+
+## 2026-12-06: The sim is deterministic on one machine; what that does and does not cover
+
+**Decision (agent, issue #17).** `tools/SimTests/DeterminismTests.cs` runs a seeded 2v2 (teams 8 km apart over the real ground, so missiles, flares and guns all come into it) for 60 s and folds every tick's state into a 64-bit FNV-1a hash: each jet's body (position, velocity, attitude, rates, surfaces, engine, fuel, alpha, beta, g), health, stores, gun heat and cooldowns, seeker lock, stick and buttons, contact sets in iteration order, every missile, flare and round, the radar blips and the tick's events. It then runs a different 1v1, and reruns the 2v2 ticked in lockstep with a third (3v3) world, and requires the hashes to match on all 3,600 ticks. The interleaving and the match in between catch static state shared between `World` instances or left behind by an earlier match, so a pass cannot come from a warm-up. `TerrainTests.SameSeedSameGround` now compares every height of two builds bit for bit.
+
+Nothing needed changing. The audit of `sim/`: every random draw goes through a seeded `SimRandom` (the world's, or each bot's, seeded from the world's); no wall clock, `System.Random`, `System.HashCode` or string-keyed collections; the only `HashSet`/`Dictionary` are int-keyed (contacts, radar blips), whose iteration order depends only on the sequence of adds and removes, which the sim repeats; the only parallelism is the terrain build's `Parallel.For`, where each row writes only its own cells; static fields are configuration (`SimConfig`, the defs, `Tuning`), read but never written by a match. The hash uses FNV-1a rather than `System.HashCode`, which is seeded per process.
+
+**Limits (not covered).**
+- **Same machine and runtime only.** Floats are IEEE single precision, but `MathF.Sin/Cos/Pow/Sqrt` and friends call the platform's maths library and may differ in the last bit between OSes, CPUs (x64 vs Arm) and .NET versions; the JIT may also use FMA or vector instructions differently. Server authority does not need more: the server's `World` is the only one stepped. Lockstep or replay-by-inputs across machines would need fixed-point or a software maths library, and was rejected for networking (see the 2026-12-06 network entry).
+- **Tuning is global.** Changing a `SimConfig` or `Tuning` value mid-run changes every world in the process; matches are deterministic only for the same tuning.
+- **Pilots.** Bots are deterministic; a human or network pilot is deterministic only given the same input per tick, so a replay must record inputs per tick (and missile shots as counts, as the net layer already does).
+- **`World.Time`** is a summed float (#27): repeatable, but not exact.
+
+**Alternatives.** Hashing by reflection over every field: slower and it would pick up derived properties; the hand-written list names what the game shows and the bots read. Checking a fixed hash value baked into the test: rejected, it would break on every sim change and on any machine whose maths library rounds differently.
+
+## 2026-12-06: The terrain build-time test measures CPU time, not wall time
+
+**Decision (agent, issue #31).** `TerrainTests.BuildsQuickly` times `new Terrain(3)` by the process's CPU time (`Process.TotalProcessorTime` before and after, so the `Parallel.For` worker threads count) and fails above 8 s of CPU. It still reports the wall time beside it.
+
+**Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
+
+**Alternatives.** Calling thread CPU time: misses the worker threads. Best of several builds: each build costs seconds and a long load spike still fails every try. A ratio against a reference workload timed in the same run: the reference and the build see different slices of a changing load, so the ratio is noisy too.
