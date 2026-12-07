@@ -13,8 +13,13 @@ namespace AllTheCircles.Tests
         [Test]
         public void SameSeedSameGround()
         {
+            // Built in parallel rows (Parallel.For), each writing only its own cells: every build must match bit for bit (issue 17).
             var other = new Terrain();
-            for (int i = 0; i < T.Heights.Length; i += 9973) Assert.That(other.Heights[i], Is.EqualTo(T.Heights[i]));
+            for (int i = 0; i < T.Heights.Length; i++)
+                if (BitConverter.SingleToInt32Bits(other.Heights[i]) != BitConverter.SingleToInt32Bits(T.Heights[i]))
+                    Assert.Fail($"height {i} differs between builds");
+            Assert.That(other.Min, Is.EqualTo(T.Min));
+            Assert.That(other.Max, Is.EqualTo(T.Max));
         }
 
         [Test]
@@ -45,13 +50,22 @@ namespace AllTheCircles.Tests
             Assert.That(T.Max, Is.InRange(1800f, 3200f));
         }
 
+        // Process CPU time, not wall time: other processes on a loaded machine stretch the wall
+        // clock but not the CPU this build itself burns. Process-wide because the build runs on
+        // Parallel.For worker threads. Tests in this project run one at a time, so little else
+        // in the process is busy. The idle cost is about 4 s of CPU (2.6 s wall on 2 cores).
         [Test]
         public void BuildsQuickly()
         {
+            var proc = Process.GetCurrentProcess();
+            var cpu0 = proc.TotalProcessorTime;
             var sw = Stopwatch.StartNew();
             new Terrain(3);
-            TestContext.WriteLine($"REPORT terrain build: {sw.ElapsedMilliseconds} ms");
-            Assert.That(sw.ElapsedMilliseconds, Is.LessThan(4000));
+            sw.Stop();
+            proc.Refresh();
+            double cpuMs = (proc.TotalProcessorTime - cpu0).TotalMilliseconds;
+            TestContext.WriteLine($"REPORT terrain build: {cpuMs:F0} ms CPU, {sw.ElapsedMilliseconds} ms wall");
+            Assert.That(cpuMs, Is.LessThan(8000));
         }
     }
 }

@@ -85,6 +85,8 @@ The match runs server-authoritative through simulated links (`sim/net`, headless
 
 At 250 ms every match ends within 35 s with a bot flying into the ground: flying its own jet from half-second-old state, its roll loop swings from stop to stop and the jet spirals down. At 100 ms bots still fight, but matches run nearly three times as long and no gun kill lands: guns need lead on where the target is, and the client only knows where it was. Dead reckoning (last position plus velocity times its age) takes the mean error from tens of metres to one or two, so step 2 (client prediction of the player's own jet, interpolation of the others) has an easy start.
 
+**Determinism.** On one machine and runtime the same seed and the same inputs give the same match bit for bit: a seeded 2v2 hashed every tick for 60 s repeats exactly, also after and beside other matches in the same process (`tools/SimTests/DeterminismTests.cs`). Across machines it is not guaranteed (platform maths in `MathF`), so only the server steps the real world; see [decisions.md](decisions.md).
+
 ## Open questions
 
 1. **Bot fights.** Tactics win turning fights against the old bot (63%) and guns-only bots now finish fights, but most 1v1 matches are still decided by the first head-on pass (#33), and nearly every turning fight still needs a stalemate extension: nobody wins the slow circle at the terrain floor (#34).
