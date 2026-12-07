@@ -236,3 +236,13 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 - **Saved like every other slider** (the tuning file), so it survives a restart. To keep a networked match from passing for a local one, an amber line at the bottom of the HUD names the link and the round trip whenever it is on.
 
 **Alternatives.** Driving the HUD from the server world and only delaying the player's jet: cheaper, but it would show the others in the present and hide the very lag the owner is meant to feel. Running the bots as network clients too (as `NetMatch` does): costs a client world per bot each tick for nothing the player can see.
+
+## 2026-12-07: No second jet yet; airframe variants stay in the harness
+
+**Decision (agent, issue #21).** The jet triangle was measured with three harness-only variants of the default airframe (`tools/BalanceHarness/Jets.cs`, `jets` mode): Burner (+25% burner thrust, paid in weight, fuel flow and a hotter plume), Turner (+25% wing area, paid in weight and drag) and Carrier (a third missile pair, paid in weight and rail drag). No triangle: within noise from the normal start, and a ladder (Turner > Burner ≈ Standard > Carrier) from a neutral pass ([strategy.md](strategy.md)). So no second jet goes in the game. The next step is bots that fly to their jet's strength (the burner jet slashes and extends instead of turning, the carrier shoots from range), and the head-on merge deciding fewer fights (#33); then rerun `jets`.
+
+The burner plume's heat moved from a constant in `Heat.Of` to an airframe number, `Airframe.BurnerHeat` (3, unchanged, and in the dev menu), so a bigger engine can be a hotter one. `Airframe.Clone()` lets the harness change a copy without touching the shared jet.
+
+**Why.** GOALS item 4: measure first; add jets only when one plays well. A jet that only wins by turning better, or only loses, would be a straight upgrade or a trap, not a choice.
+
+**Alternatives.** Per-jet missile energy for the carrier (a longer motor) instead of more pylons: needs a per-aircraft missile definition in the sim, a larger change for a first measurement; tried if the carrier ever needs a reason beyond shot count. A different fly-by-wire g limit per jet: left out, since the limit is the pilot's and the flight computer's, not the airframe's.
