@@ -87,3 +87,11 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Why.** The issue asks for a test that fails if a number *or* the behaviour regresses. Behaviour tests alone follow any retune silently, and the design doc would drift; numbers alone don't prove the sim uses them.
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
+
+## 2026-12-07: The fly-by-wire brakes alpha changes by what the elevator can do
+
+**Decision (agent, issue #30).** The pitch loop's alpha term (`PitchSharpness` times the alpha error) is capped by a stopping profile: the alpha rate from which the elevator, braking with `FlyByWire.PitchBrakeShare` (0.5) of its full pitch acceleration at this dynamic pressure, after swinging over for `PitchBrakeShare * SurfaceLimit / SurfaceRate` seconds, stops exactly on the wanted alpha. The tighter of the two wins. It is a dev-menu slider ("Pitch braking share").
+
+**Why.** Traced at 110 m/s and 5,000 m, a full push spun the nose down at 1.2 rad/s; by the time the loop asked it to stop, the elevator needed 0.35 s at its 2.1 rad/s rate limit to swing from full nose-down to the nose-up it needed, so alpha ran 0.07 rad past `MinAlpha` and bounced back. The issue was the actuator and the weak elevator when slow, not the limit itself, so the fix is in the loop's planning, not a stiffer gain. Measured over 80 to 300 m/s and 1,000 to 9,000 m: full push overshoot fell from up to 0.175 rad to at most 0.010, the slow full pull's from up to 0.08 rad to at most 0.007, half-stick pushes stopped wobbling, and from 150 m/s up the response is unchanged (the sharpness term binds there). The limit is reached about 0.1 to 0.3 s later when slow. BalanceHarness (20 a size) moved within its noise, with no fuelled crashes.
+
+**Alternatives.** A lower `PitchSharpness`: slows every pitch change at every speed to fix a slow-speed problem. A faster elevator (`SurfaceRate`): changes the airframe, and the visible surfaces, for a flight-computer problem. Predicting alpha a fixed time ahead (not tried): the time needed depends on dynamic pressure, which the stopping profile already accounts for.

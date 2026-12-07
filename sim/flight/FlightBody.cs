@@ -258,7 +258,15 @@ namespace AllTheCircles.Sim.Flight
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
             float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
-            float pitchRateWant = SimMath.Clamp(acrossPath / v + c.PitchSharpness * (alphaWant - a.Alpha), -1.6f, 2.2f);
+            // Approach that alpha no faster than the elevator can stop the nose: braking with a share of its authority, after
+            // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
+            // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
+            float alphaError = alphaWant - a.Alpha;
+            float brake = c.PitchBrakeShare * qs * f.Chord * f.ElevatorPower * f.SurfaceLimit / f.PitchInertia;
+            float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
+            float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * Math.Abs(alphaError),
+                brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
+            float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
             // --- Roll: rate request about the flight path, so rolling doesn't swap alpha for sideslip.
             float rollWant = _roll * c.RollRate * (0.45f + 0.55f * SimMath.Clamp01(a.Q / 4000f)) * (1f - 0.45f * highAlpha);

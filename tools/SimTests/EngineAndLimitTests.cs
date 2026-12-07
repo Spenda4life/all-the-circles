@@ -177,23 +177,29 @@ namespace AllTheCircles.Tests
             Assert.That(alpha, Is.EqualTo(0.3f).Within(0.04f));
         }
 
+        /// <summary>
+        /// Slow, the elevator is weak and slow to swing, so the flight computer approaches the alpha limit no faster than it
+        /// can stop: one approach, no overshoot past the limit and no wobble back (#30).
+        /// </summary>
         [Test]
-        public void SlowFullPushSettlesAtTheNegativeAlphaLimit()
+        public void SlowFullPushSettlesAtTheNegativeAlphaLimit(
+            [Values(80f, 95f, 110f, 130f)] float speed, [Values(1000f, 5000f, 9000f)] float altitude)
         {
-            // Slow, the push overshoots MinAlpha for the first second (to about -0.25 rad) before it settles: issue #30.
-            // This pins what holds today: it never nears the stall, and it ends up on the limit.
-            var b = Jet(110f, 5000f);
-            float worst = 0f, settledLow = 0f, settledHigh = -1f;
-            Fly(b, 1.5f, new PilotInput { Pitch = -1f, Throttle = 1f }, () => worst = MathF.Min(worst, b.Alpha));
-            Fly(b, 1f, new PilotInput { Pitch = -1f, Throttle = 1f }, () =>
+            var b = Jet(speed, altitude);
+            float worst = float.MaxValue, highSince = float.MinValue, fallBack = 0f, noseUp = 0f;
+            Fly(b, 3f, new PilotInput { Pitch = -1f, Throttle = 1f }, () =>
             {
-                worst = MathF.Min(worst, b.Alpha);
-                settledLow = MathF.Min(settledLow, b.Alpha);
-                settledHigh = MathF.Max(settledHigh, b.Alpha);
+                if (b.Alpha < worst) { worst = b.Alpha; highSince = b.Alpha; }
+                highSince = MathF.Max(highSince, b.Alpha);
+                fallBack = MathF.Max(fallBack, highSince - b.Alpha);
+                noseUp = MathF.Max(noseUp, b.PitchRate);
             });
-            Assert.That(worst, Is.GreaterThan(-b.Frame.StallAngle * 0.7f), "well short of the stall");
-            Assert.That(settledLow, Is.EqualTo(b.Fbw.MinAlpha).Within(0.02f), "settles on the limit");
-            Assert.That(settledHigh, Is.EqualTo(b.Fbw.MinAlpha).Within(0.02f));
+            Assert.That(worst, Is.GreaterThan(b.Fbw.MinAlpha - 0.04f), "never far past the limit");
+            Assert.That(noseUp, Is.LessThan(0.02f), "the nose never swings back up: one approach");
+            Assert.That(fallBack, Is.LessThan(0.005f), "alpha does not wobble back down once it has turned");
+            // It ends on whichever limit binds: alpha when slow, the g limit once the dive has built speed.
+            bool onAlpha = MathF.Abs(b.Alpha - b.Fbw.MinAlpha) < 0.02f, onG = MathF.Abs(b.G - b.Fbw.MinG) < 0.2f;
+            Assert.That(onAlpha || onG, Is.True, $"settles on a limit (alpha {b.Alpha:F3}, g {b.G:F2})");
         }
 
         /// <summary>The flight computer's limits as shipped: docs/design.md and the bots' pull-out (the airframe's full 9 g) rely on them.</summary>
