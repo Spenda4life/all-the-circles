@@ -82,7 +82,7 @@ namespace AllTheCircles.Sim
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 1, () => g.Damage, v => g.Damage = v);
-            Add("Gun", "Hit radius (m)", 2, 50, 1, () => g.HitRadius, v => g.HitRadius = v);
+            Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
             Add("Gun", "Round drag (x0.0001)", 0, 20, 0.25f, () => g.Drag * 1e4f, v => g.Drag = v * 1e-4f);
@@ -159,6 +159,8 @@ namespace AllTheCircles.Sim
             Add(jet, "Empty mass (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
             Add(jet, "Fuel (kg)", 200, 8000, 100, () => f.MaxFuel, v => f.MaxFuel = v);
             Add(jet, "Wing area (m2)", 15, 120, 1, () => f.WingArea, v => f.WingArea = v);
+            Add(jet, "Length (m), for gun hits", 5, 30, 0.5f, () => f.Length, v => f.Length = v);
+            Add(jet, "Height (m), for gun hits", 1, 8, 0.25f, () => f.Height, v => f.Height = v);
             Add(jet, "Lift slope (per rad)", 1, 6, 0.1f, () => f.LiftSlope, v => f.LiftSlope = v);
             Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
             Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);

@@ -307,13 +307,49 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void LagCompensationRewindsTheJetsAttitudeToo()
+        {
+            // The target sits still, nose across the round's path (+X), centred 4 m below it. Wings level it is 3 m tall
+            // seen from the side: the round passes over. Rolled 90° its 11.5 m span stands up into the round's path. It
+            // was rolled when the shooter saw it, Rewind ticks before the round arrives, and is level now.
+            var (cross, point) = WhereTheRoundCrosses();
+            int Shoot(bool history)
+            {
+                var w = GunRange(out var shooter, out var target);
+                shooter.ViewDelay = Rewind * SimConfig.Dt;
+                target.Position = point - new Vector3(0f, 4f, 0f);
+                var h = new PoseHistory(w);
+                if (history) w.History = h;
+                int hits = 0;
+                for (int t = 0; t < 160; t++)
+                {
+                    bool rolled = System.Math.Abs(w.Ticks + 1 - (cross - Rewind)) <= 3; // around the moment it was seen
+                    target.Rotation = SimMath.LookRotation(Vector3.UnitX, rolled ? Vector3.UnitZ : SimMath.Up);
+                    shooter.Input = new ControlInput { FireGun = t == FireTick };
+                    w.Tick(SimConfig.Dt);
+                    h.Record();
+                    foreach (var e in w.Events) if (e.Type == SimEventType.GunHit) hits++;
+                    w.Events.Clear();
+                }
+                return hits;
+            }
+            Assert.That(Shoot(history: true), Is.EqualTo(1), "rewound: the wing the shooter saw");
+            Assert.That(Shoot(history: false), Is.Zero, "no history: the level jet of now, a miss");
+        }
+
+        [Test]
         public void PoseHistoryKeepsAboutTwoSecondsAndReadsBetweenTicks()
         {
             var w = World.CreateMatch(One, One, 9);
             var h = new PoseHistory(w);
             var a = w.Aircraft[0];
             var track = new List<Vector3> { a.Position };
-            for (int t = 0; t < 200; t++) { w.Tick(SimConfig.Dt); h.Record(); track.Add(a.Position); }
+            var turns = new List<Quaternion> { a.Rotation };
+            for (int t = 0; t < 200; t++) { w.Tick(SimConfig.Dt); h.Record(); track.Add(a.Position); turns.Add(a.Rotation); }
+            Assert.That(h.PoseAt(a, 150f, out _, out var q), Is.True);
+            Assert.That(q, Is.EqualTo(turns[150]), "the attitude is kept too");
+            Assert.That(h.PoseAt(a, 150.5f, out _, out q), Is.True);
+            Assert.That(Quaternion.Dot(q, Quaternion.Slerp(turns[150], turns[151], 0.5f)), Is.GreaterThan(0.99999f));
             Assert.That(h.PositionAt(a, 150f, out var p), Is.True);
             Assert.That(p, Is.EqualTo(track[150]));
             Assert.That(h.PositionAt(a, 150.25f, out p), Is.True);

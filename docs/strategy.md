@@ -311,6 +311,36 @@ Tactics bots now pull out of the line of fire when they meet an enemy nose to no
 3. **Cycles:** one at each size: Low > Pincer > Bracket > Low at 2v2 (was that and two through Flank), High > Flank > Cap > High at 4v4 (was High > Pincer > Bracket > High).
 4. **Still open:** Stack is now the weakest plan at 2v2 and Low at 4v4, and Cap and Flank still draw against themselves.
 
+## Round 10: gun rounds hit the jet's shape (2026-12-07)
+
+A gun round now has to pass through an ellipsoid of the jet's length, span and height (15 × 11.5 × 3 m), turned with the jet, instead of within 6 m of its centre, and does 25 damage instead of 12 (four hits kill instead of nine; design.md, Gun; #55). Before is `origin/main` the same day (round 9's after, with the jink), rerun. Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 50% → 49% | 50% → 53% |
+| Low | 45% → 48% | 41% → 40% |
+| Rush | 52% → 53% | 58% → 59% |
+| Bracket | 50% → 49% | 47% → 48% |
+| Bait | 54% → 54% | 58% → 56% |
+| Stack | 39% → 39% | 43% → 43% |
+| Flank | 55% → 59% | 54% → 57% |
+| Pincer | 50% → 47% | 44% → 42% |
+| Cap | 58% → 56% | 55% → 53% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 323 → 312 | 186 → 173 |
+| Flameouts | 0 → 2 | 4 → 2 |
+| Crashes (all fuelled) | 2 → 2 | 0 → 0 |
+| Gun / missile kills | 4,450 / 4,010 → 5,191 / 3,444 | 11,359 / 8,471 → 13,025 / 7,343 |
+
+Crashes count each plan in the match, so 2 is one match: Bracket v Stack before, Bait v Flank after.
+
+1. **Nothing broke.** Every plan moved by 4 points or less (a cell is good to about ±7), and fights got shorter (2v2 Rush 120 s → 110 s, 4v4 Stack 155 s → 137 s).
+2. **The gun takes back kills from missiles**, as in the team sizes: four hits kill, so a pass that connects ends the fight.
+3. **Cycles:** five at 2v2 (High > Flank > Stack > High, High > Pincer > Stack > High, Low > Stack > Cap > Low, Low > Pincer > Bracket > Low, Bracket > Stack > Cap > Bracket), was one; four at 4v4 (High > Pincer > Rush > High, Rush > Cap > Pincer > Rush, Bracket > Flank > Pincer > Bracket, Bracket > Flank > Cap > Bracket), was one. The spread is the same (39% to 59% at 2v2, 40% to 59% at 4v4); with cells good to ±7 points, a cycle of three 60% steps comes and goes, so read this as more cells near 60%, not a new rock-paper-scissors.
+4. **Still open:** Stack is the weakest plan at 2v2 and Low at 4v4, Flank and Cap draw against themselves, and Flank and Cap time out most (a third of their matches at 2v2).
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):
@@ -338,6 +368,8 @@ DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -
 Each variant does differ the way it should: the Burner is 55 m/s faster and hotter, the Turner turns 3°/s tighter and is 42 m/s slower, the Carrier turns worst.
 
 **Jet against jet**, freelance bots (no team plan), row jet's share of decided matches. Seeds 1 to 200 (1v1) and 1 to 100 (2v2) for every cell, sides alternating. At 200 matches a cell is good to about ±7 points, at 100 about ±10. Each cell is **before → after** bots fly to their jet's strength (#52; both runs 2026-12-07, after the head-on jink of #33, so "before" is not the first measurement of #21, which the merge decided).
+
+These matrices were measured before #57 (gun rounds hit the jet's shape, 25 damage) merged; rerun pending (#62).
 
 **Flying to the jet's strength** (`sim/Matchup.cs`, design.md, Bots). Each bot reads its edge over the jet it fights from the two airframes as built: best turn rate (weight over wing lift at the g limit) and top speed (burner thrust over drag area). A jet that turns worse by more than 2% and is faster by more than 2% **slashes**: one pass, then as the range opens with the enemy's nose more than 90° off, it zooms away on the burner (climbing, the enemy kept 120° off its nose so the eyes' blind cone doesn't lose them) and comes back for another pass, fighting at twice its best turn speed instead of slowing to turn. A jet that turns worse and has more missiles left **ripples**: no pause before a shot, and a second one with the first still flying. Two jets of one type read exactly even, so the standard jets fly as before (harness `-- 20`: no differences). Who does what here: the Standard, Burner and Carrier slash against the Turner; the Carrier ripples against the Standard; the Burner, within 2% of the Standard's turn, turns with it.
 
