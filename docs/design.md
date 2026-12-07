@@ -44,6 +44,10 @@ Without orders, a bot team flies a **team plan** (`sim/Plans.cs`): High, Low, Ru
 
 Matches start on the map with the teams 30 km apart and already flying. Click to set a waypoint and altitude, click a teammate to fly formation, `Ctrl`+click to select a bot teammate and order it. Go in together, high, low, or split. `Tab` swaps between the map and the 3rd-person view at any time, and the sim never pauses. A formation leader flies a little under cruise so followers can catch up. The map never uses the burner for you.
 
+## Online
+
+One player hosts on their own PC and up to seven friends join, on a LAN or by address over the internet (UDP port 47800 forwarded). The host runs the only real match; each client predicts its own jet and draws everyone else 100 ms in the past. Snapshots are 30 a second per client, about 0.6 to 1.4 KB each (so roughly 20 to 40 KB/s per friend from the host). Measured on one PC with 40 ms of fake lag and 3% loss each way: about 70 ms from stick to the host's answer, and prediction corrections of 0 m after the first second (the replay lands on the bit). A friend who drops out is replaced by a bot; the match ends if the host quits. There is no pause online. Details: [network.md](network.md).
+
 ## Measured (bot vs bot)
 
 `dotnet run -c Release --project tools/BalanceHarness -- 50`. Set `CRASHES=1` to list crashes.

@@ -9,8 +9,20 @@
 - [x] Visuals approved by play-testing (2026-12-04)
 - [x] Weapons, sensors and bots on the new physics; the match flies the flight sim and the arcade model is gone
 
-## Now: find the game
-Test both bars from the vision before building more.
+## Now: play online with friends
+The only milestone for now (2026-12-07): one player hosts a match on their own PC and friends join over the network. Design in [network.md](network.md), decisions in [decisions.md](decisions.md).
+- [x] Server-authoritative host: the host's game runs the match, remote players' sticks fly their jets
+- [x] Client prediction for your own jet, interpolation for everything else, events and map orders delivered
+- [x] Plain UDP behind a swappable transport; fake lag and loss for testing (`--netlag`, `--netloss`)
+- [x] Lobby: host, join from a LAN list or by address, team and pylon pick, bots fill empty seats
+- [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
+- [ ] Play-tested with friends on a LAN
+- [ ] Play-tested over the internet (port forwarded)
+- [ ] Lag compensation for gun hits, if internet play shows the lead is off
+- [ ] A relay or rented server, so nobody has to forward a port (Steam relay if the game goes on Steam)
+
+## Paused: find the game
+Test both bars from the vision before building more. Resumes after online play.
 
 **Bar 2, strategy you can simulate** *(next)*
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
@@ -36,11 +48,9 @@ Test both bars from the vision before building more.
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
 - [ ] Bots win turning fights on tactics, not only by extending; no fueled bot flies into terrain
 
-## Next: prove it online
-- [ ] Network test with simulated delay
-- [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
-- [ ] Lobby, team select; bots fill empty slots
+## Next: after online play
 - [ ] Deterministic replays
+- [ ] A headless dedicated server program (the server code in `sim/Net` is already engine-free)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.

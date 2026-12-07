@@ -42,6 +42,7 @@ tools/  Command-line projects (tests, balance harness) that compile sim/ directl
 ### Where things live
 - `sim/flight/`: `FlightBody` (rigid body and `FlyByWire`), `Airframe` (aircraft constants), `Terrain` (the seeded height grid; the game draws exactly these heights, so what you see is what you hit).
 - `sim/World.cs`: the match loop. `Weapons.cs` (heat, `MissileFlight.InRange`, `Gunnery.Aim` lead), `Sensors.cs`, `Pilots.cs` (`Autopilot.Steer`, and the local player's pilot), `BotBrain.cs`, `Orders.cs` (map orders).
+- `sim/Net/`: online play (see docs/network.md). Plain UDP from `System.Net.Sockets`, still no Godot and no wall clock (the game passes the time in). `NetServer` runs on the host beside the real `World`; `NetClient` keeps a mirror `World` it never ticks. Netcode tests are `tools/SimTests/NetTests.cs`.
 - `sim/Definitions.cs`: **every gameplay number**. `sim/Tuning.cs`: the F1 dev-menu sliders (saved per machine, only values that differ from code defaults).
 - `game/GameRoot.cs`: the sim loop, menu, camera and command-line args. `game/flight/`: jet model, world rendering (terrain, sky, clouds), flight HUD and the Flight Lab.
 - Bots fly through the same stick and fly-by-wire as the player. Keep it that way: no bot-only physics.
@@ -66,6 +67,7 @@ Launch args (after `--`):
 - `--flight --shot=<folder>`: flies six set pieces and saves screenshots, then quits. Use it to check visuals without playing.
 - `--shot=<folder>`: saves the menu, then a 4v4 with a bot in the player's seat at the start, first merge and first missile.
 - `--autostart`: straight into a match.
+- `--host`, `--join=ADDRESS`: online. Add `--botseat --autostart=2 --netstats` on the host and `--botseat --shot=<folder>` on the client to run and screenshot an online match with no one at the keys (`--headless` works for the host).
 
 Use a folder in the scratchpad for `--shot` output and look at the PNGs to verify visual changes.
 
@@ -85,4 +87,4 @@ Use a folder in the scratchpad for `--shot` output and look at the PNGs to verif
 
 ## Current state (Dec 2026)
 
-The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The roadmap's current phase is "find the game": next is the strategy test (simulate strategies against each other and look for a counter cycle), alongside play-testing the match. See [docs/roadmap.md](docs/roadmap.md).
+The match runs on the flight sim with one airframe and physical weapons; flight feel and visuals are approved. The current milestone is online play hosted on a player's PC (built; next is play-testing it with friends). "Find the game" (the strategy test) is paused until then. See [docs/roadmap.md](docs/roadmap.md), and [docs/decisions.md](docs/decisions.md) for implementation calls made without asking.

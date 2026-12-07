@@ -88,6 +88,36 @@ namespace AllTheCircles.Sim.Flight
 
         public FlightBody() { Fuel = Frame.MaxFuel; }
 
+        /// <summary>
+        /// Everything that changes as the body flies, the fly-by-wire's filters included. Restoring it and stepping with the same
+        /// input gives the same result to the bit, which is what lets an online client replay its own jet after a snapshot.
+        /// </summary>
+        public struct State
+        {
+            public Vector3 Position, Velocity, Rates;
+            public Quaternion Rotation;
+            public float Elevator, Aileron, Rudder, Power, Fuel;
+            public PilotInput Input;
+            public float Pitch, Roll, Slip, RollCmd, BetaRef, BetaRefRate;
+            public float Alpha, Beta, G, Mach, Buffet, RequestedG, TurnRate;
+        }
+
+        public State Capture() => new State
+        {
+            Position = Position, Velocity = Velocity, Rates = Rates, Rotation = Rotation,
+            Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Power = Power, Fuel = Fuel, Input = Input,
+            Pitch = _pitch, Roll = _roll, Slip = _slip, RollCmd = _rollCmd, BetaRef = _betaRef, BetaRefRate = _betaRefRate,
+            Alpha = Alpha, Beta = Beta, G = G, Mach = Mach, Buffet = Buffet, RequestedG = RequestedG, TurnRate = TurnRate,
+        };
+
+        public void Restore(in State s)
+        {
+            Position = s.Position; Velocity = s.Velocity; Rates = s.Rates; Rotation = s.Rotation;
+            Elevator = s.Elevator; Aileron = s.Aileron; Rudder = s.Rudder; Power = s.Power; Fuel = s.Fuel; Input = s.Input;
+            _pitch = s.Pitch; _roll = s.Roll; _slip = s.Slip; _rollCmd = s.RollCmd; _betaRef = s.BetaRef; _betaRefRate = s.BetaRefRate;
+            Alpha = s.Alpha; Beta = s.Beta; G = s.G; Mach = s.Mach; Buffet = s.Buffet; RequestedG = s.RequestedG; TurnRate = s.TurnRate;
+        }
+
         public void Reset(Vector3 position, Vector3 forward, float speed)
         {
             Position = position;
