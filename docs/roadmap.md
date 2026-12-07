@@ -40,6 +40,7 @@ Test both bars from the vision before building more.
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
 - [ ] The first head-on pass decides most 1v1 matches (#33)
+- [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
 
 ## Next: prove it online
 - [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match

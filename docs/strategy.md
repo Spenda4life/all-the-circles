@@ -283,6 +283,33 @@ Tactics bots now point the nose where the lead is moving to, pull the full g, an
 3. **Cycles:** at 2v2 none (was two; with a cell good to ±7 points, a cycle needing three 60% steps comes and goes); at 4v4 one, High > Pincer > Rush > High (was Bait > Flank > Cap > Bait).
 4. **Still open:** Low is the weakest plan (39%, 31%), Cap leads at both sizes, and Cap and Flank still draw against themselves.
 
+## Round 9: gun rounds hit the jet's shape (2026-12-07)
+
+A gun round now has to pass through an ellipsoid of the jet's length, span and height (15 × 11.5 × 3 m), turned with the jet, instead of within 6 m of its centre, and does 25 damage instead of 12 (four hits kill instead of nine; design.md, Gun; #55). Before is round 8's code as it stands on `origin/main`, rerun the same day. Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 40% → 42% | 44% → 48% |
+| Low | 44% → 45% | 35% → 40% |
+| Rush | 59% → 61% | 57% → 59% |
+| Bracket | 56% → 53% | 55% → 52% |
+| Bait | 38% → 42% | 51% → 55% |
+| **Stack** | 49% → 48% | **48% → 42%** |
+| Flank | 53% → 51% | 50% → 50% |
+| Pincer | 53% → 51% | 49% → 48% |
+| Cap | 60% → 58% | 62% → 57% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 370 → 337 | 177 → 159 |
+| Flameouts | 0 → 0 | 0 → 0 |
+| Crashes | 0 → 0 | 4 → 2 |
+
+1. **Nothing broke.** Every plan moved by 6 points or less (a cell is good to about ±7), and fights got a little shorter (4v4 High 179 s → 166 s, Rush 126 s → 112 s).
+2. **Spread a little tighter at 4v4:** 40% to 59% (was 35% to 62%); 2v2 42% to 61% (was 38% to 60%). Low gained (35% → 40% at 4v4), Cap and Stack lost.
+3. **Cycles:** at 2v2 three (High > Flank > Bracket > High, High > Flank > Pincer > High, Low > Pincer > Bracket > Low), as before but for Bracket in place of Stack; at 4v4 two (High > Pincer > Rush > High, Rush > Flank > Pincer > Rush), was one.
+4. **Still open:** Rush and Cap lead, Low trails, and Cap and Flank still draw against themselves.
+
 ## Open questions for the vision
 
 1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.

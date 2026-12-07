@@ -12,6 +12,7 @@ namespace AllTheCircles.Sim.Flight
         // Mass and size
         public float EmptyMass = 7600f, MaxFuel = 2400f; // kg
         public float WingArea = 52f, Span = 11.5f, Chord = 5.2f;
+        public float Length = 15f, Height = 3f; // m: with Span, the shape a gun round has to pass through (World.StepBullets)
         public float RollInertia = 14000f, PitchInertia = 75000f, YawInertia = 86000f; // kg m²
 
         // Lift and drag

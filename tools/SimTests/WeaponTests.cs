@@ -32,8 +32,10 @@ namespace AllTheCircles.Tests
             var g = WeaponDefs.Gun;
             Assert.That(g.RoundsPerSecond, Is.EqualTo(30f));
             Assert.That(g.MuzzleSpeed, Is.EqualTo(1000f));
-            Assert.That(g.HitRadius, Is.EqualTo(6f));
-            Assert.That(g.Damage, Is.EqualTo(12f));
+            Assert.That(g.HitScale, Is.EqualTo(1f), "rounds hit the jet's own shape");
+            var f = FlightDefaults.Frame;
+            Assert.That((f.Length, f.Span, f.Height), Is.EqualTo((15f, 11.5f, 3f)), "the shape: 15 m long, 11.5 m span, 3 m tall");
+            Assert.That(g.Damage, Is.EqualTo(25f), "four hits kill");
             Assert.That(g.SecondsToOverheat, Is.EqualTo(4f));
         }
 
