@@ -20,6 +20,13 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
             Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
             Tuning.AddExternal(feel, "Camera distance (m)", 8, 120, 1, () => CameraTuning.Distance, v => CameraTuning.Distance = v);
+            // Issue #20: play the match as a networked client would (sim/net/NetSession.cs). Off by default.
+            const string net = "Network test";
+            var link = GameRoot.NetPlaytest;
+            Tuning.AddExternal(net, "Simulated network (0 off, 1 on; next match)", 0, 1, 1, () => link.On ? 1 : 0, v => link.On = v >= 0.5f);
+            Tuning.AddExternal(net, "Delay each way (ms)", 0, 400, 10, () => link.LatencyMs, v => link.LatencyMs = v);
+            Tuning.AddExternal(net, "Jitter (ms, extra 0 to this)", 0, 100, 5, () => link.JitterMs, v => link.JitterMs = v);
+            Tuning.AddExternal(net, "Loss each way (%)", 0, 20, 1, () => link.LossPercent, v => link.LossPercent = v);
             if (!FileAccess.FileExists(SavePath)) return;
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f != null) Tuning.Import(f.GetAsText());
@@ -95,7 +102,7 @@ namespace AllTheCircles.Game
                 Note("Copied to the clipboard");
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt("Esc", "B")})</b>", btn)) OnClose?.Invoke();
-            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health and start distance apply from the next match.</color>", text);
+            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
         }
     }
 }

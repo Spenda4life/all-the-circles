@@ -247,6 +247,26 @@ namespace AllTheCircles.Tests
             Assert.That(threatened, Is.EqualTo(missile), "the missile case really defends a missile");
         }
 
+        /// <summary>
+        /// Issue 34: pointed nearly straight down, the nose's heading and the wanted one swing about with every roll, and
+        /// a pull-out that steered after them rolled from stop to stop at 9 g and corkscrewed into the ground. It pulls
+        /// through the canopy instead, whatever heading it is asked for.
+        /// </summary>
+        [Test]
+        public void AVerticalDivePullsOutThroughTheCanopy()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            var fwd = Vector3.Normalize(new Vector3(-0.1f, -1f, 0f));
+            var me = T.Jet(w, 0, new Vector3(0, 1500, 0), fwd, 280f);
+            me.Rotation = SimMath.LookRotation(fwd, Vector3.Normalize(new Vector3(1f, -0.1f, 0f))); // canopy toward +X
+            Assume.That(Autopilot.PulloutMargin(w, me), Is.LessThan(SimConfig.MinClearance));
+            float maxG = 4f;
+            Vector3 got = Autopilot.ApplySafety(w, me, Vector3.Normalize(new Vector3(0f, -1f, 0.3f)), ref maxG);
+            Assert.That(got.Y, Is.GreaterThan(0f), "pull up");
+            Assert.That(SimMath.Angle(SimMath.Flat(got), Vector3.UnitX), Is.LessThan(30f * SimMath.Deg2Rad), $"through the canopy, no roll first: {got}");
+        }
+
         [Test]
         public void PulloutMarginShrinksWithDiveAndSpeed()
         {
