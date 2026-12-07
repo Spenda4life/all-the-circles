@@ -267,6 +267,118 @@ namespace AllTheCircles.Tests
             Assert.That(SimMath.Angle(SimMath.Flat(got), Vector3.UnitX), Is.LessThan(30f * SimMath.Deg2Rad), $"through the canopy, no roll first: {got}");
         }
 
+        /// <summary>A pilot that keeps pulling through the canopy, the way a bot chases a target over the top, under the autopilot's safety.</summary>
+        private sealed class OverTheTopPilot : IPilot
+        {
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input)
+            {
+                input = new ControlInput();
+                float maxG = 9f;
+                Vector3 desired = Autopilot.ApplySafety(w, me, me.Forward + me.Up * 2f, ref maxG);
+                Autopilot.Steer(me, desired, ref input, maxG);
+                Autopilot.HoldSpeed(me, 400f, ref input, burner: false);
+            }
+        }
+
+        /// <summary>
+        /// Issue 60: a slow jet in a rolling fight at a few hundred metres, pulling over the top on its back, kept curving
+        /// into a steeper dive while the pull-out margin read the path it was on, not the one it was turning into; the
+        /// safety pulled too late and the jet bottomed out at the alpha limit, nose up, into the ground (the "mushing" crash
+        /// lines of the plan matrix). A slow, fuelled jet, low, nose up and inverted, comes out of it alive.
+        /// </summary>
+        [TestCase(700f)]
+        [TestCase(900f)]
+        public void ASlowJetPullingOverTheTopLowRecovers(float height)
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            var fwd = Vector3.Normalize(new Vector3(0, 0.35f, 1));
+            var me = T.Jet(w, 0, new Vector3(0, height, 0), fwd, 125f, new OverTheTopPilot());
+            me.Rotation = Quaternion.Concatenate(me.Rotation, Quaternion.CreateFromAxisAngle(me.Forward, MathF.PI)); // on its back
+            Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
+            float lowest = float.MaxValue;
+            T.Run(w, 30f, () => lowest = Math.Min(lowest, me.Clearance));
+            Assert.That(me.Alive, Is.True, me.DeathCause);
+            Assert.That(me.Fuel, Is.GreaterThan(0f), "a fuelled jet");
+            Assert.That(lowest, Is.GreaterThan(50f), "pulls out with room to spare");
+        }
+
+        /// <summary>A pilot that wants to go straight down, the way a bot chases a target below it, under the autopilot's safety.</summary>
+        private sealed class DivingPilot : IPilot
+        {
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input)
+            {
+                input = new ControlInput();
+                float maxG = 9f;
+                Vector3 desired = Autopilot.ApplySafety(w, me, -Vector3.UnitY, ref maxG);
+                Autopilot.Steer(me, desired, ref input, maxG);
+                Autopilot.HoldSpeed(me, 400f, ref input, burner: false);
+            }
+        }
+
+        /// <summary>
+        /// Issue 60: the two fuelled crashes of `plans 50` on 9ad4f76, taken a few seconds before impact (Bracket v Pincer
+        /// 4v4 seed 34, Flank mirror 4v4 seed 31). Each jet was slow (0.85 of its best turn speed), 600 to 700 m over the
+        /// mountains, rolled over and diving; it pushed on into a vertical dive while the pull-out margin still read the
+        /// path it was on, then pulled out through the canopy toward a slope the margin never looked at. Asked to keep
+        /// diving, it must now level out with room to spare.
+        /// </summary>
+        [TestCase(-7128.868f, 2575.656f, -1732.9674f, -28.353333f, -61.9119f, 108.38167f, 0.12534836f, 0.33724004f, -0.8436484f, 0.39851534f, TestName = "ASlowRolledOverDiveOverTheHillsLevelsOut(BracketVPincer)")]
+        [TestCase(-15219.235f, 2164.5408f, -14646.0205f, -59.406967f, -84.80361f, 68.42172f, -0.30590707f, -0.07438843f, 0.46983245f, -0.8247089f, TestName = "ASlowRolledOverDiveOverTheHillsLevelsOut(FlankMirror)")]
+        public void ASlowRolledOverDiveOverTheHillsLevelsOut(float px, float py, float pz, float vx, float vy, float vz, float qx, float qy, float qz, float qw)
+        {
+            var w = new World(1, Terrain.Shared);
+            T.Park(w, 1);
+            var vel = new Vector3(vx, vy, vz);
+            var me = T.Jet(w, 0, new Vector3(px, py, pz), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
+            me.Rotation = new Quaternion(qx, qy, qz, qw);
+            me.Fuel = 750f;
+            Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
+            Assume.That(me.Clearance, Is.LessThan(700f), "low");
+            float lowest = float.MaxValue;
+            T.Run(w, 30f, () => lowest = Math.Min(lowest, me.Clearance));
+            Assert.That(me.Alive, Is.True, me.DeathCause);
+            Assert.That(lowest, Is.GreaterThan(250f), "levels out with room to spare");
+        }
+
+        /// <summary>
+        /// Issue 60: a low-fuel jet hung at the alpha limit at half its best turn speed for a minute of a slow fight a few
+        /// hundred metres up, dry power only, its speed bleeding, until it mushed into a slope. Slow and low, the autopilot
+        /// caps the pull at the lift of a smaller alpha so the speed comes back; high up, or near the best turn speed, it doesn't.
+        /// </summary>
+        [Test]
+        public void ASlowJetLowUnloadsToGetItsSpeedBack()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            var low = T.Jet(w, 0, new Vector3(0, 800, 0), SimMath.Forward, 60f);
+            var high = T.Jet(w, 0, new Vector3(3000, 4000, 0), SimMath.Forward, 60f);
+            var quick = T.Jet(w, 0, new Vector3(6000, 800, 0), SimMath.Forward, 120f);
+            Assume.That(quick.Speed, Is.GreaterThan(quick.BestTurnSpeed * SimConfig.SlowUnloadShare));
+            float g = 9f;
+            Autopilot.ApplySafety(w, low, SimMath.Right, ref g);
+            Assert.That(g, Is.LessThan(Autopilot.LiftG(low, low.Body.Fbw.MaxAlpha) - 0.3f), "slow and low: less than the alpha limit's lift");
+            Assert.That(g, Is.GreaterThanOrEqualTo(1f), "never under 1 g");
+            g = 9f;
+            Autopilot.ApplySafety(w, high, SimMath.Right, ref g);
+            Assert.That(g, Is.EqualTo(9f), "high up: room to dive for speed, the pull is the bot's");
+            g = 9f;
+            Autopilot.ApplySafety(w, quick, SimMath.Right, ref g);
+            Assert.That(g, Is.EqualTo(9f), "near the best turn speed: no cap");
+        }
+
+        [Test]
+        public void PulloutMarginCountsTheDiveTheJetIsCurvingInto()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            var fwd = Vector3.Normalize(new Vector3(0, -0.3f, 1));
+            var steady = T.Jet(w, 0, new Vector3(0, 1500, 0), fwd, 130f);
+            var curving = T.Jet(w, 0, new Vector3(3000, 1500, 0), fwd, 130f);
+            curving.Acceleration = -Vector3.UnitY * 40f; // pulling the nose down at about 4 g
+            Assert.That(Autopilot.PulloutMargin(w, curving), Is.LessThan(Autopilot.PulloutMargin(w, steady) - 25f));
+        }
+
         [Test]
         public void PulloutMarginShrinksWithDiveAndSpeed()
         {

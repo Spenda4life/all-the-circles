@@ -212,6 +212,9 @@ namespace AllTheCircles.Sim
         // Autopilot
         public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at
         public const float MinClearance = 350f;     // m: the autopilot keeps this much ground under it
+        public static float SlowUnloadShare = 0.6f;   // x best turn speed: slower than this and low, the autopilot unloads to get speed back (#60)...
+        public static float SlowUnloadHeight = 1500f; // ...under this height over the ground...
+        public static float SlowUnloadAlpha = 0.5f;   // ...pulling no more than the lift of the alpha limit, down to this share of it at 3/4 of that speed
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)

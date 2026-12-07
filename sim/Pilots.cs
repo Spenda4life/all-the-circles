@@ -15,6 +15,8 @@ namespace AllTheCircles.Sim
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
         private const float PulloutG = 0.8f;      // share of the available g a pull-out is planned at: room for lag and the roll
         private const float PulloutReaction = 0.5f; // s on the present path before the pull starts
+        private const float PulloutProjection = 1.5f; // s at most that the present curve is carried on to find the dive the pull starts from
+        private const float PulloutSoftZone = 2f;   // x MinClearance: inside this pull-out margin a dive may not get steeper
 
         /// <summary>The stick deflection that, after the flight computer's stick curve, asks for <paramref name="x"/> of full.</summary>
         private static float Unshape(float x, float expo) => MathF.Sign(x) * MathF.Pow(Math.Min(Math.Abs(x), 1f), 1f / Math.Max(expo, 0.1f));
@@ -75,7 +77,8 @@ namespace AllTheCircles.Sim
         /// Keeps a wanted direction out of the ground, the arena edge and the stall. Looks along the flight path for the next
         /// few seconds and pulls up early when it would pass too close to the ground; in a dive it also works out how much
         /// height a full pull-out costs at this speed and starts it in time. Near the ground <paramref name="maxG"/> is raised
-        /// to the airframe's limit: a cruise or extend cap on the pull must never fly a jet into a hill.
+        /// to the airframe's limit: a cruise or extend cap on the pull must never fly a jet into a hill. Close to needing a
+        /// pull-out a dive may get no steeper, and a slow jet low down unloads to get its speed back.
         /// </summary>
         public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired, ref float maxG)
         {
@@ -90,6 +93,17 @@ namespace AllTheCircles.Sim
                 float urgency = SimMath.Clamp01((SimConfig.MinClearance - pullout) / (SimConfig.MinClearance * 0.5f));
                 if (desired.Y < climb.Y) desired = SimMath.SafeNormalize(Vector3.Lerp(desired, climb, Math.Max(urgency, 0.6f)), climb);
                 maxG = Math.Max(maxG, fullG);
+            }
+            else if (pullout < SimConfig.MinClearance * PulloutSoftZone)
+            {
+                // Getting close: no steeper than the present path, more firmly the closer. A jet that rolled over and pushed
+                // into a vertical dive here used up the margin faster than the pull-out could be started (#60).
+                float pathY = me.Velocity.Y / Math.Max(me.Speed, 1f);
+                if (desired.Y < pathY)
+                {
+                    float y = SimMath.Lerp(desired.Y, pathY, SimMath.InverseLerp(SimConfig.MinClearance * PulloutSoftZone, SimConfig.MinClearance, pullout));
+                    desired = SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward)) * MathF.Sqrt(Math.Max(0f, 1f - y * y)) + new Vector3(0, y, 0);
+                }
             }
             // Two guesses at where we will be: straight on, and still turning as now (for a few seconds).
             Vector3 v = me.Velocity, acc = me.Acceleration;
@@ -123,7 +137,27 @@ namespace AllTheCircles.Sim
             // Too slow to climb: level off and let the speed come back.
             if (me.Speed < me.BestTurnSpeed * 0.55f && desired.Y > -0.1f && worst > floor)
                 desired = SimMath.SafeNormalize(SimMath.Flat(desired), me.Forward) + new Vector3(0, -0.2f, 0);
+            // Slow and low: unload. At the alpha limit far under the best turn speed the drag is more than dry thrust, the
+            // speed only bleeds, and a jet that hung there in a slow fight ended up mushing into a slope it couldn't out-climb
+            // (#60). The cap is the lift of an alpha that shrinks with the speed, from the limit at SlowUnloadShare of the best
+            // turn speed to SlowUnloadAlpha of it at three quarters of that, never under 1 g; not while a pull-out is due or the
+            // ground is close ahead, where only the most lift will do.
+            float slow = me.Speed / Math.Max(me.BestTurnSpeed, 1f);
+            if (slow < SimConfig.SlowUnloadShare && me.Altitude - w.Surface(me.Position) < SimConfig.SlowUnloadHeight
+                && pullout >= SimConfig.MinClearance && worst >= floor)
+            {
+                float share = SimMath.Lerp(SimConfig.SlowUnloadAlpha, 1f, SimMath.InverseLerp(SimConfig.SlowUnloadShare * 0.75f, SimConfig.SlowUnloadShare, slow));
+                maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.Fbw.MaxAlpha * share)));
+            }
             return SimMath.SafeNormalize(desired, me.Forward);
+        }
+
+        /// <summary>The load factor the wing gives at <paramref name="alpha"/> at the present speed and height.</summary>
+        public static float LiftG(Aircraft me, float alpha)
+        {
+            var b = me.Body;
+            float q = 0.5f * Atmosphere.Density(me.Altitude) * b.Speed * b.Speed;
+            return q * b.Frame.WingArea * b.LiftCoefficient(alpha) / (b.Mass * SimMath.G);
         }
 
         /// <summary>
@@ -136,29 +170,38 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Height left over the ground if the jet started pulling out of its dive now: reaction and roll-out time on the
-        /// present path, then a circular pull at 80% of the g this speed allows (full g at or above corner speed, less below
-        /// it), over the highest ground under that arc. Large when level or climbing.
+        /// present path (or the steeper one it is curving into), then a circular pull at 80% of the g this speed allows (full
+        /// g at or above corner speed, less below it), over the highest ground under that arc, both along the path and the
+        /// way the pull goes. Large when level or climbing.
         /// </summary>
         public static float PulloutMargin(World w, Aircraft me)
         {
             float v = me.Speed;
             if (v < 1f) return float.MaxValue;
-            float sinDive = -me.Velocity.Y / v;
-            if (sinDive < 0.05f) return float.MaxValue;
-            float cosDive = MathF.Sqrt(Math.Max(0f, 1f - sinDive * sinDive));
             var fbw = me.Body.Fbw;
-            float corner = Math.Max(me.BestTurnSpeed, 1f);
-            float n = PulloutG * fbw.MaxG * Math.Min(1f, v * v / (corner * corner));
-            float radius = v * v / (SimMath.G * Math.Max(n - 1f, 0.5f)); // at the bottom gravity works against the pull
             // Wings to roll the right way up first: up to half a turn at the roll rate, plus a moment to react.
             float rollOut = MathF.Acos(SimMath.Clamp(me.Up.Y, -1f, 1f)) / Math.Max(fbw.RollRate, 0.5f);
             float lag = PulloutReaction + rollOut;
+            // The dive the pull will start from: a jet pulling over the top or through a split-S keeps steepening while it
+            // reacts and rolls, so the worse of the present path and the one it is curving into (#60).
+            float sinDive = -me.Velocity.Y / v;
+            Vector3 coming = me.Velocity + me.Acceleration * Math.Min(lag, PulloutProjection);
+            float comingSpeed = coming.Length();
+            if (comingSpeed > 1f) sinDive = Math.Max(sinDive, -coming.Y / comingSpeed);
+            if (sinDive < 0.05f) return float.MaxValue;
+            float cosDive = MathF.Sqrt(Math.Max(0f, 1f - sinDive * sinDive));
+            float corner = Math.Max(me.BestTurnSpeed, 1f);
+            float n = PulloutG * fbw.MaxG * Math.Min(1f, v * v / (corner * corner));
+            float radius = v * v / (SimMath.G * Math.Max(n - 1f, 0.5f)); // at the bottom gravity works against the pull
             float lost = v * sinDive * lag + radius * (1f - cosDive);
             float reach = v * cosDive * lag + radius * sinDive + v * 1.5f; // and a little level flight past the bottom
+            // The ground under the way the path is heading and under the way the pull will go: steep down the two differ (the
+            // pull goes through the canopy, PulloutHeading), and a slope on the canopy side is the one the jet climbs into (#60).
             Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
+            Vector3 pull = PulloutHeading(me, flat);
             float ground = w.Surface(me.Position);
             for (float d = Terrain.Cell; d <= reach; d += Terrain.Cell)
-                ground = Math.Max(ground, w.Surface(me.Position + flat * d));
+                ground = Math.Max(ground, Math.Max(w.Surface(me.Position + flat * d), w.Surface(me.Position + pull * d)));
             return me.Position.Y - lost - ground;
         }
     }
