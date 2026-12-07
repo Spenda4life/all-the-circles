@@ -103,8 +103,8 @@ Without lag compensation that costs less than the 50 m suggests: accuracy falls 
 ## Open questions
 
 1. **Bot fights.** Tactics win turning fights against the old bot (78%, guns-only 61%) and mirror turning fights end in a kill without an extension, but most 1v1 matches are still decided by the first head-on pass (#33).
-2. **Does a triangle emerge?** Measured for team plans in [strategy.md](strategy.md): none at 2v2 and one counter cycle at 4v4 (round 8, after bots aim ahead; round 7 had two at 2v2). Low is the weakest plan; Cap leads at both sizes.
-3. **Jets.** More airframes once one plays well.
+2. **Does a triangle emerge?** Not yet, for plans or jets. Team plans ([strategy.md](strategy.md)): none at 2v2 and one counter cycle at 4v4 (round 8; round 7 had two at 2v2); Low is the weakest plan, Cap leads at both sizes. Jets (strategy.md, 2026-12-07, #21): three harness-only airframes (burner, turner, missile carrier) give no cycle; from the normal start they're within noise of each other, and from a neutral pass the turner wins 83 to 96% and the carrier loses to everything, because bots only ever turn with the enemy.
+3. **Jets.** More airframes once one plays well: not on the 2026-12-07 numbers (#21). Measure again with `jets` once bots fly to their jet's strength.
 4. **Rounds.** Best-of-N between rounds.
 
 ## The flight sim
