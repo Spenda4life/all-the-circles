@@ -13,6 +13,8 @@ namespace AllTheCircles.Sim
         public float Min, Max, Step, Default;
         public Func<float> Get;
         public Action<float> Apply;
+        /// <summary>Owned by this machine's game layer (the camera): never sent to other players online.</summary>
+        public bool Local;
 
         public bool Changed => Math.Abs(Get() - Default) > Step * 0.01f;
 
@@ -184,6 +186,7 @@ namespace AllTheCircles.Sim
         {
             foreach (var t in All) if (t.Key == page + "." + label) return;
             Add(page, label, min, max, step, get, apply);
+            All[All.Count - 1].Local = true;
         }
 
         private static void Add(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
@@ -227,6 +230,25 @@ namespace AllTheCircles.Sim
                 if (!float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v)) continue;
                 foreach (var t in All) if (t.Key == key) t.Set(v);
             }
+        }
+
+        /// <summary>
+        /// Every value that changes the match (not the camera), as "key = value" lines. The host sends this at the start of an
+        /// online match so every client flies the same jet; <see cref="ImportShared"/> puts it in place of the client's own.
+        /// </summary>
+        public static string ExportShared()
+        {
+            var sb = new StringBuilder();
+            foreach (var t in All)
+                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(Format(t.Get())).Append('\n');
+            return sb.ToString();
+        }
+
+        /// <summary>Resets every shared value to its default, then applies <paramref name="text"/> (from <see cref="ExportShared"/>).</summary>
+        public static void ImportShared(string text)
+        {
+            foreach (var t in All) if (!t.Local) t.Apply(t.Default);
+            Import(text);
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
