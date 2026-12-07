@@ -245,6 +245,75 @@ namespace AllTheCircles.Tests
             Assert.That(wins, Is.GreaterThan(losses * 1.2f), $"tactics {wins} : classic {losses}");
         }
 
+        /// <summary>
+        /// A slow bot (78% of the best turn speed, 6 km up) with a still enemy 2 km off its right wing, that enemy's nose on
+        /// it or away from it. Returns the hardest pull (g) in the first 1.5 s, and the nose's angle off the enemy and its
+        /// pitch (degrees, + up) after it.
+        /// </summary>
+        private static (float g, float off, float pitch) SlowTurnIn(BotStyle style, bool theirNoseOnUs, float remergeAngle)
+        {
+            float saved = SimConfig.BotRemergeAngle;
+            SimConfig.BotRemergeAngle = remergeAngle;
+            try
+            {
+                var w = new World(5);
+                var bot = new BotBrain(4) { Style = style };
+                var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
+                me.Body.Velocity = SimMath.Forward * me.BestTurnSpeed * 0.78f;
+                var them = T.Jet(w, 1, new Vector3(2000, 6000, 0), new Vector3(theirNoseOnUs ? -1f : 1f, 0, 0), 0f, null);
+                them.Frozen = true;
+                float g = 0f;
+                T.Run(w, 1.5f, () => g = System.Math.Max(g, me.LoadFactor));
+                return (g, SimMath.Angle(me.Forward, them.Position - me.Position) * SimMath.Rad2Deg, System.MathF.Asin(me.Forward.Y) * SimMath.Rad2Deg);
+            }
+            finally { SimConfig.BotRemergeAngle = saved; }
+        }
+
+        [Test]
+        public void ASlowTacticsBotStillPullsHard()
+        {
+            // The classic bot eases to 5 g below 80% of the best turn speed; the tactics bot's pull eases only by
+            // BotSustainG (9 g: not at all). Capped, it lost the race to point at every head-on re-merge (#54).
+            float tactics = SlowTurnIn(BotStyle.Full, false, SimConfig.BotRemergeAngle).g;
+            float classic = SlowTurnIn(BotStyle.Classic, false, SimConfig.BotRemergeAngle).g;
+            Assert.That(classic, Is.LessThan(5.5f), "the classic bot eases off");
+            Assert.That(tactics, Is.GreaterThan(classic + 0.5f), $"tactics {tactics:0.0} g, classic {classic:0.0} g");
+        }
+
+        [Test]
+        public void ASlowTacticsBotPointsAtANoseComingRoundToIt()
+        {
+            // Slow with no shot near, the bot drops the nose for speed, unless the other jet's nose is on it: that is a
+            // fresh merge, and it goes to whoever points first (#54).
+            var with = SlowTurnIn(BotStyle.Full, true, SimConfig.BotRemergeAngle);
+            var without = SlowTurnIn(BotStyle.Full, true, 0f);
+            Assert.That(with.off, Is.LessThan(without.off), $"nose off them: {with.off:0} deg pointing, {without.off:0} deg not");
+            Assert.That(with.pitch, Is.GreaterThan(without.pitch + 5f), $"nose {with.pitch:0} deg pointing, {without.pitch:0} deg dropped for speed (about -7 and -15)");
+        }
+
+        [Test]
+        public void TacticsBotWinsWholeMatchesAgainstTheClassicBot()
+        {
+            // From the normal start (30 km apart), not only from a neutral pass: the edge has to survive the approach,
+            // the head-on pass and the re-merges after it. Measured 65 to 67% of decided matches (400 to 800); 53% before #54.
+            const int n = 200;
+            var won = new int[n];
+            var fighter = new[] { AircraftType.Fighter };
+            Parallel.For(0, n, i =>
+            {
+                int seed = i + 1;
+                bool swap = seed % 2 == 0;
+                var w = World.CreateMatch(fighter, fighter, seed * 7919, Terrain.Shared);
+                foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? BotStyle.Full : BotStyle.Classic;
+                Run(w);
+                int tactics = swap ? 1 : 0;
+                won[i] = w.Winner < 0 ? 0 : w.Winner == tactics ? 1 : -1;
+            });
+            int wins = 0, losses = 0;
+            foreach (int r in won) { if (r > 0) wins++; else if (r < 0) losses++; }
+            Assert.That(wins, Is.GreaterThan(losses * 1.4f), $"tactics {wins} : classic {losses}");
+        }
+
         [Test]
         public void GunsOnlyTurningFightsEndInAKillNotAnEmptyTank()
         {

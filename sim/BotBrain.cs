@@ -234,7 +234,11 @@ namespace AllTheCircles.Sim
             burner = me.Speed < best * 0.95f || (behind && d > 1500f && closing < 40f);
             if (edge.Slash) { speed = best * SimConfig.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
-            if (me.Speed < best * 0.8f) maxG = Math.Min(maxG, 5f);        // slow: ease off, a full pull would only bleed more
+            // Slow: the classic bot eases off, since a full pull only bleeds more. A tactics bot doesn't while it has the
+            // height to dive for speed (Tactics eases it by BotSustainG, 9 g by default: no easing): an eased pull loses the
+            // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
+            if (me.Speed < best * 0.8f && (!Style.Tactics || me.Altitude - w.Surface(me.Position) < SimConfig.BotVerticalFloor))
+                maxG = Math.Min(maxG, 5f);
 
             if (Style.Tactics && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
 
@@ -338,12 +342,21 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
+        /// The other jet's nose is coming round to us inside the fight: a fresh merge, not a chase. Between two jets turning
+        /// into each other the fight is a string of these head-on passes, and each goes to whoever gets the nose on first,
+        /// so point at them now rather than drop the nose for speed.
+        /// </summary>
+        private static bool Remerge(Aircraft target, Vector3 dir, float d) =>
+            d < SimConfig.BotRemergeRange && SimMath.Angle(target.Forward, -dir) < SimConfig.BotRemergeAngle * SimMath.Deg2Rad;
+
+        /// <summary>
         /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
         /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
-        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near and well below the
-        /// best turn speed, the nose goes a little low (the vertical, while there is height) to get the speed back. Below
-        /// the best turn speed the pull may ease toward <see cref="SimConfig.BotSustainG"/>; by default it doesn't: with the
-        /// nose aimed ahead (<see cref="AimAhead"/>) an eased pull only gave the other jet the angles.
+        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, the other jet's nose
+        /// not coming round to us (<see cref="Remerge"/>) and well below the best turn speed, the nose goes a little low (the
+        /// vertical, while there is height) to get the speed back. Below the best turn speed the pull may ease toward
+        /// <see cref="SimConfig.BotSustainG"/>; by default it doesn't: with the nose aimed ahead (<see cref="AimAhead"/>) an
+        /// eased pull only gave the other jet the angles.
         /// </summary>
         private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
             ref float speed, ref bool burner, ref float maxG)
@@ -369,7 +382,7 @@ namespace AllTheCircles.Sim
                 return aim;
             }
 
-            if (shot) return aim;
+            if (shot || Remerge(target, dir, d)) return aim;
             float share = me.Speed / best;
             maxG = Math.Min(maxG, SimMath.Lerp(SimConfig.BotSustainG, maxG, SimMath.InverseLerp(SimConfig.BotSlowShare, 1f, share)));
             if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)

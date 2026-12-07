@@ -23,6 +23,10 @@ using AllTheCircles.Sim.Flight;
 //       Loadout matrix: every loadout (sim/Definitions.cs Loadouts) against every other, whole team the same.
 //       Teams fly the named plan (e.g. High), or freelance if none is given.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- duel [matches] [row style] [column style]
+//       One 1v1 pairing (default Full v Classic, issue #54), from the normal start and from a neutral pass: kills by
+//       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
+//
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes]
 //       Jet matrix (Jets.cs, issue #21): harness-only airframe variants (burner, turner, missile carrier) against each
 //       other, freelance: what each variant measures at, then each pairing from the normal start and, at 1v1, from a
@@ -55,7 +59,8 @@ bool determinism = argList.Remove("--determinism");
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
 bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 bool jetsMode = argList.Count > 0 && argList[0] == "jets";
-if (plansMode || loadoutMode || jetsMode) argList.RemoveAt(0);
+bool duelMode = argList.Count > 0 && argList[0] == "duel";
+if (plansMode || loadoutMode || jetsMode || duelMode) argList.RemoveAt(0);
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
@@ -64,7 +69,7 @@ var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -92,7 +97,8 @@ return 0;
 
 void RunMode()
 {
-    if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 });
+    if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
+    else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 });
     else if (plansMode || loadoutMode)
     {
         var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
@@ -281,6 +287,17 @@ void RunPlanMatrix(int[] sizes)
         all[i].Assign(w, team);
         if (standard) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
     });
+}
+
+// ------------------------------------------------------------------ duel (#54)
+
+void RunDuel(string rowName, string colName)
+{
+    var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence, BotStyle.Classic };
+    BotStyle Find(string n) => styles.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
+    var (r, c) = (Find(rowName), Find(colName));
+    Duel.Run(matches, r, c, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), "from the normal start", report);
+    Duel.Run(matches * 4, r, c, NeutralPass, "from a neutral pass", report);
 }
 
 // ------------------------------------------------------------------ jets (#21)

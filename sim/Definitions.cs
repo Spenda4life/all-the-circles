@@ -232,6 +232,8 @@ namespace AllTheCircles.Sim
         public static float BotJinkHold = 0.5f;     // s a jink goes on after their gun is off us
         public static float BotJinkCone = 2f;       // deg: their lead this close to their nose counts as their gun on us (bots fire inside 0.9 to 1.6)
         public static float BotNearShot = 10f;      // deg: either jet's lead this close to its nose inside 1,100 m means the fight is still going somewhere, not a stalemate
+        public static float BotRemergeAngle = 90f;  // deg: in a fight, the other jet's nose this close to us (inside BotRemergeRange) is a fresh merge: a tactics bot points at it
+        public static float BotRemergeRange = 3000f; // m
         // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
         public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
         public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...

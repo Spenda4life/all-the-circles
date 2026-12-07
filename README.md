@@ -108,6 +108,12 @@ dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
 
 The jet matrix: harness-only airframe variants (burner, turner, missile carrier, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn and heat ([docs/strategy.md](docs/strategy.md), #21).
 
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- duel 400 Full Classic
+```
+
+One 1v1 pairing of bot styles (`tools/BalanceHarness/Duel.cs`), from the normal start and from a neutral pass: every kill sorted by the phase of the match it came in (the first pass, the first turning fight, a stalemate run, the re-entry after it), and how the jets leave the first pass. `DUELTRACE=3,7` prints those seeds second by second (#54).
+
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
