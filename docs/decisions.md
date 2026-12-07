@@ -56,7 +56,7 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 - **Server-authoritative snapshots.** The server's `World` is the only one stepped. Every 3 ticks (20 Hz, `SimConfig.SnapshotInterval`) it sends the full state of every jet (position, velocity, attitude, body rates, engine, fuel, health, stores, seeker lock), every live missile and the ground-radar blips. A client `World` from the same `CreateMatch` seed has the same ids, so a snapshot overwrites it in place and `Sensors.Update` rebuilds contacts and threats. Flares, bullets and events are not sent yet: no client reading needs them over the network in this test.
 - **Inputs every tick, newest wins.** The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
 - **`SimulatedLink`**: one-way delay, uniform jitter (which can reorder, like UDP) and loss, seeded. Messages cross it as bytes (`BinaryWriter`), so the serialisation is exercised on every message.
-- **Clock.** The network side counts ticks rather than reading `World.Time`, whose float sum drifts by tenths of a second over a match.
+- **Clock.** The network side counts ticks. (`World.Time` was then a float summed every tick and drifted by tenths of a second over a match; since #27 it is the tick count too.)
 - **Bots as the remote pilots.** Each client runs a `BotBrain` on its own delayed world, so the test shows what latency does to a pilot, not only to the picture.
 
 **Why.** Full snapshots are the simplest thing that is correct; at about 6 KB/s per client in 1v1 there is no bandwidth reason for deltas yet. Running bots through the clients turned up the real finding: at 250 ms one way a pilot flying its own jet from stale state cannot hold it, so step 2 (client-side prediction) is required, not a polish item.
@@ -87,3 +87,13 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Why.** The issue asks for a test that fails if a number *or* the behaviour regresses. Behaviour tests alone follow any retune silently, and the design doc would drift; numbers alone don't prove the sim uses them.
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
+
+## 2026-12-07: The match clock is the tick count
+
+**Decision (agent, issue #27).** `World` counts ticks (`World.Ticks`) and `World.Time` is derived from it, `Ticks / SimConfig.TickRate`, instead of a float summed with `+= dt` every tick. The sim always ticks at `SimConfig.Dt` (the game's fixed step, the harness, NetTest, the tests), so the count is the clock. Setting `Time` (a network snapshot applying the server's clock) snaps the count to the nearest tick, so `sim/net` needed no change. After 720 s the clock is exact to float precision (`ClockTests`).
+
+**Why.** The float sum was a few tenths of a second off `tick * Dt` after 400 s, and the time limit, sweep period, bot timers and blip ages all read it. Dividing by the integer `TickRate` rather than multiplying by the float `Dt` (1/60 rounded) keeps whole seconds whole: 24,000 ticks is 400 s, not 400.00003 s.
+
+**Side effect.** Every timer now fires on slightly different ticks, so every seeded match replays differently. Harness numbers moved within noise. The 40-match test that tactics beat the classic bot (#14) fell to 21:19 against its 1.2× bar; over 240 matches it was 145:94 before and 137:102 after, both clear, so the test now runs 240.
+
+**Alternatives.** A `double` sum: also within 1 ms, but still a sum, and a tick number is what snapshots and the determinism hash (#40) already think in.
