@@ -325,3 +325,23 @@ Fixing those, a third crash appeared in `plans 50` (Bracket v Flank 4v4 seed 18)
 
 **Alternatives.** Pull at the alpha of best climb in every slow pull-up, as the issue proposed: it gives less lift exactly when the jet is pointed at the ground, and neither traced crash was a pull-up that more alpha would have lost. A turn toward lower ground when a slow jet can't out-climb a slope: not needed once the jet stops bleeding its speed low down; left until a crash asks for it. A hysteresis on the unload (a bot flag): the ramp from 60% to 45% gives the jet an equilibrium instead of switching, and keeps the safety stateless.
 
+## 2026-12-07: Online play, hosted on a player's PC
+
+**Decision (owner, then agent).** The owner made locally hosted online play the only milestone: one player hosts a match on their own PC and friends join over the network. How it plays is in [network.md](network.md).
+
+- **On the network test's netcode, not a second one.** The client is the `NetClient` the simulated-link test proved (prediction, cubic interpolation), and the host flies friends' jets with `RemotePilot` and rewinds gun rounds through `PoseHistory`. An earlier attempt on a stale branch had its own prediction and no lag compensation; it was rebuilt on main so there is one netcode to tune. `NetClient` now talks to an `INetLink`, which the simulated link and the online client's packet pipes both implement.
+- **Server-authoritative snapshots, not lockstep,** as for the network test: the physics is float, so only the host steps the real world.
+- **The host's game is the server (listen server).** No separate program to start; the host code is engine-free, so it can run headless on a rented machine later.
+- **Plain UDP from `System.Net.Sockets`, not Godot's ENet or high-level multiplayer.** It keeps the network code free of Godot (the rule for `sim/`), lets the command-line tests run the real host and client, and adds no dependency. Nothing needs reliable ordered delivery: inputs repeat the last two in every packet, snapshots replace each other, events and orders are numbered and repeated until confirmed. It sits behind `ITransport`, so a relay is one new class.
+- **The snapshot envelope carries what `Snapshot` leaves out** (each jet's order, whether a person flies it, numbered events with a kill's cause), so `Snapshot` itself is unchanged and the network test keeps measuring the same thing.
+- **The client's clock starts at the first snapshot's tick.** Any offset left is absorbed by `RemotePilot`'s measured delay, and the view lag each input carries is in the client's own ticks, so lag compensation rewinds by the right amount without a clock sync.
+- **The host takes each tick's input once, and only if it can still make its slot.** A repeated or hopelessly late copy offered to `RemotePilot` would raise its delay for nothing.
+- **Online names are global** ("Blue 2", "Red 3", players' own names) because event text is written on the host and read by everyone. Offline keeps "You", "Wing", "Bandit".
+- **No pause online.** Esc opens the menu but the match keeps going and your jet flies its map order meanwhile. Fast-forward while spectating is off too.
+- **The host's dev-menu changes apply to everyone for the match,** or a client's prediction would fly a different jet from the host's. Camera values are marked local and stay on each PC.
+- **LAN games are found by broadcast** (no typing, so a controller can join); internet play is by address and a forwarded UDP port. A relay or rented server is out of scope for now.
+- **A client who drops out is replaced by a bot; the match ends if the host leaves.** Host migration is not worth it for friends' matches. Late joiners wait in the lobby for the next match (elimination has no respawns).
+
+**Measured.** Two copies on one PC, 4v4 with a bot in each person's seat, 40 ms and 3% loss added on the client's sends: 83 to 100 ms round trip, snapshots of 1.4 KB at 20 a second (about 29 KB/s from the host per friend), corrections 0 m except one-tick steps (under 4 m) when the host's input delay moves.
+
+**Alternatives.** Keeping the earlier attempt's own netcode (full flight-computer state in every snapshot, 30 a second, its own prediction): it predates lag compensation and would have left two netcodes. Godot's high-level multiplayer: ties the server to the engine.

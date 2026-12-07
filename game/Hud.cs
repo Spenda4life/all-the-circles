@@ -1,5 +1,6 @@
 using System;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Net;
 using Godot;
 using SVec3 = System.Numerics.Vector3;
 
@@ -23,6 +24,51 @@ namespace AllTheCircles.Game
 
         private static float Now => Time.GetTicksMsec() / 1000f;
 
+        // Text boxes for the online screens (a Godot LineEdit each, placed where the screen was drawn last frame).
+        private LineEdit _nameEdit, _addressEdit;
+        private Rect2? _nameRect, _addressRect;
+
+        private LineEdit MakeEdit(string placeholder, int maxLength)
+        {
+            var e = new LineEdit { PlaceholderText = placeholder, MaxLength = maxLength, Visible = false, CaretBlink = true };
+            AddChild(e);
+            return e;
+        }
+
+        /// <summary>Shows the text boxes the current screen asked for, and reads what was typed.</summary>
+        private void TickEdits()
+        {
+            _nameEdit ??= MakeEdit("Your name", NetConfig.MaxNameLength);
+            _addressEdit ??= MakeEdit("Host address, e.g. 192.168.1.20", 64);
+            Place(_nameEdit, _nameRect);
+            Place(_addressEdit, _addressRect);
+            if (_nameEdit.Visible)
+            {
+                if (_nameEdit.HasFocus()) Root.PlayerName = LobbyPlayer.CleanName(_nameEdit.Text, Root.PlayerName);
+                else if (_nameEdit.Text != Root.PlayerName) _nameEdit.Text = Root.PlayerName;
+            }
+            if (_addressEdit.Visible)
+            {
+                if (_addressEdit.HasFocus()) Root.JoinAddress = _addressEdit.Text;
+                else if (_addressEdit.Text != Root.JoinAddress) _addressEdit.Text = Root.JoinAddress;
+            }
+            _nameRect = _addressRect = null; // the screens set them again while drawing
+        }
+
+        private void Place(LineEdit e, Rect2? r)
+        {
+            bool show = r.HasValue;
+            if (e.Visible != show)
+            {
+                e.Visible = show;
+                if (!show) e.ReleaseFocus();
+            }
+            if (!show) return;
+            e.Position = r.Value.Position;
+            e.Size = r.Value.Size;
+            e.AddThemeFontSizeOverride("font_size", Px(15));
+        }
+
         /// <summary>Called by <see cref="GameRoot"/> every frame after input is polled.</summary>
         public void Tick()
         {
@@ -35,8 +81,18 @@ namespace AllTheCircles.Game
             {
                 if (InputReader.Pressed(GameKey.Enter)) Root.StartMatch();
             }
+            else if (Root.Phase == Phase.Join)
+            {
+                if (InputReader.Pressed(GameKey.Enter) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
+                else if (InputReader.Pressed(GameKey.Escape)) _pending = () => Root.LeaveOnline();
+            }
+            else if (Root.Phase == Phase.Lobby)
+            {
+                if (InputReader.Pressed(GameKey.Enter) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
+            }
             else if (InputReader.Pressed(GameKey.H)) _showHelp = !_showHelp;
 
+            TickEdits();
             TickWidgets();
         }
 
@@ -63,6 +119,8 @@ namespace AllTheCircles.Game
             switch (Root.Phase)
             {
                 case Phase.Menu: DrawMenu(); break;
+                case Phase.Join: DrawJoin(); break;
+                case Phase.Lobby: DrawLobby(); break;
                 default:
                     if (Root.World == null) return;
                     if (!Root.MapOpen) DrawFlightHud();
@@ -106,20 +164,7 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ry += 44 * _scale;
-            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Pylons</color>", _label);
-            ry += 28 * _scale;
-            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
-            for (int row = 0; row < 2; row++)
-            {
-                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
-                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
-                for (int i = 0; i < stores.Length; i++)
-                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
-                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
-                ry += 36 * _scale;
-            }
-            Text(R(rx, ry, w / 2f, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
-            ry += 30 * _scale;
+            ry = DrawPylons(rx, ry, w / 2f);
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
             Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
             ry += 34 * _scale;
@@ -134,6 +179,13 @@ namespace AllTheCircles.Game
             if (Button(R(rx + 310 * _scale, ry + 60 * _scale, 190 * _scale, 36 * _scale), "<b>Flight test</b>", _buttonCenter))
                 _pending = Root.StartFlightTest;
 
+            if (Button(R(rx, ry + 106 * _scale, 300 * _scale, 36 * _scale), "<b>Host online game</b>", _buttonCenter))
+                _pending = Root.HostGame;
+            if (Button(R(rx + 310 * _scale, ry + 106 * _scale, 190 * _scale, 36 * _scale), "<b>Join online game</b>", _buttonCenter))
+                _pending = Root.OpenJoin;
+            if (!string.IsNullOrEmpty(Root.NetMessage))
+                Text(R(rx, ry + 150 * _scale, 500 * _scale, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad
@@ -143,14 +195,180 @@ namespace AllTheCircles.Game
                 _desc);
         }
 
+        /// <summary>The two pylon pairs, three choices each. Returns the y below it.</summary>
+        private float DrawPylons(float rx, float ry, float w)
+        {
+            Text(R(rx, ry, w, 24 * _scale), "<color=white>Pylons</color>", _label);
+            ry += 28 * _scale;
+            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
+            for (int row = 0; row < 2; row++)
+            {
+                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
+                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
+                for (int i = 0; i < stores.Length; i++)
+                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
+                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
+                ry += 36 * _scale;
+            }
+            Text(R(rx, ry, w, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
+            return ry + 30 * _scale;
+        }
+
+        // ------------------------------------------------------------------ online screens
+
+        private void DrawJoin()
+        {
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
+            float w = Mathf.Min(760 * _scale, W - 40);
+            float x = (W - w) / 2f, y = 40 * _scale;
+            Text(R(x, y, w, 60 * _scale), "JOIN A GAME", _title);
+            y += 80 * _scale;
+
+            Text(R(x, y + 6 * _scale, 140 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
+            _nameRect = R(x + 150 * _scale, y, 300 * _scale, 34 * _scale);
+            y += 56 * _scale;
+
+            Text(R(x, y, w, 24 * _scale), "<color=white>Games on your network</color>", _label);
+            y += 30 * _scale;
+            var games = Root.Finder?.Games;
+            if (games == null || games.Count == 0)
+            {
+                Text(R(x, y, w, 24 * _scale), "<color=#aaaaaa>Looking… (the host picks Host online game on their menu)</color>", _small);
+                y += 34 * _scale;
+            }
+            else
+            {
+                foreach (var g in games)
+                {
+                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {g.TeamSize}v{g.TeamSize}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
+                    string addr = g.Address;
+                    if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
+                    y += 46 * _scale;
+                }
+            }
+            y += 16 * _scale;
+
+            Text(R(x, y, w, 24 * _scale), "<color=white>Or type the host's address</color>", _label);
+            y += 30 * _scale;
+            _addressRect = R(x, y, 420 * _scale, 36 * _scale);
+            if (Button(R(x + 430 * _scale, y, 160 * _scale, 36 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = () => Root.JoinGame(Root.JoinAddress);
+            y += 46 * _scale;
+            Text(R(x, y, w, 60 * _scale),
+                $"<color=#aaaaaa><size={Px(12)}>Over the internet the host gives you their public address, and forwards UDP port {NetConfig.DefaultPort} on their router to their PC. " +
+                "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
+            y += 64 * _scale;
+            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 44 * _scale; }
+            if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = () => Root.LeaveOnline();
+        }
+
+        private void DrawLobby()
+        {
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
+            var server = Root.Server;
+            var client = Root.Client;
+            float w = Mathf.Min(1100 * _scale, W - 40);
+            float x = (W - w) / 2f, y = 30 * _scale;
+            Text(R(x, y, w, 60 * _scale), server != null ? "HOSTING" : "ONLINE LOBBY", _title);
+            y += 64 * _scale;
+
+            if (client != null && client.State == OnlineClient.Status.Connecting)
+            {
+                Text(R(x, y, w, 30 * _scale), $"<color=white>Connecting to {Root.JoinAddress}…</color>", _labelCenter);
+                if (Button(R(W / 2f - 100 * _scale, y + 50 * _scale, 200 * _scale, 40 * _scale), "Cancel", _buttonCenter)) _pending = () => Root.LeaveOnline();
+                return;
+            }
+
+            // Players by team, the lobby as the host has it.
+            var players = server != null ? server.Players : client.Players;
+            int myId = server != null ? 0 : client.MyId;
+            int size = server != null ? Root.TeamSize : client.TeamSize;
+            float colW = w / 4f;
+            for (int t = 0; t < 2; t++)
+            {
+                float cx = x + t * (colW + 10 * _scale);
+                int count = 0;
+                Text(R(cx, y, colW, 24 * _scale), t == 0 ? "<color=#7fa8ff><b>BLUE</b></color>" : "<color=#ff7766><b>RED</b></color>", _label);
+                float py = y + 30 * _scale;
+                foreach (var p in players)
+                {
+                    if (p.Team != t) continue;
+                    count++;
+                    string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
+                    string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
+                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{p.Loadout.Name}</size></color>", _small);
+                    py += 40 * _scale;
+                }
+                int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
+                if (bots > 0) Text(R(cx, py, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
+            }
+
+            // Your choices.
+            float rx = x + w / 2f + 20, ry = y;
+            Text(R(rx, ry + 6 * _scale, 120 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
+            _nameRect = R(rx + 120 * _scale, ry, 260 * _scale, 34 * _scale);
+            ry += 46 * _scale;
+            Text(R(rx, ry + 6 * _scale, 120 * _scale, 24 * _scale), "<color=white>Team</color>", _label);
+            int myTeam = server != null ? server.HostPlayer.Team : (client.Me?.Team ?? 0);
+            for (int t = 0; t < 2; t++)
+            {
+                int team = t;
+                if (Button(R(rx + (120 + t * 110) * _scale, ry, 100 * _scale, 32 * _scale), t == 0 ? "Blue" : "Red", _buttonCenter, myTeam == t))
+                {
+                    if (server != null) server.SetTeam(server.HostPlayer, team);
+                    else client.WantTeam = team;
+                }
+            }
+            ry += 44 * _scale;
+            ry = DrawPylons(rx, ry, w / 2f);
+
+            if (server != null)
+            {
+                Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Match size</color> <color=#aaaaaa>(bots fill empty seats)</color>", _label);
+                ry += 28 * _scale;
+                for (int n = 1; n <= 4; n++)
+                    if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
+                ry += 48 * _scale;
+                if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
+                if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
+                ry += 64 * _scale;
+                string addrs = Root.HostAddresses.Count > 0 ? string.Join("   ", Root.HostAddresses) : "unknown";
+                Text(R(rx, ry, w / 2f, 90 * _scale),
+                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).\n" +
+                    $"<color=white>Over the internet</color> forward UDP port {Root.Port} on your router to this PC, and give them your public address.", _desc);
+            }
+            else
+            {
+                string status = client.HostInMatch ? "A match is on. You'll be in the next one." : $"Waiting for {client.HostName} to launch.";
+                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>{status}</color>", _label);
+                ry += 36 * _scale;
+                if (Button(R(rx, ry, 200 * _scale, 44 * _scale), "Leave", _buttonCenter)) _pending = () => Root.LeaveOnline();
+            }
+
+            float ny = H - 30 * _scale - Root.NetNotes.Count * 20 * _scale;
+            foreach (var n in Root.NetNotes)
+            {
+                Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);
+                ny += 20 * _scale;
+            }
+        }
+
+        private static int MaxTeam(System.Collections.Generic.List<LobbyPlayer> players)
+        {
+            int a = 0, b = 0;
+            foreach (var p in players) if (p.Team == 0) a++; else b++;
+            return Math.Max(a, b);
+        }
+
         private void DrawPause()
         {
             Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.5f));
             float cx = W / 2f, cy = H / 2f;
-            Text(R(cx - 200, cy - 120 * _scale, 400, 50 * _scale), "PAUSED", _big);
+            Text(R(cx - 200, cy - 120 * _scale, 400, 50 * _scale), Root.Online ? "MENU" : "PAUSED", _big);
+            if (Root.Online) Text(R(cx - 300 * _scale, cy - 76 * _scale, 600 * _scale, 30 * _scale), "<color=#cccccc>The match goes on: your jet flies its map order.</color>", _labelCenter);
             if (Button(R(cx - 150 * _scale, cy - 40 * _scale, 300 * _scale, 44 * _scale), $"Resume ({InputReader.Prompt("Esc", "Start")})", _buttonCenter)) _pending = Root.Resume;
-            if (Button(R(cx - 150 * _scale, cy + 14 * _scale, 300 * _scale, 44 * _scale), "Restart", _buttonCenter)) _pending = Root.StartMatch;
-            if (Button(R(cx - 150 * _scale, cy + 68 * _scale, 300 * _scale, 44 * _scale), "Quit to menu", _buttonCenter)) _pending = Root.ReturnToMenu;
+            if (!Root.IsClient && Button(R(cx - 150 * _scale, cy + 14 * _scale, 300 * _scale, 44 * _scale), "Restart", _buttonCenter)) _pending = Root.Restart;
+            string quit = Root.Server != null ? "End match, back to lobby" : Root.IsClient ? "Leave the game" : "Quit to menu";
+            if (Button(R(cx - 150 * _scale, cy + 68 * _scale, 300 * _scale, 44 * _scale), quit, _buttonCenter)) _pending = Root.ReturnToMenu;
             if (Button(R(cx - 150 * _scale, cy + 122 * _scale, 300 * _scale, 44 * _scale), "Dev mode (F1)", _buttonCenter)) _pending = Root.OpenDev;
         }
 
@@ -162,7 +380,9 @@ namespace AllTheCircles.Game
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
                 $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
-            Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: menu</color>", _labelCenter);
+            string next = Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt("Enter", "Back")}: leave the game"
+                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}";
+            Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
         }
 
         // ------------------------------------------------------------------ flight HUD

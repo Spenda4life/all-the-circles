@@ -44,6 +44,7 @@ namespace AllTheCircles.Sim.Net
         /// <summary>The client's world: draw, hear and read the HUD from this.</summary>
         public World View => Client.View;
 
+        private readonly SimulatedLink _down, _up;
         private readonly List<(int Tick, SimEvent Event)> _events = new List<(int, SimEvent)>();
         private readonly List<byte[]> _inbox = new List<byte[]>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
@@ -72,14 +73,15 @@ namespace AllTheCircles.Sim.Net
             Remote = new RemotePilot();
             me.Pilot = Remote;
             view.Get(playerId).Pilot = pilot; // not flown by the view (it never ticks); set so the two worlds read alike
-            Client = new NetClient(view, playerId, pilot,
-                new SimulatedLink(latency, jitter, loss, seed * 2 + 1), new SimulatedLink(latency, jitter, loss, seed * 2 + 2));
+            _down = new SimulatedLink(latency, jitter, loss, seed * 2 + 1);
+            _up = new SimulatedLink(latency, jitter, loss, seed * 2 + 2);
+            Client = new NetClient(view, playerId, pilot, _down, _up);
         }
 
         /// <summary>Changes how bad both links are from now on (messages already in flight keep their arrival times).</summary>
         public void SetLink(float latency, float jitter, float loss)
         {
-            foreach (var l in new[] { Client.Down, Client.Up })
+            foreach (var l in new[] { _down, _up })
             {
                 l.Latency = latency;
                 l.Jitter = jitter;

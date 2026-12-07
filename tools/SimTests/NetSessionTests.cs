@@ -116,7 +116,7 @@ namespace AllTheCircles.Tests
         {
             var n = Make(0.1f);
             n.SetLink(0.2f, 0.03f, 0.05f);
-            foreach (var l in new[] { n.Client.Up, n.Client.Down })
+            foreach (var l in new[] { (SimulatedLink)n.Client.Up, (SimulatedLink)n.Client.Down })
             {
                 Assert.That(l.Latency, Is.EqualTo(0.2f));
                 Assert.That(l.Jitter, Is.EqualTo(0.03f));

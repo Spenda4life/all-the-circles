@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using AllTheCircles.Sim.Flight;
+
+namespace AllTheCircles.Sim.Net
+{
+    /// <summary>A person in an online match: which jet is theirs and what they took.</summary>
+    public struct MatchHuman
+    {
+        public int PlayerId;
+        public int Slot; // the aircraft id
+        public string Name;
+        public Store Outer, Inner;
+    }
+
+    /// <summary>
+    /// Everything needed to build the same match on the host and on every client: the seed, the size, who flies which jet,
+    /// which plan a team of bots flies, and the host's dev-menu values.
+    /// </summary>
+    public sealed class MatchStart
+    {
+        public int MatchId;
+        public int Seed;
+        public int TeamSize;
+        /// <summary>Per team: the plan its bots fly (index in <see cref="Plans.All"/>), or -1 when people lead it.</summary>
+        public int[] Plan = { -1, -1 };
+        public readonly List<MatchHuman> Humans = new List<MatchHuman>();
+        public string Tuning = "";
+
+        public int SlotOf(int playerId)
+        {
+            foreach (var h in Humans) if (h.PlayerId == playerId) return h.Slot;
+            return -1;
+        }
+
+        public void Write(ByteWriter w)
+        {
+            w.U8(MatchId);
+            w.I32(Seed);
+            w.U8(TeamSize);
+            w.I8(Plan[0]);
+            w.I8(Plan[1]);
+            w.U8(Humans.Count);
+            foreach (var h in Humans)
+            {
+                w.U8(h.PlayerId);
+                w.U8(h.Slot);
+                w.Str(h.Name);
+                w.U8((int)h.Outer);
+                w.U8((int)h.Inner);
+            }
+            w.LongStr(Tuning);
+        }
+
+        public static MatchStart Read(ref ByteReader r)
+        {
+            var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam) };
+            s.Plan[0] = r.I8();
+            s.Plan[1] = r.I8();
+            int n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++)
+                s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()) });
+            s.Tuning = r.LongStr();
+            return s;
+        }
+    }
+
+    public static class MatchSetup
+    {
+        public static Store StoreOf(int v) => v >= 0 && v <= (int)Store.Jammer ? (Store)v : Store.Missiles;
+
+        /// <summary>
+        /// Builds the match. Called with the same <paramref name="s"/> on the host and every client, it gives the same jets with
+        /// the same ids, names, places and loadouts. People's jets get a <see cref="PlayerPilot"/>; the caller swaps in what
+        /// actually flies them (on a client nothing does: it never ticks the world).
+        /// </summary>
+        public static World Create(MatchStart s, Terrain terrain)
+        {
+            var team = new List<AircraftType>();
+            for (int i = 0; i < s.TeamSize; i++) team.Add(AircraftType.Fighter);
+            var w = World.CreateMatch(team, team, s.Seed, terrain);
+
+            int[] n = { 1, 1 };
+            foreach (var a in w.Aircraft) a.Name = $"{World.TeamName(a.Team)} {n[a.Team]++}";
+            foreach (var h in s.Humans)
+            {
+                var a = w.Get(h.Slot);
+                if (a == null) continue;
+                a.IsPlayer = true;
+                a.Name = h.Name;
+                a.Pilot = new PlayerPilot { FollowOrder = true };
+                a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Standard);
+            }
+
+            for (int t = 0; t < 2; t++)
+            {
+                Aircraft lead = null;
+                foreach (var a in w.Aircraft) if (a.Team == t && a.IsPlayer && (lead == null || a.Id < lead.Id)) lead = a;
+                if (lead != null)
+                {
+                    foreach (var a in w.Aircraft) if (a.Team == t && !a.IsPlayer) a.Order = Order.Follow(lead.Id);
+                }
+                else if (s.Plan[t] >= 0 && s.Plan[t] < Plans.All.Count) Plans.All[s.Plan[t]].Assign(w, t);
+            }
+            return w;
+        }
+    }
+}

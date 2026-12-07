@@ -1,0 +1,235 @@
+using System;
+using System.Buffers.Binary;
+using System.Numerics;
+using System.Text;
+
+namespace AllTheCircles.Sim.Net
+{
+    /// <summary>Numbers for online play (docs/network.md). Snapshot rate and interpolation are in <see cref="SimConfig"/>.</summary>
+    public static class NetConfig
+    {
+        /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
+        public const ushort ProtocolVersion = 2;
+        public const int DefaultPort = 47800;
+        public const int MaxPlayers = 8;
+        public const int MaxPerTeam = 4;
+        public const int MaxNameLength = 16;
+        /// <summary>Each input packet also carries this many earlier ticks, so one lost packet costs nothing.</summary>
+        public const int InputRedundancy = 2;
+        /// <summary>Seconds of silence before a peer counts as gone.</summary>
+        public const double Timeout = 6.0;
+        /// <summary>Lobby and hello packets per second (they repeat until things change).</summary>
+        public const double LobbyRate = 4.0;
+        public const int MaxEventsPerSnapshot = 24;
+    }
+
+    public enum PacketType : byte
+    {
+        // client -> host
+        Hello = 1,      // join, and the player's lobby choices; repeated while in the lobby
+        Input = 2,      // the latest ticks of stick (InputMessage), acks, map orders
+        Bye = 3,
+        Discover = 4,   // broadcast on the LAN: is anyone hosting?
+        // host -> client
+        Lobby = 10,
+        Snapshot = 11,  // events, order ack, then a Snapshot
+        Reject = 12,
+        Closed = 13,    // the host stopped hosting
+        DiscoverReply = 14,
+    }
+
+    /// <summary>Writes a packet into a buffer it reuses, so sending allocates nothing. Little-endian throughout.</summary>
+    public sealed class ByteWriter
+    {
+        public byte[] Buffer = new byte[2048];
+        public int Length;
+
+        public void Reset() => Length = 0;
+
+        private Span<byte> Take(int n)
+        {
+            if (Length + n > Buffer.Length) Array.Resize(ref Buffer, Math.Max(Buffer.Length * 2, Length + n));
+            var s = new Span<byte>(Buffer, Length, n);
+            Length += n;
+            return s;
+        }
+
+        public void U8(int v) => Take(1)[0] = (byte)v;
+        public void Raw(byte[] data) => data.CopyTo(Take(data.Length));
+        public void I8(int v) => Take(1)[0] = (byte)(sbyte)Math.Clamp(v, -128, 127);
+        public void Bool(bool v) => U8(v ? 1 : 0);
+        public void U16(int v) => BinaryPrimitives.WriteUInt16LittleEndian(Take(2), (ushort)v);
+        public void I16(int v) => BinaryPrimitives.WriteInt16LittleEndian(Take(2), (short)Math.Clamp(v, short.MinValue, short.MaxValue));
+        public void U32(uint v) => BinaryPrimitives.WriteUInt32LittleEndian(Take(4), v);
+        public void I32(int v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), v);
+        public void F32(float v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), BitConverter.SingleToInt32Bits(v));
+        public void Vec3(Vector3 v) { F32(v.X); F32(v.Y); F32(v.Z); }
+
+        /// <summary>A rotation in 8 bytes, good to about 0.01°: plenty for drawing.</summary>
+        public void Quat(Quaternion q)
+        {
+            q = Quaternion.Normalize(q);
+            if (q.W < 0f) q = -q; // q and -q are the same rotation
+            I16((int)MathF.Round(q.X * 32767f));
+            I16((int)MathF.Round(q.Y * 32767f));
+            I16((int)MathF.Round(q.Z * 32767f));
+            I16((int)MathF.Round(q.W * 32767f));
+        }
+
+        /// <summary>A value in -range..range in one signed byte.</summary>
+        public void Small(float v, float range) => I8((int)MathF.Round(v / range * 127f));
+        /// <summary>A value in 0..range in one byte.</summary>
+        public void Unit(float v, float range) => U8(Math.Clamp((int)MathF.Round(v / range * 255f), 0, 255));
+
+        /// <summary>A short string (up to 255 bytes of UTF-8).</summary>
+        public void Str(string s)
+        {
+            s ??= "";
+            int n = Math.Min(Encoding.UTF8.GetByteCount(s), 255);
+            if (n < Encoding.UTF8.GetByteCount(s)) s = Clip(s, 255);
+            n = Encoding.UTF8.GetByteCount(s);
+            U8(n);
+            Encoding.UTF8.GetBytes(s, Take(n));
+        }
+
+        /// <summary>A long string (up to 65535 bytes of UTF-8).</summary>
+        public void LongStr(string s)
+        {
+            s ??= "";
+            if (Encoding.UTF8.GetByteCount(s) > 65535) s = Clip(s, 65535);
+            int n = Encoding.UTF8.GetByteCount(s);
+            U16(n);
+            Encoding.UTF8.GetBytes(s, Take(n));
+        }
+
+        private static string Clip(string s, int bytes)
+        {
+            while (s.Length > 0 && Encoding.UTF8.GetByteCount(s) > bytes) s = s.Substring(0, s.Length - 1);
+            return s;
+        }
+    }
+
+    /// <summary>Reads a packet. Reading past the end returns zeros and clears <see cref="Ok"/>, so a broken packet can't crash anything.</summary>
+    public struct ByteReader
+    {
+        private readonly byte[] _buf;
+        private int _pos;
+        private readonly int _end;
+        public bool Ok;
+
+        public ByteReader(byte[] buffer, int length)
+        {
+            _buf = buffer;
+            _pos = 0;
+            _end = Math.Min(length, buffer.Length);
+            Ok = true;
+        }
+
+        public int Remaining => _end - _pos;
+
+        private bool Have(int n)
+        {
+            if (_pos + n <= _end) return true;
+            Ok = false;
+            _pos = _end;
+            return false;
+        }
+
+        public int U8() { if (!Have(1)) return 0; return _buf[_pos++]; }
+        /// <summary>The next <paramref name="n"/> bytes, copied (empty if they aren't there).</summary>
+        public byte[] Bytes(int n)
+        {
+            if (n < 0 || !Have(n)) return Array.Empty<byte>();
+            var b = new byte[n];
+            Array.Copy(_buf, _pos, b, 0, n);
+            _pos += n;
+            return b;
+        }
+        /// <summary>Everything left.</summary>
+        public byte[] Rest() => Bytes(Remaining);
+        public int I8() { if (!Have(1)) return 0; return (sbyte)_buf[_pos++]; }
+        public bool Bool() => U8() != 0;
+        public int U16() { if (!Have(2)) return 0; int v = BinaryPrimitives.ReadUInt16LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 2)); _pos += 2; return v; }
+        public int I16() { if (!Have(2)) return 0; int v = BinaryPrimitives.ReadInt16LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 2)); _pos += 2; return v; }
+        public uint U32() { if (!Have(4)) return 0; uint v = BinaryPrimitives.ReadUInt32LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 4)); _pos += 4; return v; }
+        public int I32() { if (!Have(4)) return 0; int v = BinaryPrimitives.ReadInt32LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 4)); _pos += 4; return v; }
+
+        public float F32()
+        {
+            if (!Have(4)) return 0f;
+            float v = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 4)));
+            _pos += 4;
+            if (!float.IsFinite(v)) { Ok = false; return 0f; }
+            return v;
+        }
+
+        public Vector3 Vec3() => new Vector3(F32(), F32(), F32());
+
+        public Quaternion Quat()
+        {
+            var q = new Quaternion(I16() / 32767f, I16() / 32767f, I16() / 32767f, I16() / 32767f);
+            float l = q.Length();
+            return l > 1e-3f ? Quaternion.Normalize(q) : Quaternion.Identity;
+        }
+
+        public float Small(float range) => I8() / 127f * range;
+        public float Unit(float range) => U8() / 255f * range;
+
+        public string Str()
+        {
+            int n = U8();
+            if (!Have(n)) return "";
+            string s = Encoding.UTF8.GetString(_buf, _pos, n);
+            _pos += n;
+            return s;
+        }
+
+        public string LongStr()
+        {
+            int n = U16();
+            if (!Have(n)) return "";
+            string s = Encoding.UTF8.GetString(_buf, _pos, n);
+            _pos += n;
+            return s;
+        }
+    }
+
+    /// <summary>A map order from a client, numbered so the host applies each one once.</summary>
+    public struct NetOrder
+    {
+        public ushort Seq;
+        public int AircraftId;
+        public Order Order;
+
+        public void Write(ByteWriter w)
+        {
+            w.U16(Seq);
+            w.U8(AircraftId);
+            WriteOrder(w, Order);
+        }
+
+        public static NetOrder Read(ref ByteReader r) => new NetOrder { Seq = (ushort)r.U16(), AircraftId = r.U8(), Order = ReadOrder(ref r) };
+
+        public static void WriteOrder(ByteWriter w, in Order o)
+        {
+            w.U8((int)o.Kind);
+            if (o.Kind == OrderKind.MoveTo) w.Vec3(o.Point);
+            else if (o.Kind == OrderKind.Follow) w.U8(o.LeaderId);
+        }
+
+        public static Order ReadOrder(ref ByteReader r)
+        {
+            var o = new Order { Kind = (OrderKind)r.U8() };
+            if (o.Kind == OrderKind.MoveTo) o.Point = r.Vec3();
+            else if (o.Kind == OrderKind.Follow) o.LeaderId = r.U8();
+            else o.Kind = OrderKind.None;
+            return o;
+        }
+    }
+
+    /// <summary>Sequence numbers that wrap: is a newer than b?</summary>
+    public static class Seq
+    {
+        public static bool Newer(ushort a, ushort b) => (short)(a - b) > 0;
+    }
+}

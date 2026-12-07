@@ -4,18 +4,30 @@ using System.Collections.Generic;
 namespace AllTheCircles.Sim.Net
 {
     /// <summary>
+    /// One direction of a connection as a <see cref="NetClient"/> sees it: a simulated link in tests and the dev menu's
+    /// network test, or a real UDP connection online (<see cref="OnlineClient"/>). Times are on the caller's tick clock.
+    /// </summary>
+    public interface INetLink
+    {
+        void Send(byte[] data, float now);
+        /// <summary>Moves every message that has arrived by <paramref name="now"/> into <paramref name="into"/>, earliest first.</summary>
+        void Receive(float now, List<byte[]> into);
+        long BytesSent { get; }
+    }
+
+    /// <summary>
     /// One direction of a network connection, simulated: each message arrives after <see cref="Latency"/> plus a random
     /// 0..<see cref="Jitter"/>, or never, with probability <see cref="Loss"/>. Like UDP, jitter can reorder messages; the
     /// receiver sorts that out. Seeded, so a run repeats.
     /// </summary>
-    public sealed class SimulatedLink
+    public sealed class SimulatedLink : INetLink
     {
         public float Latency; // s, one way
         public float Jitter;  // s, extra delay drawn uniformly per message
         public float Loss;    // 0..1
 
         public int Sent, Dropped, Delivered;
-        public long BytesSent;
+        public long BytesSent { get; private set; }
 
         private readonly SimRandom _rng;
         private readonly List<(float Arrive, long Order, byte[] Data)> _inFlight = new List<(float, long, byte[])>();

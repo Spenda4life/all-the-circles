@@ -19,6 +19,8 @@ dotnet run -c Release --project tools/NetTest -- 10            # matches through
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
 
+Online play (docs/network.md) is `sim/net/OnlineHost.cs` and `OnlineClient.cs` on the network test's netcode; its tests are `tools/SimTests/OnlineTests.cs`. With Godot, two copies run a match with no one at the keys: `-- --host --botseat --autostart=2 --netstats --quit=45` and `-- --join=127.0.0.1 --botseat --netstats --quit=45` (add `--netlag=40 --netloss=3` for a bad link; `--headless` works).
+
 The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Every mode also takes `--json out.json` (the tables' numbers, no wall-clock, so the same seeds give the same file) and `--determinism` (runs twice, exit 1 unless identical). Running the game itself needs the Godot editor (owner only).
 
 **Harness numbers in a PR:** run on `origin/main` and on your branch with the same arguments, then paste the diff (a Markdown table of what moved) into the PR:
