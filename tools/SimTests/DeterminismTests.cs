@@ -9,7 +9,8 @@ namespace AllTheCircles.Tests
 {
     /// <summary>
     /// Same seed and inputs, same match, bit for bit, on one machine (issue 17): what server authority and replays need.
-    /// Each tick's whole visible state is folded into a hash and the two runs are compared tick by tick.
+    /// Each tick's whole visible state is folded into a hash and the two runs are compared tick by tick, over a minute of
+    /// seeded 2v2s chained back to back (one match can be decided in well under a minute).
     /// </summary>
     public class DeterminismTests
     {
@@ -84,17 +85,37 @@ namespace AllTheCircles.Tests
             return h.Value;
         }
 
-        /// <summary>Runs a match for the test's minute (or until it ends), one hash per tick.</summary>
-        private static List<ulong> Run(World w, Seen seen, Action eachTick = null, float seconds = Seconds)
+        /// <summary>Runs a match for up to <paramref name="ticks"/> ticks (or until it ends), one hash per tick.</summary>
+        private static List<ulong> Run(World w, Seen seen, Action eachTick, int ticks)
         {
             var hashes = new List<ulong> { Hash(w, seen) };
-            int n = (int)(seconds * SimConfig.TickRate);
-            for (int i = 0; i < n && w.State == MatchState.Running; i++)
+            for (int i = 0; i < ticks && w.State == MatchState.Running; i++)
             {
                 w.Tick(SimConfig.Dt);
                 hashes.Add(Hash(w, seen));
                 w.Events.Clear();
                 eachTick?.Invoke();
+            }
+            return hashes;
+        }
+
+        /// <summary>
+        /// Seeded 2v2s back to back until a full minute of ticks has been hashed. The bots can decide a 2v2 well inside a
+        /// minute, so one match no longer covers 60 s; chaining keeps the minute of live combat however strong they get.
+        /// Match k uses seed + 100 k, clear of the other matches' seeds. Counts ticks, not World.Time.
+        /// </summary>
+        private static List<ulong> RunChain(int seed, Seen seen, Action eachTick, out int matches)
+        {
+            var hashes = new List<ulong>();
+            int left = (int)(Seconds * SimConfig.TickRate);
+            matches = 0;
+            while (left > 0)
+            {
+                var part = Run(Match(seed + 100 * matches), seen, eachTick, left);
+                Assert.That(part.Count - 1, Is.GreaterThan(0), $"match {matches} of the chain ran");
+                hashes.AddRange(part);
+                left -= part.Count - 1;
+                matches++;
             }
             return hashes;
         }
@@ -111,20 +132,23 @@ namespace AllTheCircles.Tests
         {
             const int seed = 1717;
             var seen = new Seen();
-            var first = Run(Match(seed), seen);
-            TestContext.WriteLine($"REPORT determinism: {first.Count - 1} ticks, {seen.Shots} missiles, {seen.Flares} flare drops, " +
+            var first = RunChain(seed, seen, null, out int matches);
+            int ticks = first.Count - matches;
+            TestContext.WriteLine($"REPORT determinism: {ticks} ticks over {matches} matches, {seen.Shots} missiles, {seen.Flares} flare drops, " +
                                   $"up to {seen.Bullets} rounds in the air, {seen.Kills} kills");
-            Assert.That(first.Count - 1, Is.EqualTo((int)(Seconds * SimConfig.TickRate)), "the match lasts the whole minute");
+            Assert.That(ticks, Is.EqualTo((int)(Seconds * SimConfig.TickRate)), "a whole minute of combat was hashed");
+            Assert.That(matches, Is.LessThanOrEqualTo(6), "the matches fight (10 s each on average), not end at once");
             Assert.That(seen.Shots, Is.GreaterThan(0), "missiles flew, so the hash covered them");
             Assert.That(seen.Flares, Is.GreaterThan(0), "flares were dropped");
             Assert.That(seen.Bullets, Is.GreaterThan(0), "the guns fired");
 
             // A different match in between: anything one World leaves behind in static state would show in the rerun.
-            Run(Match(seed + 1, 1), new Seen(), seconds: 20f);
+            Run(Match(seed + 1, 1), new Seen(), null, (int)(20f * SimConfig.TickRate));
 
             // The rerun, ticked in lockstep with yet another match: two Worlds alive at once must not touch each other.
             var other = Match(seed + 2, 3);
-            var again = Run(Match(seed), new Seen(), () => { if (other.State == MatchState.Running) other.Tick(SimConfig.Dt); });
+            var again = RunChain(seed, new Seen(), () => { if (other.State == MatchState.Running) other.Tick(SimConfig.Dt); }, out int againMatches);
+            Assert.That(againMatches, Is.EqualTo(matches), "the rerun chains as many matches");
             AssertSame(first, again, "rerun after and beside other matches");
 
             // A different seed is a different match (the hash is not blind).
