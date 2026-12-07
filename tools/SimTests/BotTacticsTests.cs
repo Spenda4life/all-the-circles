@@ -82,6 +82,80 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void ATacticsBotDoesNotRunWhileAGunIsNearlyOnIt()
+        {
+            // Both jets hang still; the enemy's nose is on its gun's lead on us. With no patience and no grace, only the
+            // near-shot rule keeps the bot in the fight.
+            Assert.That(ExtendsUnderAGun(SimConfig.BotNearShot), Is.False, "nearly a shot is not a stalemate");
+            Assert.That(ExtendsUnderAGun(0f), Is.True, "without the rule it runs");
+        }
+
+        private static bool ExtendsUnderAGun(float nearShot)
+        {
+            float savedPatience = SimConfig.BotPatience, savedWait = SimConfig.BotExtendWait, savedNear = SimConfig.BotNearShot;
+            SimConfig.BotPatience = 0.05f;
+            SimConfig.BotExtendWait = 1f;
+            SimConfig.BotNearShot = nearShot;
+            try
+            {
+                var w = new World(5);
+                var bot = new BotBrain(4) { Style = BotStyle.Full };
+                var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
+                me.Frozen = true;
+                var them = T.Jet(w, 1, new Vector3(800, 6000, 0), -SimMath.Right, 0f, null);
+                them.Frozen = true;
+                for (int i = 0; i < 3; i++) them.Body.Rotation = SimMath.LookRotation(Gunnery.Aim(them, me, out _), SimMath.Up);
+                bool extended = false;
+                T.Run(w, 2f, () => extended |= bot.Extending);
+                return extended;
+            }
+            finally { SimConfig.BotPatience = savedPatience; SimConfig.BotExtendWait = savedWait; SimConfig.BotNearShot = savedNear; }
+        }
+
+        /// <summary>A jet in a steady level turn at 4 g, through the same autopilot as a bot.</summary>
+        private sealed class Circler : IPilot
+        {
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input)
+            {
+                input = new ControlInput();
+                Vector3 ahead = SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward);
+                Autopilot.Steer(me, SimMath.Yaw(ahead, 1f), ref input, 4f);
+                Autopilot.HoldSpeed(me, 200f, ref input, true);
+            }
+        }
+
+        /// <summary>Seconds a steady guns-only bot, starting 600 m behind a jet turning at 4 g, has its nose within 2° of the lead.</summary>
+        private static float OnTheLead(float aimAhead)
+        {
+            float saved = SimConfig.BotAimAhead;
+            SimConfig.BotAimAhead = aimAhead;
+            try
+            {
+                var w = new World(5);
+                int seed = 1;
+                while (new SimRandom(seed).Value() < 0.9f) seed++; // a steady pilot: the bot's skill is its first draw
+                var bot = new BotBrain(seed) { Style = BotStyle.GunsOnly };
+                var me = T.Jet(w, 0, new Vector3(0, 6000, -600), SimMath.Forward, 200f, bot);
+                var them = T.Jet(w, 1, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new Circler());
+                float on = 0f;
+                T.Run(w, 20f, () =>
+                {
+                    if (me.Alive && them.Alive && Vector3.Distance(me.Position, them.Position) < 1100f
+                        && SimMath.Angle(me.Forward, Gunnery.Aim(me, them, out _)) < 2f * SimMath.Deg2Rad) on += SimConfig.Dt;
+                });
+                return on;
+            }
+            finally { SimConfig.BotAimAhead = saved; }
+        }
+
+        [Test]
+        public void AimingAheadPutsTheNoseOnATurningTargetsLead()
+        {
+            float with = OnTheLead(SimConfig.BotAimAhead), without = OnTheLead(0f);
+            Assert.That(with, Is.GreaterThan(without * 1.2f), $"pointed at the lead, the nose lags behind it ({with:0.00} s aiming ahead, {without:0.00} s without)");
+        }
+
+        [Test]
         public void TacticsBotWinsTurningFightsAgainstTheClassicBot()
         {
             // The edge is about 57-60 % of decided fights against a 54.5 % bar, so 40 matches was a coin toss on any

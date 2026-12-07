@@ -44,6 +44,9 @@ namespace AllTheCircles.Sim
         // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
         private readonly float _patience;
         private float _lastChance = -1f, _extendUntil;
+        // Where the fight's aim point was a tick ago, to see how fast it is moving (BotStyle.Tactics).
+        private Vector3 _lastAim;
+        private float _lastAimTime = -1f;
         /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
         public bool Extending { get; private set; }
 
@@ -183,7 +186,10 @@ namespace AllTheCircles.Sim
             // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when a tank runs
             // dry), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
-            if (_lastChance < 0f || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
+            // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
+            bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
+                || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotNearShot * SimMath.Deg2Rad);
+            if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             if (_extendUntil > w.Time)
             {
                 if (d > SimConfig.ExtendRange) _extendUntil = 0f;
@@ -221,16 +227,36 @@ namespace AllTheCircles.Sim
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
+            if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>
+        /// Point the nose where the aim point is moving to, not where it is. The autopilot pulls in proportion to the nose's
+        /// error, so a nose chasing a lead that sweeps round with a turning target settles some degrees behind it and the
+        /// gun never comes on: in a turning fight between equal jets that was the whole stalemate. A pilot pulls the pipper
+        /// through to where the target will be. A jump (the aim changing mode, or the first tick of a fight) is not motion.
+        /// </summary>
+        private Vector3 AimAhead(World w, Vector3 aim)
+        {
+            Vector3 was = _lastAim;
+            float since = w.Time - _lastAimTime;
+            bool tracking = _lastAimTime >= 0f && since > 0f && since < 0.1f;
+            _lastAim = aim; _lastAimTime = w.Time;
+            float step = tracking ? SimMath.Angle(was, aim) : 0f;
+            if (step < 1e-5f || step > 0.2f) return aim;
+            Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
+            float ahead = MathF.Atan(step / since * SimConfig.BotAimAhead); // never past a right angle, however fast it sweeps
+            return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
         }
 
         /// <summary>
         /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
         /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
-        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, hold the best turn
-        /// speed: as the speed falls below it the pull eases toward what the jet can sustain, and once well below it the nose
-        /// goes a little low (the vertical, while there is height) to get the speed back. Turn rate grows with speed up to
-        /// the best turn speed, so a jet that bleeds below it loses angles it never gets back.
+        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near and well below the
+        /// best turn speed, the nose goes a little low (the vertical, while there is height) to get the speed back. Below
+        /// the best turn speed the pull may ease toward <see cref="SimConfig.BotSustainG"/>; by default it doesn't: with the
+        /// nose aimed ahead (<see cref="AimAhead"/>) an eased pull only gave the other jet the angles.
         /// </summary>
         private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
             ref float speed, ref bool burner, ref float maxG)
