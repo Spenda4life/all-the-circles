@@ -9,7 +9,7 @@ Needs the .NET 8 SDK or newer. On a machine with only a newer SDK (e.g. .NET 10)
 ```bash
 dotnet build AllTheCircles.csproj                              # the game (sim/ + game/); no editor needed
 dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
-tools/check-sim-purity.sh                                      # fails if sim/ references Godot
+tools/check-sim-purity.sh                                      # fails if sim/, game/Audio/ or tools/ reference Godot (Git Bash on Windows)
 dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
 dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
 dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts against each other
@@ -23,7 +23,7 @@ The harness takes an optional second argument, a tuning file in the dev menu's e
 
 ## Architecture rules
 
-- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests`, `tools/BalanceHarness` and `tools/NetTest`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it.
+- `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests`, `tools/BalanceHarness` and `tools/NetTest`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it, and the same for `game/Audio/` (compiled by SoundLab) and the tool projects; SimTests runs the script, so `dotnet test` catches a slip too.
 - Tunable numbers live in `sim/Definitions.cs` (loadout, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
 - Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
 - Visuals, HUD and world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no art assets, no new scenes unless unavoidable. `game/Audio/` is engine-free generated sound.
