@@ -115,7 +115,7 @@ The strategy matrix: every team plan against every other ([docs/strategy.md](doc
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
 ```
 
-The jet matrix: harness-only airframe variants (burner, turner, missile carrier and #58's candidates, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn and heat ([docs/strategy.md](docs/strategy.md), #21).
+The jet matrix: harness-only airframe variants (burner, turner, missile carrier and the candidates of #58 and #63, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn, roll and heat ([docs/strategy.md](docs/strategy.md), #21). A third argument picks some jets: `jets 200 1 Standard,Delta,Delta6g`.
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- duel 400 Full Classic

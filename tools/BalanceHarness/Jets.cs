@@ -6,8 +6,8 @@ using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
 /// <summary>
-/// Harness-only jet variants (issues #21, #58): does a triangle emerge from the physics? Each variant is the default airframe with
-/// a few physics numbers changed, buying one thing and paying for it in the same physics. Nothing here is in the game.
+/// Harness-only jet variants (issues #21, #58, #63): does a triangle emerge from the physics? Each variant is the default airframe with
+/// a few physics or flight-computer numbers changed, buying one thing and paying for it in the same physics. Nothing here is in the game.
 /// The tuning file, if any, is applied to the default first, so every variant moves with it.
 /// </summary>
 static class Jets
@@ -106,6 +106,12 @@ static class Jets
             // speed (141 m/s against 169): what is left of the bigger wing is its sustained turn and its slower best turn.
             Name = "Delta7.5g", Buys = "+25% wing area (the Delta)", Pays = "the Delta's costs, and a g limit of 7.5 (from 9)",
             Change = DeltaWing, ChangeFbw = c => { c.MaxG = 7.5f; return c; },
+        },
+        new Variant
+        {
+            // A probe, not a design: how far the g limit has to fall before the bigger wing stops winning the turning fight.
+            Name = "Delta6g", Buys = "+25% wing area (the Delta)", Pays = "the Delta's costs, and a g limit of 6 (from 9)",
+            Change = DeltaWing, ChangeFbw = c => { c.MaxG = 6f; return c; },
         },
         new Variant
         {
