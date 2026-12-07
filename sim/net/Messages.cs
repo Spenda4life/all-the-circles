@@ -16,6 +16,11 @@ namespace AllTheCircles.Sim.Net
         public int AircraftId;
         public ControlInput Input; // FireMissile is ignored here; MissileShots carries it
         public int MissileShots;
+        /// <summary>
+        /// Ticks the other jets were shown behind <see cref="Tick"/> when this input was made (the client's render time), so
+        /// the server can hit-test its gun rounds against what the pilot aimed at. 0: not known (the server rewinds by the trip alone).
+        /// </summary>
+        public float ViewLag;
 
         private const byte GunBit = 1, FlareBit = 2;
 
@@ -31,6 +36,7 @@ namespace AllTheCircles.Sim.Net
             w.Write(Input.Throttle);
             w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0)));
             w.Write(MissileShots);
+            w.Write(ViewLag);
             w.Flush();
             return ms.ToArray();
         }
@@ -47,6 +53,7 @@ namespace AllTheCircles.Sim.Net
             m.Input.FireGun = (bits & GunBit) != 0;
             m.Input.Flares = (bits & FlareBit) != 0;
             m.MissileShots = r.ReadInt32();
+            m.ViewLag = r.ReadSingle();
             return m;
         }
     }

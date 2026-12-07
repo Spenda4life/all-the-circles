@@ -41,7 +41,7 @@ Test both bars from the vision before building more.
 - [ ] Bots win turning fights on tactics, not only by extending: nearly every turning fight still needs an extension (#34), and the first head-on pass decides most 1v1 matches (#33)
 
 ## Next: prove it online
-- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), `tools/NetTest`; at 150 ms one way corrections are centimetres and no bot crashes
+- [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
 - [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)

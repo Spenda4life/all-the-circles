@@ -10,7 +10,9 @@ namespace AllTheCircles.Sim.Net
     /// is flown once, on one server tick, and a client replaying its unacknowledged inputs one per tick lines up with the
     /// server. A slot whose input was lost is flown on the freshest input that has arrived instead (it stands in). The delay
     /// is the longest trip seen lately: it rises at once to an input that would have missed its slot (one slot is flown
-    /// twice), and falls a tick when a couple of seconds of inputs all came early (one slot is skipped).
+    /// twice), and falls a tick when a couple of seconds of inputs all came early (one slot is skipped). It also sets the
+    /// jet's <see cref="Aircraft.ViewDelay"/>: how far behind this server tick the pilot saw the other jets when making the
+    /// input (the delay plus the client's view lag, at most <see cref="SimConfig.MaxRewind"/>), for lag compensation.
     /// </summary>
     public sealed class RemotePilot : IPilot
     {
@@ -47,7 +49,7 @@ namespace AllTheCircles.Sim.Net
 
         public void Think(World w, Aircraft self, float dt, ref ControlInput input)
         {
-            if (!_have) { input = new ControlInput(); return; }
+            if (!_have) { input = new ControlInput(); self.ViewDelay = 0f; return; }
             int slot = Now - Delay;
             if (!_queue.TryGetValue(slot, out var m))
             {
@@ -58,6 +60,8 @@ namespace AllTheCircles.Sim.Net
             foreach (int t in _queue.Keys) if (t <= slot) _old.Add(t);
             foreach (int t in _old) _queue.Remove(t);
             input = m.Input;
+            // A stand-in's view lag is a good guess for the lost input's: the client renders a steady distance behind its ticks.
+            self.ViewDelay = SimMath.Clamp((Delay + m.ViewLag) * SimConfig.Dt, 0f, SimConfig.MaxRewind);
             // The shot count is cumulative, so a stand-in or a lost message cannot swallow a shot.
             input.FireMissile = m.MissileShots > _shotsFired;
             if (input.FireMissile) _shotsFired = m.MissileShots;
@@ -157,7 +161,9 @@ namespace AllTheCircles.Sim.Net
             Pilot.Think(View, me, dt, ref input);
             me.Input = input;
             if (input.FireMissile) _shots++;
-            Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots }.ToBytes(), now);
+            // How far behind this tick the other jets are shown: interpolated at the render time, or as the newest snapshot.
+            float viewLag = Predict ? (RenderTime >= 0f ? tick - RenderTime / dt : 0f) : (SnapshotTick >= 0 ? tick - SnapshotTick : 0f);
+            Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots, ViewLag = viewLag }.ToBytes(), now);
             if (!Predict) return;
             me.Fly(dt);
             me.Clearance = me.Position.Y - View.Surface(me.Position);
@@ -253,6 +259,55 @@ namespace AllTheCircles.Sim.Net
     }
 
     /// <summary>
+    /// The server's record of where each jet was over the last <see cref="Length"/> ticks, taken after every tick. The
+    /// current tick, mid-step, is read from the jets themselves. For lag compensation (<see cref="World.History"/>) and for
+    /// measuring the clients' picture against the truth.
+    /// </summary>
+    public sealed class PoseHistory : IPoseHistory
+    {
+        public const int Length = 128; // about 2 s, well past SimConfig.MaxRewind
+        private readonly World _w;
+        private readonly Vector3[,] _pos;
+        private readonly Dictionary<int, int> _index = new Dictionary<int, int>();
+        private int _last = -1; // newest tick recorded
+
+        public PoseHistory(World w)
+        {
+            _w = w;
+            _pos = new Vector3[Length, w.Aircraft.Count];
+            for (int i = 0; i < w.Aircraft.Count; i++) _index[w.Aircraft[i].Id] = i;
+            Record();
+        }
+
+        /// <summary>Notes where every jet is now. Call after each tick.</summary>
+        public void Record()
+        {
+            _last = _w.Ticks;
+            for (int i = 0; i < _w.Aircraft.Count; i++) _pos[_last % Length, i] = _w.Aircraft[i].Position;
+        }
+
+        public bool PositionAt(Aircraft a, float tick, out Vector3 position)
+        {
+            position = a.Position;
+            if (!_index.TryGetValue(a.Id, out int i)) return false;
+            if (tick >= _w.Ticks) return true; // now (or later: the jet as it is)
+            int t0 = (int)MathF.Floor(tick);
+            if (!At(a, i, t0, out var p0) || !At(a, i, t0 + 1, out var p1)) return false;
+            position = Vector3.Lerp(p0, p1, tick - t0);
+            return true;
+        }
+
+        private bool At(Aircraft a, int i, int tick, out Vector3 p)
+        {
+            p = a.Position;
+            if (tick == _w.Ticks) return true;
+            if (tick > _last || tick <= _last - Length || tick < 0) return false;
+            p = _pos[tick % Length, i];
+            return true;
+        }
+    }
+
+    /// <summary>
     /// A whole match played through simulated links: an authoritative server <see cref="World"/> and one client per jet, each
     /// with a bot flying from its own copy of the world. Measures how far each client's picture is from the truth, how much
     /// prediction has to correct, and how long inputs take to arrive. Engine-free, so it runs headless (tools/NetTest).
@@ -273,27 +328,28 @@ namespace AllTheCircles.Sim.Net
         /// sample per client, jet and tick. What interpolation itself gets wrong, apart from showing the past.
         /// </summary>
         public readonly List<float> InterpolationError = new List<float>();
-        public int GunKills, MissileKills, Crashes;
+        public int GunHits, GunKills, MissileKills, Crashes;
+        /// <summary>Where the server's jets were; with lag compensation on, gun rounds are hit-tested against it.</summary>
+        public readonly PoseHistory History;
         public readonly List<string> CrashCauses = new List<string>();
 
-        private const int HistoryTicks = 128; // about 2 s of server positions, for the interpolation error
-        private readonly Vector3[,] _truth;
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>(), _before = new Dictionary<int, int>();
         private readonly List<byte[]> _inbox = new List<byte[]>();
 
         /// <param name="predict">Step 2's client prediction and interpolation; false shows the newest snapshot as it is (step 1).</param>
         /// <param name="loadouts">Per server jet in spawn order (null: standard). Clients learn them only from snapshots.</param>
+        /// <param name="lagCompensation">Step 3: hit-test each gun round against the other jets as its shooter saw them.</param>
         public NetMatch(int teamSize, int seed, float latency, float jitter, float loss, Flight.Terrain terrain = null,
-            bool predict = true, IList<Loadout> loadouts = null)
+            bool predict = true, IList<Loadout> loadouts = null, bool lagCompensation = true)
         {
             var types = new AircraftType[teamSize];
             Server = World.CreateMatch(types, types, seed, terrain);
-            _truth = new Vector3[HistoryTicks, Server.Aircraft.Count];
+            History = new PoseHistory(Server);
+            if (lagCompensation) Server.History = History;
             for (int i = 0; i < Server.Aircraft.Count; i++)
             {
                 var a = Server.Aircraft[i];
                 if (loadouts != null && i < loadouts.Count && loadouts[i] != null) a.Apply(loadouts[i]);
-                _truth[0, i] = a.Position;
                 var pilot = new RemotePilot();
                 a.Pilot = pilot;
                 Remote[a.Id] = pilot;
@@ -315,8 +371,7 @@ namespace AllTheCircles.Sim.Net
         public void Step()
         {
             const float dt = SimConfig.Dt;
-            // The network runs on the tick count, not World.Time: a float summed tick by tick drifts by tenths of a second
-            // over a match, which would swamp the delays measured here.
+            // The network runs on the tick count (World.Time is derived from it), so every delay here is in whole ticks.
             int start = Tick;
             float now = start * dt;
 
@@ -335,11 +390,12 @@ namespace AllTheCircles.Sim.Net
             foreach (var kv in Remote) _before[kv.Key] = kv.Value.AppliedTick;
             Server.Tick(dt);
             Tick++;
-            for (int i = 0; i < Server.Aircraft.Count; i++) _truth[Tick % HistoryTicks, i] = Server.Aircraft[i].Position;
+            History.Record();
             foreach (var kv in Remote)
                 if (kv.Value.AppliedTick > _before[kv.Key]) InputDelays.Add((start - kv.Value.AppliedTick) * dt); // flies the step from `start`
             foreach (var e in Server.Events)
-                if (e.Type == SimEventType.Kill)
+                if (e.Type == SimEventType.GunHit) GunHits++;
+                else if (e.Type == SimEventType.Kill)
                 {
                     if (e.ActorId < 0) { Crashes++; CrashCauses.Add($"{e.Text} at {Tick * dt:0} s"); }
                     else if (e.Text != null && e.Text.EndsWith("guns")) GunKills++;
@@ -367,21 +423,10 @@ namespace AllTheCircles.Sim.Net
                     if (!truth.Alive || truth.Id == c.AircraftId) continue;
                     var seen = c.View.Get(truth.Id);
                     PositionError.Add(Vector3.Distance(seen.Position, truth.Position));
-                    if (c.Predict && TruthAt(i, c.RenderTime, out var then))
+                    if (c.Predict && c.RenderTime >= 0f && History.PositionAt(truth, c.RenderTime / SimConfig.Dt, out var then))
                         InterpolationError.Add(Vector3.Distance(seen.Position, then));
                 }
             }
-        }
-
-        /// <summary>Where server jet <paramref name="index"/> was at <paramref name="time"/> (tick clock), between ticks.</summary>
-        private bool TruthAt(int index, float time, out Vector3 position)
-        {
-            position = default;
-            float ticks = time / SimConfig.Dt;
-            int t0 = (int)MathF.Floor(ticks);
-            if (t0 < 0 || t0 + 1 > Tick || t0 <= Tick - HistoryTicks) return false;
-            position = Vector3.Lerp(_truth[t0 % HistoryTicks, index], _truth[(t0 + 1) % HistoryTicks, index], ticks - t0);
-            return true;
         }
 
         public void Run()

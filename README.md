@@ -67,7 +67,7 @@ tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
-  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic.
+  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/, game/Audio/ or tools/ reference Godot (also run by SimTests).
 docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.

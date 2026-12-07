@@ -102,6 +102,21 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** Smoothing corrections visually: left to the game client (#20), the bots need the true state. Extrapolating the other jets to the present: it would cut the 60 m "behind now", but at the cost of jets that jump when they turn; that trade belongs with lag compensation for hits. Delta-compressed bullets: 7.6 KB/s per client is not yet a reason.
 
+## 2026-12-07: Network test, step 3: lag compensation for gun rounds
+
+**Decision (agent, issue #47).** The server rewinds the other jets for gun rounds; clients keep showing them interpolated in the past, not extrapolated to the present.
+
+- Each input carries its **view lag**: ticks between the input and the render time the client showed the others at. The server's `RemotePilot` adds the input's own delay and sets `Aircraft.ViewDelay`, clamped to `SimConfig.MaxRewind` (0.7 s, enough for 250 ms one way with jitter). A lost input's slot reuses the freshest input's view lag.
+- Each round takes its shooter's `ViewDelay` when fired (`Bullet.Rewind`) and keeps it for its whole flight: it is tested against each jet where it was that long before the current tick (`World.History`, an `IPoseHistory`; `sim/net`'s `PoseHistory` keeps 2 s of positions and reads between ticks). The shooter is not rewound: it is predicted, so the server already has it where its pilot saw it. Too old for the history: the round tests against the present.
+- A world without a history (every local match, the harness) is unchanged, bit for bit.
+- Missiles are not rewound: they fly for seconds and steer themselves, so where the target was when the shot was taken barely matters.
+
+**What it does to the victim.** A jet can be hit up to the shooter's rewind (about 0.4 s at 150 ms one way, at most 0.7 s) after it left the shooter's lead on its own screen: it breaks, sees the tracers pass, and still takes the hit. The air has little cover, so this is mostly felt as hits after a jink; a jet that died in the meantime is never hit (rewound positions are tested only for jets alive now). The cap bounds what a client can claim: a client that lies about its view lag gains at most 0.7 s.
+
+**Why.** The shooter's lead is aimed at what it sees, so testing against that is the only way to make a well-led burst hit at any latency, and it costs nothing locally. Measured (40 matches a link, 1v1): at 150 ms, 7.5 gun hits a match with it, 6.8 without, 7.8 locally; accuracy 26.5, 21.4 and 22.4 hits per 100 rounds.
+
+**Alternatives.** Extrapolating the other jets to the present on the client: a jet pulling 9 g moves tens of metres off a straight line in 0.4 s, so the picture would jump at every snapshot and leads would be aimed at guesses; it would also feed the bots' and missiles' sensors a guessed world. Both together: possible later for drawing (#20 may smooth), but hits stay rewound. Rewinding the whole world state (rotations, other rounds): positions are all the hit test reads.
+
 ## 2026-12-07: The fly-by-wire brakes alpha changes by what the elevator can do
 
 **Decision (agent, issue #30).** The pitch loop's alpha term (`PitchSharpness` times the alpha error) is capped by a stopping profile: the alpha rate from which the elevator, braking with `FlyByWire.PitchBrakeShare` (0.5) of its full pitch acceleration at this dynamic pressure, after swinging over for `PitchBrakeShare * SurfaceLimit / SurfaceRate` seconds, stops exactly on the wanted alpha. The tighter of the two wins. It is a dev-menu slider ("Pitch braking share").

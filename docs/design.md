@@ -80,17 +80,21 @@ The match runs server-authoritative through simulated links (`sim/net`, headless
 
 **Other jets: interpolated.** The client keeps the snapshots it receives and shows the others 100 ms (`SimConfig.InterpolationDelay`, two snapshots) behind its estimate of the server's clock (the shortest trip lately), on a cubic through both snapshots' positions and velocities. Past the newest snapshot it dead-reckons for at most 250 ms. Missiles, gun rounds, radar, stores and the match come from the newest snapshot as they are.
 
-10 matches per link, 1v1, bots on every client (2026-12-07). Interpolation error is the other jets against where the server had them at the moment shown; "behind now" against where they are now.
+**Gun hits: lag compensated.** A pilot aims at the other jets as its client shows them, which at 150 ms one way is about 0.4 s in the server's past (the input's trip, the snapshot's trip, and the 100 ms of interpolation). Each input says how many ticks behind it the others were shown (its view lag); the server adds the input's own delay and rewinds the other jets that far for every gun round the jet fires (`Aircraft.ViewDelay`, carried by the round as `Bullet.Rewind`, at most 0.7 s, `SimConfig.MaxRewind`). It keeps 2 s of jet positions (`PoseHistory`) and tests the round's path against where each jet was at the matching moment, between ticks. The shooter is never rewound: its jet is predicted, so the server has it where its pilot saw it. The cost falls on the target: it can be hit up to that rewind after it turned out of the shooter's lead, as its own screen saw it. Missiles are not rewound (they fly for seconds and guide themselves). A local match has no history, so nothing changes there.
 
-| One-way delay | Avg length | Kills (gun / missile / crash) | Crashes without prediction | Input delay | Round trip | Correction, mean / max | Interpolation error | Behind now |
-|---|---|---|---|---|---|---|---|---|
-| none (local) | 124 s | 6 / 4 / 0 | - | - | - | - | - | - |
-| 0 ms | 86 s | 6 / 4 / 0 | 0 | 0 ms | 17 ms | 0 / 0 m | under 0.01 m | 21 m |
-| 100 ms | 91 s | 3 / 7 / 0 | 0 | 117 ms | 250 ms | 0 / 0 m | under 0.01 m | 44 m |
-| 150 ms | 79 s | 4 / 6 / 0 | 7 | 167 ms | 350 ms | 0 / 0.1 m | under 0.01 m | 56 m |
-| 250 ms | 137 s | 3 / 7 / 0 | 10 | 283 ms | 572 ms | 0 / 3.7 m | under 0.01 m | 65 m |
+40 matches per link, 1v1, bots on every client (2026-12-07). Interpolation error is the other jets against where the server had them at the moment shown; "behind now" against where they are now. Hits per 100 rounds is the bots' accuracy; "none" is the same link without lag compensation.
 
-Without prediction (step 1, every jet as the newest snapshot had it) a bot flying its own jet from state a round trip old swings its roll loop stop to stop and spirals into the ground: 7 of 10 matches at 150 ms, all 10 at 250 ms, and no gun kill lands at 100 ms. With prediction no bot crashes, and gun kills come back. Corrections are near zero because the sim is the same code on both ends and inputs line up with server ticks; a lost input costs centimetres, and the rare metres are the server's input delay stepping a tick when jitter moves the longest trip. The other jets are drawn where they really were, but about 60 m behind where they are at 150 ms: guns lead what the client sees, and hits are decided on the server, so lag compensation is the next question.
+| One-way delay | Avg length | Kills (gun / missile / crash) | Gun hits per match (none) | Hits per 100 rounds (none) | Crashes without prediction | Input delay | Round trip | Correction, mean / max | Interpolation error | Behind now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| none (local) | 90 s | 25 / 15 / 0 | 7.8 | 22.4 | - | - | - | - | - | - |
+| 0 ms | 93 s | 18 / 22 / 0 | 6.8 (6.1) | 26.6 (24.5) | 0 | 0 ms | 17 ms | 0 / 0 m | under 0.01 m | 20 m |
+| 100 ms | 87 s | 22 / 19 / 0 | 6.6 (6.4) | 24.9 (21.8) | 0 | 117 ms | 250 ms | 0 / 0 m | under 0.01 m | 44 m |
+| 150 ms | 98 s | 23 / 17 / 0 | 7.5 (6.8) | 26.5 (21.4) | 29 | 167 ms | 350 ms | 0 / 0.1 m | under 0.01 m | 53 m |
+| 250 ms | 107 s | 27 / 13 / 0 | 7.6 (7.2) | 22.5 (19.3) | 40 | 283 ms | 572 ms | 0 / 3.7 m | under 0.01 m | 71 m |
+
+Without prediction (step 1, every jet as the newest snapshot had it) a bot flying its own jet from state a round trip old swings its roll loop stop to stop and spirals into the ground: 29 of 40 matches at 150 ms, all 40 at 250 ms. With prediction no bot crashes. Corrections are near zero because the sim is the same code on both ends and inputs line up with server ticks; a lost input costs centimetres, and the rare metres are the server's input delay stepping a tick when jitter moves the longest trip. The other jets are drawn where they really were, but about 50 to 70 m behind where they are now.
+
+Without lag compensation that costs less than the 50 m suggests: accuracy falls from 22 to 21 hits per 100 rounds at 150 ms and 19 at 250 ms, because most gun hits are head-on passes, where a target drawn late along the line of sight only shifts the round's time of flight. With it the bots hit 25 to 27 per 100 rounds through 150 ms, above the local match (why is not measured yet), and at 150 ms 7.5 gun hits a match against 7.8 locally. Which fights reach guns range moves the per-match numbers by about 10% between runs; accuracy is the steadier measure.
 
 **Determinism.** On one machine and runtime the same seed and the same inputs give the same match bit for bit: a seeded 2v2 hashed every tick for 60 s repeats exactly, also after and beside other matches in the same process (`tools/SimTests/DeterminismTests.cs`). Across machines it is not guaranteed (platform maths in `MathF`), so only the server steps the real world; see [decisions.md](decisions.md).
 

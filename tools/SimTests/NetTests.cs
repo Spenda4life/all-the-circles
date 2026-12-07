@@ -16,13 +16,14 @@ namespace AllTheCircles.Tests
         {
             var m = new InputMessage
             {
-                Tick = 1234, AircraftId = 3, MissileShots = 2,
+                Tick = 1234, AircraftId = 3, MissileShots = 2, ViewLag = 24.5f,
                 Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Yaw = 1f, Throttle = 0.8f, FireGun = true, Flares = true },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
             Assert.That(r.Tick, Is.EqualTo(1234));
             Assert.That(r.AircraftId, Is.EqualTo(3));
             Assert.That(r.MissileShots, Is.EqualTo(2));
+            Assert.That(r.ViewLag, Is.EqualTo(24.5f));
             Assert.That(r.Input.Pitch, Is.EqualTo(0.5f));
             Assert.That(r.Input.Roll, Is.EqualTo(-0.25f));
             Assert.That(r.Input.Yaw, Is.EqualTo(1f));
@@ -160,6 +161,7 @@ namespace AllTheCircles.Tests
             p.Offer(new InputMessage { Tick = 2, Input = new ControlInput { Pitch = 0.2f }, MissileShots = 1 });
             Assert.That(p.Delay, Is.EqualTo(5), "the longest trip sets the delay");
             Assert.That(Fly(6).Pitch, Is.EqualTo(0.1f));
+            Assert.That(me.ViewDelay, Is.EqualTo(5 * SimConfig.Dt).Within(1e-6f), "no view lag sent: the rewind is the input's own delay");
             Assert.That(input.FireMissile, Is.True);
             Assert.That(p.AppliedTick, Is.EqualTo(1));
             Assert.That(Fly(7).Pitch, Is.EqualTo(0.2f), "the next tick flies the next input, not the newest");
@@ -171,10 +173,16 @@ namespace AllTheCircles.Tests
             Assert.That(p.AppliedTick, Is.EqualTo(3));
             Assert.That(p.StoodIn, Is.EqualTo(1));
             p.Now = 9;
-            p.Offer(new InputMessage { Tick = 4, Input = new ControlInput { Pitch = 0.4f }, MissileShots = 2 });
+            p.Offer(new InputMessage { Tick = 4, Input = new ControlInput { Pitch = 0.4f }, MissileShots = 2, ViewLag = 10.5f });
             Assert.That(Fly(9).Pitch, Is.EqualTo(0.4f));
+            Assert.That(me.ViewDelay, Is.EqualTo(15.5f * SimConfig.Dt).Within(1e-6f), "the pilot saw the others 10.5 ticks before making the input, 5 ticks ago");
             Assert.That(input.FireMissile, Is.True, "the lost message's shot comes with the next count");
             Assert.That(p.AppliedTick, Is.EqualTo(4));
+
+            p.Now = 10;
+            p.Offer(new InputMessage { Tick = 5, ViewLag = 1000f });
+            Fly(10);
+            Assert.That(me.ViewDelay, Is.EqualTo(SimConfig.MaxRewind), "a client cannot ask for more than the rewind limit");
         }
 
         [Test]
@@ -232,6 +240,90 @@ namespace AllTheCircles.Tests
             Assert.That(nm.Server.Aircraft[0].JammerPairs, Is.EqualTo(2));
         }
 
+        // Lag compensation, with the geometry under control: a frozen shooter fires one round straight ahead, and a frozen
+        // target is moved by hand along a line across its path. The round, fired on tick FireTick (late enough that the
+        // history reaches back), reaches the line at tick `cross`.
+        private const int FireTick = 40;
+        private const int Rewind = 24; // ticks: 0.4 s, about what a 150 ms link needs
+        private static readonly Vector3 TargetVelocity = new Vector3(200f, 0f, 0f);
+
+        private static (int Tick, Vector3 Point) WhereTheRoundCrosses()
+        {
+            var w = GunRange(out _, out _);
+            const float line = 400f;
+            for (int t = 0; t < 160; t++)
+            {
+                w.Aircraft[0].Input = new ControlInput { FireGun = t == FireTick };
+                w.Tick(SimConfig.Dt);
+                foreach (var b in w.Bullets)
+                    if (b.Position.Z >= line)
+                        return (w.Ticks, Vector3.Lerp(b.PrevPosition, b.Position, (line - b.PrevPosition.Z) / (b.Position.Z - b.PrevPosition.Z)));
+            }
+            throw new System.InvalidOperationException("the round never crossed the line");
+        }
+
+        private static World GunRange(out Aircraft shooter, out Aircraft target)
+        {
+            var w = new World(5);
+            shooter = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 3000f, 0f), Vector3.UnitZ, 200f, null);
+            target = w.Spawn(AircraftType.Fighter, 1, new Vector3(-5000f, 3000f, 400f), Vector3.UnitX, 200f, null);
+            shooter.Frozen = target.Frozen = true;
+            return w;
+        }
+
+        /// <summary>Gun hits when the target is at <paramref name="at"/> on tick <paramref name="atTick"/>, flying on.</summary>
+        private static int Hits(Vector3 at, int atTick, float viewDelay, bool history)
+        {
+            var w = GunRange(out var shooter, out var target);
+            shooter.ViewDelay = viewDelay;
+            var h = new PoseHistory(w);
+            if (history) w.History = h;
+            int hits = 0;
+            for (int t = 0; t < 160; t++)
+            {
+                target.Position = at + TargetVelocity * ((w.Ticks + 1 - atTick) * SimConfig.Dt); // where it is after this tick
+                shooter.Input = new ControlInput { FireGun = t == FireTick }; // one round
+                w.Tick(SimConfig.Dt);
+                h.Record();
+                foreach (var e in w.Events) if (e.Type == SimEventType.GunHit) hits++;
+                w.Events.Clear();
+            }
+            return hits;
+        }
+
+        [Test]
+        public void LagCompensationHitsTheJetWhereTheShooterSawIt()
+        {
+            var (cross, point) = WhereTheRoundCrosses();
+            float delay = Rewind * SimConfig.Dt;
+            // The shooter saw the target crossing the round's path, but that was Rewind ticks ago: it has flown on 80 m.
+            Assert.That(Hits(point, cross - Rewind, delay, history: true), Is.EqualTo(1), "rewound: a hit where the shooter aimed");
+            Assert.That(Hits(point, cross - Rewind, delay, history: false), Is.Zero, "no history: the server hits on the present, a miss");
+            // The other way round: the target is on the path now, but the shooter saw it 80 m short of it.
+            Assert.That(Hits(point, cross, delay, history: true), Is.Zero, "rewound: the shooter did not lead what it saw");
+            Assert.That(Hits(point, cross, 0f, history: true), Is.EqualTo(1), "a local pilot: no rewind");
+            // Half a tick: the history is read between ticks.
+            Assert.That(Hits(point, cross - Rewind, delay + 0.5f * SimConfig.Dt, history: true), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void PoseHistoryKeepsAboutTwoSecondsAndReadsBetweenTicks()
+        {
+            var w = World.CreateMatch(One, One, 9);
+            var h = new PoseHistory(w);
+            var a = w.Aircraft[0];
+            var track = new List<Vector3> { a.Position };
+            for (int t = 0; t < 200; t++) { w.Tick(SimConfig.Dt); h.Record(); track.Add(a.Position); }
+            Assert.That(h.PositionAt(a, 150f, out var p), Is.True);
+            Assert.That(p, Is.EqualTo(track[150]));
+            Assert.That(h.PositionAt(a, 150.25f, out p), Is.True);
+            Assert.That(Vector3.Distance(p, Vector3.Lerp(track[150], track[151], 0.25f)), Is.LessThan(1e-3f));
+            Assert.That(h.PositionAt(a, 200f, out p) && p == a.Position, Is.True, "now");
+            Assert.That(h.PositionAt(a, 200 - PoseHistory.Length + 1, out _), Is.True);
+            Assert.That(h.PositionAt(a, 200 - PoseHistory.Length, out _), Is.False, "too old: the round hits the present instead");
+            Assert.That(PoseHistory.Length * SimConfig.Dt, Is.GreaterThan(SimConfig.MaxRewind + SimConfig.Dt));
+        }
+
         // The thresholds of docs/decisions.md (2026-12-07): at 150 ms and 2% loss, a correction under 1 m at p99 and 10 m at
         // most; other jets within 0.5 m on average and 2 m at p95 of where the server had them at the time shown.
         [Test]
@@ -252,6 +344,9 @@ namespace AllTheCircles.Tests
                 float now = nm.Tick * SimConfig.Dt;
                 Assert.That(now - c.RenderTime, Is.InRange(0.15f + SimConfig.InterpolationDelay - 1e-3f, 0.15f + 0.015f + SimConfig.Dt + SimConfig.InterpolationDelay + 1e-3f),
                     "other jets are shown one trip (seen a tick at a time) plus the interpolation delay behind");
+                // The server rewinds this client's rounds by its input's trip plus how far behind that input it saw the others.
+                Assert.That(nm.Server.Get(c.AircraftId).ViewDelay, Is.InRange(2f * 0.15f + SimConfig.InterpolationDelay - 2f * SimConfig.Dt,
+                    2f * (0.15f + 0.015f) + SimConfig.InterpolationDelay + 3f * SimConfig.Dt));
             }
         }
 
