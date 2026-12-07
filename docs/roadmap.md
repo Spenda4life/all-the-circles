@@ -28,7 +28,7 @@ Test both bars from the vision before building more.
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
 - [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 52% and 58% in [strategy.md](strategy.md) round 9; check it holds)
-- [ ] More cycles: one at each size after the head-on jink ([strategy.md](strategy.md) round 9); Stack (2v2) and Low (4v4) trail
+- [ ] More cycles: two at each size after the re-merge, within noise of round 9's one ([strategy.md](strategy.md) round 10); Stack (2v2) and Low (4v4) trail
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -40,7 +40,7 @@ Test both bars from the vision before building more.
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)
 - [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
-- [ ] The tactics bot's turning-fight edge (72% against the old bot) carries into whole 1v1 matches (54%) (#54)
+- [x] The tactics bot's edge carries into whole 1v1 matches: it points at each head-on re-merge in the turning fight and keeps its pull when slow, and beats the old bot 66% of whole matches (was 54%) and 88% of turning fights (was 72%) (#54)
 - [ ] Gun rounds hit the jet's shape, not a 6 m sphere (#55)
 
 ## Next: prove it online

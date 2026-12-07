@@ -311,6 +311,35 @@ Tactics bots now pull out of the line of fire when they meet an enemy nose to no
 3. **Cycles:** one at each size: Low > Pincer > Bracket > Low at 2v2 (was that and two through Flank), High > Flank > Cap > High at 4v4 (was High > Pincer > Bracket > High).
 4. **Still open:** Stack is now the weakest plan at 2v2 and Low at 4v4, and Cap and Flank still draw against themselves.
 
+## Round 10: bots point at a re-merge (2026-12-07)
+
+Tactics bots now point at the other jet when its nose comes round to them in a fight, instead of dropping the nose for speed, and keep their full pull when slow while they have height (design.md, Bots; #54). Before is `origin/main` the same day (the same matrix as round 9's after). Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 50% → 45% | 50% → 50% |
+| Low | 45% → 46% | 41% → 36% |
+| Rush | 52% → 50% | 58% → 55% |
+| Bracket | 50% → 53% | 47% → 49% |
+| Bait | 54% → 55% | 58% → 57% |
+| Stack | 39% → 42% | 43% → 44% |
+| Flank | 55% → 58% | 54% → 53% |
+| Pincer | 50% → 49% | 44% → 47% |
+| Cap | 58% → 54% | 55% → 59% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 323 → 328 | 186 → 176 |
+| Flameouts | 0 → 0 | 4 → 2 |
+| Crashes (all fuelled) | 2 → 0 | 0 → 3 |
+| Gun / missile kills | 4,450 / 4,010 → 4,433 / 4,023 | 11,359 / 8,471 → 11,321 / 8,668 |
+
+(Counted as round 9 did: the per-plan rows summed, so a match between two different plans counts twice. The 4v4 crashes are two matches, Rush v Cap and the Bracket mirror: low-fuel jets mushing into the ground at the stall in a pull-up, the same failure as round 9's two at 2v2.)
+
+1. **Within noise.** Every plan moved 5 points or less, inside a cell's ±7; every bot in a team match got the same change, so the plans' relative strength barely shifted. The spread: 42% to 58% at 2v2 (was 39% to 58%), 36% to 59% at 4v4 (was 41% to 58%).
+2. **Cycles:** two at each size: High > Pincer > Stack > High and Low > Pincer > Bracket > Low at 2v2 (was the second only), High > Flank > Rush > High and Bracket > Bait > Pincer > Bracket at 4v4 (was High > Flank > Cap > High). With cells good to ±7 points, cycles still come and go.
+3. **Still open:** Low trails at 4v4 (36%) and Stack at 2v2 (42%); Cap and Flank still draw against themselves.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

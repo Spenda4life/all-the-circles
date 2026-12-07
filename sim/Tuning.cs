@@ -122,6 +122,8 @@ namespace AllTheCircles.Sim
             Add("Bots", "Jink on after their gun is off (s)", 0, 3, 0.05f, () => SimConfig.BotJinkHold, v => SimConfig.BotJinkHold = v);
             Add("Bots", "Jink when their lead is inside (deg)", 0, 30, 0.5f, () => SimConfig.BotJinkCone, v => SimConfig.BotJinkCone = v);
             Add("Bots", "Not a stalemate with a lead inside (deg)", 0, 90, 1, () => SimConfig.BotNearShot, v => SimConfig.BotNearShot = v);
+            Add("Bots", "Re-merge: their nose on us inside (deg)", 0, 180, 5, () => SimConfig.BotRemergeAngle, v => SimConfig.BotRemergeAngle = v);
+            Add("Bots", "Re-merge inside (m)", 0, 8000, 100, () => SimConfig.BotRemergeRange, v => SimConfig.BotRemergeRange = v);
         }
 
         private static void AddFlight()
