@@ -59,7 +59,7 @@ In menus the left stick moves the cursor and A clicks; Start launches. The menu 
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
           Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
-          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and clients in one process).
+          net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients in one process).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project.
@@ -67,7 +67,7 @@ tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
-  NetTest/         Matches through simulated links (0, 100, 250 ms, 2% loss): input delay, position error, traffic.
+  NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic.
   SoundLab/        Renders the generated sounds (game/Audio) to WAV for listening without the game.
   check-sim-purity.sh  Fails if sim/ references Godot.
 docs/     Vision (why), design (what), roadmap (when), strategy (plan-vs-plan results), decisions.
@@ -88,7 +88,7 @@ dotnet run -c Release --project tools/BalanceHarness -- 40
 ```
 
 ```bash
-dotnet run -c Release --project tools/NetTest -- 10   # matches per link; CRASHES=1 lists crashes
+dotnet run -c Release --project tools/NetTest -- 10   # matches per link (optional team size after); CRASHES=1 lists crashes
 ```
 
 ```bash

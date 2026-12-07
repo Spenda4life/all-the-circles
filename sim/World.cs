@@ -144,14 +144,8 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
-                a.PrevPosition = a.Position;
-                a.PrevRotation = a.Rotation;
-                if (a.Frozen) continue;
-                Vector3 v0 = a.Velocity;
                 bool hadFuel = a.Fuel > 0f;
-                a.Body.Input = a.Input.Stick;
-                for (int i = 0; i < FlightSteps; i++) a.Body.Step();
-                a.Acceleration = (a.Velocity - v0) / dt;
+                a.Fly(dt);
                 if (hadFuel && a.Fuel <= 0f) Emit(SimEventType.Flameout, a.Id, -1, a.Position, a.Name + " is out of fuel");
             }
 
