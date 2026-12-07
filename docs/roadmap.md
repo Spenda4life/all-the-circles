@@ -9,6 +9,7 @@
 - [x] Visuals approved by play-testing (2026-12-04)
 - [x] Weapons, sensors and bots on the new physics; the match flies the flight sim and the arcade model is gone
 - [x] Sim tests cover the weapon and flight rules in design.md: missile give-up, proximity fuse, seeker memory, flare burn-out, gun rounds, fuel burn, engine spool and lapse, fly-by-wire limits (#13)
+- [x] Balance harness writes JSON (`--json`), diffs two runs (`--compare`) and checks itself for determinism (`--determinism`) (#16)
 
 ## Now: find the game
 Test both bars from the vision before building more.
@@ -43,7 +44,7 @@ Test both bars from the vision before building more.
 - [ ] Network test with simulated delay (step 1 done: snapshots and inputs over a simulated link, `tools/NetTest`; next, client prediction and interpolation)
 - [ ] Server-authoritative sim (it is engine-free already), client prediction and interpolation
 - [ ] Lobby, team select; bots fill empty slots
-- [ ] Deterministic replays
+- [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
