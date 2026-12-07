@@ -35,6 +35,8 @@ namespace AllTheCircles.Sim.Net
     {
         public readonly World Server;
         public readonly NetClient Client;
+        /// <summary>Where the server's jets were; the server hit-tests gun rounds against it (step 3's lag compensation).</summary>
+        public readonly PoseHistory History;
         public readonly RemotePilot Remote;
         public readonly int PlayerId;
         public int Tick { get; private set; }
@@ -54,6 +56,8 @@ namespace AllTheCircles.Sim.Net
             if (server.Aircraft.Count != view.Aircraft.Count)
                 throw new ArgumentException("the client world must come from the same CreateMatch call as the server's");
             Server = server;
+            History = new PoseHistory(server);
+            server.History = History;
             PlayerId = playerId;
             for (int i = 0; i < server.Aircraft.Count; i++)
             {
@@ -115,6 +119,7 @@ namespace AllTheCircles.Sim.Net
             if (running)
             {
                 Server.Tick(dt);
+                History.Record();
                 foreach (var e in Server.Events) _events.Add((start + 1, e));
                 Server.Events.Clear();
             }
