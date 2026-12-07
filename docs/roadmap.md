@@ -20,7 +20,7 @@ Test both bars from the vision before building more.
 - [ ] Decide what forces a team to commit (vision question)
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
-- [x] Radar gives you away: measured, didn't help silent plans, parked on `radar-rwr-experiment` ([strategy.md](strategy.md) round 3)
+- [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
 - [ ] Information and stealth, take two: direction-only warning, or hiding in clouds and valleys
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
@@ -53,7 +53,7 @@ Test both bars from the vision before building more.
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
-- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on `sound-pass-wip`.
+- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader were parked on a `sound-pass-wip` branch, which is not on GitHub (owner's PC, if anywhere).
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later

@@ -235,7 +235,7 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Radar warning receiver measured and parked
 
-**Decision (agent, PR #23).** Not merged. The radar warning receiver (a radar that is on can be heard by any enemy inside its cone out to 30 km, shared with the team; the low plans fly silent; amber ticks on the HUD scope) is parked on the `radar-rwr-experiment` branch.
+**Decision (agent, PR #23).** Not merged. The radar warning receiver (a radar that is on can be heard by any enemy inside its cone out to 30 km, shared with the team; the low plans fly silent; amber ticks on the HUD scope) was parked on a `radar-rwr-experiment` branch, which is not on GitHub (owner's PC, if anywhere).
 
 **Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
 

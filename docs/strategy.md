@@ -127,7 +127,7 @@ Overall win %, round 2 → round 3:
 2. **Flank got worse.** Without its own radar it couldn't find a team that waits: 47 of 50 matches against Cap were draws, and it won none of the rest.
 3. **Fewer cycles.** None at 2v2 (round 2 had seven); two at 4v4 (High > Stack > Cap > High, Low > Flank > Rush > Low).
 
-**Decision:** not merged. The code is parked on the `radar-rwr-experiment` branch. A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink.
+**Decision:** not merged. The code was parked on a `radar-rwr-experiment` branch, which is not on GitHub (owner's PC, if anywhere). A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink.
 
 ## Round 4: loadouts (2026-12-05)
 
@@ -496,7 +496,7 @@ dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
 dotnet run -c Release --project tools/BalanceHarness -- jets 100 2
 ```
 
-All eight jets, after #57 (gun rounds hit the jet's shape) and #61; the first four rows are the rerun of the matrices above. From the normal start, 1v1 (200 a cell, ±7 points):
+All eight jets, after #57 (gun rounds hit the jet's shape) and #61, measured on main 146324e (PR #64); the first four rows are the rerun of the matrices above. Rerun on main e210d24 (after #60's terrain check, #62), `jets 200 1` and `jets 100 2` move no cell by more than 2 points and no overall by more than 1; that rerun had 9 fuelled crashes (1v1, both starts) and 1 (2v2), all variant jets slow and nose high on little fuel (#71). From the normal start, 1v1 (200 a cell, ±7 points):
 
 | | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | **Overall** |
 |---|---|---|---|---|---|---|---|---|---|
