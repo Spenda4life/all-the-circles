@@ -31,8 +31,11 @@ namespace AllTheCircles.Sim
     /// <summary>Where the jets were: lets the server hit-test a round against the past its shooter saw (lag compensation).</summary>
     public interface IPoseHistory
     {
-        /// <summary>Where <paramref name="a"/> was at <paramref name="tick"/> (fractional, on the world's tick count); false if not kept.</summary>
-        bool PositionAt(Aircraft a, float tick, out Vector3 position);
+        /// <summary>
+        /// Where <paramref name="a"/> was and how it was turned at <paramref name="tick"/> (fractional, on the world's tick
+        /// count); false if not kept. The gun hits the jet's shape, so the orientation matters as much as the position.
+        /// </summary>
+        bool PoseAt(Aircraft a, float tick, out Vector3 position, out Quaternion rotation);
     }
 
     public sealed class Aircraft

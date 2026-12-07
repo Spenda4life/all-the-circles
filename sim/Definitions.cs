@@ -74,8 +74,12 @@ namespace AllTheCircles.Sim
         public float MuzzleSpeed = 1000f;
         public float Drag = 2e-4f;          // per metre at sea-level density: speed loss = Drag * density ratio * v²
         public float Lifetime = 2f;
-        public float HitRadius = 6f;        // about the jet's size
-        public float Damage = 12f;
+        /// <summary>
+        /// Rounds hit the jet's shape: an ellipsoid of the airframe's length, span and height (<see cref="Flight.Airframe"/>),
+        /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
+        /// </summary>
+        public float HitScale = 1f;
+        public float Damage = 25f;          // four hits kill: rounds must hit the shape now, not a 6 m sphere
         public float SpreadRadians = 0.003f;
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
