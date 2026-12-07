@@ -47,8 +47,13 @@ namespace AllTheCircles.Sim
         // Where the fight's aim point was a tick ago, to see how fast it is moving (BotStyle.Tactics).
         private Vector3 _lastAim;
         private float _lastAimTime = -1f;
+        // Spoiling a head-on gun pass (BotStyle.Tactics): which way, out of the line of fire, and until when.
+        private Vector3 _jinkSide;
+        private float _jinkUntil;
         /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
         public bool Extending { get; private set; }
+        /// <summary>Jinking out of a head-on gun pass (for the harness and debugging).</summary>
+        public bool Jinking { get; private set; }
 
         public BotBrain(int seed)
         {
@@ -63,7 +68,7 @@ namespace AllTheCircles.Sim
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             input = new ControlInput(); // start clean: held buttons must not stick
-            Extending = false;
+            Extending = Jinking = false;
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
             bool burner = false;
@@ -212,6 +217,8 @@ namespace AllTheCircles.Sim
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
             if (me.Speed < best * 0.8f) maxG = Math.Min(maxG, 5f);        // slow: ease off, a full pull would only bleed more
 
+            if (Style.Tactics && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
+
             if (w.Time >= _nextWobble)
             {
                 float wobble = SimMath.Lerp(3f, 0.5f, _skill) * SimMath.Deg2Rad;
@@ -229,6 +236,34 @@ namespace AllTheCircles.Sim
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>
+        /// A head-on pass with their gun on us: get out of the line of fire instead of holding the nose steady for our own
+        /// shot. Nose to nose there is no deflection to solve, so whoever holds still on the lead first wins: a coin toss.
+        /// Their lead predicts the path we were flying; a full pull across the line of sight takes us off it. Toward the side
+        /// they pass on, a little up, so the jink is also the lead turn into the fight after. Our gun still fires if the nose
+        /// swings across them.
+        /// </summary>
+        private bool Jink(World w, Aircraft me, Aircraft target, float d, Vector3 dir, out Vector3 away)
+        {
+            away = me.Forward;
+            bool headOn = Vector3.Dot(target.Forward, dir) < -0.9f && Vector3.Dot(me.Forward, dir) > 0.9f;
+            if (headOn && d < SimConfig.BotJinkRange
+                && SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotJinkCone * SimMath.Deg2Rad)
+            {
+                if (w.Time >= _jinkUntil) // a new jink: pick its side once, so the pull doesn't flip as the jets pass
+                {
+                    Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, dir), me.Right);
+                    Vector3 up = Vector3.Cross(dir, right);
+                    float side = Vector3.Dot(target.Position - me.Position, right) >= 0f ? 1f : -1f;
+                    _jinkSide = SimMath.SafeNormalize(right * side + up * 0.5f, up);
+                }
+                _jinkUntil = w.Time + SimConfig.BotJinkHold;
+            }
+            if (w.Time >= _jinkUntil || d > SimConfig.BotJinkRange) return false;
+            away = SimMath.SafeNormalize(me.Forward + _jinkSide * 2f, me.Forward); // well off the nose: a full pull
+            return true;
         }
 
         /// <summary>

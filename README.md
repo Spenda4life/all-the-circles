@@ -102,6 +102,12 @@ dotnet run -c Release --project tools/BalanceHarness -- plans 50
 
 The strategy matrix: every team plan against every other ([docs/strategy.md](docs/strategy.md)).
 
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+```
+
+The jet matrix: harness-only airframe variants (burner, turner, missile carrier, `tools/BalanceHarness/Jets.cs`) against each other, with each one's measured top speed, turn and heat ([docs/strategy.md](docs/strategy.md), #21).
+
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```

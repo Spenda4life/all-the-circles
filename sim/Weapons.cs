@@ -15,7 +15,7 @@ namespace AllTheCircles.Sim
         public static float Of(Aircraft t, Vector3 from)
         {
             var b = t.Body;
-            float engine = b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + 3f * SimMath.Clamp01(b.Power - 1f) : 0.08f;
+            float engine = b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f) : 0.08f;
             // +1 seen from straight ahead, -1 from straight behind.
             float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
             float aspect = r < 0f ? SimMath.Lerp(0.5f, 1f, -r) : SimMath.Lerp(0.5f, 0.1f, r);

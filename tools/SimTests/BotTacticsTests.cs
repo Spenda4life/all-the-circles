@@ -112,6 +112,76 @@ namespace AllTheCircles.Tests
             finally { SimConfig.BotPatience = savedPatience; SimConfig.BotExtendWait = savedWait; SimConfig.BotNearShot = savedNear; }
         }
 
+        /// <summary>Whether the bot jinks within a second, 900 m nose to nose with a still enemy whose nose is this far off its lead on us.</summary>
+        private static bool JinksUnderAHeadOnGun(BotStyle style, float theirLeadOffDeg)
+        {
+            var w = new World(5);
+            var bot = new BotBrain(4) { Style = style };
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
+            var them = T.Jet(w, 1, new Vector3(0, 6000, 900), -SimMath.Forward, 0f, null);
+            them.Frozen = true;
+            Vector3 lead = Gunnery.Aim(them, me, out _);
+            them.Body.Rotation = SimMath.LookRotation(SimMath.Yaw(lead, theirLeadOffDeg * SimMath.Deg2Rad), SimMath.Up);
+            bool jinked = false;
+            T.Run(w, 1f, () => jinked |= bot.Jinking);
+            return jinked;
+        }
+
+        [Test]
+        public void ATacticsBotJinksOutOfAHeadOnGunPass()
+        {
+            Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 0f), Is.True, "their gun is on us: get out of the line of fire");
+            Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 10f), Is.False, "their gun is well off us: hold the nose for our own shot");
+            Assert.That(JinksUnderAHeadOnGun(BotStyle.Classic, 0f), Is.False, "the classic bot holds its nose and trades shots");
+        }
+
+        /// <summary>
+        /// Two bots 3 km apart flying straight at each other, as two freelance teams meet. True if either died within 8 s of
+        /// closing inside 1.5 km: the pass decided the fight.
+        /// </summary>
+        private static bool HeadOnPassKills(int seed, BotStyle style)
+        {
+            var w = new World(seed * 7919, Terrain.Shared);
+            var r = new SimRandom(seed * 31 + 7);
+            float alt = r.Range(3000f, 6000f);
+            for (int team = 0; team < 2; team++)
+            {
+                float side = team == 0 ? -1f : 1f;
+                var a = w.Spawn(AircraftType.Fighter, team, new Vector3(r.Range(-30f, 30f), alt, side * 1500f),
+                    new Vector3(0f, 0f, -side), r.Range(190f, 230f), new BotBrain(r.NextUInt().GetHashCode()));
+                ((BotBrain)a.Pilot).Style = style;
+            }
+            Sensors.Update(w);
+            float merged = -1f;
+            while (w.State == MatchState.Running && (merged < 0f || w.Time < merged + 8f) && w.Time < 30f)
+            {
+                w.Tick(SimConfig.Dt);
+                w.Events.Clear();
+                if (merged < 0f && Vector3.Distance(w.Aircraft[0].Position, w.Aircraft[1].Position) < 1500f) merged = w.Time;
+            }
+            return w.State != MatchState.Running;
+        }
+
+        [Test]
+        public void AHeadOnPassBetweenTacticsBotsRarelyDecidesTheFight()
+        {
+            // Holding the nose steady for the shot, two bots trade gun bursts and front-aspect missiles and one dies in
+            // most passes (the classic bot); jinking out of the other's line of fire, both usually come through (#33).
+            const int n = 40;
+            var classic = new bool[n];
+            var tactics = new bool[n];
+            Parallel.For(0, n, i =>
+            {
+                classic[i] = HeadOnPassKills(i + 1, BotStyle.Classic);
+                tactics[i] = HeadOnPassKills(i + 1, BotStyle.Full);
+            });
+            int c = 0, t = 0;
+            for (int i = 0; i < n; i++) { if (classic[i]) c++; if (tactics[i]) t++; }
+            Assert.That(c, Is.GreaterThan(n / 2), $"classic passes with a kill: {c} of {n}");
+            Assert.That(t, Is.LessThan(n / 2), $"tactics passes with a kill: {t} of {n}");
+            Assert.That(t, Is.LessThan(c / 2), $"tactics {t} against classic {c}");
+        }
+
         /// <summary>A jet in a steady level turn at 4 g, through the same autopilot as a bot.</summary>
         private sealed class Circler : IPilot
         {
