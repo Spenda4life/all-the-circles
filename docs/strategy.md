@@ -399,6 +399,33 @@ The autopilot's terrain safety now counts the dive a jet is curving into and the
 2. **Within noise** otherwise: every plan moved 2 points or less except Flank at 4v4 (+2) and Cap (−2), inside a cell's ±7.
 3. **Cycles:** five at 2v2 (High > Flank > Rush > High, High > Flank > Stack > High, High > Pincer > Rush > High, High > Pincer > Bracket > High, High > Pincer > Stack > High), was six; one at 4v4 (High > Flank > Cap > High), was one (Bracket > Flank > Pincer > Bracket). They still come and go.
 
+## Round 13: the jink starts before the other gun reaches (2026-12-07, #69)
+
+Tactics bots now jink from 1,800 m (was 1,200 m), before a head-on gun reaches at 1,100 m, and at the other jet's lead within 3° of its nose (was 2°) (design.md, Bots; #69). Before is round 12's after (`origin/main`, 4d42421), rerun with the same arguments (`plans 50`). Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 47% → 44% | 50% → 55% |
+| Low | 48% → 48% | 40% → 41% |
+| Rush | 51% → 47% | 58% → 55% |
+| Bracket | 53% → 41% | 48% → 40% |
+| Bait | 52% → 59% | 58% → 60% |
+| Stack | 38% → 49% | 42% → 42% |
+| Flank | 61% → 57% | 56% → 53% |
+| Pincer | 50% → 49% | 44% → 50% |
+| Cap | 54% → 58% | 55% → 55% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 324 → 330 | 154 → 142 |
+| Flameouts | 2 → 2 | 0 → 0 |
+| Crashes | 0 → 0 | 0 → 0 |
+| Gun / missile kills | 5,189 / 3,454 → 4,811 / 3,651 | 13,013 / 7,396 → 12,619 / 7,592 |
+
+1. **No crashes** at either size; a few hundred kills move from the gun to missiles, as more head-on passes end with both jets alive.
+2. **Bracket falls** 12 points at 2v2 and 8 at 4v4, the most of any plan, and is now the weakest at both sizes; its two pairs meet the enemy nose to nose from two sides, and those passes now kill less. **Stack rises** 11 points at 2v2 (38% → 49%), no longer the weakest there, and **Bait** gains 7 at 2v2: it fights the enemy on the drag, at the team's guns, rather than at the merge. Every other move is inside a cell's ±7.
+3. **Cycles:** five at 2v2 (High > Flank > Stack > High, High > Pincer > Rush > High, High > Pincer > Cap > High, Low > Bait > Bracket > Low, Low > Stack > Cap > Low), was five with three different; one at 4v4 (High > Flank > Cap > High), unchanged. Every plan sits between 41% and 59% at 2v2 and 40% and 60% at 4v4.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

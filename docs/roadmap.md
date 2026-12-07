@@ -42,6 +42,7 @@ Test both bars from the vision before building more.
 - [x] The first head-on pass no longer decides most 1v1 matches: tactics bots jink out of a head-on gun, and the first kill comes at the first merge in 19% of 1v1 matches, was 85% (#33)
 - [x] The tactics bot's edge carries into whole 1v1 matches: it points at each head-on re-merge in the turning fight and keeps its pull when slow, and beats the old bot 58% of whole matches in the style matrix and 63% of 800 in `duel` (was 50%) and 86% of turning fights (was 72%); with the 6 m sphere, where it was tuned, 66% (was 54%) (#54)
 - [x] Gun rounds hit the jet's shape (an ellipsoid of its length, span and height, turned with it), not a 6 m sphere; four hits kill (#55)
+- [x] The tactics bot wins the first pass too: it jinks from 1,800 m, before the other gun reaches, at a 3° lead, and beats the old bot 75% of whole matches in the style matrix, both sides (was 57%), and 74% of 800 in `duel` (was 62%) (#69)
 
 ## Next: prove it online
 - [x] Network test with simulated delay: snapshots and inputs over a simulated link (step 1), client prediction of the own jet and interpolation of the others (step 2), lag compensation for gun rounds (step 3), `tools/NetTest`; at 150 ms one way corrections are centimetres, no bot crashes, and gun hits per match are within 4% of a local match
