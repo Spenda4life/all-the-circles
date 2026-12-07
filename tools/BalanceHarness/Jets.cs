@@ -6,7 +6,7 @@ using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
 /// <summary>
-/// Harness-only jet variants (issue #21): does a triangle emerge from the physics? Each variant is the default airframe with
+/// Harness-only jet variants (issues #21, #58): does a triangle emerge from the physics? Each variant is the default airframe with
 /// a few physics numbers changed, buying one thing and paying for it in the same physics. Nothing here is in the game.
 /// The tuning file, if any, is applied to the default first, so every variant moves with it.
 /// </summary>
@@ -18,6 +18,8 @@ static class Jets
         public Func<Airframe, Airframe> Change = f => f;
         /// <summary>Missiles on the pylons (the standard loadout carries 4: two pairs).</summary>
         public int Missiles = 4;
+        /// <summary>Changes to the shared missile for this jet's pylons (null: the shared missile itself).</summary>
+        public Func<MissileDef, MissileDef> ChangeMissile;
 
         /// <summary>A copy of the shared airframe with this variant's changes.</summary>
         public Airframe Frame() => Change(FlightDefaults.Frame.Clone());
@@ -28,6 +30,8 @@ static class Jets
             a.Body.Frame = Frame();
             a.Fuel = a.StartFuel = Math.Min(a.Def.Fuel, a.Body.Frame.MaxFuel);
             a.Missiles = Missiles;
+            // Copied from the shared missile at apply time, so a tuning file moves it too.
+            a.MissileKind = ChangeMissile == null ? WeaponDefs.Missile : ChangeMissile(WeaponDefs.Missile.Clone());
             a.UpdateStores();
         }
     }
@@ -53,12 +57,49 @@ static class Jets
             Name = "Carrier", Buys = "6 missiles (third pylon pair)", Pays = "+500 kg structure, +2 missiles' weight and rail drag",
             Change = f => { f.EmptyMass += 500f; return f; }, Missiles = 6,
         },
+        // The candidates of #58: each changes one physics or weapon number the #52 decision named.
+        new Variant
+        {
+            // Speed without the plume: a bigger core engine, so it is fast on dry power, which a seeker hears four times less.
+            // Same fuel per newton dry; the burner's total thrust is the standard one's, so it adds less on top.
+            Name = "Cruiser", Buys = "+40% dry thrust (burner total unchanged)", Pays = "+300 kg engine, +40% dry fuel flow",
+            Change = f => { f.DryThrust *= 1.4f; f.DryFuelFlow *= 1.4f; f.EmptyMass += 300f; return f; },
+        },
+        new Variant
+        {
+            // The Turner's wing kept to the standard span: a quarter more area is a quarter lower aspect ratio, and induced
+            // drag goes as one over aspect ratio. The Turner as it stands gets its area at no induced-drag cost (a longer span).
+            Name = "Delta", Buys = "+25% wing area", Pays = "+300 kg wing, drag scales with the area, induced drag x1.25 (same span)",
+            Change = f => { f.WingArea *= 1.25f; f.InducedDrag *= 1.25f; f.EmptyMass += 300f; return f; },
+        },
+        new Variant
+        {
+            // The Turner whose bigger wing root takes the tank volume: it starts with 900 kg of fuel, not 1,500.
+            Name = "Dry", Buys = "+25% wing area", Pays = "+300 kg wing, drag scales with the area, 900 kg of fuel (from 1,500)",
+            Change = f => { f.WingArea *= 1.25f; f.EmptyMass += 300f; f.MaxFuel = 900f; return f; },
+        },
+        new Variant
+        {
+            // Per-jet missile energy instead of more missiles: the same four pylons, a motor that burns 60% longer at the same
+            // thrust, so its missiles keep their speed on a tail chase. Paid in the missiles' weight and drag on the rails.
+            Name = "Striker", Buys = "missiles burn 60% longer (8.8 s)", Pays = "+16 kg propellant a missile (102 kg each), rail drag x1.2",
+            ChangeMissile = LongBurn,
+        },
     };
+
+    static MissileDef LongBurn(MissileDef m)
+    {
+        m.BurnTime *= 1.6f;
+        m.Propellant *= 1.6f;
+        m.LaunchMass += m.Propellant - WeaponDefs.Missile.Propellant;
+        m.RailDrag *= 1.2f;
+        return m;
+    }
 
     /// <summary>What the physics makes of a variant, at 4,000 m with the start fuel, full burner.</summary>
     public struct Performance
     {
-        public float Mass, WingLoading, TopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, BurnerHeat, SeekerRange, BurnerSeconds;
+        public float Mass, WingLoading, TopSpeed, DryTopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, BurnerHeat, SeekerRange, BurnerSeconds;
     }
 
     public const float TestAltitude = 4000f;
@@ -84,6 +125,11 @@ static class Jets
         Fly(a, 240f, hard: false);
         p.TopSpeed = a.Speed;
 
+        // The same on full dry power: as fast as it goes without the plume.
+        a = Jet(v, 250f);
+        Fly(a, 240f, hard: false, throttle: 0.6f);
+        p.DryTopSpeed = a.Speed;
+
         // Sustained turn: full burner, full aft stick, bank set to hold the height, until speed settles; then averaged.
         a = Jet(v, 250f);
         Fly(a, 60f, hard: true);
@@ -105,18 +151,18 @@ static class Jets
         return a;
     }
 
-    static void Fly(Aircraft a, float seconds, bool hard)
+    static void Fly(Aircraft a, float seconds, bool hard, float throttle = 1f)
     {
         int steps = (int)(seconds * FlightBody.StepRate);
-        for (int i = 0; i < steps; i++) Step(a, hard);
+        for (int i = 0; i < steps; i++) Step(a, hard, throttle);
     }
 
     /// <summary>One flight step with a test pilot holding the height: by pitch when straight, by bank when pulling hard.</summary>
-    static void Step(Aircraft a, bool hard)
+    static void Step(Aircraft a, bool hard, float throttle = 1f)
     {
         var b = a.Body;
         float climb = b.Velocity.Y, high = b.Position.Y - TestAltitude;
-        var input = new PilotInput { Throttle = 1f };
+        var input = new PilotInput { Throttle = throttle };
         if (hard)
         {
             float bank = MathF.Atan2(-b.Right.Y, b.Up.Y);
@@ -136,14 +182,14 @@ static class Jets
     public static void PrintPerformance(Report report)
     {
         Console.WriteLine($"JETS: what the physics makes of each variant at {TestAltitude:0} m, start fuel, its missiles and 24 flares, full burner\n");
-        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"heat",5} {"seeker m",9} {"burner s",9}");
+        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"dry m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"heat",5} {"seeker m",9} {"burner s",9}");
         foreach (var v in All)
         {
             var p = Measure(v);
-            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.BurnerHeat,5:0.0} {p.SeekerRange,9:0} {p.BurnerSeconds,9:0}");
+            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.DryTopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.BurnerHeat,5:0.0} {p.SeekerRange,9:0} {p.BurnerSeconds,9:0}");
             report.Add("jets performance", v.Name, "", new Dictionary<string, double>
             {
-                ["massKg"] = p.Mass, ["wingLoading"] = p.WingLoading, ["topSpeed"] = p.TopSpeed,
+                ["massKg"] = p.Mass, ["wingLoading"] = p.WingLoading, ["topSpeed"] = p.TopSpeed, ["dryTopSpeed"] = p.DryTopSpeed,
                 ["sustainedTurnDeg"] = p.SustainedTurn, ["sustainedSpeed"] = p.SustainedSpeed,
                 ["bestTurnDeg"] = p.BestTurn, ["bestTurnSpeed"] = p.BestTurnSpeed,
                 ["burnerHeat"] = p.BurnerHeat, ["seekerRange"] = p.SeekerRange, ["burnerSeconds"] = p.BurnerSeconds,

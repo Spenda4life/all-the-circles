@@ -28,7 +28,7 @@ using AllTheCircles.Sim.Flight;
 //       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes]
-//       Jet matrix (Jets.cs, issue #21): harness-only airframe variants (burner, turner, missile carrier) against each
+//       Jet matrix (Jets.cs, issues #21, #58): harness-only airframe variants (burner, turner, carrier, and #58's candidates) against each
 //       other, freelance: what each variant measures at, then each pairing from the normal start and, at 1v1, from a
 //       neutral pass. Default sizes 1 and 2.
 //

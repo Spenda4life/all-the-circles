@@ -229,7 +229,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             if (!a.Alive || a.Missiles <= 0) { a.LockTargetId = -1; a.LockProgress = 0f; a.LockInRange = false; return; }
             var current = Get(a.LockTargetId);
             if (current != null && !RailSees(a, current)) current = null;
@@ -256,7 +256,7 @@ namespace AllTheCircles.Sim
 
         private static bool RailSees(Aircraft a, Aircraft t)
         {
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             Vector3 to = t.Position - a.Position;
             return SimMath.Angle(a.Forward, to) <= d.RailHalfAngle * SimMath.Deg2Rad &&
                    to.Length() <= Heat.DetectRange(d, Heat.Of(t, a.Position));
@@ -266,7 +266,7 @@ namespace AllTheCircles.Sim
         {
             if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
             var target = Get(a.LockTargetId);
-            var d = WeaponDefs.Missile;
+            var d = a.MissileKind;
             a.Missiles--;
             a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;

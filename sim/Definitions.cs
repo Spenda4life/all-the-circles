@@ -66,6 +66,9 @@ namespace AllTheCircles.Sim
         public float LethalRadius = 6f;     // m: full damage inside this
         public float BlastRadius = 22f;     // m: no damage beyond this
         public float Damage = 130f;
+
+        /// <summary>A separate copy to change (the harness's jet variants); the shared missile stays as it is.</summary>
+        public MissileDef Clone() => (MissileDef)MemberwiseClone();
     }
 
     public sealed class GunDef

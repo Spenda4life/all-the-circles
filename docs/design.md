@@ -107,8 +107,8 @@ Without lag compensation the gun barely works over a link: accuracy falls from 2
 ## Open questions
 
 1. **Bot fights.** Tactics win turning fights against the old bot (86%, guns-only 71%), mirror turning fights end in a kill without an extension, the head-on pass no longer decides most 1v1 matches (24%), and in whole 1v1 matches the tactics bot beats the old one 58 to 63% (#54).
-2. **Does a triangle emerge?** Not yet, for plans or jets. Team plans ([strategy.md](strategy.md)): one counter cycle at each size (round 9, after the head-on jink), every plan between 39% and 58%; Stack is the weakest at 2v2 and Low at 4v4. Jets (strategy.md, 2026-12-07, #21): three harness-only airframes (burner, turner, missile carrier) give no cycle; from the normal start they're within noise of each other (measured before the head-on jink, #33; rerun `jets`), and from a neutral pass the turner wins 83 to 96% and the carrier loses to everything, because bots only ever turn with the enemy.
-3. **Jets.** More airframes once one plays well: not on the 2026-12-07 numbers (#21). Measure again with `jets` once bots fly to their jet's strength.
+2. **Does a triangle emerge?** Not yet, for plans or jets. Team plans ([strategy.md](strategy.md)): one counter cycle at each size (round 9, after the head-on jink), every plan between 39% and 58%; Stack is the weakest at 2v2 and Low at 4v4. Jets (strategy.md, "Jets", #21, #52, #58): seven harness-only airframes (burner, turner, missile carrier, dry-thrust cruiser, a turner that pays in induced drag, one that pays in fuel, longer-burning missiles) give no cycle; from the normal start they sit within 45 to 58%, and from a neutral pass every big-wing jet wins 78 to 96% against every standard-wing one, because every fight comes to a turning fight.
+3. **Jets.** More airframes once one plays well: not on the 2026-12-07 numbers (#21, #52, #58).
 4. **Rounds.** Best-of-N between rounds.
 
 ## The flight sim
