@@ -51,13 +51,17 @@ namespace AllTheCircles.Sim.Net
         }
     }
 
-    /// <summary>What a client needs of one jet to draw it and to fly it as a bot or player.</summary>
+    /// <summary>What a client needs of one jet to draw it, to fly it as a bot or player, and to predict it.</summary>
     public struct AircraftState
     {
         public int Id;
         public bool Alive;
         public Vector3 Position, Velocity, Acceleration, Rates;
         public Quaternion Rotation;
+        /// <summary>The flight computer's memory, so a client replaying its own inputs from here flies as the server did.</summary>
+        public Flight.FlightBody.ControlState Controls;
+        /// <summary>The pylons, so the client's jet has the server's weight and drag (and jammers).</summary>
+        public Store Outer, Inner;
         public float Power, Fuel, Health, GunHeat;
         public bool GunOverheated;
         public int Missiles, Flares, Kills;
@@ -66,6 +70,69 @@ namespace AllTheCircles.Sim.Net
         public bool LockInRange;
         /// <summary>The newest input tick from this jet's remote pilot the server has applied (-1: none).</summary>
         public int AckInputTick;
+
+        public static AircraftState Of(Aircraft a, int ack)
+        {
+            var l = a.Loadout ?? Loadouts.Standard;
+            return new AircraftState
+            {
+                Id = a.Id, Alive = a.Alive,
+                Position = a.Position, Velocity = a.Velocity, Acceleration = a.Acceleration, Rates = a.Body.Rates,
+                Rotation = a.Rotation, Controls = a.Body.Controls, Outer = l.Outer, Inner = l.Inner,
+                Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
+                GunOverheated = a.GunOverheated,
+                Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills,
+                LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
+                AckInputTick = ack,
+            };
+        }
+
+        /// <summary>Overwrites the jet with this state: where it is and how it moves, its stores and its status.</summary>
+        public void ApplyTo(Aircraft a, World w)
+        {
+            a.Alive = Alive;
+            ApplyPose(a, w);
+            a.Body.Controls = Controls;
+            a.Body.Power = Power;
+            a.Body.Fuel = Fuel;
+            a.PrevPosition = Position;
+            a.PrevRotation = Rotation;
+            if (a.Loadout == null || a.Loadout.Outer != Outer || a.Loadout.Inner != Inner)
+            {
+                a.Loadout = Loadouts.Of(Outer, Inner);
+                a.JammerPairs = a.Loadout.JammerPairs;
+                a.StartFlares = a.Def.Flares + a.Loadout.ExtraFlares;
+            }
+            a.Health = Health;
+            a.GunHeat = GunHeat;
+            a.GunOverheated = GunOverheated;
+            a.Missiles = Missiles;
+            a.Flares = Flares;
+            a.UpdateStores();
+            a.Kills = Kills;
+            a.LockTargetId = LockTargetId;
+            a.LockProgress = LockProgress;
+            a.LockInRange = LockInRange;
+        }
+
+        /// <summary>Just where the jet is and how it moves (an interpolated jet gets only this each tick).</summary>
+        public void ApplyPose(Aircraft a, World w)
+        {
+            a.Body.Position = Position;
+            a.Body.Velocity = Velocity;
+            a.Body.Rotation = Rotation;
+            a.Body.Rates = Rates;
+            a.Acceleration = Acceleration;
+            a.Clearance = Position.Y - w.Surface(Position);
+        }
+    }
+
+    /// <summary>A gun round in flight. The owner is an aircraft id (aircraft come first, so ids under 256).</summary>
+    public struct BulletState
+    {
+        public Vector3 Position, Velocity;
+        public float Age;
+        public int OwnerId;
     }
 
     public struct MissileState
@@ -78,8 +145,8 @@ namespace AllTheCircles.Sim.Net
     }
 
     /// <summary>
-    /// The server's world at one tick: every jet, every missile, the match state and the ground-radar blips. Flares and
-    /// bullets are left out for now (no bot or HUD reading needs them from the network yet); events are not sent either.
+    /// The server's world at one tick: every jet, missile and gun round, the match state and the ground-radar blips. Flares
+    /// are left out (the dispenser is automatic and nothing a client does reads them), and so are events.
     /// </summary>
     public sealed class Snapshot
     {
@@ -89,6 +156,7 @@ namespace AllTheCircles.Sim.Net
         public int Winner;
         public readonly List<AircraftState> Aircraft = new List<AircraftState>();
         public readonly List<MissileState> Missiles = new List<MissileState>();
+        public readonly List<BulletState> Bullets = new List<BulletState>();
         public readonly List<(int Team, int Id, SweepBlip Blip)> Sweep = new List<(int, int, SweepBlip)>();
 
         /// <param name="acks">Per aircraft id, the newest applied remote input tick; null for none.</param>
@@ -96,19 +164,7 @@ namespace AllTheCircles.Sim.Net
         {
             var s = new Snapshot { Tick = tick, Time = w.Time, State = w.State, Winner = w.Winner };
             foreach (var a in w.Aircraft)
-            {
-                s.Aircraft.Add(new AircraftState
-                {
-                    Id = a.Id, Alive = a.Alive,
-                    Position = a.Position, Velocity = a.Velocity, Acceleration = a.Acceleration, Rates = a.Body.Rates,
-                    Rotation = a.Rotation,
-                    Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
-                    GunOverheated = a.GunOverheated,
-                    Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills,
-                    LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
-                    AckInputTick = acks != null && acks.TryGetValue(a.Id, out int ack) ? ack : -1,
-                });
-            }
+                s.Aircraft.Add(AircraftState.Of(a, acks != null && acks.TryGetValue(a.Id, out int ack) ? ack : -1));
             foreach (var m in w.Missiles)
             {
                 if (!m.Alive) continue;
@@ -118,6 +174,8 @@ namespace AllTheCircles.Sim.Net
                     Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected,
                 });
             }
+            foreach (var b in w.Bullets)
+                s.Bullets.Add(new BulletState { Position = b.Position, Velocity = b.Velocity, Age = b.Age, OwnerId = b.OwnerId });
             for (int team = 0; team < w.Sweep.Length; team++)
                 foreach (var kv in w.Sweep[team]) s.Sweep.Add((team, kv.Key, kv.Value));
             return s;
@@ -132,31 +190,7 @@ namespace AllTheCircles.Sim.Net
             w.Time = Time;
             w.State = State;
             w.Winner = Winner;
-            foreach (var s in Aircraft)
-            {
-                var a = w.Get(s.Id);
-                if (a == null) continue;
-                a.Alive = s.Alive;
-                a.Body.Position = s.Position;
-                a.Body.Velocity = s.Velocity;
-                a.Body.Rotation = s.Rotation;
-                a.Body.Rates = s.Rates;
-                a.Body.Power = s.Power;
-                a.Body.Fuel = s.Fuel;
-                a.PrevPosition = s.Position;
-                a.PrevRotation = s.Rotation;
-                a.Acceleration = s.Acceleration;
-                a.Clearance = s.Position.Y - w.Surface(s.Position);
-                a.Health = s.Health;
-                a.GunHeat = s.GunHeat;
-                a.GunOverheated = s.GunOverheated;
-                a.Missiles = s.Missiles;
-                a.Flares = s.Flares;
-                a.Kills = s.Kills;
-                a.LockTargetId = s.LockTargetId;
-                a.LockProgress = s.LockProgress;
-                a.LockInRange = s.LockInRange;
-            }
+            foreach (var s in Aircraft) { var a = w.Get(s.Id); if (a != null) s.ApplyTo(a, w); }
             w.Missiles.Clear();
             foreach (var s in Missiles)
             {
@@ -168,6 +202,13 @@ namespace AllTheCircles.Sim.Net
                     LastSeen = SimMath.SafeNormalize(s.Velocity, SimMath.Forward),
                 });
             }
+            w.Bullets.Clear();
+            foreach (var b in Bullets)
+                w.Bullets.Add(new Bullet
+                {
+                    Position = b.Position, PrevPosition = b.Position, Velocity = b.Velocity, Age = b.Age, OwnerId = b.OwnerId,
+                    Team = w.Get(b.OwnerId)?.Team ?? 0,
+                });
             foreach (var blips in w.Sweep) blips.Clear();
             foreach (var (team, id, blip) in Sweep) w.Sweep[team][id] = blip;
             Sensors.Update(w);
@@ -175,7 +216,7 @@ namespace AllTheCircles.Sim.Net
 
         public byte[] ToBytes()
         {
-            using var ms = new MemoryStream(64 + Aircraft.Count * 128 + Missiles.Count * 48);
+            using var ms = new MemoryStream(64 + Aircraft.Count * 168 + Missiles.Count * 48 + Bullets.Count * 27);
             using var w = new BinaryWriter(ms);
             w.Write(Tick);
             w.Write(Time);
@@ -188,6 +229,10 @@ namespace AllTheCircles.Sim.Net
                 w.Write((byte)((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0)));
                 Write(w, a.Position); Write(w, a.Velocity); Write(w, a.Acceleration); Write(w, a.Rates);
                 Write(w, a.Rotation);
+                var c = a.Controls;
+                w.Write(c.Elevator); w.Write(c.Aileron); w.Write(c.Rudder); w.Write(c.Pitch); w.Write(c.Roll); w.Write(c.Slip);
+                w.Write(c.RollCmd); w.Write(c.BetaRef); w.Write(c.BetaRefRate);
+                w.Write((byte)((int)a.Outer | (int)a.Inner << 4));
                 w.Write(a.Power); w.Write(a.Fuel); w.Write(a.Health); w.Write(a.GunHeat);
                 w.Write((short)a.Missiles); w.Write((short)a.Flares); w.Write((short)a.Kills);
                 w.Write(a.LockTargetId); w.Write(a.LockProgress);
@@ -200,6 +245,13 @@ namespace AllTheCircles.Sim.Net
                 w.Write((byte)((int)m.Track | (m.Detected ? 0x80 : 0)));
                 Write(w, m.Position); Write(w, m.Velocity);
                 w.Write(m.Age);
+            }
+            w.Write((ushort)Bullets.Count);
+            foreach (var b in Bullets)
+            {
+                Write(w, b.Position); Write(w, b.Velocity);
+                w.Write((ushort)Math.Round(b.Age * 1000f)); // ms: a round lives 2 s
+                w.Write((byte)b.OwnerId);
             }
             w.Write((ushort)Sweep.Count);
             foreach (var (team, id, b) in Sweep)
@@ -224,6 +276,14 @@ namespace AllTheCircles.Sim.Net
                 a.Alive = (bits & 1) != 0; a.GunOverheated = (bits & 2) != 0; a.LockInRange = (bits & 4) != 0;
                 a.Position = ReadV(r); a.Velocity = ReadV(r); a.Acceleration = ReadV(r); a.Rates = ReadV(r);
                 a.Rotation = ReadQ(r);
+                a.Controls = new Flight.FlightBody.ControlState
+                {
+                    Elevator = r.ReadSingle(), Aileron = r.ReadSingle(), Rudder = r.ReadSingle(), Pitch = r.ReadSingle(),
+                    Roll = r.ReadSingle(), Slip = r.ReadSingle(), RollCmd = r.ReadSingle(), BetaRef = r.ReadSingle(),
+                    BetaRefRate = r.ReadSingle(),
+                };
+                byte pylons = r.ReadByte();
+                a.Outer = (Store)(pylons & 0xF); a.Inner = (Store)(pylons >> 4);
                 a.Power = r.ReadSingle(); a.Fuel = r.ReadSingle(); a.Health = r.ReadSingle(); a.GunHeat = r.ReadSingle();
                 a.Missiles = r.ReadInt16(); a.Flares = r.ReadInt16(); a.Kills = r.ReadInt16();
                 a.LockTargetId = r.ReadInt32(); a.LockProgress = r.ReadSingle();
@@ -240,6 +300,9 @@ namespace AllTheCircles.Sim.Net
                 m.Age = r.ReadSingle();
                 s.Missiles.Add(m);
             }
+            n = r.ReadUInt16();
+            for (int i = 0; i < n; i++)
+                s.Bullets.Add(new BulletState { Position = ReadV(r), Velocity = ReadV(r), Age = r.ReadUInt16() / 1000f, OwnerId = r.ReadByte() });
             n = r.ReadUInt16();
             for (int i = 0; i < n; i++)
             {

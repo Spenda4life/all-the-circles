@@ -158,7 +158,9 @@ namespace AllTheCircles.Tests
         [Test]
         public void TacticsBotWinsTurningFightsAgainstTheClassicBot()
         {
-            const int n = 40;
+            // The edge is about 57-60 % of decided fights against a 54.5 % bar, so 40 matches was a coin toss on any
+            // sim change (#27's tick clock moved it from passing to 21:19); 240 measured 145:94 before #27, 137:102 after.
+            const int n = 240;
             var won = new int[n];
             Parallel.For(0, n, i =>
             {

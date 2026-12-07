@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The harness's JSON report and diff (issue #16): engine- and sim-free, tested here. -->
+    <Compile Include="../BalanceHarness/Report.cs" Link="Harness/Report.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

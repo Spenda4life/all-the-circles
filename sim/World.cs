@@ -29,7 +29,18 @@ namespace AllTheCircles.Sim
         /// <summary>The ground. Null means flat sea everywhere.</summary>
         public Terrain Terrain;
 
-        public float Time;
+        /// <summary>Ticks run since the match began. The clock counts these, so it never drifts.</summary>
+        public int Ticks;
+        /// <summary>
+        /// Match clock in seconds, derived from <see cref="Ticks"/> (the sim always ticks at <see cref="SimConfig.TickRate"/>).
+        /// A float summed every tick drifted tenths of a second over a match (#27). Setting it (a network snapshot)
+        /// sets the tick count to the nearest tick.
+        /// </summary>
+        public float Time
+        {
+            get => (float)(Ticks / (double)SimConfig.TickRate);
+            set => Ticks = (int)Math.Round(value * (double)SimConfig.TickRate);
+        }
         public MatchState State = MatchState.Running;
         public int Winner = -1; // -1 = draw / undecided
         public float TimeLimit = SimConfig.TimeLimit;
@@ -127,7 +138,7 @@ namespace AllTheCircles.Sim
         public void Tick(float dt)
         {
             if (State == MatchState.Over) return;
-            Time += dt;
+            Ticks++;
 
             // 1. Pilots decide.
             foreach (var a in Aircraft)
@@ -144,14 +155,8 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
-                a.PrevPosition = a.Position;
-                a.PrevRotation = a.Rotation;
-                if (a.Frozen) continue;
-                Vector3 v0 = a.Velocity;
                 bool hadFuel = a.Fuel > 0f;
-                a.Body.Input = a.Input.Stick;
-                for (int i = 0; i < FlightSteps; i++) a.Body.Step();
-                a.Acceleration = (a.Velocity - v0) / dt;
+                a.Fly(dt);
                 if (hadFuel && a.Fuel <= 0f) Emit(SimEventType.Flameout, a.Id, -1, a.Position, a.Name + " is out of fuel");
             }
 

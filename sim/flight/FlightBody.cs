@@ -55,6 +55,28 @@ namespace AllTheCircles.Sim.Flight
         private float _rollCmd;               // roll rate request after the coordination limit
         private float _betaRef, _betaRefRate; // the sideslip the yaw loop is steering along, and how fast it moves
 
+        /// <summary>The flight computer's memory: surface positions and filtered requests. With the public state above it is
+        /// everything a step depends on, so a copy of the body that is given both flies on exactly as the original.</summary>
+        public struct ControlState
+        {
+            public float Elevator, Aileron, Rudder, Pitch, Roll, Slip, RollCmd, BetaRef, BetaRefRate;
+        }
+
+        public ControlState Controls
+        {
+            get => new ControlState
+            {
+                Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, Slip = _slip,
+                RollCmd = _rollCmd, BetaRef = _betaRef, BetaRefRate = _betaRefRate,
+            };
+            set
+            {
+                Elevator = value.Elevator; Aileron = value.Aileron; Rudder = value.Rudder;
+                _pitch = value.Pitch; _roll = value.Roll; _slip = value.Slip;
+                _rollCmd = value.RollCmd; _betaRef = value.BetaRef; _betaRefRate = value.BetaRefRate;
+            }
+        }
+
         // Readouts from the last step
         public float Alpha { get; private set; }
         public float Beta { get; private set; }
@@ -258,7 +280,15 @@ namespace AllTheCircles.Sim.Flight
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
             float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
-            float pitchRateWant = SimMath.Clamp(acrossPath / v + c.PitchSharpness * (alphaWant - a.Alpha), -1.6f, 2.2f);
+            // Approach that alpha no faster than the elevator can stop the nose: braking with a share of its authority, after
+            // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
+            // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
+            float alphaError = alphaWant - a.Alpha;
+            float brake = c.PitchBrakeShare * qs * f.Chord * f.ElevatorPower * f.SurfaceLimit / f.PitchInertia;
+            float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
+            float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * Math.Abs(alphaError),
+                brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
+            float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
             // --- Roll: rate request about the flight path, so rolling doesn't swap alpha for sideslip.
             float rollWant = _roll * c.RollRate * (0.45f + 0.55f * SimMath.Clamp01(a.Q / 4000f)) * (1f - 0.45f * highAlpha);

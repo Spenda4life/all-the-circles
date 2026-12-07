@@ -246,6 +246,10 @@ namespace AllTheCircles.Sim
 
         // Network: the server sends a snapshot every this many ticks (3 = 20 Hz at 60 Hz ticks).
         public const int SnapshotInterval = 3;
+        /// <summary>s a client shows other jets behind its estimate of the server's clock: two snapshots, so one can be lost or late.</summary>
+        public const float InterpolationDelay = 0.1f;
+        /// <summary>s past the newest snapshot a client dead-reckons another jet before it holds it still.</summary>
+        public const float MaxExtrapolation = 0.25f;
 
         // Map altitude presets
         public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;

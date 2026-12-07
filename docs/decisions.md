@@ -54,9 +54,9 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 **Decision (agent, issue #18).** The network layer lives in `sim/net` (System.* only) and runs in one process for now:
 
 - **Server-authoritative snapshots.** The server's `World` is the only one stepped. Every 3 ticks (20 Hz, `SimConfig.SnapshotInterval`) it sends the full state of every jet (position, velocity, attitude, body rates, engine, fuel, health, stores, seeker lock), every live missile and the ground-radar blips. A client `World` from the same `CreateMatch` seed has the same ids, so a snapshot overwrites it in place and `Sensors.Update` rebuilds contacts and threats. Flares, bullets and events are not sent yet: no client reading needs them over the network in this test.
-- **Inputs every tick, newest wins.** The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
+- **Inputs every tick, newest wins** (superseded by the 2026-12-07 entry: one input slot per server tick). The client sends its `ControlInput` each tick; the server's `RemotePilot` flies the newest one, holds it while nothing arrives and drops anything older than one it used. The one-shot missile button is a running shot count instead of a flag, so 2% loss never eats a shot.
 - **`SimulatedLink`**: one-way delay, uniform jitter (which can reorder, like UDP) and loss, seeded. Messages cross it as bytes (`BinaryWriter`), so the serialisation is exercised on every message.
-- **Clock.** The network side counts ticks rather than reading `World.Time`, whose float sum drifts by tenths of a second over a match.
+- **Clock.** The network side counts ticks. (`World.Time` was then a float summed every tick and drifted by tenths of a second over a match; since #27 it is the tick count too.)
 - **Bots as the remote pilots.** Each client runs a `BotBrain` on its own delayed world, so the test shows what latency does to a pilot, not only to the picture.
 
 **Why.** Full snapshots are the simplest thing that is correct; at about 6 KB/s per client in 1v1 there is no bandwidth reason for deltas yet. Running bots through the clients turned up the real finding: at 250 ms one way a pilot flying its own jet from stale state cannot hold it, so step 2 (client-side prediction) is required, not a polish item.
@@ -106,6 +106,87 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 **Not reached.** Against the classic bot 63% of fights still see an extension: almost all of them are the classic bot running on its own clock (17 to 33 s without a shot), which only a kill inside that time prevents, and the tactics bot kills it in the first 30 s in about a fifth of fights.
 
 **Alternatives.** A feed-forward turn rate inside `Autopilot.Steer` would serve the map orders and the player's follow mode too, but changes how every order flies; the aim point is the bot's business. A longer patience would hide the stalemate rather than end it.
+
+## 2026-12-07: Network test, step 2: client prediction and interpolation
+
+**Decision (agent, issue #19).**
+
+- **The server flies inputs in slots** (`RemotePilot`): each server tick flies the input made `Delay` ticks earlier, every input exactly once. A lost input's slot flies on the freshest input that has arrived. `Delay` is the longest trip seen lately: it rises at once when an input would miss its slot (one slot is flown twice) and falls a tick after 120 arrivals that all came early (one slot is skipped). This replaces step 1's "newest input wins", whose ack did not line up with server ticks: every lost input then moved the predicted jet a whole tick (3.7 m).
+- **Prediction replays from the full flight state.** Snapshots carry the flight computer's memory (`FlightBody.ControlState`: surface positions and filtered requests), so replaying the unacknowledged inputs from a snapshot is exact. `Aircraft.Fly` is the one flight step for the server and the client. The first snapshot after the server has an input syncs the jet; corrections are measured from then on.
+- **Interpolation** 100 ms (two snapshots) behind the client's estimate of the server clock, which is the shortest trip lately (falls at once, creeps up 2% a snapshot). Positions on a cubic Hermite through both snapshots' positions and velocities; dead reckoning past the newest snapshot for at most 250 ms.
+- **Snapshots carry each jet's pylons** (one byte), applied with `UpdateStores`, so the client's jet has the server's mass, drag and jammer pairs whatever loadout it spawned with; **and gun rounds** (27 bytes each). Missiles and rounds are shown from the newest snapshot, not predicted or interpolated.
+- **Thresholds** at 150 ms one way and 2% loss, checked by `NetTests.PredictionAndInterpolationStayCloseToTheServerAt150ms`: corrections under 1 m at the 99th percentile and under 10 m at most; other jets within 0.5 m on average and 2 m at the 95th percentile of where the server had them at the time shown. Measured: 0.1 m at most, and under 0.01 m.
+
+**Why.** Prediction against an authoritative server is the standard answer, and in a single-process test with the same code on both ends it is exact apart from lost inputs and delay steps, so the thresholds have room for real machines. Sending the flight computer's memory (36 bytes a jet) was cheaper than predicting it and keeping a history of it. Two snapshots of interpolation delay survive one lost snapshot at 20 Hz.
+
+**Alternatives.** Smoothing corrections visually: left to the game client (#20), the bots need the true state. Extrapolating the other jets to the present: it would cut the 60 m "behind now", but at the cost of jets that jump when they turn; that trade belongs with lag compensation for hits. Delta-compressed bullets: 7.6 KB/s per client is not yet a reason.
+
+## 2026-12-07: The fly-by-wire brakes alpha changes by what the elevator can do
+
+**Decision (agent, issue #30).** The pitch loop's alpha term (`PitchSharpness` times the alpha error) is capped by a stopping profile: the alpha rate from which the elevator, braking with `FlyByWire.PitchBrakeShare` (0.5) of its full pitch acceleration at this dynamic pressure, after swinging over for `PitchBrakeShare * SurfaceLimit / SurfaceRate` seconds, stops exactly on the wanted alpha. The tighter of the two wins. It is a dev-menu slider ("Pitch braking share").
+
+**Why.** Traced at 110 m/s and 5,000 m, a full push spun the nose down at 1.2 rad/s; by the time the loop asked it to stop, the elevator needed 0.35 s at its 2.1 rad/s rate limit to swing from full nose-down to the nose-up it needed, so alpha ran 0.07 rad past `MinAlpha` and bounced back. The issue was the actuator and the weak elevator when slow, not the limit itself, so the fix is in the loop's planning, not a stiffer gain. Measured over 80 to 300 m/s and 1,000 to 9,000 m: full push overshoot fell from up to 0.175 rad to at most 0.010, the slow full pull's from up to 0.08 rad to at most 0.007, half-stick pushes stopped wobbling, and from 150 m/s up the response is unchanged (the sharpness term binds there). The limit is reached about 0.1 to 0.3 s later when slow. BalanceHarness (20 a size) moved within its noise, with no fuelled crashes.
+
+**Alternatives.** A lower `PitchSharpness`: slows every pitch change at every speed to fix a slow-speed problem. A faster elevator (`SurfaceRate`): changes the airframe, and the visible surfaces, for a flight-computer problem. Predicting alpha a fixed time ahead (not tried): the time needed depends on dynamic pressure, which the stopping profile already accounts for.
+
+## 2026-12-07: The match clock is the tick count
+
+**Decision (agent, issue #27).** `World` counts ticks (`World.Ticks`) and `World.Time` is derived from it, `Ticks / SimConfig.TickRate`, instead of a float summed with `+= dt` every tick. The sim always ticks at `SimConfig.Dt` (the game's fixed step, the harness, NetTest, the tests), so the count is the clock. Setting `Time` (a network snapshot applying the server's clock) snaps the count to the nearest tick, so `sim/net` needed no change. After 720 s the clock is exact to float precision (`ClockTests`).
+
+**Why.** The float sum was a few tenths of a second off `tick * Dt` after 400 s, and the time limit, sweep period, bot timers and blip ages all read it. Dividing by the integer `TickRate` rather than multiplying by the float `Dt` (1/60 rounded) keeps whole seconds whole: 24,000 ticks is 400 s, not 400.00003 s.
+
+**Side effect.** Every timer now fires on slightly different ticks, so every seeded match replays differently. Harness numbers moved within noise. The 40-match test that tactics beat the classic bot (#14) fell to 21:19 against its 1.2× bar; over 240 matches it was 145:94 before and 137:102 after, both clear, so the test now runs 240.
+
+**Alternatives.** A `double` sum: also within 1 ms, but still a sum, and a tick number is what snapshots and the determinism hash (#40) already think in.
+
+## 2026-12-07: Harness numbers as JSON, diffed as a Markdown table
+
+**Decision (agent, issue #16).** `tools/BalanceHarness` takes `--json out.json` in every mode (standard, `plans`, `loadouts`): one row per table line (section, row, seed range, every metric the tables show, rounded to 3 places), plus the matches per pairing and the changed tunables. `--compare before.json after.json` prints only the metrics that moved, as a Markdown table to paste into a PR, plus rows added or gone and changed settings. `--determinism` runs the chosen mode twice (2 matches a pairing unless given) with the text muted and exits 1 unless the two JSON files are byte-equal. The writer and the diff live in `tools/BalanceHarness/Report.cs`, which needs neither the sim nor Godot, so `tools/SimTests` compiles it and tests it.
+
+**Why.** No wall-clock time in the file, so a byte compare is the determinism check; matches already run in parallel into a per-seed array and are summed in seed order, so threading doesn't change the floats. Markdown because the diff's only reader is a PR. The plan matrix's per-plan "all" row now sums the flipped cells, so its wins are that plan's wins (the text table never printed them).
+
+**Alternatives.** A `Tally` serialiser inside `Program.cs`: rejected, it would put the format in the file other PRs edit most, and SimTests couldn't reach it. Per-metric thresholds to hide noise: not yet; at 20 matches a pairing most metrics move a little on any sim change, and the reader judges.
+
+
+## 2026-12-07: The purity check guards sim/, game/Audio/ and tools/, and SimTests runs it
+
+**Decision (agent, issue #22).** `tools/check-sim-purity.sh` scans `sim/`, `game/Audio/` (SoundLab compiles it without the engine) and the tool projects under `tools/` (their `bin/`, `obj/` and `out/` skipped) for Godot references. It uses only POSIX character classes in GNU grep, so it runs the same under Git Bash on Windows, and `[[:space:]]` absorbs a CRLF checkout's `\r`. It takes an optional root folder, so `tools/SimTests/PurityCheckTests.cs` runs it against the repository and against temporary fixtures with a planted `using Godot;` in each folder. On Windows the test looks for Git Bash (never WSL's `bash.exe`, which can't read Windows paths) and is ignored, not failed, without it.
+
+**Why.** The check was a step people had to remember; with SimTests calling it, `dotnet test` catches a slip too. The fixtures prove the script still fails, so a broken pattern can't pass silently.
+
+**Alternatives.** Re-implementing the scan in C# inside SimTests: rejected, two copies of the pattern would drift. Scanning the whole of `game/`: no, the rest of it is the Godot layer.
+
+## 2026-12-06: Speed brake removed
+
+**Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).
+
+**Why.** One control fewer, following the vision's rule that fewer buttons is better when the game plays the same ([vision.md](vision.md), principle 1). PR #23 gives no other reason.
+
+**Measured.** The plan matrix moved a little: at 2v2 every plan sits between 36% (Rush) and 58% (Flank), with seven cycles (eight before); at 4v4 Cap still leads (66%), Low trails (35%), no cycles ([strategy.md](strategy.md#round-5-pylons-2026-12-05), end of round 5). How it feels to a player is not known yet: it waits on play-testing.
+
+## 2026-12-06: Automatic flares
+
+**Decision (agent, PR #23).** The flare button is gone. The missile warning sensor drops a pair every 0.5 s while a missile it has seen is 2.5 to 0.3 s from impact, until the 24 flares run out. The pilot's part is to throttle back and put the missile on the beam so the flares work. Dev mode can turn the button back on (F1, Flares page).
+
+**Why.** "If the game plays the same with an input automated (like flares), automate it" ([vision.md](vision.md), principle 1), and the measurement showed it does.
+
+**Measured.** Bots pressing the button with reaction time against the automatic dispenser, same bots and plans: missile hit rate 15% / 17% (2v2 / 4v4) against 16% / 16%, plan results within noise. The dispenser spends flares on every missile it sees, so a jet runs out 20 to 50% sooner (14 / 42 flares a match against 21 / 50), which is the intended "eventually you're toast" pressure ([strategy.md](strategy.md#round-2-automatic-flares-flank-and-pincer-2026-12-04), round 2). Feel waits on play-testing.
+
+## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
+
+**Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
+
+**Why.** Fuel is the clock (vision principle 4: time pressure is physical, sized for a 5 to 8 minute match), and the vision says of fuel "nobody wants to carry more", so it is the same for everyone. The round 4 loadouts were a dial, not a rock-paper-scissors (no cycles), and anything with fewer missiles lost. PR #23 states no further reason for fixing fuel, and no pylon variant with a fuel choice was measured.
+
+**Measured** ([strategy.md](strategy.md#round-5-pylons-2026-12-05), round 5). Whole-team loadouts are still a dial: every loadout without missiles loses (18 to 47%), flare pods never pay (Missiles + Flares loses to Missiles x2 at 13 to 50%), and one jammer pair is worth about one missile pair. As role tools, jammers revived going low (Low 20% → 40% at 2v2, Flank 42% → 53%), and the 2v2 plan matrix has eight counter cycles, up from four; 4v4 has one. Rush lost the most (to 28% and 39%) because it lived on Long range's extra fuel; giving it a new edge is open on the [roadmap](roadmap.md).
+
+## 2026-12-06: Radar warning receiver measured and parked
+
+**Decision (agent, PR #23).** Not merged. The radar warning receiver (a radar that is on can be heard by any enemy inside its cone out to 30 km, shared with the team; the low plans fly silent; amber ticks on the HUD scope) is parked on the `radar-rwr-experiment` branch.
+
+**Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
+
+**Alternatives.** A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink. Not measured yet.
 
 ## 2026-12-06: The sim is deterministic on one machine; what that does and does not cover
 

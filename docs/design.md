@@ -72,18 +72,25 @@ Before aiming ahead, 99 to 100% of these fights were extended (Tactics v Classic
 
 ## Network test
 
-The match runs server-authoritative through simulated links (`sim/net`, headless, `dotnet run -c Release --project tools/NetTest -- 10`). The server owns the only real `World` and sends a snapshot of every jet, missile and radar blip 20 times a second (`SimConfig.SnapshotInterval`), about 6 KB/s per client in 1v1. Each client keeps its own `World`, overwritten by the newest snapshot that arrives and never stepped, and sends its stick and buttons every tick (under 2 KB/s). The missile button travels as a running shot count, so a lost packet cannot swallow a shot. Each link adds a one-way delay, up to 10% jitter, and drops 2% of messages each way. Step 1 has no prediction or interpolation: a client sees the world one trip late.
+The match runs server-authoritative through simulated links (`sim/net`, headless, `dotnet run -c Release --project tools/NetTest -- 10`). The server owns the only stepped `World` and sends a snapshot 20 times a second (`SimConfig.SnapshotInterval`): every jet (pose, motion, the flight computer's memory, engine, fuel, health, pylons and stores, seeker lock), every missile and gun round, and the radar blips; about 7.6 KB/s per client in 1v1, 15 KB/s in 2v2. Each client sends its stick and buttons every tick (under 2 KB/s); the missile button travels as a running shot count, so a lost packet cannot swallow a shot. Each link adds a one-way delay, up to 10% jitter, and drops 2% of messages each way.
 
-10 matches per link, 1v1, bots on both clients (2026-12-06):
+**Server.** Each server tick flies one input slot per remote jet, in order, a fixed delay after the client made it: the longest trip seen lately, about one way plus the jitter. A lost input's slot flies on the freshest input that has arrived. Every input is flown exactly once, so the ack in a snapshot ("inputs up to tick N are in this state") lines up tick for tick with the client.
 
-| One-way delay | Avg length | Kills (gun / missile / crash) | Input delay | Round trip | Position error, mean / p95 | Dead-reckoned |
-|---|---|---|---|---|---|---|
-| none (local) | 109 s | 7 / 3 / 0 | - | - | - | - |
-| 0 ms | 99 s | 6 / 4 / 0 | 0 ms | 17 ms | 3 / 8 m | 0 m |
-| 100 ms | 294 s | 0 / 5 / 0 | 117 ms | 250 ms | 20 / 33 m | 0 / 1 m |
-| 250 ms | 31 s | 0 / 0 / 10 | 269 ms | 561 ms | 69 / 81 m | 1 / 4 m |
+**Own jet: predicted.** The client flies its jet the moment it makes an input, through the same `Aircraft.Fly` the server uses. On each snapshot it puts the jet back where the server had it, flight computer included, and flies the inputs the server has not applied yet again. The distance this moves the jet is the correction.
 
-At 250 ms every match ends within 35 s with a bot flying into the ground: flying its own jet from half-second-old state, its roll loop swings from stop to stop and the jet spirals down. At 100 ms bots still fight, but matches run nearly three times as long and no gun kill lands: guns need lead on where the target is, and the client only knows where it was. Dead reckoning (last position plus velocity times its age) takes the mean error from tens of metres to one or two, so step 2 (client prediction of the player's own jet, interpolation of the others) has an easy start.
+**Other jets: interpolated.** The client keeps the snapshots it receives and shows the others 100 ms (`SimConfig.InterpolationDelay`, two snapshots) behind its estimate of the server's clock (the shortest trip lately), on a cubic through both snapshots' positions and velocities. Past the newest snapshot it dead-reckons for at most 250 ms. Missiles, gun rounds, radar, stores and the match come from the newest snapshot as they are.
+
+10 matches per link, 1v1, bots on every client (2026-12-07). Interpolation error is the other jets against where the server had them at the moment shown; "behind now" against where they are now.
+
+| One-way delay | Avg length | Kills (gun / missile / crash) | Crashes without prediction | Input delay | Round trip | Correction, mean / max | Interpolation error | Behind now |
+|---|---|---|---|---|---|---|---|---|
+| none (local) | 124 s | 6 / 4 / 0 | - | - | - | - | - | - |
+| 0 ms | 86 s | 6 / 4 / 0 | 0 | 0 ms | 17 ms | 0 / 0 m | under 0.01 m | 21 m |
+| 100 ms | 91 s | 3 / 7 / 0 | 0 | 117 ms | 250 ms | 0 / 0 m | under 0.01 m | 44 m |
+| 150 ms | 79 s | 4 / 6 / 0 | 7 | 167 ms | 350 ms | 0 / 0.1 m | under 0.01 m | 56 m |
+| 250 ms | 137 s | 3 / 7 / 0 | 10 | 283 ms | 572 ms | 0 / 3.7 m | under 0.01 m | 65 m |
+
+Without prediction (step 1, every jet as the newest snapshot had it) a bot flying its own jet from state a round trip old swings its roll loop stop to stop and spirals into the ground: 7 of 10 matches at 150 ms, all 10 at 250 ms, and no gun kill lands at 100 ms. With prediction no bot crashes, and gun kills come back. Corrections are near zero because the sim is the same code on both ends and inputs line up with server ticks; a lost input costs centimetres, and the rare metres are the server's input delay stepping a tick when jitter moves the longest trip. The other jets are drawn where they really were, but about 60 m behind where they are at 150 ms: guns lead what the client sees, and hits are decided on the server, so lag compensation is the next question.
 
 **Determinism.** On one machine and runtime the same seed and the same inputs give the same match bit for bit: a minute of seeded 2v2s (chained back to back, since one can be decided early) hashed every tick repeats exactly, also after and beside other matches in the same process (`tools/SimTests/DeterminismTests.cs`). Across machines it is not guaranteed (platform maths in `MathF`), so only the server steps the real world; see [decisions.md](decisions.md).
 
@@ -98,7 +105,7 @@ At 250 ms every match ends within 35 s with a bot flying into the ground: flying
 
 `sim/flight/`: a six-degree-of-freedom rigid body stepped at 240 Hz. Lift, drag, stall, wave drag, control surfaces with rate limits, engine spool and thrust lapse, and burning fuel making the jet lighter. Turn rate, top speed and climb come out of these; they are never set directly.
 
-The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones.
+The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the left stick into a g request and a roll rate, keeps turns coordinated, and stays inside the g and stall limits. L1/R1 are on/off buttons, so they ramp a sideslip request instead of stepping the rudder, with less of it at high speed. With the stick centred the jet levels small banks and keeps steep ones. It moves alpha toward what the stick asks no faster than the elevator can stop it (`PitchBrakeShare` of its authority, after the time it takes to swing over), so a slow full push or pull from trim makes one approach to the alpha limit: at 80 to 130 m/s and 1,000 to 9,000 m it passes the limit by at most 0.01 rad (it was up to 0.18 rad, with a wobble) and reaches it about 0.2 s later than before. Above about 150 m/s nothing changes.
 
 Measured for the default light fighter at 1,000 m: cruise 200 m/s, burner 399 m/s (Mach 1.2), best turn 33 deg/s at 142 m/s (243 m radius). Eight jets simulate 10 s in about 36 ms.
 
