@@ -88,6 +88,15 @@ Design and workflow calls, newest last, with the reason. A later entry that repl
 
 **Alternatives.** Hard-coding the numbers in every behaviour test: rejected, a deliberate retune would break many tests instead of one. Dev-menu changes are unaffected: they change values at runtime, the tests run on the defaults.
 
+## 2026-12-07: Harness numbers as JSON, diffed as a Markdown table
+
+**Decision (agent, issue #16).** `tools/BalanceHarness` takes `--json out.json` in every mode (standard, `plans`, `loadouts`): one row per table line (section, row, seed range, every metric the tables show, rounded to 3 places), plus the matches per pairing and the changed tunables. `--compare before.json after.json` prints only the metrics that moved, as a Markdown table to paste into a PR, plus rows added or gone and changed settings. `--determinism` runs the chosen mode twice (2 matches a pairing unless given) with the text muted and exits 1 unless the two JSON files are byte-equal. The writer and the diff live in `tools/BalanceHarness/Report.cs`, which needs neither the sim nor Godot, so `tools/SimTests` compiles it and tests it.
+
+**Why.** No wall-clock time in the file, so a byte compare is the determinism check; matches already run in parallel into a per-seed array and are summed in seed order, so threading doesn't change the floats. Markdown because the diff's only reader is a PR. The plan matrix's per-plan "all" row now sums the flipped cells, so its wins are that plan's wins (the text table never printed them).
+
+**Alternatives.** A `Tally` serialiser inside `Program.cs`: rejected, it would put the format in the file other PRs edit most, and SimTests couldn't reach it. Per-metric thresholds to hide noise: not yet; at 20 matches a pairing most metrics move a little on any sim change, and the reader judges.
+
+
 ## 2026-12-07: The purity check guards sim/, game/Audio/ and tools/, and SimTests runs it
 
 **Decision (agent, issue #22).** `tools/check-sim-purity.sh` scans `sim/`, `game/Audio/` (SoundLab compiles it without the engine) and the tool projects under `tools/` (their `bin/`, `obj/` and `out/` skipped) for Godot references. It uses only POSIX character classes in GNU grep, so it runs the same under Git Bash on Windows, and `[[:space:]]` absorbs a CRLF checkout's `\r`. It takes an optional root folder, so `tools/SimTests/PurityCheckTests.cs` runs it against the repository and against temporary fixtures with a planted `using Godot;` in each folder. On Windows the test looks for Git Bash (never WSL's `bash.exe`, which can't read Windows paths) and is ignored, not failed, without it.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AllTheCircles.Harness;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
@@ -23,36 +24,85 @@ using AllTheCircles.Sim.Flight;
 //       Teams fly the named plan (e.g. High), or freelance if none is given.
 //
 // Set CRASHES=1 to list crashes. NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+//
+// Machine-readable output (Report.cs):
+//   ... -- [mode args] --json out.json        also write every table's numbers to out.json (same seeds: same file)
+//   ... -- --compare before.json after.json   print what moved between two runs, as a Markdown table for a PR
+//   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
 
 var argList = args.ToList();
+int compareAt = argList.IndexOf("--compare");
+if (compareAt >= 0)
+{
+    if (argList.Count < compareAt + 3) { Console.Error.WriteLine("usage: --compare before.json after.json"); return 2; }
+    Console.Write(Report.Compare(Report.Load(argList[compareAt + 1]), Report.Load(argList[compareAt + 2])));
+    return 0;
+}
+string jsonFile = null;
+int jsonAt = argList.IndexOf("--json");
+if (jsonAt >= 0)
+{
+    if (argList.Count < jsonAt + 2) { Console.Error.WriteLine("usage: --json out.json"); return 2; }
+    jsonFile = argList[jsonAt + 1];
+    argList.RemoveRange(jsonAt, 2);
+}
+bool determinism = argList.Remove("--determinism");
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
 bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 if (plansMode || loadoutMode) argList.RemoveAt(0);
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
-int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : 20;
+int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
 var terrain = Terrain.Shared;
 var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-if (plansMode || loadoutMode)
+Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : "standard", matches);
+if (determinism)
 {
-    var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
-    if (plansMode) RunPlanMatrix(sizes);
-    else
+    // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
+    var console = Console.Out;
+    Console.SetOut(System.IO.TextWriter.Null);
+    RunMode();
+    string first = report.ToJson();
+    report = TallyReport.Start(report.Mode, matches);
+    RunMode();
+    string second = report.ToJson();
+    Console.SetOut(console);
+    if (first != second)
     {
-        var plan = argList.Count > 2 ? Plans.All.First(p => p.Name.Equals(argList[2], StringComparison.OrdinalIgnoreCase)) : null;
-        var ls = Loadouts.All;
-        RunMatrix($"LOADOUTS{(plan != null ? ", flying " + plan.Name : ", freelance")}", ls.Select(l => l.Name).ToArray(), sizes, (w, team, i) =>
-        {
-            plan?.Assign(w, team);
-            foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(ls[i]);
-        });
+        Console.WriteLine("NOT DETERMINISTIC: the same seeds gave different numbers\n");
+        Console.Write(Report.Compare(Report.FromJson(first), Report.FromJson(second)));
+        return 1;
     }
+    Console.WriteLine($"deterministic: {report.Rows.Count} rows identical over two runs of {matches} matches a pairing ({clock.Elapsed.TotalSeconds:0} s)");
+    return 0;
 }
-else RunStandard();
+RunMode();
+if (jsonFile != null) { System.IO.File.WriteAllText(jsonFile, report.ToJson()); Console.WriteLine($"\nwrote {jsonFile}"); }
 Console.WriteLine($"\n{clock.Elapsed.TotalSeconds:0} s");
+return 0;
+
+void RunMode()
+{
+    if (plansMode || loadoutMode)
+    {
+        var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
+        if (plansMode) RunPlanMatrix(sizes);
+        else
+        {
+            var plan = argList.Count > 2 ? Plans.All.First(p => p.Name.Equals(argList[2], StringComparison.OrdinalIgnoreCase)) : null;
+            var ls = Loadouts.All;
+            RunMatrix($"LOADOUTS{(plan != null ? ", flying " + plan.Name : ", freelance")}", ls.Select(l => l.Name).ToArray(), sizes, (w, team, i) =>
+            {
+                plan?.Assign(w, team);
+                foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(ls[i]);
+            });
+        }
+    }
+    else RunStandard();
+}
 
 // ------------------------------------------------------------------ one match
 
@@ -149,6 +199,7 @@ void RunStandard()
     foreach (int size in new[] { 1, 2, 4 })
     {
         var t = Play(size, matches, (w, swap) => { });
+        report.Add("sizes", $"{size}v{size}", t);
         Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}");
         PrintCrashes(t);
     }
@@ -168,11 +219,13 @@ void RunStandard()
                 foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? r : c;
             });
             matrix.Add(t);
+            report.Add("styles 1v1", $"{r.Name} v {c.Name}", t);
             Console.Write($"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)".PadLeft(18));
         }
         Console.WriteLine();
     }
     Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches");
+    report.Add("styles 1v1", "all", matrix);
     PrintCrashes(matrix);
 
     // Turning fights: two jets just past a neutral merge, no head-on pass to decide it. Tactics against the classic bot,
@@ -185,6 +238,7 @@ void RunStandard()
         {
             foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? r : c;
         }, NeutralPass);
+        report.Add("turning fights", $"{r.Name} v {c.Name}", t);
         Console.WriteLine($"{r.Name + " v " + c.Name,-19} {$"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)",18}  {t.Time / t.Matches,4:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Extensions,7}  {t.Extended,6} ({100f * t.Extended / t.Matches:0}%)");
         PrintCrashes(t);
     }
@@ -246,6 +300,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
             for (int c = 0; c < plans.Length; c++)
             {
                 var t = r <= c ? cells[r, c] : cells[c, r].Flipped();
+                if (r <= c) report.Add($"{title} {size}v{size}", $"{plans[r].Name} v {plans[c].Name}", t);
                 if (r == c) { Console.Write($"({t.Draws})".PadLeft(12)); continue; }
                 wins += t.Wins; losses += t.Losses;
                 Console.Write($"{t.Rate,4:0}% ({t.Draws})".PadLeft(12));
@@ -258,7 +313,8 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
         for (int p = 0; p < plans.Length; p++)
         {
             var sum = new Tally();
-            for (int q = 0; q < plans.Length; q++) sum.Add(p <= q ? cells[p, q] : cells[q, p]);
+            for (int q = 0; q < plans.Length; q++) sum.Add(p <= q ? cells[p, q] : cells[q, p].Flipped());
+            report.Add($"{title} {size}v{size}", $"{plans[p].Name} all", sum);
             Console.WriteLine($"{plans[p].Name,-11} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}%");
         }
 

@@ -85,6 +85,9 @@ On a machine with only a newer SDK (e.g. .NET 10), set `DOTNET_ROLL_FORWARD=Majo
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- 40
+dotnet run -c Release --project tools/BalanceHarness -- 40 --json after.json            # also write the numbers as JSON
+dotnet run -c Release --project tools/BalanceHarness -- --compare before.json after.json  # what moved, as a Markdown table
+dotnet run -c Release --project tools/BalanceHarness -- --determinism                   # same seeds twice: identical or exit 1
 ```
 
 ```bash
@@ -101,4 +104,4 @@ The strategy matrix: every team plan against every other ([docs/strategy.md](doc
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
 
-Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness, and compare the matrix.
+Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness with `--json`, and `--compare` the two runs.
