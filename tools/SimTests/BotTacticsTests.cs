@@ -112,13 +112,13 @@ namespace AllTheCircles.Tests
             finally { SimConfig.BotPatience = savedPatience; SimConfig.BotExtendWait = savedWait; SimConfig.BotNearShot = savedNear; }
         }
 
-        /// <summary>Whether the bot jinks within a second, 900 m nose to nose with a still enemy whose nose is this far off its lead on us.</summary>
-        private static bool JinksUnderAHeadOnGun(BotStyle style, float theirLeadOffDeg)
+        /// <summary>Whether the bot jinks within a second, nose to nose (900 m by default) with a still enemy whose nose is this far off its lead on us.</summary>
+        private static bool JinksUnderAHeadOnGun(BotStyle style, float theirLeadOffDeg, float range = 900f)
         {
             var w = new World(5);
             var bot = new BotBrain(4) { Style = style };
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
-            var them = T.Jet(w, 1, new Vector3(0, 6000, 900), -SimMath.Forward, 0f, null);
+            var them = T.Jet(w, 1, new Vector3(0, 6000, range), -SimMath.Forward, 0f, null);
             them.Frozen = true;
             Vector3 lead = Gunnery.Aim(them, me, out _);
             them.Body.Rotation = SimMath.LookRotation(SimMath.Yaw(lead, theirLeadOffDeg * SimMath.Deg2Rad), SimMath.Up);
@@ -133,6 +133,14 @@ namespace AllTheCircles.Tests
             Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 0f), Is.True, "their gun is on us: get out of the line of fire");
             Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 10f), Is.False, "their gun is well off us: hold the nose for our own shot");
             Assert.That(JinksUnderAHeadOnGun(BotStyle.Classic, 0f), Is.False, "the classic bot holds its nose and trades shots");
+        }
+
+        [Test]
+        public void TheJinkStartsBeforeTheirGunReaches()
+        {
+            // Their gun fires inside 1,100 m; a jink begun inside that is a steady pull their lead still solves (#69).
+            Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 0f, 1500f), Is.True, "out of their gun's reach but closing: jink now");
+            Assert.That(JinksUnderAHeadOnGun(BotStyle.Full, 0f, 2600f), Is.False, "far out: hold the nose");
         }
 
         /// <summary>
