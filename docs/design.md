@@ -48,13 +48,15 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 `dotnet run -c Release --project tools/BalanceHarness -- 100`. Crashes are counted apart: a jet with fuel left that hits the ground is a bot bug, an empty tank is the clock. Set `CRASHES=1` to list each one. "At merge" is the share of matches whose first kill came within 8 s of two enemies first closing inside 1.5 km.
 
-100 matches per size, all bots freelancing (no team plan), with turning-fight tactics, aiming ahead, the head-on jink (from 1,800 m, #69), gun rounds hitting the jet's shape, the re-merge and the terrain check (2026-12-07, #55, #54, #60 and #69):
+100 matches per size, all bots freelancing (no team plan), with turning-fight tactics, aiming ahead, the head-on jink (from 1,800 m, #69), gun rounds hitting the jet's shape, the re-merge, the terrain check and the turn for lower ground (main 4fdf5f3, 2026-12-08; #55, #54, #60, #69 and #96):
 
 | Size | Avg length | At merge | Gun kills | Missile kills | Crashes (fuelled / empty) | Flameouts | Timeouts | Missiles fired | Hits (Pk) | Decoyed by flares | Extensions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1v1 | 105 s | 10% | 59 | 42 | 0 / 0 | 0 | 0 | 429 | 52 (12%) | 318 | 0 |
-| 2v2 | 101 s | 30% | 114 | 108 | 0 / 0 | 0 | 0 | 866 | 128 (15%) | 699 | 0 |
-| 4v4 | 115 s | 61% | 271 | 254 | 0 / 0 | 0 | 0 | 2,021 | 294 (15%) | 1,575 | 3 |
+| 1v1 | 105 s | 10% | 54 | 47 | 0 / 0 | 0 | 0 | 433 | 55 (13%) | 326 | 0 |
+| 2v2 | 102 s | 32% | 117 | 105 | 0 / 0 | 0 | 0 | 872 | 121 (14%) | 690 | 0 |
+| 4v4 | 121 s | 62% | 259 | 259 | 0 / 0 | 0 | 0 | 2,006 | 303 (15%) | 1,558 | 12 |
+
+Before the turn for lower ground (#96's parent 8434e30, strategy.md round 15) the sizes ran 105 s, 101 s and 115 s with 10%, 30% and 61% at the merge, 59, 114 and 271 gun kills against 42, 108 and 254 missile kills, and 3 extensions at 4v4: within the noise of 100 matches, and no crash of either kind before or after.
 
 With the jink from 1,200 m and at a 2° lead (main e210d24, #62) the sizes ran 96 s, 103 s and 112 s with 23%, 44% and 69% of first kills at the merge and 56, 132 and 283 gun kills against 45, 99 and 239 missile kills: starting the jink before the other gun reaches moves fewer first kills to the merge and a few gun kills to missiles.
 
@@ -66,11 +68,13 @@ With the jink the pass rarely kills in 1v1 and the fight goes on in the turn (Pk
 
 | Matchup | Row wins (decided) | Avg length | Timeouts | Gun / missile kills | Extensions | Extended |
 |---|---|---|---|---|---|---|
-| Tactics v Classic | 81% | 66 s | 1 | 212 / 187 | 532 | 75% |
-| Guns-only v Classic | 69% | 87 s | 0 | 372 / 27 | 493 | 74% |
-| Tactics v Tactics | - | 46 s | 0 | 203 / 197 | 10 | 2% |
-| Classic v Classic | - | 65 s | 0 | 151 / 244 | 887 | 100% |
-| Guns-only v Guns-only | - | 75 s | 0 | 399 / 0 | 16 | 2% |
+| Tactics v Classic | 82% | 61 s | 0 | 213 / 186 | 493 | 72% |
+| Guns-only v Classic | 69% | 83 s | 0 | 374 / 26 | 475 | 73% |
+| Tactics v Tactics | - | 47 s | 0 | 205 / 196 | 10 | 2% |
+| Classic v Classic | - | 67 s | 0 | 160 / 235 | 909 | 100% |
+| Guns-only v Guns-only | - | 76 s | 0 | 401 / 0 | 17 | 3% |
+
+Main 4fdf5f3, with the turn for lower ground (#96). Before it (8434e30) these were 81%, 69%, 66 s, 87 s, 46 s, 65 s and 75 s, with one timeout in Tactics v Classic: within the noise of 400 fights. Empty-tank crashes went from 9 (one in Guns-only v Classic, two in the guns-only mirror, six in the classic mirror) to 7 (one in Tactics v Classic, six in the classic mirror); no fuelled crash before or after.
 
 With the jink from 1,200 m at a 2° lead (main e210d24) these were 85%, 72%, 64 s, 81 s, 44 s and 62 s, with no flameouts or crashes outside the classic mirror. Jinking from 1,800 m costs about 3 points here and lengthens the guns-only mirror: the jets re-merge inside 1,800 m, so a jink now starts at more of the slow passes in a turning fight, and two guns-only bots jink each other's passes (2 empty-tank crashes and 4 flameouts of 400; one empty-tank crash and 3 flameouts in guns-only v Classic; no fuelled crashes).
 
@@ -115,7 +119,7 @@ Without lag compensation the gun barely works over a link: accuracy falls from 2
 ## Open questions
 
 1. **Bot fights.** Tactics win turning fights against the old bot (86%, guns-only 71%), mirror turning fights end in a kill without an extension, the head-on pass no longer decides most 1v1 matches (24%), and in whole 1v1 matches the tactics bot beats the old one 58 to 63% (#54).
-2. **Does a triangle emerge?** Not yet, for plans or jets. Team plans ([strategy.md](strategy.md)): five counter cycles at 2v2 and one at 4v4 (round 13, the jink from 1,800 m), every plan between 40% and 60%; Bracket is the weakest at both sizes. Jets (strategy.md, "Jets", #21, #52, #58): seven harness-only airframes (burner, turner, missile carrier, dry-thrust cruiser, a turner that pays in induced drag, one that pays in fuel, longer-burning missiles) give no cycle; from the normal start they sit within 45 to 58%, and from a neutral pass every big-wing jet wins 78 to 96% against every standard-wing one, because every fight comes to a turning fight.
+2. **Does a triangle emerge?** Not yet, for plans or jets. Team plans ([strategy.md](strategy.md)): seven counter cycles at 2v2 and one at 4v4 (round 15, the turn for lower ground, #96; they come and go within noise), every plan between 42% and 60%; High (43%) is the weakest at 2v2 and Stack (42%) at 4v4. Jets (strategy.md, "Jets", #21, #52, #58): seven harness-only airframes (burner, turner, missile carrier, dry-thrust cruiser, a turner that pays in induced drag, one that pays in fuel, longer-burning missiles) give no cycle; from the normal start they sit within 45 to 58%, and from a neutral pass every big-wing jet wins 78 to 96% against every standard-wing one, because every fight comes to a turning fight.
 3. **Jets.** More airframes once one plays well: not on the 2026-12-07 numbers (#21, #52, #58).
 4. **Rounds.** Best-of-N between rounds.
 
