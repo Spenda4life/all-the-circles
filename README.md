@@ -106,6 +106,12 @@ dotnet run -c Release --project tools/NetTest -- 10   # matches per link (option
 ```
 
 ```bash
+dotnet run -c Release --project tools/BalanceHarness -- replay 4 4
+```
+
+The replay check (`tools/BalanceHarness/ReplayCheck.cs`, #65): records seeded bot matches (4 of 4v4 here, team plans varied) as inputs per tick (`sim/Replay.cs`), saves and loads each, plays it back with no bots, and exits 1 unless the state hash matches the recorded match on every tick. Prints each recording's size.
+
+```bash
 dotnet run -c Release --project tools/BalanceHarness -- plans 50
 ```
 
