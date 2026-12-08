@@ -507,6 +507,24 @@ Overall win %:
 2. **Within noise.** No plan moved beyond a cell's ±7: Bracket +7 at 2v2 is the largest, then Pincer −5 at 4v4, High −4 at 4v4 and Low −4 at 2v2 (+3 at 4v4). At both sizes about a hundred kills move from missiles to the gun, and 4v4 has 17 more timeouts (Flank's 46 → 58, Cap's 78 → 82).
 3. **Cycles:** seven at 2v2 (High > Pincer > Cap > High, Low > Stack > Cap > Low, Low > Pincer > Rush > Low, Low > Pincer > Bracket > Low, Low > Pincer > Cap > Low, Rush > Stack > Bait > Rush, Rush > Stack > Pincer > Rush), was five, of which two stay; one at 4v4 (High > Flank > Cap > High), unchanged. With every cell within noise, these still come and go with the seeds. The spread: 43% to 60% at 2v2 (was 41% to 59%), 42% to 60% at 4v4 (was 40% to 60%).
 
+## Round 16: rear-aspect seekers, mid-airs, bots aim to miss (2026-12-08, #104)
+
+Seekers no longer lock a nose, two jets that touch both die, and every bot pulls off a collision course (design.md, Weapons and Bots; decisions.md). Before is `origin/main` 4fdf5f3, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 43% → 51% | 51% → 56% |
+| Low | 44% → 42% | 44% → 41% |
+| Rush | 48% → 47% | 55% → 49% |
+| Bracket | 48% → 52% | 44% → 49% |
+| Bait | 57% → 58% | 60% → 59% |
+| Stack | 50% → 45% | 42% → 44% |
+| Flank | 60% → 56% | 53% → 56% |
+| Pincer | 48% → 46% | 45% → 43% |
+| Cap | 55% → 54% | 56% → 54% |
+
+Counter cycles (each step won 60%+): 2v2 7 → 11, 4v4 1 → 2 (High > Flank > Cap > High, and new, Low > Stack > Bracket > Low). Every plan stays between 41% and 59%. Bracket, the weakest plan at both sizes since round 13, gains 4 to 5 points; High gains most. Pk rises at every plan (9 to 14% → 12 to 19%) on fewer shots. Timeouts stay with Flank and Cap as before (43 and 78 after, 58 and 82 before).
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

@@ -99,12 +99,45 @@ namespace AllTheCircles.Sim
                 if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
             }
 
+            if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
             Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>
+        /// Aim to miss: a jet on a collision course in the next <see cref="SimConfig.BotAvoidTime"/> (passing closer than
+        /// <see cref="SimConfig.BotAvoidMiss"/> at the closest point) gets a full pull toward the side it would miss on,
+        /// whatever else the bot wanted. Mid-airs kill both jets, so pressing a head-on gun pass to the last is a loss.
+        /// </summary>
+        private static bool AvoidCollision(World w, Aircraft me, ref Vector3 desired)
+        {
+            if (SimConfig.CollisionScale <= 0f) return false;
+            float soonest = SimConfig.BotAvoidTime;
+            Vector3 push = Vector3.Zero;
+            foreach (var o in w.Aircraft)
+            {
+                if (o == me || !o.Alive) continue;
+                Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
+                float vv = v.LengthSquared();
+                if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
+                float t = -Vector3.Dot(p, v) / vv; // seconds to the closest point
+                if (t <= 0f || t >= soonest) continue;
+                Vector3 miss = p + v * t; // where they'll be from us then
+                if (miss.Length() > SimConfig.BotAvoidMiss) continue;
+                soonest = t;
+                // Pull so they pass on the side they already would (each jet pushes the other way, so they diverge); dead
+                // on, break right, as both jets will: nose to nose, each turning to its own right takes them apart.
+                Vector3 side = miss - Vector3.Dot(miss, me.Forward) * me.Forward;
+                push = side.LengthSquared() > 9f ? -SimMath.SafeNormalize(side, me.Up)
+                                                 : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
+            }
+            if (push == Vector3.Zero) return false;
+            desired = SimMath.SafeNormalize(me.Forward + push * 2f, me.Forward);
+            return true;
+        }
 
         /// <summary>
         /// A heat seeker is beaten late: the dispenser drops flares, and a hard break across its nose in the last moments makes it

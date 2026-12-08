@@ -37,6 +37,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
 - [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
 - [ ] Decide what forces a team to commit (vision question)
+- [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
@@ -47,8 +48,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better: 48% and 55% in [strategy.md](strategy.md) round 15)
-- [ ] More cycles: seven at 2v2 and one at 4v4 after the turn for lower ground (#96), within noise of round 13's five and one ([strategy.md](strategy.md) round 15); High (2v2) and Stack (4v4) trail
+- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
+- [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**

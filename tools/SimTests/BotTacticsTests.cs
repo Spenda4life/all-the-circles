@@ -171,10 +171,12 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void AHeadOnPassBetweenTacticsBotsRarelyDecidesTheFight()
+        public void AHeadOnPassRarelyDecidesTheFight()
         {
-            // Holding the nose steady for the shot, two bots trade gun bursts and front-aspect missiles and one dies in
-            // most passes (the classic bot); jinking out of the other's line of fire, both usually come through (#33).
+            // Holding the nose steady for the shot, two classic bots once traded gun bursts and front-aspect missiles and one
+            // died in most passes (#33). With rear-aspect seekers there is no head-on missile, and a nose held through the pass
+            // is a mid-air the bots pull to miss, so neither style's pass decides the fight; the tactics bot's jink still
+            // makes its gun passes the less deadly.
             const int n = 40;
             var classic = new bool[n];
             var tactics = new bool[n];
@@ -185,9 +187,10 @@ namespace AllTheCircles.Tests
             });
             int c = 0, t = 0;
             for (int i = 0; i < n; i++) { if (classic[i]) c++; if (tactics[i]) t++; }
-            Assert.That(c, Is.GreaterThan(n / 2), $"classic passes with a kill: {c} of {n}");
+            TestContext.WriteLine($"passes with a kill: classic {c}, tactics {t} of {n}");
+            Assert.That(c, Is.LessThan(n / 2), $"classic passes with a kill: {c} of {n}");
             Assert.That(t, Is.LessThan(n / 2), $"tactics passes with a kill: {t} of {n}");
-            Assert.That(t, Is.LessThan(c / 2), $"tactics {t} against classic {c}");
+            Assert.That(t, Is.LessThanOrEqualTo(c), $"tactics {t} against classic {c}");
         }
 
         /// <summary>A jet in a steady level turn at 4 g, through the same autopilot as a bot.</summary>
@@ -337,7 +340,8 @@ namespace AllTheCircles.Tests
             });
             for (int i = 0; i < n; i++)
             {
-                Assert.That(lengths[i], Is.LessThan(300f), $"seed {i + 1}");
+                // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104).
+                Assert.That(lengths[i], Is.LessThan(400f), $"seed {i + 1}");
                 Assert.That(fuelLeft[i], Is.True, $"seed {i + 1}: the winner should still have fuel");
             }
         }
