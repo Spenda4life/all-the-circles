@@ -20,6 +20,8 @@ static class Duel
     public static readonly string[] Phases = { "before the merge", "first pass", "first turning fight", "running", "re-entry", "later turning fight" };
     /// <summary>s after an extension ends in which a kill counts as the re-entry (the fresh merge it turned back into).</summary>
     const float ReEntry = 15f;
+    /// <summary>m: missiles launched closer than this are counted apart (#70: nearly every missile hit in a turning fight).</summary>
+    const float CloseShot = 500f;
 
     sealed class Result
     {
@@ -31,6 +33,8 @@ static class Duel
         public bool AfterPass; // both alive 8 s after the first merge
         public float[] Health = new float[2], SpeedShare = new float[2], EnergyHeight = new float[2], Missiles = new float[2];
         public int[] Extensions = new int[2], Jinks = new int[2], Shots = new int[2], MissileHits = new int[2], GunHits = new int[2];
+        /// <summary>Missiles launched inside <see cref="CloseShot"/>, their hits, and hits by a missile a flare had already decoyed.</summary>
+        public int[] CloseShots = new int[2], CloseHits = new int[2], DecoyedHits = new int[2];
         public float Time, SinceMerge;
     }
 
@@ -69,6 +73,8 @@ static class Duel
             + $"energy height {Avg(r => r.EnergyHeight[0]):0} / {Avg(r => r.EnergyHeight[1]):0} m, missiles {Avg(r => r.Missiles[0]):0.0} / {Avg(r => r.Missiles[1]):0.0}");
         Console.WriteLine($"  extensions a match {results.Average(r => r.Extensions[0]):0.00} / {results.Average(r => r.Extensions[1]):0.00}, jinks {results.Average(r => r.Jinks[0]):0.00} / {results.Average(r => r.Jinks[1]):0.00}");
         Console.WriteLine($"  missiles fired a match {results.Average(r => r.Shots[0]):0.0} / {results.Average(r => r.Shots[1]):0.0}, missile hits {results.Average(r => r.MissileHits[0]):0.00} / {results.Average(r => r.MissileHits[1]):0.00}, gun hits {results.Average(r => r.GunHits[0]):0.0} / {results.Average(r => r.GunHits[1]):0.0}");
+        Console.WriteLine($"  missiles launched inside {CloseShot:0} m a match {results.Average(r => r.CloseShots[0]):0.0} / {results.Average(r => r.CloseShots[1]):0.0}, "
+            + $"their hits {results.Average(r => r.CloseHits[0]):0.00} / {results.Average(r => r.CloseHits[1]):0.00}; hits after a flare decoyed the missile {results.Average(r => r.DecoyedHits[0]):0.00} / {results.Average(r => r.DecoyedHits[1]):0.00}");
         Console.WriteLine($"  out of missiles after the pass {past.Count(r => r.Missiles[0] == 0)} / {past.Count(r => r.Missiles[1] == 0)}");
         void Split(string what, Func<Result, bool> f)
         {
@@ -89,6 +95,9 @@ static class Duel
             ["rowSpeedShare"] = Avg(r => r.SpeedShare[0]), ["colSpeedShare"] = Avg(r => r.SpeedShare[1]),
             ["rowEnergyHeight"] = Avg(r => r.EnergyHeight[0]), ["colEnergyHeight"] = Avg(r => r.EnergyHeight[1]),
             ["rowWinPct"] = pw + pl == 0 ? 50f : 100f * pw / (pw + pl), ["winPct"] = rate,
+            ["rowCloseShots"] = results.Average(r => r.CloseShots[0]), ["colCloseShots"] = results.Average(r => r.CloseShots[1]),
+            ["rowCloseHits"] = results.Average(r => r.CloseHits[0]), ["colCloseHits"] = results.Average(r => r.CloseHits[1]),
+            ["rowDecoyedHits"] = results.Average(r => r.DecoyedHits[0]), ["colDecoyedHits"] = results.Average(r => r.DecoyedHits[1]),
         });
     }
 
@@ -105,6 +114,8 @@ static class Duel
         var extending = new bool[2];
         var jinking = new bool[2];
         bool anyExtension = false;
+        // Each missile in flight: who fired it, whether from close in, and whether a flare has pulled it off the jet.
+        var flying = new List<(Missile m, int side, bool close, bool decoyed)>();
         int Side(Aircraft a) => (a.Team == 0) != swap ? 0 : 1;
         while (w.State == MatchState.Running)
         {
@@ -151,8 +162,26 @@ static class Duel
             foreach (var e in w.Events)
             {
                 var actor = e.ActorId >= 0 ? w.Get(e.ActorId) : null;
-                if (actor != null && e.Type == SimEventType.MissileLaunched) res.Shots[Side(actor)]++;
-                if (actor != null && e.Type == SimEventType.MissileHit) res.MissileHits[Side(actor)]++;
+                if (actor != null && e.Type == SimEventType.MissileLaunched)
+                {
+                    int s = Side(actor);
+                    res.Shots[s]++;
+                    bool close = Vector3.Distance(actor.Position, w.Get(e.TargetId).Position) < CloseShot;
+                    if (close) res.CloseShots[s]++;
+                    flying.Add((w.Missiles.Last(m => m.ShooterId == actor.Id), s, close, false));
+                }
+                if (actor != null && e.Type == SimEventType.MissileHit)
+                {
+                    res.MissileHits[Side(actor)]++;
+                    int at = flying.FindIndex(f => f.m.Position == e.Position && !f.m.Alive);
+                    if (at >= 0)
+                    {
+                        var f = flying[at];
+                        if (f.close) res.CloseHits[f.side]++;
+                        if (f.decoyed) res.DecoyedHits[f.side]++;
+                        flying.RemoveAt(at);
+                    }
+                }
                 if (actor != null && e.Type == SimEventType.GunHit) res.GunHits[Side(actor)]++;
                 if (e.Type != SimEventType.Kill || res.Phase >= 0) continue;
                 var victim = w.Get(e.TargetId);
@@ -175,6 +204,12 @@ static class Duel
                     : 5;
             }
             w.Events.Clear();
+            for (int i = flying.Count - 1; i >= 0; i--)
+            {
+                var f = flying[i];
+                if (!f.m.Alive) flying.RemoveAt(i);
+                else if (!f.decoyed && f.m.Track == TrackKind.Flare) flying[i] = (f.m, f.side, f.close, true);
+            }
         }
         res.Time = w.Time;
         if (lines != null)
