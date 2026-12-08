@@ -70,6 +70,9 @@ namespace AllTheCircles.Sim.Net
         public int Snapshots { get; private set; }
         /// <summary>Packets not sent because they were over <see cref="NetConfig.MaxDatagram"/> (none, by design).</summary>
         public int Oversized { get; private set; }
+        /// <summary>Datagrams dropped as broken this session, and those whose handling threw (a bug: the tests require none).</summary>
+        public int Dropped { get; private set; }
+        public int Faults { get; private set; }
         private long _snapshotBytes;
 
         private MatchStart _pendingStart;
@@ -108,16 +111,13 @@ namespace AllTheCircles.Sim.Net
             if (_started < 0) { _started = now; _lastHeard = now; }
             if (State == Status.Closed) return;
             _transport.Update(now);
-            while (State != Status.Closed && _transport.Receive(out _, out byte[] data, out int length))
+            for (int k = 0; k < NetConfig.MaxPacketsPerPoll && State != Status.Closed && _transport.Receive(out _, out byte[] data, out int length); k++)
             {
-                var r = new ByteReader(data, length);
-                switch ((PacketType)r.U8())
-                {
-                    case PacketType.Lobby: _lastHeard = now; OnLobby(ref r); break;
-                    case PacketType.Snapshot: _lastHeard = now; OnSnapshot(ref r, length); break;
-                    case PacketType.Reject: Close(r.Str()); break;
-                    case PacketType.Closed: Close("The host stopped hosting"); break;
-                }
+                bool taken;
+                try { taken = Handle(data, length); }
+                catch (Exception) { Faults++; taken = false; }
+                if (taken) _lastHeard = now;
+                else Dropped++;
             }
             if (State == Status.Closed) return;
             if (now - _lastHeard > NetConfig.Timeout)
@@ -126,6 +126,24 @@ namespace AllTheCircles.Sim.Net
                 return;
             }
             if (State != Status.InMatch && now >= _nextHello) SendHello();
+        }
+
+        /// <summary>One datagram from the host; false if it was broken (it then changes nothing).</summary>
+        private bool Handle(byte[] data, int length)
+        {
+            var r = new ByteReader(data, length);
+            switch ((PacketType)r.U8())
+            {
+                case PacketType.Lobby: return OnLobby(ref r);
+                case PacketType.Snapshot: return OnSnapshot(ref r, length);
+                case PacketType.Reject:
+                    string why = r.Str();
+                    if (!r.Ok) return false;
+                    Close(LobbyPlayer.CleanText(why, "The host turned us away"));
+                    return true;
+                case PacketType.Closed: Close("The host stopped hosting"); return true;
+                default: return false;
+            }
         }
 
         private void Close(string why)
@@ -156,7 +174,7 @@ namespace AllTheCircles.Sim.Net
             _transport.Send(0, _w.Buffer, _w.Length);
         }
 
-        private void OnLobby(ref ByteReader r)
+        private bool OnLobby(ref ByteReader r)
         {
             int version = r.U16();
             int myId = r.U8();
@@ -164,10 +182,12 @@ namespace AllTheCircles.Sim.Net
             bool inMatch = r.Bool();
             string host = r.Str();
             int n = r.U8();
-            var players = new List<LobbyPlayer>();
+            if (n > NetConfig.MaxPlayers) return false;
+            var players = new List<LobbyPlayer>(n);
             for (int i = 0; i < n && r.Ok; i++) players.Add(LobbyPlayer.Read(ref r));
             MatchStart start = r.Bool() ? MatchStart.Read(ref r) : null;
-            if (!r.Ok || version != NetConfig.ProtocolVersion) return;
+            if (!r.Ok || version != NetConfig.ProtocolVersion || teamSize < 1 || teamSize > NetConfig.MaxPerTeam) return false;
+            if (start != null && !start.Valid()) return false;
 
             MyId = myId;
             TeamSize = teamSize;
@@ -181,6 +201,7 @@ namespace AllTheCircles.Sim.Net
             if (!inMatch && State == Status.InMatch) LeaveMatch(); // the host went back to the lobby
             if (start != null && start.SlotOf(MyId) >= 0 && (Match == null || start.MatchId != Match.MatchId))
                 _pendingStart = start;
+            return true;
         }
 
         /// <summary>Back to the lobby: forget the match and put our own dev-menu values back.</summary>
@@ -217,6 +238,7 @@ namespace AllTheCircles.Sim.Net
             view.Events.Clear(); // events come from the host
             int slot = Match.SlotOf(MyId);
             Jet = view.Get(slot);
+            if (Jet == null) { Match = null; RestoreTuning(); return false; } // a start without our seat in it (MatchStart.Valid stops it)
             IPilot pilot = BotSeat ? new BotBrain(MyId * 31 + Match.Seed) : Pilot;
             Jet.Pilot = pilot;
             Pilot.FollowOrder = true;
@@ -357,26 +379,33 @@ namespace AllTheCircles.Sim.Net
 
         private struct Status8 { public int Id; public bool Person; public Order Order; }
 
-        private void OnSnapshot(ref ByteReader r, int length)
+        private bool OnSnapshot(ref ByteReader r, int length)
         {
-            if (State != Status.InMatch || Net == null) return;
-            if (r.U8() != Match.MatchId) return;
+            int matchId = r.U8();
+            if (!r.Ok) return false;
+            // Snapshots of a match we aren't flying (the last one's, or one we haven't started yet) are ignored, not broken.
+            if (State != Status.InMatch || Net == null || matchId != Match.MatchId) return true;
             ushort orderApplied = (ushort)r.U16();
             int jets = r.U8();
             var status = new Status8[jets];
-            for (int i = 0; i < jets; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool(), Order = NetOrder.ReadOrder(ref r) };
+            for (int i = 0; i < jets && r.Ok; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool(), Order = NetOrder.ReadOrder(ref r) };
             uint firstSeq = r.U32();
             int ne = r.U8();
+            if (ne > NetConfig.MaxEventsPerSnapshot) return false;
             var events = new List<(SimEvent Event, string Cause, FlarePair Pair)>(ne);
             for (int i = 0; i < ne && r.Ok; i++)
             {
-                var e = new SimEvent { Type = (SimEventType)r.U8(), Time = r.F32(), ActorId = r.I8(), TargetId = r.I8(), Position = r.Vec3(), Text = NullIfEmpty(r.Str()) };
+                int type = r.U8();
+                if (type > (int)SimEventType.MatchOver) { r.Ok = false; break; } // a kind of event this build doesn't know
+                var e = new SimEvent { Type = (SimEventType)type, Time = r.F32(), ActorId = r.I8(), TargetId = r.I8(), Position = r.Vec3(), Text = NullIfEmpty(r.Str()) };
                 string cause = NullIfEmpty(r.Str());
                 events.Add((e, cause, e.Type == SimEventType.Flares ? ReadFlares(ref r, e) : null));
             }
             byte[] snapshot = r.Rest();
-            if (!r.Ok || snapshot.Length < 4) return;
+            if (!r.Ok || snapshot.Length < 4) return false;
             int tick = BitConverter.ToInt32(snapshot, 0);
+            // A tick before the match or far past the newest we have can only be a broken packet; taking it would stop the clock.
+            if (tick < 0 || (_envelopeTick >= 0 && tick > _envelopeTick + NetConfig.MaxSnapshotJump)) return false;
             LastSnapshotBytes = length;
             MaxSnapshotBytes = Math.Max(MaxSnapshotBytes, length);
             _snapshotBytes += length;
@@ -426,6 +455,7 @@ namespace AllTheCircles.Sim.Net
                 _tick = tick;
                 _accumulator = 0f;
             }
+            return true;
         }
     }
 }

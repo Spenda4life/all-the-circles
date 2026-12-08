@@ -33,6 +33,8 @@ namespace AllTheCircles.Sim.Net
         private EndPoint _from = new IPEndPoint(IPAddress.Any, 0);
 
         public int LocalPort => ((IPEndPoint)_socket.LocalEndPoint).Port;
+        /// <summary>Addresses this transport has a peer number for (each is kept until <see cref="Drop"/>).</summary>
+        public int PeerCount => _endpoint.Count;
 
         private UdpTransport(IPEndPoint bind, IPEndPoint server)
         {
@@ -130,7 +132,9 @@ namespace AllTheCircles.Sim.Net
 
     /// <summary>
     /// Wraps a transport and makes its outgoing packets late and lossy, to try play on a bad connection from one PC.
-    /// Delay is applied to this side's sends only, so two copies with 50 ms each make 100 ms of round trip.
+    /// Delay is applied to this side's sends only, so two copies with 50 ms each make 100 ms of round trip. For the tests it
+    /// can also send a packet twice (<see cref="Duplicate"/>, each copy with its own delay) and hold one back
+    /// (<see cref="Reorder"/>, up to <see cref="ReorderDelay"/> more), so later packets overtake it.
     /// </summary>
     public sealed class LaggyTransport : ITransport
     {
@@ -141,6 +145,8 @@ namespace AllTheCircles.Sim.Net
         private readonly SimRandom _random;
         private double _now;
         public float LagSeconds, Jitter, Loss;
+        /// <summary>Chance a packet is sent twice, and chance it is held back by up to <see cref="ReorderDelay"/> seconds more.</summary>
+        public float Duplicate, Reorder, ReorderDelay;
 
         public LaggyTransport(ITransport inner, float lagSeconds, float loss, int seed, float jitter = 0f)
         {
@@ -155,10 +161,16 @@ namespace AllTheCircles.Sim.Net
 
         public void Send(int peer, byte[] data, int length)
         {
-            if (_random.Chance(Loss)) return;
-            var copy = new byte[length];
-            Buffer.BlockCopy(data, 0, copy, 0, length);
-            _queue.Add(new Pending { Due = _now + LagSeconds + _random.Range(0f, Jitter), Peer = peer, Data = copy, Length = length });
+            int copies = Duplicate > 0f && _random.Chance(Duplicate) ? 2 : 1;
+            for (int k = 0; k < copies; k++)
+            {
+                if (_random.Chance(Loss)) continue;
+                var copy = new byte[length];
+                Buffer.BlockCopy(data, 0, copy, 0, length);
+                double due = _now + LagSeconds + _random.Range(0f, Jitter);
+                if (Reorder > 0f && _random.Chance(Reorder)) due += _random.Range(0f, ReorderDelay);
+                _queue.Add(new Pending { Due = due, Peer = peer, Data = copy, Length = length });
+            }
         }
 
         public void Drop(int peer) => _inner.Drop(peer);
@@ -210,9 +222,21 @@ namespace AllTheCircles.Sim.Net
         private readonly LoopbackNetwork _net;
         internal readonly int Id;
         internal readonly Queue<(int, byte[])> Inbox = new Queue<(int, byte[])>();
+        private readonly HashSet<int> _peers = new HashSet<int>();
         public bool Closed;
 
         internal LoopbackTransport(LoopbackNetwork net, int id) { _net = net; Id = id; }
+
+        /// <summary>Peers heard from and not dropped: what a UDP transport would keep an address for.</summary>
+        public int PeerCount => _peers.Count;
+
+        /// <summary>A datagram as if it came from <paramref name="peer"/> (on the host, any number: an address nobody joined from).</summary>
+        public void Inject(int peer, byte[] data, int length)
+        {
+            var copy = new byte[length];
+            Buffer.BlockCopy(data, 0, copy, 0, length);
+            Inbox.Enqueue((peer, copy));
+        }
 
         public bool Receive(out int peer, out byte[] data, out int length)
         {
@@ -220,11 +244,12 @@ namespace AllTheCircles.Sim.Net
             if (Closed || Inbox.Count == 0) return false;
             var (p, d) = Inbox.Dequeue();
             peer = p; data = d; length = d.Length;
+            _peers.Add(p);
             return true;
         }
 
         public void Send(int peer, byte[] data, int length) { if (!Closed) _net.Deliver(this, peer, data, length); }
-        public void Drop(int peer) { }
+        public void Drop(int peer) => _peers.Remove(peer);
         public void Update(double now) { }
         public void Dispose() { Closed = true; }
     }

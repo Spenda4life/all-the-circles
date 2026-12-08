@@ -39,7 +39,7 @@ namespace AllTheCircles.Sim.Net
                 try { _socket.SendTo(_w.Buffer, 0, _w.Length, SocketFlags.None, new IPEndPoint(IPAddress.Broadcast, _port)); } catch (SocketException) { }
                 try { _socket.SendTo(_w.Buffer, 0, _w.Length, SocketFlags.None, new IPEndPoint(IPAddress.Loopback, _port)); } catch (SocketException) { }
             }
-            while (true)
+            for (int k = 0; k < NetConfig.MaxPacketsPerPoll; k++)
             {
                 int n;
                 try
@@ -53,13 +53,15 @@ namespace AllTheCircles.Sim.Net
                 if ((PacketType)r.U8() != PacketType.DiscoverReply) continue;
                 int version = r.U16();
                 var g = new FoundGame { HostName = r.Str(), Players = r.U8(), TeamSize = r.U8(), InMatch = r.Bool(), LastSeen = now };
-                if (!r.Ok || version != NetConfig.ProtocolVersion) continue;
+                // Anything on the LAN can answer: a broken answer, or one that couldn't come from a host, is not listed.
+                if (!r.Ok || version != NetConfig.ProtocolVersion || g.Players > NetConfig.MaxPlayers || g.TeamSize < 1 || g.TeamSize > NetConfig.MaxPerTeam) continue;
+                g.HostName = LobbyPlayer.CleanName(g.HostName, "Host");
                 var ep = (IPEndPoint)_from;
                 g.Port = ep.Port;
                 g.Address = ep.Port == NetConfig.DefaultPort ? ep.Address.ToString() : $"{ep.Address}:{ep.Port}";
                 // A host on this PC answers on loopback and on the LAN: keep one entry, with the LAN address.
                 int i = Games.FindIndex(x => x.HostName == g.HostName && x.Port == g.Port);
-                if (i < 0) Games.Add(g);
+                if (i < 0) { if (Games.Count < NetConfig.MaxFoundGames) Games.Add(g); }
                 else if (IPAddress.IsLoopback(ep.Address) && !Games[i].Address.StartsWith("127.")) { g.Address = Games[i].Address; Games[i] = g; }
                 else Games[i] = g;
             }
