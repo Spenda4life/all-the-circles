@@ -499,12 +499,21 @@ namespace AllTheCircles.Tests
         }
 
         [TestCase(0f, false, TestName = "NoToneOnACoolJetHeadOn")]
-        [TestCase(1f, true, TestName = "ToneOnABurnerHeadOn")]
+        [TestCase(1f, false, TestName = "NoToneOnABurnerHeadOnEither")] // rear-aspect seeker: it needs the tailpipe
         public void HeadOnToneNeedsHeat(float throttle, bool tone)
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 4000), -SimMath.Forward, throttle);
             T.Run(w, 1.5f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
             Assert.That(me.LockTargetId == them.Id, Is.EqualTo(tone));
+        }
+
+        [Test]
+        public void ToneOnTheBeamOfABurner()
+        {
+            // Rear-aspect, not rear-only: a burning jet crossing the nose shows enough tailpipe for a lock.
+            var (w, me, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Right, 1f);
+            T.Run(w, 1.5f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
+            Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
         }
 
         [Test]

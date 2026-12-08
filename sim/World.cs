@@ -171,7 +171,8 @@ namespace AllTheCircles.Sim
             Missiles.RemoveAll(m => !m.Alive);
             StepBullets(dt);
 
-            // 4. Ground and boundary.
+            // 4. Mid-airs, ground and boundary.
+            CheckCollisions();
             foreach (var a in Aircraft)
             {
                 if (!a.Alive) continue;
@@ -564,6 +565,46 @@ namespace AllTheCircles.Sim
             float bound = MathF.Max(half.X, MathF.Max(half.Y, half.Z));
             if (SimMath.ClosestApproach(b.PrevPosition, b.Position, p0, p1) > bound) return false;
             return SimMath.PassesThroughEllipsoid(b.PrevPosition, b.Position, p0, p1, Quaternion.Slerp(q0, q1, 0.5f), half);
+        }
+
+        /// <summary>
+        /// Mid-air collisions, friend or foe: both jets die, nobody gets the kill. Swept over the step, since two jets
+        /// closing head-on move ~13 m a tick each. Holding the nose on a jet through a head-on pass is now a gamble.
+        /// </summary>
+        private void CheckCollisions()
+        {
+            float scale = SimConfig.CollisionScale;
+            if (scale <= 0f) return;
+            for (int i = 0; i < Aircraft.Count; i++)
+            {
+                var a = Aircraft[i];
+                if (!a.Alive) continue;
+                for (int j = i + 1; j < Aircraft.Count; j++)
+                {
+                    var b = Aircraft[j];
+                    if (!b.Alive || !Collide(a, b, scale)) continue;
+                    Kill(a, null, "collided with " + b.Name);
+                    Kill(b, null, "collided with " + a.Name);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Whether either jet's centre passed through the other's shape (times <paramref name="scale"/>) this step.</summary>
+        public static bool Collide(Aircraft a, Aircraft b, float scale)
+        {
+            float bound = 0.5f * scale * MathF.Max(a.Body.Frame.Length, MathF.Max(a.Body.Frame.Span, a.Body.Frame.Height))
+                        + 0.5f * scale * MathF.Max(b.Body.Frame.Length, MathF.Max(b.Body.Frame.Span, b.Body.Frame.Height));
+            if (SimMath.ClosestApproach(a.PrevPosition, a.Position, b.PrevPosition, b.Position) > bound) return false;
+            return Through(b, a, scale) || Through(a, b, scale);
+        }
+
+        private static bool Through(Aircraft point, Aircraft shape, float scale)
+        {
+            var f = shape.Body.Frame;
+            var half = new Vector3(f.Span, f.Height, f.Length) * (0.5f * scale);
+            return SimMath.PassesThroughEllipsoid(point.PrevPosition, point.Position, shape.PrevPosition, shape.Position,
+                                                  Quaternion.Slerp(shape.PrevRotation, shape.Rotation, 0.5f), half);
         }
 
         // ------------------------------------------------------------------ outcomes
