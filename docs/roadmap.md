@@ -23,6 +23,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [ ] Play-tested with friends on a LAN
 - [ ] Play-tested over the internet (port forwarded)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
+- [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game

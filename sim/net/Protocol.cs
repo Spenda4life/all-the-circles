@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 3;
+        public const ushort ProtocolVersion = 4;
         public const int DefaultPort = 47800;
         public const int MaxPlayers = 8;
         public const int MaxPerTeam = 4;
@@ -21,6 +21,22 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Lobby and hello packets per second (they repeat until things change).</summary>
         public const double LobbyRate = 4.0;
         public const int MaxEventsPerSnapshot = 24;
+        /// <summary>
+        /// The most UDP payload any packet may carry, either way (docs/decisions.md, 2026-12-07): under the 1,472 B an
+        /// Ethernet MTU leaves, with room for VPN and tunnel headers, so no packet is ever split into IP fragments (losing
+        /// either fragment loses the packet, and some routers drop fragments outright). A snapshot envelope fills up to here
+        /// in a fixed order and leaves out the rest (<see cref="Snapshot.Write"/>).
+        /// </summary>
+        public const int MaxDatagram = 1200;
+        /// <summary>Bytes of a snapshot envelope the events may take; the first unconfirmed event always goes if it fits at all.</summary>
+        public const int EventBytes = 240;
+        /// <summary>Longest event text or cause sent, in bytes (they are names and short phrases).</summary>
+        public const int MaxEventText = 64;
+        /// <summary>
+        /// A gun round rides in this many snapshots after it is fired (it is young enough for all of them), so one lost
+        /// snapshot loses no tracers. After that the client flies it alone.
+        /// </summary>
+        public const int RoundRepeat = 2;
     }
 
     public enum PacketType : byte
@@ -55,6 +71,8 @@ namespace AllTheCircles.Sim.Net
         }
 
         public void U8(int v) => Take(1)[0] = (byte)v;
+        /// <summary>Overwrites a byte already written (a count written before its items were known).</summary>
+        public void SetU8(int at, int v) => Buffer[at] = (byte)v;
         public void Raw(byte[] data) => data.CopyTo(Take(data.Length));
         public void I8(int v) => Take(1)[0] = (byte)(sbyte)Math.Clamp(v, -128, 127);
         public void Bool(bool v) => U8(v ? 1 : 0);
@@ -64,6 +82,13 @@ namespace AllTheCircles.Sim.Net
         public void I32(int v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), v);
         public void F32(float v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), BitConverter.SingleToInt32Bits(v));
         public void Vec3(Vector3 v) { F32(v.X); F32(v.Y); F32(v.Z); }
+        /// <summary>A vector in 6 bytes, in steps of <paramref name="unit"/> (each axis clamped to ±32767 steps).</summary>
+        public void Vec16(Vector3 v, float unit)
+        {
+            I16(Q(v.X / unit)); I16(Q(v.Y / unit)); I16(Q(v.Z / unit));
+        }
+
+        private static int Q(float x) => float.IsFinite(x) ? (int)MathF.Round(Math.Clamp(x, -32767f, 32767f)) : 0;
 
         /// <summary>A rotation in 8 bytes, good to about 0.01°: plenty for drawing.</summary>
         public void Quat(Quaternion q)
@@ -82,12 +107,12 @@ namespace AllTheCircles.Sim.Net
         public void Unit(float v, float range) => U8(Math.Clamp((int)MathF.Round(v / range * 255f), 0, 255));
 
         /// <summary>A short string (up to 255 bytes of UTF-8).</summary>
-        public void Str(string s)
+        public void Str(string s, int max = 255)
         {
             s ??= "";
-            int n = Math.Min(Encoding.UTF8.GetByteCount(s), 255);
-            if (n < Encoding.UTF8.GetByteCount(s)) s = Clip(s, 255);
-            n = Encoding.UTF8.GetByteCount(s);
+            max = Math.Clamp(max, 0, 255);
+            if (Encoding.UTF8.GetByteCount(s) > max) s = Clip(s, max);
+            int n = Encoding.UTF8.GetByteCount(s);
             U8(n);
             Encoding.UTF8.GetBytes(s, Take(n));
         }
@@ -164,6 +189,7 @@ namespace AllTheCircles.Sim.Net
         }
 
         public Vector3 Vec3() => new Vector3(F32(), F32(), F32());
+        public Vector3 Vec16(float unit) => new Vector3(I16() * unit, I16() * unit, I16() * unit);
 
         public Quaternion Quat()
         {

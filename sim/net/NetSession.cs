@@ -132,7 +132,7 @@ namespace AllTheCircles.Sim.Net
             if (running && (Tick % SimConfig.SnapshotInterval == 0 || Server.State != MatchState.Running))
             {
                 _acks[PlayerId] = Remote.AppliedTick;
-                Client.Down.Send(Snapshot.Capture(Server, Tick, _acks).ToBytes(), now);
+                Client.Down.Send(Snapshot.Capture(Server, Tick, _acks).ToBytes(PlayerId, Server.Get(PlayerId).Team), now);
             }
 
             Client.Step(now, Tick, dt);

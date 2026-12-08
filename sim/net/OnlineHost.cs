@@ -59,7 +59,9 @@ namespace AllTheCircles.Sim.Net
         private double _now, _nextResend;
         private int _matchCounter;
         private World _world;
-        private byte[] _lastSnapshot;
+        private Snapshot _lastSnapshot;
+        private long _snapshotBytes;
+        private int _snapshotsSent;
 
         /// <summary>Everyone in the lobby, the host first.</summary>
         public readonly List<LobbyPlayer> Players = new List<LobbyPlayer>();
@@ -73,6 +75,13 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Things worth telling the host ("Sam joined"). The game takes them.</summary>
         public readonly List<string> Notices = new List<string>();
         public int LastPacketBytes { get; private set; }
+        /// <summary>The largest snapshot envelope sent this session, and the mean (bytes of UDP payload).</summary>
+        public int MaxPacketBytes { get; private set; }
+        public float MeanPacketBytes => _snapshotsSent > 0 ? (float)_snapshotBytes / _snapshotsSent : 0f;
+        /// <summary>Missiles and rounds left out of snapshots for want of room, this session.</summary>
+        public int LeftOut { get; private set; }
+        /// <summary>Packets not sent because they were over <see cref="NetConfig.MaxDatagram"/> (none, by design).</summary>
+        public int Oversized { get; private set; }
         public int RemoteCount => _peers.Count;
 
         public OnlineHost(ITransport transport, string hostName)
@@ -155,7 +164,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(Players.Count);
             _w.U8(TeamSize);
             _w.Bool(Match != null);
-            _transport.Send(peerId, _w.Buffer, _w.Length);
+            Send(peerId);
             if (known == null) _transport.Drop(peerId);
         }
 
@@ -164,7 +173,7 @@ namespace AllTheCircles.Sim.Net
             _w.Reset();
             _w.U8((int)PacketType.Reject);
             _w.Str(why);
-            _transport.Send(peerId, _w.Buffer, _w.Length);
+            Send(peerId);
             _transport.Drop(peerId);
         }
 
@@ -362,7 +371,7 @@ namespace AllTheCircles.Sim.Net
             if (_world.Ticks % SimConfig.SnapshotInterval != 0 && _world.State == MatchState.Running) return;
             _acks.Clear();
             foreach (var p in _peers) if (p.Pilot != null && p.Jet != null) _acks[p.Jet.Id] = p.Pilot.AppliedTick;
-            _lastSnapshot = Snapshot.Capture(_world, _world.Ticks, _acks).ToBytes();
+            _lastSnapshot = Snapshot.Capture(_world, _world.Ticks, _acks);
             foreach (var p in _peers) if (p.Jet != null) SendSnapshot(p, _lastSnapshot);
         }
 
@@ -394,17 +403,28 @@ namespace AllTheCircles.Sim.Net
             bool start = Match != null && p.AckedMatch != Match.MatchId;
             _w.Bool(start);
             if (start) Match.Write(_w);
-            _transport.Send(p.PeerId, _w.Buffer, _w.Length);
+            Send(p.PeerId);
+        }
+
+        /// <summary>Sends what <see cref="_w"/> holds, unless it is over the budget (it never is: the tests build the worst case).</summary>
+        private void Send(int peerId)
+        {
+            if (_w.Length > NetConfig.MaxDatagram) { Oversized++; return; }
+            _transport.Send(peerId, _w.Buffer, _w.Length);
         }
 
         /// <summary>
-        /// The snapshot, with what it leaves out: each jet's order and whether a person flies it, and the events this client
-        /// hasn't confirmed (repeated until it does, so none are lost). A flare-pair event carries the pair, so the client can
-        /// draw it: flares never go in the snapshot itself.
+        /// The snapshot made for this client, with what it leaves out: each jet's order (its own team's only) and whether a
+        /// person flies it, and the events this client hasn't confirmed (repeated until it does, so none are lost). A
+        /// flare-pair event carries the pair, so the client can draw it: flares never go in the snapshot itself. The whole
+        /// envelope fits <see cref="NetConfig.MaxDatagram"/>: the header, the jets and the radar always; then the events, up to
+        /// <see cref="NetConfig.EventBytes"/> (the rest wait for the next envelope); then missiles and rounds as
+        /// <see cref="Snapshot.Write"/> says.
         /// </summary>
-        private void SendSnapshot(Peer p, byte[] snapshot)
+        private void SendSnapshot(Peer p, Snapshot snapshot)
         {
             var w = _world;
+            int team = p.Jet.Team;
             _w.Reset();
             _w.U8((int)PacketType.Snapshot);
             _w.U8(Match.MatchId);
@@ -415,31 +435,47 @@ namespace AllTheCircles.Sim.Net
             {
                 _w.U8(a.Id);
                 _w.Bool(a.IsPlayer);
-                NetOrder.WriteOrder(_w, a.Order);
+                NetOrder.WriteOrder(_w, a.Team == team ? a.Order : default);
             }
 
+            int mandatory = snapshot.MandatoryBytes(p.Jet.Id, team);
             int first = 0;
             while (first < _events.Count && _events[first].Seq <= p.AckEvent) first++;
-            int ne = Math.Min(_events.Count - first, NetConfig.MaxEventsPerSnapshot);
-            _w.U32(ne > 0 ? _events[first].Seq : 0);
-            _w.U8(ne);
-            for (int i = 0; i < ne; i++)
+            int avail = Math.Min(_events.Count - first, NetConfig.MaxEventsPerSnapshot);
+            _w.U32(avail > 0 ? _events[first].Seq : 0);
+            int countAt = _w.Length;
+            _w.U8(0);
+            int start = _w.Length, ne = 0;
+            for (int i = 0; i < avail; i++)
             {
-                var le = _events[first + i];
-                var e = le.Event;
-                _w.U8((int)e.Type);
-                _w.F32(e.Time);
-                _w.I8(e.ActorId);
-                _w.I8(e.TargetId);
-                _w.Vec3(e.Position);
-                _w.Str(e.Text);
-                _w.Str(le.Cause);
-                if (e.Type == SimEventType.Flares) WriteFlares(le);
+                int mark = _w.Length;
+                WriteEvent(_events[first + i]);
+                bool fits = _w.Length + mandatory <= NetConfig.MaxDatagram && (ne == 0 || _w.Length - start <= NetConfig.EventBytes);
+                if (!fits) { _w.Length = mark; break; }
+                ne++;
             }
+            _w.SetU8(countAt, ne);
 
-            _w.Raw(snapshot);
+            snapshot.Write(_w, p.Jet.Id, team, NetConfig.MaxDatagram - _w.Length);
+            LeftOut += snapshot.LeftOut;
             LastPacketBytes = _w.Length;
-            _transport.Send(p.PeerId, _w.Buffer, _w.Length);
+            MaxPacketBytes = Math.Max(MaxPacketBytes, _w.Length);
+            _snapshotBytes += _w.Length;
+            _snapshotsSent++;
+            Send(p.PeerId);
+        }
+
+        private void WriteEvent(in LoggedEvent le)
+        {
+            var e = le.Event;
+            _w.U8((int)e.Type);
+            _w.F32(e.Time);
+            _w.I8(e.ActorId);
+            _w.I8(e.TargetId);
+            _w.Vec3(e.Position);
+            _w.Str(e.Text, NetConfig.MaxEventText);
+            _w.Str(le.Cause, NetConfig.MaxEventText);
+            if (e.Type == SimEventType.Flares) WriteFlares(le);
         }
 
         /// <summary>A released pair: the tick, their age then, and each flare's id, place and speed (docs/network.md, "Flares").</summary>

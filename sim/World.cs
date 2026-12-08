@@ -293,12 +293,30 @@ namespace AllTheCircles.Sim
         private void FireGun(Aircraft a, float late)
         {
             var g = WeaponDefs.Gun;
-            Vector3 dir = a.Forward + a.Right * Random.Range(-g.SpreadRadians, g.SpreadRadians) + a.Up * Random.Range(-g.SpreadRadians, g.SpreadRadians);
-            dir = Vector3.Normalize(dir);
-            var vel = a.Velocity + dir * g.MuzzleSpeed;
-            var pos = a.Position + a.Forward * 8f + vel * late; // rounds fired part-way through the tick start part-way along
+            float right = Random.Range(-g.SpreadRadians, g.SpreadRadians), up = Random.Range(-g.SpreadRadians, g.SpreadRadians);
+            var b = NewRound(a.Position, a.Velocity, a.Rotation, late, right, up);
             a.RoundsFired++;
-            Bullets.Add(new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, OwnerId = a.Id, Team = a.Team, Rewind = a.ViewDelay });
+            b.OwnerId = a.Id;
+            b.Serial = a.RoundsFired;
+            b.Team = a.Team;
+            b.Rewind = a.ViewDelay;
+            b.Tick = Ticks;
+            Bullets.Add(b);
+        }
+
+        /// <summary>
+        /// A round fired <paramref name="late"/> s into a tick from a jet with this pose at the tick's start, off the
+        /// boresight by the spreads. Public so an online client can make the rounds the host fired from the shooter's pose.
+        /// </summary>
+        public static Bullet NewRound(Vector3 position, Vector3 velocity, Quaternion rotation, float late, float spreadRight, float spreadUp)
+        {
+            var g = WeaponDefs.Gun;
+            Vector3 forward = Vector3.Transform(SimMath.Forward, rotation);
+            Vector3 dir = forward + Vector3.Transform(SimMath.Right, rotation) * spreadRight + Vector3.Transform(SimMath.Up, rotation) * spreadUp;
+            dir = Vector3.Normalize(dir);
+            var vel = velocity + dir * g.MuzzleSpeed;
+            var pos = position + forward * 8f + vel * late; // rounds fired part-way through the tick start part-way along
+            return new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, Late = late, SpreadX = spreadRight, SpreadY = spreadUp };
         }
 
         /// <summary>A pair of flares, thrown down and out to either side.</summary>
@@ -479,20 +497,37 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ guns
 
+        /// <summary>
+        /// Rounds that hit a jet in the last second: owner, serial and the tick. Online, a client flies the rounds itself and
+        /// learns from this where one stopped (the host decides hits).
+        /// </summary>
+        public readonly List<(int OwnerId, int Serial, int Tick)> SpentRounds = new List<(int, int, int)>();
+
+        /// <summary>One tick of a gun round's ballistic flight. Public so an online client can fly the rounds the host fired.</summary>
+        public static void StepRound(ref Bullet b, float dt)
+        {
+            var g = WeaponDefs.Gun;
+            b.PrevPosition = b.Position;
+            float k = g.Drag * Atmosphere.Density(b.Position.Y) / Atmosphere.SeaLevelDensity;
+            float v = b.Velocity.Length();
+            b.Velocity -= b.Velocity * (k * v * dt / (1f + k * v * dt));
+            b.Velocity.Y -= SimMath.G * dt;
+            b.Position += b.Velocity * dt;
+            b.Age += dt;
+        }
+
+        /// <summary>Past its lifetime, or in the ground.</summary>
+        public bool RoundGone(in Bullet b) => b.Age > WeaponDefs.Gun.Lifetime || b.Position.Y < Surface(b.Position);
+
         private void StepBullets(float dt)
         {
             var g = WeaponDefs.Gun;
+            while (SpentRounds.Count > 0 && SpentRounds[0].Tick < Ticks - (int)SimConfig.TickRate) SpentRounds.RemoveAt(0);
             for (int i = Bullets.Count - 1; i >= 0; i--)
             {
                 var b = Bullets[i];
-                b.PrevPosition = b.Position;
-                float k = g.Drag * Atmosphere.Density(b.Position.Y) / Atmosphere.SeaLevelDensity;
-                float v = b.Velocity.Length();
-                b.Velocity -= b.Velocity * (k * v * dt / (1f + k * v * dt));
-                b.Velocity.Y -= SimMath.G * dt;
-                b.Position += b.Velocity * dt;
-                b.Age += dt;
-                bool remove = b.Age > g.Lifetime || b.Position.Y < Surface(b.Position);
+                StepRound(ref b, dt);
+                bool remove = RoundGone(b);
                 if (!remove)
                 {
                     float back = History != null && b.Rewind > 0f ? b.Rewind / SimConfig.Dt : 0f; // ticks
@@ -506,6 +541,7 @@ namespace AllTheCircles.Sim
                         if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
                         {
                             remove = true;
+                            SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
                             Damage(a, g.Damage, Get(b.OwnerId), "guns");
                             break;

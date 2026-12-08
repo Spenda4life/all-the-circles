@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
@@ -31,17 +32,26 @@ namespace AllTheCircles.Tests
             {
                 _lag = lag;
                 _loss = loss;
-                Server = new OnlineHost(Wrap(Net.Host, 1), "Host");
+                ServerTransport = Wrap(Net.Host, 1);
+                Server = new OnlineHost(ServerTransport, "Host");
                 for (int i = 0; i < clients; i++)
                 {
                     var wire = Net.NewClient();
                     Wires.Add(wire);
-                    Clients.Add(new OnlineClient(Wrap(wire, 10 + i), "Friend" + i, null) { BotSeat = true });
+                    var t = (Meter)Wrap(wire, 10 + i);
+                    ClientTransports.Add(t);
+                    Clients.Add(new OnlineClient(t, "Friend" + i, null) { BotSeat = true });
                     ClientEvents.Add(new List<SimEvent>());
                 }
             }
 
-            private ITransport Wrap(ITransport t, int seed) => _lag > 0f || _loss > 0f ? new LaggyTransport(t, _lag, _loss, seed, _lag * 0.3f) : t;
+            private ITransport Wrap(ITransport t, int seed) => new Meter(_lag > 0f || _loss > 0f ? new LaggyTransport(t, _lag, _loss, seed, _lag * 0.3f) : t);
+
+            /// <summary>The largest datagram the host sent, and the largest any client sent.</summary>
+            public int MaxDown => ((Meter)ServerTransport).Max;
+            public int MaxUp { get { int m = 0; foreach (var c in ClientTransports) m = Math.Max(m, c.Max); return m; } }
+            public ITransport ServerTransport;
+            public readonly List<Meter> ClientTransports = new List<Meter>();
 
             public void Frame()
             {
@@ -86,6 +96,30 @@ namespace AllTheCircles.Tests
                 foreach (var c in Clients) c.Dispose();
                 Server.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Every datagram any test sends goes through here: none may be over the budget (NetConfig.MaxDatagram), in either
+        /// direction, or it would travel as IP fragments.
+        /// </summary>
+        private sealed class Meter : ITransport
+        {
+            private readonly ITransport _inner;
+            public int Max, Count;
+            public long Bytes;
+            public Meter(ITransport inner) { _inner = inner; }
+            public bool Receive(out int peer, out byte[] data, out int length) => _inner.Receive(out peer, out data, out length);
+            public void Send(int peer, byte[] data, int length)
+            {
+                Assert.That(length, Is.LessThanOrEqualTo(NetConfig.MaxDatagram), "a datagram over the budget");
+                Max = Math.Max(Max, length);
+                Count++;
+                Bytes += length;
+                _inner.Send(peer, data, length);
+            }
+            public void Drop(int peer) => _inner.Drop(peer);
+            public void Update(double now) => _inner.Update(now);
+            public void Dispose() => _inner.Dispose();
         }
 
         [Test]
@@ -249,7 +283,7 @@ namespace AllTheCircles.Tests
 
             using var s = new Session(2, lag: lag, loss: 0.05f);
             s.Run(1f);
-            s.Launch(seed: 3, teamSize: 3);
+            s.Launch(seed: 4, teamSize: 3); // a match with flares in it (seed 3 had 30 before #76's packed snapshots changed what the bots see, 18 after)
             var host = new FlareLog();
             var firstShown = new List<Dictionary<int, int>> { new Dictionary<int, int>(), new Dictionary<int, int>() };
             var drawn = new List<Dictionary<int, Flare>> { new Dictionary<int, Flare>(), new Dictionary<int, Flare>() };
@@ -351,6 +385,195 @@ namespace AllTheCircles.Tests
                 Assert.That(max - meanWithout, Is.LessThan(8 * 100), "at most one pair a jet in an envelope, each under 100 B");
             }
             finally { fl.Auto = auto; }
+        }
+
+        /// <summary>Flies as its pilot would, with the gun and the flare button held.</summary>
+        private sealed class HoldEverything : IPilot
+        {
+            private readonly IPilot _inner;
+            public HoldEverything(IPilot inner) { _inner = inner; }
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input) { _inner?.Think(w, me, dt, ref input); input.FireGun = true; input.Flares = true; }
+        }
+
+        /// <summary>
+        /// The worst case for the snapshot budget: 4v4, eight people (the host and seven friends), every jet holding its gun
+        /// (no overheating, nobody dies of it) and its flare button, 32 missiles in the air, and a backlog of long events
+        /// (more than <see cref="NetConfig.MaxEventsPerSnapshot"/> waiting all the time), over a link with lag and loss. No
+        /// datagram goes over the budget (the Meter asserts it), prediction stays as close as in the lag-and-loss test, the
+        /// other jets are drawn where the host had them, and the rounds where the host has them.
+        /// </summary>
+        private static float SegmentDistance(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var ab = b - a;
+            float t = ab.LengthSquared() > 0f ? Math.Clamp(Vector3.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f) : 0f;
+            return Vector3.Distance(p, a + ab * t);
+        }
+
+        [TestCase(32, true, TestName = "EverySnapshotFitsOneDatagramAt4v4InTheWorstCase")]
+        [TestCase(8, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithEveryGunFiring")]
+        [TestCase(0, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithOnlyGunsAndFlares")]
+        public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog)
+        {
+            var gun = WeaponDefs.Gun;
+            var fl = WeaponDefs.Flare;
+            var def = AircraftDefs.Fighter;
+            float overheat = gun.SecondsToOverheat, health = def.Health;
+            bool auto = fl.Auto;
+            try
+            {
+                gun.SecondsToOverheat = 1e6f;
+                def.Health = 1e5f;
+                fl.Auto = false;
+                using var s = new Session(NetConfig.MaxPlayers - 1, lag: 0.06f, loss: 0.05f);
+                s.Run(1f);
+                Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
+                s.Launch(seed: 5, teamSize: 4);
+                foreach (var a in s.World.Aircraft) a.Pilot = new HoldEverything(a.Pilot);
+                var history = new PoseHistory(s.World);
+
+                var hostRounds = new Dictionary<(int, int), List<Vector3>>();
+                var interp = new List<float>();
+                var drawnRounds = new List<(int, int, Vector3)>();
+                var everDrawn = new List<HashSet<(int, int)>>();
+                for (int i = 0; i < s.Clients.Count; i++) everDrawn.Add(new HashSet<(int, int)>());
+                var firedAt = new Dictionary<(int, int), int>();
+                float worstRoundMiss = 0f;
+                int roundsChecked = 0, maxHostRounds = 0, maxClientRounds = 0, maxMissiles = 0;
+                string text = new string('x', 100); // clipped to NetConfig.MaxEventText on the wire
+                int frames = (int)(25f * SimConfig.TickRate);
+                for (int k = 0; k < frames && s.World.State == MatchState.Running; k++)
+                {
+                    // Missiles in the air: 32, the most eight jets can carry, flying on without a seeker so the match goes on.
+                    for (int id = 20000; s.World.Missiles.Count < missiles; id++)
+                        if (!s.World.Missiles.Exists(m => m.Id == id))
+                        {
+                            var at = new Vector3(id % 8 * 2000f - 8000f, 6000f, id % 5 * 1500f);
+                            s.World.Missiles.Add(new Missile
+                            {
+                                Id = id, Def = WeaponDefs.Missile, ShooterId = id % 8, Team = id % 2, TargetId = (id + 1) % 8, TrackId = -1,
+                                Track = TrackKind.None, Position = at, PrevPosition = at, Velocity = new Vector3(0, 0, 400), Mass = WeaponDefs.Missile.LaunchMass,
+                            });
+                        }
+                    // A backlog of long events: a burst at the start, then one a tick.
+                    int burst = !backlog ? 0 : k == 60 ? 80 : 1;
+                    for (int i = 0; i < burst; i++) s.World.Events.Add(new SimEvent { Type = SimEventType.Flameout, Time = s.World.Time, ActorId = i % 8, TargetId = -1, Text = text });
+
+                    s.Frame();
+                    history.Record();
+                    maxMissiles = Math.Max(maxMissiles, s.World.Missiles.Count);
+                    maxHostRounds = Math.Max(maxHostRounds, s.World.Bullets.Count);
+                    foreach (var b in s.World.Bullets)
+                    {
+                        if (!hostRounds.TryGetValue((b.OwnerId, b.Serial), out var path)) { hostRounds[(b.OwnerId, b.Serial)] = path = new List<Vector3> { b.PrevPosition }; firedAt[(b.OwnerId, b.Serial)] = k; }
+                        path.Add(b.Position);
+                    }
+                    if (k < 120) continue;
+                    for (int i = 0; i < s.Clients.Count; i++)
+                    {
+                        var c = s.Clients[i];
+                        if (c.World == null || !c.Running) continue;
+                        // Which rounds each client ever drew (every frame, so a round that hits early is still seen).
+                        foreach (var b in c.World.Bullets) everDrawn[i].Add((b.OwnerId, b.Serial));
+                        if (k % 15 != 0) continue;
+                        maxClientRounds = Math.Max(maxClientRounds, c.World.Bullets.Count);
+                        // Checked at the end: our own rounds are drawn ahead of the host, on the tick our predicted jet stands for.
+                        // (A round's last tick of life may differ by one: its firing time travels rounded to a 255th of a tick.)
+                        foreach (var b in c.World.Bullets) if (b.Age < gun.Lifetime - 2f * SimConfig.Dt) drawnRounds.Add((b.OwnerId, b.Serial, b.Position));
+                        // The other jets, against where the host had them at the moment shown.
+                        if (c.Net.RenderTime < 0f) continue;
+                        foreach (var a in c.World.Aircraft)
+                        {
+                            var truth = s.World.Get(a.Id);
+                            if (a == c.Jet || !truth.Alive) continue;
+                            if (history.PositionAt(truth, c.Net.RenderTime / SimConfig.Dt, out var then)) interp.Add(Vector3.Distance(a.Position, then));
+                        }
+                    }
+                }
+
+                // Of the rounds fired from 3 s in to 1 s before the end, the share each client drew.
+                float worstShare = 1f;
+                for (int i = 0; i < s.Clients.Count; i++)
+                {
+                    int fired = 0, drew = 0;
+                    foreach (var kv in firedAt)
+                    {
+                        if (kv.Value < 180 || kv.Value > frames - 60) continue;
+                        fired++;
+                        if (everDrawn[i].Contains(kv.Key)) drew++;
+                    }
+                    worstShare = MathF.Min(worstShare, (float)drew / Math.Max(1, fired));
+                }
+
+                var misses = new List<float>();
+                // A round on a client is on the path the host's round with that owner and serial took.
+                foreach (var (owner, serial, pos) in drawnRounds)
+                {
+                    if (!hostRounds.TryGetValue((owner, serial), out var path)) { worstRoundMiss = float.MaxValue; continue; }
+                    float best = float.MaxValue;
+                    for (int j = 0; j + 1 < path.Count; j++) best = MathF.Min(best, SegmentDistance(pos, path[j], path[j + 1]));
+                    misses.Add(best);
+                    worstRoundMiss = MathF.Max(worstRoundMiss, best);
+                    roundsChecked++;
+                }
+                interp.Sort();
+                float interpMean = interp.Count > 0 ? interp.Average() : 0f, interpP95 = interp.Count > 0 ? interp[(int)(interp.Count * 0.95f)] : 0f;
+                var corr = new List<float>();
+                foreach (var c in s.Clients) corr.AddRange(c.Net.Corrections);
+                corr.Sort();
+                float median = corr[corr.Count / 2], p95 = corr[(int)(corr.Count * 0.95f)];
+                TestContext.WriteLine($"4v4, every gun firing, {missiles} missiles{(backlog ? ", an event backlog" : "")}, {s.World.Time:0} s: host sent at most {s.MaxDown} B (mean {s.Server.MeanPacketBytes:0} B), clients at most {s.MaxUp} B; " +
+                    $"{s.Server.LeftOut} missiles or rounds left out ({(float)s.Server.LeftOut / (frames / SimConfig.SnapshotInterval * s.Clients.Count):0.0} a snapshot); up to {maxMissiles} missiles, {maxHostRounds} rounds on the host, {maxClientRounds} drawn on a client");
+                misses.Sort();
+                float missP99 = misses.Count > 0 ? misses[(int)(misses.Count * 0.99f)] : 0f;
+                TestContext.WriteLine($"rounds drawn by the worst client {worstShare:P0}; rounds checked {roundsChecked}, miss 99% {missP99:0.000} m, worst {worstRoundMiss:0.000} m; interpolation error mean {interpMean:0.000} m, 95% {interpP95:0.000} m; corrections median {median:0.00} m, 95% {p95:0.00} m");
+
+                Assert.That(s.World.State, Is.EqualTo(MatchState.Running), "the worst case held for the whole test");
+                Assert.That(s.Server.Oversized, Is.Zero);
+                foreach (var c in s.Clients) Assert.That(c.Oversized, Is.Zero);
+                Assert.That(s.MaxDown, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
+                Assert.That(s.MaxUp, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
+                Assert.That(maxHostRounds, Is.GreaterThan(300), "every gun firing");
+                // In the worst case the farthest rounds are left out (Snapshot.Write); with only the guns firing nearly all arrive.
+                Assert.That(maxClientRounds, Is.GreaterThan(400), "and the clients draw them");
+                Assert.That(worstShare, Is.GreaterThan(0.9f), "nearly every round (a round left out of both snapshots it could ride in, or lost in both, is never drawn)");
+                Assert.That(roundsChecked, Is.GreaterThan(1000));
+                // Made from the shooter's pose between two snapshots (as it is drawn): off by the interpolation's attitude error
+                // times the range, under a metre for nearly every round; carried past them after a run of losses, a few metres.
+                Assert.That(missP99, Is.LessThan(1f), "a client's round is where the host's was");
+                Assert.That(worstRoundMiss, Is.LessThan(10f));
+                Assert.That(median, Is.LessThan(1f));
+                Assert.That(p95, Is.LessThan(15f));
+                Assert.That(interpMean, Is.LessThan(0.05f), "the other jets are drawn where the host had them");
+            }
+            finally
+            {
+                gun.SecondsToOverheat = overheat;
+                def.Health = health;
+                fl.Auto = auto;
+            }
+        }
+
+        [Test]
+        public void TheLobbyFitsOneDatagramWithEveryDevMenuValueChanged()
+        {
+            var saved = new List<(Tunable, float)>();
+            foreach (var t in Tuning.All) if (!t.Local) saved.Add((t, t.Get()));
+            try
+            {
+                foreach (var (t, _) in saved) t.Set(t.Default == t.Max ? t.Min : t.Max); // every shared value changed
+                using var s = new Session(NetConfig.MaxPlayers - 1);
+                foreach (var c in s.Clients) c.Name = "Sixteen-letters!";
+                s.Run(1f);
+                s.Launch(seed: 7, teamSize: 4); // the start goes in the lobby packet, with the host's values
+                s.Run(1f);
+                TestContext.WriteLine($"{saved.Count} shared values changed: host sent at most {s.MaxDown} B");
+                foreach (var c in s.Clients) Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch));
+                Assert.That(s.Server.Oversized, Is.Zero);
+                var export = Tuning.ExportShared();
+                Assert.That(Tuning.SharedText(Tuning.SharedPairs(export)), Is.EqualTo(export), "the values arrive as the host had them");
+                Assert.That(s.Clients[0].Match.Tuning, Is.EqualTo(export));
+            }
+            finally { foreach (var (t, v) in saved) t.Apply(v); }
         }
 
         [Test]
