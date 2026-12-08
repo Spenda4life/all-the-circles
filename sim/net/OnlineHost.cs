@@ -506,7 +506,7 @@ namespace AllTheCircles.Sim.Net
             {
                 string cause = e.Type == SimEventType.Kill ? _world.Get(e.TargetId)?.DeathCause : null;
                 var le = new LoggedEvent { Seq = _nextEventSeq++, Event = e, Cause = cause };
-                if (e.Type == SimEventType.Flares) { le.FlareTick = _world.Ticks; le.Flares = NewFlares(e.ActorId); }
+                if (e.Type == SimEventType.Flares) { le.FlareTick = _world.Ticks; le.Flares = NetClient.ReleasedFlares(_world, e.ActorId); }
                 _events.Add(le);
             }
             if (_events.Count > 2048) _events.RemoveRange(0, _events.Count - 1024);
@@ -516,17 +516,6 @@ namespace AllTheCircles.Sim.Net
             foreach (var p in _peers) if (p.Pilot != null && p.Jet != null) _acks[p.Jet.Id] = p.Pilot.AppliedTick;
             _lastSnapshot = Snapshot.Capture(_world, _world.Ticks, _acks);
             foreach (var p in _peers) if (p.Jet != null) SendSnapshot(p, _lastSnapshot);
-        }
-
-        /// <summary>Copies of the flares this jet released this tick (a pair, or fewer if one is already in the ground).</summary>
-        private Flare[] NewFlares(int ownerId)
-        {
-            var found = new List<Flare>(2);
-            float fresh = SimConfig.Dt * 1.5f; // released in this tick's weapons step, then flown once
-            foreach (var f in _world.Flares)
-                if (f.OwnerId == ownerId && f.Age < fresh)
-                    found.Add(new Flare { Id = f.Id, OwnerId = f.OwnerId, Position = f.Position, PrevPosition = f.Position, Velocity = f.Velocity, Age = f.Age });
-            return found.ToArray();
         }
 
         // ------------------------------------------------------------------ sending

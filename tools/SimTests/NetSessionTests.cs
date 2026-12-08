@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
@@ -131,6 +132,110 @@ namespace AllTheCircles.Tests
             var twoVtwo = new[] { AircraftType.Fighter, AircraftType.Fighter };
             Assert.Throws<ArgumentException>(() =>
                 new NetSession(server, World.CreateMatch(twoVtwo, twoVtwo, 1), 0, new BotBrain(1), 0.1f, 0f, 0f, 1));
+        }
+
+        /// <summary>Where the server had each flare, by flare id and age (both sides add the same dt, so ages match exactly).</summary>
+        private sealed class FlareLog
+        {
+            public readonly Dictionary<(int Id, float Age), (int Tick, Vector3 Position)> At = new Dictionary<(int, float), (int, Vector3)>();
+            public readonly Dictionary<int, int> Released = new Dictionary<int, int>(), LastSeen = new Dictionary<int, int>();
+            public readonly Dictionary<int, Flare> Objects = new Dictionary<int, Flare>(); // once gone, its Age is the age it went out at
+
+            public void Record(World w, int tick)
+            {
+                foreach (var f in w.Flares)
+                {
+                    At[(f.Id, f.Age)] = (tick, f.Position);
+                    if (!Released.ContainsKey(f.Id)) Released[f.Id] = tick;
+                    LastSeen[f.Id] = tick;
+                    Objects[f.Id] = f;
+                }
+            }
+        }
+
+        [Test]
+        public void FlaresAreDrawnAndHeardOnTheClockTheirJetIsDrawnOn()
+        {
+            const float lag = 0.08f, jitter = 0.02f, loss = 0.05f;
+            // On top of the link and the interpolation delay: three lost snapshots in a row.
+            const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
+            int lateTicks = (int)MathF.Ceiling((lag + jitter + SimConfig.InterpolationDelay + tolerance) / SimConfig.Dt);
+            var types = new[] { AircraftType.Fighter, AircraftType.Fighter, AircraftType.Fighter };
+            const int seed = 3; // 3v3 with 44 flares, the player's among them
+            var server = World.CreateMatch(types, types, seed);
+            server.Aircraft[0].IsPlayer = true;
+            var n = new NetSession(server, World.CreateMatch(types, types, seed), server.Aircraft[0].Id, new BotBrain(1), lag, jitter, loss, seed);
+
+            var log = new FlareLog();
+            var firstShown = new Dictionary<int, int>();
+            var drawn = new Dictionary<int, Flare>();
+            var ahead = new List<(int Id, float Age, Vector3 Position)>(); // our own, drawn ahead of the server: checked at the end
+            var heard = new List<(int Actor, int Tick)>();
+            int checkedOwn = 0, checkedOthers = 0;
+            float worstMiss = 0f;
+            int steps = (int)(240f * SimConfig.TickRate);
+            for (int k = 0; k < steps && n.Server.State == MatchState.Running; k++)
+            {
+                n.Step();
+                Assert.That(n.Server.Ticks, Is.EqualTo(n.Tick).Or.EqualTo(n.Tick - 1), "the server's tick is the session's while it runs");
+                log.Record(n.Server, n.Server.Ticks);
+                Look();
+            }
+            int overAt = n.Tick;
+            for (int k = 0; k < (int)((WeaponDefs.Flare.BurnTime + 1f) * SimConfig.TickRate); k++) { n.Step(); Look(); }
+
+            void Look()
+            {
+                var seen = new HashSet<int>();
+                foreach (var f in n.View.Flares)
+                {
+                    Assert.That(seen.Add(f.Id), Is.True, $"flare {f.Id} drawn twice");
+                    if (!firstShown.ContainsKey(f.Id)) firstShown[f.Id] = n.Tick;
+                    drawn[f.Id] = f;
+                    if (!log.At.TryGetValue((f.Id, f.Age), out var h)) { ahead.Add((f.Id, f.Age, f.Position)); continue; }
+                    if (f.OwnerId == n.PlayerId) checkedOwn++; else checkedOthers++;
+                    worstMiss = MathF.Max(worstMiss, Vector3.Distance(f.Position, h.Position));
+                }
+                foreach (var e in n.View.Events) if (e.Type == SimEventType.Flares) heard.Add((e.ActorId, n.Tick));
+                n.View.Events.Clear(); // as the game does each tick
+            }
+
+            foreach (var (id, age, pos) in ahead)
+            {
+                if (!log.At.TryGetValue((id, age), out var h)) continue; // the match ended first
+                if (log.Objects[id].OwnerId == n.PlayerId) checkedOwn++; else checkedOthers++;
+                worstMiss = MathF.Max(worstMiss, Vector3.Distance(pos, h.Position));
+            }
+            TestContext.WriteLine($"over at {overAt * SimConfig.Dt:0} s, server flares {log.Released.Count}, positions checked {checkedOwn} own + {checkedOthers} others, worst miss {worstMiss:0.0000} m");
+            Assert.That(log.Released.Count, Is.GreaterThan(20), "the match had flares in it");
+            Assert.That(checkedOwn, Is.GreaterThan(0), "the player's own flares are drawn");
+            Assert.That(checkedOthers, Is.GreaterThan(0), "other jets' flares are drawn");
+            Assert.That(worstMiss, Is.LessThan(0.01f), "the same ballistic steps from the same start");
+
+            foreach (var kv in log.Released)
+            {
+                int id = kv.Key, released = kv.Value;
+                if (released > overAt - lateTicks) continue; // too late in the match to have arrived
+                Assert.That(firstShown.ContainsKey(id), Is.True, $"flare {id} never drawn");
+                Assert.That(firstShown[id] - released, Is.LessThanOrEqualTo(lateTicks), $"flare {id}: appeared late");
+                // Burnt out (or in the ground) on the server while the match ran: it went out in the view at the same age.
+                if (log.LastSeen[id] < overAt - 1 && !n.View.Flares.Contains(drawn[id]))
+                    Assert.That(drawn[id].Age, Is.EqualTo(log.Objects[id].Age), $"flare {id}: went out at another time");
+            }
+            Assert.That(n.View.Flares, Is.Empty, "nothing left burning after the match");
+
+            // One Flares event per pair the server released (each releases two, the last maybe one), heard when it is drawn.
+            foreach (var a in n.Server.Aircraft)
+            {
+                int pairs = (a.StartFlares - a.Flares + 1) / 2;
+                Assert.That(heard.Count(h => h.Actor == a.Id), Is.EqualTo(pairs), $"flare events of jet {a.Id}");
+            }
+            var shownPairs = log.Released.Where(kv => firstShown.ContainsKey(kv.Key))
+                .GroupBy(kv => (Owner: log.Objects[kv.Key].OwnerId, Released: kv.Value))
+                .Select(g => (g.Key.Owner, Tick: g.Min(kv => firstShown[kv.Key])));
+            foreach (var grp in shownPairs.GroupBy(p => p))
+                Assert.That(heard.Count(h => h.Actor == grp.Key.Owner && h.Tick == grp.Key.Tick), Is.GreaterThanOrEqualTo(grp.Count()),
+                    $"jet {grp.Key.Owner}: a pair first drawn on tick {grp.Key.Tick} was heard then");
         }
     }
 }
