@@ -64,7 +64,13 @@ namespace AllTheCircles.Sim.Net
         public float LastCorrection => Net != null && Net.Corrections.Count > 0 ? Net.Corrections[Net.Corrections.Count - 1] : 0f;
         public float MaxCorrection;
         public int LastSnapshotBytes { get; private set; }
+        /// <summary>The largest snapshot envelope received this session, and the mean (bytes of UDP payload).</summary>
+        public int MaxSnapshotBytes { get; private set; }
+        public float MeanSnapshotBytes => Snapshots > 0 ? (float)_snapshotBytes / Snapshots : 0f;
         public int Snapshots { get; private set; }
+        /// <summary>Packets not sent because they were over <see cref="NetConfig.MaxDatagram"/> (none, by design).</summary>
+        public int Oversized { get; private set; }
+        private long _snapshotBytes;
 
         private MatchStart _pendingStart;
         private string _savedTuning;
@@ -140,6 +146,13 @@ namespace AllTheCircles.Sim.Net
             _w.I8(WantTeam);
             _w.U8((int)Outer);
             _w.U8((int)Inner);
+            Send();
+        }
+
+        /// <summary>Sends what <see cref="_w"/> holds, unless it is over the budget (it never is: at most 3 inputs and 32 orders).</summary>
+        private void Send()
+        {
+            if (_w.Length > NetConfig.MaxDatagram) { Oversized++; return; }
             _transport.Send(0, _w.Buffer, _w.Length);
         }
 
@@ -295,7 +308,7 @@ namespace AllTheCircles.Sim.Net
             foreach (var m in _recent) { _w.U8(m.Length); _w.Raw(m); }
             _w.U8(_orders.Count);
             foreach (var o in _orders) o.Write(_w);
-            _transport.Send(0, _w.Buffer, _w.Length);
+            Send();
         }
 
         /// <summary>A map order. Shown at once; the host has the last word.</summary>
@@ -365,6 +378,8 @@ namespace AllTheCircles.Sim.Net
             if (!r.Ok || snapshot.Length < 4) return;
             int tick = BitConverter.ToInt32(snapshot, 0);
             LastSnapshotBytes = length;
+            MaxSnapshotBytes = Math.Max(MaxSnapshotBytes, length);
+            _snapshotBytes += length;
             Snapshots++;
             var view = World;
 

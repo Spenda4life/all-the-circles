@@ -134,12 +134,15 @@ namespace AllTheCircles.Sim.Net
         }
     }
 
-    /// <summary>A gun round in flight. The owner is an aircraft id (aircraft come first, so ids under 256).</summary>
-    public struct BulletState
+    /// <summary>
+    /// A gun round fired since the last <see cref="NetConfig.RoundRepeat"/> snapshots, as fired: who, which of theirs, on
+    /// which tick and how. With the shooter's pose at that tick the client makes the round itself
+    /// (<see cref="World.NewRound"/>) and flies it (a round is ballistic; the host decides hits).
+    /// </summary>
+    public struct RoundState
     {
-        public Vector3 Position, Velocity;
-        public float Age;
-        public int OwnerId;
+        public int OwnerId, Serial, Tick;
+        public float Late, SpreadX, SpreadY;
     }
 
     public struct MissileState
@@ -152,9 +155,14 @@ namespace AllTheCircles.Sim.Net
     }
 
     /// <summary>
-    /// The server's world at one tick: every jet, missile and gun round, the match state and the ground-radar blips. Flares
-    /// are left out (nothing a client does reads them; online, each released pair rides once on its event and the client
-    /// flies it, see OnlineClient), and so are events.
+    /// The server's world at one tick: every jet and missile, the gun rounds fired lately and those that hit, the match state
+    /// and the ground-radar blips. Flares are left out (nothing a client does reads them; online, each released pair rides
+    /// once on its event and the client flies it, see OnlineClient), and so are events.
+    /// <para>
+    /// On the wire (<see cref="Write"/>) a snapshot is made for one client and fits a byte budget: that client's own jet in
+    /// full (prediction replays inputs from it), every other jet packed for drawing and interpolation, only its own team's
+    /// radar blips. Missiles and rounds then fill what is left, the most important first (docs/network.md).
+    /// </para>
     /// </summary>
     public sealed class Snapshot
     {
@@ -164,8 +172,23 @@ namespace AllTheCircles.Sim.Net
         public int Winner;
         public readonly List<AircraftState> Aircraft = new List<AircraftState>();
         public readonly List<MissileState> Missiles = new List<MissileState>();
-        public readonly List<BulletState> Bullets = new List<BulletState>();
+        public readonly List<RoundState> Rounds = new List<RoundState>();
+        /// <summary>Rounds that hit a jet lately: owner, serial and the host tick (the client stops flying them there).</summary>
+        public readonly List<(int OwnerId, int Serial, int Tick)> Spent = new List<(int, int, int)>();
         public readonly List<(int Team, int Id, SweepBlip Blip)> Sweep = new List<(int, int, SweepBlip)>();
+        /// <summary>Missiles and rounds the last <see cref="Write"/> left out for want of room.</summary>
+        public int LeftOut { get; private set; }
+
+        // Sizes on the wire, for the budget.
+        private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 1 + 4 * 4 + 3 * 2 + 1 + 4 + 4;
+        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 1 + 1;
+        private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
+        private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2;
+        private const int SpentBytes = 4;
+        private const int RoundGroupBytes = 4, RoundBytes = 5;
+        // Steps of the packed numbers. A packed jet is only drawn and interpolated; its errors are millimetres.
+        private const float VelUnit = 0.05f, AccUnit = 0.02f, RateUnit = 0.001f, FastVelUnit = 0.1f;
 
         /// <param name="acks">Per aircraft id, the newest applied remote input tick; null for none.</param>
         public static Snapshot Capture(World w, int tick, IReadOnlyDictionary<int, int> acks = null)
@@ -182,15 +205,20 @@ namespace AllTheCircles.Sim.Net
                     Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected,
                 });
             }
+            int since = tick - NetConfig.RoundRepeat * SimConfig.SnapshotInterval;
             foreach (var b in w.Bullets)
-                s.Bullets.Add(new BulletState { Position = b.Position, Velocity = b.Velocity, Age = b.Age, OwnerId = b.OwnerId });
+                if (b.Tick > since)
+                    s.Rounds.Add(new RoundState { OwnerId = b.OwnerId, Serial = b.Serial, Tick = b.Tick, Late = b.Late, SpreadX = b.SpreadX, SpreadY = b.SpreadY });
+            s.Rounds.Sort((x, y) => x.OwnerId != y.OwnerId ? x.OwnerId.CompareTo(y.OwnerId) : x.Serial.CompareTo(y.Serial));
+            foreach (var sp in w.SpentRounds) if (sp.Tick > since) s.Spent.Add(sp);
             for (int team = 0; team < w.Sweep.Length; team++)
                 foreach (var kv in w.Sweep[team]) s.Sweep.Add((team, kv.Key, kv.Value));
             return s;
         }
 
         /// <summary>
-        /// Overwrites a client's world with this snapshot. The client world must come from the same
+        /// Overwrites a client's world with this snapshot: the match, every jet, the missiles and the radar. Gun rounds are
+        /// the client's to fly (<see cref="NetClient"/>). The client world must come from the same
         /// <see cref="World.CreateMatch"/> call (same seed and teams), so the aircraft ids match.
         /// </summary>
         public void ApplyTo(World w)
@@ -210,120 +238,299 @@ namespace AllTheCircles.Sim.Net
                     LastSeen = SimMath.SafeNormalize(s.Velocity, SimMath.Forward),
                 });
             }
-            w.Bullets.Clear();
-            foreach (var b in Bullets)
-                w.Bullets.Add(new Bullet
-                {
-                    Position = b.Position, PrevPosition = b.Position, Velocity = b.Velocity, Age = b.Age, OwnerId = b.OwnerId,
-                    Team = w.Get(b.OwnerId)?.Team ?? 0,
-                });
             foreach (var blips in w.Sweep) blips.Clear();
-            foreach (var (team, id, blip) in Sweep) w.Sweep[team][id] = blip;
+            foreach (var (team, id, blip) in Sweep) if (team >= 0 && team < w.Sweep.Length) w.Sweep[team][id] = blip;
             Sensors.Update(w);
         }
 
-        public byte[] ToBytes()
+        /// <summary>The bytes <see cref="Write"/> always writes for this client, whatever the budget.</summary>
+        public int MandatoryBytes(int forId, int team)
         {
-            using var ms = new MemoryStream(64 + Aircraft.Count * 168 + Missiles.Count * 48 + Bullets.Count * 27);
-            using var w = new BinaryWriter(ms);
-            w.Write(Tick);
-            w.Write(Time);
-            w.Write((byte)State);
-            w.Write(Winner);
-            w.Write((ushort)Aircraft.Count);
+            int n = HeaderBytes;
+            foreach (var a in Aircraft) n += a.Id == forId || forId < 0 ? FullJetBytes : PackedJetBytes;
+            n += 1;
+            foreach (var (t, _, _) in Sweep) if (team < 0 || t == team) n += BlipBytes;
+            return n + 3; // the missile, spent and round-group counts
+        }
+
+        public byte[] ToBytes(int forId = -1, int team = -1, int budget = NetConfig.MaxDatagram)
+        {
+            var w = new ByteWriter();
+            Write(w, forId, team, budget);
+            var b = new byte[w.Length];
+            Array.Copy(w.Buffer, b, w.Length);
+            return b;
+        }
+
+        /// <summary>
+        /// Writes the snapshot as client <paramref name="forId"/> (its jet; -1: none, every jet in full) of
+        /// <paramref name="team"/> (its radar blips; -1: both) needs it, in at most <paramref name="budget"/> bytes, unless
+        /// the jets and blips alone take more (they never do at 4v4: see the tests). Then, while there is room: the rounds
+        /// that hit lately, then missiles and young rounds, the most important first (see below). What doesn't fit is left
+        /// out (<see cref="LeftOut"/>): a left-out missile is missing from this snapshot only, a left-out round is missing
+        /// on the client unless an earlier snapshot brought it. Ids go as 16 bits: a match makes a few hundred.
+        /// </summary>
+        public void Write(ByteWriter w, int forId, int team, int budget)
+        {
+            int limit = w.Length + budget;
+            LeftOut = 0;
+            Vector3 me = default;
+            bool haveMe = false;
+            foreach (var a in Aircraft) if (a.Id == forId) { me = a.Position; haveMe = true; }
+
+            w.I32(Tick);
+            w.F32(Time);
+            w.U8((int)State);
+            w.I8(Winner);
+            w.U8(Aircraft.Count);
             foreach (var a in Aircraft)
             {
-                w.Write(a.Id);
-                w.Write((byte)((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0)));
-                Write(w, a.Position); Write(w, a.Velocity); Write(w, a.Acceleration); Write(w, a.Rates);
-                Write(w, a.Rotation);
-                var c = a.Controls;
-                w.Write(c.Elevator); w.Write(c.Aileron); w.Write(c.Rudder); w.Write(c.Pitch); w.Write(c.Roll); w.Write(c.Slip);
-                w.Write(c.RollCmd); w.Write(c.BetaRef); w.Write(c.BetaRefRate);
-                w.Write((byte)((int)a.Outer | (int)a.Inner << 4));
-                w.Write(a.Power); w.Write(a.Fuel); w.Write(a.Health); w.Write(a.GunHeat);
-                w.Write((short)a.Missiles); w.Write((short)a.Flares); w.Write((short)a.Kills);
-                w.Write(a.LockTargetId); w.Write(a.LockProgress);
-                w.Write(a.AckInputTick);
+                bool full = forId < 0 || a.Id == forId;
+                w.U8(a.Id);
+                w.U8((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0) | (full ? 8 : 0));
+                if (full) WriteFull(w, a);
+                else WritePacked(w, a);
             }
-            w.Write((ushort)Missiles.Count);
-            foreach (var m in Missiles)
+            int blips = w.Length;
+            w.U8(0);
+            int nb = 0;
+            foreach (var (t, id, b) in Sweep)
             {
-                w.Write(m.Id); w.Write(m.ShooterId); w.Write((byte)m.Team); w.Write(m.TargetId); w.Write(m.TrackId);
-                w.Write((byte)((int)m.Track | (m.Detected ? 0x80 : 0)));
-                Write(w, m.Position); Write(w, m.Velocity);
-                w.Write(m.Age);
+                if (team >= 0 && t != team) continue;
+                w.U8(t); w.U8(id);
+                w.F32(b.Position.X); w.F32(b.Position.Z);
+                w.Small(b.Heading.X, 1f); w.Small(b.Heading.Z, 1f);
+                w.F32(b.Time);
+                nb++;
             }
-            w.Write((ushort)Bullets.Count);
-            foreach (var b in Bullets)
+            w.SetU8(blips, nb);
+
+            // The hits first (a few bytes each, and without them a round flies on through its target).
+            int countAt = w.Length;
+            w.U8(0);
+            int ns = 0;
+            foreach (var (owner, serial, tick) in Spent)
             {
-                Write(w, b.Position); Write(w, b.Velocity);
-                w.Write((ushort)Math.Round(b.Age * 1000f)); // ms: a round lives 2 s
-                w.Write((byte)b.OwnerId);
+                if (ns == 255 || w.Length + SpentBytes + 2 > limit) break;
+                w.U8(owner);
+                w.U16(serial);
+                w.U8(Math.Clamp(Tick - tick, 0, 255));
+                ns++;
             }
-            w.Write((ushort)Sweep.Count);
-            foreach (var (team, id, b) in Sweep)
+            w.SetU8(countAt, ns);
+
+            // Then missiles and rounds, the most important first, while they fit (the missile and round-group counts are
+            // still to come): missiles chasing or fired by this client's jet; rounds fired since the last snapshot (a few bytes
+            // each, and one left out of every snapshot it could ride in is never drawn); the other missiles; the repeats of
+            // older rounds. Within each, nearest first (a round by its shooter). Without a jet, in order.
+            int fresh = Tick - SimConfig.SnapshotInterval; // fired after this: new since the last snapshot
+            var items = new List<(int Tier, float Distance, int Kind, int Index)>(Missiles.Count + Rounds.Count);
+            for (int i = 0; i < Missiles.Count; i++)
             {
-                w.Write((byte)team); w.Write(id);
-                Write(w, b.Position); Write(w, b.Heading);
-                w.Write(b.Time);
+                var m = Missiles[i];
+                bool ours = haveMe && (m.TargetId == forId || m.ShooterId == forId);
+                items.Add((ours ? 0 : 2, haveMe ? Vector3.Distance(m.Position, me) : i, 0, i));
             }
-            w.Flush();
-            return ms.ToArray();
+            for (int i = 0; i < Rounds.Count; i++)
+            {
+                var r = Rounds[i];
+                items.Add((r.Tick > fresh ? 1 : 3, haveMe ? Vector3.Distance(PositionOf(r.OwnerId), me) : i, 1, i));
+            }
+            items.Sort((a, b) => a.Tier != b.Tier ? a.Tier.CompareTo(b.Tier) : a.Distance != b.Distance ? a.Distance.CompareTo(b.Distance) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index));
+            var missiles = new List<int>();
+            var groups = new List<(int Owner, bool Fresh, List<int> Rounds)>();
+            int room = limit - w.Length - 2;
+            foreach (var (_, _, kind, i) in items)
+            {
+                if (kind == 0)
+                {
+                    if (missiles.Count == 255 || room < MissileBytes) { LeftOut++; continue; }
+                    missiles.Add(i);
+                    room -= MissileBytes;
+                    continue;
+                }
+                var r = Rounds[i];
+                bool isFresh = r.Tick > fresh;
+                int g = groups.FindIndex(x => x.Owner == r.OwnerId && x.Fresh == isFresh);
+                int need = RoundBytes + (g < 0 ? RoundGroupBytes : 0);
+                if (room < need || (g < 0 && groups.Count == 255) || (g >= 0 && groups[g].Rounds.Count == 255)) { LeftOut++; continue; }
+                if (g < 0) { groups.Add((r.OwnerId, isFresh, new List<int>())); g = groups.Count - 1; }
+                groups[g].Rounds.Add(i);
+                room -= need;
+            }
+
+            w.U8(missiles.Count);
+            foreach (int i in missiles)
+            {
+                var m = Missiles[i];
+                w.U16(m.Id);
+                w.U8(m.ShooterId);
+                w.I8(m.TargetId);
+                w.I16(m.TrackId);
+                w.U8(((int)m.Track & 0x3F) | (m.Team != 0 ? 0x40 : 0) | (m.Detected ? 0x80 : 0));
+                w.Vec3(m.Position);
+                w.Vec16(m.Velocity, FastVelUnit);
+                w.U16(Math.Clamp((int)MathF.Round(m.Age * 1000f), 0, 65535));
+            }
+            // A group: the shooter, its first serial, the count; then per round the step from the previous serial, how many
+            // ticks before this snapshot it was fired, how late in that tick, and its spread.
+            float spread = MathF.Max(WeaponDefs.Gun.SpreadRadians, 1e-6f);
+            w.U8(groups.Count);
+            foreach (var (owner, _, list) in groups)
+            {
+                list.Sort(); // Rounds are in serial order per shooter
+                w.U8(owner);
+                w.U16(Rounds[list[0]].Serial);
+                w.U8(list.Count);
+                int prev = Rounds[list[0]].Serial;
+                foreach (int i in list)
+                {
+                    var r = Rounds[i];
+                    w.U8(Math.Clamp(r.Serial - prev, 0, 255));
+                    prev = r.Serial;
+                    w.U8(Math.Clamp(Tick - r.Tick, 0, 255));
+                    w.Unit(r.Late, SimConfig.Dt);
+                    w.Small(r.SpreadX, spread);
+                    w.Small(r.SpreadY, spread);
+                }
+            }
         }
 
+        private Vector3 PositionOf(int id)
+        {
+            foreach (var a in Aircraft) if (a.Id == id) return a.Position;
+            return Vector3.Zero;
+        }
+
+        /// <summary>The client's own jet: every number as the server has it, so replaying inputs from here flies as the server did.</summary>
+        private static void WriteFull(ByteWriter w, in AircraftState a)
+        {
+            w.Vec3(a.Position); w.Vec3(a.Velocity); w.Vec3(a.Acceleration); w.Vec3(a.Rates);
+            w.F32(a.Rotation.X); w.F32(a.Rotation.Y); w.F32(a.Rotation.Z); w.F32(a.Rotation.W);
+            var c = a.Controls;
+            w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.Slip);
+            w.F32(c.RollCmd); w.F32(c.BetaRef); w.F32(c.BetaRefRate);
+            w.U8((int)a.Outer | (int)a.Inner << 4);
+            w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
+            w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills);
+            w.I8(a.LockTargetId); w.F32(a.LockProgress);
+            w.I32(a.AckInputTick);
+        }
+
+        /// <summary>
+        /// Anyone else's jet, for drawing and interpolation only: position exact, motion and attitude in small steps, the
+        /// control surfaces (the model moves them) and the stores, but not the flight computer's memory.
+        /// </summary>
+        private static void WritePacked(ByteWriter w, in AircraftState a)
+        {
+            w.Vec3(a.Position);
+            w.Vec16(a.Velocity, VelUnit); w.Vec16(a.Acceleration, AccUnit); w.Vec16(a.Rates, RateUnit);
+            w.Quat(a.Rotation);
+            var c = a.Controls;
+            w.Small(c.Elevator, 1f); w.Small(c.Aileron, 1f); w.Small(c.Rudder, 1f);
+            w.U8((int)a.Outer | (int)a.Inner << 4);
+            w.Unit(a.Power, 2f);
+            w.U16(Math.Clamp((int)MathF.Ceiling(a.Fuel), 0, 65535)); // rounded up: a jet with fuel never reads empty
+            w.U16(Math.Clamp((int)MathF.Ceiling(a.Health * 10f), 0, 65535));
+            w.Unit(a.GunHeat, 1f);
+            w.U8(Math.Clamp(a.Missiles, 0, 255)); w.U8(Math.Clamp(a.Flares, 0, 255)); w.U8(Math.Clamp(a.Kills, 0, 255));
+            w.I8(a.LockTargetId);
+            w.Unit(a.LockProgress, 1f);
+        }
+
+        /// <summary>Reads <see cref="Write"/>'s bytes; null if they are broken.</summary>
         public static Snapshot FromBytes(byte[] data)
         {
-            using var r = new BinaryReader(new MemoryStream(data));
-            var s = new Snapshot { Tick = r.ReadInt32(), Time = r.ReadSingle(), State = (MatchState)r.ReadByte(), Winner = r.ReadInt32() };
-            int n = r.ReadUInt16();
-            for (int i = 0; i < n; i++)
+            var r = new ByteReader(data, data.Length);
+            var s = new Snapshot { Tick = r.I32(), Time = r.F32(), State = (MatchState)r.U8(), Winner = r.I8() };
+            int n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++)
             {
-                var a = new AircraftState { Id = r.ReadInt32() };
-                byte bits = r.ReadByte();
+                var a = new AircraftState { Id = r.U8() };
+                int bits = r.U8();
                 a.Alive = (bits & 1) != 0; a.GunOverheated = (bits & 2) != 0; a.LockInRange = (bits & 4) != 0;
-                a.Position = ReadV(r); a.Velocity = ReadV(r); a.Acceleration = ReadV(r); a.Rates = ReadV(r);
-                a.Rotation = ReadQ(r);
-                a.Controls = new Flight.FlightBody.ControlState
-                {
-                    Elevator = r.ReadSingle(), Aileron = r.ReadSingle(), Rudder = r.ReadSingle(), Pitch = r.ReadSingle(),
-                    Roll = r.ReadSingle(), Slip = r.ReadSingle(), RollCmd = r.ReadSingle(), BetaRef = r.ReadSingle(),
-                    BetaRefRate = r.ReadSingle(),
-                };
-                byte pylons = r.ReadByte();
-                a.Outer = (Store)(pylons & 0xF); a.Inner = (Store)(pylons >> 4);
-                a.Power = r.ReadSingle(); a.Fuel = r.ReadSingle(); a.Health = r.ReadSingle(); a.GunHeat = r.ReadSingle();
-                a.Missiles = r.ReadInt16(); a.Flares = r.ReadInt16(); a.Kills = r.ReadInt16();
-                a.LockTargetId = r.ReadInt32(); a.LockProgress = r.ReadSingle();
-                a.AckInputTick = r.ReadInt32();
+                if ((bits & 8) != 0) ReadFull(ref r, ref a);
+                else ReadPacked(ref r, ref a);
                 s.Aircraft.Add(a);
             }
-            n = r.ReadUInt16();
-            for (int i = 0; i < n; i++)
+            n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++)
             {
-                var m = new MissileState { Id = r.ReadInt32(), ShooterId = r.ReadInt32(), Team = r.ReadByte(), TargetId = r.ReadInt32(), TrackId = r.ReadInt32() };
-                byte bits = r.ReadByte();
-                m.Track = (TrackKind)(bits & 0x7F); m.Detected = (bits & 0x80) != 0;
-                m.Position = ReadV(r); m.Velocity = ReadV(r);
-                m.Age = r.ReadSingle();
-                s.Missiles.Add(m);
-            }
-            n = r.ReadUInt16();
-            for (int i = 0; i < n; i++)
-                s.Bullets.Add(new BulletState { Position = ReadV(r), Velocity = ReadV(r), Age = r.ReadUInt16() / 1000f, OwnerId = r.ReadByte() });
-            n = r.ReadUInt16();
-            for (int i = 0; i < n; i++)
-            {
-                int team = r.ReadByte(), id = r.ReadInt32();
-                var b = new SweepBlip { Position = ReadV(r), Heading = ReadV(r), Time = r.ReadSingle() };
+                int team = r.U8(), id = r.U8();
+                var b = new SweepBlip { Position = new Vector3(r.F32(), 0f, r.F32()) };
+                b.Heading = SimMath.SafeNormalize(new Vector3(r.Small(1f), 0f, r.Small(1f)), SimMath.Forward);
+                b.Time = r.F32();
                 s.Sweep.Add((team, id, b));
             }
-            return s;
+            n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++)
+            {
+                int owner = r.U8(), serial = r.U16();
+                s.Spent.Add((owner, serial, s.Tick - r.U8()));
+            }
+            n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++)
+            {
+                var m = new MissileState { Id = r.U16(), ShooterId = r.U8(), TargetId = r.I8(), TrackId = r.I16() };
+                int bits = r.U8();
+                m.Track = (TrackKind)(bits & 0x3F); m.Team = (bits & 0x40) != 0 ? 1 : 0; m.Detected = (bits & 0x80) != 0;
+                m.Position = r.Vec3();
+                m.Velocity = r.Vec16(FastVelUnit);
+                m.Age = r.U16() / 1000f;
+                s.Missiles.Add(m);
+            }
+            int groups = r.U8();
+            float spread = MathF.Max(WeaponDefs.Gun.SpreadRadians, 1e-6f);
+            for (int g = 0; g < groups && r.Ok; g++)
+            {
+                int owner = r.U8(), serial = r.U16();
+                n = r.U8();
+                for (int i = 0; i < n && r.Ok; i++)
+                {
+                    serial += r.U8();
+                    s.Rounds.Add(new RoundState
+                    {
+                        OwnerId = owner, Serial = serial, Tick = s.Tick - r.U8(), Late = r.Unit(SimConfig.Dt),
+                        SpreadX = r.Small(spread), SpreadY = r.Small(spread),
+                    });
+                }
+            }
+            return r.Ok ? s : null;
         }
 
-        private static void Write(BinaryWriter w, Vector3 v) { w.Write(v.X); w.Write(v.Y); w.Write(v.Z); }
-        private static void Write(BinaryWriter w, Quaternion q) { w.Write(q.X); w.Write(q.Y); w.Write(q.Z); w.Write(q.W); }
-        private static Vector3 ReadV(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-        private static Quaternion ReadQ(BinaryReader r) => new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        private static void ReadFull(ref ByteReader r, ref AircraftState a)
+        {
+            a.Position = r.Vec3(); a.Velocity = r.Vec3(); a.Acceleration = r.Vec3(); a.Rates = r.Vec3();
+            a.Rotation = new Quaternion(r.F32(), r.F32(), r.F32(), r.F32());
+            a.Controls = new Flight.FlightBody.ControlState
+            {
+                Elevator = r.F32(), Aileron = r.F32(), Rudder = r.F32(), Pitch = r.F32(), Roll = r.F32(), Slip = r.F32(),
+                RollCmd = r.F32(), BetaRef = r.F32(), BetaRefRate = r.F32(),
+            };
+            int pylons = r.U8();
+            a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
+            a.Power = r.F32(); a.Fuel = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
+            a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16();
+            a.LockTargetId = r.I8(); a.LockProgress = r.F32();
+            a.AckInputTick = r.I32();
+        }
+
+        private static void ReadPacked(ref ByteReader r, ref AircraftState a)
+        {
+            a.Position = r.Vec3();
+            a.Velocity = r.Vec16(VelUnit); a.Acceleration = r.Vec16(AccUnit); a.Rates = r.Vec16(RateUnit);
+            a.Rotation = r.Quat();
+            a.Controls = new Flight.FlightBody.ControlState { Elevator = r.Small(1f), Aileron = r.Small(1f), Rudder = r.Small(1f) };
+            int pylons = r.U8();
+            a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
+            a.Power = r.Unit(2f);
+            a.Fuel = r.U16();
+            a.Health = r.U16() / 10f;
+            a.GunHeat = r.Unit(1f);
+            a.Missiles = r.U8(); a.Flares = r.U8(); a.Kills = r.U8();
+            a.LockTargetId = r.I8();
+            a.LockProgress = r.Unit(1f);
+            a.AckInputTick = -1;
+        }
     }
 }

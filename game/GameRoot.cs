@@ -387,8 +387,8 @@ namespace AllTheCircles.Game
             if (_netStats && now >= _nextStats)
             {
                 _nextStats = now + 5.0;
-                if (Server != null) GD.Print($"[net] host: {Server.RemoteCount} remote, snapshot {Server.LastPacketBytes} B, phase {Phase}, t={World?.Time ?? 0:0}");
-                if (Client != null) GD.Print($"[net] client: {Client.State}, round trip {Client.RoundTrip * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B, {Client.Snapshots} received, t={World?.Time ?? 0:0}");
+                if (Server != null) GD.Print($"[net] host: {Server.RemoteCount} remote, snapshot {Server.LastPacketBytes} B (mean {Server.MeanPacketBytes:0}, largest {Server.MaxPacketBytes}, {Server.LeftOut} left out), phase {Phase}, t={World?.Time ?? 0:0}");
+                if (Client != null) GD.Print($"[net] client: {Client.State}, round trip {Client.RoundTrip * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B (mean {Client.MeanSnapshotBytes:0}, largest {Client.MaxSnapshotBytes}), {Client.Snapshots} received, t={World?.Time ?? 0:0}");
             }
             if (Phase != Phase.Over) _overSince = now;
             if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || now - _overSince > 5.0)) { LeaveOnline(); GetTree().Quit(); }

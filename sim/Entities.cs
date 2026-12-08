@@ -245,6 +245,15 @@ namespace AllTheCircles.Sim
         public Vector3 Velocity;
         public float Age;
         public int OwnerId;
+        /// <summary>Which of its owner's rounds this is (the owner's <see cref="Aircraft.RoundsFired"/> when it fired): with the owner, it names the round online.</summary>
+        public int Serial;
+        /// <summary>
+        /// How it was fired: on world tick <see cref="Tick"/>, <see cref="Late"/> s into it, off the boresight by
+        /// <see cref="SpreadX"/> (right) and <see cref="SpreadY"/> (up). With the shooter's pose then, that is the whole
+        /// round (<see cref="World.NewRound"/>), so online a client can make it from a few bytes.
+        /// </summary>
+        public int Tick;
+        public float Late, SpreadX, SpreadY;
         public int Team;
         /// <summary>s back in time the round looks for the jets it can hit: its shooter's <see cref="Aircraft.ViewDelay"/> when it fired.</summary>
         public float Rewind;

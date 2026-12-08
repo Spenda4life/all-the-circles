@@ -49,7 +49,8 @@ namespace AllTheCircles.Tests
             });
             server.Aircraft[1].Health = 37f;
             server.Aircraft[1].Missiles = 2;
-            server.Bullets.Add(new Bullet { Position = new Vector3(4, 5, 6), Velocity = new Vector3(0, 0, 1200), Age = 0.75f, OwnerId = 1, Team = 1 });
+            server.Bullets.Add(new Bullet { Velocity = new Vector3(0, 0, 1200), Age = 0.05f, OwnerId = 1, Serial = 7, Team = 1, Tick = 118, Late = 0.004f, SpreadX = 0.001f, SpreadY = -0.002f });
+            server.Bullets.Add(new Bullet { Velocity = new Vector3(0, 0, 1200), Age = 0.75f, OwnerId = 1, Serial = 3, Team = 1, Tick = 75 });
 
             var acks = new Dictionary<int, int> { [0] = 117 };
             var bytes = Snapshot.Capture(server, 120, acks).ToBytes();
@@ -62,8 +63,13 @@ namespace AllTheCircles.Tests
             Assert.That(snap.Missiles.Single().Id, Is.EqualTo(99));
             Assert.That(snap.Missiles.Single().Track, Is.EqualTo(TrackKind.Aircraft));
             Assert.That(snap.Missiles.Single().Detected, Is.True);
-            Assert.That(snap.Bullets.Single().Age, Is.EqualTo(0.75f).Within(1e-3f));
-            Assert.That(snap.Bullets.Single().OwnerId, Is.EqualTo(1));
+            var round = snap.Rounds.Single(); // only the young one: the client already flies the old one
+            Assert.That(round.OwnerId, Is.EqualTo(1));
+            Assert.That(round.Serial, Is.EqualTo(7));
+            Assert.That(round.Tick, Is.EqualTo(118));
+            Assert.That(round.Late, Is.EqualTo(0.004f).Within(SimConfig.Dt / 255f));
+            Assert.That(round.SpreadX, Is.EqualTo(0.001f).Within(WeaponDefs.Gun.SpreadRadians / 127f));
+            Assert.That(round.SpreadY, Is.EqualTo(-0.002f).Within(WeaponDefs.Gun.SpreadRadians / 127f));
 
             var client = World.CreateMatch(One, One, 42);
             snap.ApplyTo(client);
@@ -86,9 +92,28 @@ namespace AllTheCircles.Tests
             Assert.That(cm.Position, Is.EqualTo(new Vector3(1, 2, 3)));
             Assert.That(cm.Homing(1), Is.True);
             Assert.That(client.Aircraft[1].Threat, Is.SameAs(cm), "sensors are rebuilt from the snapshot");
-            var cb = client.Bullets.Single();
-            Assert.That(cb.Position, Is.EqualTo(new Vector3(4, 5, 6)));
-            Assert.That(cb.Team, Is.EqualTo(1), "the team comes from the owner");
+            Assert.That(client.Bullets, Is.Empty, "rounds are the NetClient's to fly");
+
+            // Made for jet 0: its own jet exact, the other packed (close, for drawing), its team's radar only.
+            var mine = Snapshot.FromBytes(Snapshot.Capture(server, 120, acks).ToBytes(shooter.Id, shooter.Team));
+            Assert.That(mine.Aircraft[0].Controls, Is.EqualTo(shooter.Body.Controls));
+            Assert.That(mine.Aircraft[0].Position, Is.EqualTo(shooter.Position));
+            var other = mine.Aircraft[1];
+            var truth = server.Aircraft[1];
+            Assert.That(other.Position, Is.EqualTo(truth.Position), "positions are never rounded");
+            Assert.That(Vector3.Distance(other.Velocity, truth.Velocity), Is.LessThan(0.05f));
+            Assert.That(Quaternion.Dot(other.Rotation, truth.Rotation), Is.GreaterThan(0.99999f).Or.LessThan(-0.99999f));
+            Assert.That(other.Health, Is.EqualTo(37f).Within(0.1f));
+            Assert.That(other.Missiles, Is.EqualTo(2));
+            Assert.That(other.Fuel, Is.GreaterThanOrEqualTo(truth.Fuel).And.LessThan(truth.Fuel + 1f));
+            Assert.That(other.AckInputTick, Is.EqualTo(-1));
+            Assert.That(mine.Sweep.All(b => b.Team == shooter.Team), Is.True);
+
+            // With no room the snapshot is just its jets and radar: what the host reserves for it before the events.
+            var bare = Snapshot.Capture(server, 120, acks);
+            Assert.That(bare.ToBytes(shooter.Id, shooter.Team, budget: 0).Length, Is.EqualTo(bare.MandatoryBytes(shooter.Id, shooter.Team)));
+            Assert.That(bare.LeftOut, Is.EqualTo(2), "the missile and the young round");
+            Assert.That(Snapshot.FromBytes(bare.ToBytes(shooter.Id, shooter.Team, budget: 0)).Missiles, Is.Empty);
         }
 
         [Test]

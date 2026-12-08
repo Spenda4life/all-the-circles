@@ -106,6 +106,25 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Snapshot> _history = new List<Snapshot>(); // received snapshots, oldest first
         private (Vector3 Position, Quaternion Rotation)[] _prev = new (Vector3, Quaternion)[0]; // each jet's pose a tick ago
 
+        /// <summary>
+        /// A gun round the server fired, flown here: its state at the end of server tick <see cref="Tick"/>, stepped one tick at
+        /// a time toward the clock its shooter is drawn on. It stops at <see cref="End"/>, the tick the server says it hit.
+        /// </summary>
+        private sealed class Round { public Bullet B; public int Tick, Born, End = int.MaxValue; public bool Own, Shown, Dead; }
+        private readonly Dictionary<long, Round> _rounds = new Dictionary<long, Round>();
+        private readonly List<long> _gone = new List<long>();
+        private int _newestRounds = int.MinValue;
+        private readonly List<Snapshot> _recent = new List<Snapshot>(); // the last few received, oldest first, to find a shooter's pose
+
+        private void KeepRecent(Snapshot s)
+        {
+            int i = _recent.Count;
+            while (i > 0 && _recent[i - 1].Tick > s.Tick) i--;
+            if (i > 0 && _recent[i - 1].Tick == s.Tick) return;
+            _recent.Insert(i, s);
+            if (_recent.Count > 8) _recent.RemoveAt(0);
+        }
+
         public NetClient(World view, int aircraftId, IPilot pilot, INetLink down, INetLink up, bool predict = true)
         {
             View = view;
@@ -114,6 +133,8 @@ namespace AllTheCircles.Sim.Net
             Down = down;
             Up = up;
             Predict = predict;
+            // The match as it starts is the same on both ends (same set-up, same seed): the shooter's pose for the first rounds.
+            _recent.Add(Snapshot.Capture(view, view.Ticks));
         }
 
         /// <summary>Takes in what has arrived by <paramref name="now"/>, then flies one tick and sends the input.</summary>
@@ -125,7 +146,10 @@ namespace AllTheCircles.Sim.Net
             foreach (var data in _inbox)
             {
                 var s = Snapshot.FromBytes(data);
+                if (s == null) continue; // broken
                 if (Predict) Remember(s);
+                KeepRecent(s);
+                TakeRounds(s);
                 if (s.Tick <= SnapshotTick || (newest != null && s.Tick <= newest.Tick)) { StaleSnapshots++; continue; }
                 newest = s;
             }
@@ -156,6 +180,7 @@ namespace AllTheCircles.Sim.Net
             else if (Predict) View.Time += dt;
 
             if (Predict && _haveOffset) Interpolate(now, dt);
+            FlyRounds(tick, dt);
 
             if (me == null || !me.Alive || View.State != MatchState.Running) return;
             var input = me.Input;
@@ -189,6 +214,101 @@ namespace AllTheCircles.Sim.Net
             me.Clearance = me.Position.Y - View.Surface(me.Position);
             if (_synced) Corrections.Add(Vector3.Distance(predicted, me.Position)); // the first snapshot only syncs
             _synced = true;
+        }
+
+        private static long Key(int owner, int serial) => (long)owner << 32 | (uint)serial;
+
+        /// <summary>
+        /// The rounds a snapshot brings (each comes in a couple of snapshots: the first one in counts), made from the shooter's
+        /// pose at the start of the tick it fired on, as the server made them, and the hits.
+        /// </summary>
+        private void TakeRounds(Snapshot s)
+        {
+            foreach (var r in s.Rounds)
+            {
+                long k = Key(r.OwnerId, r.Serial);
+                if (_rounds.ContainsKey(k)) continue;
+                if (!PoseAt(r.OwnerId, r.Tick - 1, out var p)) continue;
+                var b = World.NewRound(p.Position, p.Velocity, p.Rotation, r.Late, r.SpreadX, r.SpreadY);
+                b.OwnerId = r.OwnerId;
+                b.Serial = r.Serial;
+                b.Tick = r.Tick;
+                b.Team = View.Get(r.OwnerId)?.Team ?? 0;
+                // As made it stands at the start of its tick; that tick's step is its first.
+                _rounds[k] = new Round { B = b, Tick = r.Tick - 1, Born = r.Tick, Own = r.OwnerId == AircraftId };
+            }
+            foreach (var (owner, serial, tick) in s.Spent)
+                if (_rounds.TryGetValue(Key(owner, serial), out var r) && tick < r.End) r.End = tick;
+            _newestRounds = Math.Max(_newestRounds, s.Tick);
+        }
+
+        /// <summary>
+        /// A jet as the server had it at the end of <paramref name="tick"/>: between the two received snapshots around it (as
+        /// the others are drawn), else carried from the nearest one at its velocity and acceleration (its attitude held).
+        /// </summary>
+        private bool PoseAt(int id, int tick, out AircraftState state)
+        {
+            Snapshot before = null, after = null;
+            foreach (var h in _recent)
+            {
+                if (h.Tick <= tick && (before == null || h.Tick > before.Tick)) before = h;
+                if (h.Tick >= tick && (after == null || h.Tick < after.Tick)) after = h;
+            }
+            const float dt = SimConfig.Dt;
+            if (before != null && after != null && Find(before, id, out var a) && Find(after, id, out var b))
+            {
+                state = after.Tick == before.Tick ? a : Between(a, b, (after.Tick - before.Tick) * dt, (tick - before.Tick) * dt);
+                return true;
+            }
+            var near = after ?? before;
+            if (near != null && Find(near, id, out var n))
+            {
+                state = Ahead(n, (tick - near.Tick) * dt);
+                return true;
+            }
+            state = default;
+            return false;
+        }
+
+        /// <summary>
+        /// Flies each round on the clock its shooter is drawn on, as <see cref="OnlineClient"/> flies flares: another jet's at
+        /// the render time, ours at the server tick our predicted jet stands for (so they leave the jet where it is drawn);
+        /// without prediction, at the newest snapshot. The same ballistic step as the server's puts each where the server
+        /// has it at that tick. For show only: the server decides every hit, and says which rounds stopped where.
+        /// </summary>
+        private void FlyRounds(int tick, float dt)
+        {
+            View.Bullets.Clear();
+            int others = Predict ? (RenderTime >= 0f ? (int)MathF.Floor(RenderTime / dt + 1e-3f) : int.MinValue) : SnapshotTick;
+            var me = View.Get(AircraftId);
+            int own = Predict && me != null && me.Alive && _ack >= 0 ? tick + SnapshotTick - _ack : others;
+            _gone.Clear();
+            foreach (var kv in _rounds)
+            {
+                var r = kv.Value;
+                if (r.Dead)
+                {
+                    // Kept a while so a repeat in a later snapshot isn't taken for a new round.
+                    if (_newestRounds - r.Born > (NetConfig.RoundRepeat + 2) * SimConfig.SnapshotInterval) _gone.Add(kv.Key);
+                    continue;
+                }
+                int clock = r.Own ? own : others;
+                if (!r.Shown)
+                {
+                    if (clock < r.Tick) continue;
+                    r.Shown = true;
+                }
+                r.B.PrevPosition = r.B.Position; // held still if the clock did not move
+                while (r.Tick < clock)
+                {
+                    if (r.Tick + 1 >= r.End) { r.Dead = true; break; }
+                    World.StepRound(ref r.B, dt);
+                    r.Tick++;
+                    if (View.RoundGone(r.B)) { r.Dead = true; break; }
+                }
+                if (!r.Dead) View.Bullets.Add(r.B);
+            }
+            foreach (long k in _gone) _rounds.Remove(k);
         }
 
         private void Remember(Snapshot s)
@@ -346,6 +466,8 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Where the server's jets were; with lag compensation on, gun rounds are hit-tested against it.</summary>
         public readonly PoseHistory History;
         public readonly List<string> CrashCauses = new List<string>();
+        /// <summary>The size of every snapshot sent, bytes.</summary>
+        public readonly List<int> SnapshotBytes = new List<int>();
 
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>(), _before = new Dictionary<int, int>();
         private readonly List<byte[]> _inbox = new List<byte[]>();
@@ -422,8 +544,14 @@ namespace AllTheCircles.Sim.Net
             if (Tick % SimConfig.SnapshotInterval == 0 || !Running)
             {
                 foreach (var kv in Remote) _acks[kv.Key] = kv.Value.AppliedTick;
-                byte[] data = Snapshot.Capture(Server, Tick, _acks).ToBytes();
-                foreach (var c in Clients) c.Down.Send(data, now);
+                var snapshot = Snapshot.Capture(Server, Tick, _acks);
+                foreach (var c in Clients)
+                {
+                    // Each client's own: its jet in full, the others packed, its team's radar (Snapshot.Write).
+                    byte[] data = snapshot.ToBytes(c.AircraftId, Server.Get(c.AircraftId).Team);
+                    SnapshotBytes.Add(data.Length);
+                    c.Down.Send(data, now);
+                }
             }
 
             // 3. Clients take in what has arrived, fly, and send input. Then measure their picture against the truth.

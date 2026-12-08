@@ -252,5 +252,40 @@ namespace AllTheCircles.Sim
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// <see cref="ExportShared"/> text as (index, value) pairs, the index counting only the shared values in registration
+        /// order (the same in every copy of one build), so the host's values fit one packet however many it changed.
+        /// </summary>
+        public static List<(int Index, float Value)> SharedPairs(string text)
+        {
+            var pairs = new List<(int, float)>();
+            foreach (var line in (text ?? "").Split('\n'))
+            {
+                int eq = line.LastIndexOf('=');
+                if (eq < 0) continue;
+                string key = line.Substring(0, eq).Trim();
+                if (!float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v)) continue;
+                int i = 0;
+                foreach (var t in All)
+                {
+                    if (t.Local) continue;
+                    if (t.Key == key) { pairs.Add((i, v)); break; }
+                    i++;
+                }
+            }
+            return pairs;
+        }
+
+        /// <summary>The <see cref="ExportShared"/> text <see cref="SharedPairs"/> came from. Unknown indexes are skipped.</summary>
+        public static string SharedText(IEnumerable<(int Index, float Value)> pairs)
+        {
+            var shared = new List<Tunable>();
+            foreach (var t in All) if (!t.Local) shared.Add(t);
+            var sb = new StringBuilder();
+            foreach (var (i, v) in pairs)
+                if (i >= 0 && i < shared.Count && float.IsFinite(v)) sb.Append(shared[i].Key).Append(" = ").Append(Format(v)).Append('\n');
+            return sb.ToString();
+        }
     }
 }

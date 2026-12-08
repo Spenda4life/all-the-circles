@@ -49,7 +49,10 @@ namespace AllTheCircles.Sim.Net
                 w.U8((int)h.Outer);
                 w.U8((int)h.Inner);
             }
-            w.LongStr(Tuning);
+            // The host's dev-menu values as (index, value): 6 bytes each, so even all of them fit the lobby packet.
+            var pairs = Sim.Tuning.SharedPairs(Tuning);
+            w.U8(Math.Min(pairs.Count, 255));
+            for (int i = 0; i < Math.Min(pairs.Count, 255); i++) { w.U16(pairs[i].Index); w.F32(pairs[i].Value); }
         }
 
         public static MatchStart Read(ref ByteReader r)
@@ -60,7 +63,10 @@ namespace AllTheCircles.Sim.Net
             int n = r.U8();
             for (int i = 0; i < n && r.Ok; i++)
                 s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()) });
-            s.Tuning = r.LongStr();
+            int nt = r.U8();
+            var pairs = new List<(int, float)>(nt);
+            for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U16(), r.F32()));
+            s.Tuning = Sim.Tuning.SharedText(pairs);
             return s;
         }
     }
