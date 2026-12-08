@@ -50,22 +50,34 @@ namespace AllTheCircles.Tests
             Assert.That(T.Max, Is.InRange(1800f, 3200f));
         }
 
-        // Process CPU time, not wall time: other processes on a loaded machine stretch the wall
-        // clock but not the CPU this build itself burns. Process-wide because the build runs on
-        // Parallel.For worker threads. Tests in this project run one at a time, so little else
-        // in the process is busy. The idle cost is about 4 s of CPU (2.6 s wall on 2 cores).
+        [Test]
+        public void SameGroundOnOneThread()
+        {
+            var one = new Terrain(7, 1);
+            for (int i = 0; i < T.Heights.Length; i++)
+                if (BitConverter.SingleToInt32Bits(one.Heights[i]) != BitConverter.SingleToInt32Bits(T.Heights[i]))
+                    Assert.Fail($"height {i} differs between a one-thread and a parallel build");
+        }
+
+        // Guards the build's cost (it runs at every match start). Built on one thread so the
+        // number is the work itself: process CPU time over a parallel build also counts idle
+        // workers spinning, which grows with the core count (4 s on 2 cores, 15 s on 12 threads;
+        // issue 79). CPU time, not wall time, so other processes on a loaded machine don't
+        // stretch it. The one-thread build costs about 2.5 s of CPU.
         [Test]
         public void BuildsQuickly()
         {
             var proc = Process.GetCurrentProcess();
             var cpu0 = proc.TotalProcessorTime;
             var sw = Stopwatch.StartNew();
-            new Terrain(3);
+            new Terrain(3, 1);
             sw.Stop();
             proc.Refresh();
             double cpuMs = (proc.TotalProcessorTime - cpu0).TotalMilliseconds;
-            TestContext.WriteLine($"REPORT terrain build: {cpuMs:F0} ms CPU, {sw.ElapsedMilliseconds} ms wall");
-            Assert.That(cpuMs, Is.LessThan(8000));
+            TestContext.WriteLine($"REPORT terrain build on one thread: {cpuMs:F0} ms CPU, {sw.ElapsedMilliseconds} ms wall");
+            Assert.That(cpuMs, Is.LessThan(LimitMs));
         }
+
+        private const double LimitMs = 8000;
     }
 }

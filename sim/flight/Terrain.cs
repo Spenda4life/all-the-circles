@@ -23,10 +23,14 @@ namespace AllTheCircles.Sim.Flight
         public float Min { get; private set; }
         public float Max { get; private set; }
 
-        public Terrain(int seed = 7)
+        public Terrain(int seed = 7) : this(seed, -1) { }
+
+        /// <summary>Builds with at most <paramref name="threads"/> worker threads (-1: as many as the machine has).
+        /// Every cell is computed on its own, so the heights are the same whatever the thread count.</summary>
+        public Terrain(int seed, int threads)
         {
             Seed = seed;
-            Parallel.For(0, Size, j =>
+            Parallel.For(0, Size, new ParallelOptions { MaxDegreeOfParallelism = threads }, j =>
             {
                 for (int i = 0; i < Size; i++)
                     Heights[j * Size + i] = Generate(i / (float)Size, j / (float)Size);

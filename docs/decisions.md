@@ -257,6 +257,8 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 
 ## 2026-12-06: The terrain build-time test measures CPU time, not wall time
 
+*Superseded in part by the 2026-12-07 entry below (issue #79): the test now builds on one thread.*
+
 **Decision (agent, issue #31).** `TerrainTests.BuildsQuickly` times `new Terrain(3)` by the process's CPU time (`Process.TotalProcessorTime` before and after, so the `Parallel.For` worker threads count) and fails above 8 s of CPU. It still reports the wall time beside it.
 
 **Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
@@ -355,6 +357,16 @@ Fixing those, a third crash appeared in `plans 50` (Bracket v Flank 4v4 seed 18)
 **Cost.** Turning fights from a neutral pass: Tactics v Classic 85% → 81%, Guns-only v Classic 72% → 69%, the guns-only mirror 62 s → 75 s with 2 empty-tank crashes and 4 flameouts of 400 (none before): jets re-merge inside 1,800 m, so a jink now starts at more of the slow passes in a turning fight. 1v1 team-size matches run 96 s → 105 s; the style matrix has 22 timeouts (was 19) and one empty-tank crash. In `plans 50` Bracket falls 12 points at 2v2 and 8 at 4v4 and Stack rises 11 at 2v2 ([strategy.md](strategy.md), round 13).
 
 **Tried and dropped** (`duel 800`, Full v Classic, whole matches; 62% before). Holding the jink longer after their gun is off (`BotJinkHold` 1 s, 1.5 s, 2 s, 3 s): 65%, 65%, 63%, 57%; it won by making the classic bot run more, while the tactics bot lost the turning fight (first turning fight 170–124 → 78–101: jinking on through slow re-merges showed the classic bot its side). A jink that pulses (pull, unload, at 0.4 s): 59%; one whose pull turns about the sight line (a corkscrew, 180°/s and 360°/s): 62% and 55%: each swung the nose back across the shooter. Ending the jink once the range opens: no change. A longer gun shot (1,400 m or 1,700 m) at a nose-on target that isn't pulling: no change from the jink range alone (70% at 1,500 m, 73% at 1,800 m, 72% at 2,200 m). The 3° cone alone gave 62% (fewer classic first-pass kills, 98, but no more wins); 1,800 m with the 2° cone, 67%.
+
+## 2026-12-07: The terrain build-time test builds on one thread
+
+**Decision (agent, issue #79).** `Terrain` gains a second constructor, `Terrain(seed, threads)`, which caps the `Parallel.For` at `threads` workers (`ParallelOptions.MaxDegreeOfParallelism`; `new Terrain(seed)` passes -1, no cap, as before). `TerrainTests.BuildsQuickly` builds `new Terrain(3, 1)` and keeps the process-CPU-time measure and the 8 s limit; a new `SameGroundOnOneThread` test checks the one-thread build matches the parallel one bit for bit. The game's build is not capped.
+
+**Why.** Process CPU time over a parallel build counts every worker thread, idle spinning and hyper-threaded slowdown included, so it grew with the core count: about 4 s of CPU on the 2-core cloud box, 15 s on the owner's 12 threads, a failure on every run there. On one thread the CPU time is the work itself, whatever the machine has: 4.9 to 5.7 s on the loaded cloud box with `DOTNET_PROCESSOR_COUNT` 2 and 16 alike. Doubling the work per cell (each cell's height computed twice) took it to 11.2 s and failed the test.
+
+**Not capped in the game.** On the 2-core box the parallel build's wall time halves (4.4 s on one thread, 2.2 to 2.5 s uncapped) and its CPU time is the same as one thread's within the noise, so there is no idle cost to save here; a 12-thread machine wasn't available to measure, and capping without a measurement could slow the owner's match start. Left as is.
+
+**Alternatives.** Counting height samples instead of time: wouldn't catch the per-sample cost growing, which is the likelier regression. Timing the parallel build at a fixed `MaxDegreeOfParallelism` above one: the workers still spin and still share cores differently by machine.
 
 
 ## 2026-12-07: A lower g limit or slower roll doesn't take the bigger wing's edge
