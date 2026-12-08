@@ -32,6 +32,7 @@ The host's game runs the only real match. Everyone else's game is a window onto 
 - **Clocks.** A client starts its tick count at the first snapshot's tick and runs at 60 Hz from there. The host's `RemotePilot` measures the delay from each input's tick to the slot it flies, so whatever offset is left is absorbed there, and the view lag each input carries keeps lag compensation right.
 - **Inputs** go out every tick, each packet repeating the two before, so a lost packet is usually covered by the next. The host takes each tick's input once, and only while it can still make its slot, so the repeats never make the link look slower than it is.
 - **Events** (kills, launches, hits) carry a number. Each snapshot envelope repeats the ones the client has not confirmed yet, so none are lost and none arrive twice. A kill carries its cause, so the HUD can say what got you.
+- **Flares** are not in the snapshot. Each pair released rides on its flare event: the host tick, the flares' age, and each flare's id, position and velocity (about 86 bytes a pair, sent once unless lost). A flare's flight is ballistic and its burn-out a timer, so the client flies the pair with the host's own step (`World.StepFlare`) and has it where the host has it, to the centimetre, and burning out at the same tick. Another jet's flares are flown to the render time (100 ms behind, as that jet is drawn); your own to the host tick your predicted jet stands for, so they leave the jet where you see it. The pair's sound plays when it appears. They are for show: the host decides what every missile chases.
 - **Orders** given on the map go to the host the same way, numbered and repeated until confirmed, and the host checks them (only your own jet, or bots on your team). The client shows its order at once and keeps showing it until the host confirms.
 - **Dev-menu values** that differ from the code defaults are sent by the host at the start of a match and used by everyone for that match, so prediction flies the host's jet; each client gets its own back afterwards. Camera settings stay local.
 - **A friend who drops out** (no packet for 6 s, or they leave) is replaced by a bot in the same jet, and the match goes on.
@@ -54,7 +55,7 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 
 ## Testing it
 
-- `dotnet test tools/SimTests`: `OnlineTests` run a host and clients over the in-memory network, with lag and loss, and check the lobby, that prediction agrees with the host, that every event arrives once, that orders apply only to your side, that a dropped player becomes a bot, and real UDP on this PC.
+- `dotnet test tools/SimTests`: `OnlineTests` run a host and clients over the in-memory network, with lag and loss, and check the lobby, that prediction agrees with the host, that every event arrives once, that flares are drawn where the host has them and burn out when it says, that orders apply only to your side, that a dropped player becomes a bot, and real UDP on this PC.
 - Two copies on one PC: start one with `-- --host`, the other with `-- --join=127.0.0.1`.
 - Fake a bad connection: add `--netlag=100 --netloss=5` (100 ms added to each packet this copy sends, 5% dropped).
 - With no one at the keys: `--botseat` lets a bot fly your jet; `--host --autostart=2` launches once two people are in the lobby; `--netstats` prints the round trip, corrections and packet sizes every 5 s; `--quit=60` quits after 60 s of match (or 5 s after it ends). `--headless` works for both copies.
@@ -62,7 +63,6 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 ## Known limits
 
 - **The host has no lag** and everyone else has some. On a LAN that is a few milliseconds; over the internet it is a small edge for the host.
-- **Flares are not drawn on clients**: the snapshot does not carry them (they still work on the host, and missiles still chase them).
 - **Snapshots at 4v4 are about 1.4 KB**, near the size of one packet; with many gun rounds in the air they get bigger and travel as two IP fragments, so a loss of either loses the snapshot. Fine on a LAN; if internet play shows it, the snapshot can be packed tighter.
 - **The match ends if the host quits.** No host migration.
 - No relay yet: over the internet someone has to forward a port.

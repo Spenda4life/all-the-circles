@@ -78,6 +78,14 @@ namespace AllTheCircles.Sim.Net
         private readonly List<NetOrder> _orders = new List<NetOrder>();
         private int _corrections;
 
+        /// <summary>
+        /// A flare pair the host released, flown here for show: its flares as they were at the end of host tick
+        /// <see cref="Tick"/>, then stepped one tick at a time toward the clock the dropping jet is drawn on. Its event (the sound)
+        /// waits until the pair is drawn.
+        /// </summary>
+        private sealed class FlarePair { public int Tick; public bool Own, Shown; public Flare[] Flares; public SimEvent Event; }
+        private readonly List<FlarePair> _flarePairs = new List<FlarePair>();
+
         public OnlineClient(ITransport transport, string name, Terrain terrain)
         {
             _transport = transport;
@@ -210,6 +218,7 @@ namespace AllTheCircles.Sim.Net
             _eventsFresh = true;
             _eventSeq = 0;
             _orders.Clear();
+            _flarePairs.Clear();
             _corrections = 0;
             MaxCorrection = 0f;
             State = Status.InMatch;
@@ -227,10 +236,49 @@ namespace AllTheCircles.Sim.Net
                 _accumulator -= dt;
                 _tick++;
                 Net.Step(_tick * dt, _tick, dt);
+                StepFlares(dt);
                 SendInput();
             }
             Alpha = _accumulator / dt;
             for (; _corrections < Net.Corrections.Count; _corrections++) MaxCorrection = Math.Max(MaxCorrection, Net.Corrections[_corrections]);
+        }
+
+        /// <summary>
+        /// Flies each pair the host released on the clock its jet is drawn on: another jet's at the render time (it is drawn
+        /// <see cref="SimConfig.InterpolationDelay"/> behind), ours at the host tick our predicted jet stands for (this tick
+        /// plus the host's input delay), so the flares leave the jet where it is drawn. A flare's flight is ballistic and its
+        /// burn-out a timer, so stepping the same numbers here puts it where the host has it at that tick. For show only: the
+        /// host decides what every missile chases.
+        /// </summary>
+        private void StepFlares(float dt)
+        {
+            var view = World;
+            int others = Net.RenderTime >= 0f ? (int)MathF.Floor(Net.RenderTime / dt + 1e-3f) : int.MinValue;
+            // Our jet is predicted only while it flies and the host is applying our stick; otherwise it is drawn as the others are.
+            int own = Jet != null && Jet.Alive && Net.AckTick >= 0 ? _tick + Net.SnapshotTick - Net.AckTick : others;
+            for (int i = _flarePairs.Count - 1; i >= 0; i--)
+            {
+                var p = _flarePairs[i];
+                int clock = p.Own ? own : others;
+                if (!p.Shown)
+                {
+                    if (clock < p.Tick) continue;
+                    p.Shown = true;
+                    view.Flares.AddRange(p.Flares);
+                    view.Events.Add(p.Event);
+                }
+                bool alive = false;
+                foreach (var f in p.Flares)
+                {
+                    if (!view.Flares.Contains(f)) continue;
+                    f.PrevPosition = f.Position; // held still if the clock did not move
+                    for (int t = p.Tick; t < clock && !view.FlareGone(f); t++) World.StepFlare(f, dt);
+                    if (view.FlareGone(f)) view.Flares.Remove(f);
+                    else alive = true;
+                }
+                if (clock > p.Tick) p.Tick = clock;
+                if (!alive) _flarePairs.RemoveAt(i);
+            }
         }
 
         /// <summary>The newest input with the couple before it, the events we have, and the orders the host hasn't confirmed.</summary>
@@ -277,6 +325,23 @@ namespace AllTheCircles.Sim.Net
 
         private static string NullIfEmpty(string s) => string.IsNullOrEmpty(s) ? null : s;
 
+        /// <summary>A flare-pair event's pair (OnlineHost.WriteFlares).</summary>
+        private static FlarePair ReadFlares(ref ByteReader r, SimEvent e)
+        {
+            var p = new FlarePair { Tick = r.I32(), Event = e };
+            int n = r.U8();
+            if (n > 2) { r.Ok = false; n = 0; } // a pair at most: anything else is a broken packet
+            p.Flares = new Flare[n];
+            float age = n > 0 ? r.F32() : 0f;
+            for (int i = 0; i < n; i++)
+            {
+                var f = new Flare { Id = r.I32(), OwnerId = e.ActorId, Position = r.Vec3(), Velocity = r.Vec3(), Age = age };
+                f.PrevPosition = f.Position;
+                p.Flares[i] = f;
+            }
+            return p;
+        }
+
         private struct Status8 { public int Id; public bool Person; public Order Order; }
 
         private void OnSnapshot(ref ByteReader r, int length)
@@ -289,9 +354,13 @@ namespace AllTheCircles.Sim.Net
             for (int i = 0; i < jets; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool(), Order = NetOrder.ReadOrder(ref r) };
             uint firstSeq = r.U32();
             int ne = r.U8();
-            var events = new List<(SimEvent Event, string Cause)>(ne);
+            var events = new List<(SimEvent Event, string Cause, FlarePair Pair)>(ne);
             for (int i = 0; i < ne && r.Ok; i++)
-                events.Add((new SimEvent { Type = (SimEventType)r.U8(), Time = r.F32(), ActorId = r.I8(), TargetId = r.I8(), Position = r.Vec3(), Text = NullIfEmpty(r.Str()) }, NullIfEmpty(r.Str())));
+            {
+                var e = new SimEvent { Type = (SimEventType)r.U8(), Time = r.F32(), ActorId = r.I8(), TargetId = r.I8(), Position = r.Vec3(), Text = NullIfEmpty(r.Str()) };
+                string cause = NullIfEmpty(r.Str());
+                events.Add((e, cause, e.Type == SimEventType.Flares ? ReadFlares(ref r, e) : null));
+            }
             byte[] snapshot = r.Rest();
             if (!r.Ok || snapshot.Length < 4) return;
             int tick = BitConverter.ToInt32(snapshot, 0);
@@ -308,7 +377,13 @@ namespace AllTheCircles.Sim.Net
                     uint seq = firstSeq + (uint)i;
                     if (seq != _eventSeq + 1) continue; // already had it (or a gap: it will come again)
                     _eventSeq = seq;
-                    var (e, cause) = events[i];
+                    var (e, cause, pair) = events[i];
+                    if (pair != null)
+                    {
+                        pair.Own = Jet != null && e.ActorId == Jet.Id;
+                        _flarePairs.Add(pair); // its event goes out when the pair is drawn
+                        continue;
+                    }
                     view.Events.Add(e);
                     if (e.Type == SimEventType.Kill && view.Get(e.TargetId) is Aircraft dead) dead.DeathCause = cause;
                 }

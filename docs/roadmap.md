@@ -22,7 +22,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [ ] Network feel approved by play-testing at 100 and 150 ms one way
 - [ ] Play-tested with friends on a LAN
 - [ ] Play-tested over the internet (port forwarded)
-- [ ] Flares drawn on clients (the snapshot doesn't carry them yet)
+- [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game

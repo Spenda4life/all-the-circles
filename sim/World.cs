@@ -323,19 +323,25 @@ namespace AllTheCircles.Sim
 
         private void StepFlares(float dt)
         {
-            var d = WeaponDefs.Flare;
-            foreach (var f in Flares)
-            {
-                f.PrevPosition = f.Position;
-                f.Age += dt;
-                float rho = Atmosphere.Density(f.Position.Y) / Atmosphere.SeaLevelDensity;
-                float v = f.Velocity.Length();
-                f.Velocity -= f.Velocity * (d.Drag * rho * v * dt / (1f + d.Drag * rho * v * dt));
-                f.Velocity.Y -= SimMath.G * dt;
-                f.Position += f.Velocity * dt;
-            }
-            Flares.RemoveAll(f => f.Age >= d.BurnTime || f.Position.Y < Surface(f.Position));
+            foreach (var f in Flares) StepFlare(f, dt);
+            Flares.RemoveAll(FlareGone);
         }
+
+        /// <summary>One tick of a flare's ballistic fall. Public so an online client can fly the flares the host released.</summary>
+        public static void StepFlare(Flare f, float dt)
+        {
+            var d = WeaponDefs.Flare;
+            f.PrevPosition = f.Position;
+            f.Age += dt;
+            float rho = Atmosphere.Density(f.Position.Y) / Atmosphere.SeaLevelDensity;
+            float v = f.Velocity.Length();
+            f.Velocity -= f.Velocity * (d.Drag * rho * v * dt / (1f + d.Drag * rho * v * dt));
+            f.Velocity.Y -= SimMath.G * dt;
+            f.Position += f.Velocity * dt;
+        }
+
+        /// <summary>Burnt out, or in the ground.</summary>
+        public bool FlareGone(Flare f) => f.Age >= WeaponDefs.Flare.BurnTime || f.Position.Y < Surface(f.Position);
 
         private void UpdateSweep()
         {
