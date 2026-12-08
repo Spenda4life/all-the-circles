@@ -37,6 +37,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
 - [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
 - [ ] Decide what forces a team to commit (vision question)
+- [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)

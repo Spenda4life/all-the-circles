@@ -58,6 +58,10 @@ namespace AllTheCircles.Sim
         public float RailHalfAngle = 25f;     // degrees off the jet's nose the seeker can lock before launch
         public float LockTime = 0.6f;         // s of steady tone before it will launch
         public float RangeAtUnitHeat = 7000f; // m: a full-dry-power jet seen from behind is detected this far out
+        // Rear-aspect seeker: it sees the hot tailpipe, barely the nose or the warm skin, so a missile shot has to be
+        // earned behind the target and the head-on pass is a gun pass, not a lock (was 0.1 and 0.04: front locks to ~2 km).
+        public float NoseHeat = 0.005f;       // heat seen from dead ahead, as a share of the tail's
+        public float SkinHeat = 0.01f;        // skin heat at Mach 1 (grows with Mach squared)
         public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
         public float FlareRejection = 4f;     // a flare must outshine the jet by 1 to 1 + this (each seeker differs) to decoy it
 
@@ -208,6 +212,11 @@ namespace AllTheCircles.Sim
         public static float MergeRange = 8000f;
         public const float BingoFraction = 0.25f;
         public const float CrashClearance = 2f;     // m above the ground or sea
+        // Mid-air: two jets collide when one's centre passes through the other's shape (length, span, height) times this.
+        // 2 is the shapes touching; 1.5 is a solid overlap, so a pass that misses by a wingspan still lives.
+        public static float CollisionScale = 1.5f;
+        public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
+        public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
         // Autopilot
         public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at

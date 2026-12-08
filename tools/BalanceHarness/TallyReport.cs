@@ -22,6 +22,7 @@ static class TallyReport
             ["missileKills"] = t.MissileKills,
             ["crashes"] = t.Crashes,
             ["fuelledCrashes"] = t.FuelledCrashes,
+            ["midAirs"] = t.MidAirs,
             ["emptyCrashes"] = t.EmptyCrashes,
             ["flameouts"] = t.Flameouts,
             ["shots"] = t.Shots,
