@@ -464,6 +464,24 @@ Off, the harness is unchanged (`-- 20 --json` against `origin/main` 15e67ba: no 
 
 **Answer: off.** One more cycle at 2v2 and no plan under 39% pass part of the vision's test, but High is the plan that gains most at 2v2, 4v4 loses its only cycle, and the plans meant to gain from silence lose. The switch stays in the code, off, for the next information experiment to build on (terrain masking, or silence with a cost to the listener's own radar). What was learnt: a bearing-only warning mostly speeds up finding each other (fewer stalls), and silence is not worth its sight to a 600 m jet while the enemy's radar only sees it inside 5 km anyway.
 
+## Round 15: rear-aspect seekers, mid-airs, bots aim to miss (2026-12-08, #104)
+
+Seekers no longer lock a nose, two jets that touch both die, and every bot pulls off a collision course (design.md, Weapons and Bots; decisions.md). Before is `origin/main` 4fdf5f3, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 43% → 51% | 51% → 56% |
+| Low | 44% → 42% | 44% → 41% |
+| Rush | 48% → 47% | 55% → 49% |
+| Bracket | 48% → 52% | 44% → 49% |
+| Bait | 57% → 58% | 60% → 59% |
+| Stack | 50% → 45% | 42% → 44% |
+| Flank | 60% → 56% | 53% → 56% |
+| Pincer | 48% → 46% | 45% → 43% |
+| Cap | 55% → 54% | 56% → 54% |
+
+Counter cycles (each step won 60%+): 2v2 7 → 11, 4v4 1 → 2 (High > Flank > Cap > High, and new, Low > Stack > Bracket > Low). Every plan stays between 41% and 59%. Bracket, the weakest plan at both sizes since round 13, gains 4 to 5 points; High gains most. Pk rises at every plan (9 to 14% → 12 to 19%) on fewer shots. Timeouts stay with Flank and Cap as before (43 and 78 after, 58 and 82 before).
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

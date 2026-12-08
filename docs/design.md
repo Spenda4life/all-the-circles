@@ -49,6 +49,18 @@ Matches start on the map with the teams 30 km apart and already flying. Click to
 
 `dotnet run -c Release --project tools/BalanceHarness -- 100`. Crashes are counted apart: a jet with fuel left that hits the ground is a bot bug, an empty tank is the clock. Set `CRASHES=1` to list each one. "At merge" is the share of matches whose first kill came within 8 s of two enemies first closing inside 1.5 km.
 
+**With rear-aspect seekers, mid-airs and aiming to miss** (#104, 2026-12-08, 100 matches per size; before is `origin/main` 4fdf5f3 with the same arguments):
+
+| Size | Avg length | At merge | Gun kills | Missile kills | Mid-air deaths | Missiles fired | Hits (Pk; Pk before) | Decoyed by flares | Extensions |
+|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | 123 s (105) | 4% (10%) | 42 (54) | 58 (47) | 0 | 202 (433) | 73 (36%; 13%) | 188 (326) | 1 (0) |
+| 2v2 | 110 s (102) | 19% (32%) | 95 (117) | 125 (105) | 4 | 499 (872) | 137 (27%; 14%) | 332 (690) | 6 (0) |
+| 4v4 | 117 s (121) | 45% (62%) | 242 (259) | 266 (259) | 12 | 1,473 (2,006) | 280 (19%; 15%) | 983 (1,558) | 7 (12) |
+
+Half as many missiles fly and twice as many hit: with no head-on lock they leave the rail from behind or the beam. The first merge decides far fewer fights. No fuelled crashes. In the style matrix 5% of first kills come at the merge (13% before), 10 jets of 2,000 matches die in mid-airs, and stalemate extensions go from 125 in 400 matches (20 per pairing) to 1,120 in 2,000: bots separate and re-merge more. Turning fights from a neutral pass: Tactics v Classic 86% (84%), Guns-only v Classic 76% (73%), the tactics mirror 58 s (54 s), and the guns-only mirror 113 s (73 s), since the bots pull off the head-on gun passes they used to press (2 empty-tank crashes in 400; none fuelled). Without the bots' avoidance, half of 1v1 matches ended in a mid-air.
+
+The older tables below are before #104.
+
 100 matches per size, all bots freelancing (no team plan), with turning-fight tactics, aiming ahead, the head-on jink (from 1,800 m, #69), gun rounds hitting the jet's shape, the re-merge and the terrain check (2026-12-07, #55, #54, #60 and #69):
 
 | Size | Avg length | At merge | Gun kills | Missile kills | Crashes (fuelled / empty) | Flameouts | Timeouts | Missiles fired | Hits (Pk) | Decoyed by flares | Extensions |
