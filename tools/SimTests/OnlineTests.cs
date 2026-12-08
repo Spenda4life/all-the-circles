@@ -26,12 +26,16 @@ namespace AllTheCircles.Tests
             public double Now;
             public readonly List<SimEvent> HostEvents = new List<SimEvent>();
             public readonly List<List<SimEvent>> ClientEvents = new List<List<SimEvent>>();
-            private readonly float _lag, _loss;
+            private readonly float _lag, _loss, _duplicate, _reorder;
 
-            public Session(int clients, float lag = 0f, float loss = 0f)
+            /// <param name="duplicate">Chance each datagram is sent twice (each copy with its own delay).</param>
+            /// <param name="reorder">Chance each datagram is held back by up to 0.15 s more, so later ones overtake it.</param>
+            public Session(int clients, float lag = 0f, float loss = 0f, float duplicate = 0f, float reorder = 0f)
             {
                 _lag = lag;
                 _loss = loss;
+                _duplicate = duplicate;
+                _reorder = reorder;
                 ServerTransport = Wrap(Net.Host, 1);
                 Server = new OnlineHost(ServerTransport, "Host");
                 for (int i = 0; i < clients; i++)
@@ -45,7 +49,9 @@ namespace AllTheCircles.Tests
                 }
             }
 
-            private ITransport Wrap(ITransport t, int seed) => new Meter(_lag > 0f || _loss > 0f ? new LaggyTransport(t, _lag, _loss, seed, _lag * 0.3f) : t);
+            private ITransport Wrap(ITransport t, int seed) => new Meter(_lag > 0f || _loss > 0f || _duplicate > 0f || _reorder > 0f
+                ? new LaggyTransport(t, _lag, _loss, seed, _lag * 0.3f) { Duplicate = _duplicate, Reorder = _reorder, ReorderDelay = 0.15f }
+                : t);
 
             /// <summary>The largest datagram the host sent, and the largest any client sent.</summary>
             public int MaxDown => ((Meter)ServerTransport).Max;
@@ -107,6 +113,10 @@ namespace AllTheCircles.Tests
             private readonly ITransport _inner;
             public int Max, Count;
             public long Bytes;
+            /// <summary>Per peer: datagrams sent to it, and the largest.</summary>
+            public readonly Dictionary<int, (int Count, int Max)> ToPeer = new Dictionary<int, (int, int)>();
+            /// <summary>Copies of datagrams sent lately (every few), to fuzz with.</summary>
+            public readonly List<byte[]> Samples = new List<byte[]>();
             public Meter(ITransport inner) { _inner = inner; }
             public bool Receive(out int peer, out byte[] data, out int length) => _inner.Receive(out peer, out data, out length);
             public void Send(int peer, byte[] data, int length)
@@ -115,6 +125,13 @@ namespace AllTheCircles.Tests
                 Max = Math.Max(Max, length);
                 Count++;
                 Bytes += length;
+                ToPeer.TryGetValue(peer, out var to);
+                ToPeer[peer] = (to.Count + 1, Math.Max(to.Max, length));
+                if (Count % 7 == 0)
+                {
+                    if (Samples.Count >= 64) Samples.RemoveAt(0);
+                    Samples.Add(data.AsSpan(0, length).ToArray());
+                }
                 _inner.Send(peer, data, length);
             }
             public void Drop(int peer) => _inner.Drop(peer);
@@ -227,6 +244,12 @@ namespace AllTheCircles.Tests
             s.Launch(seed: 3, teamSize: 2);
             s.Run(200f);
             s.Run(3f); // let the last snapshots land
+            AssertEveryEventOnce(s);
+        }
+
+        /// <summary>Every event the host had reached every client once, in the host's order (a flare pair's when it is drawn).</summary>
+        private static void AssertEveryEventOnce(Session s)
+        {
             TestContext.WriteLine($"host events {s.HostEvents.Count}, state {s.World.State}");
             Assert.That(s.HostEvents.Count, Is.GreaterThan(5));
             for (int i = 0; i < s.Clients.Count; i++)
@@ -656,6 +679,348 @@ namespace AllTheCircles.Tests
             finally { t.Apply(def); }
         }
 
+        // ------------------------------------------------------------------ packets nobody should trust (#77)
+
+        /// <summary>A broken copy of <paramref name="src"/>, or random bytes: what a fuzzer, a bad router or an attacker sends.</summary>
+        private static byte[] Mutate(Random rng, byte[] src)
+        {
+            int kind = src == null || src.Length == 0 ? 0 : rng.Next(5);
+            byte[] b;
+            switch (kind)
+            {
+                case 0: // random bytes, half of them starting with a real packet type
+                    b = new byte[rng.Next(0, 1300)];
+                    rng.NextBytes(b);
+                    if (b.Length > 0 && rng.Next(2) == 0) b[0] = (byte)new[] { 1, 2, 3, 4, 10, 11, 12, 13, 14 }[rng.Next(9)];
+                    return b;
+                case 1: // a few bytes flipped
+                    b = (byte[])src.Clone();
+                    for (int k = rng.Next(1, 5); k > 0; k--) b[rng.Next(b.Length)] ^= (byte)rng.Next(1, 256);
+                    return b;
+                case 2: // cut short
+                    return src.AsSpan(0, rng.Next(src.Length)).ToArray();
+                case 3: // a length or count inflated
+                    b = (byte[])src.Clone();
+                    for (int k = rng.Next(1, 3); k > 0; k--) b[rng.Next(1, Math.Max(2, b.Length))  % b.Length] = 0xFF;
+                    return b;
+                default: // junk on the end
+                    b = new byte[Math.Min(1300, src.Length + rng.Next(1, 600))];
+                    rng.NextBytes(b);
+                    src.CopyTo(b, 0);
+                    return b;
+            }
+        }
+
+        private static byte[] Pick(Random rng, params List<byte[]>[] pools)
+        {
+            var pool = pools[rng.Next(pools.Length)];
+            return pool.Count > 0 ? pool[rng.Next(pool.Count)] : null;
+        }
+
+        private static List<(Tunable, float)> SaveShared()
+        {
+            var saved = new List<(Tunable, float)>();
+            foreach (var t in Tuning.All) if (!t.Local) saved.Add((t, t.Get()));
+            return saved;
+        }
+
+        /// <summary>
+        /// A seeded fuzz: before and during a match the host gets thousands of broken packets from addresses that never joined
+        /// and from a friend who did, and that friend's game gets thousands as if from the host. Nothing throws, the host's match
+        /// carries on, the other friend's prediction stays as close as on a clean link, and nobody who didn't join is kept.
+        /// </summary>
+        [Test]
+        public void TheHostAndAClientSurviveAFuzz()
+        {
+            var saved = SaveShared(); // a broken start could hand the fuzzed client other dev-menu values
+            try
+            {
+                using var s = new Session(2);
+                var rng = new Random(77);
+                var honest = s.Clients[0];
+                var fuzzed = s.Clients[1];
+                var attackerWire = s.Wires[1];
+                var hostMeter = (Meter)s.ServerTransport;
+                int sentToHost = 0, sentToClient = 0, maxRemote = 0;
+                void Fuzz(bool match)
+                {
+                    var down = hostMeter.Samples;
+                    var up = s.ClientTransports[0].Samples;
+                    for (int k = 0; k < 12; k++)
+                    {
+                        var b = Mutate(rng, Pick(rng, up, down));
+                        s.Net.Host.Inject(1000 + rng.Next(5000), b, b.Length); // an address that never joined
+                        sentToHost++;
+                    }
+                    for (int k = 0; k < 6; k++)
+                    {
+                        var b = Mutate(rng, Pick(rng, up, down));
+                        if (b.Length > 0 && b[0] == (byte)PacketType.Bye) b[0] = 0; // leaving is the friend's right; keep them in
+                        attackerWire.Send(0, b, b.Length); // from the friend's own address
+                        sentToHost++;
+                    }
+                    if (!match || !fuzzed.Running) return;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        var b = Mutate(rng, Pick(rng, down));
+                        // The host may turn a client away or close; a fake one needs a forged address (docs/network.md).
+                        if (b.Length > 0 && (b[0] == (byte)PacketType.Reject || b[0] == (byte)PacketType.Closed)) b[0] = 0;
+                        attackerWire.Inject(0, b, b.Length);
+                        sentToClient++;
+                    }
+                }
+                void Frame(bool match)
+                {
+                    Fuzz(match);
+                    s.Frame();
+                    maxRemote = Math.Max(maxRemote, s.Server.RemoteCount);
+                    Assert.That(s.Net.Host.PeerCount, Is.LessThanOrEqualTo(s.Server.RemoteCount), "an address that didn't join is forgotten");
+                    Assert.That(s.Server.Players.Count, Is.LessThanOrEqualTo(NetConfig.MaxPlayers));
+                }
+
+                for (int k = 0; k < 90; k++) Frame(false);
+                Assert.That(honest.State, Is.EqualTo(OnlineClient.Status.Lobby));
+                s.Launch(seed: 11, teamSize: 4);
+                int start = s.World.Ticks;
+                for (int k = 0; k < 20 * SimConfig.TickRate; k++) Frame(true);
+
+                TestContext.WriteLine($"{sentToHost} broken packets to the host ({s.Server.Dropped} dropped), {sentToClient} to a client ({fuzzed.Dropped} dropped); " +
+                    $"players at most {maxRemote + 1}; honest client: max correction {honest.MaxCorrection:0.000} m, {honest.Snapshots} snapshots");
+                Assert.That(sentToHost, Is.GreaterThan(5000));
+                Assert.That(sentToClient, Is.GreaterThan(5000));
+                Assert.That(s.Server.Faults, Is.Zero, "no packet made the host throw");
+                Assert.That(fuzzed.Faults, Is.Zero, "no packet made the client throw");
+                Assert.That(honest.Faults, Is.Zero);
+                Assert.That(s.Server.Dropped, Is.GreaterThan(sentToHost / 2));
+                Assert.That(fuzzed.Dropped, Is.GreaterThan(sentToClient / 4));
+                Assert.That(s.World.Ticks - start, Is.GreaterThan(19 * SimConfig.TickRate), "the match carried on");
+                Assert.That(honest.State, Is.EqualTo(OnlineClient.Status.InMatch));
+                Assert.That(s.World.Get(honest.Jet.Id).Pilot, Is.InstanceOf<RemotePilot>(), "the honest friend still flies their jet");
+                Assert.That(honest.Snapshots, Is.GreaterThan(350));
+                Assert.That(honest.MaxCorrection, Is.LessThan(0.5f), "as close as on a clean link (PredictionAgreesWithTheHostOnAPerfectNetwork)");
+                Assert.That(s.Server.Oversized, Is.Zero);
+
+                // Once the garbage stops, the fuzzed client is still in the match and showing the host's newest snapshots.
+                s.Run(2f);
+                TestContext.WriteLine($"fuzzed client: {fuzzed.State}, snapshot tick {fuzzed.Net?.SnapshotTick}, host tick {s.World.Ticks}");
+                Assert.That(fuzzed.State, Is.EqualTo(OnlineClient.Status.InMatch));
+                Assert.That(fuzzed.Match.MatchId, Is.EqualTo(s.Server.Match.MatchId));
+                Assert.That(s.World.Ticks - fuzzed.Net.SnapshotTick, Is.InRange(0, 2 * SimConfig.SnapshotInterval));
+            }
+            finally { foreach (var (t, v) in saved) t.Apply(v); }
+        }
+
+        /// <summary>An Input packet as a client writes it (OnlineClient.SendInput), with whatever it claims.</summary>
+        private static byte[] InputPacket(int matchId, IEnumerable<InputMessage> inputs, IEnumerable<NetOrder> orders)
+        {
+            var w = new ByteWriter();
+            w.U8((int)PacketType.Input);
+            w.U8(matchId);
+            w.U32(0);
+            var list = inputs.ToList();
+            w.U8(list.Count);
+            foreach (var m in list) { var b = m.ToBytes(); w.U8(b.Length); w.Raw(b); }
+            var ol = orders.ToList();
+            w.U8(ol.Count);
+            foreach (var o in ol) o.Write(w);
+            return w.Buffer.AsSpan(0, w.Length).ToArray();
+        }
+
+        private static byte[] HelloPacket(string name, int team)
+        {
+            var w = new ByteWriter();
+            w.U8((int)PacketType.Hello);
+            w.U16(NetConfig.ProtocolVersion);
+            w.Str(name);
+            w.I8(team);
+            w.U8(0);
+            w.U8(0);
+            return w.Buffer.AsSpan(0, w.Length).ToArray();
+        }
+
+        /// <summary>Stick nobody flies: if a jet on the host ever has it, a forged input reached it.</summary>
+        private const float MarkPitch = 0.123456f, MarkRoll = -0.654321f;
+
+        /// <summary>
+        /// A packet claiming to be another player's input, order or leave, sent from a different address (one that joined,
+        /// one that never did), changes nothing of that player's: the host decides whose a packet is by where it came from.
+        /// </summary>
+        [Test]
+        public void PacketsClaimingToBeAnotherPlayerChangeNothing()
+        {
+            using var s = new Session(2);
+            s.Run(1f);
+            var victim = s.Clients[0];
+            var attacker = s.Clients[1];
+            Assert.That(victim.Me.Team, Is.Not.EqualTo(attacker.Me.Team), "on opposite teams");
+            string victimName = victim.Me.Name;
+            int victimTeam = victim.Me.Team;
+            const int stranger = 4242;
+
+            // In the lobby: a hello with the victim's name and the other team, from the attacker and from a stranger.
+            var hello = HelloPacket(victimName, 1 - victimTeam);
+            s.Wires[1].Send(0, hello, hello.Length);
+            s.Net.Host.Inject(stranger, hello, hello.Length);
+            s.Run(0.5f);
+            var hostVictim = s.Server.Players.Find(p => p.Id == victim.MyId);
+            Assert.That(hostVictim.Name, Is.EqualTo(victimName));
+            Assert.That(hostVictim.Team, Is.EqualTo(victimTeam));
+            Assert.That(s.Server.Players.FindAll(p => p.Name == victimName).Count, Is.EqualTo(1), "nobody else takes the name");
+            s.Run((float)NetConfig.Timeout + 1f); // the stranger who joined with it goes quiet and is dropped
+            Assert.That(s.Server.Players.Count, Is.EqualTo(3));
+
+            s.Launch(seed: 11, teamSize: 3);
+            s.Run(2f);
+            var victimJet = s.World.Get(victim.Jet.Id);
+            var attackerJet = s.World.Get(attacker.Jet.Id);
+            var victimMate = s.World.Aircraft.Find(a => a.Team == victimJet.Team && !a.IsPlayer);
+            var attackerMate = s.World.Aircraft.Find(a => a.Team == attackerJet.Team && !a.IsPlayer);
+            Assert.That(victimMate, Is.Not.Null);
+            Assert.That(attackerMate, Is.Not.Null);
+            int matchId = s.Server.Match.MatchId;
+            bool victimMarked = false, attackerMarked = false, anyMarked = false;
+            ushort seq = 0;
+            for (int k = 0; k < 4 * SimConfig.TickRate; k++)
+            {
+                // Inputs for the victim's jet, a little ahead of the host (so they're the first for their ticks), and orders for
+                // the victim's jet and its team's bot: from the attacker's address, and from the stranger's.
+                int tick = s.World.Ticks + 20;
+                var inputs = new[] { new InputMessage { Tick = tick, AircraftId = victimJet.Id, Input = new ControlInput { Pitch = MarkPitch, Roll = MarkRoll, Throttle = 1f }, MissileShots = 1000 } };
+                var orders = new[]
+                {
+                    new NetOrder { Seq = ++seq, AircraftId = victimJet.Id, Order = Order.MoveTo(new Vector3(1000, 0, 1000), 4321f) },
+                    new NetOrder { Seq = ++seq, AircraftId = victimMate.Id, Order = Order.MoveTo(new Vector3(1000, 0, 1000), 4321f) },
+                };
+                var forged = InputPacket(matchId, inputs, orders);
+                var fromStranger = InputPacket(matchId, new[] { inputs[0] with { Tick = tick + 1 } }, orders);
+                s.Wires[1].Send(0, forged, forged.Length);
+                s.Net.Host.Inject(stranger, fromStranger, fromStranger.Length);
+                var bye = new[] { (byte)PacketType.Bye };
+                s.Net.Host.Inject(stranger + 1, bye, 1); // a leave from an address that isn't the victim's
+                s.Frame();
+                foreach (var a in s.World.Aircraft)
+                {
+                    bool marked = a.Input.Pitch == MarkPitch && a.Input.Roll == MarkRoll;
+                    anyMarked |= marked && a != attackerJet;
+                    if (a == victimJet) victimMarked |= marked;
+                    if (a == attackerJet) attackerMarked |= marked;
+                }
+            }
+            // The control: the attacker's order for its own team's bot is taken (so the packets above did arrive and parse).
+            var own = InputPacket(matchId, Array.Empty<InputMessage>(), new[] { new NetOrder { Seq = ++seq, AircraftId = attackerMate.Id, Order = Order.MoveTo(new Vector3(-1000, 0, 1000), 4567f) } });
+            s.Wires[1].Send(0, own, own.Length);
+            s.Run(0.5f);
+
+            Assert.That(victimMarked, Is.False, "the victim's jet never flew a forged input");
+            Assert.That(anyMarked, Is.False, "nor did anyone else's but the attacker's own");
+            Assert.That(attackerMarked, Is.True, "the attacker's packets were taken, as the attacker's own stick");
+            Assert.That(victimJet.Pilot, Is.InstanceOf<RemotePilot>());
+            Assert.That(victimJet.Order.Point.Y, Is.Not.EqualTo(4321f), "no orders to another person's jet");
+            Assert.That(victimMate.Order.Point.Y, Is.Not.EqualTo(4321f), "nor to the other team's bots");
+            Assert.That(attackerMate.Order.Point.Y, Is.EqualTo(4567f), "orders to your own team's bots are taken");
+            Assert.That(s.Server.Players.Exists(p => p.Id == victim.MyId), Is.True, "a leave from another address doesn't remove the victim");
+            Assert.That(victim.State, Is.EqualTo(OnlineClient.Status.InMatch));
+            Assert.That(s.Server.Faults, Is.Zero);
+
+            // The attacker leaving is the attacker's own business: only the attacker goes.
+            var leave = new[] { (byte)PacketType.Bye };
+            s.Wires[1].Send(0, leave, 1);
+            s.Run(0.2f);
+            Assert.That(s.Server.Players.Exists(p => p.Id == attacker.MyId), Is.False);
+            Assert.That(s.Server.Players.Exists(p => p.Id == victim.MyId), Is.True);
+            Assert.That(victimJet.Pilot, Is.InstanceOf<RemotePilot>());
+        }
+
+        /// <summary>
+        /// Strangers cost little: with the lobby full, a join gets one short refusal; a LAN search one short answer; anything
+        /// else from an address that never joined, nothing. None of it is remembered, in the lobby or during a match.
+        /// </summary>
+        [Test]
+        public void StrangersGetAShortAnswerAndAreNotRemembered()
+        {
+            using var s = new Session(NetConfig.MaxPlayers - 1);
+            s.Run(1.5f);
+            Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
+            var hostMeter = (Meter)s.ServerTransport;
+            var rng = new Random(5);
+            var discover = new byte[] { (byte)PacketType.Discover, NetConfig.ProtocolVersion & 0xFF, NetConfig.ProtocolVersion >> 8 };
+            var hello = HelloPacket("Stranger", 0);
+            var input = InputPacket(1, new[] { new InputMessage { Tick = 1 } }, Array.Empty<NetOrder>());
+            int asked = 0;
+            void Strangers(int frames)
+            {
+                for (int f = 0; f < frames; f++)
+                {
+                    for (int k = 0; k < 8; k++)
+                    {
+                        int peer = 10000 + rng.Next(100000);
+                        var p = new[] { discover, hello, input, new[] { (byte)PacketType.Bye } }[k % 4];
+                        s.Net.Host.Inject(peer, p, p.Length);
+                        if (k % 4 < 2) asked++;
+                    }
+                    s.Frame();
+                    Assert.That(s.Net.Host.PeerCount, Is.LessThanOrEqualTo(NetConfig.MaxPlayers - 1));
+                }
+            }
+            Strangers(120);
+            s.Launch(seed: 3, teamSize: 4);
+            Strangers(240);
+
+            int replies = 0, biggest = 0;
+            foreach (var kv in hostMeter.ToPeer)
+                if (kv.Key >= 10000) { replies += kv.Value.Count; biggest = Math.Max(biggest, kv.Value.Max); }
+            TestContext.WriteLine($"{asked} joins and searches from strangers: {replies} replies, the largest {biggest} B");
+            Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
+            Assert.That(s.Server.RemoteCount, Is.EqualTo(NetConfig.MaxPlayers - 1));
+            Assert.That(replies, Is.LessThanOrEqualTo(asked), "one answer to a join or a search, nothing to the rest");
+            Assert.That(biggest, Is.LessThanOrEqualTo(64), "and a short one");
+            foreach (var c in s.Clients) Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch));
+            Assert.That(s.Server.Faults, Is.Zero);
+        }
+
+        /// <summary>
+        /// One in five datagrams arrives twice and nearly a third are held back up to 150 ms more (on top of 40 ms of lag, its
+        /// jitter and 5% loss), both ways: every event still arrives once, every map order is applied once and the last one
+        /// stands, and prediction stays within a stated tolerance.
+        /// </summary>
+        [Test]
+        public void DuplicatedAndReorderedPacketsChangeNothing()
+        {
+            using var s = new Session(2, lag: 0.04f, loss: 0.05f, duplicate: 0.2f, reorder: 0.3f);
+            s.Run(1f);
+            s.Launch(seed: 3, teamSize: 3); // a bot on each side to give orders to
+            var c = s.Clients[0];
+            int sent = 0;
+            Aircraft mate = null;
+            Order last = default;
+            for (int k = 0; k < 200 * SimConfig.TickRate; k++)
+            {
+                s.Frame();
+                if (k % 120 != 60 || c.World == null || !c.Running) continue;
+                mate ??= c.World.Aircraft.Find(a => a.Team == c.Jet.Team && !a.IsPlayer);
+                if (mate == null || !mate.Alive || s.World.State != MatchState.Running) continue;
+                last = Order.MoveTo(new Vector3(sent % 7 * 1000f - 3000f, 0, 2000f), 1000f + sent * 100f);
+                c.SendOrder(mate, last);
+                sent++;
+            }
+            s.Run(3f);
+            TestContext.WriteLine($"match {s.World.State} at {s.World.Time:0} s, mate {mate?.Id}, my jet {c.Jet?.Id} team {c.Jet?.Team}, alive {c.Jet?.Alive}");
+            var corr = new List<float>(c.Net.Corrections);
+            corr.Sort();
+            float median = corr[corr.Count / 2], p95 = corr[(int)(corr.Count * 0.95f)];
+            TestContext.WriteLine($"orders sent {sent}, taken {s.Server.OrdersTaken}; corrections median {median:0.00} m, 95% {p95:0.00} m, max {c.MaxCorrection:0.0} m; {c.Net.StaleSnapshots} stale snapshots");
+            AssertEveryEventOnce(s);
+            Assert.That(sent, Is.GreaterThan(10));
+            Assert.That(s.Server.OrdersTaken, Is.EqualTo(sent), "each order applied once");
+            if (s.World.Get(mate.Id).Alive) Assert.That(s.World.Get(mate.Id).Order.Point, Is.EqualTo(last.Point), "the last order stands");
+            Assert.That(c.Net.StaleSnapshots, Is.GreaterThan(100), "the network did repeat and reorder");
+            // Stated tolerance: as with lag and loss alone (PredictionStaysCloseWithLagAndLoss).
+            Assert.That(median, Is.LessThan(1f));
+            Assert.That(p95, Is.LessThan(15f));
+            foreach (var cl in s.Clients) Assert.That(cl.Faults, Is.Zero);
+            Assert.That(s.Server.Faults, Is.Zero);
+        }
+
         [Test]
         public void RealUdpOnThisPc()
         {
@@ -674,6 +1039,27 @@ namespace AllTheCircles.Tests
                     System.Threading.Thread.Sleep(5);
                 }
                 Assert.That(client.State, Is.EqualTo(OnlineClient.Status.Lobby));
+                Assert.That(server.Players.Count, Is.EqualTo(2));
+
+                // Garbage from addresses that never joined: the socket keeps no address for any of them.
+                var rng = new Random(3);
+                for (int k = 0; k < 20; k++)
+                {
+                    using var stranger = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
+                    var junk = new byte[rng.Next(1, 200)];
+                    rng.NextBytes(junk);
+                    junk[0] = (byte)(k % 2 == 0 ? PacketType.Input : PacketType.Bye);
+                    stranger.SendTo(junk, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, port));
+                }
+                for (int i = 0; i < 20; i++)
+                {
+                    now += 0.02;
+                    server.Poll(now);
+                    client.Poll(now);
+                    System.Threading.Thread.Sleep(5);
+                }
+                Assert.That(server.Dropped, Is.GreaterThanOrEqualTo(20));
+                Assert.That(hostSocket.PeerCount, Is.EqualTo(1), "only the friend who joined");
                 Assert.That(server.Players.Count, Is.EqualTo(2));
             }
             finally

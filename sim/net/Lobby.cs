@@ -29,13 +29,16 @@ namespace AllTheCircles.Sim.Net
         };
 
         /// <summary>A name that fits on the HUD: printable, trimmed, at most <see cref="NetConfig.MaxNameLength"/> characters.</summary>
-        public static string CleanName(string name, string fallback)
+        public static string CleanName(string name, string fallback) => CleanText(name, fallback, NetConfig.MaxNameLength);
+
+        /// <summary>Text from the network made fit to show: printable, no markup brackets, trimmed, at most <paramref name="max"/> characters.</summary>
+        public static string CleanText(string text, string fallback, int max = 120)
         {
             var sb = new StringBuilder();
-            foreach (char c in name ?? "")
+            foreach (char c in text ?? "")
                 if (!char.IsControl(c) && c != '<' && c != '>' && c != '[' && c != ']') sb.Append(c);
             string s = sb.ToString().Trim();
-            if (s.Length > NetConfig.MaxNameLength) s = s.Substring(0, NetConfig.MaxNameLength).Trim();
+            if (s.Length > max) s = s.Substring(0, max).Trim();
             return s.Length > 0 ? s : fallback;
         }
     }

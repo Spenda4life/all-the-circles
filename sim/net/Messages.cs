@@ -23,6 +23,8 @@ namespace AllTheCircles.Sim.Net
         public float ViewLag;
 
         private const byte GunBit = 1, FlareBit = 2;
+        /// <summary>Bytes of <see cref="ToBytes"/>: anything else is not an input.</summary>
+        public const int Size = 4 + 4 + 4 * 4 + 1 + 4 + 4;
 
         public byte[] ToBytes()
         {

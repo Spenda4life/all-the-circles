@@ -37,6 +37,25 @@ namespace AllTheCircles.Sim.Net
         /// snapshot loses no tracers. After that the client flies it alone.
         /// </summary>
         public const int RoundRepeat = 2;
+
+        // Limits on what the host takes from the network (docs/network.md, "Packets the host doesn't trust"; docs/decisions.md).
+        /// <summary>Inputs one packet may carry: the newest and the <see cref="InputRedundancy"/> before it. More: the packet is dropped.</summary>
+        public const int MaxInputsPerPacket = InputRedundancy + 1;
+        /// <summary>Unconfirmed map orders a client keeps and sends (the oldest goes first). More in a packet: it is dropped.</summary>
+        public const int MaxOrdersPerPacket = 32;
+        /// <summary>Inputs a peer may have waiting for the next tick; the rest of a burst is dropped.</summary>
+        public const int MaxArrivedInputs = 64;
+        /// <summary>Ticks ahead of the host an input may claim (10 s). Further ahead it could never be flown, so it is dropped.</summary>
+        public const int MaxInputLead = 600;
+        /// <summary>
+        /// A snapshot more than this many ticks after the newest one a client has (10 s, longer than <see cref="Timeout"/>) can
+        /// only be broken: dropped, so it can't freeze the client's clock far in the future.
+        /// </summary>
+        public const int MaxSnapshotJump = 600;
+        /// <summary>Datagrams read per <c>Poll</c>; a flood waits in the socket (and overflows there) rather than stall a frame.</summary>
+        public const int MaxPacketsPerPoll = 512;
+        /// <summary>Games a LAN search lists at once.</summary>
+        public const int MaxFoundGames = 32;
     }
 
     public enum PacketType : byte

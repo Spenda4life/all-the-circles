@@ -55,6 +55,8 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Peer> _peers = new List<Peer>();
         private readonly List<LoggedEvent> _events = new List<LoggedEvent>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
+        private readonly List<InputMessage> _inputs = new List<InputMessage>(NetConfig.MaxInputsPerPacket);
+        private readonly List<NetOrder> _orders = new List<NetOrder>(NetConfig.MaxOrdersPerPacket);
         private uint _nextEventSeq = 1;
         private double _now, _nextResend;
         private int _matchCounter;
@@ -83,6 +85,12 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Packets not sent because they were over <see cref="NetConfig.MaxDatagram"/> (none, by design).</summary>
         public int Oversized { get; private set; }
         public int RemoteCount => _peers.Count;
+        /// <summary>Datagrams dropped as broken or unwanted this session (docs/network.md, "Packets the host doesn't trust").</summary>
+        public int Dropped { get; private set; }
+        /// <summary>Datagrams whose handling threw (a bug: the tests require none). The packet is dropped and the host goes on.</summary>
+        public int Faults { get; private set; }
+        /// <summary>Map orders taken from clients (each once, whatever the network repeats).</summary>
+        public int OrdersTaken { get; private set; }
 
         public OnlineHost(ITransport transport, string hostName)
         {
@@ -127,18 +135,15 @@ namespace AllTheCircles.Sim.Net
         {
             _now = now;
             _transport.Update(now);
-            while (_transport.Receive(out int peerId, out byte[] data, out int length))
+            for (int k = 0; k < NetConfig.MaxPacketsPerPoll && _transport.Receive(out int peerId, out byte[] data, out int length); k++)
             {
-                var r = new ByteReader(data, length);
-                var type = (PacketType)r.U8();
                 var peer = _peers.Find(p => p.PeerId == peerId);
-                switch (type)
-                {
-                    case PacketType.Discover: ReplyDiscover(peerId, peer); break;
-                    case PacketType.Hello: OnHello(peerId, peer, ref r); break;
-                    case PacketType.Input: if (peer != null) OnInput(peer, ref r); break;
-                    case PacketType.Bye: if (peer != null) Remove(peer, "left"); break;
-                }
+                bool taken;
+                try { taken = Handle(peerId, peer, data, length); }
+                catch (Exception) { Faults++; taken = false; }
+                if (!taken) Dropped++;
+                // An address that didn't join keeps nothing here, and the transport forgets it too.
+                if (peer == null && !_peers.Exists(p => p.PeerId == peerId)) _transport.Drop(peerId);
             }
 
             for (int i = _peers.Count - 1; i >= 0; i--)
@@ -152,6 +157,33 @@ namespace AllTheCircles.Sim.Net
             {
                 _nextResend = now + 0.1;
                 foreach (var p in _peers) if (p.Jet != null) SendSnapshot(p, _lastSnapshot);
+            }
+        }
+
+        /// <summary>
+        /// One datagram from <paramref name="peerId"/> (<paramref name="peer"/> if it joined). False if it was dropped: broken,
+        /// of no known type, or something only a joined player may send. Nothing in a packet can name another player: the
+        /// address it came from decides whose it is.
+        /// </summary>
+        private bool Handle(int peerId, Peer peer, byte[] data, int length)
+        {
+            var r = new ByteReader(data, length);
+            var type = (PacketType)r.U8();
+            if (!r.Ok) return false;
+            switch (type)
+            {
+                case PacketType.Discover:
+                    r.U16(); // the asker's version: the finder shows only games it can join
+                    if (!r.Ok) return false;
+                    ReplyDiscover(peerId, peer);
+                    return true;
+                case PacketType.Hello: return OnHello(peerId, peer, ref r);
+                case PacketType.Input: return peer != null && OnInput(peer, ref r);
+                case PacketType.Bye:
+                    if (peer == null) return false;
+                    Remove(peer, "left");
+                    return true;
+                default: return false;
             }
         }
 
@@ -177,23 +209,24 @@ namespace AllTheCircles.Sim.Net
             _transport.Drop(peerId);
         }
 
-        private void OnHello(int peerId, Peer peer, ref ByteReader r)
+        private bool OnHello(int peerId, Peer peer, ref ByteReader r)
         {
             int version = r.U16();
             string name = r.Str();
             int team = r.I8();
             var outer = MatchSetup.StoreOf(r.U8());
             var inner = MatchSetup.StoreOf(r.U8());
-            if (!r.Ok) return;
+            if (!r.Ok) return false;
             if (version != NetConfig.ProtocolVersion)
             {
+                if (peer != null) return false; // a player who joined can't change version: a broken packet
                 Reject(peerId, version < NetConfig.ProtocolVersion ? "The host has a newer version of the game" : "The host has an older version of the game");
-                return;
+                return true;
             }
             if (peer == null)
             {
                 int id = FreeId();
-                if (Players.Count >= NetConfig.MaxPlayers || id < 0) { Reject(peerId, "The game is full"); return; }
+                if (Players.Count >= NetConfig.MaxPlayers || id < 0) { Reject(peerId, "The game is full"); return true; }
                 var lp = new LobbyPlayer { Id = id, Team = CountOnTeam(1) < CountOnTeam(0) ? 1 : 0 };
                 lp.Name = UniqueName(LobbyPlayer.CleanName(name, "Player " + id), lp);
                 if (CountOnTeam(lp.Team) >= NetConfig.MaxPerTeam) lp.Team ^= 1;
@@ -204,6 +237,8 @@ namespace AllTheCircles.Sim.Net
                 Notices.Add($"{lp.Name} joined");
             }
             peer.LastHeard = _now;
+            // A player with a seat who says hello isn't flying (only the lobby says hello): send the start again.
+            if (Match != null && peer.Jet != null) peer.AckedMatch = -1;
             var p = peer.Player;
             if (Match == null || Match.SlotOf(p.Id) < 0)
             {
@@ -214,26 +249,51 @@ namespace AllTheCircles.Sim.Net
                 p.Inner = inner;
             }
             if (peer.NextLobby > _now + 0.05) peer.NextLobby = _now; // answer a join at once
+            return true;
         }
 
-        private void OnInput(Peer p, ref ByteReader r)
+        /// <summary>
+        /// A joined player's inputs, event ack and map orders. The whole packet is read and checked before any of it is used:
+        /// a broken one changes nothing. Everything in it is for the sender's own jet or its own team's bots.
+        /// </summary>
+        private bool OnInput(Peer p, ref ByteReader r)
         {
-            p.LastHeard = _now;
             int matchId = r.U8();
             uint ackEvent = r.U32();
             int n = r.U8();
-            if (Match == null || matchId != Match.MatchId || p.Jet == null) return;
-            p.AckedMatch = matchId;
-            if (ackEvent > p.AckEvent) p.AckEvent = ackEvent;
+            if (!r.Ok || n > NetConfig.MaxInputsPerPacket) return false;
+            _inputs.Clear();
             for (int i = 0; i < n; i++)
             {
                 int len = r.U8();
                 var bytes = r.Bytes(len);
-                if (!r.Ok) return;
-                InputMessage m;
-                try { m = InputMessage.FromBytes(bytes); }
-                catch (Exception) { return; }
+                if (!r.Ok || len != InputMessage.Size) return false;
+                _inputs.Add(InputMessage.FromBytes(bytes));
+            }
+            int orders = r.U8();
+            if (!r.Ok || orders > NetConfig.MaxOrdersPerPacket) return false;
+            _orders.Clear();
+            for (int i = 0; i < orders; i++) _orders.Add(NetOrder.Read(ref r));
+            if (!r.Ok || r.Remaining != 0) return false;
+
+            p.LastHeard = _now;
+            if (Match == null || p.Jet == null) return true; // not flying
+            if (matchId != Match.MatchId)
+            {
+                // A late one from the last match, or a client flying something else: the lobby packets carry the start again.
+                p.AckedMatch = -1;
+                return true;
+            }
+            p.AckedMatch = matchId;
+            // Nobody can confirm an event that hasn't been sent yet (a broken ack would cost the client its events).
+            if (ackEvent > p.AckEvent && ackEvent < _nextEventSeq) p.AckEvent = ackEvent;
+            int now = _world.Ticks;
+            foreach (var input in _inputs)
+            {
+                var m = input;
                 if (!float.IsFinite(m.Input.Pitch) || !float.IsFinite(m.Input.Roll) || !float.IsFinite(m.Input.Yaw) || !float.IsFinite(m.Input.Throttle) || !float.IsFinite(m.ViewLag)) continue;
+                // Client ticks start at a snapshot's tick, so never below 0; one far ahead of the host could never be flown.
+                if (m.Tick < 0 || m.Tick > now + NetConfig.MaxInputLead) continue;
                 m.Input.Pitch = Math.Clamp(m.Input.Pitch, -1f, 1f);
                 m.Input.Roll = Math.Clamp(m.Input.Roll, -1f, 1f);
                 m.Input.Yaw = Math.Clamp(m.Input.Yaw, -1f, 1f);
@@ -243,18 +303,18 @@ namespace AllTheCircles.Sim.Net
                 // A repeat of an input we have, or one too late for its slot, would only make the pilot think the link got slower.
                 if (!p.FirstSight(m.Tick)) continue;
                 if (p.Pilot.Delay >= 0 && m.Tick < p.Pilot.AppliedTick) continue;
+                if (p.Arrived.Count >= NetConfig.MaxArrivedInputs) break;
                 p.Arrived.Add(m);
             }
 
-            int orders = r.U8();
-            for (int i = 0; i < orders; i++)
+            foreach (var o in _orders)
             {
-                var o = NetOrder.Read(ref r);
-                if (!r.Ok) return;
                 if (!Seq.Newer(o.Seq, p.OrderApplied)) continue;
                 p.OrderApplied = o.Seq;
+                OrdersTaken++;
                 ApplyOrder(p, o);
             }
+            return true;
         }
 
         private void ApplyOrder(Peer p, NetOrder o)
@@ -400,7 +460,8 @@ namespace AllTheCircles.Sim.Net
             _w.Str(HostPlayer.Name);
             _w.U8(Players.Count);
             foreach (var lp in Players) lp.Write(_w);
-            bool start = Match != null && p.AckedMatch != Match.MatchId;
+            // The start only to those with a seat in it: someone who joined mid-match waits for the next one.
+            bool start = Match != null && p.AckedMatch != Match.MatchId && p.Jet != null;
             _w.Bool(start);
             if (start) Match.Write(_w);
             Send(p.PeerId);
