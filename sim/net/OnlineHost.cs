@@ -29,6 +29,8 @@ namespace AllTheCircles.Sim.Net
             public readonly int[] Seen = new int[SeenRing];
             public uint AckEvent;
             public ushort OrderApplied;
+            // for the net log (issue #94): this session's counts and sizes
+            public int InputsTaken, LastSnapshotBytes, MaxSnapshotBytes, LeftOut;
 
             public void ResetMatch()
             {
@@ -97,6 +99,39 @@ namespace AllTheCircles.Sim.Net
         public int Faults { get; private set; }
         /// <summary>Map orders taken from clients (each once, whatever the network repeats).</summary>
         public int OrdersTaken { get; private set; }
+        /// <summary>
+        /// Joins, drops, returns and bot takeovers as one line each, for the host's net log (<see cref="HostNetLog"/>, which
+        /// takes them). Unlike <see cref="Notices"/> they name the seat.
+        /// </summary>
+        public readonly List<string> LogEvents = new List<string>();
+
+        /// <summary>What the host can measure of one remote player (<see cref="PeerStatuses"/>).</summary>
+        public struct PeerStatus
+        {
+            public int PlayerId;
+            public string Name;
+            /// <summary>Their jet's id, or -1 when not seated in the running match.</summary>
+            public int Seat;
+            public double SecondsSinceHeard;
+            /// <summary>Inputs that arrived in time and were new (each tick's once), this session.</summary>
+            public int InputsTaken;
+            /// <summary>The seat's <see cref="RemotePilot.Delay"/> in ticks (-1: no input yet) and its <see cref="RemotePilot.StoodIn"/>.</summary>
+            public int Delay, StoodIn;
+            public int LastSnapshotBytes, MaxSnapshotBytes, LeftOut;
+        }
+
+        /// <summary>Every remote player's figures, in join order.</summary>
+        public void PeerStatuses(List<PeerStatus> into)
+        {
+            into.Clear();
+            foreach (var p in _peers)
+                into.Add(new PeerStatus
+                {
+                    PlayerId = p.Player.Id, Name = p.Player.Name, Seat = p.Jet?.Id ?? -1, SecondsSinceHeard = _now - p.LastHeard,
+                    InputsTaken = p.InputsTaken, Delay = p.Pilot?.Delay ?? -1, StoodIn = p.Pilot?.StoodIn ?? 0,
+                    LastSnapshotBytes = p.LastSnapshotBytes, MaxSnapshotBytes = p.MaxSnapshotBytes, LeftOut = p.LeftOut,
+                });
+        }
 
         public OnlineHost(ITransport transport, string hostName)
         {
@@ -259,6 +294,7 @@ namespace AllTheCircles.Sim.Net
                 peer.ResetMatch();
                 _peers.Add(peer);
                 Notices.Add($"{lp.Name} joined");
+                LogEvents.Add($"join: {lp.Name} (player {lp.Id}, team {lp.Team})");
             }
             peer.LastHeard = _now;
             // A player with a seat who says hello isn't flying (only the lobby says hello): send the start again.
@@ -320,6 +356,7 @@ namespace AllTheCircles.Sim.Net
                 // Back after a drop: the player flies the seat again from here (a dead jet they spectate).
                 p.Jet.IsPlayer = true;
                 if (p.Jet.Alive) p.Jet.Pilot = p.Pilot;
+                LogEvents.Add($"flying: {p.Player.Name} flies seat {p.Jet.Id} again");
             }
             // Nobody can confirm an event that hasn't been sent yet (a broken ack would cost the client its events).
             if (ackEvent > p.AckEvent && ackEvent < _nextEventSeq) p.AckEvent = ackEvent;
@@ -341,6 +378,7 @@ namespace AllTheCircles.Sim.Net
                 if (p.Pilot.Delay >= 0 && m.Tick < p.Pilot.AppliedTick) continue;
                 if (p.Arrived.Count >= NetConfig.MaxArrivedInputs) break;
                 p.Arrived.Add(m);
+                p.InputsTaken++;
             }
 
             foreach (var o in _orders)
@@ -374,7 +412,7 @@ namespace AllTheCircles.Sim.Net
             Players.Remove(p.Player);
             _transport.Drop(p.PeerId);
             Notices.Add($"{p.Player.Name} {why}");
-            if (p.Jet == null) return;
+            if (p.Jet == null) { LogEvents.Add($"drop: {p.Player.Name} {why}"); return; }
             // The seat waits for its token until the match ends (one record a seat).
             if (Match != null && p.Token != 0)
             {
@@ -389,6 +427,7 @@ namespace AllTheCircles.Sim.Net
                 p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0));
                 p.Jet.ViewDelay = 0f;
             }
+            LogEvents.Add($"drop: {p.Player.Name} {why}; " + (p.Jet.Alive ? $"a bot flies seat {p.Jet.Id}" : $"seat {p.Jet.Id} was already down"));
         }
 
         /// <summary>
@@ -405,6 +444,7 @@ namespace AllTheCircles.Sim.Net
             peer.AckedMatch = -1;
             peer.NextLobby = _now;
             Notices.Add($"{d.Player.Name} is back");
+            LogEvents.Add($"rejoin: {d.Player.Name} is back for seat {d.Slot}");
         }
 
         /// <summary>
@@ -425,6 +465,7 @@ namespace AllTheCircles.Sim.Net
             {
                 a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks);
                 a.ViewDelay = 0f;
+                LogEvents.Add($"takeover: a bot flies seat {a.Id} until {p.Player.Name}'s first input");
             }
         }
 
@@ -591,6 +632,9 @@ namespace AllTheCircles.Sim.Net
 
             snapshot.Write(_w, p.Jet.Id, team, NetConfig.MaxDatagram - _w.Length);
             LeftOut += snapshot.LeftOut;
+            p.LeftOut += snapshot.LeftOut;
+            p.LastSnapshotBytes = _w.Length;
+            p.MaxSnapshotBytes = Math.Max(p.MaxSnapshotBytes, _w.Length);
             LastPacketBytes = _w.Length;
             MaxPacketBytes = Math.Max(MaxPacketBytes, _w.Length);
             _snapshotBytes += _w.Length;

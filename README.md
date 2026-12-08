@@ -22,7 +22,9 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 - Over the internet the host forwards **UDP port 47800** on their router to their PC. Windows asks the host to let the game through the firewall the first time: allow it.
 - Two copies on one PC: `godot --path . -- --host` and `godot --path . -- --join=127.0.0.1`.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
-- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC). How it works: [docs/network.md](docs/network.md).
+- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC), `--norecord` (no replays or net logs). How it works: [docs/network.md](docs/network.md).
+
+**Reporting a play-test problem.** Every offline match and every match you host is saved as a replay, with a net log beside it when you host; a friend who joins gets a net log of their own. They are in Godot's user folder (on Windows `%APPDATA%\Godot\app_userdata\All the Circles\`): `replays/` holds `<UTC date-time>-<size>.atcr` and, for hosted matches, `<same name>.netlog.txt`; `netlogs/` holds each client's `<UTC date-time>-client.netlog.txt`. The newest 20 of each are kept. When something felt wrong, open an issue, say roughly when in the match, and attach the files: the host attaches the replay and its net log, a friend attaches their client log. The replay holds the whole match (everyone's sticks, the host's dev-menu values, the build's git commit); an agent checks out that commit and plays it with `BalanceHarness -- replay <file>`. Turn recording off with the dev menu's Network test switch or `--norecord`. A change to a shared dev-menu value mid-match ends that match's replay at the tick before (a playback would part from the match after it).
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
@@ -68,12 +70,13 @@ In menus the left stick moves the cursor and A clicks; Start launches. The menu 
 ```
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
-          Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats).
+          Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats), Replay (recordings), BuildInfo (the commit built from).
           net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients;
-          online play over plain UDP: host, client, lobby, LAN search).
+          online play over plain UDP: host, client, lobby, LAN search; net log lines).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
-          effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input. Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
-project.godot, AllTheCircles.csproj   Godot project.
+          effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input,
+          PlaytestRecorder (writes replays and net logs). Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
+project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit into every build.
 tools/
   Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
@@ -109,7 +112,14 @@ dotnet run -c Release --project tools/NetTest -- 10   # matches per link (option
 dotnet run -c Release --project tools/BalanceHarness -- replay 4 4
 ```
 
-The replay check (`tools/BalanceHarness/ReplayCheck.cs`, #65): records seeded bot matches (4 of 4v4 here, team plans varied) as inputs per tick (`sim/Replay.cs`), saves and loads each, plays it back with no bots, and exits 1 unless the state hash matches the recorded match on every tick. Prints each recording's size.
+The replay check (`tools/BalanceHarness/ReplayCheck.cs`, #65): records seeded bot matches (4 of 4v4 here, team plans varied) as inputs per tick (`sim/Replay.cs`), saves and loads each, plays it back with no bots, and exits 1 unless the state hash matches the recorded match on every tick. Prints each recording's size; `--save DIR` also writes each one as a `.atcr` file.
+
+```bash
+git checkout <the commit the file names>   # its header names it; the harness prints it too
+dotnet run -c Release --project tools/BalanceHarness -- replay path/to/20261208-201500-2v2.atcr
+```
+
+Plays one replay file, such as a play-test's (#94): prints the build that recorded it beside the harness's own (a warning when they differ: playback is same-build only), puts the file's own shared tuning in place, compares the state hash once a second, and lists the match's events (kills, missiles, hits, flares) with their ticks and times. Exit 0 if every checkpoint held, 1 if one differed (it still prints the whole playback), 2 if the file was refused.
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- plans 50

@@ -16,24 +16,43 @@ namespace AllTheCircles.Sim
     /// <summary>
     /// A match as its start plus every jet's input on every tick (issue #65). The sim is deterministic on one machine, so
     /// rebuilding the world from <see cref="Start"/> and flying each jet from its inputs gives the same match bit for bit:
-    /// no bot brain runs on playback, and nothing of the state is stored. Same machine and same build only (docs/decisions.md).
+    /// no bot brain runs on playback, and the state is not stored, only a hash of it once a second (<see cref="Checkpoints"/>,
+    /// issue #94) so a playback can tell whether it stayed true. Same build only: the header names the commit that made it
+    /// (docs/decisions.md).
     /// </summary>
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 1;
+        public const int Version = 2;
         private const uint Magic = 0x52435441; // "ATCR"
+        /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
+        public const int CheckpointTicks = (int)SimConfig.TickRate;
 
-        private const byte PitchBit = 1, RollBit = 2, YawBit = 4, ThrottleBit = 8, GunBit = 16, MissileBit = 32, FlareBit = 64;
+        private const byte PitchBit = 1, RollBit = 2, YawBit = 4, ThrottleBit = 8, GunBit = 16, MissileBit = 32, FlareBit = 64, DelayBit = 128;
 
         /// <summary>What builds the match: seed, team size, plans, people's jets and loadouts (as online, <see cref="MatchSetup"/>).</summary>
         public MatchStart Start;
         /// <summary><see cref="TuningFingerprint"/> when it was recorded.</summary>
         public ulong Fingerprint;
+        /// <summary>The git commit of the build that recorded it (<see cref="BuildInfo.Commit"/>).</summary>
+        public string Commit = BuildInfo.Commit;
+        /// <summary>The network protocol version of that build (<see cref="NetConfig.ProtocolVersion"/>).</summary>
+        public int Protocol = NetConfig.ProtocolVersion;
         /// <summary>Ticks recorded.</summary>
         public int Ticks;
+        /// <summary>The world had a <see cref="PoseHistory"/> (the online host's lag compensation): playback keeps one too.</summary>
+        public bool LagCompensation;
+        /// <summary>Each jet's name as it flew (they appear in event texts, which the state hash covers).</summary>
+        public readonly List<string> Names = new List<string>();
         /// <summary>Per jet (index in <see cref="World.Aircraft"/>, which is its id): its input on each tick it was alive at the start of.</summary>
         public readonly List<List<ControlInput>> Inputs = new List<List<ControlInput>>();
+        /// <summary>
+        /// Alongside <see cref="Inputs"/>: the jet's <see cref="Aircraft.ViewDelay"/> after that tick (how far back its gun
+        /// rounds look for hits; set by a remote player's pilot on the host, 0 otherwise).
+        /// </summary>
+        public readonly List<List<float>> ViewDelays = new List<List<float>>();
+        /// <summary><see cref="StateHash"/> of the world after every <see cref="CheckpointTicks"/> ticks, the first at tick 0.</summary>
+        public readonly List<ulong> Checkpoints = new List<ulong>();
 
         /// <summary>
         /// Every value that changes a match (the dev menu's shared tunables, by key, and the tick rate) folded into a hash. A
@@ -50,7 +69,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Builds the recorded match with every jet flown from the recording. Refuses a recording made with other tuning,
-        /// rather than play one that silently diverges.
+        /// rather than play one that silently diverges: <see cref="UseItsTuning"/> first puts the recording's own in place.
         /// </summary>
         public World Build(Terrain terrain)
         {
@@ -61,16 +80,65 @@ namespace AllTheCircles.Sim
             var w = MatchSetup.Create(Start, terrain);
             if (w.Aircraft.Count != Inputs.Count)
                 throw new ReplayException($"replay has inputs for {Inputs.Count} jets, its start builds {w.Aircraft.Count}");
-            for (int i = 0; i < w.Aircraft.Count; i++) w.Aircraft[i].Pilot = new ReplayPilot(Inputs[i]);
+            for (int i = 0; i < w.Aircraft.Count; i++)
+            {
+                var a = w.Aircraft[i];
+                if (i < Names.Count && Names[i] != null) a.Name = Names[i];
+                a.Pilot = new ReplayPilot(Inputs[i], i < ViewDelays.Count ? ViewDelays[i] : null);
+            }
+            if (LagCompensation) w.History = new PoseHistory(w);
             return w;
+        }
+
+        /// <summary>Puts the recording's shared tuning in place of this process's (as an online client takes the host's).</summary>
+        public void UseItsTuning() => Tuning.ImportShared(Start.Tuning);
+
+        /// <summary>What <see cref="Play"/> found.</summary>
+        public sealed class Playback
+        {
+            /// <summary>The world at the end of the playback.</summary>
+            public World World;
+            /// <summary>Checkpoints compared, and the index (= second) of the first that differed, or -1.</summary>
+            public int Compared, FirstDiverged = -1;
+            /// <summary>Every event of the playback with the tick it happened on (radar sweeps left out).</summary>
+            public readonly List<(int Tick, SimEvent Event)> Events = new List<(int, SimEvent)>();
+            public bool Held => FirstDiverged < 0;
+        }
+
+        /// <summary>
+        /// Builds the match (<see cref="Build"/>), flies every recorded tick and compares each checkpoint. Goes on past a
+        /// difference, so the events of a playback that diverged are still there to read.
+        /// </summary>
+        public Playback Play(Terrain terrain)
+        {
+            var p = new Playback { World = Build(terrain) };
+            var w = p.World;
+            Check(p, 0);
+            for (int i = 0; i < Ticks && w.State == MatchState.Running; i++)
+            {
+                w.Tick(SimConfig.Dt);
+                (w.History as PoseHistory)?.Record();
+                if (w.Ticks % CheckpointTicks == 0) Check(p, w.Ticks / CheckpointTicks);
+                foreach (var e in w.Events) if (e.Type != SimEventType.Sweep) p.Events.Add((w.Ticks, e));
+                w.Events.Clear();
+            }
+            return p;
+        }
+
+        private void Check(Playback p, int k)
+        {
+            if (k >= Checkpoints.Count) return;
+            p.Compared++;
+            if (p.FirstDiverged < 0 && StateHash.Of(p.World) != Checkpoints[k]) p.FirstDiverged = k;
         }
 
         // ------------------------------------------------------------------ bytes
 
         /// <summary>
-        /// Header (magic, version, tuning fingerprint, ticks, the match start), then each jet's inputs, deflated. An input is a
-        /// byte of flags (which stick axes changed since the jet's last tick, and the three buttons) and the changed axes as
-        /// raw float bits: lossless, since a rounded stick would fly a different match.
+        /// Header (magic, version, tuning fingerprint, protocol version, commit, ticks, checkpoint interval, flags, the match
+        /// start, the jets' names), then deflated: each jet's inputs, then the checkpoints. An input is a byte of flags (which
+        /// stick axes and whether the view delay changed since the jet's last tick, and the three buttons) and the changed
+        /// values as raw float bits: lossless, since a rounded stick would fly a different match.
         /// </summary>
         public byte[] ToBytes()
         {
@@ -78,23 +146,33 @@ namespace AllTheCircles.Sim
             using (var z = new DeflateStream(body, CompressionLevel.Optimal, leaveOpen: true))
             using (var w = new BinaryWriter(z))
             {
-                foreach (var jet in Inputs)
+                for (int j = 0; j < Inputs.Count; j++)
                 {
+                    var jet = Inputs[j];
+                    var delays = j < ViewDelays.Count ? ViewDelays[j] : null;
                     w.Write(jet.Count);
                     var prev = new ControlInput();
-                    foreach (var c in jet)
+                    float prevDelay = 0f;
+                    for (int i = 0; i < jet.Count; i++)
                     {
+                        var c = jet[i];
+                        float delay = delays != null && i < delays.Count ? delays[i] : 0f;
                         int flags = (Changed(c.Pitch, prev.Pitch) ? PitchBit : 0) | (Changed(c.Roll, prev.Roll) ? RollBit : 0)
                                   | (Changed(c.Yaw, prev.Yaw) ? YawBit : 0) | (Changed(c.Throttle, prev.Throttle) ? ThrottleBit : 0)
-                                  | (c.FireGun ? GunBit : 0) | (c.FireMissile ? MissileBit : 0) | (c.Flares ? FlareBit : 0);
+                                  | (c.FireGun ? GunBit : 0) | (c.FireMissile ? MissileBit : 0) | (c.Flares ? FlareBit : 0)
+                                  | (Changed(delay, prevDelay) ? DelayBit : 0);
                         w.Write((byte)flags);
                         if ((flags & PitchBit) != 0) w.Write(Bits(c.Pitch) ^ Bits(prev.Pitch));
                         if ((flags & RollBit) != 0) w.Write(Bits(c.Roll) ^ Bits(prev.Roll));
                         if ((flags & YawBit) != 0) w.Write(Bits(c.Yaw) ^ Bits(prev.Yaw));
                         if ((flags & ThrottleBit) != 0) w.Write(Bits(c.Throttle) ^ Bits(prev.Throttle));
+                        if ((flags & DelayBit) != 0) w.Write(Bits(delay) ^ Bits(prevDelay));
                         prev = c;
+                        prevDelay = delay;
                     }
                 }
+                w.Write(Checkpoints.Count);
+                foreach (ulong h in Checkpoints) w.Write(h);
             }
 
             var start = new ByteWriter();
@@ -105,10 +183,15 @@ namespace AllTheCircles.Sim
                 w.Write(Magic);
                 w.Write((ushort)Version);
                 w.Write(Fingerprint);
+                w.Write((ushort)Protocol);
+                w.Write(Commit ?? "unknown");
                 w.Write(Ticks);
+                w.Write(CheckpointTicks);
+                w.Write((byte)(LagCompensation ? 1 : 0));
                 w.Write(start.Length);
                 w.Write(start.Buffer, 0, start.Length);
                 w.Write((byte)Inputs.Count);
+                for (int j = 0; j < Inputs.Count; j++) w.Write(j < Names.Count && Names[j] != null ? Names[j] : "");
                 body.Position = 0;
                 body.CopyTo(ms);
             }
@@ -124,13 +207,17 @@ namespace AllTheCircles.Sim
                 if (r.ReadUInt32() != Magic) throw new ReplayException("not a replay (no ATCR header)");
                 int version = r.ReadUInt16();
                 if (version != Version) throw new ReplayException($"replay format version {version}; this build plays version {Version} only");
-                var replay = new Replay { Fingerprint = r.ReadUInt64(), Ticks = r.ReadInt32() };
+                var replay = new Replay { Fingerprint = r.ReadUInt64(), Protocol = r.ReadUInt16(), Commit = r.ReadString(), Ticks = r.ReadInt32() };
+                int every = r.ReadInt32();
+                if (every != CheckpointTicks) throw new ReplayException($"replay has a checkpoint every {every} ticks; this build checks every {CheckpointTicks}");
+                replay.LagCompensation = (r.ReadByte() & 1) != 0;
                 int startLength = r.ReadInt32();
                 var startBytes = r.ReadBytes(startLength);
                 var sr = new ByteReader(startBytes, startBytes.Length);
                 replay.Start = MatchStart.Read(ref sr);
                 if (startBytes.Length != startLength || !sr.Ok) throw new ReplayException("replay is cut short (in its match start)");
                 int jets = r.ReadByte();
+                for (int j = 0; j < jets; j++) replay.Names.Add(r.ReadString());
 
                 using var z = new BinaryReader(new DeflateStream(r.BaseStream, CompressionMode.Decompress));
                 for (int j = 0; j < jets; j++)
@@ -138,7 +225,9 @@ namespace AllTheCircles.Sim
                     int n = z.ReadInt32();
                     if (n < 0 || n > replay.Ticks) throw new ReplayException($"replay jet {j} has {n} inputs for {replay.Ticks} ticks");
                     var list = new List<ControlInput>(n);
+                    var delays = new List<float>(n);
                     var c = new ControlInput();
+                    float delay = 0f;
                     for (int i = 0; i < n; i++)
                     {
                         int flags = z.ReadByte();
@@ -146,16 +235,23 @@ namespace AllTheCircles.Sim
                         if ((flags & RollBit) != 0) c.Roll = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Roll));
                         if ((flags & YawBit) != 0) c.Yaw = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Yaw));
                         if ((flags & ThrottleBit) != 0) c.Throttle = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Throttle));
+                        if ((flags & DelayBit) != 0) delay = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(delay));
                         c.FireGun = (flags & GunBit) != 0;
                         c.FireMissile = (flags & MissileBit) != 0;
                         c.Flares = (flags & FlareBit) != 0;
                         list.Add(c);
+                        delays.Add(delay);
                     }
                     replay.Inputs.Add(list);
+                    replay.ViewDelays.Add(delays);
                 }
+                int checkpoints = z.ReadInt32();
+                if (checkpoints < 0 || checkpoints > replay.Ticks / CheckpointTicks + 1)
+                    throw new ReplayException($"replay has {checkpoints} checkpoints for {replay.Ticks} ticks");
+                for (int i = 0; i < checkpoints; i++) replay.Checkpoints.Add(z.ReadUInt64());
                 return replay;
             }
-            catch (Exception e) when (e is EndOfStreamException || e is InvalidDataException)
+            catch (Exception e) when (e is EndOfStreamException || e is InvalidDataException || e is FormatException)
             {
                 throw new ReplayException("replay is cut short or corrupt: " + e.Message);
             }
@@ -166,9 +262,11 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// Records a match for <see cref="Replay"/>. Make it before the first tick and call <see cref="Capture"/> after each
-    /// <see cref="World.Tick"/>: it reads each jet's <see cref="Aircraft.Input"/>, which the tick's pilots just set, so it
-    /// needs no hook in the world and changes nothing with recording off.
+    /// Records a match for <see cref="Replay"/>. Make it before the first tick (and after the world gets its
+    /// <see cref="World.History"/>, if it has one), and call <see cref="Capture"/> after each <see cref="World.Tick"/>, before
+    /// <see cref="World.Events"/> is cleared (it is cleared every tick, as a playback does). It reads each jet's
+    /// <see cref="Aircraft.Input"/>, which the tick's pilots just set, so it needs no hook in the world and changes nothing:
+    /// no random draws, no writes.
     /// </summary>
     public sealed class ReplayRecorder
     {
@@ -177,48 +275,74 @@ namespace AllTheCircles.Sim
         private readonly bool[] _alive; // alive at the start of the next tick: only those jets' pilots think in it
         private int _lastTick;
 
+        /// <summary>
+        /// The shared tuning changed during the match, so the recording stopped at the last tick flown with the old values
+        /// (a playback would diverge after it). <see cref="Capture"/> then records nothing more.
+        /// </summary>
+        public bool StoppedByTuning { get; private set; }
+
         public ReplayRecorder(MatchStart start, World world)
         {
             _world = world;
-            Replay = new Replay { Start = start, Fingerprint = Replay.TuningFingerprint() };
+            Replay = new Replay { Start = start, Fingerprint = Replay.TuningFingerprint(), LagCompensation = world.History is PoseHistory };
             _alive = new bool[world.Aircraft.Count];
             for (int i = 0; i < _alive.Length; i++)
             {
                 _alive[i] = world.Aircraft[i].Alive;
+                Replay.Names.Add(world.Aircraft[i].Name);
                 Replay.Inputs.Add(new List<ControlInput>());
+                Replay.ViewDelays.Add(new List<float>());
             }
+            Replay.Checkpoints.Add(StateHash.Of(world));
             _lastTick = world.Ticks;
         }
 
-        /// <summary>Stores the inputs the tick just flown used. A tick that didn't run (the match was over) stores nothing.</summary>
+        /// <summary>
+        /// Stores the inputs the tick just flown used, and the state hash every <see cref="Replay.CheckpointTicks"/> ticks. A
+        /// tick that didn't run (the match was over) stores nothing; nor does one flown with other shared tuning than the
+        /// recording's (it stops there, <see cref="StoppedByTuning"/>).
+        /// </summary>
         public void Capture()
         {
-            if (_world.Ticks == _lastTick) return;
+            if (StoppedByTuning || _world.Ticks == _lastTick) return;
+            // The dev menu changes values between ticks, so the tick just flown already used the new ones.
+            if (Replay.TuningFingerprint() != Replay.Fingerprint) { StoppedByTuning = true; return; }
             _lastTick = _world.Ticks;
             Replay.Ticks++;
             for (int i = 0; i < _alive.Length; i++)
             {
                 var a = _world.Aircraft[i];
-                if (_alive[i]) Replay.Inputs[i].Add(a.Input);
+                if (_alive[i])
+                {
+                    Replay.Inputs[i].Add(a.Input);
+                    Replay.ViewDelays[i].Add(a.ViewDelay);
+                }
                 _alive[i] = a.Alive;
             }
+            if (Replay.Ticks % Replay.CheckpointTicks == 0) Replay.Checkpoints.Add(StateHash.Of(_world));
         }
     }
 
-    /// <summary>Flies a jet from a recording: each tick it thinks in, the next recorded input. No bot brain runs.</summary>
+    /// <summary>Flies a jet from a recording: each tick it thinks in, the next recorded input (and view delay). No bot brain runs.</summary>
     public sealed class ReplayPilot : IPilot
     {
         private readonly List<ControlInput> _inputs;
+        private readonly List<float> _delays;
         private int _next;
 
-        public ReplayPilot(List<ControlInput> inputs) { _inputs = inputs; }
+        public ReplayPilot(List<ControlInput> inputs, List<float> viewDelays = null) { _inputs = inputs; _delays = viewDelays; }
 
         /// <summary>Ticks it was asked for past the end of the recording (only when a playback has diverged).</summary>
         public int Overrun;
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
-            if (_next < _inputs.Count) { input = _inputs[_next++]; return; }
+            if (_next < _inputs.Count)
+            {
+                if (_delays != null && _next < _delays.Count) self.ViewDelay = _delays[_next];
+                input = _inputs[_next++];
+                return;
+            }
             Overrun++; // hold the last stick, fire nothing
             input.FireGun = input.FireMissile = input.Flares = false;
         }

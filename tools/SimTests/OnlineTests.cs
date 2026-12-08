@@ -26,6 +26,10 @@ namespace AllTheCircles.Tests
             public double Now;
             public readonly List<SimEvent> HostEvents = new List<SimEvent>();
             public readonly List<List<SimEvent>> ClientEvents = new List<List<SimEvent>>();
+            /// <summary>Set to record the match on the host as the game does (issue #94), and its net log.</summary>
+            public ReplayRecorder Recorder;
+            public HostNetLog Log;
+            public readonly List<string> LogLines = new List<string>();
             private readonly float _lag, _loss, _duplicate, _reorder;
 
             /// <param name="duplicate">Chance each datagram is sent twice (each copy with its own delay).</param>
@@ -100,9 +104,11 @@ namespace AllTheCircles.Tests
                     Server.BeforeTick();
                     World.Tick(SimConfig.Dt);
                     Server.AfterTick();
+                    Recorder?.Capture();
                     foreach (var e in World.Events) if (e.Type != SimEventType.Sweep) HostEvents.Add(e);
                     World.Events.Clear();
                 }
+                if (Log != null) { Log.Sample(Now, World?.Ticks ?? 0); LogLines.AddRange(Log.Take()); }
                 for (int i = 0; i < Clients.Count; i++)
                 {
                     var c = Clients[i];
@@ -119,7 +125,7 @@ namespace AllTheCircles.Tests
 
             public void Run(float seconds) { for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++) Frame(); }
 
-            public void Launch(int seed = 11, int teamSize = 2)
+            public void Launch(int seed = 11, int teamSize = 2, bool record = false)
             {
                 Server.TeamSize = teamSize;
                 var s = Server.CreateMatch(seed);
@@ -127,6 +133,8 @@ namespace AllTheCircles.Tests
                 var host = World.Get(s.SlotOf(0));
                 host.Pilot = new BotBrain(5);
                 Server.BeginMatch(World, s);
+                if (record) Recorder = new ReplayRecorder(s, World);
+                Log?.Begin(s, Recorder);
             }
 
             public void Dispose()
@@ -1367,6 +1375,162 @@ namespace AllTheCircles.Tests
             s.Run(3f);
             Assert.That(other.Notices, Has.Some.EqualTo($"{name} is back"));
             Assert.That(s.Clients[0].Notices, Has.None.Contains(name), "nobody is told about themselves");
+        }
+
+        // ------------------------------------------------------------------ play-test evidence (#94)
+
+        /// <summary>
+        /// Two friends on a bad link, one drops (a bot takes the seat) and comes back from a new address: the host's recording
+        /// of all of it plays back after a round trip through bytes with every once-a-second state hash holding, and recording
+        /// changes nothing: the same match unrecorded ends on the same hash.
+        /// </summary>
+        [Test]
+        public void AnOnlineMatchRecordedOnTheHostPlaysBackTrue()
+        {
+            ulong Fly(bool record, out Replay replay, out List<string> log)
+            {
+                using var s = new Session(2, lag: 0.06f, loss: 0.03f);
+                if (record) s.Log = new HostNetLog(s.Server, new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc));
+                s.Run(0.5f);
+                s.Launch(seed: 23, record: record);
+                s.Run(4f);
+                s.Wires[0].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+                var c = s.Restart(0, Session.TokenOf(0));
+                s.Run(12f);
+                Assert.That(c.Running, Is.True, "the friend is back");
+                Assert.That(s.Server.Faults, Is.Zero);
+                replay = s.Recorder?.Replay;
+                log = s.LogLines;
+                return StateHash.Of(s.World);
+            }
+
+            ulong recordedEnd = Fly(true, out var recorded, out var lines);
+            ulong plainEnd = Fly(false, out _, out _);
+            Assert.That(recordedEnd, Is.EqualTo(plainEnd), "recording changed the match");
+
+            var bytes = recorded.ToBytes();
+            var loaded = Replay.FromBytes(bytes);
+            Assert.That(loaded.LagCompensation, Is.True, "the host's world has lag compensation; the playback needs it too");
+            var p = loaded.Play(null);
+            TestContext.WriteLine($"REPORT online replay: {loaded.Ticks} ticks, {bytes.Length} bytes, {p.Compared} checkpoints, first diverged {p.FirstDiverged}");
+            Assert.That(p.Compared, Is.EqualTo(loaded.Ticks / Replay.CheckpointTicks + 1));
+            Assert.That(p.FirstDiverged, Is.EqualTo(-1), "a checkpoint differed");
+            Assert.That(StateHash.Of(p.World), Is.EqualTo(recordedEnd), "the playback ends where the match did");
+
+            foreach (var l in lines.Take(8)) TestContext.WriteLine(l);
+            Assert.That(lines[0], Does.StartWith("# All the Circles net log, host"));
+            Assert.That(lines[1], Does.Contain(BuildInfo.Commit));
+            Assert.That(lines.Count(l => l.Contains(": join: ")), Is.EqualTo(2), "two friends (the one who came back rejoins: no new join)");
+            Assert.That(lines.Count(l => l.Contains(": drop: Friend0 lost connection; a bot flies seat")), Is.EqualTo(1));
+            Assert.That(lines.Count(l => l.Contains(": rejoin: Friend0")), Is.EqualTo(1));
+            Assert.That(lines.Count(l => l.Contains(": flying: Friend0 flies seat")), Is.EqualTo(1));
+        }
+
+        /// <summary>
+        /// The host's log: one line a second per remote player and one for the host, with the host's own figures; each event
+        /// once, at the tick it happened.
+        /// </summary>
+        [Test]
+        public void TheHostLogsEachPeerOnceASecondAndEachEventAtItsTick()
+        {
+            using var s = new Session(2, lag: 0.05f);
+            s.Log = new HostNetLog(s.Server, DateTime.UtcNow);
+            s.Run(0.5f);
+            s.Launch(seed: 5, record: true);
+            s.Run(10f);
+            int before = s.LogLines.Count(l => l.Contains(" peer "));
+            int tick = s.World.Ticks;
+            var status = new List<OnlineHost.PeerStatus>();
+            int checkedLines = 0;
+            for (int i = 0; i < SimConfig.TickRate; i++)
+            {
+                int had = s.LogLines.Count;
+                s.Frame();
+                // Clients don't touch the host's counters, so after the frame they still read as the log saw them.
+                s.Server.PeerStatuses(status);
+                foreach (var line in s.LogLines.Skip(had).Where(l => l.Contains(" peer ")))
+                {
+                    var st = status.Single(x => line.Contains($" peer {x.PlayerId} {x.Name} "));
+                    Assert.That(line, Does.StartWith($"tick {s.World.Ticks}: "));
+                    Assert.That(line, Does.Contain($"seat {st.Seat}: heard {NetLog.F(st.SecondsSinceHeard, "0.00")} s ago"));
+                    Assert.That(line, Does.Contain($"delay {st.Delay} ticks"));
+                    Assert.That(line, Does.Contain($"snapshot {st.LastSnapshotBytes} B (max {st.MaxSnapshotBytes})"));
+                    int inputs = int.Parse(System.Text.RegularExpressions.Regex.Match(line, @"inputs (\d+)/s").Groups[1].Value);
+                    Assert.That(inputs, Is.InRange(50, 70), "about one input a tick");
+                    checkedLines++;
+                }
+            }
+            var peerLines = s.LogLines.Where(l => l.Contains(" peer ")).ToList();
+            var hostLines = s.LogLines.Where(l => l.Contains(": host: ")).ToList();
+            Assert.That(peerLines.Count, Is.InRange(2 * 10, 2 * 12), "two friends, about 11.5 s");
+            Assert.That(hostLines.Count, Is.InRange(peerLines.Count / 2, peerLines.Count / 2 + 1), "one a second (the first before anyone joined)");
+            Assert.That(checkedLines, Is.EqualTo(2), "one line each in the last second");
+            Assert.That(peerLines.Count - before, Is.EqualTo(2));
+
+            // A drop: one line, at the tick the host let go.
+            s.Wires[1].Closed = true;
+            int dropTick = -1;
+            for (int i = 0; i < (NetConfig.Timeout + 1) * SimConfig.TickRate && dropTick < 0; i++)
+            {
+                s.Frame();
+                if (s.LogLines.Exists(l => l.Contains(": drop: Friend1"))) dropTick = s.World.Ticks;
+            }
+            Assert.That(dropTick, Is.GreaterThan(tick));
+            Assert.That(s.LogLines.Single(l => l.Contains(": drop: Friend1")), Does.StartWith($"tick {dropTick}: drop: Friend1 lost connection; a bot flies seat"));
+
+            // A change to the shared tuning: one line, and the recording stops on the tick before.
+            var t = Tuning.All.First(x => !x.Local && x.Key.StartsWith("Missile."));
+            float old = t.Get();
+            try
+            {
+                int recordedBefore = s.Recorder.Replay.Ticks;
+                t.Set(old + t.Step);
+                s.Run(2f);
+                Assert.That(s.Recorder.StoppedByTuning, Is.True);
+                Assert.That(s.Recorder.Replay.Ticks, Is.EqualTo(recordedBefore));
+                Assert.That(s.LogLines.Single(l => l.Contains("shared tuning changed")), Does.StartWith($"tick {recordedBefore + 1}: shared tuning changed: the replay ends at tick {recordedBefore}"));
+            }
+            finally { t.Apply(old); }
+        }
+
+        /// <summary>A client's log: one line a second with its figures, and a line when the host goes quiet and when it is back.</summary>
+        [Test]
+        public void AClientLogsItsFiguresOnceASecondAndItsReconnects()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            var c = s.Clients[0];
+            var log = new ClientNetLog(c, DateTime.UtcNow);
+            var lines = new List<string>();
+            int figures = 0;
+            void Frames(float seconds)
+            {
+                for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++)
+                {
+                    s.Frame();
+                    log.Sample(s.Now);
+                    foreach (var l in log.Take())
+                    {
+                        lines.Add(l);
+                        if (!l.Contains("round trip")) continue;
+                        figures++;
+                        Assert.That(l, Does.Contain($"{c.State}, round trip {NetLog.F(c.RoundTrip * 1000f, "0")} ms, correction {NetLog.F(c.LastCorrection, "0.00")} m (max {NetLog.F(c.MaxCorrection, "0.00")})"));
+                        Assert.That(l, Does.Contain($"snapshot {c.LastSnapshotBytes} B (mean {NetLog.F(c.MeanSnapshotBytes, "0")}, max {c.MaxSnapshotBytes})"));
+                        Assert.That(l, Does.Contain($"({c.Snapshots} in all)"));
+                    }
+                }
+            }
+            s.Launch();
+            Frames(5f);
+            Assert.That(figures, Is.InRange(5, 6), "one line a second");
+            s.Wires[0].Closed = true;
+            Frames((float)NetConfig.Timeout + 1f);
+            s.Wires[0].Closed = false;
+            Frames(3f);
+            Assert.That(lines.Count(l => l.Contains("reconnecting")), Is.EqualTo(1));
+            Assert.That(lines.Count(l => l.EndsWith(": reconnected")), Is.EqualTo(1));
+            Assert.That(c.Running, Is.True);
         }
     }
 }
