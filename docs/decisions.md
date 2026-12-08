@@ -437,3 +437,21 @@ Every change that helped against one missile bot cost more against another; none
 **Limits.** Same machine and build: the platform maths that stop cross-machine determinism stop cross-machine replays too. The terrain is not in the recording (`Terrain.Shared` is built from a fixed seed). Values outside the dev menu (code constants) are not in the fingerprint: a build with other constants is a different build.
 
 **Alternatives.** A world hook (an `OnInputs` callback in `Tick`): unneeded, `Aircraft.Input` already holds the tick's inputs afterwards. Wrapping each pilot in a recording pilot: breaks code that checks `Pilot is BotBrain` (plans, the hash). Storing snapshots: hundreds of times larger and not a test of determinism. Quantised sticks: lossy, so they diverge.
+
+## 2026-12-08: The host trusts a packet's address, not its contents, and bounds everything it reads
+
+**Decision (agent, issue #77).** A datagram speaks only for the peer its address joined as: inputs fly the sender's jet whatever jet they name, orders go only to the sender's jet and its team's bots, and hello and leave change only the sender. Every packet is read whole and checked before any of it is used; a broken one is dropped and changes nothing. The limits chosen (`NetConfig`):
+
+- **3 inputs and 32 orders a packet** (`MaxInputsPerPacket`, `MaxOrdersPerPacket`): what an honest client sends at most (the newest input and the two before; the 32 unconfirmed orders it keeps). A packet over either is dropped whole, not trimmed: no honest client sends one.
+- **An input exactly `InputMessage.Size` (33) bytes,** at a tick from 0 to 10 s ahead of the host (`MaxInputLead` = 600 ticks). A client's clock starts at a snapshot's tick, so it is never negative; one further ahead could never be flown and would sit in the remote pilot's queue. Old ticks are left to the pilot, which drops them on its next tick.
+- **64 inputs waiting a peer** (`MaxArrivedInputs`), so a burst can't grow a list between ticks.
+- **An event ack below the next event number,** so a broken ack can't cost a client its events.
+- **512 datagrams a `Poll`** (`MaxPacketsPerPoll`): an honest 4v4 brings fewer than 10 a frame; a flood waits in the socket and overflows there.
+- **10 s for a snapshot's tick to jump** on a client (`MaxSnapshotJump`): longer than the 6 s timeout, so only a broken packet jumps further.
+- **32 games in the LAN list** (`MaxFoundGames`).
+
+Addresses that haven't joined are dropped from the transport as soon as their packet is handled. A join while a match runs stays a real join for the next match (the menu promises it), bounded by the 8 seats; its lobby packets no longer carry the match start. A seated player who says hello, or sends inputs for another match, is sent the start again, so a client knocked out of its match by a broken packet rejoins. Each packet is handled inside a guard that counts a throw (`Faults`) and goes on; the tests require zero, so a crash is found rather than hidden. The wire format did not change, so `ProtocolVersion` stays 4.
+
+**Why.** With the port forwarded anyone can send the host bytes, and the match ends if the host goes. Checking the address and bounding every count is the cheapest defence that covers every packet, and dropping a whole packet keeps the rule simple: a packet either is what an honest peer sends or it does nothing.
+
+**Alternatives.** Trimming over-long packets to the limit: keeps a little more of a broken packet for no honest gain. A per-address rate limit or ban list: out of scope (#77) and the 512-a-frame bound already keeps a flood from stalling the host. A join cookie (the host answers a hello with a token the client must echo): would stop a forged address drawing lobby packets, but changes the protocol for a bounded cost; left for later. Signing or encrypting packets: needs keys and accounts; out of scope.
