@@ -500,6 +500,14 @@ Addresses that haven't joined are dropped from the transport as soon as their pa
 **Alternatives.** The address as the key (fails on the restart and new-network cases); the name (anyone can type it, and the host renames duplicates); a handshake with a host-issued key (#90's ground, and a crash loses a key held only in memory); taking the seat from a still-held peer at once (lets a duplicate steal a live seat).
 
 
+## 2026-12-08: Flare pairs fly in `NetClient`, which holds each until a snapshot covers its tick (#82)
+
+**Decision.** The flying of flare pairs moved from `OnlineClient` into `NetClient` (`AddFlares`, flown at the end of `NetClient.Step` on the same two clocks as gun rounds, one `Clocks` helper for both), and the capture of a released pair into one helper, `NetClient.ReleasedFlares`, used by `OnlineHost` and by the dev menu's `NetSession`. `NetSession` hands each pair to its client on the server tick it is released, and `NetClient` never draws a pair before it has a snapshot at or after that tick.
+
+**Why.** The Network test drew no flares at all; now online and the test draw them with one copy of the code. Handing the pair over at once with that gate is the same as a reliable channel delivering the event with the first snapshot at or after it (how the session's other events reach the client), and it lets the pair be drawn on the tick that snapshot arrives; delivering it after `Client.Step`, as the other events are, would draw every pair a tick later. Online the gate never binds: a pair arrives in the envelope of a snapshot at or after its tick, which the same `Step` takes in. `OnlineTests`, NetTest output and the harness are unchanged.
+
+**Alternatives.** Keep the session's own event queue for flares and hand pairs after `Client.Step` (a tick late, the gate not needed); put flares in `Snapshot` (ruled out by the issue: no wire change).
+
 ## 2026-12-08: Play-tests leave a replay and net logs; the replay checks itself and names its build
 
 **Decision (agent, #94).** The game records every offline match and every match it hosts, and writes it to `user://replays/<UTC yyyyMMdd-HHmmss>-<n>v<n>.atcr` when the match ends, is left, or the game quits; the host writes `<same name>.netlog.txt` beside it, and each online client writes `user://netlogs/<UTC time>-client.netlog.txt`. The newest 20 of each are kept. On by default; the dev menu's Network test switch (a local value) and `--norecord` turn it off. The line formats live in `sim/net/NetLog.cs` so SimTests read exactly what a file holds; `game/PlaytestRecorder.cs` only writes files. Calls made:
