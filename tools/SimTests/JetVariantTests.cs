@@ -82,6 +82,24 @@ namespace AllTheCircles.Tests
             Assert.That(a.Missiles, Is.EqualTo(3));
         }
 
+        [Test]
+        public void AVariantFliesItsOwnFlightComputerAndLeavesTheSharedOneAlone()
+        {
+            float g = FlightDefaults.Fbw.MaxG, roll = FlightDefaults.Fbw.RollRate;
+            var w = new World(1);
+            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            Assert.That(a.Body.Fbw, Is.SameAs(FlightDefaults.Fbw), "a jet flies the shared, tunable flight computer by default");
+            Get("Delta8g").Apply(a);
+            Assert.That(a.Body.Fbw, Is.Not.SameAs(FlightDefaults.Fbw));
+            Assert.That(a.Body.Fbw.MaxG, Is.EqualTo(8f));
+            Get("DeltaRoll").Apply(a);
+            Assert.That(a.Body.Fbw.RollRate, Is.EqualTo(roll * 0.75f).Within(1e-4f));
+            Assert.That(FlightDefaults.Fbw.MaxG, Is.EqualTo(g));
+            Assert.That(FlightDefaults.Fbw.RollRate, Is.EqualTo(roll));
+            Get("Standard").Apply(a);
+            Assert.That(a.Body.Fbw, Is.SameAs(FlightDefaults.Fbw));
+        }
+
         /// <summary>What each variant buys shows up in the physics, and so does what it pays.</summary>
         [Test]
         public void EachVariantBuysWhatItSaysAndPays()
@@ -113,6 +131,21 @@ namespace AllTheCircles.Tests
 
             var dry = Jets.Measure(Get("Dry"));
             Assert.That(dry.BurnerSeconds, Is.LessThan(0.7f * turner.BurnerSeconds), "dry: less fuel");
+
+            var g8 = Jets.Measure(Get("Delta8g"));
+            var g75 = Jets.Measure(Get("Delta7.5g"));
+            Assert.That(g8.BestTurn, Is.LessThan(delta.BestTurn - 1.5f), "8 g: a worse best turn than the Delta");
+            Assert.That(g8.BestTurn, Is.GreaterThan(std.BestTurn), "8 g: still better than the Standard's");
+            Assert.That(g75.BestTurn, Is.EqualTo(std.BestTurn).Within(0.3f), "7.5 g: the Standard's best turn");
+            Assert.That(g75.BestTurnSpeed, Is.LessThan(std.BestTurnSpeed - 20f), "7.5 g: at a lower speed");
+
+            var roll = Jets.Measure(Get("DeltaRoll"));
+            Assert.That(roll.RollRate, Is.LessThan(0.8f * delta.RollRate), "slow roll: rolls slower");
+            Assert.That(roll.BestTurn, Is.EqualTo(delta.BestTurn).Within(0.1f), "slow roll: the Delta's best turn");
+
+            var area = Jets.Measure(Get("AreaRule"));
+            Assert.That(area.TopSpeed, Is.GreaterThan(std.TopSpeed + 30f), "area rule: faster");
+            Assert.That(area.BurnerHeat, Is.EqualTo(std.BurnerHeat), "area rule: no hotter");
         }
     }
 }

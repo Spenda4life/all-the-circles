@@ -568,11 +568,116 @@ The harness's cycle check (each step 60%+) finds none at either size or start. F
 
 1. **Since #57 the normal start is close to even.** Gun rounds that must hit the jet's shape made the first head-on pass less decisive: the Turner's 1v1 overall from the normal start is 58% (61% before #57), every other jet 45 to 52%. From a neutral pass the wing still decides: the Turner wins 78% and every standard-wing jet loses to every big-wing one 4 to 22%.
 2. **Cool speed: no answer (Cruiser, noise).** Dry thrust buys only 27 m/s of dry top speed (313 → 340 m/s at 4 km): the transonic drag rise sits just above, so a bigger core engine can't make a jet fast without the burner. And the jet chasing it lights its own burner and goes 405 m/s. It turns a little worse for the engine's weight and is within noise of the Standard everywhere (46%, 35%, 51%). Bots read speed from burner thrust, so it doesn't slash; it would have nothing to slash with.
-3. **A turner that pays in drag: narrows it, no triangle (Delta).** Keeping the standard span costs the bigger wing 1.5°/s of sustained turn (22.1 → 20.6°/s) and the Delta 6 to 8 points against the Turner's results (58 → 52%, 78 → 70%). The best turn, at the g limit, is unchanged, and that is what the turning fight is decided by. It is the more honest turner and still dominates from a neutral pass.
+3. **A turner that pays in drag: narrows it, no triangle (Delta).** Keeping the standard span costs the bigger wing 1.5°/s of sustained turn (22.1 → 20.6°/s) and the Delta 6 to 8 points against the Turner's results (58 → 52%, 78 → 70%). The best turn, at the g limit, is unchanged, and the Delta keeps its lift per kilogram below the corner speed, which #63 (below) found is what decides. It is the more honest turner and still dominates from a neutral pass.
 4. **A turner that pays in fuel: it isn't paying (Dry).** Fuel is not a clock in these fights: jets end with three quarters of their tanks. 600 kg less fuel makes the jet 600 kg lighter, and that buys a further 1°/s of best turn; the Dry is the strongest jet in the matrix (56%, 79%, 54%) despite 12 and 18 flameouts in each start's 1,600 matches. Fuel would only cost a turner in longer fights (the vision's fuel clock: bigger arenas, hunting, returns to base), not in a duel that starts at the merge.
 5. **Missile energy: noise (Striker).** A motor that burns 60% longer gives the Standard's results within noise (47%, 35%, 48%): 57% against the Standard from the normal start, inside ±7. It does not touch the Turner (37%, 8%): the missiles that decide these fights are the short ones fired inside a turning fight, where flares beat them, not tail chases a longer motor would win.
 
 **So: still no triangle, and nothing for a second jet.** Each candidate does what it says in the physics; none turns into an edge that beats the wing, because every fight still comes to a turning fight, and the wing wins that. What this leaves is recorded in [decisions.md](decisions.md) (2026-12-07, "The jets' candidates give no triangle").
+
+### Making the turner's best turn cost something (2026-12-07, #63)
+
+#58 concluded that the best turn at the g limit decides the turning fight. Four more harness-only jets test that, each the Delta (the honest turner: a quarter more wing at the standard span) paying for its best turn in one more way, plus a speed jet that is fast by shape rather than thrust (`tools/BalanceHarness/Jets.cs`). The g limit and roll rate are the flight computer's, so a variant may now fly its own copy of it (`FlyByWire.Clone`, `Jets.Variant.ChangeFbw`); the standard jets keep the shared one and are bit for bit as before (harness `-- 20 --json` against `origin/main` 8d01a94: no differences).
+
+| Jet | Buys | Pays | The candidate it tests |
+|---|---|---|---|
+| **Delta8g** | +25% wing area (the Delta) | the Delta's costs and a g limit of **8** (from 9): a deeper wing at the same span, stressed to the same weight | A turner whose best turn costs g |
+| **Delta7.5g** | the same | a g limit of **7.5**: where its best turn rate comes down to the Standard's | Is the peak turn rate what decides? |
+| **DeltaRoll** | the same | roll inertia ×1.4, flight computer's roll rate ×0.75 (281 → 210°/s) | A turner that is slower to put its lift on the enemy |
+| **AreaRule** | transonic wave drag ×0.5 (an area-ruled fuselage) | +300 kg (a longer fuselage) | Speed from shape, no bigger plume |
+| *Delta6g* | the same | a g limit of **6** | A probe, not a design: how low must the g limit go? Measured against the wings only (below) |
+
+What the physics makes of them (as above, at 4 km; roll is the fastest rate full stick reaches from wings level at 200 m/s):
+
+| Jet | Wing loading | Top speed (dry) | Sustained turn | Best turn | Roll |
+|---|---|---|---|---|---|
+| Standard | 182 kg/m² | 405 m/s (313) | 20.3°/s at 106 m/s | 29.7°/s at 169 m/s | 281°/s |
+| Delta | 150 kg/m² | 362 m/s (296) | 20.6°/s at 89 m/s | 32.7°/s at 154 m/s | 281°/s |
+| Delta8g | 150 kg/m² | 362 m/s | 20.6°/s at 89 m/s | **30.7°/s at 145 m/s** | 281°/s |
+| Delta7.5g | 150 kg/m² | 362 m/s | 20.0°/s at 85 m/s | **29.7°/s at 140 m/s** | 281°/s |
+| DeltaRoll | 150 kg/m² | 362 m/s | 20.6°/s at 88 m/s | 32.7°/s at 154 m/s | **210°/s** |
+| AreaRule | 188 kg/m² | **456 m/s (322)** | 19.6°/s at 106 m/s | 29.2°/s at 172 m/s | 281°/s |
+| Delta6g | 150 kg/m² | 362 m/s | (6 g held at 331 m/s) | **26.5°/s at 126 m/s** | 281°/s |
+
+(The Delta6g's sustained-turn number is the test's: at full stick and full burner a 6 g jet holds its g limit at 331 m/s and never slows to its best sustained rate.)
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1
+dotnet run -c Release --project tools/BalanceHarness -- jets 100 2
+dotnet run -c Release --project tools/BalanceHarness -- jets 200 1 Standard,Turner,Delta,Delta8g,Delta7.5g,Delta6g
+```
+
+All twelve jets (the Delta6g left out), measured on main 8d01a94 (after #69's jink); the first eight jets' cells moved within noise of the #58 tables above. From the normal start, 1v1 (200 a cell, ±7 points):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | D8g | D7.5g | DRoll | AreaR | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 54% | 38% | 58% | 52% | 39% | 41% | 45% | 42% | 39% | 45% | 53% | **46%** |
+| Burner | 46% | | 40% | 62% | 53% | 45% | 43% | 47% | 48% | 45% | 52% | 54% | **48%** |
+| Turner | 62% | 60% | | 62% | 62% | 50% | 45% | 66% | 48% | 48% | 51% | 61% | **56%** |
+| Carrier | 43% | 38% | 38% | | 44% | 39% | 36% | 47% | 38% | 31% | 47% | 50% | **41%** |
+| Cruiser | 49% | 47% | 39% | 56% | | 38% | 33% | 49% | 38% | 41% | 49% | 46% | **44%** |
+| Delta | 62% | 55% | 50% | 61% | 62% | | 41% | 64% | 49% | 39% | 56% | 57% | **54%** |
+| Dry | 60% | 58% | 55% | 64% | 67% | 59% | | 67% | 55% | 49% | 56% | 62% | **59%** |
+| Striker | 56% | 53% | 34% | 54% | 51% | 37% | 33% | | 34% | 36% | 41% | 51% | **43%** |
+| Delta8g | 59% | 53% | 52% | 62% | 62% | 51% | 45% | 66% | | 51% | 53% | 61% | **56%** |
+| Delta7.5g | 61% | 55% | 52% | 69% | 59% | 62% | 51% | 65% | 50% | | 45% | 60% | **57%** |
+| DeltaRoll | 56% | 48% | 49% | 53% | 52% | 45% | 45% | 60% | 48% | 56% | | 51% | **51%** |
+| AreaRule | 47% | 47% | 39% | 50% | 54% | 43% | 39% | 50% | 40% | 41% | 49% | | **45%** |
+
+From a neutral pass, 1v1 (200 a cell):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | D8g | D7.5g | DRoll | AreaR | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 48% | 7% | 72% | 59% | 16% | 8% | 53% | 23% | 15% | 22% | 62% | **35%** |
+| Burner | 52% | | 17% | 71% | 55% | 20% | 12% | 54% | 25% | 22% | 22% | 65% | **37%** |
+| Turner | 94% | 84% | | 97% | 93% | 52% | 36% | 94% | 58% | 65% | 63% | 95% | **75%** |
+| Carrier | 29% | 30% | 3% | | 36% | 9% | 5% | 37% | 11% | 12% | 10% | 36% | **20%** |
+| Cruiser | 42% | 45% | 7% | 65% | | 17% | 7% | 48% | 19% | 21% | 21% | 49% | **31%** |
+| Delta | 85% | 80% | 48% | 91% | 84% | | 30% | 87% | 57% | 54% | 52% | 90% | **69%** |
+| Dry | 92% | 88% | 64% | 96% | 93% | 71% | | 93% | 72% | 66% | 68% | 97% | **82%** |
+| Striker | 48% | 47% | 7% | 63% | 53% | 14% | 8% | | 20% | 20% | 17% | 54% | **31%** |
+| Delta8g | 77% | 76% | 42% | 89% | 82% | 44% | 28% | 81% | | 56% | 49% | 85% | **64%** |
+| Delta7.5g | 85% | 78% | 35% | 88% | 79% | 46% | 34% | 81% | 44% | | 48% | 81% | **64%** |
+| DeltaRoll | 78% | 78% | 37% | 90% | 80% | 48% | 33% | 84% | 52% | 52% | | 88% | **65%** |
+| AreaRule | 39% | 36% | 5% | 65% | 52% | 11% | 4% | 47% | 16% | 19% | 12% | | **27%** |
+
+2v2 (100 a cell, ±10 points):
+
+| | Std | Burner | Turner | Carrier | Cruiser | Delta | Dry | Striker | D8g | D7.5g | DRoll | AreaR | **Overall** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Standard | | 46% | 39% | 49% | 41% | 54% | 46% | 50% | 45% | 45% | 59% | 46% | **47%** |
+| Burner | 54% | | 48% | 45% | 43% | 48% | 45% | 47% | 52% | 57% | 55% | 45% | **49%** |
+| Turner | 61% | 52% | | 56% | 55% | 52% | 53% | 40% | 45% | 44% | 46% | 56% | **51%** |
+| Carrier | 51% | 55% | 44% | | 39% | 48% | 47% | 49% | 48% | 53% | 57% | 45% | **49%** |
+| Cruiser | 59% | 57% | 45% | 61% | | 53% | 45% | 55% | 50% | 46% | 55% | 36% | **51%** |
+| Delta | 46% | 52% | 48% | 52% | 47% | | 37% | 47% | 43% | 42% | 47% | 54% | **47%** |
+| Dry | 54% | 55% | 47% | 53% | 55% | 63% | | 59% | 45% | 51% | 53% | 58% | **54%** |
+| Striker | 50% | 53% | 60% | 51% | 45% | 53% | 41% | | 48% | 51% | 58% | 43% | **50%** |
+| Delta8g | 55% | 48% | 55% | 52% | 50% | 57% | 55% | 52% | | 53% | 42% | 48% | **52%** |
+| Delta7.5g | 55% | 43% | 56% | 47% | 54% | 58% | 49% | 49% | 47% | | 47% | 56% | **51%** |
+| DeltaRoll | 41% | 45% | 54% | 43% | 45% | 53% | 47% | 42% | 58% | 53% | | 44% | **48%** |
+| AreaRule | 54% | 55% | 44% | 55% | 64% | 46% | 42% | 57% | 52% | 44% | 56% | | **52%** |
+
+The g-limit probe, 1v1 from a neutral pass (200 a cell; the cells shared with the matrix above are the same matches). From the normal start the Delta6g wins 56% against the Standard and 47 to 50% against the big wings:
+
+| | Std | Turner | Delta | D8g | D7.5g | D6g | **Overall** |
+|---|---|---|---|---|---|---|---|
+| Standard | | 7% | 16% | 23% | 15% | 36% | **19%** |
+| Delta | 85% | 48% | | 57% | 54% | 66% | **62%** |
+| Delta8g | 77% | 42% | 44% | | 56% | 71% | **58%** |
+| Delta7.5g | 85% | 35% | 46% | 44% | | 61% | **54%** |
+| Delta6g | **64%** | 35% | 35% | 30% | 39% | | **40%** |
+
+The cycle check finds none at either size or start. Fights run 109 to 115 s (1v1 normal start), 51 to 57 s (neutral pass), 122 to 131 s (2v2); jets end with 71 to 82% of their fuel.
+
+### What the turn costs say
+
+1. **The peak turn rate is not what decides.** The Delta7.5g turns exactly as fast as the Standard at its best (29.7°/s) and still beats it 85% from a neutral pass, as often as the 9 g Delta does. The Delta6g turns 3°/s *slower* than the Standard at its best and still beats it 64%. What the bigger wing keeps under any g limit is its lift per kilogram at the alpha limit (150 against 182 kg/m²), so below its corner speed it turns faster at every speed: at 120 m/s every Delta does 25°/s to the Standard's 21°/s, at 150 m/s the Delta7.5g 28°/s to 27°/s. Its best turn also comes at a lower speed, a smaller circle (140 m/s against 169 at the same rate: 270 m against 326 m). The g limit only caps the top of that curve, above the corner speed (126 to 154 m/s for these Deltas), and the fight from a neutral pass is decided below it. (Inferred from the matrices and these computed rates; the speeds the fights are flown at were not measured.)
+2. **A lower g limit: narrows it a little, no triangle (Delta8g, Delta7.5g).** 9 → 8 g takes the Delta 5 points from a neutral pass (69 → 64%) and nothing from the normal start (54 → 56%, noise). 7.5 g the same. Each still beats every standard wing 76 to 89% from a neutral pass.
+3. **Slower roll: about as much (DeltaRoll).** A quarter less roll rate costs the Delta 4 points from a neutral pass (69 → 65%) and 3 from the normal start (54 → 51%): inside the noise of a cell, but every one of its neutral-pass cells against a standard wing moved down 1 to 7 points. Rolling the lift onto the enemy is a short part of a turning fight.
+4. **Speed from shape: still worth nothing (AreaRule).** Half the transonic drag rise buys 51 m/s of top speed on the same burner and the same heat (456 m/s at 4 km, as fast as the Burner without its plume) and 9 m/s on dry power. The 300 kg it pays costs more than the speed brings: 45%, 27%, 52%, a little under the Standard, and against the big wings it slashes and loses (4 to 19% from a neutral pass, 39 to 49% from the normal start). As with the Burner and the Cruiser, a fight at twice the best turn speed never reaches top speed.
+5. **2v2 stays even.** Every jet's overall is 47 to 54%; no cell is outside ±14 points of even. A second enemy punishes the slow turning fight that a big wing wins in 1v1.
+
+**So: still no triangle; the bigger wing dominates the 1v1 turning fight under every cost tried.** Drag (#58), fuel (#58), the g limit down to 6 g and a quarter less roll each take a few points; none takes the edge, because the edge is lift per kilogram below the corner speed, and none of them touches it. What this leaves is recorded in [decisions.md](decisions.md) (2026-12-07, "A lower g limit or slower roll doesn't take the bigger wing's edge").
 
 ## Open questions for the vision
 

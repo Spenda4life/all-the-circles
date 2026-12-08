@@ -80,5 +80,8 @@ namespace AllTheCircles.Sim.Flight
         public float LevelStrength = 1.2f;  // 1/s; 0 holds whatever bank you leave
         public float LevelMaxBank = 0.75f;  // rad: banks steeper than this are yours to keep
         public float CruiseThrottle = 0.36f; // of dry thrust, with both triggers released
+
+        /// <summary>A separate copy to change (the harness's jet variants); the shared default stays as it is.</summary>
+        public FlyByWire Clone() => (FlyByWire)MemberwiseClone();
     }
 }
