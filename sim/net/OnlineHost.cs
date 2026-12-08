@@ -18,6 +18,8 @@ namespace AllTheCircles.Sim.Net
         {
             public int PeerId;
             public LobbyPlayer Player;
+            /// <summary>The install's seat key (docs/network.md, "A friend who drops out"); 0: none, so no rejoin.</summary>
+            public ulong Token;
             public double LastHeard, NextLobby;
             public int AckedMatch = -1;  // the last match id this client has said it is flying
             // match
@@ -47,6 +49,9 @@ namespace AllTheCircles.Sim.Net
             }
         }
 
+        /// <summary>A seated player who dropped out of the running match, kept until it ends so their token can take the seat back.</summary>
+        private sealed class Departed { public ulong Token; public LobbyPlayer Player; public int Slot; }
+
         /// <summary>An event as sent. A flare pair carries the pair as it was at the end of <see cref="FlareTick"/>, so a client can fly it.</summary>
         private struct LoggedEvent { public uint Seq; public SimEvent Event; public string Cause; public int FlareTick; public Flare[] Flares; }
 
@@ -54,6 +59,7 @@ namespace AllTheCircles.Sim.Net
         private readonly ByteWriter _w = new ByteWriter();
         private readonly List<Peer> _peers = new List<Peer>();
         private readonly List<LoggedEvent> _events = new List<LoggedEvent>();
+        private readonly List<Departed> _departed = new List<Departed>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
         private readonly List<InputMessage> _inputs = new List<InputMessage>(NetConfig.MaxInputsPerPacket);
         private readonly List<NetOrder> _orders = new List<NetOrder>(NetConfig.MaxOrdersPerPacket);
@@ -100,19 +106,25 @@ namespace AllTheCircles.Sim.Net
 
         // ------------------------------------------------------------------ lobby
 
+        /// <summary>A free lobby id. While a match runs, the ids seated in it stay reserved for players who may come back.</summary>
         private int FreeId()
         {
             for (int id = 1; id < 255; id++)
-                if (!Players.Exists(p => p.Id == id)) return id;
+                if (!Players.Exists(p => p.Id == id) && (Match == null || Match.SlotOf(id) < 0)) return id;
             return -1;
         }
 
+        /// <summary>Players on a team, counting those who dropped out of the running match (their seat waits for them).</summary>
         public int CountOnTeam(int team, LobbyPlayer except = null)
         {
             int n = 0;
             foreach (var p in Players) if (p.Team == team && p != except) n++;
+            foreach (var d in _departed) if (d.Player.Team == team && d.Player != except) n++;
             return n;
         }
+
+        /// <summary>Everyone in the game: the lobby and those who may come back to the running match.</summary>
+        private int PlayerCount => Players.Count + _departed.Count;
 
         /// <summary>Moves a player to a team if there is room on it.</summary>
         public void SetTeam(LobbyPlayer p, int team)
@@ -124,7 +136,8 @@ namespace AllTheCircles.Sim.Net
         private string UniqueName(string name, LobbyPlayer self)
         {
             string s = name;
-            for (int k = 2; Players.Exists(p => p != self && string.Equals(p.Name, s, StringComparison.OrdinalIgnoreCase)); k++) s = $"{name} {k}";
+            for (int k = 2; Players.Exists(p => p != self && string.Equals(p.Name, s, StringComparison.OrdinalIgnoreCase))
+                || _departed.Exists(d => d.Player != self && string.Equals(d.Player.Name, s, StringComparison.OrdinalIgnoreCase)); k++) s = $"{name} {k}";
             return s;
         }
 
@@ -216,6 +229,7 @@ namespace AllTheCircles.Sim.Net
             int team = r.I8();
             var outer = MatchSetup.StoreOf(r.U8());
             var inner = MatchSetup.StoreOf(r.U8());
+            ulong token = r.U64();
             if (!r.Ok) return false;
             if (version != NetConfig.ProtocolVersion)
             {
@@ -225,20 +239,36 @@ namespace AllTheCircles.Sim.Net
             }
             if (peer == null)
             {
+                if (Match != null && token != 0)
+                {
+                    // Its seat is still held by a live peer (the same player on a new address, most likely): nothing until
+                    // that peer times out, and the next hello takes the seat back.
+                    if (_peers.Exists(q => q.Token == token && q.Jet != null)) return true;
+                    int d = _departed.FindIndex(x => x.Token == token);
+                    if (d >= 0) { Rejoin(peerId, _departed[d]); _departed.RemoveAt(d); return true; }
+                }
                 int id = FreeId();
-                if (Players.Count >= NetConfig.MaxPlayers || id < 0) { Reject(peerId, "The game is full"); return true; }
+                if (PlayerCount >= NetConfig.MaxPlayers || id < 0) { Reject(peerId, "The game is full"); return true; }
                 var lp = new LobbyPlayer { Id = id, Team = CountOnTeam(1) < CountOnTeam(0) ? 1 : 0 };
                 lp.Name = UniqueName(LobbyPlayer.CleanName(name, "Player " + id), lp);
                 if (CountOnTeam(lp.Team) >= NetConfig.MaxPerTeam) lp.Team ^= 1;
                 Players.Add(lp);
-                peer = new Peer { PeerId = peerId, Player = lp };
+                // A token someone here already holds is no key: this player plays but can't rejoin.
+                bool held = token == 0 || _peers.Exists(q => q.Token == token) || _departed.Exists(x => x.Token == token);
+                peer = new Peer { PeerId = peerId, Player = lp, Token = held ? 0 : token };
                 peer.ResetMatch();
                 _peers.Add(peer);
                 Notices.Add($"{lp.Name} joined");
             }
             peer.LastHeard = _now;
             // A player with a seat who says hello isn't flying (only the lobby says hello): send the start again.
-            if (Match != null && peer.Jet != null) peer.AckedMatch = -1;
+            if (Match != null && peer.Jet != null)
+            {
+                // It was flying and isn't now (it lost us for a while): it starts the match over from scratch, so the seat's
+                // pilot does too (a fresh client counts its shots from zero) and only new events go out.
+                if (peer.AckedMatch == Match.MatchId) Reseat(peer, peer.Player.Id);
+                peer.AckedMatch = -1;
+            }
             var p = peer.Player;
             if (Match == null || Match.SlotOf(p.Id) < 0)
             {
@@ -285,6 +315,12 @@ namespace AllTheCircles.Sim.Net
                 return true;
             }
             p.AckedMatch = matchId;
+            if (!p.Jet.IsPlayer)
+            {
+                // Back after a drop: the player flies the seat again from here (a dead jet they spectate).
+                p.Jet.IsPlayer = true;
+                if (p.Jet.Alive) p.Jet.Pilot = p.Pilot;
+            }
             // Nobody can confirm an event that hasn't been sent yet (a broken ack would cost the client its events).
             if (ackEvent > p.AckEvent && ackEvent < _nextEventSeq) p.AckEvent = ackEvent;
             int now = _world.Ticks;
@@ -338,12 +374,57 @@ namespace AllTheCircles.Sim.Net
             Players.Remove(p.Player);
             _transport.Drop(p.PeerId);
             Notices.Add($"{p.Player.Name} {why}");
-            if (p.Jet != null && p.Jet.Alive)
+            if (p.Jet == null) return;
+            // The seat waits for its token until the match ends (one record a seat).
+            if (Match != null && p.Token != 0)
+            {
+                int slot = p.Jet.Id;
+                _departed.RemoveAll(d => d.Slot == slot);
+                _departed.Add(new Departed { Token = p.Token, Player = p.Player, Slot = slot });
+            }
+            p.Jet.IsPlayer = false; // clients see the change and say so
+            if (p.Jet.Alive)
             {
                 // A bot takes the seat, so the match goes on with the same numbers.
                 p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0));
-                p.Jet.IsPlayer = false;
                 p.Jet.ViewDelay = 0f;
+            }
+        }
+
+        /// <summary>
+        /// A player who dropped out comes back on <paramref name="peerId"/>: the same lobby player, id, name and team, on a new
+        /// peer, and their seat as <see cref="BeginMatch"/> gives it. A live jet is theirs again from where the bot left it; a
+        /// dead one they spectate. They get the start, then snapshots, and no event from before.
+        /// </summary>
+        private void Rejoin(int peerId, Departed d)
+        {
+            Players.Add(d.Player);
+            var peer = new Peer { PeerId = peerId, Player = d.Player, Token = d.Token, LastHeard = _now };
+            _peers.Add(peer);
+            Reseat(peer, d.Player.Id);
+            peer.AckedMatch = -1;
+            peer.NextLobby = _now;
+            Notices.Add($"{d.Player.Name} is back");
+        }
+
+        /// <summary>
+        /// Gives <paramref name="p"/> its seat in the running match afresh, as at the start of a match. A bot flies a live jet
+        /// until the player's first input of the match arrives (<see cref="OnInput"/> then hands it over), so a slow return
+        /// isn't a jet flying a stale or empty stick.
+        /// </summary>
+        private void Reseat(Peer p, int playerId)
+        {
+            p.ResetMatch();
+            p.AckEvent = _nextEventSeq - 1;
+            var a = _world?.Get(Match.SlotOf(playerId));
+            if (a == null) return;
+            p.Jet = a;
+            p.Pilot = new RemotePilot();
+            a.IsPlayer = false;
+            if (a.Alive && !(a.Pilot is BotBrain))
+            {
+                a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks);
+                a.ViewDelay = 0f;
             }
         }
 
@@ -376,6 +457,7 @@ namespace AllTheCircles.Sim.Net
             Match = s;
             _world = world;
             _lastSnapshot = null;
+            _departed.Clear();
             History = new PoseHistory(world);
             world.History = History;
             foreach (var p in _peers)
@@ -398,6 +480,7 @@ namespace AllTheCircles.Sim.Net
             _world = null;
             History = null;
             _lastSnapshot = null;
+            _departed.Clear();
             foreach (var p in _peers) { p.ResetMatch(); p.NextLobby = _now; }
         }
 

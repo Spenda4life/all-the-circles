@@ -61,6 +61,8 @@ namespace AllTheCircles.Game
         public int Port = NetConfig.DefaultPort;
         private float _netLag, _netLoss;
         private bool _botSeat, _netStats;
+        private ulong _tokenOverride;
+        private const string TokenPath = "user://player-token.txt";
         private int _autoLaunchPlayers;
         private float _quitAfter;
         private double _nextStats, _overSince;
@@ -140,7 +142,8 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
-        /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match).
+        /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
+        /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -157,6 +160,7 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
                 else if (a == "--botseat") _botSeat = true;
                 else if (a == "--netstats") _netStats = true;
+                else if (a.StartsWith("--token=") && ulong.TryParse(v, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out ulong token)) _tokenOverride = token;
                 else if (a.StartsWith("--autostart=") && int.TryParse(v, out int n)) _autoLaunchPlayers = n;
                 else if (a.StartsWith("--quit=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q)) _quitAfter = q;
             }
@@ -271,6 +275,26 @@ namespace AllTheCircles.Game
             UpdateCursor();
         }
 
+        /// <summary>
+        /// This install's seat key (docs/network.md, "A friend who drops out"): a random 64-bit number made once and kept in
+        /// <see cref="TokenPath"/>, or --token. Not a password: it only lets the same player take their jet back after a drop.
+        /// </summary>
+        private ulong PlayerToken()
+        {
+            if (_tokenOverride != 0) return _tokenOverride;
+            if (FileAccess.FileExists(TokenPath))
+            {
+                using var r = FileAccess.Open(TokenPath, FileAccess.ModeFlags.Read);
+                if (r != null && ulong.TryParse(r.GetAsText().Trim(), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out ulong kept) && kept != 0) return kept;
+            }
+            ulong token = 0;
+            while (token == 0) token = System.BitConverter.ToUInt64(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8), 0);
+            using var w = FileAccess.Open(TokenPath, FileAccess.ModeFlags.Write);
+            if (w != null) w.StoreString(token.ToString("x16"));
+            else GD.PushWarning("Could not save the player token: " + FileAccess.GetOpenError());
+            return token;
+        }
+
         public void JoinGame(string address)
         {
             address = (address ?? "").Trim();
@@ -279,7 +303,7 @@ namespace AllTheCircles.Game
             JoinAddress = address;
             try
             {
-                Client = new OnlineClient(Wrap(UdpTransport.Join(address, Port)), PlayerName, Terrain) { BotSeat = _botSeat };
+                Client = new OnlineClient(Wrap(UdpTransport.Join(address, Port)), PlayerName, Terrain, PlayerToken()) { BotSeat = _botSeat };
             }
             catch (System.Exception e)
             {
@@ -381,8 +405,11 @@ namespace AllTheCircles.Game
                 Client.Inner = PlayerLoadout.Inner;
                 Client.Poll(now);
                 if (Client.State == OnlineClient.Status.Closed) { LeaveOnline(Client.CloseReason); return; }
+                foreach (var n in Client.Notices) Note(n);
+                Client.Notices.Clear();
                 if (Client.TakeMatch()) StartClientMatch();
-                else if (World != null && Client.State != OnlineClient.Status.InMatch) BackToLobby();
+                // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
+                else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
             }
             if (_netStats && now >= _nextStats)
             {

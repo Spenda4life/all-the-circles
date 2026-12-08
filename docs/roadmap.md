@@ -19,6 +19,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Plain UDP behind a swappable transport; fake lag and loss for testing (`--netlag`, `--netloss`)
 - [x] Lobby: host, join from a LAN list or by address, team and pylon pick, bots fill empty seats
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
+- [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [ ] Network feel approved by play-testing at 100 and 150 ms one way
 - [ ] Play-tested with friends on a LAN
 - [ ] Play-tested over the internet (port forwarded)

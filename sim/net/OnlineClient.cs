@@ -12,7 +12,8 @@ namespace AllTheCircles.Sim.Net
     /// </summary>
     public sealed class OnlineClient : IDisposable
     {
-        public enum Status { Connecting, Lobby, InMatch, Closed }
+        /// <summary><see cref="Status.Reconnecting"/>: the host went quiet mid-match; we keep asking for our seat back.</summary>
+        public enum Status { Connecting, Lobby, InMatch, Reconnecting, Closed }
 
         /// <summary>The <see cref="NetClient"/>'s two links, fed and drained by the packets.</summary>
         private sealed class Pipe : INetLink
@@ -30,6 +31,12 @@ namespace AllTheCircles.Sim.Net
 
         public Status State { get; private set; } = Status.Connecting;
         public string CloseReason { get; private set; }
+        /// <summary>This install's seat key, sent with every hello, so the host can give our jet back after a drop (0: none).</summary>
+        public readonly ulong Token;
+        /// <summary>While <see cref="Status.Reconnecting"/>: seconds left before we give up.</summary>
+        public double ReconnectSecondsLeft => State == Status.Reconnecting ? Math.Max(0.0, NetConfig.RejoinWindow - (_now - _lastHeard)) : 0.0;
+        /// <summary>Things worth telling the player ("Sam lost connection", "Sam is back"). The game takes them.</summary>
+        public readonly List<string> Notices = new List<string>();
 
         // ---- lobby, as the host last told us
         public int MyId { get; private set; } = -1;
@@ -56,7 +63,7 @@ namespace AllTheCircles.Sim.Net
         /// <summary>0..1: how far drawing is between the last two ticks.</summary>
         public float Alpha { get; private set; }
         /// <summary>True once the first snapshot is in and the mirror runs.</summary>
-        public bool Running => _ticking;
+        public bool Running => State == Status.InMatch && _ticking;
 
         // ---- stats for --netstats
         /// <summary>Seconds from a tick of stick to seeing the host's answer for it.</summary>
@@ -95,10 +102,11 @@ namespace AllTheCircles.Sim.Net
         private sealed class FlarePair { public int Tick; public bool Own, Shown; public Flare[] Flares; public SimEvent Event; }
         private readonly List<FlarePair> _flarePairs = new List<FlarePair>();
 
-        public OnlineClient(ITransport transport, string name, Terrain terrain)
+        public OnlineClient(ITransport transport, string name, Terrain terrain, ulong token = 0)
         {
             _transport = transport;
             _terrain = terrain;
+            Token = token;
             Name = LobbyPlayer.CleanName(name, "Pilot");
         }
 
@@ -120,7 +128,12 @@ namespace AllTheCircles.Sim.Net
                 else Dropped++;
             }
             if (State == Status.Closed) return;
-            if (now - _lastHeard > NetConfig.Timeout)
+            if (State == Status.InMatch && now - _lastHeard > NetConfig.Timeout) Reconnect();
+            if (State == Status.Reconnecting)
+            {
+                if (now - _lastHeard > NetConfig.RejoinWindow) { Close("Lost connection to the host"); return; }
+            }
+            else if (now - _lastHeard > NetConfig.Timeout)
             {
                 Close(State == Status.Connecting ? "No answer from the host. Check the address, and that UDP port " + NetConfig.DefaultPort + " is open on the host." : "Lost connection to the host");
                 return;
@@ -164,6 +177,7 @@ namespace AllTheCircles.Sim.Net
             _w.I8(WantTeam);
             _w.U8((int)Outer);
             _w.U8((int)Inner);
+            _w.U64(Token);
             Send();
         }
 
@@ -199,9 +213,27 @@ namespace AllTheCircles.Sim.Net
             if (WantTeam < 0 && Me != null) WantTeam = Me.Team;
 
             if (!inMatch && State == Status.InMatch) LeaveMatch(); // the host went back to the lobby
-            if (start != null && start.SlotOf(MyId) >= 0 && (Match == null || start.MatchId != Match.MatchId))
-                _pendingStart = start;
+            bool ours = start != null && start.SlotOf(MyId) >= 0 && (Match == null || start.MatchId != Match.MatchId);
+            if (ours) _pendingStart = start;
+            // Back in touch but given no seat (the match is over, or the host didn't know our token): wait in the lobby.
+            else if (State == Status.Reconnecting) LeaveMatch();
             return true;
+        }
+
+        /// <summary>
+        /// The host has been silent too long mid-match: drop the match (keeping our own dev-menu values aside) and ask for our
+        /// seat back with hellos until <see cref="NetConfig.RejoinWindow"/>. The host's start, same match id or not, then begins
+        /// the match afresh.
+        /// </summary>
+        private void Reconnect()
+        {
+            State = Status.Reconnecting;
+            Match = null;
+            Net = null;
+            Jet = null;
+            _pendingStart = null;
+            _ticking = false;
+            _nextHello = _now;
         }
 
         /// <summary>Back to the lobby: forget the match and put our own dev-menu values back.</summary>
@@ -228,17 +260,25 @@ namespace AllTheCircles.Sim.Net
         public bool TakeMatch()
         {
             if (_pendingStart == null || State == Status.Closed) return false;
-            Match = _pendingStart;
+            var start = _pendingStart;
             _pendingStart = null;
             _savedTuning ??= Tuning.ExportShared();
-            Tuning.ImportShared(Match.Tuning); // fly the host's jet, or prediction would disagree with it
+            Tuning.ImportShared(start.Tuning); // fly the host's jet, or prediction would disagree with it
 
-            var view = MatchSetup.Create(Match, _terrain);
+            var view = MatchSetup.Create(start, _terrain);
+            int slot = start.SlotOf(MyId);
+            var jet = view.Get(slot);
+            if (jet == null)
+            {
+                // A start without our seat in it (a broken packet that got past MatchStart.Valid): carry on as we were.
+                if (Match != null) Tuning.ImportShared(Match.Tuning);
+                else RestoreTuning();
+                return false;
+            }
+            Match = start;
+            Jet = jet;
             foreach (var a in view.Aircraft) a.Pilot = null; // the mirror is never ticked
             view.Events.Clear(); // events come from the host
-            int slot = Match.SlotOf(MyId);
-            Jet = view.Get(slot);
-            if (Jet == null) { Match = null; RestoreTuning(); return false; } // a start without our seat in it (MatchStart.Valid stops it)
             IPilot pilot = BotSeat ? new BotBrain(MyId * 31 + Match.Seed) : Pilot;
             Jet.Pilot = pilot;
             Pilot.FollowOrder = true;
@@ -437,11 +477,14 @@ namespace AllTheCircles.Sim.Net
             while (_orders.Count > 0 && !Seq.Newer(_orders[0].Seq, orderApplied)) _orders.RemoveAt(0);
             if (tick > _envelopeTick)
             {
+                bool first = _envelopeTick < 0; // the set-up's flags aren't news
                 _envelopeTick = tick;
                 foreach (var s in status)
                 {
                     var a = view.Get(s.Id);
                     if (a == null) continue;
+                    // A seat changing hands between a person and a bot is a friend dropping out or coming back.
+                    if (!first && a != Jet && a.IsPlayer != s.Person && Notices.Count < 16) Notices.Add(s.Person ? $"{a.Name} is back" : $"{a.Name} lost connection");
                     a.IsPlayer = s.Person;
                     if (!_orders.Exists(o => o.AircraftId == s.Id)) a.Order = s.Order;
                 }
