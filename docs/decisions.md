@@ -257,6 +257,8 @@ Nothing needed changing. The audit of `sim/`: every random draw goes through a s
 
 ## 2026-12-06: The terrain build-time test measures CPU time, not wall time
 
+*Superseded in part by the 2026-12-07 entry below (issue #79): the test now builds on one thread.*
+
 **Decision (agent, issue #31).** `TerrainTests.BuildsQuickly` times `new Terrain(3)` by the process's CPU time (`Process.TotalProcessorTime` before and after, so the `Parallel.For` worker threads count) and fails above 8 s of CPU. It still reports the wall time beside it.
 
 **Why.** On the 2-core cloud box the build takes about 2.6 s wall when idle but 4.3 to 10 s when other builds run, so the old 4 s wall limit failed on load alone. CPU time barely moves with load: 4.4 to 5.1 s with sibling worker builds running, 4.7 to 5.8 s with three extra busy loops on top (load average 13, wall 10 s). A real doubling of the build's work would pass 8 s.
@@ -367,3 +369,13 @@ Fixing those, a third crash appeared in `plans 50` (Bracket v Flank 4v4 seed 18)
 **Why.** Flares are deterministic once released: same start, same float steps, same terrain, so the client's flare is the host's to the bit (the test finds 0 m difference), and burns out on the same tick. Sending state instead costs every snapshot: at 4v4 with every jet flaring there are up to 64 flares in the air, about 1.8 KB a snapshot at 28 bytes each, on a 1.45 KB snapshot. The event costs about 86 bytes a pair, once: the envelope averages 1.51 KB with every jet flaring, 2.1 KB on the one tick when all eight jets drop a pair together (they do in the measurement because every dispenser starts ready; in play the automatic dispensers fire as missiles close, so pairs spread out).
 
 **Alternatives.** Flare state in the envelope: simple, but over a kilobyte a snapshot when it matters. A bare "pair released" event the client turns into flares from the jet's interpolated pose: fewer bytes, but the interpolated pose is not the host's, so flares would start metres off and missiles decoyed on the host would turn toward nothing.
+
+## 2026-12-07: The terrain build-time test builds on one thread
+
+**Decision (agent, issue #79).** `Terrain` gains a second constructor, `Terrain(seed, threads)`, which caps the `Parallel.For` at `threads` workers (`ParallelOptions.MaxDegreeOfParallelism`; `new Terrain(seed)` passes -1, no cap, as before). `TerrainTests.BuildsQuickly` builds `new Terrain(3, 1)` and keeps the process-CPU-time measure and the 8 s limit; a new `SameGroundOnOneThread` test checks the one-thread build matches the parallel one bit for bit. The game's build is not capped.
+
+**Why.** Process CPU time over a parallel build counts every worker thread, idle spinning and hyper-threaded slowdown included, so it grew with the core count: about 4 s of CPU on the 2-core cloud box, 15 s on the owner's 12 threads, a failure on every run there. On one thread the CPU time is the work itself, whatever the machine has: 4.9 to 5.7 s on the loaded cloud box with `DOTNET_PROCESSOR_COUNT` 2 and 16 alike. Doubling the work per cell (each cell's height computed twice) took it to 11.2 s and failed the test.
+
+**Not capped in the game.** On the 2-core box the parallel build's wall time halves (4.4 s on one thread, 2.2 to 2.5 s uncapped) and its CPU time is the same as one thread's within the noise, so there is no idle cost to save here; a 12-thread machine wasn't available to measure, and capping without a measurement could slow the owner's match start. Left as is.
+
+**Alternatives.** Counting height samples instead of time: wouldn't catch the per-sample cost growing, which is the likelier regression. Timing the parallel build at a fixed `MaxDegreeOfParallelism` above one: the workers still spin and still share cores differently by machine.
