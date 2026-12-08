@@ -26,6 +26,7 @@ using AllTheCircles.Sim.Flight;
 //   dotnet run -c Release --project tools/BalanceHarness -- duel [matches] [row style] [column style]
 //       One 1v1 pairing (default Full v Classic, issue #54), from the normal start and from a neutral pass: kills by
 //       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
+//       Also missiles launched inside 500 m, their hits, and hits after a flare had decoyed the missile (issue #70).
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes] [jets]
 //       Jet matrix (Jets.cs, issues #21, #58, #63): harness-only airframe variants (burner, turner, carrier, and the candidates of #58
