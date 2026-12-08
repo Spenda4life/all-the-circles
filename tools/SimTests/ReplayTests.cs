@@ -142,5 +142,119 @@ namespace AllTheCircles.Tests
             }
             Assert.DoesNotThrow(() => Replay.FromBytes(_bytes).Build(Terrain.Shared), "the same tuning plays again");
         }
+
+        // ------------------------------------------------------------------ format 2: checkpoints, build, exact tuning (#94)
+
+        [Test]
+        public void EveryCheckpointHoldsOnPlayback()
+        {
+            var p = Replay.FromBytes(_bytes).Play(Terrain.Shared);
+            Assert.That(_recorded.Checkpoints.Count, Is.EqualTo(_recorded.Ticks / Replay.CheckpointTicks + 1), "one at tick 0, then one a second");
+            Assert.That(p.Compared, Is.EqualTo(_recorded.Checkpoints.Count));
+            Assert.That(p.Held, Is.True, $"checkpoint {p.FirstDiverged} differed");
+            Assert.That(p.Events.Count(e => e.Event.Type == SimEventType.Kill), Is.EqualTo(_original.Kills));
+        }
+
+        [Test]
+        public void AnAlteredInputFailsAtTheFirstCheckpointAfterIt()
+        {
+            var r = Replay.FromBytes(_bytes);
+            const int tick = 100; // flown in tick 101: the checkpoint at tick 120 (second 2) is the first to see it
+            var c = r.Inputs[0][tick];
+            c.Pitch += 0.05f;
+            r.Inputs[0][tick] = c;
+            var p = Replay.FromBytes(r.ToBytes()).Play(Terrain.Shared);
+            Assert.That(p.FirstDiverged, Is.EqualTo(2));
+            Assert.That(p.Compared, Is.GreaterThan(2), "the playback goes on past it");
+        }
+
+        [Test]
+        public void AnAlteredFingerprintIsRefused()
+        {
+            var r = Replay.FromBytes(_bytes);
+            r.Fingerprint ^= 1;
+            var e = Assert.Throws<ReplayException>(() => Replay.FromBytes(r.ToBytes()).Play(Terrain.Shared));
+            Assert.That(e.Message, Does.Contain("tuning"));
+        }
+
+        [Test]
+        public void AVersion1HeaderIsRefused()
+        {
+            var bytes = (byte[])_bytes.Clone();
+            bytes[4] = 1;
+            bytes[5] = 0;
+            var e = Assert.Throws<ReplayException>(() => Replay.FromBytes(bytes));
+            Assert.That(e.Message, Does.Contain("version 1"));
+        }
+
+        [Test]
+        public void TheBuildCommitAndNamesRoundTrip()
+        {
+            var r = Replay.FromBytes(_bytes);
+            Assert.That(r.Commit, Is.EqualTo(BuildInfo.Commit));
+            Assert.That(r.Protocol, Is.EqualTo(NetConfig.ProtocolVersion));
+            r.Commit = "0123456789ab-dirty";
+            r.Names[1] = "Wing 1";
+            var back = Replay.FromBytes(r.ToBytes());
+            Assert.That(back.Commit, Is.EqualTo("0123456789ab-dirty"));
+            Assert.That(back.Names, Is.EqualTo(r.Names));
+            Assert.That(back.Build(Terrain.Shared).Aircraft[1].Name, Is.EqualTo("Wing 1"));
+        }
+
+        /// <summary>
+        /// A play-test file is recorded with the dev menu's values changed, one of them three steps of 0.1 (not a number "0.###"
+        /// text writes back exactly). A process at defaults takes the file's own values and plays it true.
+        /// </summary>
+        [Test]
+        public void AMatchRecordedWithTunedValuesPlaysAtDefaultsAfterImportingThem()
+        {
+            var steps = Tuning.All.First(x => x.Key == "Missile.Tone before launch (s)");
+            var big = Tuning.All.First(x => x.Key == "Missile.Max turn (g)");
+            Assert.That(steps.Step, Is.EqualTo(0.1f));
+            try
+            {
+                for (int i = 0; i < 3; i++) steps.Set(steps.Get() + steps.Step); // three clicks on the dev menu
+                big.Set(big.Get() + 4f);
+                var start = Start(777, 2);
+                var w = MatchSetup.Create(start, Terrain.Shared);
+                var rec = new ReplayRecorder(start, w);
+                Fly(w, new Run(), 20 * (int)SimConfig.TickRate, rec.Capture);
+                byte[] bytes = rec.Replay.ToBytes();
+
+                Tuning.ImportShared(""); // another PC, at defaults
+                var r = Replay.FromBytes(bytes);
+                Assert.Throws<ReplayException>(() => r.Build(Terrain.Shared), "not without its own values");
+                r.UseItsTuning();
+                Assert.That(Replay.TuningFingerprint(), Is.EqualTo(r.Fingerprint), "the exact values came back");
+                var p = r.Play(Terrain.Shared);
+                Assert.That(p.Compared, Is.EqualTo(21));
+                Assert.That(p.Held, Is.True, $"checkpoint {p.FirstDiverged} differed");
+            }
+            finally { Tuning.ImportShared(""); }
+        }
+
+        /// <summary>A change to the shared tuning mid-match stops the recording on the tick before; what was recorded plays true.</summary>
+        [Test]
+        public void AMidMatchTuningChangeEndsTheRecordingOnTheTickBefore()
+        {
+            var t = Tuning.All.First(x => x.Key == "Gun.Damage per hit");
+            float old = t.Get();
+            var start = Start(31337, 1);
+            var w = MatchSetup.Create(start, Terrain.Shared);
+            var rec = new ReplayRecorder(start, w);
+            try
+            {
+                Fly(w, new Run(), 5 * (int)SimConfig.TickRate, rec.Capture);
+                Assert.That(rec.StoppedByTuning, Is.False);
+                t.Set(old + t.Step);
+                Fly(w, new Run(), 2 * (int)SimConfig.TickRate, rec.Capture);
+                Assert.That(rec.StoppedByTuning, Is.True);
+                Assert.That(rec.Replay.Ticks, Is.EqualTo(5 * (int)SimConfig.TickRate));
+            }
+            finally { t.Apply(old); }
+            var p = Replay.FromBytes(rec.Replay.ToBytes()).Play(Terrain.Shared);
+            Assert.That(p.Compared, Is.EqualTo(6));
+            Assert.That(p.Held, Is.True);
+        }
     }
 }

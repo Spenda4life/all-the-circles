@@ -92,6 +92,8 @@ namespace AllTheCircles.Game
         private Node3D _worldRoot;
         private FxSystem _fx;
         private Hud _hud;
+        /// <summary>Replays and net logs of every match (issue #94).</summary>
+        private readonly PlaytestRecorder _evidence = new PlaytestRecorder();
 
         public float Alpha => _alpha;
         public static Terrain Terrain => Terrain.Shared;
@@ -143,7 +145,8 @@ namespace AllTheCircles.Game
         /// <summary>
         /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
         /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
-        /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin).
+        /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin), --norecord (no replays or
+        /// net logs, issue #94).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -160,12 +163,20 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
                 else if (a == "--botseat") _botSeat = true;
                 else if (a == "--netstats") _netStats = true;
+                else if (a == "--norecord") PlaytestRecorder.Enabled = false;
                 else if (a.StartsWith("--token=") && ulong.TryParse(v, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out ulong token)) _tokenOverride = token;
                 else if (a.StartsWith("--autostart=") && int.TryParse(v, out int n)) _autoLaunchPlayers = n;
                 else if (a.StartsWith("--quit=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q)) _quitAfter = q;
             }
             if (host) HostGame();
             else if (join != null) JoinGame(join);
+        }
+
+        /// <summary>Closing the game writes the match being recorded and the net logs (issue #94).</summary>
+        public override void _ExitTree()
+        {
+            _evidence.EndMatch();
+            _evidence.EndClient();
         }
 
         public override void _Input(InputEvent e)
@@ -182,23 +193,25 @@ namespace AllTheCircles.Game
             KillFeed.Clear();
             _seed++;
 
-            var team = new List<AircraftType>();
-            for (int i = 0; i < TeamSize; i++) team.Add(AircraftType.Fighter);
-            World = World.CreateMatch(team, team, _seed, Terrain);
-            Player = World.Aircraft[0]; // our jet is spawned first
+            // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
+            // following it, the enemy on a plan.
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, Tuning = Tuning.ExportShared() };
+            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner });
+            start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
+            World = MatchSetup.Create(start, Terrain);
+            Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
             Player.Pilot = _shotDir != null ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run lets a bot fly
-            Player.IsPlayer = true;
-            Player.Apply(PlayerLoadout);
-            Player.Name = "You";
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
-            foreach (var a in World.Aircraft) if (!a.IsPlayer && a.Team == Player.Team) a.Order = Order.Follow(Player.Id);
-            EnemyPlan = Plans.All[(int)(World.Random.NextUInt() % (uint)Plans.All.Count)];
-            EnemyPlan.Assign(World, 1 - Player.Team);
+            EnemyPlan = Plans.All[start.Plan[1]];
             Net = null;
-            if (NetPlaytest.On && _shotDir == null)
+            if (!NetPlaytest.On || _shotDir != null) _evidence.BeginMatch(start, World, null);
+            else
             {
+                _evidence.EndMatch(); // the network test session isn't recorded
+                var team = new List<AircraftType>();
+                for (int i = 0; i < TeamSize; i++) team.Add(AircraftType.Fighter);
                 // The world set up above becomes the server; the player flies, sees and hears a client's copy of it.
                 Net = new NetSession(World, World.CreateMatch(team, team, _seed, Terrain), Player.Id, Pilot,
                     NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss, _seed);
@@ -313,6 +326,7 @@ namespace AllTheCircles.Game
             }
             NetNotes.Clear();
             NetMessage = null;
+            _evidence.BeginClient(Client);
             Phase = Phase.Lobby;
             UpdateCursor();
         }
@@ -330,6 +344,7 @@ namespace AllTheCircles.Game
             Pilot = Player.Pilot as PlayerPilot ?? new PlayerPilot();
             Player.Pilot = _botSeat ? new BotBrain(1) : (IPilot)Pilot;
             Server.BeginMatch(World, s);
+            _evidence.BeginMatch(s, World, Server);
             EnemyPlan = PlanOf(s, 1 - Player.Team);
             BeginMatchViews();
         }
@@ -351,6 +366,7 @@ namespace AllTheCircles.Game
         /// <summary>Back to the lobby after a match (the host takes everyone; a client follows the host).</summary>
         public void BackToLobby()
         {
+            _evidence.EndMatch();
             if (Server != null) Server.EndMatch();
             ClearViews();
             MapOpen = false;
@@ -366,6 +382,8 @@ namespace AllTheCircles.Game
         public void LeaveOnline(string message = null)
         {
             bool was = Online || Finder != null;
+            _evidence.EndMatch();
+            _evidence.EndClient();
             Server?.Dispose();
             Server = null;
             Client?.Dispose();
@@ -404,13 +422,15 @@ namespace AllTheCircles.Game
                 Client.Outer = PlayerLoadout.Outer;
                 Client.Inner = PlayerLoadout.Inner;
                 Client.Poll(now);
-                if (Client.State == OnlineClient.Status.Closed) { LeaveOnline(Client.CloseReason); return; }
+                if (Client.State == OnlineClient.Status.Closed) { _evidence.Poll(now); LeaveOnline(Client.CloseReason); return; }
                 foreach (var n in Client.Notices) Note(n);
                 Client.Notices.Clear();
                 if (Client.TakeMatch()) StartClientMatch();
                 // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
                 else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
             }
+            _evidence.Poll(now);
+            if (Server != null && !_evidence.LogsHost) Server.LogEvents.Clear(); // in the lobby nobody takes them
             if (_netStats && now >= _nextStats)
             {
                 _nextStats = now + 5.0;
@@ -440,6 +460,7 @@ namespace AllTheCircles.Game
                 LeaveOnline();
                 return;
             }
+            _evidence.EndMatch();
             ClearViews();
             MapOpen = false;
             World = null;
@@ -669,6 +690,7 @@ namespace AllTheCircles.Game
                     Server?.BeforeTick();
                     World.Tick(dt);
                     Server?.AfterTick();
+                    _evidence.AfterTick();
                 }
                 ProcessEvents();
             }
@@ -727,6 +749,7 @@ namespace AllTheCircles.Game
                         if (actor == Player) ShowToast("FLAMEOUT", Hud.Warn, 3f);
                         break;
                     case SimEventType.MatchOver:
+                        if (!IsClient && Net == null) _evidence.EndMatch(); // after this tick's capture: the whole match
                         AddFeed(e.Text);
                         Phase = Phase.Over;
                         UpdateCursor();

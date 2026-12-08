@@ -33,9 +33,15 @@ using AllTheCircles.Sim.Flight;
 //       and #63) against each other, freelance: what each variant measures at, then each pairing from the normal start and, at
 //       1v1, from a neutral pass. Default sizes 1 and 2; jets, e.g. "Standard,Turner,Delta", picks some (default all).
 //
-//   dotnet run -c Release --project tools/BalanceHarness -- replay [matches] [size]
+//   dotnet run -c Release --project tools/BalanceHarness -- replay [matches] [size] [--save DIR]
 //       Replay check (ReplayCheck.cs, issue #65): records seeded matches (default 4 at 4v4, team plans varied), saves and
 //       loads each, plays it back with no bots, and exits 1 unless the state hash matches on every tick. Prints the sizes.
+//       --save DIR also writes each recording there as a .atcr file.
+//
+//   dotnet run -c Release --project tools/BalanceHarness -- replay <file.atcr>
+//       Plays one replay file, such as a play-test's (issue #94): prints the build that recorded it beside this one (a
+//       warning if they differ: check out its commit first), puts its own shared tuning in place, compares its state hash
+//       once a second, then lists the match's events. Exit 0: every checkpoint held; 1: one differed; 2: refused.
 //
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
@@ -69,11 +75,16 @@ bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 if (plansMode || loadoutMode || jetsMode || duelMode || replayMode) argList.RemoveAt(0);
+if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
+    return ReplayCheck.PlayFile(argList[0], Terrain.Shared);
+string replaySave = null;
+int saveAt = argList.IndexOf("--save");
+if (replayMode && saveAt >= 0 && saveAt + 1 < argList.Count) { replaySave = argList[saveAt + 1]; argList.RemoveRange(saveAt, 2); }
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
 var terrain = Terrain.Shared;
-if (replayMode) return ReplayCheck.Run(argList.Count > 0 ? matches : 4, argList.Count > 1 ? int.Parse(argList[1]) : 4, terrain);
+if (replayMode) return ReplayCheck.Run(argList.Count > 0 ? matches : 4, argList.Count > 1 ? int.Parse(argList[1]) : 4, terrain, replaySave);
 var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
 int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var traced) ? traced : 0;

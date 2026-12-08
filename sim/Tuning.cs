@@ -245,7 +245,7 @@ namespace AllTheCircles.Sim
         {
             var sb = new StringBuilder();
             foreach (var t in All)
-                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(Format(t.Get())).Append('\n');
+                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(FormatExact(t.Get())).Append('\n');
             return sb.ToString();
         }
 
@@ -257,6 +257,12 @@ namespace AllTheCircles.Sim
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The shortest text that reads back as the same float bits. The shared values (<see cref="ExportShared"/>, the online
+        /// start, a replay's start) use it so what a client or a playback applies is exactly what the host flew (issue #94).
+        /// </summary>
+        public static string FormatExact(float v) => v.ToString("R", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// <see cref="ExportShared"/> text as (index, value) pairs, the index counting only the shared values in registration
@@ -289,7 +295,7 @@ namespace AllTheCircles.Sim
             foreach (var t in All) if (!t.Local) shared.Add(t);
             var sb = new StringBuilder();
             foreach (var (i, v) in pairs)
-                if (i >= 0 && i < shared.Count && float.IsFinite(v)) sb.Append(shared[i].Key).Append(" = ").Append(Format(v)).Append('\n');
+                if (i >= 0 && i < shared.Count && float.IsFinite(v)) sb.Append(shared[i].Key).Append(" = ").Append(FormatExact(v)).Append('\n');
             return sb.ToString();
         }
     }

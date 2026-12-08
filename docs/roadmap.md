@@ -20,6 +20,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Lobby: host, join from a LAN list or by address, team and pylon pick, bots fill empty seats
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
+- [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
 - [ ] Network feel approved by play-testing at 100 and 150 ms one way
 - [ ] Play-tested with friends on a LAN
 - [ ] Play-tested over the internet (port forwarded)
@@ -63,7 +64,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] The tactics bot wins the first pass too: it jinks from 1,800 m, before the other gun reaches, at a 3° lead, and beats the old bot 75% of whole matches in the style matrix, both sides (was 57%), and 74% of 800 in `duel` (was 62%) (#69)
 
 ## Next: after online play
-- [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same machine and build only: across machines the float maths may differ
+- [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same build only (#94 puts the commit in the file); across machines the float maths may differ
 - [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 

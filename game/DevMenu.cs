@@ -27,6 +27,8 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(net, "Delay each way (ms)", 0, 400, 10, () => link.LatencyMs, v => link.LatencyMs = v);
             Tuning.AddExternal(net, "Jitter (ms, extra 0 to this)", 0, 100, 5, () => link.JitterMs, v => link.JitterMs = v);
             Tuning.AddExternal(net, "Loss each way (%)", 0, 20, 1, () => link.LossPercent, v => link.LossPercent = v);
+            // Issue #94: replays and net logs of every match, for play-test reports. On by default; --norecord turns it off too.
+            Tuning.AddExternal(net, "Record replays and net logs (1 on, 0 off)", 0, 1, 1, () => PlaytestRecorder.Enabled ? 1 : 0, v => PlaytestRecorder.Enabled = v >= 0.5f);
             if (!FileAccess.FileExists(SavePath)) return;
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f != null) Tuning.Import(f.GetAsText());

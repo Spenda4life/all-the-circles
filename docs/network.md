@@ -77,7 +77,9 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 | `sim/net/OnlineClient.cs` | Lobby, then a `NetClient` fed by the packets; events, orders, the dev-menu values |
 | `sim/net/LanFinder.cs` | Finds games on the local network by broadcast |
 | `sim/net/NetMatch.cs`, `Messages.cs` | The netcode both use: `RemotePilot`, `NetClient`, `PoseHistory`, `Snapshot`, `InputMessage` |
+| `sim/net/NetLog.cs` | The lines of the host's and the clients' net logs (#94) |
 | `game/GameRoot.cs`, `game/Hud.cs` | Host, join and lobby screens; plugging the above into the frame loop |
+| `game/PlaytestRecorder.cs` | Writes each hosted match's replay and net log, and a client's net log (#94) |
 
 ## Testing it
 
@@ -85,6 +87,12 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 - Two copies on one PC: start one with `-- --host`, the other with `-- --join=127.0.0.1`.
 - Fake a bad connection: add `--netlag=100 --netloss=5` (100 ms added to each packet this copy sends, 5% dropped).
 - With no one at the keys: `--botseat` lets a bot fly your jet; `--host --autostart=2` launches once two people are in the lobby; `--netstats` prints the round trip, corrections and packet sizes every 5 s; `--quit=60` quits after 60 s of match (or 5 s after it ends); `--token=HEX` gives a copy its own seat key, so two copies on one PC can each drop out and rejoin. `--headless` works for both copies.
+
+## Play-test evidence (#94)
+
+The host is authoritative, so its recording is the whole match: it records every match it hosts (`sim/Replay.cs`, as offline), friends' sticks included, and the view delay each remote jet's gun rounds look back by, and the playback keeps the same lag-compensation history, so a hosted match plays back true. The file goes to `user://replays/` when the match ends, is left or the game closes, with the build's git commit and the protocol version in its header, and a hash of the whole state once a second so a playback can say which second it parted at.
+
+The connection figures are split: the host writes beside each replay `<name>.netlog.txt` with, once a second, a line per friend of what it can measure (seconds since it last heard them, new inputs that arrived in time that second, their input delay in ticks, slots it had to stand in for a late input, the last and largest snapshot sent to them, missiles and rounds left out of their snapshots) and a line for itself (dropped and broken packets), and a line with the tick for each join, drop, return, bot takeover and change of the shared tuning. Round trip and corrections are measured only on each client, so each client writes `user://netlogs/<UTC time>-client.netlog.txt`: once a second what `--netstats` prints, and a line when the host goes quiet and when it is back. Every log starts with the build, protocol and tuning fingerprint. The newest 20 of each are kept; `--norecord` or the dev menu's Network test switch turns it all off. Shared dev-menu values are sent and saved as the shortest text that reads back as the same float, so what a client or a playback applies is bit for bit what the host flew.
 
 ## Known limits
 
@@ -95,3 +103,4 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 - **Missed events are not replayed** after a rejoin: the kill feed starts again from the rejoin.
 - **A join is not a handshake.** A hello from a forged address takes a lobby seat and draws lobby packets (a couple of hundred bytes, four a second) to that address until it times out after 6 s, so the host can be used to send a few KB to someone else. Bounded by the 8 seats; a join cookie would close it.
 - No relay yet: over the internet someone has to forward a port.
+- **Only the host records the match.** A client's log has its connection figures but no replay; what the client saw (its predicted and interpolated picture) is not recorded.
