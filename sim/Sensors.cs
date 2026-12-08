@@ -7,6 +7,7 @@ namespace AllTheCircles.Sim
     /// Who can see whom. Each jet has eyes (short, with a blind spot behind) and a forward radar cone, shared live with
     /// the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. Heat seekers are passive, so nobody is
     /// warned of a lock; a missile warning sensor sees a burning motor, and a coasting missile is only seen close by.
+    /// With SimConfig.RadarWarning a jet hears enemy radars pointed at it as bearings only, and a jet may fly silent.
     /// </summary>
     public static class Sensors
     {
@@ -16,10 +17,19 @@ namespace AllTheCircles.Sim
             float d = to.Length();
             bool blind = d > SimConfig.BlindRange && SimMath.Angle(-a.Forward, to) < SimConfig.BlindHalfAngle * SimMath.Deg2Rad;
             if (d <= SimConfig.VisualRange && !blind) return true;
+            if (!a.RadarOn && SimConfig.RadarWarning) return false; // a silent jet has only its eyes
             float range = b.Altitude < SimConfig.SweepFloor ? Math.Min(SimConfig.RadarRange, SimConfig.LowRadarRange) : SimConfig.RadarRange;
             if (a.JammerPairs > 0) range *= MathF.Pow(WeaponDefs.Pods.JammerRadarBoost, a.JammerPairs);
             if (b.JammerPairs > 0) range *= MathF.Pow(WeaponDefs.Pods.JammerRadarHide, b.JammerPairs);
             return d <= range && SimMath.Angle(a.Forward, to) <= SimConfig.RadarHalfAngle * SimMath.Deg2Rad;
+        }
+
+        /// <summary>Whether <paramref name="a"/> hears <paramref name="b"/>'s radar: it is on and has a inside its cone and the warning range.</summary>
+        public static bool Hears(Aircraft a, Aircraft b)
+        {
+            if (!b.RadarOn) return false;
+            Vector3 to = a.Position - b.Position;
+            return to.Length() <= SimConfig.RadarWarningRange && SimMath.Angle(b.Forward, to) <= SimConfig.RadarHalfAngle * SimMath.Deg2Rad;
         }
 
         public static void Update(World w)
@@ -38,6 +48,15 @@ namespace AllTheCircles.Sim
                 if (!a.Alive) continue;
                 foreach (var m in all)
                     if (m.Alive && m.Team == a.Team) a.KnownContacts.UnionWith(m.OwnContacts);
+            }
+
+            // Radar warning: each jet hears, for itself only, the direction of every enemy radar that has it in its cone.
+            foreach (var a in all)
+            {
+                a.Heard.Clear();
+                if (!a.Alive || !SimConfig.RadarWarning) continue;
+                foreach (var b in all)
+                    if (b.Alive && b.Team != a.Team && Hears(a, b)) a.Heard.Add(SimMath.SafeNormalize(SimMath.Flat(b.Position - a.Position), SimMath.Forward));
             }
 
             foreach (var a in all)

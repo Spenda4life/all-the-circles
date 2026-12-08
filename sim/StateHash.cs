@@ -56,6 +56,9 @@ namespace AllTheCircles.Sim
                 h.Add(-1);
                 foreach (int id in a.OwnContacts) h.Add(id);
                 h.Add(-1);
+                h.Add(a.RadarOn);
+                foreach (var v in a.Heard) h.Add(v);
+                h.Add(-1);
             }
             foreach (var m in w.Missiles)
             {

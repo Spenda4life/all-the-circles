@@ -109,6 +109,9 @@ namespace AllTheCircles.Sim
             Add("General", "Missile warning: coasting seen to (m)", 0, 10000, 100, () => SimConfig.WarnVisualRange, v => SimConfig.WarnVisualRange = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
+            Add("General", "Radar warning, silent roles (1 = on)", 0, 1, 1, () => SimConfig.RadarWarning ? 1f : 0f, v => SimConfig.RadarWarning = v > 0.5f);
+            Add("General", "Radar warning: heard to (m)", 2000, 60000, 1000, () => SimConfig.RadarWarningRange, v => SimConfig.RadarWarningRange = v);
+            Add("General", "Silent roles: radar on inside (m)", 0, 40000, 500, () => SimConfig.SilentUntil, v => SimConfig.SilentUntil = v);
 
             // Turning-fight tactics (BotStyle.Tactics)
             Add("Bots", "Lag pursuit inside (m)", 0, 5000, 100, () => SimConfig.BotLagRange, v => SimConfig.BotLagRange = v);

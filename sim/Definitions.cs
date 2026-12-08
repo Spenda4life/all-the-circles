@@ -262,6 +262,13 @@ namespace AllTheCircles.Sim
         public static float BlindRange = 800f;     // ...beyond this
         public static float LowRadarRange = 5000f; // radar loses jets under SweepFloor beyond this
 
+        // Radar warning (strategy.md round 14, #67): off by default, measured and kept as a switch. On, a jet inside an enemy
+        // radar's cone and RadarWarningRange hears it as a bearing only (no range, no height, no track; never shared), and
+        // the plans' silent roles (Role.Silent) fly with their radar off until near, seeing through eyes and the datalink.
+        public static bool RadarWarning = false;
+        public static float RadarWarningRange = 30000f; // m: a radar is heard this far inside its cone (twice its reach)
+        public static float SilentUntil = 10000f;       // m: a silent role switches its radar on this close to where the enemy should be, or once it fights
+
         // Missile warning: an ultraviolet sensor sees a burning motor, and anyone sees a missile close by.
         public static float WarnMotorRange = 10000f;
         public static float WarnVisualRange = 2500f;

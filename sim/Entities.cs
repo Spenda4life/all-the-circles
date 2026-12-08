@@ -108,6 +108,13 @@ namespace AllTheCircles.Sim
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
+        /// <summary>Whether this jet's radar is on. Only a bot flying a silent role turns it off, and only with SimConfig.RadarWarning.</summary>
+        public bool RadarOn = true;
+        /// <summary>
+        /// Radar warning (SimConfig.RadarWarning): a flat unit direction toward each enemy radar whose cone has us in reach, in
+        /// aircraft order. A bearing only: no range, no height, no track, and never shared with the team.
+        /// </summary>
+        public readonly List<Vector3> Heard = new List<Vector3>();
         public Missile Threat;        // most urgent missile homing on us that we know about
         public float ThreatTime;      // its seconds to impact
         public Vector3 ThreatDirection;
