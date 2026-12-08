@@ -204,12 +204,153 @@ namespace AllTheCircles.Tests
                         TestContext.WriteLine($"{k}: host {(k < s.HostEvents.Count ? s.HostEvents[k].Type + " " + s.HostEvents[k].Text : "-")} | client {(k < got.Count ? got[k].Type + " " + got[k].Text : "-")}");
                 }
                 Assert.That(got.Count, Is.EqualTo(s.HostEvents.Count), $"client {i}");
-                for (int k = 0; k < got.Count; k++)
+                // A flare pair's event is played when the pair is drawn (the dropping jet's clock), so those may come later;
+                // everything else comes in the host's order.
+                var hostRest = s.HostEvents.FindAll(e => e.Type != SimEventType.Flares);
+                var gotRest = got.FindAll(e => e.Type != SimEventType.Flares);
+                Assert.That(gotRest.Count, Is.EqualTo(hostRest.Count), $"client {i}");
+                for (int k = 0; k < gotRest.Count; k++)
                 {
-                    Assert.That(got[k].Type, Is.EqualTo(s.HostEvents[k].Type));
-                    Assert.That(got[k].Text, Is.EqualTo(s.HostEvents[k].Text));
+                    Assert.That(gotRest[k].Type, Is.EqualTo(hostRest[k].Type));
+                    Assert.That(gotRest[k].Text, Is.EqualTo(hostRest[k].Text));
+                }
+                foreach (var a in s.World.Aircraft)
+                    Assert.That(got.FindAll(e => e.Type == SimEventType.Flares && e.ActorId == a.Id).Count,
+                        Is.EqualTo(s.HostEvents.FindAll(e => e.Type == SimEventType.Flares && e.ActorId == a.Id).Count), $"client {i}, flares of jet {a.Id}");
+            }
+        }
+
+        /// <summary>Where the host had each flare, by flare id and age (both sides add the same dt, so ages match exactly).</summary>
+        private sealed class FlareLog
+        {
+            public readonly Dictionary<(int Id, float Age), (int Tick, Vector3 Position)> At = new Dictionary<(int, float), (int, Vector3)>();
+            public readonly Dictionary<int, int> Released = new Dictionary<int, int>(), LastSeen = new Dictionary<int, int>();
+            public readonly Dictionary<int, Flare> Objects = new Dictionary<int, Flare>(); // once gone, its Age is the age it went out at
+
+            public void Record(World w)
+            {
+                foreach (var f in w.Flares)
+                {
+                    At[(f.Id, f.Age)] = (w.Ticks, f.Position);
+                    if (!Released.ContainsKey(f.Id)) Released[f.Id] = w.Ticks;
+                    LastSeen[f.Id] = w.Ticks;
+                    Objects[f.Id] = f;
                 }
             }
+        }
+
+        [Test]
+        public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
+        {
+            const float lag = 0.06f, jitter = lag * 0.3f;
+            // Stated tolerance on top of the link and the interpolation delay: three lost snapshots in a row (5% loss each).
+            const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
+            int lateTicks = (int)MathF.Ceiling((lag + jitter + SimConfig.InterpolationDelay + tolerance) / SimConfig.Dt);
+
+            using var s = new Session(2, lag: lag, loss: 0.05f);
+            s.Run(1f);
+            s.Launch(seed: 3, teamSize: 3);
+            var host = new FlareLog();
+            var firstShown = new List<Dictionary<int, int>> { new Dictionary<int, int>(), new Dictionary<int, int>() };
+            var drawn = new List<Dictionary<int, Flare>> { new Dictionary<int, Flare>(), new Dictionary<int, Flare>() };
+            var ahead = new List<(int Id, float Age, Vector3 Position)>(); // our own, drawn ahead of the host: checked at the end
+            int checkedPositions = 0;
+            float worstMiss = 0f, worstLate = 0f;
+            int frames = (int)(240f * SimConfig.TickRate);
+            for (int k = 0; k < frames && s.World.State == MatchState.Running; k++)
+            {
+                s.Frame();
+                host.Record(s.World);
+                for (int i = 0; i < s.Clients.Count; i++)
+                {
+                    if (s.Clients[i].World == null) continue;
+                    var seen = new HashSet<int>();
+                    foreach (var f in s.Clients[i].World.Flares)
+                    {
+                        Assert.That(seen.Add(f.Id), Is.True, $"client {i} draws flare {f.Id} twice");
+                        if (!firstShown[i].ContainsKey(f.Id)) firstShown[i][f.Id] = s.World.Ticks;
+                        drawn[i][f.Id] = f;
+                        if (!host.At.TryGetValue((f.Id, f.Age), out var h)) { ahead.Add((f.Id, f.Age, f.Position)); continue; }
+                        checkedPositions++;
+                        worstMiss = MathF.Max(worstMiss, Vector3.Distance(f.Position, h.Position));
+                        worstLate = MathF.Max(worstLate, (s.World.Ticks - h.Tick) * SimConfig.Dt);
+                    }
+                }
+            }
+            var overAt = s.World.Ticks;
+            int aheadChecked = 0;
+            foreach (var (id, age, pos) in ahead)
+            {
+                if (!host.At.TryGetValue((id, age), out var h)) continue; // the match ended first
+                aheadChecked++;
+                worstMiss = MathF.Max(worstMiss, Vector3.Distance(pos, h.Position));
+            }
+            TestContext.WriteLine($"state {s.World.State} at {overAt * SimConfig.Dt:0} s, host flares {host.Released.Count}, positions checked {checkedPositions} (+{aheadChecked} of our own drawn ahead of the host), worst miss {worstMiss:0.0000} m, worst late {worstLate * 1000:0} ms (bound {lateTicks * SimConfig.Dt * 1000:0} ms)");
+            Assert.That(host.Released.Count, Is.GreaterThan(20), "the match had flares in it");
+            Assert.That(worstMiss, Is.LessThan(0.01f), "the same ballistic steps from the same start");
+            Assert.That(worstLate, Is.LessThanOrEqualTo(lateTicks * SimConfig.Dt + 1e-4f), "drawn no further behind the host than the link, the interpolation delay and the tolerance");
+
+            for (int i = 0; i < s.Clients.Count; i++)
+            {
+                foreach (var kv in host.Released)
+                {
+                    int id = kv.Key, released = kv.Value;
+                    if (released > overAt - lateTicks) continue; // too late in the match to have arrived
+                    Assert.That(firstShown[i].ContainsKey(id), Is.True, $"client {i} never drew flare {id}");
+                    Assert.That(firstShown[i][id] - released, Is.LessThanOrEqualTo(lateTicks), $"client {i}, flare {id}: appeared late");
+                    // Burnt out (or in the ground) on the host while the match ran: it went out on the client at the same age.
+                    var hostFlare = host.Objects[id];
+                    if (host.LastSeen[id] < overAt - 1 && !s.Clients[i].World.Flares.Contains(drawn[i][id]))
+                        Assert.That(drawn[i][id].Age, Is.EqualTo(hostFlare.Age), $"client {i}, flare {id}: went out at another time");
+                }
+            }
+
+            // After the match nothing is left burning on the clients.
+            s.Run(WeaponDefs.Flare.BurnTime + 1f);
+            foreach (var c in s.Clients) Assert.That(c.World.Flares, Is.Empty);
+        }
+
+        /// <summary>Flies a jet as its pilot would, with the flare button held (with automatic flares off, a pair every interval).</summary>
+        private sealed class HoldFlares : IPilot
+        {
+            private readonly IPilot _inner;
+            public HoldFlares(IPilot inner) { _inner = inner; }
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input) { _inner?.Think(w, me, dt, ref input); input.Flares = true; }
+        }
+
+        [Test]
+        public void EnvelopeBytesWithAndWithoutFlares()
+        {
+            var fl = WeaponDefs.Flare;
+            bool auto = fl.Auto;
+            try
+            {
+                using var s = new Session(1);
+                s.Run(0.5f);
+                s.Launch(seed: 5, teamSize: 4);
+                s.Run(3f);
+                int without = 0, n = 0;
+                for (int k = 0; k < 60; k++) { s.Frame(); if (s.World.Ticks % SimConfig.SnapshotInterval == 0) { without += s.Server.LastPacketBytes; n++; } }
+                float meanWithout = (float)without / n;
+
+                fl.Auto = false;
+                foreach (var a in s.World.Aircraft) a.Pilot = new HoldFlares(a.Pilot);
+                int with = 0, max = 0, maxFlares = 0;
+                n = 0;
+                for (int k = 0; k < 120; k++)
+                {
+                    s.Frame();
+                    if (s.World.Ticks % SimConfig.SnapshotInterval != 0) continue;
+                    with += s.Server.LastPacketBytes; n++;
+                    max = Math.Max(max, s.Server.LastPacketBytes);
+                    maxFlares = Math.Max(maxFlares, s.World.Flares.Count);
+                }
+                float meanWith = (float)with / n;
+                TestContext.WriteLine($"4v4 envelope: {meanWithout:0} B without flares; every jet flaring: {meanWith:0} B mean, {max} B at most ({maxFlares} flares in the air)");
+                Assert.That(s.Clients[0].World.Flares.Count, Is.GreaterThan(0));
+                Assert.That(max - meanWithout, Is.LessThan(8 * 100), "at most one pair a jet in an envelope, each under 100 B");
+            }
+            finally { fl.Auto = auto; }
         }
 
         [Test]
