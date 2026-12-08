@@ -44,9 +44,41 @@ namespace AllTheCircles.Tests
                     Wires.Add(wire);
                     var t = (Meter)Wrap(wire, 10 + i);
                     ClientTransports.Add(t);
-                    Clients.Add(new OnlineClient(t, "Friend" + i, null) { BotSeat = true });
+                    Clients.Add(new OnlineClient(t, "Friend" + i, null, TokenOf(i)) { BotSeat = true });
                     ClientEvents.Add(new List<SimEvent>());
                 }
+            }
+
+            /// <summary>Each test client's seat key: distinct, as two installs' are.</summary>
+            public static ulong TokenOf(int i) => 0xA11C1C1E5000UL + (ulong)i;
+
+            /// <summary>
+            /// The game on client <paramref name="i"/> starts again (a crash, a new network): the old one goes silent for good and a
+            /// fresh client with <paramref name="token"/> joins from a new address in its place.
+            /// </summary>
+            public OnlineClient Restart(int i, ulong token)
+            {
+                Wires[i].Closed = true;
+                var wire = Net.NewClient();
+                Wires[i] = wire;
+                var t = (Meter)Wrap(wire, 100 + i);
+                ClientTransports[i] = t;
+                Clients[i] = new OnlineClient(t, "Friend" + i, null, token) { BotSeat = true };
+                ClientEvents[i] = new List<SimEvent>();
+                return Clients[i];
+            }
+
+            /// <summary>Another friend joins, from a new address.</summary>
+            public OnlineClient Add(ulong token, string name = "Late")
+            {
+                var wire = Net.NewClient();
+                Wires.Add(wire);
+                var t = (Meter)Wrap(wire, 200 + Clients.Count);
+                ClientTransports.Add(t);
+                var c = new OnlineClient(t, name, null, token) { BotSeat = true };
+                Clients.Add(c);
+                ClientEvents.Add(new List<SimEvent>());
+                return c;
             }
 
             private ITransport Wrap(ITransport t, int seed) => new Meter(_lag > 0f || _loss > 0f || _duplicate > 0f || _reorder > 0f
@@ -826,7 +858,7 @@ namespace AllTheCircles.Tests
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }
 
-        private static byte[] HelloPacket(string name, int team)
+        private static byte[] HelloPacket(string name, int team, ulong token = 0)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.Hello);
@@ -835,6 +867,7 @@ namespace AllTheCircles.Tests
             w.I8(team);
             w.U8(0);
             w.U8(0);
+            w.U64(token);
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }
 
@@ -1067,6 +1100,273 @@ namespace AllTheCircles.Tests
                 client.Dispose();
                 server.Dispose();
             }
+        }
+
+        // ------------------------------------------------------------------ a friend who drops out (docs/network.md)
+
+        /// <summary>Runs until <paramref name="done"/> or <paramref name="seconds"/> pass; true if it came true.</summary>
+        private static bool RunUntil(Session s, float seconds, Func<bool> done)
+        {
+            for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++)
+            {
+                if (done()) return true;
+                s.Frame();
+            }
+            return done();
+        }
+
+        /// <summary>Runs until <paramref name="c"/> flies again and the host has its first input (a person flies the seat).</summary>
+        private static bool Back(Session s, OnlineClient c, int jet) => RunUntil(s, 3f, () => c.Running && s.World.Get(jet).IsPlayer);
+
+        private static void Seated(Session s, OnlineClient c, int jetId, string because)
+        {
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch), because);
+            Assert.That(c.Jet, Is.Not.Null, because);
+            Assert.That(c.Jet.Id, Is.EqualTo(jetId), because + ": the same jet");
+            var hostJet = s.World.Get(jetId);
+            Assert.That(hostJet.IsPlayer, Is.True, because + ": a person flies it again");
+            if (hostJet.Alive) Assert.That(hostJet.Pilot, Is.InstanceOf<RemotePilot>(), because + ": no longer a bot");
+        }
+
+        /// <summary>
+        /// The game crashed: a fresh client with the same token, from a new address, after the bot took the seat, flies the same
+        /// jet on, predicted as closely as on a clean link, and hears only what happened after it came back.
+        /// </summary>
+        [Test]
+        public void ACrashedFriendRejoinsFromANewAddressAndFliesTheSameJet()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch();
+            s.Run(3f);
+            var old = s.Clients[0];
+            int jet = old.Jet.Id, id = old.MyId;
+            string name = old.Me.Name;
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(s.World.Get(jet).Pilot, Is.InstanceOf<BotBrain>(), "the bot took the seat");
+            Assert.That(s.Server.Players.Exists(p => p.Id == id), Is.False);
+
+            float back = s.World.Time;
+            var c = s.Restart(0, Session.TokenOf(0));
+            Assert.That(Back(s, c, jet), Is.True, "the fresh client is flying");
+            Seated(s, c, jet, "after the rejoin");
+            Assert.That(c.MyId, Is.EqualTo(id), "the same lobby player");
+            Assert.That(s.Server.Players.Find(p => p.Id == id).Name, Is.EqualTo(name));
+            Assert.That(s.Server.Notices, Has.Some.Contains("is back"));
+            s.Run(15f);
+            Seated(s, c, jet, "15 s on");
+            TestContext.WriteLine($"after the rejoin: max correction {c.MaxCorrection:0.000} m, {c.Snapshots} snapshots, {s.ClientEvents[0].Count} events");
+            Assert.That(c.MaxCorrection, Is.LessThan(0.5f), "the clean-link tolerance");
+            foreach (var e in s.ClientEvents[0]) Assert.That(e.Time, Is.GreaterThanOrEqualTo(back - 1e-3f), $"no event from before the rejoin ({e.Type})");
+            Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+        }
+
+        /// <summary>
+        /// The same client object rides out a cut: 10 s both ways (the host lets go and takes it back), 10 s of only the host's
+        /// packets lost (the host never lets go), and one longer than the rejoin window (it gives up).
+        /// </summary>
+        [Test]
+        public void TheSameClientReconnectsByItselfAfterACut()
+        {
+            foreach (bool deaf in new[] { false, true })
+            {
+                using var s = new Session(1);
+                s.Run(0.5f);
+                s.Launch();
+                s.Run(3f);
+                var c = s.Clients[0];
+                int jet = c.Jet.Id;
+                if (deaf) s.Wires[0].Deaf = true; else s.Wires[0].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+                Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Reconnecting), $"deaf {deaf}: it noticed");
+                Assert.That(c.World, Is.Null);
+                Assert.That(c.ReconnectSecondsLeft, Is.InRange(NetConfig.RejoinWindow - NetConfig.Timeout - 2.0, NetConfig.RejoinWindow - NetConfig.Timeout));
+                Assert.That(s.World.Get(jet).Pilot, Is.InstanceOf<BotBrain>(), $"deaf {deaf}: a bot flies the seat meanwhile");
+                if (deaf) Assert.That(s.Server.Players.Count, Is.EqualTo(2), "the host still hears it and never let go");
+                s.Run(3f);
+                s.Wires[0].Deaf = s.Wires[0].Closed = false;
+                Assert.That(Back(s, c, jet), Is.True, $"deaf {deaf}: back in");
+                Seated(s, c, jet, $"deaf {deaf}");
+                s.Run(5f);
+                Seated(s, c, jet, $"deaf {deaf}, 5 s on");
+                Assert.That(c.MaxCorrection, Is.LessThan(0.5f));
+                Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+            }
+
+            using var t = new Session(1);
+            t.Run(0.5f);
+            t.Launch();
+            t.Run(3f);
+            t.Wires[0].Closed = true;
+            t.Run((float)NetConfig.RejoinWindow + 1f);
+            Assert.That(t.Clients[0].State, Is.EqualTo(OnlineClient.Status.Closed), "a cut past the window ends it");
+            Assert.That(t.Clients[0].CloseReason, Does.Contain("Lost connection"));
+        }
+
+        /// <summary>
+        /// Back from a new address before the host noticed the old one went quiet: no answer (the old peer still holds the seat)
+        /// until it times out; then the seat, not a newcomer's place.
+        /// </summary>
+        [Test]
+        public void ANewAddressWaitsForTheOldPeerToTimeOutThenGetsTheJet()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch();
+            s.Run(3f);
+            int jet = s.Clients[0].Jet.Id, id = s.Clients[0].MyId;
+            s.Wires[0].Closed = true; // the old address goes quiet...
+            s.Run(1f);
+            var c = s.Restart(0, Session.TokenOf(0)); // ...and the same player says hello from a new one
+            s.Run((float)NetConfig.Timeout - 2f);
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Connecting), "no reply while the old peer holds the seat");
+            Assert.That(s.Server.Players.Count, Is.EqualTo(2), "and nothing created");
+            Assert.That(s.World.Get(jet).Pilot, Is.InstanceOf<RemotePilot>(), "the old peer's");
+            Assert.That(RunUntil(s, 4f, () => c.Running && s.World.Get(jet).IsPlayer), Is.True, "after the timeout it gets in");
+            Seated(s, c, jet, "the seat, not a newcomer's place");
+            Assert.That(c.MyId, Is.EqualTo(id));
+            Assert.That(s.Server.Faults, Is.Zero);
+        }
+
+        /// <summary>A gap shorter than the timeout changes nothing: no rejoin, the same pilot, still a person's jet.</summary>
+        [Test]
+        public void AShortGapNeedsNoRejoin()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch();
+            s.Run(3f);
+            var c = s.Clients[0];
+            int jet = c.Jet.Id;
+            var pilot = s.World.Get(jet).Pilot;
+            s.Wires[0].Closed = true;
+            for (int i = 0; i < 3 * SimConfig.TickRate; i++) { s.Frame(); Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch)); }
+            s.Wires[0].Closed = false;
+            for (int i = 0; i < 3 * SimConfig.TickRate; i++) { s.Frame(); Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch)); }
+            Assert.That(s.World.Get(jet).Pilot, Is.SameAs(pilot));
+            Assert.That(s.World.Get(jet).IsPlayer, Is.True);
+            Assert.That(s.Server.Notices, Has.None.Contains("is back"));
+        }
+
+        /// <summary>Who gets a seat back, and who doesn't: newcomers, a full game, a dead jet, the next match, forged and duplicate tokens.</summary>
+        [Test]
+        public void OnlyTheSeatsOwnTokenTakesItBack()
+        {
+            // A newcomer mid-match gets another id and no start; with every other place taken, the returning token still gets in.
+            using (var s = new Session(1))
+            {
+                s.Run(0.5f);
+                s.Launch();
+                s.Run(2f);
+                int jet = s.Clients[0].Jet.Id, id = s.Clients[0].MyId;
+                s.Wires[0].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+                var late = new List<OnlineClient>();
+                for (int k = 0; k < NetConfig.MaxPlayers - 1; k++) late.Add(s.Add(0xBEEF00UL + (ulong)k, "Late" + k));
+                s.Run(1.5f);
+                for (int k = 0; k < late.Count - 1; k++)
+                {
+                    Assert.That(late[k].State, Is.EqualTo(OnlineClient.Status.Lobby), "a newcomer waits in the lobby");
+                    Assert.That(late[k].MyId, Is.Not.EqualTo(id), "the dropped player's id is kept for them");
+                    Assert.That(late[k].Match, Is.Null, "and gets no start");
+                }
+                Assert.That(late[late.Count - 1].State, Is.EqualTo(OnlineClient.Status.Closed), "the returning seat counts toward full");
+                var c = s.Restart(0, Session.TokenOf(0));
+                Assert.That(Back(s, c, jet), Is.True, "the seat's own token is still admitted");
+                Seated(s, c, jet, "into a full game");
+                Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
+            }
+
+            // A rejoin to a jet shot down while away: the start and snapshots, spectating, inputs still flowing, no faults.
+            using (var s = new Session(1))
+            {
+                s.Run(0.5f);
+                s.Launch();
+                s.Run(2f);
+                int jet = s.Clients[0].Jet.Id;
+                s.Wires[0].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+                var hostJet = s.World.Get(jet);
+                hostJet.Alive = false;
+                hostJet.Health = 0f;
+                var c = s.Restart(0, Session.TokenOf(0));
+                Assert.That(Back(s, c, jet), Is.True);
+                s.Run(5f);
+                Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch));
+                Assert.That(c.Jet.Id, Is.EqualTo(jet));
+                Assert.That(c.Jet.Alive, Is.False, "it spectates");
+                Assert.That(hostJet.IsPlayer, Is.True);
+                Assert.That(s.ClientTransports[0].Count, Is.GreaterThan(4 * SimConfig.TickRate), "and keeps sending");
+                Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+            }
+
+            // After the match ends an old token is just a lobby join; a client reconnecting into a lobby goes there at once.
+            using (var s = new Session(1))
+            {
+                s.Run(0.5f);
+                s.Launch();
+                s.Run(2f);
+                var c = s.Clients[0];
+                s.Wires[0].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+                Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Reconnecting));
+                s.Server.EndMatch();
+                s.World = null;
+                s.Wires[0].Closed = false;
+                Assert.That(RunUntil(s, 1f, () => c.State == OnlineClient.Status.Lobby), Is.True, "answered by a lobby with no match");
+                Assert.That(s.Server.Players.Count, Is.EqualTo(2));
+                s.Launch(seed: 5);
+                Assert.That(RunUntil(s, 2f, () => c.Running), Is.True, "and seated in the next match as anyone");
+            }
+
+            // A forged hello with no token or a wrong one takes no seat; a duplicate token can't claim the first holder's seat.
+            using (var s = new Session(2))
+            {
+                s.Clients[1] = new OnlineClient(s.ClientTransports[1], "Twin", null, Session.TokenOf(0)) { BotSeat = true };
+                s.Run(1f);
+                Assert.That(s.Server.Players.Count, Is.EqualTo(3), "a duplicate token still plays");
+                s.Launch(teamSize: 2);
+                s.Run(2f);
+                int jet0 = s.Clients[0].Jet.Id, jet1 = s.Clients[1].Jet.Id;
+                var pilot0 = s.World.Get(jet0).Pilot;
+                s.Wires[1].Closed = true; // the twin drops out: its seat has no key
+                s.Run((float)NetConfig.Timeout + 1f);
+                Assert.That(s.World.Get(jet1).Pilot, Is.InstanceOf<BotBrain>());
+                var noToken = HelloPacket("Forger", 0);
+                var wrong = HelloPacket("Forger", 0, 0xDEADUL);
+                s.Net.Host.Inject(9001, noToken, noToken.Length);
+                s.Net.Host.Inject(9002, wrong, wrong.Length);
+                var claimant = s.Add(Session.TokenOf(0), "Claimant"); // the shared token, from a new address
+                s.Run(2f);
+                foreach (var p in s.Server.Players)
+                    if (p.Id != 0 && p.Id != s.Clients[0].MyId) Assert.That(s.Server.Match.SlotOf(p.Id), Is.LessThan(0), $"{p.Name} took no seat");
+                Assert.That(claimant.Match, Is.Null, "the token's holder flies its seat: nothing for a second address");
+                Assert.That(s.World.Get(jet1).Pilot, Is.InstanceOf<BotBrain>(), "the keyless seat stays the bot's");
+                Assert.That(s.World.Get(jet0).Pilot, Is.SameAs(pilot0), "the holder's jet is untouched");
+                Assert.That(s.Clients[0].State, Is.EqualTo(OnlineClient.Status.InMatch));
+                Assert.That(s.Server.Faults, Is.Zero);
+            }
+        }
+
+        /// <summary>Everyone else hears a friend drop out and come back, by the seat changing hands in the snapshots.</summary>
+        [Test]
+        public void OthersAreToldWhenAFriendDropsAndComesBack()
+        {
+            using var s = new Session(2);
+            s.Run(1f);
+            s.Launch();
+            s.Run(2f);
+            var other = s.Clients[1];
+            other.Notices.Clear();
+            string name = s.Clients[0].Me.Name;
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(other.Notices, Has.Some.EqualTo($"{name} lost connection"));
+            s.Wires[0].Closed = false;
+            s.Run(3f);
+            Assert.That(other.Notices, Has.Some.EqualTo($"{name} is back"));
+            Assert.That(s.Clients[0].Notices, Has.None.Contains(name), "nobody is told about themselves");
         }
     }
 }

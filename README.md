@@ -22,7 +22,7 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 - Over the internet the host forwards **UDP port 47800** on their router to their PC. Windows asks the host to let the game through the firewall the first time: allow it.
 - Two copies on one PC: `godot --path . -- --host` and `godot --path . -- --join=127.0.0.1`.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
-- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in). How it works: [docs/network.md](docs/network.md).
+- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC). How it works: [docs/network.md](docs/network.md).
 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 

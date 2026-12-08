@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 4;
+        public const ushort ProtocolVersion = 5;
         public const int DefaultPort = 47800;
         public const int MaxPlayers = 8;
         public const int MaxPerTeam = 4;
@@ -18,6 +18,11 @@ namespace AllTheCircles.Sim.Net
         public const int InputRedundancy = 2;
         /// <summary>Seconds of silence before a peer counts as gone.</summary>
         public const double Timeout = 6.0;
+        /// <summary>
+        /// Seconds of silence a client in a match keeps asking to rejoin before it gives up (docs/network.md, "A friend who
+        /// drops out"). It counts from the last packet heard, so it includes the <see cref="Timeout"/> before the retry.
+        /// </summary>
+        public const double RejoinWindow = 30.0;
         /// <summary>Lobby and hello packets per second (they repeat until things change).</summary>
         public const double LobbyRate = 4.0;
         public const int MaxEventsPerSnapshot = 24;
@@ -61,7 +66,7 @@ namespace AllTheCircles.Sim.Net
     public enum PacketType : byte
     {
         // client -> host
-        Hello = 1,      // join, and the player's lobby choices; repeated while in the lobby
+        Hello = 1,      // join, the player's lobby choices and seat token; repeated while in the lobby or reconnecting
         Input = 2,      // the latest ticks of stick (InputMessage), acks, map orders
         Bye = 3,
         Discover = 4,   // broadcast on the LAN: is anyone hosting?
@@ -98,6 +103,7 @@ namespace AllTheCircles.Sim.Net
         public void U16(int v) => BinaryPrimitives.WriteUInt16LittleEndian(Take(2), (ushort)v);
         public void I16(int v) => BinaryPrimitives.WriteInt16LittleEndian(Take(2), (short)Math.Clamp(v, short.MinValue, short.MaxValue));
         public void U32(uint v) => BinaryPrimitives.WriteUInt32LittleEndian(Take(4), v);
+        public void U64(ulong v) => BinaryPrimitives.WriteUInt64LittleEndian(Take(8), v);
         public void I32(int v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), v);
         public void F32(float v) => BinaryPrimitives.WriteInt32LittleEndian(Take(4), BitConverter.SingleToInt32Bits(v));
         public void Vec3(Vector3 v) { F32(v.X); F32(v.Y); F32(v.Z); }
@@ -196,6 +202,7 @@ namespace AllTheCircles.Sim.Net
         public int U16() { if (!Have(2)) return 0; int v = BinaryPrimitives.ReadUInt16LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 2)); _pos += 2; return v; }
         public int I16() { if (!Have(2)) return 0; int v = BinaryPrimitives.ReadInt16LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 2)); _pos += 2; return v; }
         public uint U32() { if (!Have(4)) return 0; uint v = BinaryPrimitives.ReadUInt32LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 4)); _pos += 4; return v; }
+        public ulong U64() { if (!Have(8)) return 0; ulong v = BinaryPrimitives.ReadUInt64LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 8)); _pos += 8; return v; }
         public int I32() { if (!Have(4)) return 0; int v = BinaryPrimitives.ReadInt32LittleEndian(new ReadOnlySpan<byte>(_buf, _pos, 4)); _pos += 4; return v; }
 
         public float F32()

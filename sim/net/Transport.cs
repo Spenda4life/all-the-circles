@@ -194,16 +194,19 @@ namespace AllTheCircles.Sim.Net
     public sealed class LoopbackNetwork
     {
         private readonly List<LoopbackTransport> _clients = new List<LoopbackTransport>();
+        private int _lastId;
         public readonly LoopbackTransport Host;
 
         public LoopbackNetwork() { Host = new LoopbackTransport(this, -1); }
 
         public LoopbackTransport NewClient()
         {
-            var c = new LoopbackTransport(this, _clients.Count + 1);
+            var c = new LoopbackTransport(this, ++_lastId);
             _clients.Add(c);
             return c;
         }
+
+        internal int NewId() => ++_lastId;
 
         internal void Deliver(LoopbackTransport from, int peer, byte[] data, int length)
         {
@@ -211,7 +214,7 @@ namespace AllTheCircles.Sim.Net
             Buffer.BlockCopy(data, 0, copy, 0, length);
             if (from == Host)
             {
-                foreach (var c in _clients) if (c.Id == peer && !c.Closed) c.Inbox.Enqueue((0, copy));
+                foreach (var c in _clients) if (c.Id == peer && !c.Closed && !c.Deaf) c.Inbox.Enqueue((0, copy));
             }
             else if (!from.Closed) Host.Inbox.Enqueue((from.Id, copy));
         }
@@ -220,10 +223,11 @@ namespace AllTheCircles.Sim.Net
     public sealed class LoopbackTransport : ITransport
     {
         private readonly LoopbackNetwork _net;
-        internal readonly int Id;
+        internal int Id { get; private set; }
         internal readonly Queue<(int, byte[])> Inbox = new Queue<(int, byte[])>();
         private readonly HashSet<int> _peers = new HashSet<int>();
-        public bool Closed;
+        /// <summary>Cut both ways (pulled the cable), or only the host's packets to this client lost.</summary>
+        public bool Closed, Deaf;
 
         internal LoopbackTransport(LoopbackNetwork net, int id) { _net = net; Id = id; }
 
@@ -247,6 +251,9 @@ namespace AllTheCircles.Sim.Net
             _peers.Add(p);
             return true;
         }
+
+        /// <summary>This client now sends from a new address (a router's new port, a new network); the host's packets to the old one are lost.</summary>
+        public void Rebind() => Id = _net.NewId();
 
         public void Send(int peer, byte[] data, int length) { if (!Closed) _net.Deliver(this, peer, data, length); }
         public void Drop(int peer) => _peers.Remove(peer);

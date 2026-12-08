@@ -394,6 +394,8 @@ namespace AllTheCircles.Game
 
             DrawTeamStatus(w);
             DrawFeed();
+            if (Root.Client != null && Root.Client.State == OnlineClient.Status.Reconnecting)
+                Text(R(0, H * 0.3f, W, 40 * _scale), $"<color=#ffcc66>Lost the host, reconnecting… {Root.Client.ReconnectSecondsLeft:0} s</color>", _labelCenter);
             if (Root.Net != null)
                 Text(R(0, H - 26 * _scale, W, 22 * _scale), // bottom edge: the top is the score and the feed
                     $"{GameRoot.NetPlaytest.Label} · round trip {Root.Net.RoundTrip * 1000f:0} ms", _small.With(Amber).Centered());
