@@ -59,7 +59,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] The tactics bot wins the first pass too: it jinks from 1,800 m, before the other gun reaches, at a 3° lead, and beats the old bot 75% of whole matches in the style matrix, both sides (was 57%), and 74% of 800 in `duel` (was 62%) (#69)
 
 ## Next: after online play
-- [ ] Deterministic replays (the sim is deterministic on one machine: a seeded 2v2 replays bit for bit, `DeterminismTests`; recording and playing back inputs is still to build)
+- [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same machine and build only: across machines the float maths may differ
+- [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 
 ## Sound

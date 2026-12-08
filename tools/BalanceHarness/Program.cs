@@ -32,6 +32,10 @@ using AllTheCircles.Sim.Flight;
 //       and #63) against each other, freelance: what each variant measures at, then each pairing from the normal start and, at
 //       1v1, from a neutral pass. Default sizes 1 and 2; jets, e.g. "Standard,Turner,Delta", picks some (default all).
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- replay [matches] [size]
+//       Replay check (ReplayCheck.cs, issue #65): records seeded matches (default 4 at 4v4, team plans varied), saves and
+//       loads each, plays it back with no bots, and exits 1 unless the state hash matches on every tick. Prints the sizes.
+//
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 //
 // Machine-readable output (Report.cs):
@@ -60,11 +64,13 @@ bool plansMode = argList.Count > 0 && argList[0] == "plans";
 bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
-if (plansMode || loadoutMode || jetsMode || duelMode) argList.RemoveAt(0);
+bool replayMode = argList.Count > 0 && argList[0] == "replay";
+if (plansMode || loadoutMode || jetsMode || duelMode || replayMode) argList.RemoveAt(0);
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
 var terrain = Terrain.Shared;
+if (replayMode) return ReplayCheck.Run(argList.Count > 0 ? matches : 4, argList.Count > 1 ? int.Parse(argList[1]) : 4, terrain);
 var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
