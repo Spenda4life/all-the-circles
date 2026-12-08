@@ -81,6 +81,9 @@ namespace AllTheCircles.Sim
 
             bool planned = Role != null && me.Order.Kind == OrderKind.None;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
+            // A silent role flies with its radar off, on eyes and the team's datalink, until it is near where the enemy should be.
+            if (SimConfig.RadarWarning)
+                me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < SimConfig.SilentUntil;
 
             if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
@@ -420,6 +423,22 @@ namespace AllTheCircles.Sim
             return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
         }
 
+        /// <summary>
+        /// Radar warning: of the radars we hear, the one nearest our nose, as a flat direction. A bearing has no range or height,
+        /// so it is only ever a way to face: never a point to fly to or a target to shoot at. False when we hear none.
+        /// </summary>
+        private static bool HeardBearing(Aircraft me, out Vector3 bearing)
+        {
+            bearing = Vector3.Zero;
+            float best = float.MaxValue;
+            foreach (var b in me.Heard)
+            {
+                float off = SimMath.Angle(me.Forward, b);
+                if (off < best) { best = off; bearing = b; }
+            }
+            return best < float.MaxValue;
+        }
+
         /// <summary>Behind their wing line, or close enough that it no longer matters.</summary>
         private static bool InTheirRear(Aircraft me, Aircraft target)
         {
@@ -465,6 +484,8 @@ namespace AllTheCircles.Sim
             float offset = r.Behind > 0f && target != null ? 0f : r.Lateral * SimMath.Clamp01((along - 5000f) / 8000f);
             Vector3 aim = goal + right * offset;
             Vector3 heading = SimMath.SafeNormalize(SimMath.Flat(aim - me.Position), ahead);
+            // A radar heard with nobody seen: turn to face it, so our own radar looks that way. A silent or flanking role keeps its route.
+            if (target == null && !r.Silent && r.Behind <= 0f && HeardBearing(me, out var heard)) heading = heard;
 
             if (r.Trail > 0f)
             {
@@ -536,6 +557,7 @@ namespace AllTheCircles.Sim
                 Vector3 side = SimMath.Yaw(heading, MathF.PI * 0.5f);
                 heading = SimMath.SafeNormalize(flat + side * _tacticOffset, heading);
             }
+            if (target == null && HeardBearing(me, out var heard)) heading = heard; // face a radar we hear
             float alt = target != null && best < 10000f ? target.Altitude : _tacticAlt;
             return OrderPilot.HoldAltitude(w, me, heading, alt);
         }

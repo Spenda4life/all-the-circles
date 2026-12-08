@@ -239,7 +239,7 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 **Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
 
-**Alternatives.** A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink. Not measured yet.
+**Alternatives.** The version where hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink: measured 2026-12-08 and left switched off ([strategy.md](strategy.md#round-14-a-radar-heard-as-a-bearing-silent-roles-on-the-datalink-2026-12-08-67-not-kept), round 14; the entry below).
 
 ## 2026-12-06: The sim is deterministic on one machine; what that does and does not cover
 
@@ -437,6 +437,41 @@ Every change that helped against one missile bot cost more against another; none
 **Limits.** Same machine and build: the platform maths that stop cross-machine determinism stop cross-machine replays too. The terrain is not in the recording (`Terrain.Shared` is built from a fixed seed). Values outside the dev menu (code constants) are not in the fingerprint: a build with other constants is a different build.
 
 **Alternatives.** A world hook (an `OnInputs` callback in `Tick`): unneeded, `Aircraft.Input` already holds the tick's inputs afterwards. Wrapping each pilot in a recording pilot: breaks code that checks `Pilot is BotBrain` (plans, the hash). Storing snapshots: hundreds of times larger and not a test of determinism. Quantised sticks: lossy, so they diverge.
+
+## 2026-12-08: The host trusts a packet's address, not its contents, and bounds everything it reads
+
+**Decision (agent, issue #77).** A datagram speaks only for the peer its address joined as: inputs fly the sender's jet whatever jet they name, orders go only to the sender's jet and its team's bots, and hello and leave change only the sender. Every packet is read whole and checked before any of it is used; a broken one is dropped and changes nothing. The limits chosen (`NetConfig`):
+
+- **3 inputs and 32 orders a packet** (`MaxInputsPerPacket`, `MaxOrdersPerPacket`): what an honest client sends at most (the newest input and the two before; the 32 unconfirmed orders it keeps). A packet over either is dropped whole, not trimmed: no honest client sends one.
+- **An input exactly `InputMessage.Size` (33) bytes,** at a tick from 0 to 10 s ahead of the host (`MaxInputLead` = 600 ticks). A client's clock starts at a snapshot's tick, so it is never negative; one further ahead could never be flown and would sit in the remote pilot's queue. Old ticks are left to the pilot, which drops them on its next tick.
+- **64 inputs waiting a peer** (`MaxArrivedInputs`), so a burst can't grow a list between ticks.
+- **An event ack below the next event number,** so a broken ack can't cost a client its events.
+- **512 datagrams a `Poll`** (`MaxPacketsPerPoll`): an honest 4v4 brings fewer than 10 a frame; a flood waits in the socket and overflows there.
+- **10 s for a snapshot's tick to jump** on a client (`MaxSnapshotJump`): longer than the 6 s timeout, so only a broken packet jumps further.
+- **32 games in the LAN list** (`MaxFoundGames`).
+
+Addresses that haven't joined are dropped from the transport as soon as their packet is handled. A join while a match runs stays a real join for the next match (the menu promises it), bounded by the 8 seats; its lobby packets no longer carry the match start. A seated player who says hello, or sends inputs for another match, is sent the start again, so a client knocked out of its match by a broken packet rejoins. Each packet is handled inside a guard that counts a throw (`Faults`) and goes on; the tests require zero, so a crash is found rather than hidden. The wire format did not change, so `ProtocolVersion` stays 4.
+
+**Why.** With the port forwarded anyone can send the host bytes, and the match ends if the host goes. Checking the address and bounding every count is the cheapest defence that covers every packet, and dropping a whole packet keeps the rule simple: a packet either is what an honest peer sends or it does nothing.
+
+**Alternatives.** Trimming over-long packets to the limit: keeps a little more of a broken packet for no honest gain. A per-address rate limit or ban list: out of scope (#77) and the 512-a-frame bound already keeps a flood from stalling the host. A join cookie (the host answers a hello with a token the client must echo): would stop a forged address drawing lobby packets, but changes the protocol for a bounded cost; left for later. Signing or encrypting packets: needs keys and accounts; out of scope.
+
+## 2026-12-08: A radar heard as a bearing stays switched off
+
+**Decision (agent, #67).** The direction-only radar warning with silent roles is in the code behind `SimConfig.RadarWarning` (F1 General page), **off by default**. Off, nothing changes: every radar is on, nothing is heard, and the harness matches `origin/main` bit for bit.
+
+**What it does, on.** A jet inside an enemy radar's ±45° cone and within 30 km hears it as a flat unit direction (`Aircraft.Heard`): no range, no height, no track. A bot that sees nobody turns to face the heard radar nearest its nose, at its role's height; nothing else reads a bearing, so no bot flies to a point or shoots from one. Low, Stack's low half, Flank and Pincer's hammer fly silent (`Role.Silent`): radar off until within 10 km of where the enemy should be, still getting the team's contacts over the datalink.
+
+**Calls made.**
+- **Bearings are per jet, never shared.** Sharing them across the team invites putting two together into a position (the issue rules that out), and a pilot's warning receiver is in their own jet. Flat, because a bearing with an elevation angle and a known height of the listener gives the emitter's height band.
+- **Which roles go silent:** the four that fly at 600 m, the same as round 3, so the two rounds compare. Stack's low half is the purest case of the idea (its high half radiates and shares).
+- **When a silent jet turns its radar on:** within 10 km of its best guess of the enemy (round 3's rule), which also covers a fight (contacts closer than 10 km become the guess). Every other role always radiates.
+- **What a bearing does to a bot:** it only turns the nose, and only when the bot sees nobody and its role neither flanks nor holds a patrol (a Cap stays on its orbit, a flank keeps its route). Turning away was the other choice the issue allowed; facing gives the bot's own radar the look, which is the reason a pilot would want the warning.
+- **Not sent online, no HUD.** `RadarOn` is not in the snapshot, so a client would draw silent jets' radars as on; the switch is shared through the tuning sync like every non-local tunable, so it is the same on every machine. Both wait for the switch to be kept on.
+
+**Why off** ([strategy.md](strategy.md#round-14-a-radar-heard-as-a-bearing-silent-roles-on-the-datalink-2026-12-08-67-not-kept), round 14). The vision's test was more cycles at 2v2 or 4v4, no plan under about 35%, and High not the gainer. 2v2 went from five cycles to six and no plan fell under 39%, but High gained the most there (44% → 50%), 4v4 lost its one cycle, and the plans that go silent did not gain (Pincer 49% → 43% at 2v2, Flank 53% → 45% at 4v4). Hearing helps the listener, as in round 3, now mostly by finding the fight sooner (timeouts 330 → 294 at 2v2, 142 → 82 at 4v4).
+
+**Next.** The switch is a base for the next information experiment: hiding in clouds and valleys (terrain masking), or making silence pay by something other than not being heard.
 
 ## 2026-12-08: A slow jet turns away from rising ground instead of zooming up it
 

@@ -426,6 +426,44 @@ Tactics bots now jink from 1,800 m (was 1,200 m), before a head-on gun reaches a
 2. **Bracket falls** 12 points at 2v2 and 8 at 4v4, the most of any plan, and is now the weakest at both sizes; its two pairs meet the enemy nose to nose from two sides, and those passes now kill less. **Stack rises** 11 points at 2v2 (38% → 49%), no longer the weakest there, and **Bait** gains 7 at 2v2: it fights the enemy on the drag, at the team's guns, rather than at the merge. Every other move is inside a cell's ±7.
 3. **Cycles:** five at 2v2 (High > Flank > Stack > High, High > Pincer > Rush > High, High > Pincer > Cap > High, Low > Bait > Bracket > Low, Low > Stack > Cap > Low), was five with three different; one at 4v4 (High > Flank > Cap > High), unchanged. Every plan sits between 41% and 59% at 2v2 and 40% and 60% at 4v4.
 
+## Round 14: a radar heard as a bearing, silent roles on the datalink (2026-12-08, #67, not kept)
+
+Round 3's version, the way its decision said to try it next (design calls in [decisions.md](decisions.md)). Behind one switch, `SimConfig.RadarWarning` (F1 General page, "Radar warning, silent roles"), off by default:
+
+- **Hearing is a bearing.** A jet inside an enemy radar's cone (±45°) and within 30 km (`RadarWarningRange`, twice the radar's reach) hears it as a flat direction: no range, no height, no track (`Aircraft.Heard`). It is never a contact, never shared with the team, so two bearings are never put together into a position.
+- **A bearing is only a way to face.** A bot that sees nobody turns its nose to the heard radar nearest its nose, holding its role's height, so its own radar looks that way; it never flies to a point or shoots from a bearing. Silent and flanking roles keep their route.
+- **Silent roles.** Low, Stack's low half, Flank and Pincer's hammer fly with their radar off (eyes and the team's datalink only) until they are within 10 km (`SilentUntil`) of where the enemy should be (a contact, else the freshest sweep blip, else their side's start). A silent jet is not heard and its radar sees nothing, but it still gets every contact its team's radars see.
+
+Off, the harness is unchanged (`-- 20 --json` against `origin/main` 15e67ba: no differences; `plans 50` off equals main and round 13's after). Before is `origin/main`, after is the same build with the switch on (`plans 50` with a tuning file setting it). Overall win %:
+
+| Plan | 2v2 off → on | 4v4 off → on |
+|---|---|---|
+| High | 44% → 50% | 55% → 57% |
+| Low | 48% → 46% | 41% → 39% |
+| Rush | 47% → 52% | 55% → 54% |
+| Bracket | 41% → 46% | 40% → 51% |
+| Bait | 59% → 57% | 60% → 58% |
+| Stack | 49% → 52% | 42% → 40% |
+| Flank | 57% → 56% | 53% → 45% |
+| Pincer | 49% → 43% | 50% → 48% |
+| Cap | 58% → 49% | 55% → 59% |
+
+| | 2v2 off → on | 4v4 off → on |
+|---|---|---|
+| Timeouts | 330 → 294 | 142 → 82 |
+| Flameouts | 2 → 4 | 0 → 2 |
+| Crashes | 0 → 2 | 0 → 0 |
+| Gun / missile kills | 4,811 / 3,651 → 5,012 / 3,501 | 12,619 / 7,592 → 12,875 / 7,507 |
+
+(Counted as round 9 did: the per-plan rows summed, so a match between two different plans counts twice. The 2v2 crash is one match, Low v Stack seed 13: a fuelled jet (18% left) at 37 m/s, nose 46° up with full back stick, mushing into the ground, the stall failure #60 fixed elsewhere; the switch only changed which fight got there. `CRASHES=1` rerun gave the same JSON.)
+
+1. **The hiders still don't gain.** Of the four plans with silent roles, only Stack rose at 2v2 (+3, noise); Pincer fell 6 at 2v2 and Flank 8 at 4v4. Going dark still costs a low jet more sight than it buys in surprise, even with its team's picture: at 600 m its own radar was its best look at a high enemy, and the bearing it denies the enemy was worth little, since a bearing only turns a nose.
+2. **The listeners gain, High most at 2v2** (+6, with Rush and Bracket +5); Bracket +11 at 4v4. Facing a heard radar brings the enemy into one's own cone sooner, which helps plans that radiate and wait for nothing. Cap loses 9 at 2v2: facing a bearing pulls nobody off its orbit, but its enemies now find it sooner.
+3. **Fewer stalls.** Timeouts fall by a tenth at 2v2 and by two fifths at 4v4 (Flank's draws against Cap and against itself: 50 → 47 and 50 → 41 at 2v2, 13 → 0 and 11 → 5 at 4v4), because a radar a jet hears turns it toward the fight.
+4. **Cycles:** six at 2v2 (High > Low > Stack > High, High > Pincer > Bracket > High, Low > Stack > Cap > Low, Low > Pincer > Cap > Low, Bracket > Stack > Pincer > Bracket, Bracket > Stack > Cap > Bracket), was five; none at 4v4, was one (High > Flank > Cap > High). The spread: 43% to 57% at 2v2 (was 41% to 59%), 39% to 59% at 4v4 (was 40% to 60%).
+
+**Answer: off.** One more cycle at 2v2 and no plan under 39% pass part of the vision's test, but High is the plan that gains most at 2v2, 4v4 loses its only cycle, and the plans meant to gain from silence lose. The switch stays in the code, off, for the next information experiment to build on (terrain masking, or silence with a cost to the listener's own radar). What was learnt: a bearing-only warning mostly speeds up finding each other (fewer stalls), and silence is not worth its sight to a 600 m jet while the enemy's radar only sees it inside 5 km anyway.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

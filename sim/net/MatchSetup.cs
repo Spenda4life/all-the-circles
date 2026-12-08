@@ -27,6 +27,22 @@ namespace AllTheCircles.Sim.Net
         public readonly List<MatchHuman> Humans = new List<MatchHuman>();
         public string Tuning = "";
 
+        /// <summary>
+        /// Whether a start read from the network could have come from a host: at most <see cref="NetConfig.MaxPlayers"/>
+        /// people, each with a seat in the match and none sharing one.
+        /// </summary>
+        public bool Valid()
+        {
+            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || Humans.Count > NetConfig.MaxPlayers) return false;
+            for (int i = 0; i < Humans.Count; i++)
+            {
+                if (Humans[i].Slot < 0 || Humans[i].Slot >= 2 * TeamSize) return false;
+                for (int j = 0; j < i; j++)
+                    if (Humans[j].Slot == Humans[i].Slot || Humans[j].PlayerId == Humans[i].PlayerId) return false;
+            }
+            return true;
+        }
+
         public int SlotOf(int playerId)
         {
             foreach (var h in Humans) if (h.PlayerId == playerId) return h.Slot;
@@ -61,6 +77,7 @@ namespace AllTheCircles.Sim.Net
             s.Plan[0] = r.I8();
             s.Plan[1] = r.I8();
             int n = r.U8();
+            if (n > NetConfig.MaxPlayers) { r.Ok = false; return s; }
             for (int i = 0; i < n && r.Ok; i++)
                 s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()) });
             int nt = r.U8();

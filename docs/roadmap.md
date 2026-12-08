@@ -24,6 +24,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [ ] Play-tested over the internet (port forwarded)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
+- [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game
@@ -36,7 +37,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
-- [ ] Information and stealth, take two: direction-only warning, or hiding in clouds and valleys
+- [x] Information and stealth, take two: a radar heard as a bearing, silent low roles on the datalink: helped the listener again (High +6 at 2v2, no cycle at 4v4), left in as a switch, off ([strategy.md](strategy.md) round 14)
+- [ ] Information and stealth, take three: hiding in clouds and valleys
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
