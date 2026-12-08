@@ -38,6 +38,8 @@ using AllTheCircles.Sim.Flight;
 //       loads each, plays it back with no bots, and exits 1 unless the state hash matches on every tick. Prints the sizes.
 //
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+// TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
+// second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
 // Machine-readable output (Report.cs):
 //   ... -- [mode args] --json out.json        also write every table's numbers to out.json (same seeds: same file)
@@ -74,6 +76,8 @@ var terrain = Terrain.Shared;
 if (replayMode) return ReplayCheck.Run(argList.Count > 0 ? matches : 4, argList.Count > 1 ? int.Parse(argList[1]) : 4, terrain);
 var clock = System.Diagnostics.Stopwatch.StartNew();
 bool showCrashes = Environment.GetEnvironmentVariable("CRASHES") != null;
+int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var traced) ? traced : 0;
+float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
 Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : "standard", matches);
@@ -134,6 +138,7 @@ Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create =
     Parallel.For(0, n, i =>
     {
         int seed = i + 1;
+        if (onlySeed > 0 && seed != onlySeed) { results[i] = new Tally(); return; }
         bool swap = seed % 2 == 0; // alternate which side is "row" so spawn order cancels out
         var w = create != null ? create(seed) : World.CreateMatch(types, types, seed * 7919, terrain);
         setup(w, swap);
@@ -150,9 +155,22 @@ Tally RunMatch(World w, bool swap, int seed = 0)
     float merged = -1f, firstKill = -1f;
     int flaresStart = w.Aircraft.Sum(a => a.Flares);
     var extending = new bool[w.Aircraft.Count];
+    bool traceOn = onlySeed > 0 && seed == onlySeed;
+    var trace = w.Aircraft.Select(_ => new List<string>()).ToArray();
     while (w.State == MatchState.Running)
     {
         w.Tick(SimConfig.Dt);
+        if (traceOn && w.Time >= traceAt && w.Time - SimConfig.Dt < traceAt)
+            foreach (var c in w.Aircraft)
+                Console.WriteLine($"DUMP seed={seed} t={w.Time:R} id={c.Id} team={c.Team} p={c.Position.X:R}f, {c.Position.Y:R}f, {c.Position.Z:R}f v={c.Velocity.X:R}f, {c.Velocity.Y:R}f, {c.Velocity.Z:R}f q={c.Rotation.X:R}f, {c.Rotation.Y:R}f, {c.Rotation.Z:R}f, {c.Rotation.W:R}f fuel={c.Fuel:R} wing={c.Body.Frame.WingArea} mass={c.Body.Frame.EmptyMass} ind={c.Body.Frame.InducedDrag} msl={c.Missiles} maxg={c.Body.Fbw.MaxG} h={c.Altitude - w.Surface(c.Position):0} spd={c.Speed:0}");
+        if (traceOn && (int)(w.Time / SimConfig.Dt) % 15 == 0)
+            for (int i = 0; i < w.Aircraft.Count; i++)
+            {
+                var c = w.Aircraft[i];
+                if (!c.Alive) continue;
+                trace[i].Add($"    t={w.Time:0.0} h={c.Altitude - w.Surface(c.Position):0} alt={c.Altitude:0} v={c.Speed:0} vy={c.Velocity.Y:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} a={c.Body.Alpha * 57.3f:0} p={c.Input.Pitch:0.00} r={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} extending={(c.Pilot as BotBrain)?.Extending == true} threat={c.Threat != null}");
+                if (trace[i].Count > 200) trace[i].RemoveAt(0);
+            }
         for (int i = 0; i < w.Aircraft.Count; i++)
         {
             bool now = (w.Aircraft[i].Pilot as BotBrain)?.Extending == true;
@@ -187,7 +205,10 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                         string why = (fuelled ? "fuelled: " : "empty: ") + e.Text;
                         t.CrashText[why] = t.CrashText.GetValueOrDefault(why) + 1;
                         if (showCrashes)
+                        {
+                            if (traceOn && fuelled) t.CrashLines.AddRange(trace[w.Aircraft.IndexOf(c)]);
                             t.CrashLines.Add($"  crash {(fuelled ? "FUELLED" : "empty")} seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} fuel={c.FuelFraction:0.00} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
+                        }
                     }
                     else if (e.Text.EndsWith("guns")) t.Guns++;
                     else t.MissileKills++;

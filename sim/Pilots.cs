@@ -41,6 +41,11 @@ namespace AllTheCircles.Sim
             float rollErr = push ? level : SimMath.Lerp(level, toTarget, SimMath.InverseLerp(1.5f * SimMath.Deg2Rad, 6f * SimMath.Deg2Rad, off));
             if (rollErr > MathF.PI) rollErr -= 2f * MathF.PI;
             if (rollErr < -MathF.PI) rollErr += 2f * MathF.PI;
+            // On its back with the target above the horizon (rolling upright to climb, or out of a dive), half a turn either
+            // way is the same roll: keep rolling the way the wings already go. Picked afresh each tick, the way flipped with
+            // the smallest wobble, the wings stopped on their back, and the pull went on into the ground (#71).
+            if (a.Up.Y < 0f && worldDir.Y >= 0f && Math.Abs(rollErr) > 0.8f * MathF.PI && b.RollRate * rollErr < 0f && Math.Abs(b.RollRate) > 0.2f)
+                rollErr -= MathF.Sign(rollErr) * 2f * MathF.PI;
 
             float q = 0.5f * Atmosphere.Density(a.Altitude) * b.Speed * b.Speed;
             float rollScale = fbw.RollRate * (0.45f + 0.55f * SimMath.Clamp01(q / 4000f));
@@ -117,7 +122,27 @@ namespace AllTheCircles.Sim
                 if (c < worst) { worst = c; when = t; }
             }
             float floor = SimConfig.MinClearance;
-            if (worst < floor)
+            float slow = me.Speed / Math.Max(me.BestTurnSpeed, 1f);
+            // Slow among hills: a pull-up at the alpha limit only bleeds the speed, and on dry power a jet that zoomed up a
+            // slope like that, time and again, ran out of speed and mushed into it (#71). With the ground close ahead, or the
+            // way it wants to go leading into ground its speed can't zoom over, it flies level toward lower ground instead
+            // and lets the speed come back; it climbs only if no way is lower. Not in a dive: that is the pull-out's.
+            Vector3 away = default;
+            bool escaping = slow < SimConfig.SlowEscapeShare && me.Velocity.Y > -EscapeDive * me.Speed
+                && EscapeHeading(w, me, desired, floor, worst < floor, out away);
+            if (escaping)
+            {
+                // A level turn: the autopilot rolls the target into the lift plane, and a target on the horizon off to the
+                // side asks for a bank so steep that slow, with little lift, the jet sinks through the turn. Raised above the
+                // horizon by the bank the lift can hold level (0.9 of it), the turn keeps its height.
+                float n = Math.Min(fullG, LiftG(me, me.Body.Fbw.MaxAlpha));
+                float bank = Math.Clamp(0.9f * MathF.Acos(1f / Math.Max(n, 1.02f)), 10f * SimMath.Deg2Rad, 75f * SimMath.Deg2Rad);
+                Vector3 flatVel = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
+                float off = SimMath.Angle(flatVel, away);
+                desired = SimMath.SafeNormalize(away + new Vector3(0, MathF.Sin(Math.Min(off, MathF.PI * 0.5f)) / MathF.Tan(bank), 0), away);
+                maxG = Math.Max(maxG, fullG);
+            }
+            else if (worst < floor)
             {
                 float urgency = SimMath.Clamp01((floor - worst) / floor + (9f - when) / 18f);
                 Vector3 up = (me.Forward.Y < -0.5f ? PulloutHeading(me, desired) : SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward))) * 0.6f + new Vector3(0, 0.8f, 0);
@@ -142,7 +167,6 @@ namespace AllTheCircles.Sim
             // (#60). The cap is the lift of an alpha that shrinks with the speed, from the limit at SlowUnloadShare of the best
             // turn speed to SlowUnloadAlpha of it at three quarters of that, never under 1 g; not while a pull-out is due or the
             // ground is close ahead, where only the most lift will do.
-            float slow = me.Speed / Math.Max(me.BestTurnSpeed, 1f);
             if (slow < SimConfig.SlowUnloadShare && me.Altitude - w.Surface(me.Position) < SimConfig.SlowUnloadHeight
                 && pullout >= SimConfig.MinClearance && worst >= floor)
             {
@@ -150,6 +174,50 @@ namespace AllTheCircles.Sim
                 maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.Fbw.MaxAlpha * share)));
             }
             return SimMath.SafeNormalize(desired, me.Forward);
+        }
+
+        /// <summary>
+        /// Which level heading a slow jet takes among hills, or false to leave the wanted direction alone. With the ground
+        /// along the wanted heading within what the speed can zoom over (<paramref name="floor"/> above it), that heading,
+        /// level, if <paramref name="groundAhead"/> (the look-ahead would otherwise pull up), else false. Otherwise the
+        /// heading whose highest ground within <see cref="SimConfig.SlowEscapeRange"/> is lowest, in 30 degree steps all
+        /// round, a wider turn costing a little so it doesn't swing far for nothing: the present heading if nothing is lower
+        /// and the speed can zoom over the ground along it, false if nothing is lower and it can't (the climb is the way out).
+        /// </summary>
+        public static bool EscapeHeading(World w, Aircraft me, Vector3 desired, float floor, bool groundAhead, out Vector3 heading)
+        {
+            Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
+            Vector3 wish = SimMath.SafeNormalize(SimMath.Flat(desired), flat);
+            heading = wish;
+            float top = me.Position.Y + me.Speed * me.Speed / (2f * SimMath.G) - floor; // the highest ground the speed zooms over
+            if (HighestGround(w, me.Position, wish) <= top) return groundAhead;
+            heading = flat;
+            float ahead = HighestGround(w, me.Position, flat), bestScore = ahead;
+            // The side the wings are already rolled toward: a turn that way needs no roll across, and a jet that swapped
+            // sides as two ways scored alike rolled from stop to stop, through inverted, and pulled itself into a dive.
+            float banked = -me.Right.Y;
+            for (int k = 1; k <= 6; k++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    if (k == 6 && side > 0) continue; // straight back once
+                    Vector3 dir = SimMath.Yaw(flat, side * k * 30f * SimMath.Deg2Rad);
+                    float score = HighestGround(w, me.Position, dir) + k * EscapeTurnCost;
+                    if (k < 6 && side * banked < -0.1f) score += EscapeSideCost;
+                    if (score < bestScore) { bestScore = score; heading = dir; }
+                }
+            return bestScore < ahead || ahead <= top;
+        }
+
+        private const float EscapeTurnCost = 20f; // m of ground height a 30 degree wider turn is worth
+        private const float EscapeSideCost = 100f; // m of ground height a turn against the present bank is worth
+        private const float EscapeDive = 0.25f;   // descending steeper than this (sine of the path angle), the pull-out decides, not the escape
+
+        private static float HighestGround(World w, Vector3 from, Vector3 dir)
+        {
+            float ground = w.Surface(from);
+            for (float d = Terrain.Cell; d <= SimConfig.SlowEscapeRange; d += Terrain.Cell)
+                ground = Math.Max(ground, w.Surface(from + dir * d));
+            return ground;
         }
 
         /// <summary>The load factor the wing gives at <paramref name="alpha"/> at the present speed and height.</summary>

@@ -367,6 +367,55 @@ namespace AllTheCircles.Tests
             Assert.That(g, Is.EqualTo(9f), "near the best turn speed: no cap");
         }
 
+        /// <summary>
+        /// Issue 71: the fuelled crashes of `CRASHES=1 jets 200 1` and `jets 100 2` on 15e67ba, replayed whole: the same match
+        /// seed, variants and sides as the harness (normal start). In each a jet under bingo (dry power only) at 0.3 to 0.55 of its best turn speed fought
+        /// or ran out a few hundred metres over a slope that kept rising; the ground check pulled it up at the alpha limit
+        /// time and again, each zoom bled the speed it had, and it mushed into the hillside nose high. Now it turns for
+        /// lower ground, and the match ends with no fuelled jet in the ground.
+        /// </summary>
+        [TestCase("Burner", "Turner", 139, 1)]
+        [TestCase("Carrier", "Delta", 164, 1)]
+        [TestCase("Standard", "Turner", 93, 1)]
+        [TestCase("Delta", "Delta6g", 10, 1)]
+        [TestCase("Burner", "DeltaRoll", 24, 2)]
+        public void NoFuelledJetMushesIntoAHillside(string row, string col, int seed, int size)
+        {
+            var team = Enumerable.Repeat(AircraftType.Fighter, size).ToArray();
+            var w = World.CreateMatch(team, team, seed * 7919, Terrain.Shared);
+            bool swap = seed % 2 == 0; // as the harness: alternate sides
+            foreach (var a in w.Aircraft) Jets.All.First(v => v.Name == (a.Team == (swap ? 1 : 0) ? row : col)).Apply(a);
+            var crashed = new List<string>();
+            while (w.State == MatchState.Running)
+            {
+                w.Tick(SimConfig.Dt);
+                foreach (var e in w.Events)
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && w.Get(e.TargetId).Fuel > 0f)
+                        crashed.Add($"{e.Text} at {w.Time:0} s, {w.Get(e.TargetId).FuelFraction:P0} fuel");
+                w.Events.Clear();
+            }
+            Assert.That(crashed, Is.Empty);
+        }
+
+        /// <summary>
+        /// Issue 71: the escape heading is level, away from ground the speed can't zoom over; with the speed to zoom over it,
+        /// the jet keeps the way it wants to go (the autopilot asks only below <see cref="SimConfig.SlowEscapeShare"/>).
+        /// </summary>
+        [Test]
+        public void ASlowJetTurnsAwayFromGroundItCannotZoomOver()
+        {
+            var w = new World(1, Terrain.Shared);
+            T.Park(w, 1);
+            var slope = new Vector3(-4911.8955f, 1459.5966f, -3848.993f); // Carrier v Delta seed 164, 46 s before the crash
+            var uphill = SimMath.SafeNormalize(SimMath.Flat(new Vector3(-51.178474f, 0f, 29.662422f)), SimMath.Forward);
+            var slow = T.Jet(w, 0, slope, uphill, 60f);
+            Assert.That(Autopilot.EscapeHeading(w, slow, uphill, SimConfig.MinClearance, false, out Vector3 away), Is.True);
+            Assert.That(away.Y, Is.EqualTo(0f), "level");
+            Assert.That(Vector3.Dot(away, uphill), Is.LessThan(0.9f), "off the slope");
+            var fast = T.Jet(w, 0, slope + new Vector3(0, 0, 500f), uphill, 260f);
+            Assert.That(Autopilot.EscapeHeading(w, fast, uphill, SimConfig.MinClearance, false, out _), Is.False, "fast: the zoom clears it, the way it wants is left alone");
+        }
+
         [Test]
         public void PulloutMarginCountsTheDiveTheJetIsCurvingInto()
         {
