@@ -28,8 +28,10 @@ namespace AllTheCircles.Sim.Net
     /// client <see cref="NetClient"/>'s world, fed through two <see cref="SimulatedLink"/>s. The client predicts its own jet
     /// and interpolates the others (step 2). The bots live on the server, as they would on a host. Events (kills, hits,
     /// launches) are not in snapshots; they reach the client with the first snapshot at or after their tick, as a reliable
-    /// channel would deliver them. Map orders the player gives on the client go to the server at once: they are slow commands
-    /// and this is a test of flying feel, not of order latency.
+    /// channel would deliver them. A flare-pair event carries its pair, as online: the client flies it on the clock the
+    /// dropping jet is drawn on and draws it in the view's Flares, and the event (the sound) lands in the view's Events on
+    /// the tick the pair is first drawn (<see cref="NetClient.AddFlares"/>). Map orders the player gives on the client go to
+    /// the server at once: they are slow commands and this is a test of flying feel, not of order latency.
     /// </summary>
     public sealed class NetSession
     {
@@ -95,7 +97,8 @@ namespace AllTheCircles.Sim.Net
         /// <summary>
         /// One tick of the whole loop: inputs that have arrived go to the server, which ticks (until the match is over); a
         /// snapshot goes out every <see cref="SimConfig.SnapshotInterval"/> ticks; the client takes in what has arrived, flies
-        /// the player's input and sends it. Events the client now has a snapshot for land in <see cref="View"/>'s Events.
+        /// the player's input and sends it. Events the client now has a snapshot for land in <see cref="View"/>'s Events (a
+        /// flare pair's when the pair is first drawn).
         /// </summary>
         public void Step()
         {
@@ -122,7 +125,12 @@ namespace AllTheCircles.Sim.Net
             {
                 Server.Tick(dt);
                 History.Record();
-                foreach (var e in Server.Events) _events.Add((start + 1, e));
+                foreach (var e in Server.Events)
+                {
+                    // A flare pair goes to the client with its flares; it holds the pair until a snapshot at or after this tick.
+                    if (e.Type == SimEventType.Flares) Client.AddFlares(start + 1, NetClient.ReleasedFlares(Server, e.ActorId), e);
+                    else _events.Add((start + 1, e));
+                }
                 Server.Events.Clear();
             }
             Tick++;

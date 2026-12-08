@@ -116,6 +116,14 @@ namespace AllTheCircles.Sim.Net
         private int _newestRounds = int.MinValue;
         private readonly List<Snapshot> _recent = new List<Snapshot>(); // the last few received, oldest first, to find a shooter's pose
 
+        /// <summary>
+        /// A flare pair the server released, flown here for show: its flares as they were at the end of server tick
+        /// <see cref="Tick"/>, then stepped one tick at a time toward the clock the dropping jet is drawn on. Its event (the
+        /// sound) waits until the pair is drawn.
+        /// </summary>
+        private sealed class FlarePair { public int Tick; public bool Own, Shown; public Flare[] Flares; public SimEvent Event; }
+        private readonly List<FlarePair> _flarePairs = new List<FlarePair>();
+
         private void KeepRecent(Snapshot s)
         {
             int i = _recent.Count;
@@ -137,8 +145,44 @@ namespace AllTheCircles.Sim.Net
             _recent.Add(Snapshot.Capture(view, view.Ticks));
         }
 
-        /// <summary>Takes in what has arrived by <paramref name="now"/>, then flies one tick and sends the input.</summary>
+        /// <summary>
+        /// Takes in what has arrived by <paramref name="now"/>, then flies one tick and sends the input. Last, the flare pairs
+        /// handed over (<see cref="AddFlares"/>) are flown to the clock their jet is drawn on.
+        /// </summary>
         public void Step(float now, int tick, float dt)
+        {
+            Advance(now, tick, dt);
+            FlyFlares(tick, dt);
+        }
+
+        /// <summary>
+        /// Hands the client a flare pair the server released on <paramref name="tick"/> (a <see cref="SimEventType.Flares"/>
+        /// event, with copies of its flares as they were at the end of that tick: <see cref="ReleasedFlares"/>). From then on
+        /// <see cref="Step"/> flies it and draws it in <see cref="View"/>'s Flares, and puts the event in View's Events once,
+        /// on the tick the pair is first drawn. Never before the client has a snapshot at or after that tick, as a reliable
+        /// channel would deliver the event. A client nobody hands a pair to draws no flares.
+        /// </summary>
+        public void AddFlares(int tick, Flare[] flares, SimEvent e)
+        {
+            _flarePairs.Add(new FlarePair { Tick = tick, Flares = flares ?? new Flare[0], Event = e, Own = e.ActorId == AircraftId });
+        }
+
+        /// <summary>
+        /// Copies of the flares <paramref name="ownerId"/> released on the server's tick just flown (a pair, or fewer if one is
+        /// already in the ground): what a <see cref="SimEventType.Flares"/> event carries to a client. Call it on the tick the
+        /// event is raised.
+        /// </summary>
+        public static Flare[] ReleasedFlares(World server, int ownerId)
+        {
+            var found = new List<Flare>(2);
+            float fresh = SimConfig.Dt * 1.5f; // released in this tick's weapons step, then flown once
+            foreach (var f in server.Flares)
+                if (f.OwnerId == ownerId && f.Age < fresh)
+                    found.Add(new Flare { Id = f.Id, OwnerId = f.OwnerId, Position = f.Position, PrevPosition = f.Position, Velocity = f.Velocity, Age = f.Age });
+            return found.ToArray();
+        }
+
+        private void Advance(float now, int tick, float dt)
         {
             _inbox.Clear();
             Down.Receive(now, _inbox);
@@ -271,17 +315,27 @@ namespace AllTheCircles.Sim.Net
         }
 
         /// <summary>
-        /// Flies each round on the clock its shooter is drawn on, as <see cref="OnlineClient"/> flies flares: another jet's at
-        /// the render time, ours at the server tick our predicted jet stands for (so they leave the jet where it is drawn);
-        /// without prediction, at the newest snapshot. The same ballistic step as the server's puts each where the server
-        /// has it at that tick. For show only: the server decides every hit, and says which rounds stopped where.
+        /// The server ticks a jet is drawn at: <paramref name="others"/>, every other jet's, the render time (it is drawn
+        /// <see cref="SimConfig.InterpolationDelay"/> behind); <paramref name="own"/>, ours, the server tick our predicted jet
+        /// stands for (this tick plus the server's input delay) while it flies and the server is applying our stick, otherwise
+        /// as the others. Without prediction, both at the newest snapshot.
+        /// </summary>
+        private void Clocks(int tick, float dt, out int others, out int own)
+        {
+            others = Predict ? (RenderTime >= 0f ? (int)MathF.Floor(RenderTime / dt + 1e-3f) : int.MinValue) : SnapshotTick;
+            var me = View.Get(AircraftId);
+            own = Predict && me != null && me.Alive && _ack >= 0 ? tick + SnapshotTick - _ack : others;
+        }
+
+        /// <summary>
+        /// Flies each round on the clock its shooter is drawn on (<see cref="Clocks"/>), so ours leave our jet where it is
+        /// drawn. The same ballistic step as the server's puts each where the server has it at that tick. For show only: the
+        /// server decides every hit, and says which rounds stopped where.
         /// </summary>
         private void FlyRounds(int tick, float dt)
         {
             View.Bullets.Clear();
-            int others = Predict ? (RenderTime >= 0f ? (int)MathF.Floor(RenderTime / dt + 1e-3f) : int.MinValue) : SnapshotTick;
-            var me = View.Get(AircraftId);
-            int own = Predict && me != null && me.Alive && _ack >= 0 ? tick + SnapshotTick - _ack : others;
+            Clocks(tick, dt, out int others, out int own);
             _gone.Clear();
             foreach (var kv in _rounds)
             {
@@ -309,6 +363,41 @@ namespace AllTheCircles.Sim.Net
                 if (!r.Dead) View.Bullets.Add(r.B);
             }
             foreach (long k in _gone) _rounds.Remove(k);
+        }
+
+        /// <summary>
+        /// Flies each pair handed over on the clock its jet is drawn on (<see cref="Clocks"/>), as the rounds are, so the
+        /// flares leave the jet where it is drawn. A flare's flight is ballistic and its burn-out a timer, so stepping the same
+        /// numbers here puts it where the server has it at that tick. For show only: the server decides what every missile
+        /// chases.
+        /// </summary>
+        private void FlyFlares(int tick, float dt)
+        {
+            if (_flarePairs.Count == 0) return;
+            Clocks(tick, dt, out int others, out int own);
+            for (int i = _flarePairs.Count - 1; i >= 0; i--)
+            {
+                var p = _flarePairs[i];
+                int clock = p.Own ? own : others;
+                if (!p.Shown)
+                {
+                    if (clock < p.Tick || SnapshotTick < p.Tick) continue;
+                    p.Shown = true;
+                    View.Flares.AddRange(p.Flares);
+                    View.Events.Add(p.Event);
+                }
+                bool alive = false;
+                foreach (var f in p.Flares)
+                {
+                    if (!View.Flares.Contains(f)) continue;
+                    f.PrevPosition = f.Position; // held still if the clock did not move
+                    for (int t = p.Tick; t < clock && !View.FlareGone(f); t++) World.StepFlare(f, dt);
+                    if (View.FlareGone(f)) View.Flares.Remove(f);
+                    else alive = true;
+                }
+                if (clock > p.Tick) p.Tick = clock;
+                if (!alive) _flarePairs.RemoveAt(i);
+            }
         }
 
         private void Remember(Snapshot s)

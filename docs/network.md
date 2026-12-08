@@ -76,7 +76,7 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 | `sim/net/OnlineHost.cs` | Lobby, remote pilots, snapshot envelopes, events, orders, drop-outs |
 | `sim/net/OnlineClient.cs` | Lobby, then a `NetClient` fed by the packets; events, orders, the dev-menu values |
 | `sim/net/LanFinder.cs` | Finds games on the local network by broadcast |
-| `sim/net/NetMatch.cs`, `Messages.cs` | The netcode both use: `RemotePilot`, `NetClient`, `PoseHistory`, `Snapshot`, `InputMessage` |
+| `sim/net/NetMatch.cs`, `Messages.cs` | The netcode both use: `RemotePilot`, `NetClient` (which also flies the flare pairs it is handed), `PoseHistory`, `Snapshot`, `InputMessage` |
 | `game/GameRoot.cs`, `game/Hud.cs` | Host, join and lobby screens; plugging the above into the frame loop |
 
 ## Testing it

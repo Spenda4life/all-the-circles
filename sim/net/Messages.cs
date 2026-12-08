@@ -158,8 +158,9 @@ namespace AllTheCircles.Sim.Net
 
     /// <summary>
     /// The server's world at one tick: every jet and missile, the gun rounds fired lately and those that hit, the match state
-    /// and the ground-radar blips. Flares are left out (nothing a client does reads them; online, each released pair rides
-    /// once on its event and the client flies it, see OnlineClient), and so are events.
+    /// and the ground-radar blips. Flares are left out (nothing a client does reads them; each released pair rides once on
+    /// its event and the client flies it, see <see cref="NetClient.AddFlares"/>, online and in the dev menu's network test),
+    /// and so are events.
     /// <para>
     /// On the wire (<see cref="Write"/>) a snapshot is made for one client and fits a byte budget: that client's own jet in
     /// full (prediction replays inputs from it), every other jet packed for drawing and interpolation, only its own team's
