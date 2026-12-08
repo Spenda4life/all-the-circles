@@ -239,7 +239,7 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 **Why.** It helped the listener, not the hider ([strategy.md](strategy.md#round-3-radar-gives-you-away-2026-12-05-not-kept), round 3). High, the simplest plan, got stronger (62% → 68% at 2v2) because it hears everyone who uses radar; going silent cost the low plans more sight than it gained them in stealth. Flank fell from 40% to 28% (47 of 50 matches against Cap were draws), and the 2v2 counter cycles went from seven to none (two at 4v4).
 
-**Alternatives.** A version worth trying later: hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink. Not measured yet.
+**Alternatives.** The version where hearing a radar gives only a direction, not a position, and silent jets still get their team's radar picture over the datalink: measured 2026-12-08 and left switched off ([strategy.md](strategy.md#round-14-a-radar-heard-as-a-bearing-silent-roles-on-the-datalink-2026-12-08-67-not-kept), round 14; the entry below).
 
 ## 2026-12-06: The sim is deterministic on one machine; what that does and does not cover
 
@@ -437,3 +437,20 @@ Every change that helped against one missile bot cost more against another; none
 **Limits.** Same machine and build: the platform maths that stop cross-machine determinism stop cross-machine replays too. The terrain is not in the recording (`Terrain.Shared` is built from a fixed seed). Values outside the dev menu (code constants) are not in the fingerprint: a build with other constants is a different build.
 
 **Alternatives.** A world hook (an `OnInputs` callback in `Tick`): unneeded, `Aircraft.Input` already holds the tick's inputs afterwards. Wrapping each pilot in a recording pilot: breaks code that checks `Pilot is BotBrain` (plans, the hash). Storing snapshots: hundreds of times larger and not a test of determinism. Quantised sticks: lossy, so they diverge.
+
+## 2026-12-08: A radar heard as a bearing stays switched off
+
+**Decision (agent, #67).** The direction-only radar warning with silent roles is in the code behind `SimConfig.RadarWarning` (F1 General page), **off by default**. Off, nothing changes: every radar is on, nothing is heard, and the harness matches `origin/main` bit for bit.
+
+**What it does, on.** A jet inside an enemy radar's ±45° cone and within 30 km hears it as a flat unit direction (`Aircraft.Heard`): no range, no height, no track. A bot that sees nobody turns to face the heard radar nearest its nose, at its role's height; nothing else reads a bearing, so no bot flies to a point or shoots from one. Low, Stack's low half, Flank and Pincer's hammer fly silent (`Role.Silent`): radar off until within 10 km of where the enemy should be, still getting the team's contacts over the datalink.
+
+**Calls made.**
+- **Bearings are per jet, never shared.** Sharing them across the team invites putting two together into a position (the issue rules that out), and a pilot's warning receiver is in their own jet. Flat, because a bearing with an elevation angle and a known height of the listener gives the emitter's height band.
+- **Which roles go silent:** the four that fly at 600 m, the same as round 3, so the two rounds compare. Stack's low half is the purest case of the idea (its high half radiates and shares).
+- **When a silent jet turns its radar on:** within 10 km of its best guess of the enemy (round 3's rule), which also covers a fight (contacts closer than 10 km become the guess). Every other role always radiates.
+- **What a bearing does to a bot:** it only turns the nose, and only when the bot sees nobody and its role neither flanks nor holds a patrol (a Cap stays on its orbit, a flank keeps its route). Turning away was the other choice the issue allowed; facing gives the bot's own radar the look, which is the reason a pilot would want the warning.
+- **Not sent online, no HUD.** `RadarOn` is not in the snapshot, so a client would draw silent jets' radars as on; the switch is shared through the tuning sync like every non-local tunable, so it is the same on every machine. Both wait for the switch to be kept on.
+
+**Why off** ([strategy.md](strategy.md#round-14-a-radar-heard-as-a-bearing-silent-roles-on-the-datalink-2026-12-08-67-not-kept), round 14). The vision's test was more cycles at 2v2 or 4v4, no plan under about 35%, and High not the gainer. 2v2 went from five cycles to six and no plan fell under 39%, but High gained the most there (44% → 50%), 4v4 lost its one cycle, and the plans that go silent did not gain (Pincer 49% → 43% at 2v2, Flank 53% → 45% at 4v4). Hearing helps the listener, as in round 3, now mostly by finding the fight sooner (timeouts 330 → 294 at 2v2, 142 → 82 at 4v4).
+
+**Next.** The switch is a base for the next information experiment: hiding in clouds and valleys (terrain masking), or making silence pay by something other than not being heard.
