@@ -464,7 +464,50 @@ Off, the harness is unchanged (`-- 20 --json` against `origin/main` 15e67ba: no 
 
 **Answer: off.** One more cycle at 2v2 and no plan under 39% pass part of the vision's test, but High is the plan that gains most at 2v2, 4v4 loses its only cycle, and the plans meant to gain from silence lose. The switch stays in the code, off, for the next information experiment to build on (terrain masking, or silence with a cost to the listener's own radar). What was learnt: a bearing-only warning mostly speeds up finding each other (fewer stalls), and silence is not worth its sight to a 600 m jet while the enemy's radar only sees it inside 5 km anyway.
 
-## Round 15: rear-aspect seekers, mid-airs, bots aim to miss (2026-12-08, #104)
+## Round 15: slow jets turn for lower ground (2026-12-08, #96)
+
+#96 changed `Autopilot.ApplySafety` and `Autopilot.Steer` for every bot (#71): a slow jet among hills turns toward lower ground instead of zooming up a slope, and the roll keeps going one way while inverted (design.md, Bots). It merged on a `-- 20` run alone. Before is #96's parent (8434e30), after is `origin/main` (4fdf5f3; every commit since #96 is netcode or logging), each run with `CRASHES=1 ... -- plans 50` and `-- 100`. The before reproduces round 13's after and round 14's off column exactly (every overall %, the totals below and the cycles), and `-- 100`'s before reproduces the tables in design.md.
+
+**Crashes of the shipped jet** (fuelled / empty tank):
+
+| | before | after |
+|---|---|---|
+| `plans 50`, 2v2 | 0 / 0 | 0 / 1 |
+| `plans 50`, 4v4 | 0 / 0 | 0 / 0 |
+| `-- 100`, team sizes (1v1, 2v2, 4v4) | 0 / 0 | 0 / 0 |
+| `-- 100`, style matrix | 0 / 1 | 0 / 1 |
+| `-- 100`, turning fights | 0 / 9 | 0 / 7 |
+
+**No fuelled crash** in either mode, before or after. The one new empty-tank crash is Rush v Stack at 2v2, seed 15, at 472 s of the 480 s backstop with the tank dry (the clock, not a bot bug); the turning fights' empty-tank crashes are the classic mirror's six, as before, plus one in Tactics v Classic (was one in Guns-only v Classic and two in the guns-only mirror).
+
+Overall win %:
+
+| Plan | 2v2 | 4v4 |
+|---|---|---|
+| High | 44% → 43% | 55% → 51% |
+| Low | 48% → 44% | 41% → 44% |
+| Rush | 47% → 48% | 55% → 55% |
+| Bracket | 41% → 48% | 40% → 44% |
+| Bait | 59% → 57% | 60% → 60% |
+| Stack | 49% → 50% | 42% → 42% |
+| Flank | 57% → 60% | 53% → 53% |
+| Pincer | 49% → 48% | 50% → 45% |
+| Cap | 58% → 55% | 55% → 56% |
+
+| | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| Timeouts | 330 → 324 | 142 → 159 |
+| Flameouts | 2 → 4 | 0 → 0 |
+| Crashes | 0 → 2 | 0 → 0 |
+| Gun / missile kills | 4,811 / 3,651 → 4,906 / 3,577 | 12,619 / 7,592 → 12,695 / 7,471 |
+
+(Counted as round 9 did: the per-plan rows summed, so the one 2v2 crash, a match between two different plans, counts twice.)
+
+1. **No fuelled crashes**, so "no fuelled crashes" in GOALS.md holds for the bots that fly every empty seat and every dropped friend's jet online.
+2. **Within noise.** No plan moved beyond a cell's ±7: Bracket +7 at 2v2 is the largest, then Pincer −5 at 4v4, High −4 at 4v4 and Low −4 at 2v2 (+3 at 4v4). At both sizes about a hundred kills move from missiles to the gun, and 4v4 has 17 more timeouts (Flank's 46 → 58, Cap's 78 → 82).
+3. **Cycles:** seven at 2v2 (High > Pincer > Cap > High, Low > Stack > Cap > Low, Low > Pincer > Rush > Low, Low > Pincer > Bracket > Low, Low > Pincer > Cap > Low, Rush > Stack > Bait > Rush, Rush > Stack > Pincer > Rush), was five, of which two stay; one at 4v4 (High > Flank > Cap > High), unchanged. With every cell within noise, these still come and go with the seeds. The spread: 43% to 60% at 2v2 (was 41% to 59%), 42% to 60% at 4v4 (was 40% to 60%).
+
+## Round 16: rear-aspect seekers, mid-airs, bots aim to miss (2026-12-08, #104)
 
 Seekers no longer lock a nose, two jets that touch both die, and every bot pulls off a collision course (design.md, Weapons and Bots; decisions.md). Before is `origin/main` 4fdf5f3, after the branch, both `plans 50`. Overall win %:
 
