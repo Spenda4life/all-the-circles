@@ -246,6 +246,12 @@ namespace AllTheCircles.Game
                     y += 46 * _scale;
                 }
             }
+            var other = Root.Finder?.OtherVersion(Time.GetTicksMsec() / 1000.0) ?? LanFinder.VersionNotice.None;
+            if (other != LanFinder.VersionNotice.None)
+            {
+                Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>A game on your network is on {(other == LanFinder.VersionNotice.Newer ? "a newer" : "an older")} version of the game: everyone plays from the same build.</color>", _small);
+                y += 34 * _scale;
+            }
             y += 16 * _scale;
 
             Text(R(x, y, w, 24 * _scale), "<color=white>Or type the host's address</color>", _label);
