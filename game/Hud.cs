@@ -128,6 +128,10 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
+            // Which build this is, on the screens where players compare before a match (issue #101): everyone should be
+            // playing from the same zip, and a host on another build is silently missing from the LAN list.
+            if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+                Text(R(W - 240 * _scale, H - 26 * _scale, 230 * _scale, 20 * _scale), $"<color=#888888>build {BuildInfo.Commit}</color>", _small);
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
