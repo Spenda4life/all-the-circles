@@ -82,6 +82,11 @@ try {
 
     Write-Host "Building $tag ($commit)..."
     Run @($dotnet, 'build', 'AllTheCircles.csproj', '-v', 'quiet', '-nologo')
+    # Godot's export wants a solution file beside the project; .sln files are ignored by git, so make one if missing.
+    if (-not (Test-Path 'AllTheCircles.sln')) {
+        Run @($dotnet, 'new', 'sln', '--name', 'AllTheCircles', '--format', 'sln')
+        Run @($dotnet, 'sln', 'AllTheCircles.sln', 'add', 'AllTheCircles.csproj')
+    }
     Run @($godot, '--headless', '--path', $repo, '--import')
     Write-Host 'Exporting for Windows...'
     Run @($godot, '--headless', '--path', $repo, '--export-release', 'Windows Desktop', "$game\AllTheCircles.exe")
