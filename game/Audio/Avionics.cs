@@ -106,24 +106,23 @@ namespace AllTheCircles.Game.Audio
     /// <summary>
     /// Master caution: the one defensive alarm. It plays while an enemy heat-seeker we have seen is homing on us
     /// (<c>Aircraft.Threat</c>) and stops when it is gone; nothing in the cockpit silences it. A short phrase of
-    /// alternating notes, repeated, through the same box resonance as a cockpit speaker. Every number is a knob on the
-    /// owner's "Master caution builder" page, which runs a line-for-line copy of <see cref="Render"/>; settings pasted
-    /// from there map one to one onto the fields below.
+    /// alternating notes, repeated, through the same box resonance as a cockpit speaker. The owner picked the sound by
+    /// ear from rendered takes, in the style of a fighter's missile warning.
     /// </summary>
     public sealed class MasterCaution
     {
         public bool On;
         public float Level = 1f;
 
-        // The builder page's knobs, with its names.
-        public float F1 = 1250f, F2 = 950f;       // Hz, the notes alternate F1, F2, F1...
+        // The owner's pick (take C of five, 2026-12-10): a low, buzzy two-note warble, about 13 note changes a second.
+        public float F1 = 900f, F2 = 1250f;       // Hz, the notes alternate F1, F2, F1...
         public int Notes = 2;                     // notes per round
-        public float Len = 0.13f, Gap = 0.03f;    // s
-        public float Period = 0.9f;               // s, start of one round to the next
+        public float Len = 0.075f, Gap = 0f;      // s
+        public float Period = 0.15f;              // s, start of one round to the next
         public int Repeats = 0;                   // rounds, then quiet; 0 = until the missile is gone
-        public float Attack = 0.004f, Release = 0.02f;
-        public float Buzz = 0.35f, Duty = 0.3f, Harm = 0.2f;
-        public float BodyF = 1900f, BodyQ = 0.9f, BodyMix = 0.4f;
+        public float Attack = 0.002f, Release = 0.005f;
+        public float Buzz = 0.6f, Duty = 0.25f, Harm = 0f;
+        public float BodyF = 1900f, BodyQ = 0.9f, BodyMix = 0.6f;
         public float Gain = 0.15f;
 
         private float _t, _ph, _ph3;
