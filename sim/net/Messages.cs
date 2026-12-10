@@ -24,7 +24,7 @@ namespace AllTheCircles.Sim.Net
 
         private const byte GunBit = 1, FlareBit = 2;
         /// <summary>Bytes of <see cref="ToBytes"/>: anything else is not an input.</summary>
-        public const int Size = 4 + 4 + 4 * 4 + 1 + 4 + 4;
+        public const int Size = 4 + 4 + 3 * 4 + 1 + 4 + 4;
 
         public byte[] ToBytes()
         {
@@ -34,7 +34,6 @@ namespace AllTheCircles.Sim.Net
             w.Write(AircraftId);
             w.Write(Input.Pitch);
             w.Write(Input.Roll);
-            w.Write(Input.Yaw);
             w.Write(Input.Throttle);
             w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0)));
             w.Write(MissileShots);
@@ -49,7 +48,6 @@ namespace AllTheCircles.Sim.Net
             var m = new InputMessage { Tick = r.ReadInt32(), AircraftId = r.ReadInt32() };
             m.Input.Pitch = r.ReadSingle();
             m.Input.Roll = r.ReadSingle();
-            m.Input.Yaw = r.ReadSingle();
             m.Input.Throttle = r.ReadSingle();
             byte bits = r.ReadByte();
             m.Input.FireGun = (bits & GunBit) != 0;
@@ -184,7 +182,7 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 1 + 4 * 4 + 3 * 2 + 1 + 4 + 4;
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 3 * 2 + 1 + 4 + 4;
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 1 + 1;
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2;
@@ -411,8 +409,7 @@ namespace AllTheCircles.Sim.Net
             w.Vec3(a.Position); w.Vec3(a.Velocity); w.Vec3(a.Acceleration); w.Vec3(a.Rates);
             w.F32(a.Rotation.X); w.F32(a.Rotation.Y); w.F32(a.Rotation.Z); w.F32(a.Rotation.W);
             var c = a.Controls;
-            w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.Slip);
-            w.F32(c.RollCmd); w.F32(c.BetaRef); w.F32(c.BetaRefRate);
+            w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.RollCmd);
             w.U8((int)a.Outer | (int)a.Inner << 4);
             w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills);
@@ -507,8 +504,7 @@ namespace AllTheCircles.Sim.Net
             a.Rotation = new Quaternion(r.F32(), r.F32(), r.F32(), r.F32());
             a.Controls = new Flight.FlightBody.ControlState
             {
-                Elevator = r.F32(), Aileron = r.F32(), Rudder = r.F32(), Pitch = r.F32(), Roll = r.F32(), Slip = r.F32(),
-                RollCmd = r.F32(), BetaRef = r.F32(), BetaRefRate = r.F32(),
+                Elevator = r.F32(), Aileron = r.F32(), Rudder = r.F32(), Pitch = r.F32(), Roll = r.F32(), RollCmd = r.F32(),
             };
             int pylons = r.U8();
             a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);

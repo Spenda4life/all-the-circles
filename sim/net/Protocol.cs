@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 5;
+        public const ushort ProtocolVersion = 6;
         public const int DefaultPort = 47800;
         public const int MaxPlayers = 8;
         public const int MaxPerTeam = 4;

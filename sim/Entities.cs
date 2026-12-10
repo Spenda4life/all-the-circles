@@ -13,13 +13,12 @@ namespace AllTheCircles.Sim
     {
         public float Pitch;     // -1..1, + pulls the nose up (asks the flight computer for g)
         public float Roll;      // -1..1, + rolls right
-        public float Yaw;       // -1..1, + nose right
         public float Throttle;  // 0 = cruise power, 0.6 = full dry, 1 = full burner; below 0 to idle (autopilot only)
         public bool FireGun;
         public bool FireMissile;
         public bool Flares;
 
-        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Yaw = Yaw, Throttle = Throttle };
+        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle };
     }
 
     /// <summary>Anything that flies a plane: a bot, a local player, later a network peer.</summary>

@@ -30,7 +30,7 @@ namespace AllTheCircles.Sim.Flight
         public float RollFromSlip = -0.06f, RollDamping = -0.35f;
 
         // Control surfaces: moment coefficient per radian, and what the actuators can do
-        public float ElevatorPower = 0.85f, AileronPower = 0.24f, RudderPower = 0.09f;
+        public float ElevatorPower = 0.85f, AileronPower = 0.24f, RudderPower = 0.12f;
         public float SurfaceLimit = 0.45f, SurfaceRate = 2.1f; // rad, rad/s
 
         // Engine
@@ -61,19 +61,17 @@ namespace AllTheCircles.Sim.Flight
         public float RateSharpness = 14f;   // 1/s: inner loop
         public float PitchBrakeShare = 0.5f; // of the elevator's full pitch acceleration that a change of alpha plans to stop with
         public float RollSharpness = 9f;
-        public float SlipSharpness = 3.2f;  // 1/s: how quickly sideslip follows the yaw request, on a critically damped curve
+        public float SlipSharpness = 3.2f;  // 1/s: how hard stray sideslip is steered out (times 1.5, up to SlipCorrectionRate)
         public float StickExpo = 1.6f;      // 1 = linear, higher = finer near the centre
         public float StickSmoothing = 0.045f; // s
 
-        // Pseudo-yaw (the shoulder buttons)
-        public float SlipLimit = 0.16f;     // rad of sideslip at a full hold, at low speed
-        public float SlipRampUp = 0.5f, SlipRampDown = 0.3f; // s from none to full and back
-        public float SlipReferenceSpeed = 150f; // above this the limit shrinks with dynamic pressure
+        // Coordination: there is no yaw input, so the sideslip loop always steers to zero
         public float SlipCorrectionRate = 0.3f; // rad/s: the fastest the nose swings to take out stray sideslip
-        public float RudderShare = 0.6f;    // of full rudder that roll coordination may plan on using
+        public float RudderShare = 0.75f;   // of full rudder that starting and stopping rolls may use, with the steady load
         public float MinRollAccel = 1.5f;   // rad/s²: rolls always start at least this briskly
         public float MinCoupledRoll = 0.7f; // rad/s: the roll rate kept however hard the jet is pitching
-        public float CouplingShare = 0.6f;  // of full rudder that rolling while pulling may use up (inertia coupling)
+        public float CouplingShare = 0.65f; // of full rudder a steady roll may load (yaw damping and inertia coupling)
+        public float MinRollPull = 0.3f;    // share of the pull kept while it gives way to a roll the rudder can't coordinate
         public float YawFadeQ = 500f;       // Pa: below this the sideslip loop fades out (fully on at twice this)
 
         // Assists
