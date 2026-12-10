@@ -23,7 +23,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
 - [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
-- [ ] Play-tested over the internet (port forwarded)
+- [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
