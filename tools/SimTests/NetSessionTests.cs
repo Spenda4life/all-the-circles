@@ -161,7 +161,7 @@ namespace AllTheCircles.Tests
             const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
             int lateTicks = (int)MathF.Ceiling((lag + jitter + SimConfig.InterpolationDelay + tolerance) / SimConfig.Dt);
             var types = new[] { AircraftType.Fighter, AircraftType.Fighter, AircraftType.Fighter };
-            const int seed = 2; // 3v3 with flares, the player's among them (5 drew none of the player's own after #115 removed the yaw; 2 has 38)
+            const int seed = 17; // 3v3 with flares, the player's among them (5 drew none of the player's own after #115; 17 checks about 1,800 own positions on main and with #116's over-pull bleed)
             var server = World.CreateMatch(types, types, seed);
             server.Aircraft[0].IsPlayer = true;
             var n = new NetSession(server, World.CreateMatch(types, types, seed), server.Aircraft[0].Id, new BotBrain(1), lag, jitter, loss, seed);
