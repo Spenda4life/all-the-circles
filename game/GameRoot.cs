@@ -150,6 +150,7 @@ namespace AllTheCircles.Game
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
             ReadNetArgs(args);
+            StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0);
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
@@ -158,7 +159,8 @@ namespace AllTheCircles.Game
         /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
         /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
         /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin), --norecord (no replays or
-        /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask).
+        /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask), --noupdatecheck (don't
+        /// ask GitHub whether a newer release is out, issue #127).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -185,6 +187,43 @@ namespace AllTheCircles.Game
             if (host) HostGame();
             else if (join != null) JoinGame(join);
         }
+
+        // ---- update check (issue #127)
+
+        /// <summary>"Version X.Y.Z is out: ..." when GitHub has a newer release than this copy; null otherwise. Main thread only.</summary>
+        public static string UpdateLine { get; private set; }
+        private static bool _updateAsked; // once per start, not again on each return to the menu
+
+        /// <summary>
+        /// One GET of GitHub's latest release, off the main thread, for installed releases only (<see cref="UpdateCheck.ShouldCheck"/>).
+        /// Every failure is silent: offline, a timeout, a refusal or rate limit, 404 (no release yet), an oversized or broken answer.
+        /// </summary>
+        private void StartUpdateCheck(bool optOut)
+        {
+            if (_updateAsked) return;
+            _updateAsked = true;
+            bool headless = DisplayServer.GetName() == "headless"; // --headless is an engine argument: our parser never sees it
+            bool quitRun = _quitAfter > 0f || _shotDir != null;
+            if (!UpdateCheck.ShouldCheck(BuildInfo.Version, headless, quitRun, optOut)) return;
+            string version = BuildInfo.Version;
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                try
+                {
+                    using var http = new System.Net.Http.HttpClient { Timeout = System.TimeSpan.FromSeconds(5), MaxResponseContentBufferSize = 1 << 20 };
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd($"AllTheCircles/{version}");
+                    http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+                    using var response = await http.GetAsync(UpdateCheck.ApiUrl);
+                    if (!response.IsSuccessStatusCode) return;
+                    string line = UpdateCheck.NewerLine(version, await response.Content.ReadAsStringAsync());
+                    if (line != null) Callable.From(() => UpdateLine = line).CallDeferred();
+                }
+                catch (System.Exception) { } // silent by design: the notice is a nicety, never an error
+            });
+        }
+
+        /// <summary>The menu's update line was clicked: the releases page, always the constant, never a URL from the answer.</summary>
+        public static void OpenReleases() => OS.ShellOpen("https://" + UpdateCheck.ReleasesUrl);
 
         /// <summary>Closing the game writes the match being recorded and the net logs (issue #94).</summary>
         public override void _ExitTree()

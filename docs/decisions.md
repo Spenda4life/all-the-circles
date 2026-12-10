@@ -606,3 +606,11 @@ Addresses that haven't joined are dropped from the transport as soon as their pa
 **Why.** The hand-made port forward is the step most likely to stop an internet match; most home routers open a port for a program that asks. Asking first, one port, and a short lease keep it the host's choice and limit what a crash leaves behind.
 
 **Alternatives.** Opening silently on every host (the owner wanted to be asked); a permanent mapping (left open after a crash); NAT-PMP/PCP (Godot has none; most routers that speak it also speak UPnP); STUN with join codes and hole punching (a likely follow-up, needs no box but more code); a relay (needs a server).
+
+## 2026-12-10: The update notice asks GitHub with HttpClient, and the host's refusal carries the link
+
+**Decision (agent, issue #127).** An installed release makes one GET of `api.github.com/.../releases/latest` at start with `System.Net.Http.HttpClient` on a background task (5 s timeout, 1 MB cap, every failure silent) and hands the result to the main thread with `CallDeferred`. What to ask and what to show is `sim/UpdateCheck.cs`, engine-free: only `vX.Y.Z` tags count, and the menu line holds the constant text, three parsed integers and the constant releases URL; a click opens that constant, never a URL from the answer. The host's "newer version" refusal now ends with the same link. Screenshot (`--shot`) runs are treated as `--quit` runs and never ask.
+
+**Why.** `HttpClient` needs no node in the scene tree, is async, and keeps the decision logic testable in SimTests; Godot's `HttpRequest` would tie the check to a node and the engine. The refusal is written by the host and only displayed by the client, so putting the link there reaches friends on old builds today, which a client-side change cannot; the reject's format is unchanged (a string up to 255 bytes) and the link fits.
+
+**Alternatives.** Godot's `HttpRequest` node (engine-bound, untestable headless). Checking periodically (the issue asks for one check per start). Showing the release's name or URL from the answer (text from the network on screen; rejected).
