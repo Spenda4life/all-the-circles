@@ -11,14 +11,28 @@ namespace AllTheCircles.Sim
     {
         public string Name;
         public bool Missiles, Guns, Defend, Burner, Tactics;
-        /// <summary>With tactics: no pull into the buffet unless a shot is near (<see cref="SimConfig.BotPullDepth"/>, issue #116).</summary>
-        public bool Energy;
+        /// <summary>With tactics: when to pull to the limit and when to manage the energy (issue #125).</summary>
+        public PullRule Pull = PullRule.Limit;
 
-        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, Energy = true };
-        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true, Energy = true };
-        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true, Energy = true };
-        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true, Energy = true };
+        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true };
+        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true };
         public static readonly BotStyle Classic = new BotStyle { Name = "Classic", Missiles = true, Guns = true, Defend = true, Burner = true };
+    }
+
+    /// <summary>
+    /// How a tactics bot spends its energy in a turning fight (issue #125). Over-pulling bleeds speed (#116): full stick
+    /// gains angles for the first seconds of a turn and then falls behind a jet that holds its best sustained speed.
+    /// </summary>
+    public enum PullRule
+    {
+        /// <summary>Always pull to the alpha limit (sell out every turn): every bot's rule, since it won every situation measured (#125).</summary>
+        Limit,
+        /// <summary>Never sell out: once down to the best sustained speed, pull no deeper than the buffet onset and hold it.</summary>
+        Manage,
+        /// <summary>Real BFM: sell out when a shot can be reached before the speed is gone (or to spoil theirs), else manage.</summary>
+        Situational,
     }
 
     /// <summary>
@@ -291,7 +305,7 @@ namespace AllTheCircles.Sim
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
             if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
-            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Energy, ref speed, ref burner, ref maxG);
+            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Pull, ref speed, ref burner, ref maxG);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
@@ -390,14 +404,13 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
         /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
-        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, the other jet's nose
-        /// not coming round to us (<see cref="Remerge"/>) and well below the best turn speed, the nose goes a little low (the
-        /// vertical, while there is height) to get the speed back. With <see cref="BotStyle.Energy"/> the pull stops short of the
-        /// buffet by <see cref="SimConfig.BotPullDepth"/>; by default it doesn't: even with over-pulling bleeding the speed
-        /// (#116), an eased pull still gave the other jet the angles first.
+        /// outside theirs and there is no overshoot to hand them a reversal. Otherwise the pull rule (<see cref="PullRule"/>)
+        /// decides whether this turn sells out (the alpha limit) or manages the energy (<see cref="Managed"/>); with no shot
+        /// near, the other jet's nose not coming round to us (<see cref="Remerge"/>) and well below the best turn speed, the
+        /// nose goes a little low (the vertical, while there is height) to get the speed back.
         /// </summary>
         private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
-            bool energy, ref float speed, ref bool burner, ref float maxG)
+            PullRule rule, ref float speed, ref bool burner, ref float maxG)
         {
             Vector3 dir = (target.Position - me.Position) / Math.Max(d, 1f);
             float best = me.BestTurnSpeed;
@@ -420,17 +433,67 @@ namespace AllTheCircles.Sim
                 return aim;
             }
 
-            if (shot || Remerge(target, dir, d)) return aim;
+            // A gun solution already on the nose is tracked at whatever g it takes, whatever the rule: that is shooting, not a
+            // choice of how to spend the energy.
+            bool tracking = leadOff < SimConfig.BotNearShot * SimMath.Deg2Rad && d < 1100f;
+            bool sellOut = rule == PullRule.Limit || tracking || rule == PullRule.Situational && SellOut(me, target, lead, d);
+            if (!sellOut) Managed(me, ref speed, ref burner, ref maxG);
+            // Pointing first matters more than speed with a gun nearly on or their nose coming round, whatever the rule.
+            if (shot || Remerge(target, dir, d) || rule != PullRule.Limit && sellOut) return aim;
+            // As before #125: no more g asked than the wing makes at the alpha limit (it shapes how the stick shares roll and pull).
+            if (rule == PullRule.Limit) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, me.Body.Fbw.MaxAlpha)));
             float share = me.Speed / best;
-            if (energy) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
             if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)
                 aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
             return aim;
         }
 
         /// <summary>
-        /// The deepest a bot pulls with no shot near: <see cref="SimConfig.BotPullDepth"/> of the way from where the wing starts
-        /// to lose its suction (the buffet onset, where the drag rises) to the alpha limit. Deeper only bleeds the speed (#116).
+        /// The managed turn: at or below <see cref="SimConfig.BotManageSpeed"/> times the corner (about the best sustained
+        /// speed) the pull stops at <see cref="EnergyAlpha"/>, on full burner, so the engine holds the speed; faster, the pull and
+        /// the throttle are as in any fight (the pull free, the speed brought down toward the corner), since speed above that
+        /// only widens the circle.
+        /// </summary>
+        private static void Managed(Aircraft me, ref float speed, ref bool burner, ref float maxG)
+        {
+            float hold = me.BestTurnSpeed * SimConfig.BotManageSpeed;
+            if (me.Speed > hold) return;
+            speed = 1000f; burner = true; // all the power there is: the sustained turn is what the engine can hold
+            maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
+        }
+
+        /// <summary>
+        /// Is a full pull worth its speed now (<see cref="PullRule.Situational"/>)? Yes when our nose can reach the lead, inside
+        /// <see cref="SimConfig.BotSellOutRange"/>, within <see cref="SimConfig.BotSellOutTime"/> at the turn rate the limit
+        /// gives now, less how fast the lead is running away round the circle; and when their nose is that close to their lead
+        /// on us, since a break that spoils their shot is the other half of selling out. Otherwise no shot can be reached soon,
+        /// and the jet that keeps its energy wins the fight that follows.
+        /// </summary>
+        public static bool SellOut(Aircraft me, Aircraft target, Vector3 lead, float d)
+        {
+            if (d > SimConfig.BotSellOutRange) return false;
+            return Reach(me, target, lead) < SimConfig.BotSellOutTime || Reach(target, me, Gunnery.Aim(target, me, out _)) < SimConfig.BotSellOutTime;
+        }
+
+        /// <summary>
+        /// Seconds for <paramref name="a"/>'s nose to come onto <paramref name="lead"/> at the turn rate its limit gives at its
+        /// present speed, the lead moving away round <paramref name="b"/>'s turn at the rate their sightline swings.
+        /// </summary>
+        private static float Reach(Aircraft a, Aircraft b, Vector3 lead)
+        {
+            float off = SimMath.Angle(a.Forward, lead);
+            float n = Math.Min(a.Body.Fbw.MaxG, Autopilot.LiftG(a, a.Body.Fbw.MaxAlpha));
+            float rate = SimMath.G * MathF.Sqrt(Math.Max(n * n - 1f, 0f)) / Math.Max(a.Speed, 40f);
+            Vector3 r = b.Position - a.Position;
+            float rr = Math.Max(r.LengthSquared(), 1f);
+            float sight = Vector3.Cross(r, b.Velocity - a.Velocity).Length() / rr; // rad/s the sightline swings
+            float gain = rate - sight;
+            return gain > 0.01f ? off / gain : float.MaxValue;
+        }
+
+        /// <summary>
+        /// The deepest a managed turn pulls: <see cref="SimConfig.BotPullDepth"/> of the way from where the wing starts to lose
+        /// its suction (the buffet onset, where the drag rises) to the alpha limit. Deeper only bleeds the speed (#116).
         /// </summary>
         public static float EnergyAlpha(Aircraft me)
         {

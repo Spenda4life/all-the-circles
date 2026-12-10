@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using AllTheCircles.Harness;
+using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+
+/// <summary>
+/// Scripted BFM situations (issue #125): starting geometries where basic fighter manoeuvring says which way to spend the
+/// energy, flown 1v1 by bots that differ only in their pull rule (<see cref="PullRule"/>). The always-pull bot sells out
+/// every turn, the always-manage bot never does, the situational bot picks. In a sell-out situation the full pull should win;
+/// in a manage situation the jet that holds its energy should. Every jet has the full loadout and the same tactics otherwise.
+/// SITGUNS=1 takes the missiles off every jet (the gun fight alone); SITMIRROR=1 flies each rule against itself instead (the
+/// noise floor); SITTRACE=seeds prints those fights second by second.
+/// </summary>
+static class Situations
+{
+    public sealed class Situation
+    {
+        public string Name, Should, Why;
+        public Func<int, Terrain, World> Create;
+    }
+
+    /// <summary>Two jets abeam on opposite headings, <paramref name="latMin"/> to <paramref name="latMax"/> m apart, at the given speeds and height: the fight starts now.</summary>
+    static World Pass(int seed, Terrain terrain, float latMin, float latMax, float vMin, float vMax, float altMin = 3500f, float altMax = 6000f)
+    {
+        var w = new World(seed * 7919, terrain);
+        var r = new SimRandom(seed * 31 + 7);
+        float lateral = r.Range(latMin, latMax), alt = r.Range(altMin, altMax), v = r.Range(vMin, vMax);
+        for (int team = 0; team < 2; team++)
+        {
+            float side = team == 0 ? -1f : 1f;
+            w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-150f, 150f), 0f),
+                new Vector3(0f, 0f, -side), v + r.Range(-10f, 10f), new BotBrain(r.NextUInt().GetHashCode()));
+        }
+        Sensors.Update(w);
+        return w;
+    }
+
+    public static readonly Situation[] All =
+    {
+        new Situation
+        {
+            Name = "Tight pass", Should = "pull",
+            Why = "Abeam 300-700 m apart at about the corner speed: a one-circle fight where the nose that comes round first gets "
+                + "the gun on in the first turn, a few seconds away. The shot is reachable, so the full pull (selling out) wins: "
+                + "it is spent before the bleed matters.",
+            Create = (s, t) => Pass(s, t, 300f, 700f, 160f, 200f),
+        },
+        new Situation
+        {
+            Name = "Wide pass", Should = "manage",
+            Why = "Abeam 3-4 km apart, fast: nobody can reach a shot in the first turn, so the fight is two-circle and long. The "
+                + "jet that dumps its speed for angles it cannot use arrives slow at the next merge; the one that held its best "
+                + "sustained speed out-turns it from there and ends offensive.",
+            Create = (s, t) => Pass(s, t, 3000f, 4000f, 220f, 260f),
+        },
+        new Situation
+        {
+            Name = "Slow wide pass", Should = "manage",
+            Why = "Abeam 2-3 km apart, both already near the corner speed: no shot for the first turn, and a jet that pulls to "
+                + "the limit now bleeds to the stall within seconds and sits there. Holding the sustained speed keeps a turn "
+                + "rate the other cannot match for the rest of the fight.",
+            Create = (s, t) => Pass(s, t, 2000f, 3000f, 165f, 190f),
+        },
+        new Situation
+        {
+            Name = "Low wide pass", Should = "manage",
+            Why = "The slow wide pass 900-1,300 m up, under the height a bot wants before it drops the nose for speed: the jet "
+                + "that sold out cannot dive to buy its speed back, so the bleed it took stays with it.",
+            Create = (s, t) => Pass(s, t, 2000f, 3000f, 165f, 190f, 900f, 1300f),
+        },
+    };
+
+    public static BotStyle Rule(PullRule rule, string name) => new BotStyle
+    {
+        Name = name, Missiles = Environment.GetEnvironmentVariable("SITGUNS") == null, Guns = true, Defend = true, Burner = true,
+        Tactics = true, Pull = rule,
+    };
+
+    public static readonly BotStyle Pull = Rule(PullRule.Limit, "Pull"), Manage = Rule(PullRule.Manage, "Manage"), Situational = Rule(PullRule.Situational, "Situational");
+
+    /// <summary>SITTRACE=3,7: print those seeds' fights every second (row first): range, nose off the other, speed, height, g, alpha, throttle, engine.</summary>
+    static readonly HashSet<int> TraceSeeds = new HashSet<int>((Environment.GetEnvironmentVariable("SITTRACE") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse));
+
+    sealed class Score
+    {
+        public int Wins, Losses, Draws, Timeouts, Fuelled;
+        public float Time;
+        /// <summary>Kills by the victim's nose off the killer: facing them (a head-on pass), beam, tail (the killer behind).</summary>
+        public int Facing, Beam, Tail;
+    }
+
+    static Score Play(int matches, Situation s, BotStyle row, BotStyle col, Terrain terrain)
+    {
+        var res = new Score[matches];
+        Parallel.For(0, matches, i =>
+        {
+            int seed = i + 1;
+            bool swap = seed % 2 == 0; // alternate which side is the row so the spawn cancels out
+            var w = s.Create(seed, terrain);
+            foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? row : col;
+            var r = new Score();
+            bool trace = TraceSeeds.Contains(seed);
+            var lines = trace ? new List<string> { $"seed {seed} {s.Name}: {row.Name} v {col.Name}" } : null;
+            float next = 0f;
+            while (w.State == MatchState.Running)
+            {
+                w.Tick(SimConfig.Dt);
+                if (trace && w.Time >= next && w.Aircraft.All(a => a.Alive))
+                {
+                    next += 1f;
+                    var (p, q) = swap ? (w.Aircraft[1], w.Aircraft[0]) : (w.Aircraft[0], w.Aircraft[1]);
+                    string S(Aircraft a, Aircraft o) =>
+                        $"off {SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} g {a.LoadFactor,4:0.0} a {a.Body.Alpha * SimMath.Rad2Deg,3:0} th {a.Input.Throttle:0.0} pw {a.Body.Power:0.0} m {a.Missiles}{(a.Threat != null ? " DEF" : "    ")}";
+                    lines.Add($"  t {w.Time,4:0} d {Vector3.Distance(p.Position, q.Position),5:0} | {S(p, q)} | {S(q, p)}");
+                }
+                foreach (var e in w.Events)
+                {
+                    if (trace && (e.Type == SimEventType.Kill || e.Type == SimEventType.MissileLaunched)) lines.Add($"  t {w.Time,4:0} {e.Type} {e.Text}");
+                    if (e.Type == SimEventType.Kill && e.ActorId >= 0)
+                    {
+                        var v = w.Get(e.TargetId); var k = w.Get(e.ActorId);
+                        float off = SimMath.Angle(v.Forward, k.Position - v.Position) * SimMath.Rad2Deg;
+                        if (off < 60f) r.Facing++; else if (off < 120f) r.Beam++; else r.Tail++;
+                    }
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with") && w.Get(e.TargetId).Fuel > 0f) r.Fuelled++;
+                }
+                w.Events.Clear();
+            }
+            if (trace)
+            {
+                lines.Add($"  end t {w.Time:0} winner {(w.Winner < 0 ? "none" : (w.Winner == 0) != swap ? row.Name : col.Name)}");
+                lock (TraceSeeds) Console.WriteLine(string.Join("\n", lines));
+            }
+            int winner = w.Winner;
+            if (swap && winner >= 0) winner = 1 - winner;
+            if (winner == 0) r.Wins++; else if (winner == 1) r.Losses++; else r.Draws++;
+            if (w.Time >= w.TimeLimit - 0.01f) r.Timeouts++;
+            r.Time = w.Time;
+            res[i] = r;
+        });
+        return new Score
+        {
+            Wins = res.Sum(r => r.Wins), Losses = res.Sum(r => r.Losses), Draws = res.Sum(r => r.Draws),
+            Timeouts = res.Sum(r => r.Timeouts), Fuelled = res.Sum(r => r.Fuelled), Time = res.Average(r => r.Time),
+            Facing = res.Sum(r => r.Facing), Beam = res.Sum(r => r.Beam), Tail = res.Sum(r => r.Tail),
+        };
+    }
+
+    static float Rate(Score t) => t.Wins + t.Losses == 0 ? 50f : 100f * t.Wins / (t.Wins + t.Losses);
+
+    /// <summary>
+    /// Each situation: always-pull against always-manage (does the right strategy win where BFM says it should?), then the
+    /// situational bot against each. Last, the situational bot over the mixed set (every situation, the neutral pass and the
+    /// normal start).
+    /// </summary>
+    public static void Run(int matches, Terrain terrain, Func<int, World> neutral, Func<int, World> normal, Report report)
+    {
+        Console.WriteLine($"SITUATIONS, 1v1 ({matches} matches a pairing): row w/l/d (row's % of decided)\n");
+        bool mirror = Environment.GetEnvironmentVariable("SITMIRROR") != null;
+        var pairs = !mirror
+            ? new[] { (Pull, Manage), (Situational, Pull), (Situational, Manage) }
+            : new[] { (Pull, Rule(PullRule.Limit, "Pull 2")), (Manage, Rule(PullRule.Manage, "Manage 2")), (Situational, Rule(PullRule.Situational, "Situational 2")) };
+        var mixed = mirror ? new Dictionary<string, Score>() : pairs.Skip(1).ToDictionary(p => p.Item2.Name, _ => new Score());
+        var sets = All.Select(s => (s.Name, s.Should, s.Create))
+            .Append(("Neutral pass", "-", (Func<int, Terrain, World>)((seed, _) => neutral(seed))))
+            .Append(("Normal start", "-", (Func<int, Terrain, World>)((seed, _) => normal(seed))));
+        Console.WriteLine($"{"situation",-16} {"BFM says",8}{string.Concat(pairs.Select(p => $"  {p.Item1.Name + " v " + p.Item2.Name,22}"))}  {"secs",5}  {"timeout",7}  {"fuelled crash",13}  {"kills facing/beam/tail",22}");
+        foreach (var (name, should, create) in sets)
+        {
+            var s = new Situation { Name = name, Create = create };
+            Console.Write($"{name,-16} {should,8}");
+            float secs = 0f; int timeouts = 0, fuelled = 0;
+            var aspect = new int[3];
+            foreach (var (r, c) in pairs)
+            {
+                var t = Play(matches, s, r, c, terrain);
+                secs += t.Time / pairs.Length; timeouts += t.Timeouts; fuelled += t.Fuelled;
+                aspect[0] += t.Facing; aspect[1] += t.Beam; aspect[2] += t.Tail;
+                Console.Write($"  {$"{t.Wins}/{t.Losses}/{t.Draws} ({Rate(t):0}%)",22}");
+                report.Add("situations", $"{name}: {r.Name} v {c.Name}", $"1-{matches}", new Dictionary<string, double>
+                {
+                    ["wins"] = t.Wins, ["losses"] = t.Losses, ["draws"] = t.Draws, ["winPct"] = Rate(t),
+                    ["timeouts"] = t.Timeouts, ["fuelledCrashes"] = t.Fuelled, ["secs"] = t.Time,
+                    ["facingKills"] = t.Facing, ["beamKills"] = t.Beam, ["tailKills"] = t.Tail,
+                });
+                if (mixed.TryGetValue(c.Name, out var m) && r == Situational)
+                {
+                    m.Wins += t.Wins; m.Losses += t.Losses; m.Draws += t.Draws; m.Timeouts += t.Timeouts; m.Fuelled += t.Fuelled;
+                }
+            }
+            Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {fuelled,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
+        }
+        Console.WriteLine();
+        foreach (var (opp, m) in mixed)
+        {
+            Console.WriteLine($"mixed set, Situational v {opp}: {m.Wins}/{m.Losses}/{m.Draws} ({Rate(m):0}% of decided), {m.Timeouts} timeouts, {m.Fuelled} fuelled crashes");
+            report.Add("situations", $"mixed: Situational v {opp}", "all", new Dictionary<string, double>
+            {
+                ["wins"] = m.Wins, ["losses"] = m.Losses, ["draws"] = m.Draws, ["winPct"] = Rate(m), ["timeouts"] = m.Timeouts, ["fuelledCrashes"] = m.Fuelled,
+            });
+        }
+        Console.WriteLine("\nWhat BFM says, and why:");
+        foreach (var s in All) Console.WriteLine($"  {s.Name} ({s.Should}): {s.Why}");
+    }
+}

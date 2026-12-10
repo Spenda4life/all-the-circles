@@ -128,7 +128,10 @@ namespace AllTheCircles.Sim
             Add("Bots", "Extend only with their nose off us by (deg)", 0, 180, 5, () => SimConfig.BotExtendAngle, v => SimConfig.BotExtendAngle = v);
             Add("Bots", "Or extend anyway after patience x", 1, 10, 0.25f, () => SimConfig.BotExtendWait, v => SimConfig.BotExtendWait = v);
             Add("Bots", "Nose low below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
-            Add("Bots", "Pull with no shot near: buffet onset 0, alpha limit 1", 0, 1, 0.05f, () => SimConfig.BotPullDepth, v => SimConfig.BotPullDepth = v);
+            Add("Bots", "Managed pull: buffet onset 0, alpha limit 1", 0, 1, 0.05f, () => SimConfig.BotPullDepth, v => SimConfig.BotPullDepth = v);
+            Add("Bots", "Managed turn holds best turn speed x", 0.3f, 1.5f, 0.01f, () => SimConfig.BotManageSpeed, v => SimConfig.BotManageSpeed = v);
+            Add("Bots", "Sell out when the lead is this near (s)", 0, 20, 0.5f, () => SimConfig.BotSellOutTime, v => SimConfig.BotSellOutTime = v);
+            Add("Bots", "Sell out only inside (m)", 0, 8000, 100, () => SimConfig.BotSellOutRange, v => SimConfig.BotSellOutRange = v);
             Add("Bots", "Nose low when slow (share)", 0, 1, 0.05f, () => SimConfig.BotNoseLow, v => SimConfig.BotNoseLow = v);
             Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
             Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
