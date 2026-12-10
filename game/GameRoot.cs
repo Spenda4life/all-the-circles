@@ -66,6 +66,7 @@ namespace AllTheCircles.Game
         private int _autoLaunchPlayers;
         private float _quitAfter;
         private double _nextStats, _overSince;
+        private bool _quitArmed; // --quit: a match has started, so leaving it (e.g. the host quit first) also quits
         public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
@@ -422,7 +423,14 @@ namespace AllTheCircles.Game
                 Client.Outer = PlayerLoadout.Outer;
                 Client.Inner = PlayerLoadout.Inner;
                 Client.Poll(now);
-                if (Client.State == OnlineClient.Status.Closed) { _evidence.Poll(now); LeaveOnline(Client.CloseReason); return; }
+                if (Client.State == OnlineClient.Status.Closed)
+                {
+                    _evidence.Poll(now);
+                    LeaveOnline(Client.CloseReason);
+                    // A lagging client's world runs behind the host's, so the host can reach --quit and close first.
+                    if (_quitArmed) GetTree().Quit();
+                    return;
+                }
                 foreach (var n in Client.Notices) Note(n);
                 Client.Notices.Clear();
                 if (Client.TakeMatch()) StartClientMatch();
@@ -438,6 +446,7 @@ namespace AllTheCircles.Game
                 if (Client != null) GD.Print($"[net] client: {Client.State}, round trip {Client.RoundTrip * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B (mean {Client.MeanSnapshotBytes:0}, largest {Client.MaxSnapshotBytes}), {Client.Snapshots} received, t={World?.Time ?? 0:0}");
             }
             if (Phase != Phase.Over) _overSince = now;
+            if (_quitAfter > 0f && World != null) _quitArmed = true;
             if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || now - _overSince > 5.0)) { LeaveOnline(); GetTree().Quit(); }
         }
 

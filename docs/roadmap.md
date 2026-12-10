@@ -21,6 +21,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
+- [x] Smoke test of the real game: `tools/smoke-online.sh` runs headless host and join copies (clean link, bad link, rejoin) and checks the `game/` side of online play; a `--quit` copy also quits when the host ends first (#100)
 - [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
 - [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
