@@ -1,4 +1,6 @@
+using System;
 using System.Net;
+using AllTheCircles.Sim;
 using AllTheCircles.Sim.Net;
 using NUnit.Framework;
 
@@ -13,11 +15,12 @@ namespace AllTheCircles.Tests
         private static readonly IPEndPoint Loop = new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort);
         private static readonly IPEndPoint Lan = new IPEndPoint(IPAddress.Parse("192.168.1.20"), NetConfig.DefaultPort);
 
-        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false)
+        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false, BuildId? build = null)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.DiscoverReply);
             w.U16(version);
+            if (version >= NetConfig.BuildPrefixSince) (build ?? BuildInfo.Current).Write(w);
             w.Str(name);
             w.U8(players);
             w.U8(teamSize);
@@ -123,14 +126,15 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void AnotherVersionIsANoticeNotARow()
+        public void AnOlderProtocolIsANoticeNotARow()
         {
             using var f = new LanFinder(0);
             int v = NetConfig.ProtocolVersion;
-            Feed(f, Reply(v + 1), Lan, 0);
+            Assert.That(v - 1, Is.LessThan(NetConfig.BuildPrefixSince), "the protocol before the build prefix");
+            Feed(f, Reply(v - 1), Lan, 0);
             Assert.That(f.Games, Is.Empty);
-            Assert.That(f.OtherVersion(0), Is.EqualTo(LanFinder.VersionNotice.Newer));
-            // Nothing, or junk, after the version: another build's layout is not read at all.
+            Assert.That(f.OtherVersion(0), Is.EqualTo(LanFinder.VersionNotice.Older));
+            // Nothing, or junk, after the version: an older build's layout is not read at all.
             var w = new ByteWriter();
             w.U8((int)PacketType.DiscoverReply);
             w.U16(v - 1);
@@ -144,6 +148,72 @@ namespace AllTheCircles.Tests
             Assert.That(f.OtherVersion(2), Is.EqualTo(LanFinder.VersionNotice.Older));
             Assert.That(f.OtherVersion(5.4), Is.EqualTo(LanFinder.VersionNotice.Older), "3.4 s after it was last heard");
             Assert.That(f.OtherVersion(5.6), Is.EqualTo(LanFinder.VersionNotice.None), "3.6 s after it was last heard");
+        }
+
+        private static readonly BuildId Mine = new BuildId("0.2.0", "aaaaaaaaaaaa", 2000);
+        private static readonly BuildId Newer = new BuildId("0.3.0", "bbbbbbbbbbbb", 3000);
+        private static readonly BuildId Older = new BuildId("0.1.0", "cccccccccccc", 1000);
+
+        /// <summary>Same build only (issue #128): the reply carries the host's build; another build is a row, not joinable, with it.</summary>
+        [Test]
+        public void TheHostsBuildIsInTheReplyAndAnotherBuildIsMarked()
+        {
+            using var f = new LanFinder(0) { Build = Mine };
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Same", build: Mine), Lan, 0);
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Ahead", build: Newer), Lan, 0);
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Behind", build: Older), Lan, 0);
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Dirty", build: new BuildId("0.2.0", "aaaaaaaaaaaa-dirty", 2000)), Lan, 0);
+            Assert.That(f.Games.Count, Is.EqualTo(4));
+            var same = f.Games.Find(g => g.HostName == "Same");
+            Assert.That(same.SameBuild, Is.True);
+            Assert.That(same.Build.Label, Is.EqualTo("v0.2.0 (aaaaaaaaaaaa)"));
+            var ahead = f.Games.Find(g => g.HostName == "Ahead");
+            Assert.That(ahead.SameBuild, Is.False);
+            Assert.That(SameBuild.LanReason(ahead.Build, f.Build), Is.EqualTo("On a newer build (v0.3.0 (bbbbbbbbbbbb)): update to join"));
+            Assert.That(SameBuild.LanReason(f.Games.Find(g => g.HostName == "Behind").Build, f.Build), Does.Contain("the host needs to update"));
+            Assert.That(f.Games.Find(g => g.HostName == "Dirty").SameBuild, Is.False, "uncommitted changes are another build");
+        }
+
+        /// <summary>A host on a later protocol is listed by its frozen prefix (build and name), not joinable; nothing past it is read.</summary>
+        [Test]
+        public void ALaterProtocolIsARowByItsPrefix()
+        {
+            using var f = new LanFinder(0) { Build = Mine };
+            var w = new ByteWriter();
+            w.U8((int)PacketType.DiscoverReply);
+            w.U16(NetConfig.ProtocolVersion + 1);
+            Newer.Write(w);
+            w.Str("Future");
+            w.U8(250); // a later layout's fields: not read
+            var b = w.Buffer.AsSpan(0, w.Length).ToArray();
+            Feed(f, b, Lan, 0);
+            Assert.That(f.Games.Count, Is.EqualTo(1));
+            Assert.That((f.Games[0].HostName, f.Games[0].SameBuild, f.Games[0].PrefixOnly), Is.EqualTo(("Future", false, true)));
+            Assert.That(f.Games[0].Build, Is.EqualTo(Newer));
+            Assert.That(f.OtherVersion(0), Is.EqualTo(LanFinder.VersionNotice.None));
+        }
+
+        [TestCase("0.2.0", "aaaaaaaaaaaaaaaaaaaaaaaaa")]  // a commit over the limit
+        [TestCase("0.2.0.0.0.0.0.0.0.0.0.0.0.0", "aaaaaaaaaaaa")] // a version over it
+        [TestCase("0.2.0", "<b>evil</b>")]
+        [TestCase("v0.2.0", "aaaaaaaaaaaa")]
+        [TestCase("0.2.0", "AAAAAAAAAAAA")]
+        [TestCase("", "aaaaaaaaaaaa")]
+        public void AnImpossibleBuildIsNotListed(string version, string commit)
+        {
+            using var f = new LanFinder(0);
+            var w = new ByteWriter();
+            w.U8((int)PacketType.DiscoverReply);
+            w.U16(NetConfig.ProtocolVersion);
+            w.Str(version);
+            w.Str(commit);
+            w.U32(0);
+            w.Str("Mike");
+            w.U8(1);
+            w.U8(2);
+            w.Bool(false);
+            Feed(f, w.Buffer.AsSpan(0, w.Length).ToArray(), Lan, 0);
+            Assert.That(f.Games, Is.Empty);
         }
 
         [Test]

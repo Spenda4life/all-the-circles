@@ -52,5 +52,13 @@ namespace AllTheCircles.Sim.Net
         public int Players, TeamSize;
         public bool InMatch;
         public double LastSeen;
+        /// <summary>The host's build (issue #128). A host on another build is listed, but can't be joined.</summary>
+        public BuildId Build;
+        public bool SameBuild;
+        /// <summary>
+        /// Heard only through the frozen prefix (a host on a later protocol): its name and build are known, its lobby
+        /// (<see cref="Players"/>, <see cref="TeamSize"/>, <see cref="InMatch"/>) is not.
+        /// </summary>
+        public bool PrefixOnly;
     }
 }

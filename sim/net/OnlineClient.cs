@@ -31,6 +31,12 @@ namespace AllTheCircles.Sim.Net
 
         public Status State { get; private set; } = Status.Connecting;
         public string CloseReason { get; private set; }
+        /// <summary>This copy's build, sent with every hello; the host refuses any other (issue #128). Tests set another.</summary>
+        public BuildId Build = BuildInfo.Current;
+        /// <summary>The host's build, when it refused us for being on another one; null otherwise.</summary>
+        public BuildId? RefusedBy { get; private set; }
+        /// <summary>Refused for our build, and we are the one behind (or nobody can tell): offer the update.</summary>
+        public bool ShouldUpdate => RefusedBy is BuildId host && SameBuild.FriendShouldUpdate(host, Build);
         /// <summary>This install's seat key, sent with every hello, so the host can give our jet back after a drop (0: none).</summary>
         public readonly ulong Token;
         /// <summary>While <see cref="Status.Reconnecting"/>: seconds left before we give up.</summary>
@@ -144,6 +150,19 @@ namespace AllTheCircles.Sim.Net
                 case PacketType.Reject:
                     string why = r.Str();
                     if (!r.Ok) return false;
+                    // From protocol 7 on the host's build follows the reason (the frozen prefix). Another build than ours: we
+                    // write the text ourselves, whole, saying who is behind.
+                    if (r.Remaining > 0)
+                    {
+                        var host = BuildId.Read(ref r);
+                        if (!r.Ok) return false;
+                        if (host != Build)
+                        {
+                            RefusedBy = host;
+                            Close(SameBuild.FriendReason(host, Build));
+                            return true;
+                        }
+                    }
                     Close(LobbyPlayer.CleanText(why, "The host turned us away"));
                     return true;
                 case PacketType.Closed: Close("The host stopped hosting"); return true;
@@ -165,6 +184,7 @@ namespace AllTheCircles.Sim.Net
             _w.Reset();
             _w.U8((int)PacketType.Hello);
             _w.U16(NetConfig.ProtocolVersion);
+            Build.Write(_w); // the frozen prefix (protocol 7 on), so any later host can name our build when it refuses it
             _w.Str(Name);
             _w.I8(WantTeam);
             _w.U8((int)Outer);
