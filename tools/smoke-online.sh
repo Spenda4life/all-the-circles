@@ -116,7 +116,8 @@ pair() {
     local run="$1"; shift
     local h="$TMP/run$run-host.log" j="$TMP/run$run-join.log" hp jp
     say "run $run: host + join $*"
-    start "$h" 120 --host --autostart=2 --quit=30 --token=5A0A0A0A0A0A0001; hp=$STARTED
+    # The host quits a few seconds after the join copy: with fake lag the client's world runs behind the host's.
+    start "$h" 120 --host --autostart=2 --quit=34 --token=5A0A0A0A0A0A0001; hp=$STARTED
     sleep 2
     start "$j" 120 --join=127.0.0.1 --quit=30 --token=5A0A0A0A0A0A0002 "$@"; jp=$STARTED
     finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
@@ -127,21 +128,29 @@ pair() {
 
 last_t() { grep -E '^\[net\] client: ' "$1" | tail -n1 | sed -n 's/.*t=\([0-9]*\).*/\1/p'; }
 
+# killcopy <pid>: kill -9 a copy started by start(), which is the pid of its timeout wrapper. On Linux that kills Godot,
+# the wrapper's child. In Git Bash on Windows Godot is a native process the signal never reaches, so taskkill takes the
+# wrapper's Windows process tree.
+killcopy() {
+    if [ -r "/proc/$1/winpid" ] && command -v taskkill >/dev/null; then taskkill //F //T //PID "$(cat "/proc/$1/winpid")" >/dev/null 2>&1
+    else pkill -KILL -P "$1" 2>/dev/null; kill -9 "$1" 2>/dev/null; fi
+}
+
 rejoin() {
     local run=3 h="$TMP/run3-host.log" j1="$TMP/run3-join1.log" j2="$TMP/run3-join2.log" hp jp i t1 t2
     say "run 3: rejoin"
-    if ! command -v pkill >/dev/null; then fail 3 "cannot run here: no pkill to kill -9 the join copy (Git Bash on Windows?)"; RUN3_CANNOT=1; return; fi
+    if [ ! -r "/proc/$$/winpid" ] && ! command -v pkill >/dev/null; then fail 3 "cannot run here: no pkill to kill -9 the join copy"; RUN3_CANNOT=1; return; fi
     # The host's match lasts 75 s: up to ~20 s to InMatch, the 10 s wait below, ~10 s to rejoin and 20 s of match after.
     start "$h" 180 --host --autostart=2 --quit=75 --token=5A0A0A0A0A0A0003; hp=$STARTED
     sleep 2
     start "$j1" 120 --join=127.0.0.1 --token=5A0A0A0A0A0A0004; jp=$STARTED
     for i in $(seq 1 60); do grep -q '^\[net\] client: InMatch' "$j1" && break; sleep 1; done
     if ! grep -q '^\[net\] client: InMatch' "$j1"; then
-        fail 3 "first join copy never reached InMatch"; kill -9 "$jp" 2>/dev/null; pkill -KILL -P "$jp" 2>/dev/null
+        fail 3 "first join copy never reached InMatch"; killcopy "$jp"
         wait "$jp" 2>/dev/null; wait "$hp" 2>/dev/null; RUNLOGS+=("$h" "$j1"); return
     fi
     sleep 6 # a few seconds of match, so the stats line has a t= into it
-    pkill -KILL -P "$jp"; wait "$jp" 2>/dev/null
+    killcopy "$jp"; wait "$jp" 2>/dev/null
     # GD.Print flushes each line in a debug (editor) build, so the killed copy's last stats line is in its log.
     t1="$(last_t "$j1")"
     say "run 3: killed the join copy at t=${t1:-?}"
