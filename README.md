@@ -76,7 +76,7 @@ game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet
           PlaytestRecorder (writes replays and net logs). Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit into every build.
 tools/
-  Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
+  Play.ps1         Desktop launcher: fetch main, build it in .claude/worktrees/play-main, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
