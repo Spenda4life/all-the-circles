@@ -104,102 +104,66 @@ namespace AllTheCircles.Game.Audio
     }
 
     /// <summary>
-    /// Radar warning receiver: defensive tones, deliberately unlike the seeker growl. Everything is a buzzy radar
-    /// pulse train, the way an RWR turns a radar's pulses into sound.
-    /// <list type="bullet">
-    /// <item>Tracked: an enemy jet we can see has its missile seeker on us. Short bursts, a scan sweeping over us, that lengthen and quicken
-    /// until they fuse into one continuous buzz when the lock is solid.</item>
-    /// <item>Launch: a missile is on us. A high, rapid two-tone warble that speeds up as it closes, frantic inside
-    /// the countermeasure window. It opens with fast rising chirps.</item>
-    /// </list>
+    /// Master caution: the one defensive alarm. It plays while an enemy heat-seeker we have seen is homing on us
+    /// (<c>Aircraft.Threat</c>) and stops when it is gone; nothing in the cockpit silences it. A short phrase of
+    /// alternating notes, repeated, through the same box resonance as a cockpit speaker. Every number is a knob on the
+    /// owner's "Master caution builder" page, which runs a line-for-line copy of <see cref="Render"/>; settings pasted
+    /// from there map one to one onto the fields below.
     /// </summary>
-    public sealed class Rwr
+    public sealed class MasterCaution
     {
-        public float Track;      // 0..1, an enemy seeker holding us (Aircraft.Tracked)
-        public bool Launch;
-        public float Urgency;    // 0..1, missile closing
-        public bool Window;      // inside the flare window (last 2.5 s)
-        public float Pan;
+        public bool On;
         public float Level = 1f;
 
-        private float _gT, _gL, _tr, _urg, _pan, _win;
-        private float _scan, _prf, _prf2, _alt, _chirpT = 9f, _chirpPh, _jit;
-        private bool _wasLaunch;
+        // The builder page's knobs, with its names.
+        public float F1 = 1250f, F2 = 950f;       // Hz, the notes alternate F1, F2, F1...
+        public int Notes = 2;                     // notes per round
+        public float Len = 0.13f, Gap = 0.03f;    // s
+        public float Period = 0.9f;               // s, start of one round to the next
+        public int Repeats = 0;                   // rounds, then quiet; 0 = until the missile is gone
+        public float Attack = 0.004f, Release = 0.02f;
+        public float Buzz = 0.35f, Duty = 0.3f, Harm = 0.2f;
+        public float BodyF = 1900f, BodyQ = 0.9f, BodyMix = 0.4f;
+        public float Gain = 0.15f;
+
+        private float _t, _ph, _ph3;
+        private bool _was;
+        private int _ring;          // samples the body filter keeps ringing after the last note
         private Svf _body;
-        private readonly Rng _r = new Rng(0x5EED_0042);
 
-        public bool Silent => Track <= 0.02f && !Launch && _gT < 1e-4f && _gL < 1e-4f && _chirpT > 0.5f;
+        public bool Silent => !On && _ring <= 0;
 
-        public void Render(float[] l, float[] r, int n, float duckTrack, float duckLaunch)
+        public void Render(float[] l, float[] r, int n, float duck)
         {
-            if (Launch && !_wasLaunch) _chirpT = 0f;
-            _wasLaunch = Launch;
-            // Quiet: skip the loop and park every follower at rest, so nothing idles on subnormal floats.
-            if (Silent) { _gT = _gL = 0f; return; }
-            float cG = Dsp.Follow(0.01f), cP = Dsp.Follow(0.08f), cJ = Dsp.OnePole(30f);
-            _body.Set(1900f, 0.9f);
-            float tTrack = Track > 0.02f ? Level * (0.06f + 0.10f * Track) : 0f;
-            float tLaunch = Launch ? Level * 0.15f : 0f;
+            if (On && !_was) _t = 0f; // each new missile starts the caution from its first note
+            _was = On;
+            if (Silent) return;
+            _body.Set(BodyF, BodyQ);
+            float step = Len + Gap;
             for (int i = 0; i < n; i++)
             {
-                _gT = Dsp.Toward(_gT, tTrack * duckTrack, cG);
-                _gL = Dsp.Toward(_gL, tLaunch * duckLaunch, cG);
-                _tr = Dsp.Toward(_tr, Track, cP);
-                _urg = Dsp.Toward(_urg, Urgency, cP);
-                _win = Dsp.Toward(_win, Window ? 1f : 0f, cP);
-                _pan = Dsp.Toward(_pan, Pan, cP);
-                _jit += (_r.Next() - _jit) * cJ;
                 float s = 0f;
-
-                if (_gT > 1e-5f)
+                int round = (int)MathF.Floor(_t / Period);
+                float c = _t - round * Period;
+                int k = (int)MathF.Floor(c / step);
+                float u = c - k * step;
+                if (On && (Repeats < 1 || round < Repeats) && k < Notes && u < Len)
                 {
-                    // Scan bursts: rate and length grow with the lock until continuous.
-                    float rate = 2.2f + 5f * _tr;
-                    float duty = 0.12f + 0.88f * _tr * _tr * _tr;
-                    float ph = Dsp.Adv(ref _scan, rate);
-                    float gate = duty >= 0.97f ? 1f : Dsp.Smooth(ph / rate / 0.004f) * Dsp.Smooth((duty - ph) / rate / 0.006f);
-                    // Within a burst the beam sweeps across: slight swell.
-                    float swell = duty >= 0.97f ? 1f : 0.6f + 0.4f * MathF.Sin(MathF.PI * Dsp.Clamp01(ph / duty));
-                    float f = 980f * (1f + _jit * 0.02f);
-                    s += Buzz(ref _prf, f, 0.1f) * gate * swell * _gT;
+                    float f = k % 2 == 0 ? F1 : F2;
+                    _ph += f * Dsp.Inv; if (_ph >= 1f) _ph -= MathF.Floor(_ph);
+                    _ph3 += 3f * f * Dsp.Inv; if (_ph3 >= 1f) _ph3 -= MathF.Floor(_ph3);
+                    float env = Dsp.Smooth(u / Attack) * Dsp.Smooth((Len - u) / Release);
+                    float tone = MathF.Sin(_ph * Dsp.Tau) * (1f - Buzz) + Dsp.Pulse(_ph, Duty, f * Dsp.Inv) * 0.55f * Buzz
+                                 + MathF.Sin(_ph3 * Dsp.Tau) * Harm * MathF.Exp(-u * 12f);
+                    s = tone * env * Gain * Level * duck;
+                    _ring = Dsp.Sr / 4;
                 }
-
-                if (_gL > 1e-5f || _chirpT < 0.5f)
-                {
-                    float sl = 0f;
-                    if (_chirpT < 0.36f)
-                    {
-                        // Onset: three quick rising chirps.
-                        float c = _chirpT % 0.12f;
-                        float f = 900f * MathF.Pow(2.6f, c / 0.09f);
-                        float e = c < 0.09f ? Dsp.Smooth(c / 0.004f) : 0f;
-                        sl += Buzz(ref _chirpPh, f, 0.2f) * e * Level * 0.17f * duckLaunch;
-                    }
-                    else
-                    {
-                        float altRate = 7f + 9f * _urg + 6f * _win;
-                        float a = Dsp.Adv(ref _alt, altRate);
-                        bool hi = a < 0.5f;
-                        float f = hi ? 1680f + 120f * _win : 1240f;
-                        float half = hi ? a * 2f : (a - 0.5f) * 2f;
-                        float gate = Dsp.Smooth(half / 0.05f) * Dsp.Smooth((0.94f - half) / 0.05f);
-                        sl += Buzz(ref _prf2, f, 0.22f) * gate * _gL;
-                    }
-                    s += sl;
-                }
-                _chirpT += Dsp.Inv;
-
+                else { _ph = _ph3 = 0f; _ring--; } // every note starts on the same phase, so it clicks the same way each time
+                _t += Dsp.Inv;
                 _body.Tick(s);
-                s = s * 0.7f + _body.BpN * 0.5f;
-                Dsp.Pan(_pan * 0.7f, out float gl, out float gr);
-                l[i] += s * gl; r[i] += s * gr;
+                s = s * 0.7f + _body.BpN * BodyMix;
+                l[i] += s; r[i] += s;
             }
-        }
-
-        private static float Buzz(ref float ph, float f, float duty)
-        {
-            float p = Dsp.Adv(ref ph, f);
-            return Dsp.Pulse(p, duty, f * Dsp.Inv) * 0.55f;
         }
     }
 }
