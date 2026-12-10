@@ -145,6 +145,12 @@ dotnet run -c Release --project tools/BalanceHarness -- duel 400 Full Classic
 
 One 1v1 pairing of bot styles (`tools/BalanceHarness/Duel.cs`), from the normal start and from a neutral pass: every kill sorted by the phase of the match it came in (the first pass, the first turning fight, a stalemate run, the re-entry after it), and how the jets leave the first pass. `DUELTRACE=3,7` prints those seeds second by second (#54).
 
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- situations 200
+```
+
+Scripted BFM situations (`tools/BalanceHarness/Situations.cs`, #125): starts where the full pull (selling out) or the managed turn should win, each with its reason, flown by bots that differ only in their pull rule (always pull, always manage, situational), then the situational bot against both over the mixed set. `SITGUNS=1` takes the missiles off, `SITMIRROR=1` flies each rule against itself (the noise floor), `SITTRACE=3,7` prints those fights second by second.
+
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```

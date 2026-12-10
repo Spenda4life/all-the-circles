@@ -240,7 +240,10 @@ namespace AllTheCircles.Sim
         public static float BotExtendAngle = 150f;  // deg: a tactics bot leaves a stalemate only with the enemy's nose at least this far off it...
         public static float BotExtendWait = 1.5f;   // ...or once the stalemate has lasted this many times its patience
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
-        public static float BotPullDepth = 1f;      // with no shot near, the pull goes this share of the way from the buffet onset to the alpha limit (BotStyle.Energy, #116; 1: no easing, an eased pull still lost the fight)
+        public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
+        public static float BotManageSpeed = 1.07f; // x best turn speed: a managed turn holds this (about the best sustained speed, #116); faster, the pull is free
+        public static float BotSellOutTime = 4f;    // s: a situational bot sells out when its nose (or theirs) can reach the lead this soon at the limit
+        public static float BotSellOutRange = 2500f; // m: and only this close
         public static float BotNoseLow = 0.25f;     // how far a slow bot drops the nose to get speed back (vertical share of the aim)
         public static float BotVerticalFloor = 1500f; // m over the ground a bot wants before dropping the nose for speed
         public static float BotShotCone = 30f;      // deg: with the lead this close to the nose (inside 1,600 m), a bot pulls for the shot whatever its speed
