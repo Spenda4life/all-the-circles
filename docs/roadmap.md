@@ -36,11 +36,13 @@ Test both bars from the vision before building more. Resumes after online play.
 **Bar 2, strategy you can simulate** *(next)*
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
 - [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
-- [ ] Decide what forces a team to commit (vision question)
+- [x] Decide what forces a team to commit: fuel for now; later SAM sites closing in from the edges (owner, 2026-12-10, [decisions.md](decisions.md))
+- [ ] SAM sites move in from the map's edges and shrink the arena (after the online play-tests)
+- [ ] Fuel rewards efficient flight: burn follows the thrust made (less high up) and the best cruise speed and height give the longest flight time
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
-- [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
+- [x] Radar gives you away: measured, didn't help silent plans, code on the `radar-rwr-experiment` branch ([strategy.md](strategy.md) round 3)
 - [x] Information and stealth, take two: a radar heard as a bearing, silent low roles on the datalink: helped the listener again (High +6 at 2v2, no cycle at 4v4), left in as a switch, off ([strategy.md](strategy.md) round 14)
 - [ ] Information and stealth, take three: hiding in clouds and valleys
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
@@ -72,7 +74,7 @@ Test both bars from the vision before building more. Resumes after online play.
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
-- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader were parked on a `sound-pass-wip` branch, which is not on GitHub (owner's PC, if anywhere).
+- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on the `sound-pass-wip` branch.
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later
