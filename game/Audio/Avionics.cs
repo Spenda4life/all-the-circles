@@ -25,7 +25,7 @@ namespace AllTheCircles.Game.Audio
 
     /// <summary>
     /// The missile's seeker tone (our own lock). While it hunts it growls: a low, rough, wandering buzz chopped by
-    /// the seeker's reticle and smeared by background noise. As it settles on the target the growl rises, steadies
+    /// the seeker's reticle and smeared by background noise. As it settles on the target the growl steadies
     /// and brightens; on a solid lock it becomes a loud, clean, high tone. A shot that is blocked (a friend in the
     /// way) stutters.
     /// </summary>
@@ -62,8 +62,9 @@ namespace AllTheCircles.Game.Audio
                 _jit2 += (_r.Next() - _jit2) * cJit2;
                 _rough += (_r.Next() - _rough) * cRough;
 
-                // Pitch: growl from ~300 Hz rising with the seeker's confidence, to a high lock tone.
-                float growlF = 300f * MathF.Pow(2f, 1.35f * _q);
+                // Pitch: a growl near 300 Hz that barely climbs as the seeker settles (the owner tuned the rise to 0.1 octave
+                // on the growl builder page, 2026-12-10), then jumps to the high lock tone.
+                float growlF = 300f * MathF.Pow(2f, 0.1f * _q);
                 float lockF = 1210f;
                 float f = growlF + (lockF - growlF) * _lock;
                 // Filtered noise is small; scale to roughly unit size (one-pole: sigma ~ sqrt(pi fc / Sr)).
