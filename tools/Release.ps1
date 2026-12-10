@@ -94,9 +94,9 @@ try {
     # Smoke test: the exported game hosts a short match with a bot in the seat, then quits on its own.
     Write-Host 'Testing the exported game...'
     $log = Join-Path $out 'smoke.log'
-    $p = Start-Process "$game\AllTheCircles.exe" -ArgumentList @('--headless', '--log-file', "`"$log`"", '--', '--host', '--botseat', '--autostart=1', '--norecord', '--quit=8', '--port=47899') -PassThru -Wait
+    $p = Start-Process "$game\AllTheCircles.exe" -ArgumentList @('--headless', '--log-file', "`"$log`"", '--', '--host', '--botseat', '--autostart=1', '--netstats', '--norecord', '--quit=8', '--port=47899') -PassThru -Wait
     $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
-    if ($p.ExitCode -ne 0 -or $text -notmatch [regex]::Escape("[build] v$Version ($commit)") -or $text -match 'SCRIPT ERROR|Unhandled exception') {
+    if ($p.ExitCode -ne 0 -or $text -notmatch [regex]::Escape("[build] v$Version ($commit)") -or $text -notmatch 'phase Playing' -or $text -match 'SCRIPT ERROR|Unhandled exception') {
         Write-Host $text
         throw "The exported game failed its smoke test (exit $($p.ExitCode)); log: $log"
     }
