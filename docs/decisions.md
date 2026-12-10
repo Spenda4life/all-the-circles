@@ -574,3 +574,17 @@ Addresses that haven't joined are dropped from the transport as soon as their pa
 - **The installed game's desktop shortcut is "All the Circles"**; the owner's from-source launcher became "All the Circles (latest main)" so the two do not overwrite each other.
 
 **Alternatives.** A zip (no shortcuts or uninstaller, and friends unzip over old builds); a cloud build (needs the Godot templates and Inno Setup in the cloud, and Windows for Inno); itch.io (another account; GitHub already hosts the repo, and the repo is public).
+
+## 2026-12-10: The host opens its port by UPnP, after asking, with a short lease
+
+**Decision (owner's call 2026-12-10, #102; implementation calls by the agent).** Hosting asks once in the lobby whether to open UDP `Port` (47800) on the router; yes maps that one port over UPnP while hosting, with a 10-minute lease renewed at half, and removes it when the host leaves the lobby or quits (quit waits at most 1 s, only when a mapping is held). "Always open it" stores the yes. The calls:
+
+- **Godot's built-in `Upnp` (miniupnpc), not our own SSDP and SOAP.** No protocol code, no package; it is tested against real routers. The engine-free part (`sim/net/PortMap.cs`: the sequence, states, lobby text and the ordered thread) is tested against a fake router.
+- **One mapper thread for the life of the game, commands in order**, so "Stop hosting" then "Host" always removes the old mapping before adding the new one (the debate on #102 found the race), and a late result never labels a newer lobby.
+- **Only the one port: no fallback to 47801 and up.** The owner asked for 47800 only; a conflict is reported, not worked around.
+- **A router miniupnpc calls "disconnected" is used anyway when its internet side is merely private or hidden**, and reported as double NAT. On the owner's PC the TP-Link Deco X60 (192.168.68.1) sits behind the provider's router (192.168.0.1): miniupnpd on it hides its private WAN address, miniupnpc marks it disconnected, and Godot then refuses every call on it, though the router maps fine. `game/UpnpGateway.cs` reads the router's description (only from a private address, 64 KB at most, no DTDs) for the WAN connection's control URL and fills in what miniupnpc would have. Measured on that router: the mapping appeared with a 600 s lease and was gone after quit; the lobby says to forward the port on the outer router too.
+- **The 100.64/10 shared range is its own state**, because no forward helps there, unlike a second home router.
+
+**Why.** The hand-made port forward is the step most likely to stop an internet match; most home routers open a port for a program that asks. Asking first, one port, and a short lease keep it the host's choice and limit what a crash leaves behind.
+
+**Alternatives.** Opening silently on every host (the owner wanted to be asked); a permanent mapping (left open after a crash); NAT-PMP/PCP (Godot has none; most routers that speak it also speak UPnP); STUN with join codes and hole punching (a likely follow-up, needs no box but more code); a relay (needs a server).

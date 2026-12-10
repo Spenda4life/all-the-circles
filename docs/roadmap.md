@@ -21,6 +21,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
+- [x] Smoke test of the real game: `tools/smoke-online.sh` runs headless host and join copies (clean link, bad link, rejoin) and checks the `game/` side of online play; a `--quit` copy also quits when the host ends first (#100)
 - [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
 - [x] Friends install it like a game: a Windows Setup.exe on GitHub Releases (shortcuts, uninstaller, firewall rule), cut with `tools\Release.ps1`; the version shows on the menu (supersedes #101's zip)
@@ -30,6 +31,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
+- [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game

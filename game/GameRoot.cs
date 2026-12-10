@@ -59,6 +59,16 @@ namespace AllTheCircles.Game
         public string JoinAddress = "";
         public List<string> HostAddresses = new List<string>();
         public int Port = NetConfig.DefaultPort;
+        /// <summary>Opens the host's port on the router by UPnP, on its own thread (docs/network.md, "Opening the port by itself").</summary>
+        private readonly PortMapper _portMapper = new PortMapper(new UpnpGateway());
+        /// <summary>The <see cref="PortMapper.Start"/> this hosting made, or 0.</summary>
+        private int _portMapId;
+        /// <summary>The host lobby asks whether to open the port (until answered).</summary>
+        public bool PortMapAsk;
+        private bool _noPortMap, _forcePortMap;
+        private PortMapSession.State? _lastPortState;
+        /// <summary>Holds "yes" once the host said open it automatically, so later hostings don't ask again.</summary>
+        private const string PortMapPath = "user://open-port.txt";
         private float _netLag, _netLoss;
         private bool _botSeat, _netStats;
         private ulong _tokenOverride;
@@ -66,6 +76,7 @@ namespace AllTheCircles.Game
         private int _autoLaunchPlayers;
         private float _quitAfter;
         private double _nextStats, _overSince;
+        private bool _quitArmed; // --quit: a match has started, so leaving it (e.g. the host quit first) also quits
         public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
@@ -147,7 +158,7 @@ namespace AllTheCircles.Game
         /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
         /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
         /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin), --norecord (no replays or
-        /// net logs, issue #94).
+        /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -165,6 +176,8 @@ namespace AllTheCircles.Game
                 else if (a == "--botseat") _botSeat = true;
                 else if (a == "--netstats") _netStats = true;
                 else if (a == "--norecord") PlaytestRecorder.Enabled = false;
+                else if (a == "--portmap") _forcePortMap = true;
+                else if (a == "--noportmap") _noPortMap = true;
                 else if (a.StartsWith("--token=") && ulong.TryParse(v, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out ulong token)) _tokenOverride = token;
                 else if (a.StartsWith("--autostart=") && int.TryParse(v, out int n)) _autoLaunchPlayers = n;
                 else if (a.StartsWith("--quit=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q)) _quitAfter = q;
@@ -178,6 +191,8 @@ namespace AllTheCircles.Game
         {
             _evidence.EndMatch();
             _evidence.EndClient();
+            // Close the router's port before the process goes: at most a second, and only when one is held.
+            if (_portMapId != 0) { _portMapper.Stop(); _portMapId = 0; _portMapper.WaitIdle(1000); }
         }
 
         public override void _Input(InputEvent e)
@@ -274,11 +289,41 @@ namespace AllTheCircles.Game
                 return;
             }
             HostAddresses = LanFinder.LocalAddresses();
+            if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
+            else PortMapAsk = !_noPortMap;
             NetNotes.Clear();
             NetMessage = null;
             Phase = Phase.Lobby;
             UpdateCursor();
         }
+
+        /// <summary>The host said yes: ask the router to open <see cref="Port"/> while hosting; <paramref name="remember"/> skips the question next time.</summary>
+        public void OpenPort(bool remember)
+        {
+            PortMapAsk = false;
+            if (Server == null) return;
+            _portMapId = _portMapper.Start(Port);
+            _lastPortState = null;
+            if (remember)
+            {
+                using var f = FileAccess.Open(PortMapPath, FileAccess.ModeFlags.Write);
+                f?.StoreString("yes");
+            }
+        }
+
+        /// <summary>Close the port now and ask again next time.</summary>
+        public void ClosePort()
+        {
+            PortMapAsk = false;
+            if (_portMapId != 0) _portMapper.Stop();
+            _portMapId = 0;
+            if (FileAccess.FileExists(PortMapPath)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(PortMapPath));
+        }
+
+        public void DeclinePort() => PortMapAsk = false;
+
+        /// <summary>This hosting's port mapping, or null when it didn't ask for one.</summary>
+        public PortMapper.Snapshot PortMapStatus => _portMapId != 0 && _portMapper.Status.Id == _portMapId ? _portMapper.Status : null;
 
         /// <summary>The join screen: games on the LAN, or type an address.</summary>
         public void OpenJoin()
@@ -391,6 +436,9 @@ namespace AllTheCircles.Game
             Client = null;
             Finder?.Dispose();
             Finder = null;
+            if (_portMapId != 0) _portMapper.Stop();
+            _portMapId = 0;
+            PortMapAsk = false;
             if (message != null) NetMessage = message;
             if (was) ReturnToMenu();
         }
@@ -423,7 +471,14 @@ namespace AllTheCircles.Game
                 Client.Outer = PlayerLoadout.Outer;
                 Client.Inner = PlayerLoadout.Inner;
                 Client.Poll(now);
-                if (Client.State == OnlineClient.Status.Closed) { _evidence.Poll(now); LeaveOnline(Client.CloseReason); return; }
+                if (Client.State == OnlineClient.Status.Closed)
+                {
+                    _evidence.Poll(now);
+                    LeaveOnline(Client.CloseReason);
+                    // A lagging client's world runs behind the host's, so the host can reach --quit and close first.
+                    if (_quitArmed) GetTree().Quit();
+                    return;
+                }
                 foreach (var n in Client.Notices) Note(n);
                 Client.Notices.Clear();
                 if (Client.TakeMatch()) StartClientMatch();
@@ -432,6 +487,12 @@ namespace AllTheCircles.Game
             }
             _evidence.Poll(now);
             if (Server != null && !_evidence.LogsHost) Server.LogEvents.Clear(); // in the lobby nobody takes them
+            var pm = PortMapStatus;
+            if (_netStats && pm != null && pm.State != _lastPortState)
+            {
+                _lastPortState = pm.State;
+                GD.Print($"[net] port map: {pm.State} {pm.Address} port {pm.Port} lease {pm.Lease} s");
+            }
             if (_netStats && now >= _nextStats)
             {
                 _nextStats = now + 5.0;
@@ -439,6 +500,7 @@ namespace AllTheCircles.Game
                 if (Client != null) GD.Print($"[net] client: {Client.State}, round trip {Client.RoundTrip * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B (mean {Client.MeanSnapshotBytes:0}, largest {Client.MaxSnapshotBytes}), {Client.Snapshots} received, t={World?.Time ?? 0:0}");
             }
             if (Phase != Phase.Over) _overSince = now;
+            if (_quitAfter > 0f && World != null) _quitArmed = true;
             if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || now - _overSince > 5.0)) { LeaveOnline(); GetTree().Quit(); }
         }
 
