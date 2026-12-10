@@ -21,9 +21,9 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
-- [ ] Network feel approved by play-testing at 100 and 150 ms one way
+- [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
-- [ ] Play-tested over the internet (port forwarded)
+- [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
@@ -36,10 +36,13 @@ Test both bars from the vision before building more. Resumes after online play.
 **Bar 2, strategy you can simulate** *(next)*
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
 - [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
-- [ ] Decide what forces a team to commit (vision question)
+- [x] Decide what forces a team to commit: fuel for now; later SAM sites closing in from the edges (owner, 2026-12-10, [decisions.md](decisions.md))
+- [ ] SAM sites move in from the map's edges and shrink the arena (after the online play-tests)
+- [ ] Fuel rewards efficient flight: burn follows the thrust made (less high up) and the best cruise speed and height give the longest flight time
+- [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
-- [x] Radar gives you away: measured, didn't help silent plans, code not on GitHub (owner's PC, if anywhere) ([strategy.md](strategy.md) round 3)
+- [x] Radar gives you away: measured, didn't help silent plans, code on the `radar-rwr-experiment` branch ([strategy.md](strategy.md) round 3)
 - [x] Information and stealth, take two: a radar heard as a bearing, silent low roles on the datalink: helped the listener again (High +6 at 2v2, no cycle at 4v4), left in as a switch, off ([strategy.md](strategy.md) round 14)
 - [ ] Information and stealth, take three: hiding in clouds and valleys
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
@@ -47,8 +50,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table or better, 52% and 58% in [strategy.md](strategy.md) round 9; check it holds)
-- [ ] More cycles: six at 2v2 and one at 4v4 after the re-merge, within noise of round 10's five and four ([strategy.md](strategy.md) round 11); Stack (2v2) and Low (4v4) trail
+- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
+- [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
@@ -66,12 +69,14 @@ Test both bars from the vision before building more. Resumes after online play.
 
 ## Next: after online play
 - [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same build only (#94 puts the commit in the file); across machines the float maths may differ
+- [x] Simpler flying: no yaw control, turns are always coordinated: within 1.4° of sideslip in turns and full-stick reversals at 100 to 300 m/s, the rudder a third bigger to do it, and bots aim the last degree with a small bank (owner's call 2026-12-09, #115)
+- [ ] Over-pulling bleeds speed, so energy for turn rate is a real decision: today full stick held on burner settles at a better turn (20.5°/s, 300 m radius at 4,000 m) than any speed-holding turn (about 18°/s), so there is nothing to decide (owner's call 2026-12-09, measured in #116)
 - [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
-- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader were parked on a `sound-pass-wip` branch, which is not on GitHub (owner's PC, if anywhere).
+- [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on the `sound-pass-wip` branch.
 - [ ] Flares: rapid-fire clicking (the user's note)
 
 ## Later

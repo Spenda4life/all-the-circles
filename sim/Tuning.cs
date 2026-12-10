@@ -65,6 +65,8 @@ namespace AllTheCircles.Sim
             Add("Missile", "Lock cone before launch (deg)", 5, 60, 1, () => m.RailHalfAngle, v => m.RailHalfAngle = v);
             Add("Missile", "Tone before launch (s)", 0, 4, 0.1f, () => m.LockTime, v => m.LockTime = v);
             Add("Missile", "Seeker range, jet from behind (m)", 1000, 20000, 250, () => m.RangeAtUnitHeat, v => m.RangeAtUnitHeat = v);
+            Add("Missile", "Seeker: nose heat (share of tail)", 0, 0.5f, 0.005f, () => m.NoseHeat, v => m.NoseHeat = v);
+            Add("Missile", "Seeker: skin heat at Mach 1", 0, 0.2f, 0.005f, () => m.SkinHeat, v => m.SkinHeat = v);
             Add("Missile", "Fuse radius (m)", 2, 40, 1, () => m.FuseRadius, v => m.FuseRadius = v);
             Add("Missile", "Blast radius (m)", 5, 60, 1, () => m.BlastRadius, v => m.BlastRadius = v);
             Add("Missile", "Damage", 10, 300, 5, () => m.Damage, v => m.Damage = v);
@@ -95,6 +97,9 @@ namespace AllTheCircles.Sim
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);
             Add("General", "Team start distance (m)", 4000, 50000, 1000, () => SimConfig.SpawnDepth * 2f, v => SimConfig.SpawnDepth = v / 2f);
+            Add("General", "Mid-air collision shape scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
+            Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
+            Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
             Add("General", "Visual range (m)", 500, 15000, 250, () => SimConfig.VisualRange, v => SimConfig.VisualRange = v);
             Add("General", "Blind spot half-angle (deg)", 0, 90, 5, () => SimConfig.BlindHalfAngle, v => SimConfig.BlindHalfAngle = v);
@@ -158,11 +163,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
             Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
             Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
-            Add(feel, "Yaw: max sideslip (deg)", 0, 25, 0.5f, () => c.SlipLimit * d, v => c.SlipLimit = v / d);
-            Add(feel, "Yaw: ramp in (s)", 0.05f, 2, 0.05f, () => c.SlipRampUp, v => c.SlipRampUp = v);
-            Add(feel, "Yaw: ease out (s)", 0.05f, 2, 0.05f, () => c.SlipRampDown, v => c.SlipRampDown = v);
-            Add(feel, "Yaw: sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
-            Add(feel, "Yaw: full up to (m/s)", 60, 400, 5, () => c.SlipReferenceSpeed, v => c.SlipReferenceSpeed = v);
+            Add(feel, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
             Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
             Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
             Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);

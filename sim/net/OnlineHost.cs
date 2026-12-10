@@ -364,12 +364,11 @@ namespace AllTheCircles.Sim.Net
             foreach (var input in _inputs)
             {
                 var m = input;
-                if (!float.IsFinite(m.Input.Pitch) || !float.IsFinite(m.Input.Roll) || !float.IsFinite(m.Input.Yaw) || !float.IsFinite(m.Input.Throttle) || !float.IsFinite(m.ViewLag)) continue;
+                if (!float.IsFinite(m.Input.Pitch) || !float.IsFinite(m.Input.Roll) || !float.IsFinite(m.Input.Throttle) || !float.IsFinite(m.ViewLag)) continue;
                 // Client ticks start at a snapshot's tick, so never below 0; one far ahead of the host could never be flown.
                 if (m.Tick < 0 || m.Tick > now + NetConfig.MaxInputLead) continue;
                 m.Input.Pitch = Math.Clamp(m.Input.Pitch, -1f, 1f);
                 m.Input.Roll = Math.Clamp(m.Input.Roll, -1f, 1f);
-                m.Input.Yaw = Math.Clamp(m.Input.Yaw, -1f, 1f);
                 m.Input.Throttle = Math.Clamp(m.Input.Throttle, -1f, 1f);
                 m.ViewLag = Math.Clamp(m.ViewLag, 0f, SimConfig.MaxRewind / SimConfig.Dt);
                 m.AircraftId = p.Jet.Id; // a client flies its own jet and no other

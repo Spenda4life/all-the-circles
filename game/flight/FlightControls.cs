@@ -5,7 +5,8 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The flying controls, shared by the flight test and the match. As in MSFS and FlightGear: left stick pitch and roll,
-    /// right stick look, L1/R1 a ramped yaw, R2 power and then burner. Keyboard: WASD or arrows, Q/E, Shift.
+    /// right stick look, R2 power and then burner. No yaw: the flight computer coordinates every turn. Keyboard: WASD or
+    /// arrows, Shift.
     /// </summary>
     public sealed class FlightControls
     {
@@ -45,12 +46,10 @@ namespace AllTheCircles.Game
             Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
             float pitch = stick.Y + Pair(Godot.Key.S, Godot.Key.W) + Pair(Godot.Key.Down, Godot.Key.Up);
             float roll = stick.X + Pair(Godot.Key.D, Godot.Key.A) + Pair(Godot.Key.Right, Godot.Key.Left);
-            float yaw = Pair(Godot.Key.E, Godot.Key.Q) + (Button(JoyButton.RightShoulder) ? 1f : 0f) - (Button(JoyButton.LeftShoulder) ? 1f : 0f);
             return new PilotInput
             {
                 Pitch = Mathf.Clamp(InvertPitch ? -pitch : pitch, -1f, 1f),
                 Roll = Mathf.Clamp(roll, -1f, 1f),
-                Yaw = Mathf.Clamp(yaw, -1f, 1f),
                 Throttle = Mathf.Max(Trigger(Axis(JoyAxis.TriggerRight)), Key(Godot.Key.Shift) ? 1f : 0f),
             };
         }

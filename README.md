@@ -35,7 +35,6 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 |---|---|---|
 | Left stick | WASD or arrows | Pitch and roll |
 | Right stick | Mouse | Look around (eases back) |
-| L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
 | R2 | Shift | Power, then burner |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
 | Left stick click | F1 | Sliders |
@@ -46,8 +45,7 @@ The flying is the flight test's, plus weapons.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate) |
-| Q / E | L1 / R1 | Yaw |
+| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw) |
 | Shift | R2 | Power, then burner |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
@@ -78,7 +76,7 @@ game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet
           PlaytestRecorder (writes replays and net logs). Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit into every build.
 tools/
-  Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
+  Play.ps1         Desktop launcher: fetch main, build it in .claude/worktrees/play-main, start Godot.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.

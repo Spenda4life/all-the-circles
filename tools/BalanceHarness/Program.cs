@@ -206,7 +206,8 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                 case SimEventType.Flameout: t.Flameouts++; break;
                 case SimEventType.Kill:
                     if (firstKill < 0f) firstKill = w.Time;
-                    if (e.ActorId < 0)
+                    if (e.ActorId < 0 && e.Text.Contains("collided with")) t.MidAirs++; // a jet killed in a mid-air
+                    else if (e.ActorId < 0)
                     {
                         var c = w.Get(e.TargetId);
                         // A jet with fuel left that hits the ground is a bot bug; an empty tank is the clock running out.
@@ -251,12 +252,12 @@ Tally RunMatch(World w, bool swap, int seed = 0)
 void RunStandard()
 {
     Console.WriteLine($"TEAM SIZES ({matches} matches each, full bots)\n");
-    Console.WriteLine("size   secs  merge  at merge  timeout   gun  msl  crash fuel/empty  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left  extends");
+    Console.WriteLine("size   secs  merge  at merge  timeout   gun  msl  crash fuel/empty  midair  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left  extends");
     foreach (int size in new[] { 1, 2, 4 })
     {
         var t = Play(size, matches, (w, swap) => { });
         report.Add("sizes", $"{size}v{size}", t);
-        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.AtMergePct,7:0}%  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}");
+        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.AtMergePct,7:0}%  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.MidAirs,6}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}");
         PrintCrashes(t);
     }
 
@@ -280,14 +281,14 @@ void RunStandard()
         }
         Console.WriteLine();
     }
-    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
+    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; jets lost in mid-airs: {matrix.MidAirs}; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
     report.Add("styles 1v1", "all", matrix);
     PrintCrashes(matrix);
 
     // Turning fights: two jets just past a neutral merge, no head-on pass to decide it. Tactics against the classic bot,
     // then the mirrors, to see whether the fights end in a kill or need a stalemate extension.
     Console.WriteLine($"\nTURNING FIGHTS, 1v1 from a neutral pass ({matches * 4} matches each)\n");
-    Console.WriteLine("matchup              row w/l/d (win %)  secs  timeout   gun  msl  crash fuel/empty  extends  fights extended");
+    Console.WriteLine("matchup              row w/l/d (win %)  secs  timeout   gun  msl  crash fuel/empty  midair  extends  fights extended");
     foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly) })
     {
         var t = Play(1, matches * 4, (w, swap) =>
@@ -295,7 +296,7 @@ void RunStandard()
             foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? r : c;
         }, NeutralPass);
         report.Add("turning fights", $"{r.Name} v {c.Name}", t);
-        Console.WriteLine($"{r.Name + " v " + c.Name,-19} {$"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)",18}  {t.Time / t.Matches,4:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.Extensions,7}  {t.Extended,6} ({100f * t.Extended / t.Matches:0}%)");
+        Console.WriteLine($"{r.Name + " v " + c.Name,-19} {$"{t.Wins}/{t.Losses}/{t.Draws} ({t.Rate:0}%)",18}  {t.Time / t.Matches,4:0}  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.MidAirs,6}  {t.Extensions,7}  {t.Extended,6} ({100f * t.Extended / t.Matches:0}%)");
         PrintCrashes(t);
     }
 }
@@ -429,7 +430,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
 
 sealed class Tally
 {
-    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed, Extensions, Extended, AtMerge;
+    public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, MidAirs, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed, Extensions, Extended, AtMerge;
     public int RowSurvivors, ColSurvivors;
     public float Time, MergeTime, Fuel;
     /// <summary>s after the first merge within which a first kill counts as decided at the merge.</summary>
@@ -444,7 +445,7 @@ sealed class Tally
     public void Add(Tally o)
     {
         Matches += o.Matches; Wins += o.Wins; Losses += o.Losses; Draws += o.Draws; Merged += o.Merged; TimedOut += o.TimedOut;
-        Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; FuelledCrashes += o.FuelledCrashes; EmptyCrashes += o.EmptyCrashes; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
+        Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; FuelledCrashes += o.FuelledCrashes; EmptyCrashes += o.EmptyCrashes; MidAirs += o.MidAirs; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
         Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed; Extensions += o.Extensions; Extended += o.Extended; AtMerge += o.AtMerge;
         RowSurvivors += o.RowSurvivors; ColSurvivors += o.ColSurvivors;
         Time += o.Time; MergeTime += o.MergeTime; Fuel += o.Fuel;

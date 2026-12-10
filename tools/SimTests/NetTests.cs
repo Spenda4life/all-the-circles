@@ -17,7 +17,7 @@ namespace AllTheCircles.Tests
             var m = new InputMessage
             {
                 Tick = 1234, AircraftId = 3, MissileShots = 2, ViewLag = 24.5f,
-                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Yaw = 1f, Throttle = 0.8f, FireGun = true, Flares = true },
+                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Throttle = 0.8f, FireGun = true, Flares = true },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
             Assert.That(r.Tick, Is.EqualTo(1234));
@@ -26,7 +26,6 @@ namespace AllTheCircles.Tests
             Assert.That(r.ViewLag, Is.EqualTo(24.5f));
             Assert.That(r.Input.Pitch, Is.EqualTo(0.5f));
             Assert.That(r.Input.Roll, Is.EqualTo(-0.25f));
-            Assert.That(r.Input.Yaw, Is.EqualTo(1f));
             Assert.That(r.Input.Throttle, Is.EqualTo(0.8f));
             Assert.That(r.Input.FireGun && r.Input.Flares, Is.True);
             Assert.That(r.Input.FireMissile, Is.False, "the missile travels as a shot count, not a flag");
@@ -232,7 +231,7 @@ namespace AllTheCircles.Tests
         {
             var w = World.CreateMatch(One, One, 3);
             var a = w.Aircraft[0];
-            a.Input = new ControlInput { Pitch = 0.7f, Roll = -0.4f, Yaw = 1f, Throttle = 0.9f };
+            a.Input = new ControlInput { Pitch = 0.7f, Roll = -0.4f, Throttle = 0.9f };
             for (int i = 0; i < 30; i++) a.Fly(SimConfig.Dt);
 
             var copy = World.CreateMatch(One, One, 3).Aircraft[0];
