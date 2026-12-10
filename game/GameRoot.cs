@@ -101,6 +101,7 @@ namespace AllTheCircles.Game
         public override void _Ready()
         {
             Engine.MaxFps = 0; // as fast as vsync allows
+            GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
