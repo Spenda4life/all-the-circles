@@ -780,4 +780,4 @@ The cycle check finds none at either size or start. Fights run 109 to 115 s (1v1
 
 ## Open questions for the vision
 
-1. **What forces a team to commit?** Right now, waiting at home is safe and two waiting teams draw. Options: a shrinking arena, a ground radar that only covers the half you hold, a scored zone, or a draw that counts as a loss for both. Each changes the feel of the game.
+1. **What forces a team to commit?** *Answered by the owner, 2026-12-10 ([decisions.md](decisions.md)).* For now fuel is the clock: a team that hides runs dry. Later, SAM sites move in from the map's edges and shrink the arena until the teams have to fight (after the online play-tests). And the jet that flies its most fuel-efficient condition should stay up longest; today the burn depends only on the throttle, not on speed or height, so it doesn't yet.
