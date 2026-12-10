@@ -29,6 +29,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
+- [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game

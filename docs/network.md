@@ -11,7 +11,22 @@
 
 Up to 8 people (4 a team). A team with people on it has its bots follow the first person on it; a team with nobody on it flies a random team plan.
 
-Over the internet the host forwards **UDP port 47800** on their router to their PC (or everyone uses a tool such as a VPN that puts them on one network). Windows asks the host to let the game through the firewall the first time.
+Over the internet the host's lobby offers to open **UDP port 47800** on their router by itself (below); otherwise the host forwards it on their router to their PC by hand (or everyone uses a tool such as a VPN that puts them on one network). Windows asks the host to let the game through the firewall the first time.
+
+## Opening the port by itself
+
+When you host, the lobby asks: *open UDP port 47800 on your router automatically?* **Open it** asks the router over UPnP to send that one port to this PC, only while you host; **Always open it** does the same and stops asking (stored in the user folder as `open-port.txt`; **Close the port** in the lobby forgets it); **No thanks** leaves it to you. The lobby then shows what the router said:
+
+| Line | Meaning |
+| --- | --- |
+| Port 47800 is open. Friends on the internet type **203.0.113.7** | Done: that is your public address. |
+| Port is open, but the router didn't say your public address | Look it up ("what is my IP") and give it to friends. |
+| Your router opened the port, but it sits behind another router | Two routers in a row (a mesh or second router behind the provider's modem). Forward UDP 47800 on the outer one to the inner one too, or put one in bridge or access-point mode. |
+| Your provider shares one internet address | Carrier-grade NAT (the router's internet side is in 100.64/10): no port forward reaches you; use a VPN-style tool or ask for a public address. |
+| Another device already has the port open | Another PC on the network holds 47800 on the router. |
+| Your router said no / No router answered | UPnP is off in the router's settings, or the network has none: forward the port by hand. |
+
+How: Godot's built-in UPnP (miniupnpc) finds the router; `sim/net/PortMap.cs` (engine-free, tested against a fake router) runs one hosting's mapping and `PortMapper` runs every request on one background thread, in order, so the frame loop never waits and a re-host never has its new port closed by the old one's late removal. The mapping has a 10-minute lease renewed every 5 minutes, so a crash leaves the port open for at most 10 minutes; leaving the lobby or quitting removes it (quit waits up to a second for that). A router that only takes permanent mappings gets one, removed on leaving as usual. `--portmap` opens it without asking, `--noportmap` never asks, `--netstats` prints each change.
 
 ## How it works
 
@@ -78,6 +93,7 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 | `sim/net/LanFinder.cs` | Finds games on the local network by broadcast |
 | `sim/net/NetMatch.cs`, `Messages.cs` | The netcode both use: `RemotePilot`, `NetClient` (which also flies the flare pairs it is handed), `PoseHistory`, `Snapshot`, `InputMessage` |
 | `sim/net/NetLog.cs` | The lines of the host's and the clients' net logs (#94) |
+| `sim/net/PortMap.cs`, `game/UpnpGateway.cs` | Opening the host's port on the router by UPnP: the session and its ordered thread, and Godot's UPnP behind them |
 | `game/GameRoot.cs`, `game/Hud.cs` | Host, join and lobby screens; plugging the above into the frame loop |
 | `game/PlaytestRecorder.cs` | Writes each hosted match's replay and net log, and a client's net log (#94) |
 
@@ -100,6 +116,7 @@ The connection figures are split: the host writes beside each replay `<name>.net
 - **The host has no lag** and everyone else has some. On a LAN that is a few milliseconds; over the internet it is a small edge for the host.
 - **In a crowded sky some things are left out.** A 4v4 envelope is about 640 bytes (12 KB/s per friend), 930 with every gun firing and every flare button held, and never over 1,200. With all eight guns firing and eight missiles in the air some repeats and far missiles miss a snapshot, and with 32 missiles and a backlog of events far missiles go missing for as long as that lasts; nearly every round (93% or more for every client, 98% with eight missiles) is still drawn. A far missile left out is not drawn for that snapshot; a round left out of both snapshots it could ride in is never drawn (the host still flies it and decides its hits).
 - **The match ends if the host quits.** No host migration.
+- **Opening the port trusts the home router** and needs UPnP on it. It opens one router: with two in a row (the owner's TP-Link Deco X60 behind the provider's router, 2026-12-10) the outer one still needs a forward, and the lobby says so. A crash on a router that only takes permanent mappings leaves 47800 open until the next hosting closes it or it is removed in the router's settings. No NAT-PMP or IPv6.
 - **A seat key is only as secret as a friend's PC.** Anyone who has a player's token (and the host's address) can take that player's seat after they drop. Among friends that is fine; it is not authentication.
 - **Missed events are not replayed** after a rejoin: the kill feed starts again from the rejoin.
 - **A join is not a handshake.** A hello from a forged address takes a lobby seat and draws lobby packets (a couple of hundred bytes, four a second) to that address until it times out after 6 s, so the host can be used to send a few KB to someone else. Bounded by the 8 seats; a join cookie would close it.
