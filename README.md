@@ -39,7 +39,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
-| Left stick | WASD or arrows | Pitch and roll |
+| Left stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
 | Right stick | Mouse | Look around (eases back) |
 | R2 | Shift | Power, then burner |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
@@ -51,7 +51,7 @@ The flying is the flight test's, plus weapons.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw) |
+| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
 | Shift | R2 | Power, then burner |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |

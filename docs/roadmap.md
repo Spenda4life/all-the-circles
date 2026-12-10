@@ -74,7 +74,8 @@ Test both bars from the vision before building more. Resumes after online play.
 ## Next: after online play
 - [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same build only (#94 puts the commit in the file); across machines the float maths may differ
 - [x] Simpler flying: no yaw control, turns are always coordinated: within 1.4° of sideslip in turns and full-stick reversals at 100 to 300 m/s, the rudder a third bigger to do it, and bots aim the last degree with a small bank (owner's call 2026-12-09, #115)
-- [ ] Over-pulling bleeds speed, so energy for turn rate is a real decision: today full stick held on burner settles at a better turn (20.5°/s, 300 m radius at 4,000 m) than any speed-holding turn (about 18°/s), so there is nothing to decide (owner's call 2026-12-09, measured in #116)
+- [x] Over-pulling bleeds speed, so energy for turn rate is a real decision (owner's call 2026-12-09, #116): the wing loses its suction past 12° of alpha and the burner gives less thrust slow, so full stick bleeds 41 kt/s through the corner and 20 s on the alpha limit leaves 12°/s at 71 m/s against a best sustained turn of 17.9°/s at 180 m/s (before: full stick held was the best turn there was); the best turn and top speeds are unchanged; the buffet starts with the drag rise; the keyboard's pull stops at the buffet (Ctrl for the limit); harness turn section in `jets` mode
+- [ ] Bots that manage energy: an energy rule (no pull into the buffet unless a shot is near) lost to the always-pulling bot in every form tried after #116 (32 to 47% of decided turning fights); bots still pull to the limit
 - [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 

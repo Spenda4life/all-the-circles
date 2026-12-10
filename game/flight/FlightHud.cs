@@ -143,7 +143,7 @@ namespace AllTheCircles.Game
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
                     "<b>Left stick</b> fly · <b>Right stick</b> look · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows, Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows (Ctrl: pull past the buffet), Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)

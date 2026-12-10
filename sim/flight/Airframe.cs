@@ -20,6 +20,12 @@ namespace AllTheCircles.Sim.Flight
         public float StallAngle = 0.47f;     // the lift curve breaks here (27°)
         public float ZeroLiftDrag = 0.016f;
         public float InducedDrag = 0.21f;    // CD = CD0 + this * CL²
+        /// <summary>
+        /// Past this angle the wing starts to lose its leading-edge suction: the force tilts back from across the flow toward
+        /// square to the wing, and drag due to lift grows from <see cref="InducedDrag"/> CL² toward CL tan(alpha), all of it by
+        /// <see cref="SuctionLossFull"/>. Over-pulling costs speed here, and the buffet starts with it (issue #116).
+        /// </summary>
+        public float SuctionLossStart = 0.21f, SuctionLossFull = 0.384f; // rad (12°, 22°)
         public float WaveDrag = 0.012f;      // added through the sound barrier
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
@@ -36,6 +42,13 @@ namespace AllTheCircles.Sim.Flight
         // Engine
         public float DryThrust = 62000f, BurnerThrust = 138000f; // N at sea level
         public float SpoolTime = 0.9f;                            // s
+        /// <summary>
+        /// Shares of the dry thrust and of what the burner adds that the engine makes standing still; both grow with the Mach
+        /// number to all of it at <see cref="RamMach"/> (ram recovery). The burner gains much more from ram air than the dry
+        /// engine does, so slow on the burner the jet has far less thrust to hold a hard turn with (issue #116), while a slow
+        /// jet on dry power keeps most of its own.
+        /// </summary>
+        public float StaticDryShare = 0.7f, StaticBurnerShare = 0f, RamMach = 0.75f;
         public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner
         /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
         public float BurnerHeat = 3f;

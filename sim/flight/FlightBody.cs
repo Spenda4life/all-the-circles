@@ -168,7 +168,7 @@ namespace AllTheCircles.Sim.Flight
             Alpha = a.Alpha;
             Beta = a.Beta;
             Mach = a.Mach;
-            Buffet = SimMath.Clamp01((Math.Abs(a.Alpha) - Fbw.MaxAlpha * 0.65f) / (Fbw.MaxAlpha * 0.4f)) * SimMath.Clamp01(a.Q / 3000f);
+            Buffet = BuffetAt(a.Alpha) * SimMath.Clamp01(a.Q / 3000f);
             return a;
         }
 
@@ -183,19 +183,39 @@ namespace AllTheCircles.Sim.Flight
 
         private float Stalled(float alpha) => 1f / (1f + MathF.Exp(-(Math.Abs(alpha) - Frame.StallAngle) * 28f));
 
+        /// <summary>0 below the angle where the wing starts losing its suction, 1 at the alpha limit: the shake that says
+        /// the pull is costing speed (the drag rise starts with it).</summary>
+        public float BuffetAt(float alpha) =>
+            SimMath.Clamp01((Math.Abs(alpha) - Frame.SuctionLossStart) / Math.Max(Fbw.MaxAlpha - Frame.SuctionLossStart, 0.01f));
+
+        /// <summary>How much of its leading-edge suction the wing has lost: 0 up to the start, 1 from the full angle (smoothstep).</summary>
+        private float SuctionLoss(float alpha)
+        {
+            float t = SimMath.Clamp01((Math.Abs(alpha) - Frame.SuctionLossStart) / Math.Max(Frame.SuctionLossFull - Frame.SuctionLossStart, 0.01f));
+            return t * t * (3f - 2f * t);
+        }
+
+        /// <summary>Drag due to lift: the parabola, blending toward the flat-plate CL tan(alpha) as the suction goes.</summary>
+        public float LiftDragCoefficient(float alpha, float cl)
+        {
+            float parabola = Frame.InducedDrag * cl * cl;
+            float plate = Math.Max(parabola, Math.Abs(cl * MathF.Tan(Math.Min(Math.Abs(alpha), 1.2f))));
+            return SimMath.Lerp(parabola, plate, SuctionLoss(alpha));
+        }
+
         private float DragCoefficient(float alpha, float beta, float mach, float cl)
         {
             var f = Frame;
             float s = Stalled(alpha), sin = MathF.Sin(alpha);
             float wave = f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
-            return f.ZeroLiftDrag + StoresDrag + wave + (1f - s) * f.InducedDrag * cl * cl + s * 1.8f * sin * sin
+            return f.ZeroLiftDrag + StoresDrag + wave + (1f - s) * LiftDragCoefficient(alpha, cl) + s * 1.8f * sin * sin
                  + f.SideDrag * beta * beta;
         }
 
         private void Forces(Air a, out Vector3 force, out Vector3 moment)
         {
             var f = Frame;
-            force = new Vector3(0, 0, Thrust(a.Density));
+            force = new Vector3(0, 0, Thrust(a.Density, a.Mach));
             moment = Vector3.Zero;
             if (a.Speed < 1f) return;
 
@@ -217,12 +237,17 @@ namespace AllTheCircles.Sim.Flight
 
         // ------------------------------------------------------------------ engine
 
-        public float Thrust(float density)
+        /// <summary>Newtons at this air density and Mach number: less in thin air, and less slow (no ram recovery), mostly the burner's.</summary>
+        public float Thrust(float density, float mach)
         {
             if (Fuel <= 0f) return 0f;
+            // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
+            float slow = 1f - SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
+            slow *= slow;
             float lapse = MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
-            float dry = Frame.DryThrust * Math.Min(Power, 1f);
-            return (dry + (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f)) * lapse;
+            float dry = Frame.DryThrust * Math.Min(Power, 1f) * (1f - (1f - Frame.StaticDryShare) * slow);
+            float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow);
+            return (dry + burner) * lapse;
         }
 
         private void Engine(float dt)
@@ -263,9 +288,7 @@ namespace AllTheCircles.Sim.Flight
             float highAlpha = SimMath.Clamp01(a.Alpha / Math.Max(c.MaxAlpha, 0.05f));
 
             // --- Pitch: g request. Stick centred holds the flight path, including in an ordinary banked turn.
-            float cosBank = MathF.Cos(bank);
-            float turnHelp = SimMath.Clamp01((1.2f - Math.Abs(bank)) / 0.4f); // fades from 46° to 69° of bank
-            float hold = level * SimMath.Lerp(cosBank, 1f / Math.Max(cosBank, 0.35f), turnHelp);
+            float hold = HoldG();
             float wantG = _pitch >= 0f ? SimMath.Lerp(hold, Math.Max(c.MaxG, hold), _pitch) : SimMath.Lerp(hold, Math.Min(c.MinG, hold), -_pitch);
             RequestedG = wantG;
 
@@ -274,7 +297,7 @@ namespace AllTheCircles.Sim.Flight
             float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, c.MaxAlpha);
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
-            float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
+            float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
             // Approach that alpha no faster than the elevator can stop the nose: braking with a share of its authority, after
             // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
             // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
@@ -345,6 +368,32 @@ namespace AllTheCircles.Sim.Flight
             Elevator = Move(Elevator, (pitchMoment / qc - f.PitchStability * sinA - f.PitchDamping * PitchRate * lon) / f.ElevatorPower, dt);
             Rudder = Move(Rudder, (yawMoment / qb - f.YawStability * MathF.Sin(a.Beta) - f.YawDamping * YawRate * lat) / f.RudderPower, dt);
             Aileron = Move(Aileron, (rollMoment / qb - f.RollFromSlip * MathF.Sin(a.Beta) - f.RollDamping * RollRate * lat) / f.AileronPower, dt);
+        }
+
+        /// <summary>The g the stick asks for when centred: what holds the flight path, including in an ordinary banked turn.</summary>
+        private float HoldG()
+        {
+            float upDot = Up.Y, rightDot = Right.Y;
+            float level = MathF.Sqrt(upDot * upDot + rightDot * rightDot);
+            float bank = MathF.Atan2(-rightDot, upDot), cosBank = MathF.Cos(bank);
+            float turnHelp = SimMath.Clamp01((1.2f - Math.Abs(bank)) / 0.4f); // fades from 46° to 69° of bank
+            return level * SimMath.Lerp(cosBank, 1f / Math.Max(cosBank, 0.35f), turnHelp);
+        }
+
+        /// <summary>
+        /// The pull (stick 0 to 1) that takes the wing to where it starts losing its suction, here and now, and no harder than
+        /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's pull key (issue #116).
+        /// </summary>
+        public float BuffetStick()
+        {
+            var c = Fbw;
+            var f = Frame;
+            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
+            // The flight computer's own sum: the g whose alpha it would ask for is the onset.
+            float g = Math.Min(f.SuctionLossStart, c.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
+            float hold = HoldG(), top = Math.Max(c.MaxG, hold);
+            float shaped = top > hold ? SimMath.Clamp01((g - hold) / (top - hold)) : 1f;
+            return MathF.Pow(shaped, 1f / Math.Max(c.StickExpo, 0.1f));
         }
 
         private float Move(float now, float want, float dt)
