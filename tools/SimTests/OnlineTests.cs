@@ -879,6 +879,42 @@ namespace AllTheCircles.Tests
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }
 
+        /// <summary>
+        /// A friend on an older build is refused with where to get the new one (issue #127): the host writes the text, so even
+        /// old clients see the link, whole (the reject's string is clipped at 255 bytes). A friend on a newer build gets no link.
+        /// </summary>
+        [Test]
+        public void RefusalOfAnOlderBuildSaysWhereToGetTheNewOne()
+        {
+            using var s = new Session(0);
+            string RejectFor(int version)
+            {
+                var wire = s.Net.NewClient();
+                var w = new ByteWriter();
+                w.U8((int)PacketType.Hello);
+                w.U16(version);
+                w.Str("Old");
+                w.I8(0);
+                w.U8(0);
+                w.U8(0);
+                w.U64(0);
+                wire.Send(0, w.Buffer, w.Length);
+                s.Frame();
+                Assert.That(wire.Receive(out _, out var data, out int length), Is.True, "the host answered");
+                var r = new ByteReader(data, length);
+                Assert.That((PacketType)r.U8(), Is.EqualTo(PacketType.Reject));
+                string why = r.Str();
+                Assert.That(r.Ok, Is.True);
+                return why;
+            }
+            string older = RejectFor(NetConfig.ProtocolVersion - 1);
+            Assert.That(older, Does.StartWith("The host has a newer version of the game"));
+            Assert.That(older, Does.EndWith(UpdateCheck.ReleasesUrl), "the link arrives unclipped");
+            string newer = RejectFor(NetConfig.ProtocolVersion + 1);
+            Assert.That(newer, Is.EqualTo("The host has an older version of the game"));
+            Assert.That(newer, Does.Not.Contain("github"));
+        }
+
         /// <summary>Stick nobody flies: if a jet on the host ever has it, a forged input reached it.</summary>
         private const float MarkPitch = 0.123456f, MarkRoll = -0.654321f;
 

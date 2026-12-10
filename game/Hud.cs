@@ -130,7 +130,12 @@ namespace AllTheCircles.Game
             }
             // Which build this is, on the screens where players gather: a host on another build is missing from the LAN list.
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+            {
                 Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
+                // A newer release is out (issue #127): beside the build label, a click opens the releases page.
+                if (GameRoot.UpdateLine != null && Button(R(W - 470 * _scale, H - 56 * _scale, 460 * _scale, 26 * _scale), $"<color=#ffcc66>{GameRoot.UpdateLine}</color>", _small, padded: false))
+                    _pending = GameRoot.OpenReleases;
+            }
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
@@ -253,7 +258,14 @@ namespace AllTheCircles.Game
             if (other != LanFinder.VersionNotice.None)
             {
                 Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>A game on your network is on {(other == LanFinder.VersionNotice.Newer ? "a newer" : "an older")} version of the game: everyone plays from the same build.</color>", _small);
-                y += 34 * _scale;
+                y += 22 * _scale;
+                // Its own line: the notice above already fills the column. Only copies built after #127 show it.
+                if (other == LanFinder.VersionNotice.Newer)
+                {
+                    Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>Get it: {UpdateCheck.ReleasesUrl}</color>", _small);
+                    y += 22 * _scale;
+                }
+                y += 12 * _scale;
             }
             y += 16 * _scale;
 

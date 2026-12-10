@@ -269,7 +269,7 @@ namespace AllTheCircles.Sim.Net
             if (version != NetConfig.ProtocolVersion)
             {
                 if (peer != null) return false; // a player who joined can't change version: a broken packet
-                Reject(peerId, version < NetConfig.ProtocolVersion ? "The host has a newer version of the game" : "The host has an older version of the game");
+                Reject(peerId, version < NetConfig.ProtocolVersion ? "The host has a newer version of the game. Get it: " + UpdateCheck.ReleasesUrl : "The host has an older version of the game");
                 return true;
             }
             if (peer == null)
