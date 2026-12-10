@@ -128,6 +128,9 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
+            // Which build this is, on the screens where players gather: a host on another build is missing from the LAN list.
+            if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
@@ -260,7 +263,7 @@ namespace AllTheCircles.Game
             if (Button(R(x + 430 * _scale, y, 160 * _scale, 36 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = () => Root.JoinGame(Root.JoinAddress);
             y += 46 * _scale;
             Text(R(x, y, w, 60 * _scale),
-                $"<color=#aaaaaa><size={Px(12)}>Over the internet the host gives you their public address, and forwards UDP port {NetConfig.DefaultPort} on their router to their PC. " +
+                $"<color=#aaaaaa><size={Px(12)}>Over the internet type the address the host's lobby shows (their game can open the port on their router, or they forward UDP port {NetConfig.DefaultPort} to their PC by hand). " +
                 "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
             y += 64 * _scale;
             if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 44 * _scale; }
@@ -338,9 +341,10 @@ namespace AllTheCircles.Game
                 if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
                 ry += 64 * _scale;
                 string addrs = Root.HostAddresses.Count > 0 ? string.Join("   ", Root.HostAddresses) : "unknown";
-                Text(R(rx, ry, w / 2f, 90 * _scale),
-                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).\n" +
-                    $"<color=white>Over the internet</color> forward UDP port {Root.Port} on your router to this PC, and give them your public address.", _desc);
+                Text(R(rx, ry, w / 2f, 44 * _scale),
+                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).", _desc);
+                ry += 48 * _scale;
+                DrawInternetLine(rx, ry, w / 2f);
             }
             else
             {
@@ -356,6 +360,45 @@ namespace AllTheCircles.Game
                 Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);
                 ny += 20 * _scale;
             }
+        }
+
+        /// <summary>
+        /// The host lobby's internet part: first the question whether to open the port by UPnP, then what the router said
+        /// (docs/network.md, "Opening the port by itself").
+        /// </summary>
+        private void DrawInternetLine(float rx, float ry, float w)
+        {
+            int port = Root.Port;
+            if (Root.PortMapAsk)
+            {
+                Text(R(rx, ry, w, 66 * _scale),
+                    $"<color=white>Over the internet:</color> open UDP port {port} on your router automatically? The game asks the router (UPnP) " +
+                    "to let friends reach this PC on that one port, only while you host, and closes it when you stop.", _desc);
+                ry += 70 * _scale;
+                if (Button(R(rx, ry, 150 * _scale, 36 * _scale), "<b>Open it</b>", _buttonCenter)) _pending = () => Root.OpenPort(false);
+                if (Button(R(rx + 160 * _scale, ry, 150 * _scale, 36 * _scale), "Always open it", _buttonCenter)) _pending = () => Root.OpenPort(true);
+                if (Button(R(rx + 320 * _scale, ry, 150 * _scale, 36 * _scale), "No thanks", _buttonCenter)) _pending = Root.DeclinePort;
+                return;
+            }
+            var pm = Root.PortMapStatus;
+            if (pm == null)
+            {
+                Text(R(rx, ry, w, 44 * _scale),
+                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address.", _desc);
+                if (Button(R(rx, ry + 48 * _scale, 240 * _scale, 32 * _scale), "Open the port automatically", _buttonCenter)) _pending = () => Root.OpenPort(false);
+                return;
+            }
+            bool good = pm.State == PortMapSession.State.Opened;
+            bool open = good || pm.State == PortMapSession.State.OpenedNoAddress || pm.State == PortMapSession.State.DoubleNat || pm.State == PortMapSession.State.SharedAddress;
+            string colour = good ? "#66ff88" : pm.State == PortMapSession.State.Working ? "#cccccc" : "#ffcc66";
+            Text(R(rx, ry, w, 66 * _scale),
+                $"<color=white>Over the internet:</color> <color={colour}>{PortMapSession.Text(pm.State, pm.Address, pm.Port)}</color>", _desc);
+            if (open)
+            {
+                if (Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Close the port", _buttonCenter)) _pending = Root.ClosePort;
+            }
+            else if (pm.State != PortMapSession.State.Working && Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Try again", _buttonCenter))
+                _pending = () => Root.OpenPort(false);
         }
 
         private static int MaxTeam(System.Collections.Generic.List<LobbyPlayer> players)
