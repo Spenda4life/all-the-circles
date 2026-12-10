@@ -128,6 +128,9 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
+            // Which build this is, on the screens where players gather: a host on another build is missing from the LAN list.
+            if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);

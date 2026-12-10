@@ -11,7 +11,9 @@
 
 Up to 8 people (4 a team). A team with people on it has its bots follow the first person on it; a team with nobody on it flies a random team plan.
 
-Over the internet the host's lobby offers to open **UDP port 47800** on their router by itself (below); otherwise the host forwards it on their router to their PC by hand (or everyone uses a tool such as a VPN that puts them on one network). Windows asks the host to let the game through the firewall the first time.
+Over the internet the host's lobby offers to open **UDP port 47800** on their router by itself (below); otherwise the host forwards it on their router to their PC by hand (or everyone uses a tool such as a VPN that puts them on one network). The installer adds a firewall rule for the game (UDP in, any network profile); running from source, Windows asks the host the first time.
+
+**Builds.** Friends play from the Windows installer on the GitHub Releases page (README, "Install"). A release is tagged `vX.Y.Z` and the build stamps that version beside the commit (`BuildInfo.Label`, "v0.1.0 (3f2c9a1b7e04)"; "dev build ..." from source); the menu, the join screen and the lobby show it, and the game prints `[build] ...` at start. Everyone must be on the same protocol version to see and join each other; the same release keeps it simple.
 
 ## Opening the port by itself
 

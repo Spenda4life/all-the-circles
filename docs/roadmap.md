@@ -24,6 +24,8 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Smoke test of the real game: `tools/smoke-online.sh` runs headless host and join copies (clean link, bad link, rejoin) and checks the `game/` side of online play; a `--quit` copy also quits when the host ends first (#100)
 - [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
+- [x] Friends install it like a game: a Windows Setup.exe on GitHub Releases (shortcuts, uninstaller, firewall rule), cut with `tools\Release.ps1`; the version shows on the menu (supersedes #101's zip)
+- [ ] The game says when a newer release is out (checks GitHub Releases at start)
 - [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
