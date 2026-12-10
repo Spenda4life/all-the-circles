@@ -11,11 +11,13 @@ namespace AllTheCircles.Sim
     {
         public string Name;
         public bool Missiles, Guns, Defend, Burner, Tactics;
+        /// <summary>With tactics: no pull into the buffet unless a shot is near (<see cref="SimConfig.BotPullDepth"/>, issue #116).</summary>
+        public bool Energy;
 
-        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
-        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
-        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true };
-        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true };
+        public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, Energy = true };
+        public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true, Energy = true };
+        public static readonly BotStyle GunsOnly = new BotStyle { Name = "Guns", Guns = true, Defend = true, Burner = true, Tactics = true, Energy = true };
+        public static readonly BotStyle NoDefence = new BotStyle { Name = "No defence", Missiles = true, Guns = true, Burner = true, Tactics = true, Energy = true };
         public static readonly BotStyle Classic = new BotStyle { Name = "Classic", Missiles = true, Guns = true, Defend = true, Burner = true };
     }
 
@@ -271,7 +273,7 @@ namespace AllTheCircles.Sim
             if (edge.Slash) { speed = best * SimConfig.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
             // Slow: the classic bot eases off, since a full pull only bleeds more. A tactics bot doesn't while it has the
-            // height to dive for speed (Tactics eases it by BotSustainG, 9 g by default: no easing): an eased pull loses the
+            // height to dive for speed (Tactics may ease it by BotPullDepth, by default not at all): an eased pull loses the
             // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
             if (me.Speed < best * 0.8f && (!Style.Tactics || me.Altitude - w.Surface(me.Position) < SimConfig.BotVerticalFloor))
                 maxG = Math.Min(maxG, 5f);
@@ -289,7 +291,7 @@ namespace AllTheCircles.Sim
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
             if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
-            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, ref speed, ref burner, ref maxG);
+            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Energy, ref speed, ref burner, ref maxG);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
@@ -390,12 +392,12 @@ namespace AllTheCircles.Sim
         /// closing fast, fly lag pursuit: the nose on the point their tail has just left, dry power, so the circle stays
         /// outside theirs and there is no overshoot to hand them a reversal. Otherwise, with no shot near, the other jet's nose
         /// not coming round to us (<see cref="Remerge"/>) and well below the best turn speed, the nose goes a little low (the
-        /// vertical, while there is height) to get the speed back. Below the best turn speed the pull may ease toward
-        /// <see cref="SimConfig.BotSustainG"/>; by default it doesn't: with the nose aimed ahead (<see cref="AimAhead"/>) an
-        /// eased pull only gave the other jet the angles.
+        /// vertical, while there is height) to get the speed back. With <see cref="BotStyle.Energy"/> the pull stops short of the
+        /// buffet by <see cref="SimConfig.BotPullDepth"/>; by default it doesn't: even with over-pulling bleeding the speed
+        /// (#116), an eased pull still gave the other jet the angles first.
         /// </summary>
         private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
-            ref float speed, ref bool burner, ref float maxG)
+            bool energy, ref float speed, ref bool burner, ref float maxG)
         {
             Vector3 dir = (target.Position - me.Position) / Math.Max(d, 1f);
             float best = me.BestTurnSpeed;
@@ -420,10 +422,20 @@ namespace AllTheCircles.Sim
 
             if (shot || Remerge(target, dir, d)) return aim;
             float share = me.Speed / best;
-            maxG = Math.Min(maxG, SimMath.Lerp(SimConfig.BotSustainG, maxG, SimMath.InverseLerp(SimConfig.BotSlowShare, 1f, share)));
+            if (energy) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
             if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)
                 aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
             return aim;
+        }
+
+        /// <summary>
+        /// The deepest a bot pulls with no shot near: <see cref="SimConfig.BotPullDepth"/> of the way from where the wing starts
+        /// to lose its suction (the buffet onset, where the drag rises) to the alpha limit. Deeper only bleeds the speed (#116).
+        /// </summary>
+        public static float EnergyAlpha(Aircraft me)
+        {
+            float onset = me.Body.Frame.SuctionLossStart, limit = me.Body.Fbw.MaxAlpha;
+            return SimMath.Lerp(Math.Min(onset, limit), limit, SimConfig.BotPullDepth);
         }
 
         // ---------------------------------------------------------------- team plan

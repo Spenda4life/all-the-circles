@@ -289,7 +289,11 @@ void RunStandard()
     // then the mirrors, to see whether the fights end in a kill or need a stalemate extension.
     Console.WriteLine($"\nTURNING FIGHTS, 1v1 from a neutral pass ({matches * 4} matches each)\n");
     Console.WriteLine("matchup              row w/l/d (win %)  secs  timeout   gun  msl  crash fuel/empty  midair  extends  fights extended");
-    foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly) })
+    // The energy rule's proof (#116): the same bots, except that one always pulls to the alpha limit.
+    var limit = new BotStyle { Name = "Limit", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
+    var gunsLimit = new BotStyle { Name = "Guns limit", Guns = true, Defend = true, Burner = true, Tactics = true };
+    foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly),
+                                   (BotStyle.Full, limit), (BotStyle.GunsOnly, gunsLimit) })
     {
         var t = Play(1, matches * 4, (w, swap) =>
         {
@@ -348,6 +352,7 @@ void RunJetMatrix(int[] sizes, string[] only)
     var jets = only == null ? Jets.All
         : only.Select(n => Jets.All.First(j => j.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray();
     Jets.PrintPerformance(report, jets);
+    Jets.PrintTurns(report, jets);
     Action<World, int, int> fly = (w, team, i) => { foreach (var a in w.Aircraft) if (a.Team == team) jets[i].Apply(a); };
     var names = jets.Select(j => j.Name).ToArray();
     RunMatrix("JETS", names, sizes, fly);

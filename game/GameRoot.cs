@@ -662,7 +662,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void ReadPlayerInput()
         {
-            var s = _controls.Read();
+            var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle };
             if (MapOpen) { Pilot.GunHeld = false; return; }
 

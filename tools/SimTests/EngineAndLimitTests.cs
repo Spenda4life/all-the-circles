@@ -30,20 +30,39 @@ namespace AllTheCircles.Tests
         {
             var b = new FlightBody { Power = 1f };
             var f = b.Frame;
-            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity), Is.EqualTo(f.DryThrust).Within(1f), "full dry at sea level");
+            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity, 1f), Is.EqualTo(f.DryThrust).Within(1f), "full dry at sea level");
             b.Power = 2f;
-            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity), Is.EqualTo(f.BurnerThrust).Within(1f), "full burner at sea level");
+            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity, 1f), Is.EqualTo(f.BurnerThrust).Within(1f), "full burner at sea level");
             b.Power = 1.5f;
-            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity), Is.EqualTo((f.DryThrust + f.BurnerThrust) / 2f).Within(1f));
+            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity, 1f), Is.EqualTo((f.DryThrust + f.BurnerThrust) / 2f).Within(1f));
 
             b.Power = 1f;
             float ratio = Atmosphere.Density(8000f) / Atmosphere.SeaLevelDensity;
-            float high = b.Thrust(Atmosphere.Density(8000f));
+            float high = b.Thrust(Atmosphere.Density(8000f), 1f);
             Assert.That(high, Is.EqualTo(f.DryThrust * MathF.Pow(ratio, 0.75f)).Within(1f), "density ratio to the 0.75");
             Assert.That(high / f.DryThrust, Is.InRange(0.50f, 0.56f), "about half the thrust at 8 km");
 
             b.Fuel = 0f;
-            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity), Is.EqualTo(0f), "no fuel, no thrust");
+            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity, 1f), Is.EqualTo(0f), "no fuel, no thrust");
+        }
+
+        /// <summary>Less thrust slow (no ram recovery), mostly the burner's, rising to all of it at RamMach and staying there (issue #116).</summary>
+        [Test]
+        public void ThrustGrowsWithMach()
+        {
+            var b = new FlightBody { Power = 2f };
+            var f = b.Frame;
+            float rho = Atmosphere.SeaLevelDensity;
+            float still = f.DryThrust * f.StaticDryShare + (f.BurnerThrust - f.DryThrust) * f.StaticBurnerShare;
+            Assert.That(b.Thrust(rho, 0f), Is.EqualTo(still).Within(1f), "standing still: the static shares");
+            Assert.That(b.Thrust(rho, f.RamMach), Is.EqualTo(f.BurnerThrust).Within(1f), "all of it at RamMach");
+            Assert.That(b.Thrust(rho, 1.5f), Is.EqualTo(f.BurnerThrust).Within(1f), "and no more faster: top speed is unchanged");
+            float slow = b.Thrust(rho, 0.2f), mid = b.Thrust(rho, 0.45f);
+            Assert.That(slow, Is.LessThan(mid));
+            Assert.That(mid, Is.LessThan(f.BurnerThrust));
+            Assert.That(mid - slow, Is.GreaterThan(b.Thrust(rho, f.RamMach) - b.Thrust(rho, f.RamMach - 0.25f)), "rises fastest when slow");
+            b.Power = 1f;
+            Assert.That(b.Thrust(rho, 0.2f) / f.DryThrust, Is.GreaterThan(slow / f.BurnerThrust), "dry power loses less of its thrust slow");
         }
 
         // ------------------------------------------------------------------ spool

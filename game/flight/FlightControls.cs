@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The flying controls, shared by the flight test and the match. As in MSFS and FlightGear: left stick pitch and roll,
     /// right stick look, R2 power and then burner. No yaw: the flight computer coordinates every turn. Keyboard: WASD or
-    /// arrows, Shift.
+    /// arrows (the pull stops at the buffet; Ctrl for the limit), Shift.
     /// </summary>
     public sealed class FlightControls
     {
@@ -41,10 +41,18 @@ namespace AllTheCircles.Game
 
         private static float Trigger(float v) => Mathf.Clamp((v - 0.06f) / 0.9f, 0f, 1f);
 
-        public PilotInput Read()
+        /// <summary>
+        /// The pilot's stick. A key is all or nothing, so the keyboard's pull goes only as far as the buffet onset
+        /// (<see cref="FlightBody.BuffetStick"/> of <paramref name="body"/>): the hardest turn that doesn't bleed the speed.
+        /// With Ctrl held it goes to the limit, the over-pull that trades speed for turn (issue #116). The gamepad stick is as it was.
+        /// </summary>
+        public PilotInput Read(FlightBody body = null)
         {
             Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
-            float pitch = stick.Y + Pair(Godot.Key.S, Godot.Key.W) + Pair(Godot.Key.Down, Godot.Key.Up);
+            float keys = Pair(Godot.Key.S, Godot.Key.W) + Pair(Godot.Key.Down, Godot.Key.Up);
+            bool pulling = InvertPitch ? keys < 0f : keys > 0f;
+            if (pulling && body != null && !Key(Godot.Key.Ctrl)) keys = Mathf.Sign(keys) * body.BuffetStick();
+            float pitch = stick.Y + keys;
             float roll = stick.X + Pair(Godot.Key.D, Godot.Key.A) + Pair(Godot.Key.Right, Godot.Key.Left);
             return new PilotInput
             {

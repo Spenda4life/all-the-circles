@@ -127,8 +127,8 @@ namespace AllTheCircles.Sim
             Add("Bots", "Lag only a target pulling (g)", 0, 9, 0.5f, () => SimConfig.BotLagTurnG, v => SimConfig.BotLagTurnG = v);
             Add("Bots", "Extend only with their nose off us by (deg)", 0, 180, 5, () => SimConfig.BotExtendAngle, v => SimConfig.BotExtendAngle = v);
             Add("Bots", "Or extend anyway after patience x", 1, 10, 0.25f, () => SimConfig.BotExtendWait, v => SimConfig.BotExtendWait = v);
-            Add("Bots", "Ease the pull below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
-            Add("Bots", "Eased pull (g)", 1, 9, 0.5f, () => SimConfig.BotSustainG, v => SimConfig.BotSustainG = v);
+            Add("Bots", "Nose low below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
+            Add("Bots", "Pull with no shot near: buffet onset 0, alpha limit 1", 0, 1, 0.05f, () => SimConfig.BotPullDepth, v => SimConfig.BotPullDepth = v);
             Add("Bots", "Nose low when slow (share)", 0, 1, 0.05f, () => SimConfig.BotNoseLow, v => SimConfig.BotNoseLow = v);
             Add("Bots", "Pull for the shot with the lead inside (deg)", 0, 180, 5, () => SimConfig.BotShotCone, v => SimConfig.BotShotCone = v);
             Add("Bots", "Nose low only above ground (m)", 0, 6000, 100, () => SimConfig.BotVerticalFloor, v => SimConfig.BotVerticalFloor = v);
@@ -178,9 +178,14 @@ namespace AllTheCircles.Sim
             Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
             Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);
             Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
+            Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
+            Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);
             Add(jet, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
             Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
+            Add(jet, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
+            Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
+            Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
             Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);

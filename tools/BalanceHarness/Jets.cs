@@ -188,15 +188,23 @@ static class Jets
             p.RollRate = Math.Max(p.RollRate, Math.Abs(a.Body.RollRate) * SimMath.Rad2Deg);
         }
 
-        // Sustained turn: full burner, full aft stick, bank set to hold the height, until speed settles; then averaged.
-        a = Jet(v, 250f);
-        Fly(a, 60f, hard: true);
-        float rate = 0f, speed = 0f;
-        int steps = (int)(20f * FlightBody.StepRate);
-        for (int i = 0; i < steps; i++) { Step(a, true); rate += a.Body.TurnRate; speed += a.Speed; }
-        p.SustainedTurn = rate / steps * SimMath.Rad2Deg;
-        p.SustainedSpeed = speed / steps;
+        // Sustained turn: the best a pilot holding the speed makes (full aft stick held just bleeds the speed away, #116).
+        BestSustained(v, out p.SustainedTurn, out p.SustainedSpeed);
         return p;
+    }
+
+    /// <summary>The best steady level turn holding a speed, full burner: every 5 m/s, settled for 30 s, then averaged for 10.</summary>
+    public static void BestSustained(Variant v, out float rate, out float speed)
+    {
+        rate = speed = 0f;
+        for (float s = 100f; s <= 320f; s += 5f)
+        {
+            var a = Jet(v, s);
+            float pull = 0.5f;
+            Hold(a, s, ref pull, 30f, out _, out _);
+            Hold(a, s, ref pull, 10f, out float r, out float held);
+            if (Math.Abs(held - s) < 2f && r > rate) { rate = r; speed = s; }
+        }
     }
 
     static Aircraft Jet(Variant v, float speed)
@@ -216,7 +224,7 @@ static class Jets
     }
 
     /// <summary>One flight step with a test pilot holding the height: by pitch when straight, by bank when pulling hard.</summary>
-    static void Step(Aircraft a, bool hard, float throttle = 1f)
+    static void Step(Aircraft a, bool hard, float throttle = 1f, float stick = 1f)
     {
         var b = a.Body;
         float climb = b.Velocity.Y, high = b.Position.Y - TestAltitude;
@@ -227,13 +235,152 @@ static class Jets
             float g = Math.Max(b.G, 1.01f);
             // The bank where lift's vertical share carries the weight, steeper when climbing or high.
             float want = MathF.Acos(1f / g) + SimMath.Clamp(0.004f * climb + 0.0005f * high, -0.3f, 0.3f);
-            input.Pitch = 1f;
+            input.Pitch = stick;
             input.Roll = SimMath.Clamp(3f * (want - bank), -1f, 1f);
         }
         else input.Pitch = SimMath.Clamp(-0.02f * climb - 0.002f * high, -0.5f, 0.5f);
         b.Input = input;
         b.Fuel = a.StartFuel;
         b.Step();
+    }
+
+    // ------------------------------------------------------------------ turn performance (issue #116)
+
+    /// <summary>
+    /// What full stick costs against a pilot who manages the energy, at <see cref="TestAltitude"/>, start fuel, full burner,
+    /// both holding the height by the bank. Speeds in m/s, rates in deg/s, the bleed in knots a second.
+    /// </summary>
+    public struct Turns
+    {
+        /// <summary>The flight computer's best turn speed (the speed tape's mark) and the fastest turn measured on full stick from 250 m/s.</summary>
+        public float CornerSpeed, PeakTurn, PeakTurnSpeed;
+        /// <summary>Speed lost on full stick from 10 m/s above the corner speed to 10 m/s below it.</summary>
+        public float Bleed;
+        /// <summary>Full stick held from <see cref="RaceStart"/>: the turn rate 20 s after the alpha limit is reached, the most it gets back after that (to 60 s), and the speed then.</summary>
+        public float LimiterTurn, LimiterLaterMax, LimiterSpeed;
+        /// <summary>The best steady turn a pilot holding the speed by easing the pull makes, and that speed.</summary>
+        public float SustainedTurn, SustainedSpeed;
+        /// <summary>Degrees turned at <see cref="RaceTimes"/> from <see cref="RaceStart"/>: full stick held, and holding the best sustained speed.</summary>
+        public float RaceStart;
+        public float[] FullDeg, HoldDeg;
+        /// <summary>Level speed with the triggers released (cruise power).</summary>
+        public float CruiseSpeed;
+    }
+
+    public static readonly float[] RaceTimes = { 10f, 20f, 40f };
+    const float RaceAbove = 30f; // m/s above the corner speed the race starts from
+    const float MsToKnots = 1.94384f;
+
+    public static Turns MeasureTurns(Variant v)
+    {
+        var t = new Turns();
+        var a = Jet(v, 250f);
+        t.CornerSpeed = a.Body.BestTurnSpeed;
+        a.Body.Power = 2f; // already on the burner: the bleed is the pull's, not the engine spooling up
+
+        // Full stick from 250 m/s down through the corner: the fastest turn, and how fast the speed goes.
+        float hi = t.CornerSpeed + 10f, lo = t.CornerSpeed - 10f, tHi = -1f, tLo = -1f;
+        int steps = (int)(40f * FlightBody.StepRate);
+        for (int i = 0; i < steps && tLo < 0f; i++)
+        {
+            Step(a, true);
+            float rate = a.Body.TurnRate * SimMath.Rad2Deg, time = i * FlightBody.StepTime;
+            if (rate > t.PeakTurn) { t.PeakTurn = rate; t.PeakTurnSpeed = a.Speed; }
+            if (tHi < 0f && a.Speed <= hi) tHi = time;
+            if (tHi >= 0f && a.Speed <= lo) tLo = time;
+        }
+        t.Bleed = tLo > tHi ? 20f / (tLo - tHi) * MsToKnots : 0f;
+
+        BestSustained(v, out t.SustainedTurn, out t.SustainedSpeed);
+
+        // The race from 30 m/s above the corner: full stick held against holding the best sustained speed.
+        t.RaceStart = t.CornerSpeed + RaceAbove;
+        t.FullDeg = new float[RaceTimes.Length];
+        t.HoldDeg = new float[RaceTimes.Length];
+        a = Jet(v, t.RaceStart);
+        a.Body.Power = 2f;
+        float turned = 0f, limitAt = -1f, rateSum = 0f;
+        int rateN = 0, k = 0;
+        steps = (int)(60f * FlightBody.StepRate);
+        var second = new Queue<float>(); // the last second's turn rates, to read the rate through the shake
+        for (int i = 0; i < steps; i++)
+        {
+            Step(a, true);
+            float time = (i + 1) * FlightBody.StepTime, rate = a.Body.TurnRate * SimMath.Rad2Deg;
+            turned += rate * FlightBody.StepTime;
+            while (k < RaceTimes.Length && time >= RaceTimes[k] - 1e-4f) t.FullDeg[k++] = turned;
+            if (limitAt < 0f && a.Body.Alpha >= a.Body.Fbw.MaxAlpha - 0.5f * SimMath.Deg2Rad) limitAt = time;
+            second.Enqueue(rate); rateSum += rate; rateN++;
+            if (rateN > (int)FlightBody.StepRate) { rateSum -= second.Dequeue(); rateN--; }
+            if (limitAt < 0f) continue;
+            float mean = rateSum / rateN;
+            if (t.LimiterTurn == 0f && time >= limitAt + 20f) { t.LimiterTurn = mean; t.LimiterSpeed = a.Speed; }
+            else if (t.LimiterTurn > 0f) t.LimiterLaterMax = Math.Max(t.LimiterLaterMax, mean);
+        }
+
+        a = Jet(v, t.RaceStart);
+        a.Body.Power = 2f;
+        float hold = 1f;
+        turned = 0f; k = 0;
+        steps = (int)(RaceTimes[RaceTimes.Length - 1] * FlightBody.StepRate);
+        for (int i = 0; i < steps; i++)
+        {
+            HoldStep(a, t.SustainedSpeed > 0f ? t.SustainedSpeed : t.CornerSpeed, ref hold);
+            float time = (i + 1) * FlightBody.StepTime;
+            turned += a.Body.TurnRate * SimMath.Rad2Deg * FlightBody.StepTime;
+            while (k < RaceTimes.Length && time >= RaceTimes[k] - 1e-4f) t.HoldDeg[k++] = turned;
+        }
+
+        a = Jet(v, 200f);
+        Fly(a, 240f, hard: false, throttle: 0f);
+        t.CruiseSpeed = a.Speed;
+        return t;
+    }
+
+    /// <summary>Flies the speed-holding pilot for a while: the mean turn rate (deg/s) and speed over that time.</summary>
+    static void Hold(Aircraft a, float speed, ref float pull, float seconds, out float rate, out float held)
+    {
+        int steps = (int)(seconds * FlightBody.StepRate);
+        rate = held = 0f;
+        for (int i = 0; i < steps; i++) { HoldStep(a, speed, ref pull); rate += a.Body.TurnRate; held += a.Speed; }
+        rate = rate / steps * SimMath.Rad2Deg;
+        held /= steps;
+    }
+
+    /// <summary>
+    /// One step of the pilot who holds a speed in a level turn: full burner, the bank holding the height as in the hard turn,
+    /// the pull eased when slower than <paramref name="speed"/> and tightened when faster (proportional and integral on the
+    /// speed error, kept in <paramref name="pull"/>). Faster than the speed with the stick full back, it simply pulls.
+    /// </summary>
+    static void HoldStep(Aircraft a, float speed, ref float pull)
+    {
+        float err = a.Speed - speed;
+        pull = SimMath.Clamp01(pull + 0.04f * err * FlightBody.StepTime);
+        Step(a, true, stick: SimMath.Clamp01(pull + 0.06f * err));
+    }
+
+    /// <summary>Prints the turn-performance table (issue #116) and adds it to the JSON report.</summary>
+    public static void PrintTurns(Report report, IReadOnlyList<Variant> jets)
+    {
+        Console.WriteLine($"TURNS: full stick against holding the speed, {TestAltitude:0} m, start fuel, full burner, holding the height (issue #116)");
+        Console.WriteLine($"  bleed: kt/s lost on full stick through the corner; limit: deg/s 20 s after reaching the alpha limit on full stick (and the most after);");
+        Console.WriteLine($"  race: degrees turned at {string.Join("/", RaceTimes)} s from {RaceAbove:0} m/s above the corner, full stick | holding the best sustained speed\n");
+        Console.WriteLine($"{"jet",-9} {"corner",7} {"peak deg/s",11} {"bleed kt/s",11} {"limit deg/s",12} {"after",6} {"at m/s",7} {"sust deg/s",11} {"at m/s",7} {"race full",14} {"race hold",14} {"cruise",7}");
+        foreach (var v in jets)
+        {
+            var t = MeasureTurns(v);
+            string full = string.Join("/", Array.ConvertAll(t.FullDeg, d => d.ToString("0"))), hold = string.Join("/", Array.ConvertAll(t.HoldDeg, d => d.ToString("0")));
+            Console.WriteLine($"{v.Name,-9} {t.CornerSpeed,7:0} {t.PeakTurn,11:0.0} {t.Bleed,11:0} {t.LimiterTurn,12:0.0} {t.LimiterLaterMax,6:0.0} {t.LimiterSpeed,7:0} {t.SustainedTurn,11:0.0} {t.SustainedSpeed,7:0} {full,14} {hold,14} {t.CruiseSpeed,7:0}");
+            var m = new Dictionary<string, double>
+            {
+                ["cornerSpeed"] = t.CornerSpeed, ["peakTurnDeg"] = t.PeakTurn, ["peakTurnSpeed"] = t.PeakTurnSpeed, ["bleedKts"] = t.Bleed,
+                ["limiterTurnDeg"] = t.LimiterTurn, ["limiterLaterMaxDeg"] = t.LimiterLaterMax, ["limiterSpeed"] = t.LimiterSpeed,
+                ["sustainedTurnDeg"] = t.SustainedTurn, ["sustainedSpeed"] = t.SustainedSpeed, ["cruiseSpeed"] = t.CruiseSpeed,
+            };
+            for (int i = 0; i < RaceTimes.Length; i++) { m[$"fullDeg{RaceTimes[i]:0}"] = t.FullDeg[i]; m[$"holdDeg{RaceTimes[i]:0}"] = t.HoldDeg[i]; }
+            report.Add("jets turns", v.Name, "", m);
+        }
+        Console.WriteLine();
     }
 
     /// <summary>Prints the performance table and adds it to the JSON report.</summary>

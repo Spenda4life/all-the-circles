@@ -218,7 +218,7 @@ namespace AllTheCircles.Tests
         public void SlowJetDropsItsNoseAndFliesOutOfIt()
         {
             var b = Jet(35f, 4000f);
-            Fly(b, 15f, new PilotInput { Throttle = 0.6f });
+            Fly(b, 18f, new PilotInput { Throttle = 0.6f }); // slow, the engine makes less (#116)
             Assert.That(b.Speed, Is.GreaterThan(90f));
             Assert.That(b.Alpha * Deg, Is.LessThan(20f));
         }
