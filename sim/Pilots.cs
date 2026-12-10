@@ -13,6 +13,8 @@ namespace AllTheCircles.Sim
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
+        private const float FineAimTime = 0.5f;  // s: close to the nose, a sideways error is turned out in about this long...
+        private const float FineAimBank = 30f * SimMath.Deg2Rad; // ...by a bank toward it of no more than this (no rudder, #115)
         private const float PulloutG = 0.8f;      // share of the available g a pull-out is planned at: room for lag and the roll
         private const float PulloutReaction = 0.5f; // s on the present path before the pull starts
         private const float PulloutProjection = 1.5f; // s at most that the present curve is carried on to find the dive the pull starts from
@@ -23,7 +25,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Roll the wanted direction into the lift plane and pull, no harder than <paramref name="maxG"/>. Close to the nose
-        /// the wings come level and small errors are pulled, pushed or yawed out.
+        /// the wings come nearly level and small errors are pulled or pushed out, or banked out sideways.
         /// </summary>
         public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue)
         {
@@ -37,7 +39,11 @@ namespace AllTheCircles.Sim
             bool steep = Math.Abs(a.Forward.Y) > 0.85f;             // near vertical "level" means nothing
             float toTarget = MathF.Atan2(local.X, local.Y);         // roll that puts the target straight up in the canopy
             bool push = local.Y < 0f && local.Z > 0f && off < PushWithin;
-            float level = steep ? 0f : -bank;
+            // Close to the nose there is no rudder to slide it the last degree sideways (#115): bank a little toward the error
+            // instead, so the lift curves the path across, as much as turns it out in about FineAimTime.
+            float sideways = MathF.Atan2(local.X, Math.Max(local.Z, 1e-3f));
+            float fineBank = MathF.Atan(sideways * Math.Max(b.Speed, 40f) / (SimMath.G * FineAimTime));
+            float level = steep ? 0f : -bank + SimMath.Clamp(fineBank, -FineAimBank, FineAimBank);
             float rollErr = push ? level : SimMath.Lerp(level, toTarget, SimMath.InverseLerp(1.5f * SimMath.Deg2Rad, 6f * SimMath.Deg2Rad, off));
             if (rollErr > MathF.PI) rollErr -= 2f * MathF.PI;
             if (rollErr < -MathF.PI) rollErr += 2f * MathF.PI;
@@ -66,9 +72,6 @@ namespace AllTheCircles.Sim
             else
                 pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
             input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
-
-            // Rudder finishes the last degree with the wings level.
-            input.Yaw = off < 3f * SimMath.Deg2Rad ? SimMath.Clamp(local.X * 40f, -1f, 1f) : 0f;
         }
 
         /// <summary>Throttle for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>
@@ -299,7 +302,6 @@ namespace AllTheCircles.Sim
             {
                 input.Pitch = Stick.Pitch;
                 input.Roll = Stick.Roll;
-                input.Yaw = Stick.Yaw;
                 input.Throttle = Stick.Throttle;
                 input.FireGun = GunHeld;
             }

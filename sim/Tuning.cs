@@ -163,11 +163,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
             Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
             Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
-            Add(feel, "Yaw: max sideslip (deg)", 0, 25, 0.5f, () => c.SlipLimit * d, v => c.SlipLimit = v / d);
-            Add(feel, "Yaw: ramp in (s)", 0.05f, 2, 0.05f, () => c.SlipRampUp, v => c.SlipRampUp = v);
-            Add(feel, "Yaw: ease out (s)", 0.05f, 2, 0.05f, () => c.SlipRampDown, v => c.SlipRampDown = v);
-            Add(feel, "Yaw: sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
-            Add(feel, "Yaw: full up to (m/s)", 60, 400, 5, () => c.SlipReferenceSpeed, v => c.SlipReferenceSpeed = v);
+            Add(feel, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
             Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
             Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
             Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);

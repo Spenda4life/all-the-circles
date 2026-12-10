@@ -23,12 +23,12 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 2;
+        public const int Version = 3;
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;
 
-        private const byte PitchBit = 1, RollBit = 2, YawBit = 4, ThrottleBit = 8, GunBit = 16, MissileBit = 32, FlareBit = 64, DelayBit = 128;
+        private const byte PitchBit = 1, RollBit = 2, ThrottleBit = 8, /* 4 was yaw, before version 3 */ GunBit = 16, MissileBit = 32, FlareBit = 64, DelayBit = 128;
 
         /// <summary>What builds the match: seed, team size, plans, people's jets and loadouts (as online, <see cref="MatchSetup"/>).</summary>
         public MatchStart Start;
@@ -158,13 +158,12 @@ namespace AllTheCircles.Sim
                         var c = jet[i];
                         float delay = delays != null && i < delays.Count ? delays[i] : 0f;
                         int flags = (Changed(c.Pitch, prev.Pitch) ? PitchBit : 0) | (Changed(c.Roll, prev.Roll) ? RollBit : 0)
-                                  | (Changed(c.Yaw, prev.Yaw) ? YawBit : 0) | (Changed(c.Throttle, prev.Throttle) ? ThrottleBit : 0)
+                                  | (Changed(c.Throttle, prev.Throttle) ? ThrottleBit : 0)
                                   | (c.FireGun ? GunBit : 0) | (c.FireMissile ? MissileBit : 0) | (c.Flares ? FlareBit : 0)
                                   | (Changed(delay, prevDelay) ? DelayBit : 0);
                         w.Write((byte)flags);
                         if ((flags & PitchBit) != 0) w.Write(Bits(c.Pitch) ^ Bits(prev.Pitch));
                         if ((flags & RollBit) != 0) w.Write(Bits(c.Roll) ^ Bits(prev.Roll));
-                        if ((flags & YawBit) != 0) w.Write(Bits(c.Yaw) ^ Bits(prev.Yaw));
                         if ((flags & ThrottleBit) != 0) w.Write(Bits(c.Throttle) ^ Bits(prev.Throttle));
                         if ((flags & DelayBit) != 0) w.Write(Bits(delay) ^ Bits(prevDelay));
                         prev = c;
@@ -233,7 +232,6 @@ namespace AllTheCircles.Sim
                         int flags = z.ReadByte();
                         if ((flags & PitchBit) != 0) c.Pitch = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Pitch));
                         if ((flags & RollBit) != 0) c.Roll = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Roll));
-                        if ((flags & YawBit) != 0) c.Yaw = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Yaw));
                         if ((flags & ThrottleBit) != 0) c.Throttle = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Throttle));
                         if ((flags & DelayBit) != 0) delay = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(delay));
                         c.FireGun = (flags & GunBit) != 0;

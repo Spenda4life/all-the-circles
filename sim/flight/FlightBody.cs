@@ -8,7 +8,6 @@ namespace AllTheCircles.Sim.Flight
     {
         public float Pitch;    // + pulls the nose up
         public float Roll;     // + rolls right
-        public float Yaw;      // + nose right: a held button, so -1, 0 or 1
         public float Throttle; // 0 = cruise, up to 1 = full burner; the autopilot can go below 0, down to idle at -1
     }
 
@@ -51,29 +50,26 @@ namespace AllTheCircles.Sim.Flight
         public PilotInput Input;
 
         // Filtered requests
-        private float _pitch, _roll, _slip;
-        private float _rollCmd;               // roll rate request after the coordination limit
-        private float _betaRef, _betaRefRate; // the sideslip the yaw loop is steering along, and how fast it moves
+        private float _pitch, _roll;
+        private float _rollCmd; // roll rate request after the coordination limit
 
         /// <summary>The flight computer's memory: surface positions and filtered requests. With the public state above it is
         /// everything a step depends on, so a copy of the body that is given both flies on exactly as the original.</summary>
         public struct ControlState
         {
-            public float Elevator, Aileron, Rudder, Pitch, Roll, Slip, RollCmd, BetaRef, BetaRefRate;
+            public float Elevator, Aileron, Rudder, Pitch, Roll, RollCmd;
         }
 
         public ControlState Controls
         {
             get => new ControlState
             {
-                Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, Slip = _slip,
-                RollCmd = _rollCmd, BetaRef = _betaRef, BetaRefRate = _betaRefRate,
+                Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, RollCmd = _rollCmd,
             };
             set
             {
                 Elevator = value.Elevator; Aileron = value.Aileron; Rudder = value.Rudder;
-                _pitch = value.Pitch; _roll = value.Roll; _slip = value.Slip;
-                _rollCmd = value.RollCmd; _betaRef = value.BetaRef; _betaRefRate = value.BetaRefRate;
+                _pitch = value.Pitch; _roll = value.Roll; _rollCmd = value.RollCmd;
             }
         }
 
@@ -84,7 +80,6 @@ namespace AllTheCircles.Sim.Flight
         public float Mach { get; private set; }
         public float Buffet { get; private set; } // 0..1, shake as the wing nears its limit
         public float RequestedG { get; private set; }
-        public float SlipRequest => _slip;
         public float TurnRate { get; private set; } // rad/s, how fast the flight path is curving
 
         /// <summary>
@@ -116,7 +111,7 @@ namespace AllTheCircles.Sim.Flight
             Rotation = SimMath.LookRotation(forward, SimMath.Up);
             Velocity = Vector3.Normalize(forward) * speed;
             Rates = Vector3.Zero;
-            Elevator = Aileron = Rudder = _pitch = _roll = _slip = _rollCmd = _betaRef = _betaRefRate = 0f;
+            Elevator = Aileron = Rudder = _pitch = _roll = _rollCmd = 0f;
             Power = Fbw.CruiseThrottle;
             Fuel = Frame.MaxFuel;
             // Start trimmed: nose up just enough to carry the weight.
@@ -247,9 +242,9 @@ namespace AllTheCircles.Sim.Flight
         private float Shape(float x) => MathF.Sign(x) * MathF.Pow(Math.Min(Math.Abs(x), 1f), Fbw.StickExpo);
 
         /// <summary>
-        /// Stick in, surfaces out. Pitch asks for g, roll asks for a roll rate, the shoulder buttons ask for a sideslip angle,
-        /// and everything else (coordination, trim, staying out of the stall) is done here. It knows the airframe and solves
-        /// for the deflections that give the wanted response; the surfaces still have limits, so at low speed it runs out.
+        /// Stick in, surfaces out. Pitch asks for g, roll asks for a roll rate, and everything else
+        /// (coordinating every turn, trim, staying out of the stall) is done here. It knows the airframe and solves for the
+        /// deflections that give the wanted response; the surfaces still have limits, so at low speed it runs out.
         /// </summary>
         private void FlightComputer(Air a, float dt)
         {
@@ -296,55 +291,48 @@ namespace AllTheCircles.Sim.Flight
             float handsOff = SimMath.Clamp01(1f - Math.Abs(Input.Roll) * 12f) * SimMath.Clamp01(1f - Math.Abs(Input.Pitch) * 5f);
             float shallow = SimMath.Clamp01((c.LevelMaxBank - Math.Abs(bank)) / Math.Max(c.LevelMaxBank * 0.25f, 0.01f));
             rollWant -= bank * c.LevelStrength * handsOff * shallow * SimMath.Clamp01((level - 0.4f) / 0.3f);
-            // Rolling while pitching hard twists the jet in yaw (inertia coupling), and slow the rudder can't hold it: the
-            // jet departs sideways and rocks. Like a real flight computer, keep the twist within what the rudder can answer,
-            // by easing both the roll and the pull (roll first, then pull, as a pilot would).
-            float rudderMoment = Math.Max(a.Q, 60f) * f.WingArea * f.Span * f.RudderPower * f.SurfaceLimit * c.CouplingShare;
+            // A coordinated roll at angle of attack is also a yaw (about the flight path, not the nose), and with no rudder
+            // pedal the flight computer has to make all of it. The rudder holds two steady loads: the yaw rate itself against
+            // the jet's yaw damping, and the twist of rolling while pitching (inertia coupling). Keep the roll within what a
+            // share of the rudder can hold; past that, sideslip builds and the jet rocks.
+            float qbNow = Math.Max(a.Q, 60f) * f.WingArea * f.Span;
+            float rudderMax = qbNow * f.RudderPower * f.SurfaceLimit;
             float pitching = Math.Max(Math.Abs(PitchRate), Math.Abs(pitchRateWant));
-            float twist = Math.Abs(f.PitchInertia - f.RollInertia) * Math.Abs(rollWant) * pitching;
-            if (twist > rudderMoment)
+            float coupling = Math.Abs(f.PitchInertia - f.RollInertia);
+            float damping = qbNow * f.Span / (2f * v) * Math.Abs(f.YawDamping) * Math.Abs(sinA);
+            float steadyMax = rudderMax * c.CouplingShare;
+            float need = (coupling * pitching + damping) * Math.Abs(rollWant);
+            if (need > steadyMax)
             {
-                float ease = MathF.Sqrt(rudderMoment / twist);
-                float rollEased = rollWant * ease;
-                if (Math.Abs(rollEased) < c.MinCoupledRoll) rollEased = Math.Sign(rollWant) * Math.Min(c.MinCoupledRoll, Math.Abs(rollWant));
-                rollWant = rollEased;
+                // The pull gives way first, as a pilot unloads to roll, down to MinRollPull of itself; then the roll does.
+                float pullFit = coupling > 0f ? (steadyMax / Math.Abs(rollWant) - damping) / coupling : pitching;
+                float ease = SimMath.Clamp(pullFit / Math.Max(pitching, 1e-3f), c.MinRollPull, 1f);
                 pitchRateWant *= ease;
+                pitching *= ease;
+                float rollFit = steadyMax / Math.Max(coupling * pitching + damping, 1f);
+                float rollEased = Math.Sign(rollWant) * Math.Min(Math.Abs(rollWant), Math.Max(rollFit, c.MinCoupledRoll));
+                rollWant = rollEased;
             }
+            float steady = Math.Min((coupling * pitching + damping) * Math.Abs(rollWant), rudderMax);
 
-            // A roll about the flight path at high alpha needs the nose to yaw with it, and the rudder is weak when slow.
-            // Start and stop rolls no faster than the rudder can follow, or sideslip builds and the jet rocks (Dutch roll).
-            float yawAvailable = a.Q * f.WingArea * f.Span * f.RudderPower * f.SurfaceLimit * c.RudderShare / f.YawInertia;
+            // Start and stop rolls no faster than the rudder can swing the nose with them, or sideslip builds and the jet
+            // rocks (Dutch roll). Speeding a roll up adds to the steady load, so only what is left of the rudder is free for
+            // it; slowing one down sheds that load, so the whole share is.
+            bool slowing = Math.Abs(rollWant) < Math.Abs(_rollCmd) || rollWant * _rollCmd < 0f;
+            float yawAvailable = (slowing ? rudderMax * c.RudderShare : Math.Max(rudderMax * c.RudderShare - steady, rudderMax * 0.1f)) / f.YawInertia;
             float rollAccelMax = Math.Max(yawAvailable / Math.Max(Math.Abs(sinA), 0.02f), c.MinRollAccel);
             _rollCmd += SimMath.Clamp(rollWant - _rollCmd, -rollAccelMax * dt, rollAccelMax * dt);
             rollWant = _rollCmd;
             float rollRateWant = rollWant * cosA;
 
-            // --- Yaw: no sideslip, unless a shoulder button asks for some.
-            float ask = SimMath.Clamp(Input.Yaw, -1f, 1f);
-            bool easing = Math.Abs(ask) < Math.Abs(_slip) || ask * _slip < 0f;
-            float move = dt / Math.Max(easing ? c.SlipRampDown : c.SlipRampUp, 0.02f);
-            _slip += SimMath.Clamp(ask - _slip, -move, move);
-            float held = Math.Abs(_slip);
-            float eased = MathF.Sign(_slip) * held * held * (3f - 2f * held);
-            float referenceQ = 0.5f * Atmosphere.SeaLevelDensity * c.SlipReferenceSpeed * c.SlipReferenceSpeed;
-            float slipLimit = c.SlipLimit * Math.Min(1f, referenceQ / q) * (1f - 0.6f * highAlpha);
-            float betaWant = -eased * slipLimit; // nose right puts the wind on the left
-
-            // The yaw request is shaped into a sideslip that moves on a critically damped curve, so the yaw rate asked for
-            // never jumps: letting go of yaw swings the nose back once, smoothly, with no overshoot or rudder slam.
-            // Sideslip that comes from anywhere else (a departure, a hard roll) is still corrected at full strength.
-            // Gentler when slow, where the rudder is weak and would have to slam over to stop a quick swing.
-            float wn = c.SlipSharpness * SimMath.Clamp(MathF.Sqrt(a.Q / 4000f), 0.45f, 1f);
-            _betaRefRate += (wn * wn * (betaWant - _betaRef) - 2f * wn * _betaRefRate) * dt;
-            _betaRef += _betaRefRate * dt;
+            // --- Yaw: no sideslip, ever. There is no rudder pedal: the computer coordinates every turn and roll.
             // Too slow, or deep in a stall: the rudder can't hold sideslip there, and chasing it only pins the rudder.
             // Fade the sideslip loop out and just damp the yaw.
             float authority = SimMath.Clamp01((a.Q - c.YawFadeQ) / c.YawFadeQ)
                             * SimMath.Clamp01((f.StallAngle + 0.35f - Math.Abs(a.Alpha)) / 0.25f);
             float sideAccel = -f.SideSlope * MathF.Sin(a.Beta) * qs / Mass - SimMath.G * rightDot;
             // Correcting stray sideslip swings the nose at no more than a steady, readable rate.
-            float correct = SimMath.Clamp(c.SlipSharpness * 1.5f * (_betaRef - a.Beta), -c.SlipCorrectionRate, c.SlipCorrectionRate);
-            float betaRateWant = _betaRefRate + correct;
+            float betaRateWant = SimMath.Clamp(c.SlipSharpness * 1.5f * -a.Beta, -c.SlipCorrectionRate, c.SlipCorrectionRate);
             float yawRateWant = authority * (rollWant * cosA * sinA + sideAccel / v - betaRateWant) / Math.Max(cosA, 0.3f);
 
             // --- Inner loop: the deflections that give the wanted angular accelerations.
