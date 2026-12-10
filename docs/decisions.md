@@ -655,3 +655,50 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Alternatives.** Warning instead of refusing for dirty or unknown builds (the debate's version): the owner chose strict. Hashing the code or the tuning: out of scope. Ordering dev builds by commit graph: needs git at run time; the commit time travels in four bytes.
 
+
+## 2026-12-10: Energy edge: a jet handed an energy edge spends it before the first pass; the energy fighter is not kept (#133)
+
+**Decision (#133's ending b, "the bot cannot use it"; calls by the agent).** The harness gets one more start, Energy edge, and a count of the energy-fighter windows; no bot behaviour changes. `-- 20` before and after: no differences. `situations 200`: the six existing starts and the mixed set are unchanged to the fight, with 0 fuelled crashes and 0 timeouts.
+
+- **The start** (`Situations.EnergyEdge`, should: energy): the wide pass's geometry (abeam 3-4 km, opposite headings) at one height, 3,500-6,000 m, the row's jet at 230-260 m/s and the other at 110-130 m/s, about 1,800-2,800 m of energy height apart. The row is always the fast jet (on team 1 on even seeds, where `Play` puts the row) and flies Pull, Manage and Situational against a slow always-pull jet. It is not in the mixed set; the existing rows and `--json` keys are as they were. `SITMIRROR=1` flies fast Pull v slow Pull on seeds 1-200 and 201-400.
+- **The windows** (every fight, not only traced ones): the managing jet (the fast jet in Energy edge) at least 300 / 600 / 1,000 m of energy height (height plus v²/2g) above the other while the other nose is more than 90° off it and neither lead is inside `BotNearShot` within 1,100 m. `SITTRACE` now prints each jet's energy height and whether it is running out (EXT).
+
+**Measured** (`situations 200`; row's share of decided fights). Energy edge: fast Pull 57% (113/87), fast Manage 19%, fast Situational 26%; 60 s; kills facing / beam / tail 288 / 154 / 157. Mirror: 57% and 57% on the two seed sets (at 100 a pairing, 58% and 55%). Guns only: 55%, 23%, 26%. The baseline was under 70%, so the behaviour was written and swept.
+
+Windows, share of fights that reach it and mean seconds in it per fight that does:
+
+| start | pair | >= 300 m | >= 600 m | >= 1,000 m |
+|---|---|---:|---:|---:|
+| Wide pass | Manage v Pull | 55%, 3.5 s | 32%, 3.8 s | 10%, 4.8 s |
+| Wide pass | Situational v Pull | 54%, 2.4 s | 22%, 3.0 s | 7%, 5.6 s |
+| Slow wide pass | Manage v Pull | 63%, 2.4 s | 39%, 1.9 s | 8%, 2.9 s |
+| Slow wide pass | Situational v Pull | 52%, 1.6 s | 10%, 1.3 s | 0% |
+| Low wide pass | Manage v Pull | 49%, 3.6 s | 23%, 3.4 s | 7%, 5.3 s |
+| Low wide pass | Situational v Pull | 34%, 2.3 s | 5%, 5.2 s | 2%, 5.3 s |
+| Energy edge | fast Pull v slow Pull | 100%, 1.9 s | 100%, 0.8 s | 100%, 0.6 s |
+| Energy edge | fast Manage v slow Pull | 100%, 2.5 s | 100%, 1.6 s | 100%, 0.8 s |
+| Energy edge | fast Situational v slow Pull | 100%, 2.4 s | 100%, 1.3 s | 100%, 0.8 s |
+
+In the symmetric starts the trigger exists in a third to two thirds of fights at 300 m but for 2 to 4 s, and at 1,000 m in under a tenth. In Energy edge every fight has it, for under a second at 1,000 m.
+
+**The behaviour tried** (`PullRule.Situational` only, two tunables: the margin in energy height and the zoom's climb share). Trigger: the margin over the other jet, no shot near, the other nose not coming round (`Remerge`) and more than `BotSlashAngle` off us. Action: the slash run (burner, the other jet 120° off the nose, the tally kept), climbing at the climb share; it ends on a shot, their nose inside the angle, or our speed under `BotManageSpeed` times the corner. The traces showed the zoom almost never fired: on the way to the first pass the fast jet throttled back toward the corner speed (`speed = best * 1.05`), so a second version also kept its speed while the edge was over the margin. Fast Situational v slow Pull in Energy edge, and Situational v Pull over the mixed set:
+
+| margin | climb | zoom only | + keep the speed | mixed set (zoom only / + speed) |
+|---:|---:|---:|---:|---:|
+| 300 m | 0.3 | 25% | 29% | 18% / 17% |
+| 300 m | 0.6 | 25% | 30% | 19% / 18% |
+| 300 m | 1.2 | 26% | 31% | 20% / 18% |
+| 600 m | 0.3 | 25% | 30% | 19% / 18% |
+| 600 m | 0.6 | 25% | 30% | 19% / 18% |
+| 600 m | 1.2 | 26% | 31% | 19% / 18% |
+| 1,000 m | 0.3 | 26% | 35% | 19% / 20% |
+| 1,000 m | 0.6 | 25% | 35% | 19% / 19% |
+| 1,000 m | 1.2 | 26% | 35% | 19% / 19% |
+
+Base 26% and 19%. `Pull v Manage` was unchanged in every start in every setting (`Limit` and `Manage` untouched). The best, 35%, is 20 points short of the 55% (a) asks for and 22 under fast Pull. Guns only at the best setting: 28% (kills facing / beam / tail 309 / 138 / 144), so missiles up the zoom are not what limits it.
+
+**What stops it** (traces, seeds 1-5). The fast jet throws the edge away before the first pass. From the abeam start it throttles back toward the corner speed, then pulls 8-9 g at 220-230 m/s to point at the slow jet, which turns to meet it at its own corner, nose low on the burner, and gains speed. Between about 6 and 10 s the fast jet's energy height falls by 1,000-1,500 m; kept-speed or not, at the merge it is 200-600 m up, and the window (their nose more than 90° off) opens for a second or two after the pass, under the margin. From there it is the slow fight #125 measured, where the jet at the alpha limit wins. A zoom from the edge never gets a chance to be tried: the edge does not survive the turn to the first pass.
+
+**Why not keep it.** Ending (b): the best of the 9 settings falls short of (a). The behaviour code is left out (the PR's description has the diff). What #125 lacks is not a way to cash an edge at the merge but a way to arrive at the merge with one: a lead turn into the vertical or an oblique turn on the way in, rather than a level 9 g pull to point, is the next proposal if any.
+
+**Alternatives.** Changing the start's speeds to move the baseline, or tuning past the 9 settings (both outside #133). Shipping the 35% setting anyway (it does not beat the fast always-pull jet, so it would be a worse bot handed an edge).
