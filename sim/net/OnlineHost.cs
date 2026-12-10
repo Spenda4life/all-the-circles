@@ -104,6 +104,13 @@ namespace AllTheCircles.Sim.Net
         /// takes them). Unlike <see cref="Notices"/> they name the seat.
         /// </summary>
         public readonly List<string> LogEvents = new List<string>();
+        /// <summary>This copy's build, which every friend must match (issue #128). Tests set another.</summary>
+        public BuildId Build = BuildInfo.Current;
+        /// <summary>The label of a newer build a refused friend was on: the host is behind and should update (null: none seen).</summary>
+        public string NewerBuildSeen { get; private set; }
+        /// <summary>Who has had their "Refused" line: each refused player once, however many hellos they repeat.</summary>
+        private readonly HashSet<string> _refusedNoted = new HashSet<string>();
+        private const int MaxRefusedNoted = 64;
 
         /// <summary>What the host can measure of one remote player (<see cref="PeerStatuses"/>).</summary>
         public struct PeerStatus
@@ -240,6 +247,7 @@ namespace AllTheCircles.Sim.Net
             _w.Reset();
             _w.U8((int)PacketType.DiscoverReply);
             _w.U16(NetConfig.ProtocolVersion);
+            Build.Write(_w); // the frozen prefix (protocol 7 on): any later finder can still say which build this is
             _w.Str(HostPlayer.Name);
             _w.U8(Players.Count);
             _w.U8(TeamSize);
@@ -248,11 +256,16 @@ namespace AllTheCircles.Sim.Net
             if (known == null) _transport.Drop(peerId);
         }
 
+        /// <summary>
+        /// Turns an address away. The reason comes first (all an older client reads), then the host's build, the frozen prefix
+        /// from protocol 7 on, so a later client can say which build the host is on.
+        /// </summary>
         private void Reject(int peerId, string why)
         {
             _w.Reset();
             _w.U8((int)PacketType.Reject);
             _w.Str(why);
+            Build.Write(_w);
             Send(peerId);
             _transport.Drop(peerId);
         }
@@ -260,16 +273,32 @@ namespace AllTheCircles.Sim.Net
         private bool OnHello(int peerId, Peer peer, ref ByteReader r)
         {
             int version = r.U16();
+            if (!r.Ok) return false;
+            if (version != NetConfig.ProtocolVersion)
+            {
+                if (peer != null) return false; // a player who joined can't change version: a broken packet
+                // A later build's hello starts with its build (the frozen prefix): name it. An older one's is never read as one.
+                if (version > NetConfig.ProtocolVersion && version >= NetConfig.BuildPrefixSince)
+                {
+                    var later = BuildId.Read(ref r);
+                    if (r.Ok) { Reject(peerId, SameBuild.ShortReason(Build, later)); NoteRefusal("", 0, later); return true; }
+                }
+                Reject(peerId, version < NetConfig.ProtocolVersion ? "The host has a newer version of the game. Get it: " + UpdateCheck.ReleasesUrl : "The host has an older version of the game");
+                return true;
+            }
+            var build = BuildId.Read(ref r);
             string name = r.Str();
             int team = r.I8();
             var outer = MatchSetup.StoreOf(r.U8());
             var inner = MatchSetup.StoreOf(r.U8());
             ulong token = r.U64();
             if (!r.Ok) return false;
-            if (version != NetConfig.ProtocolVersion)
+            if (build != Build)
             {
-                if (peer != null) return false; // a player who joined can't change version: a broken packet
-                Reject(peerId, version < NetConfig.ProtocolVersion ? "The host has a newer version of the game. Get it: " + UpdateCheck.ReleasesUrl : "The host has an older version of the game");
+                // Same build only (issue #128): a different build predicts its jet with other flight code than the host flies.
+                if (peer != null) return false; // a player who joined can't change build: a broken packet
+                Reject(peerId, SameBuild.ShortReason(Build, build));
+                NoteRefusal(name, token, build);
                 return true;
             }
             if (peer == null)
@@ -316,6 +345,20 @@ namespace AllTheCircles.Sim.Net
             }
             if (peer.NextLobby > _now + 0.05) peer.NextLobby = _now; // answer a join at once
             return true;
+        }
+
+        /// <summary>
+        /// The host's line for a friend refused for their build: once per friend (their seat key, else name and build),
+        /// however many hellos arrive before they give up. A newer build marks the host as the one behind.
+        /// </summary>
+        private void NoteRefusal(string name, ulong token, BuildId friend)
+        {
+            string clean = LobbyPlayer.CleanName(name, "A friend");
+            if (BuildId.Newer(Build, friend) < 0) NewerBuildSeen = friend.Label;
+            string key = token != 0 ? token.ToString("x16") : clean + "|" + friend.Label;
+            if (_refusedNoted.Count >= MaxRefusedNoted || !_refusedNoted.Add(key)) return;
+            Notices.Add(SameBuild.HostNotice(clean, Build, friend));
+            LogEvents.Add($"refused: {clean} on {friend.Label} (host {Build.Label})");
         }
 
         /// <summary>

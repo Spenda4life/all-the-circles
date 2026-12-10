@@ -192,7 +192,11 @@ namespace AllTheCircles.Game
             if (Button(R(rx + 310 * _scale, ry + 106 * _scale, 190 * _scale, 36 * _scale), "<b>Join online game</b>", _buttonCenter))
                 _pending = Root.OpenJoin;
             if (!string.IsNullOrEmpty(Root.NetMessage))
-                Text(R(rx, ry + 150 * _scale, 500 * _scale, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+            {
+                Text(R(rx, ry + 150 * _scale, 500 * _scale, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+                if (Root.NetOfferUpdate && Button(R(rx, ry + 214 * _scale, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                    _pending = GameRoot.OpenReleases;
+            }
 
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
@@ -248,6 +252,18 @@ namespace AllTheCircles.Game
             {
                 foreach (var g in games)
                 {
+                    if (!g.SameBuild)
+                    {
+                        // Same build only (issue #128): listed so nobody wonders where the host is, but not a button.
+                        Fill(R(x, y, w, 40 * _scale), new Color(0.2f, 0.2f, 0.2f, 0.6f));
+                        string why = SameBuild.LanReason(g.Build, Root.Finder.Build);
+                        Text(R(x, y + 10 * _scale, w, 24 * _scale), $"<color=#aaaaaa><b>{g.HostName}</b></color>   <color=#ffcc66>{why}</color>", _buttonCenter);
+                        y += 46 * _scale;
+                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0 && Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                            _pending = GameRoot.OpenReleases;
+                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
+                        continue;
+                    }
                     string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {g.TeamSize}v{g.TeamSize}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
                     string addr = g.Address;
                     if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
@@ -278,7 +294,12 @@ namespace AllTheCircles.Game
                 $"<color=#aaaaaa><size={Px(12)}>Over the internet type the address the host's lobby shows (their game can open the port on their router, or they forward UDP port {NetConfig.DefaultPort} to their PC by hand). " +
                 "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
             y += 64 * _scale;
-            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 44 * _scale; }
+            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 64 * _scale; }
+            if (Root.NetOfferUpdate && !string.IsNullOrEmpty(Root.NetMessage))
+            {
+                if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = GameRoot.OpenReleases;
+                y += 40 * _scale;
+            }
             if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = () => Root.LeaveOnline();
         }
 
@@ -367,6 +388,10 @@ namespace AllTheCircles.Game
             }
 
             float ny = H - 30 * _scale - Root.NetNotes.Count * 20 * _scale;
+            // A friend was refused for being on a newer build: the host is the one behind (issue #128).
+            if (server?.NewerBuildSeen != null && Button(R(x, ny - 40 * _scale, 560 * _scale, 32 * _scale),
+                    $"<b>A friend is on a newer build ({server.NewerBuildSeen}): get the latest release</b>", _buttonCenter))
+                _pending = GameRoot.OpenReleases;
             foreach (var n in Root.NetNotes)
             {
                 Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);

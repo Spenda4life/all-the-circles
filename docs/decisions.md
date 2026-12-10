@@ -642,3 +642,16 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 **Why.** `HttpClient` needs no node in the scene tree, is async, and keeps the decision logic testable in SimTests; Godot's `HttpRequest` would tie the check to a node and the engine. The refusal is written by the host and only displayed by the client, so putting the link there reaches friends on old builds today, which a client-side change cannot; the reject's format is unchanged (a string up to 255 bytes) and the link fits.
 
 **Alternatives.** Godot's `HttpRequest` node (engine-bound, untestable headless). Checking periodically (the issue asks for one check per start). Showing the release's name or URL from the answer (text from the network on screen; rejected).
+
+## 2026-12-10: Online play is same-build only, strictly
+
+**Decision (owner, Mike, on #128; built by agent).** The host refuses a friend on any other build, even at the same protocol number. A build is the release version plus the commit; uncommitted changes ("-dirty") are another build too, either way round. There is no warn-and-admit path and no host override. The side that is behind is told to update, with a button to the releases page; when the host is behind, the friend reads "the host is on an older build" and the host's lobby gets the update button.
+
+- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git log -1 --format=%ct`, as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
+- **Wire** (agent): protocol 7 freezes the start of the hello (protocol, build), the Reject (reason, host build) and the LAN reply (protocol, build, host name) for every later version, so refusals can name builds across protocol bumps. The Reject's own reason stays under 120 characters so older clients show it whole; a protocol-7 client writes its fuller message itself from the host's build.
+- **One host notice per refused friend** (agent): a refused client repeats its hello four times a second until it hears back; the host keys its "Refused" line by seat key, else name and build.
+
+**Why.** The client predicts its own jet with its own flight code; a build a commit apart flies differently and the play-test would report it as netcode. The debate's revised proposal (warn on dirty builds) was rejected for no consensus; the owner reopened it stricter: "Different builds can't play together."
+
+**Alternatives.** Warning instead of refusing for dirty or unknown builds (the debate's version): the owner chose strict. Hashing the code or the tuning: out of scope. Ordering dev builds by commit graph: needs git at run time; the commit time travels in four bytes.
+

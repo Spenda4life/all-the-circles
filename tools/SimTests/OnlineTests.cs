@@ -866,11 +866,12 @@ namespace AllTheCircles.Tests
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }
 
-        private static byte[] HelloPacket(string name, int team, ulong token = 0)
+        private static byte[] HelloPacket(string name, int team, ulong token = 0, BuildId? build = null)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.Hello);
             w.U16(NetConfig.ProtocolVersion);
+            (build ?? BuildInfo.Current).Write(w);
             w.Str(name);
             w.I8(team);
             w.U8(0);
@@ -913,6 +914,257 @@ namespace AllTheCircles.Tests
             string newer = RejectFor(NetConfig.ProtocolVersion + 1);
             Assert.That(newer, Is.EqualTo("The host has an older version of the game"));
             Assert.That(newer, Does.Not.Contain("github"));
+        }
+
+        // ------------------------------------------------------------------ same build only (issue #128)
+
+        private static readonly BuildId Mid = new BuildId("0.2.0", "aaaaaaaaaaaa", 2_000_000_000);
+        private static readonly BuildId Later = new BuildId("0.3.0", "bbbbbbbbbbbb", 2_000_100_000);
+        private static readonly BuildId DevA = new BuildId("dev", "dddddddddddd", 0);
+        private static readonly BuildId DevB = new BuildId("dev", "eeeeeeeeeeee", 0);
+
+        /// <summary>A session whose host is on <paramref name="host"/> and one friend on <paramref name="friend"/>, run for a second.</summary>
+        private static Session Builds(BuildId host, BuildId friend)
+        {
+            var s = new Session(1);
+            s.Server.Build = host;
+            s.Clients[0].Build = friend;
+            s.Run(1f);
+            return s;
+        }
+
+        private static List<string> Refusals(Session s) => s.Server.Notices.FindAll(n => n.StartsWith("Refused"));
+
+        [Test]
+        public void TheSameBuildJoins()
+        {
+            using var s = Builds(Mid, Mid);
+            Assert.That(s.Clients[0].State, Is.EqualTo(OnlineClient.Status.Lobby));
+            Assert.That(s.Clients[0].RefusedBy, Is.Null);
+            Assert.That(s.Server.Players.Count, Is.EqualTo(2));
+            Assert.That(Refusals(s), Is.Empty);
+        }
+
+        /// <summary>The friend is behind: refused, told so in full (past the 120 characters other reasons get) and offered the update.</summary>
+        [Test]
+        public void AnOlderFriendIsRefusedAndToldToUpdate()
+        {
+            using var s = Builds(Later, Mid);
+            var c = s.Clients[0];
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Closed));
+            Assert.That(c.RefusedBy, Is.EqualTo(Later));
+            Assert.That(c.CloseReason, Is.EqualTo(SameBuild.FriendReason(Later, Mid)));
+            Assert.That(c.CloseReason, Does.Contain(Later.Label).And.Contain(Mid.Label).And.Contain("newer build").And.Contain(SameBuild.HowToUpdate));
+            Assert.That(c.CloseReason.Length, Is.GreaterThan(120), "written by the client, not cut");
+            Assert.That(c.ShouldUpdate, Is.True);
+            Assert.That(s.Server.Players.Count, Is.EqualTo(1), "nobody joined");
+            var notes = Refusals(s);
+            Assert.That(notes.Count, Is.EqualTo(1));
+            Assert.That(notes[0], Does.Contain("Friend0").And.Contain(Mid.Label).And.Contain("need to update"));
+            Assert.That(s.Server.NewerBuildSeen, Is.Null, "the host is not the one behind");
+        }
+
+        /// <summary>The host is behind: the friend is told the host needs to update, and the host gets the update prompt.</summary>
+        [Test]
+        public void AnOlderHostRefusesAndIsToldToUpdate()
+        {
+            using var s = Builds(Mid, Later);
+            var c = s.Clients[0];
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Closed));
+            Assert.That(c.CloseReason, Does.Contain("The host is on an older build").And.Contain(Mid.Label).And.Contain(Later.Label).And.Contain("the host needs to update"));
+            Assert.That(c.ShouldUpdate, Is.False);
+            Assert.That(s.Server.NewerBuildSeen, Is.EqualTo(Later.Label));
+            Assert.That(Refusals(s).Single(), Does.Contain("newer build").And.Contain("Update your game"));
+        }
+
+        /// <summary>Two dev builds with no commit times: nobody can tell who is behind, so both are told, and the friend gets the button.</summary>
+        [Test]
+        public void TwoDevBuildsThatCantBeOrderedAreRefusedAndBothTold()
+        {
+            using var s = Builds(DevA, DevB);
+            var c = s.Clients[0];
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Closed));
+            Assert.That(c.CloseReason, Does.Contain("dev build dddddddddddd").And.Contain("dev build eeeeeeeeeeee").And.Contain("whoever is behind updates"));
+            Assert.That(c.ShouldUpdate, Is.True);
+            Assert.That(s.Server.NewerBuildSeen, Is.Null);
+            Assert.That(Refusals(s).Single(), Does.Contain("Whoever is behind updates"));
+        }
+
+        /// <summary>Uncommitted changes are another build, either way round (the owner's call: different builds can't play together).</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ADirtyBuildIsAnotherBuild(bool hostDirty)
+        {
+            var dirty = new BuildId("dev", "dddddddddddd-dirty", 0);
+            using var s = hostDirty ? Builds(dirty, DevA) : Builds(DevA, dirty);
+            Assert.That(s.Clients[0].State, Is.EqualTo(OnlineClient.Status.Closed));
+            Assert.That(s.Clients[0].CloseReason, Does.Contain("dddddddddddd-dirty"));
+            Assert.That(s.Server.Players.Count, Is.EqualTo(1));
+        }
+
+        /// <summary>A refused friend's hellos keep coming (4 a second, and some already in flight): the host notes them once.</summary>
+        [TestCase(0UL)]
+        [TestCase(0xB0BUL)]
+        public void RepeatedHellosOfARefusedFriendGiveOneNotice(ulong token)
+        {
+            using var s = new Session(0);
+            s.Server.Build = Mid;
+            var wire = s.Net.NewClient();
+            var hello = HelloPacket("Bo<b>b</b>", 0, token, Later);
+            for (int i = 0; i < 6; i++) { wire.Send(0, hello, hello.Length); s.Run(0.25f); }
+            int rejects = 0;
+            while (wire.Receive(out _, out var data, out int length))
+            {
+                var r = new ByteReader(data, length);
+                Assert.That((PacketType)r.U8(), Is.EqualTo(PacketType.Reject));
+                string why = r.Str();
+                Assert.That(why.Length, Is.LessThan(120), "an older client shows it whole");
+                Assert.That(BuildId.Read(ref r), Is.EqualTo(Mid));
+                Assert.That(r.Ok, Is.True);
+                rejects++;
+            }
+            Assert.That(rejects, Is.EqualTo(6), "every hello is answered");
+            var notes = Refusals(s);
+            Assert.That(notes.Count, Is.EqualTo(1));
+            Assert.That(notes[0], Does.StartWith("Refused Bobb/b:"), "the name is cleaned as a join's is: no markup brackets");
+            Assert.That(s.Server.Players.Count, Is.EqualTo(1));
+        }
+
+        /// <summary>The short reason in the Reject fits an older client's 120 characters with real labels, dirty marks and all.</summary>
+        [Test]
+        public void TheShortReasonFitsAnOlderClient()
+        {
+            var a = new BuildId("10.20.30", "0123456789ab-dirty", 1);
+            var b = new BuildId("dev", "ba9876543210-dirty", 2);
+            Assert.That(SameBuild.ShortReason(a, b).Length, Is.LessThan(120));
+            Assert.That(SameBuild.ShortReason(a, b), Does.Contain(a.Label).And.Contain(b.Label));
+        }
+
+        /// <summary>
+        /// A later protocol's hello starts with its build (the frozen prefix): its refusal names both builds. An older one
+        /// (protocol 6, the name where the build now is) gets the old refusal and is never read as a build.
+        /// </summary>
+        [Test]
+        public void OtherProtocolsAreRefusedAndOnlyALaterOnesBuildIsRead()
+        {
+            using var s = new Session(0);
+            s.Server.Build = Mid;
+            (string Why, BuildId? Host) Send(byte[] packet)
+            {
+                var wire = s.Net.NewClient();
+                wire.Send(0, packet, packet.Length);
+                s.Frame();
+                Assert.That(wire.Receive(out _, out var data, out int length), Is.True, "the host answered");
+                var r = new ByteReader(data, length);
+                Assert.That((PacketType)r.U8(), Is.EqualTo(PacketType.Reject));
+                string why = r.Str();
+                var host = BuildId.Read(ref r);
+                return (why, r.Ok ? host : null);
+            }
+            var w = new ByteWriter();
+            w.U8((int)PacketType.Hello);
+            w.U16(NetConfig.ProtocolVersion + 1);
+            Later.Write(w);
+            w.U8(99); // whatever a later layout has next: not read
+            var later = Send(w.Buffer.AsSpan(0, w.Length).ToArray());
+            Assert.That(later.Why, Is.EqualTo(SameBuild.ShortReason(Mid, Later)));
+            Assert.That(later.Host, Is.EqualTo(Mid));
+            Assert.That(s.Server.NewerBuildSeen, Is.EqualTo(Later.Label));
+
+            w.Reset();
+            w.U8((int)PacketType.Hello);
+            w.U16(NetConfig.ProtocolVersion - 1);
+            w.Str("0.9.0"); // a protocol-6 name that would read as a version...
+            w.Str("abcdefabcdef"); // ...and this as a commit, if it were read as a build
+            var old = Send(w.Buffer.AsSpan(0, w.Length).ToArray());
+            Assert.That(old.Why, Does.StartWith("The host has a newer version of the game"));
+            Assert.That(old.Why.Length, Is.LessThan(120));
+            Assert.That(Refusals(s).Count, Is.EqualTo(1), "only the later build was noted");
+            Assert.That(s.Server.Players.Count, Is.EqualTo(1));
+        }
+
+        /// <summary>An over-long or impossible build in a hello is a broken packet: dropped, no answer, no notice.</summary>
+        [TestCase("0.2.0", "aaaaaaaaaaaaaaaaaaaaaaaaa")]
+        [TestCase("dev", "zzzzzzzzzzzz")]
+        [TestCase("dev<", "aaaaaaaaaaaa")]
+        public void AGarbageBuildInAHelloIsDropped(string version, string commit)
+        {
+            using var s = new Session(0);
+            var wire = s.Net.NewClient();
+            var w = new ByteWriter();
+            w.U8((int)PacketType.Hello);
+            w.U16(NetConfig.ProtocolVersion);
+            w.Str(version);
+            w.Str(commit);
+            w.U32(0);
+            w.Str("Eve");
+            w.I8(0);
+            w.U8(0);
+            w.U8(0);
+            w.U64(0);
+            wire.Send(0, w.Buffer, w.Length);
+            int dropped = s.Server.Dropped;
+            s.Frame();
+            Assert.That(s.Server.Dropped, Is.EqualTo(dropped + 1));
+            Assert.That(wire.Receive(out _, out _, out _), Is.False, "no answer");
+            Assert.That(s.Server.Notices, Is.Empty);
+            Assert.That(s.Server.Faults, Is.Zero);
+        }
+
+        /// <summary>A Reject with a garbage build after its reason is a broken packet to the client: dropped, still connecting.</summary>
+        [Test]
+        public void AGarbageBuildInARejectIsDropped()
+        {
+            var net = new LoopbackNetwork();
+            var client = new OnlineClient(net.NewClient(), "Me", null) { Build = Mid };
+            client.Poll(0);
+            Assert.That(net.Host.Receive(out int peer, out _, out _), Is.True, "the hello");
+            var w = new ByteWriter();
+            w.U8((int)PacketType.Reject);
+            w.Str("Go away");
+            w.Str("0.3.0");
+            w.Str("<color=red>x</color>");
+            w.U32(0);
+            net.Host.Send(peer, w.Buffer, w.Length);
+            client.Poll(0.01);
+            Assert.That(client.State, Is.EqualTo(OnlineClient.Status.Connecting));
+            Assert.That(client.Dropped, Is.EqualTo(1));
+            // A Reject with only a reason (an older host's) is still taken as it was.
+            w.Reset();
+            w.U8((int)PacketType.Reject);
+            w.Str("The game is full");
+            net.Host.Send(peer, w.Buffer, w.Length);
+            client.Poll(0.02);
+            Assert.That(client.State, Is.EqualTo(OnlineClient.Status.Closed));
+            Assert.That(client.CloseReason, Is.EqualTo("The game is full"));
+            Assert.That(client.RefusedBy, Is.Null);
+            client.Dispose();
+        }
+
+        /// <summary>Which build is behind: two releases by version, otherwise by commit time when both are known.</summary>
+        [Test]
+        public void WhichBuildIsNewer()
+        {
+            Assert.That(BuildId.Newer(Later, Mid), Is.EqualTo(1));
+            Assert.That(BuildId.Newer(Mid, Later), Is.EqualTo(-1));
+            Assert.That(BuildId.Newer(new BuildId("0.10.0", "aaaa", 1), new BuildId("0.9.0", "bbbb", 5)), Is.EqualTo(1), "a release's version beats its time");
+            Assert.That(BuildId.Newer(new BuildId("dev", "aaaa", 5), new BuildId("0.9.0", "bbbb", 1)), Is.EqualTo(1), "a dev build against a release: by time");
+            Assert.That(BuildId.Newer(DevA, DevB), Is.Zero, "no times: can't tell");
+            Assert.That(BuildId.Newer(new BuildId("dev", "aaaa", 5), new BuildId("dev", "aaaa-dirty", 5)), Is.Zero);
+            Assert.That(Mid == new BuildId("0.2.0", "aaaaaaaaaaaa", 1), Is.True, "the time is not part of the build");
+        }
+
+        /// <summary>This build knows when its commit was made (stamped by Directory.Build.targets from git), so it can tell who is behind.</summary>
+        [Test]
+        public void ThisBuildKnowsItsCommitTime()
+        {
+            if (BuildInfo.Commit == "unknown") Assert.Ignore("built without git");
+            Assert.That(BuildInfo.CommitTime, Is.GreaterThan(1_700_000_000L));
+            var w = new ByteWriter();
+            BuildInfo.Current.Write(w);
+            var r = new ByteReader(w.Buffer, w.Length);
+            Assert.That(BuildId.Read(ref r), Is.EqualTo(BuildInfo.Current), "this build reads back as itself");
+            Assert.That(r.Ok, Is.True);
         }
 
         /// <summary>Stick nobody flies: if a jet on the host ever has it, a forged input reached it.</summary>

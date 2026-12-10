@@ -53,6 +53,8 @@ namespace AllTheCircles.Game
         public bool IsClient => Client != null;
         /// <summary>Why we're back at the menu (a refused join, a lost host), or a hosting problem.</summary>
         public string NetMessage;
+        /// <summary>With <see cref="NetMessage"/>: we were refused for being on an older build (or nobody could tell), so offer the update.</summary>
+        public bool NetOfferUpdate;
         /// <summary>Joins, leaves, drop-outs: shown in the lobby.</summary>
         public readonly List<string> NetNotes = new List<string>();
         public string PlayerName = LobbyPlayer.CleanName(System.Environment.UserName, "Pilot");
@@ -328,6 +330,7 @@ namespace AllTheCircles.Game
                 return;
             }
             HostAddresses = LanFinder.LocalAddresses();
+            NetOfferUpdate = false;
             if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
             else PortMapAsk = !_noPortMap;
             NetNotes.Clear();
@@ -411,6 +414,7 @@ namespace AllTheCircles.Game
             }
             NetNotes.Clear();
             NetMessage = null;
+            NetOfferUpdate = false;
             _evidence.BeginClient(Client);
             Phase = Phase.Lobby;
             UpdateCursor();
@@ -464,7 +468,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>Stop hosting or leave the game, and go back to the menu.</summary>
-        public void LeaveOnline(string message = null)
+        public void LeaveOnline(string message = null, bool offerUpdate = false)
         {
             bool was = Online || Finder != null;
             _evidence.EndMatch();
@@ -478,7 +482,7 @@ namespace AllTheCircles.Game
             if (_portMapId != 0) _portMapper.Stop();
             _portMapId = 0;
             PortMapAsk = false;
-            if (message != null) NetMessage = message;
+            if (message != null) { NetMessage = message; NetOfferUpdate = offerUpdate; }
             if (was) ReturnToMenu();
         }
 
@@ -513,7 +517,7 @@ namespace AllTheCircles.Game
                 if (Client.State == OnlineClient.Status.Closed)
                 {
                     _evidence.Poll(now);
-                    LeaveOnline(Client.CloseReason);
+                    LeaveOnline(Client.CloseReason, Client.ShouldUpdate); // refused for an older build: the update button too
                     // A lagging client's world runs behind the host's, so the host can reach --quit and close first.
                     if (_quitArmed) GetTree().Quit();
                     return;

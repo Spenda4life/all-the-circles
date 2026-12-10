@@ -45,6 +45,18 @@ namespace AllTheCircles.Sim
             return $"Version {latest.Major}.{latest.Minor}.{latest.Patch} is out: {ReleasesUrl}";
         }
 
+        /// <summary>
+        /// Compares two X.Y.Z versions (<paramref name="cmp"/>: +1 when <paramref name="a"/> is newer, -1 older, 0 equal);
+        /// false when either isn't exactly three integers ("dev", say).
+        /// </summary>
+        public static bool CompareVersions(string a, string b, out int cmp)
+        {
+            cmp = 0;
+            if (!TryParse(a, out var va) || !TryParse(b, out var vb)) return false;
+            cmp = Math.Sign(Compare(va, vb));
+            return true;
+        }
+
         private readonly record struct Ver(int Major, int Minor, int Patch);
 
         private static int Compare(Ver a, Ver b) =>
