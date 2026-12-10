@@ -70,7 +70,7 @@ if (-not $AnyCommit) {
 }
 if (git tag --list $tag) { Fail "Tag $tag already exists. Pick the next version." }
 $commit = (git rev-parse --short=12 HEAD).Trim()
-$previous = git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>$null
+$previous = git tag --list 'v[0-9]*' --merged HEAD --sort=-v:refname | Select-Object -First 1
 
 $out = Join-Path $repo "export\$tag"
 $game = Join-Path $out 'game'
