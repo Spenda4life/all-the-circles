@@ -283,8 +283,9 @@ namespace AllTheCircles.Tests
         [Test]
         public void ASlowTacticsBotStillPullsHard()
         {
-            // The classic bot eases to 5 g below 80% of the best turn speed; the tactics bot's pull eases only by
-            // BotPullDepth (1: not at all). Capped, it lost the race to point at every head-on re-merge (#54).
+            // The classic bot eases to 5 g below 80% of the best turn speed; the tactics bot (PullRule.Limit by default) does
+            // not. Capped, it lost the race to point at every head-on re-merge (#54), and #125's situations still find the
+            // full pull winning everywhere.
             float tactics = SlowTurnIn(BotStyle.Full, false, SimConfig.BotRemergeAngle).g;
             float classic = SlowTurnIn(BotStyle.Classic, false, SimConfig.BotRemergeAngle).g;
             Assert.That(classic, Is.LessThan(5.5f), "the classic bot eases off");
@@ -301,6 +302,36 @@ namespace AllTheCircles.Tests
             var without = SlowTurnIn(BotStyle.Full, true, 0f);
             Assert.That(with.off, Is.LessThan(without.off), $"nose off them: {with.off:0} deg pointing, {without.off:0} deg not");
             Assert.That(with.pitch, Is.GreaterThan(without.pitch + 5f), $"nose {with.pitch:0} deg pointing, {without.pitch:0} deg dropped for speed (about -7 and -15)");
+        }
+
+        private static readonly BotStyle Managing = new BotStyle { Name = "Manage", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, Pull = PullRule.Manage };
+
+        [Test]
+        public void AManagedTurnStopsAtTheBuffetOnceSlow()
+        {
+            // Under the best sustained speed with no shot near, the managed turn pulls no deeper than the buffet onset
+            // (BotPullDepth 0) and lights the burner to hold the speed (#125); the default bot pulls to the alpha limit.
+            float managed = SlowTurnIn(Managing, false, SimConfig.BotRemergeAngle).g;
+            float full = SlowTurnIn(BotStyle.Full, false, SimConfig.BotRemergeAngle).g;
+            Assert.That(managed, Is.LessThan(full - 1f), $"managed {managed:0.0} g, full pull {full:0.0} g");
+        }
+
+        [Test]
+        public void TheSituationalBotSellsOutOnlyForAShotInReach()
+        {
+            // A lead 20 degrees off the nose at 900 m is a second or two away at the limit: sell out. The same jet 5 km off,
+            // or with the nose 150 degrees off it and theirs pointing away, has no shot to reach soon: manage (#125).
+            bool SellOut(Vector3 theirPos, Vector3 theirFwd)
+            {
+                var w = new World(3);
+                var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f);
+                var them = T.Jet(w, 1, theirPos, theirFwd, 200f);
+                return BotBrain.SellOut(me, them, Gunnery.Aim(me, them, out _), Vector3.Distance(me.Position, them.Position));
+            }
+            var right = new Vector3(1, 0, 0);
+            Assert.That(SellOut(new Vector3(300, 5000, 850), SimMath.Forward), Is.True, "a shot just off the nose");
+            Assert.That(SellOut(new Vector3(1700, 5000, 4700), SimMath.Forward), Is.False, "out of range");
+            Assert.That(SellOut(new Vector3(800, 5000, -1800), -right), Is.False, "far round the circle, their nose away");
         }
 
         [Test]
