@@ -21,7 +21,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
-- [ ] Network feel approved by play-testing at 100 and 150 ms one way
+- [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
 - [ ] Play-tested over the internet (port forwarded)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
@@ -69,6 +69,8 @@ Test both bars from the vision before building more. Resumes after online play.
 
 ## Next: after online play
 - [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same build only (#94 puts the commit in the file); across machines the float maths may differ
+- [ ] Simpler flying: no yaw control, turns are always coordinated (owner's call 2026-12-09, #115)
+- [ ] Over-pulling bleeds speed, so energy for turn rate is a real decision: today full stick held on burner settles at a better turn (20.5°/s, 300 m radius at 4,000 m) than any speed-holding turn (about 18°/s), so there is nothing to decide (owner's call 2026-12-09, measured in #116)
 - [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 
