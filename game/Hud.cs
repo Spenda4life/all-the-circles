@@ -121,6 +121,7 @@ namespace AllTheCircles.Game
                 case Phase.Menu: DrawMenu(); break;
                 case Phase.Join: DrawJoin(); break;
                 case Phase.Lobby: DrawLobby(); break;
+                case Phase.Debrief: DrawDebrief(); break;
                 default:
                     if (Root.World == null) return;
                     if (!Root.MapOpen) DrawFlightHud();
@@ -191,10 +192,12 @@ namespace AllTheCircles.Game
                 _pending = Root.HostGame;
             if (Button(R(rx + 310 * _scale, ry + 106 * _scale, 190 * _scale, 36 * _scale), "<b>Join online game</b>", _buttonCenter))
                 _pending = Root.OpenJoin;
+            if (Root.LastReplayFile != null && Button(R(rx, ry + 152 * _scale, 300 * _scale, 36 * _scale), "<b>Debrief last match</b>", _buttonCenter))
+                _pending = Root.OpenLastDebrief;
             if (!string.IsNullOrEmpty(Root.NetMessage))
             {
-                Text(R(rx, ry + 150 * _scale, 500 * _scale, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
-                if (Root.NetOfferUpdate && Button(R(rx, ry + 214 * _scale, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                Text(R(rx, ry + 198 * _scale, 500 * _scale, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+                if (Root.NetOfferUpdate && Button(R(rx, ry + 262 * _scale, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
                     _pending = GameRoot.OpenReleases;
             }
 
@@ -467,8 +470,11 @@ namespace AllTheCircles.Game
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
                 $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
             string next = Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt("Enter", "Back")}: leave the game"
-                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}";
+                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}" +
+                  (Root.CanDebriefMatch ? " · D: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
+            if (Root.CanDebriefMatch && Button(R(W / 2f - 100 * _scale, H * 0.3f + 180 * _scale, 200 * _scale, 40 * _scale), "<b>Debrief (D)</b>", _buttonCenter))
+                _pending = Root.OpenMatchDebrief;
         }
 
         // ------------------------------------------------------------------ flight HUD

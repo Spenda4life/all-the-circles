@@ -6,7 +6,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum Phase { Menu, Join, Lobby, Playing, Paused, Over }
+    public enum Phase { Menu, Join, Lobby, Playing, Paused, Over, Debrief }
 
     /// <summary>
     /// Owns the match and everything that draws it. The sim ticks at a fixed 60 Hz (the jets fly at 240 Hz inside each tick)
@@ -92,6 +92,14 @@ namespace AllTheCircles.Game
         private Sfx _sfx;
         private FlightWorld _scenery;
         private FlightHud _flightHud;
+        private DebriefScreen _debrief;
+        /// <summary>Where the debrief was opened from (the results screen or the menu): leaving it goes back there.</summary>
+        private Phase _debriefFrom;
+        /// <summary>--debrief=FILE: play it at 8x and quit at the end (or after --quit=S seconds of real time, exit 1).</summary>
+        private string _debriefArg;
+        private double _debriefSince;
+        private string _lastReplayFile;
+        private double _lastReplayChecked = -10.0;
         private readonly FlightControls _controls = new FlightControls();
         private readonly ChaseCamera _chase = new ChaseCamera();
         private Aircraft _following;
@@ -146,13 +154,17 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_dev);
             _sfx = new Sfx { Name = "Sfx", Root = this };
             AddChild(_sfx);
+            _debrief = new DebriefScreen { Name = "Debrief", Cam = Cam, Scenery = _scenery };
+            AddChild(_debrief);
 
             DevMenu.Load();
             _seed = System.Environment.TickCount;
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
+            foreach (string a in args) if (a.StartsWith("--debrief=")) _debriefArg = a.Substring(10);
             ReadNetArgs(args);
-            StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0);
+            StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
+            if (_debriefArg != null) { OpenDebriefArg(); return; }
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
@@ -162,7 +174,8 @@ namespace AllTheCircles.Game
         /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
         /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin), --norecord (no replays or
         /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask), --noupdatecheck (don't
-        /// ask GitHub whether a newer release is out, issue #127).
+        /// ask GitHub whether a newer release is out, issue #127). Offline too: --botseat (a bot flies your jet, for headless
+        /// matches) and --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -258,7 +271,7 @@ namespace AllTheCircles.Game
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
-            Player.Pilot = _shotDir != null ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run lets a bot fly
+            Player.Pilot = _shotDir != null || _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             EnemyPlan = Plans.All[start.Plan[1]];
@@ -575,7 +588,123 @@ namespace AllTheCircles.Game
             Pilot = null;
             SpectateTarget = null;
             Phase = Phase.Menu;
+            _lastReplayChecked = -10.0; // the match just left may have written one
             UpdateCursor();
+        }
+
+        // ------------------------------------------------------------------ debrief (issue #137)
+
+        /// <summary>The results screen can open this match's debrief: offline or hosted here, and recorded.</summary>
+        public bool CanDebriefMatch => Phase == Phase.Over && !IsClient && Net == null && _evidence.LastBytes != null;
+
+        /// <summary>The newest replay on disk, for the menu's "Debrief last match" (looked up at most once a second), or null.</summary>
+        public string LastReplayFile
+        {
+            get
+            {
+                if (Now - _lastReplayChecked > 1.0) { _lastReplayFile = PlaytestRecorder.Newest(); _lastReplayChecked = Now; }
+                return _lastReplayFile;
+            }
+        }
+
+        /// <summary>The debrief viewer (the HUD draws its controls).</summary>
+        public DebriefScreen DebriefView => _debrief;
+
+        /// <summary>The results screen's Debrief: this match, following our jet.</summary>
+        public void OpenMatchDebrief()
+        {
+            if (!CanDebriefMatch) return;
+            BeginDebrief(_evidence.LastBytes, Player?.Id ?? -1, 0f);
+        }
+
+        /// <summary>The menu's "Debrief last match": the newest file in user://replays/.</summary>
+        public void OpenLastDebrief()
+        {
+            if (Phase != Phase.Menu) return;
+            string file = PlaytestRecorder.Newest();
+            if (file == null) { NetMessage = "No match recorded yet"; return; }
+            byte[] bytes;
+            try { bytes = System.IO.File.ReadAllBytes(file); }
+            catch (System.Exception e) { NetMessage = $"Couldn't read {System.IO.Path.GetFileName(file)}: {e.Message}"; return; }
+            BeginDebrief(bytes, -1, 0f);
+        }
+
+        private void BeginDebrief(byte[] bytes, int followJet, float autoplay)
+        {
+            _debriefFrom = Phase;
+            NetMessage = null;
+            _worldRoot.Visible = false;
+            _flightHud.Visible = false;
+            MapOpen = false;
+            Phase = Phase.Debrief;
+            _debrief.Open(bytes, followJet, autoplay);
+            _debriefSince = Now;
+            UpdateCursor();
+        }
+
+        /// <summary>Leave the debrief: back to the results screen or the menu it was opened from.</summary>
+        public void CloseDebrief()
+        {
+            if (Phase != Phase.Debrief || _debrief.State == DebriefScreen.Status.Preparing) return;
+            _debrief.Close();
+            _worldRoot.Visible = true;
+            Phase = _debriefFrom == Phase.Over && World != null ? Phase.Over : Phase.Menu;
+            if (Phase == Phase.Menu)
+            {
+                Cam.Position = new Vector3(0, 6000, 14000);
+                Cam.RotationDegrees = new Vector3(-10f, 0f, 0f);
+            }
+            UpdateCursor();
+        }
+
+        private void OpenDebriefArg()
+        {
+            string path = _debriefArg.StartsWith("user://") || _debriefArg.StartsWith("res://") ? ProjectSettings.GlobalizePath(_debriefArg) : _debriefArg;
+            byte[] bytes;
+            try { bytes = System.IO.File.ReadAllBytes(path); }
+            catch (System.Exception e) { GD.Print($"[debrief] could not read {path}: {e.Message}"); GetTree().Quit(1); return; }
+            GD.Print($"[debrief] opening {path} ({bytes.Length} bytes)");
+            BeginDebrief(bytes, -1, 8f);
+        }
+
+        /// <summary>A frame of the debrief.</summary>
+        private void DebriefFrame(float dt)
+        {
+            _flightHud.Visible = false;
+            if (InputReader.Pressed(GameKey.Escape)) { CloseDebrief(); return; }
+            bool end = _debrief.Tick(dt);
+            if (_debriefArg == null) return;
+            // The headless run (--debrief=FILE): its lines are what the smoke test reads.
+            var p = _debrief.Player;
+            if (_shotDir != null && p != null && DebriefShots(p, dt)) return;
+            if (_debrief.State == DebriefScreen.Status.Failed) { GD.Print($"[debrief] could not open: {_debrief.Error}"); GetTree().Quit(1); }
+            else if (end)
+            {
+                var d = p.Debrief;
+                GD.Print($"[debrief] reached the end: {p.Time:0.0} of {d.Duration:0.0} s at {p.Speed:0.##}x, {d.Jets.Count} jets, " +
+                         $"{d.MissileTracks.Count} missiles, {d.Events.Count} events, held {(d.Held ? "yes" : "no")}, built in {_debrief.BuildSeconds:0.0} s");
+                GetTree().Quit(0);
+            }
+            else if (_quitAfter > 0f && Now - _debriefSince > _quitAfter)
+            {
+                GD.Print($"[debrief] did not reach the end in {_quitAfter:0} s ({_debrief.State}, {p?.Time ?? 0:0.0} of {p?.Duration ?? 0:0.0} s)");
+                GetTree().Quit(1);
+            }
+        }
+
+        /// <summary>--debrief with --shot: a third of the way in, pause and save the follow, top-down and free cameras, then play on.</summary>
+        private bool DebriefShots(DebriefPlayer p, float dt)
+        {
+            if (_shot >= 3 || p.Time < p.Duration / 3f) return false;
+            p.Pause();
+            p.Camera = _shot == 0 ? DebriefCamera.Follow : _shot == 1 ? DebriefCamera.TopDown : DebriefCamera.Free;
+            _shotClock += dt;
+            if (_shotClock > 2.0)
+            {
+                Save(_shot == 0 ? "debrief-follow" : _shot == 1 ? "debrief-top" : "debrief-free");
+                if (_shot == 3) p.Play();
+            }
+            return true;
         }
 
         public void OpenDev()
@@ -674,6 +803,7 @@ namespace AllTheCircles.Game
             _hud.Visible = true;
             _hud.Tick();
             _map.Tick();
+            if (Phase == Phase.Debrief) { DebriefFrame(dt); return; }
 
             if (Phase == Phase.Menu || World == null)
             {
@@ -744,6 +874,7 @@ namespace AllTheCircles.Game
             {
                 if (InputReader.Pressed(GameKey.R)) Restart();
                 else if (InputReader.Pressed(GameKey.Enter)) { ReturnToMenu(); return; }
+                else if (InputReader.Pressed(GameKey.D) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
             if (Phase == Phase.Playing && InputReader.Pressed(GameKey.Tab)) SetMapOpen(!MapOpen);
             if (!Player.Alive && Phase == Phase.Playing)

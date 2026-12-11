@@ -728,3 +728,11 @@ Base 26% and 19%. `Pull v Manage` was unchanged in every start in every setting 
 
 **Alternatives.** Keeping every tick (60 Hz): 6 times the memory for no visible gain. Recording the debrief while the match is flown instead of from the replay: two code paths, and an online client could not build it from the host's replay. Grouping by the trigger input: counts held-but-overheated time as firing.
 
+
+## 2026-12-11: The debrief viewer's paths, cameras and start (#137)
+
+**Decision (agent, issue #137).** Flight paths show the last 20 s of match time, fading with age, rather than the whole match: at 8x the screen holds the last few seconds of real time, and a 4v4's full tracks turn into a tangle. Jets and paths are drawn larger with distance (a jet at least 0.4% of its range, a path 0.4%) so the top-down view and a far free camera still show them; the follow camera's own jet stays life-size. The follow camera holds the horizon level and sits behind the jet's heading, not its attitude: a debrief is for seeing the geometry, and a camera that rolls with the jet hides it. The viewer opens on the follow camera at real time, on the player's jet (offline jet 0; the host's own slot). A file recorded with other shared dev-menu values is built with its own values (as the harness does) and the menu's are put back once the build is done, rather than refused: the owner tunes between matches and still wants to see the last one. The build runs on a worker thread while the menu or results screen is idle; nothing else ticks a world then. The Over screen's key is D (D is roll in flight, but only a fresh press counts, and the match is over).
+
+**Why.** What the debrief is for (#131): seeing what happened from any angle, quickly. Each choice is the simplest that does that; the 20 s window and the scale factors are constants in `DebriefPlayer`/`DebriefScreen` for play-test feedback to move.
+
+**Alternatives.** Whole-match paths (unreadable in 4v4); the in-game chase camera for follow (rolls with the jet, needs a `FlightBody` the debrief doesn't have); refusing a file made with other tuning (the harness already shows putting its own in place works).

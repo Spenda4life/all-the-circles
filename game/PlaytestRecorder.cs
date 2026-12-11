@@ -30,6 +30,9 @@ namespace AllTheCircles.Game
         private ClientNetLog _clientLog;
         private StreamWriter _clientFile;
 
+        /// <summary>The replay this copy wrote last (the debrief's source after a match, issue #137), or null.</summary>
+        public byte[] LastBytes { get; private set; }
+
         /// <summary>A host's match is being logged (it takes the host's join and drop lines).</summary>
         public bool LogsHost => _hostLog != null;
 
@@ -46,6 +49,7 @@ namespace AllTheCircles.Game
         public void BeginMatch(MatchStart start, World world, OnlineHost host)
         {
             EndMatch();
+            LastBytes = null; // a debrief after this match is of this match or none
             if (!Enabled) return;
             var utc = DateTime.UtcNow;
             _name = $"{Stamp(utc)}-{start.TeamSize}v{start.TeamSize}";
@@ -82,7 +86,8 @@ namespace AllTheCircles.Game
                     _hostLog.Event(_world?.Ticks ?? 0, $"match ended; the replay holds {_recorder.Replay.Ticks} ticks");
                     Write(_hostFile, _hostLog.Take());
                 }
-                File.WriteAllBytes(Path.Combine(Dir(ReplayDir), _name + ".atcr"), _recorder.Replay.ToBytes());
+                LastBytes = _recorder.Replay.ToBytes();
+                File.WriteAllBytes(Path.Combine(Dir(ReplayDir), _name + ".atcr"), LastBytes);
                 Prune(Dir(ReplayDir), "*.atcr", ".netlog.txt");
             }
             catch (Exception e) { Warn("Could not save the replay: " + e.Message); }
@@ -91,6 +96,21 @@ namespace AllTheCircles.Game
             _hostLog = null;
             _recorder = null;
             _world = null;
+        }
+
+        /// <summary>The newest replay in <see cref="ReplayDir"/> (the menu's "Debrief last match"), or null when there is none.</summary>
+        public static string Newest()
+        {
+            try
+            {
+                string dir = ProjectSettings.GlobalizePath(ReplayDir);
+                if (!Directory.Exists(dir)) return null;
+                string best = null;
+                foreach (var f in Directory.GetFiles(dir, "*.atcr"))
+                    if (best == null || string.CompareOrdinal(Path.GetFileName(f), Path.GetFileName(best)) > 0) best = f; // names start with the UTC time
+                return best;
+            }
+            catch (Exception) { return null; }
         }
 
         /// <summary>This copy joined a host: its own log, for the session.</summary>
