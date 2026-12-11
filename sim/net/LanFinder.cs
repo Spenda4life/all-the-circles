@@ -7,8 +7,10 @@ namespace AllTheCircles.Sim.Net
 {
     /// <summary>
     /// Asks the local network who is hosting, once a second, by broadcast (the limited one and each adapter's own). Hosts
-    /// answer with their name and how full they are. Nothing to type, so a controller can join a game in the same house. A host
-    /// on another protocol version is not listed; <see cref="OtherVersion"/> says one was heard.
+    /// answer with their build, their name and how full they are. Nothing to type, so a controller can join a game in the same
+    /// house. A host on another build is listed as not joinable, with its build (issue #128); one on a protocol older than
+    /// <see cref="NetConfig.BuildPrefixSince"/> can't say its build, so it is not listed and <see cref="OtherVersion"/> says one
+    /// was heard.
     /// </summary>
     public sealed class LanFinder : IDisposable
     {
@@ -20,6 +22,8 @@ namespace AllTheCircles.Sim.Net
         private EndPoint _from = new IPEndPoint(IPAddress.Any, 0);
 
         public readonly List<FoundGame> Games = new List<FoundGame>();
+        /// <summary>This copy's build, which a host must match to be joined. Tests set another.</summary>
+        public BuildId Build = BuildInfo.Current;
 
         public LanFinder(int port = NetConfig.DefaultPort)
         {
@@ -91,15 +95,19 @@ namespace AllTheCircles.Sim.Net
             if ((PacketType)r.U8() != PacketType.DiscoverReply) return;
             int version = r.U16();
             if (!r.Ok) return;
-            if (version != NetConfig.ProtocolVersion)
+            if (version < NetConfig.BuildPrefixSince)
             {
                 OtherVersionSeen = now;
                 OtherVersionIsNewer = version > NetConfig.ProtocolVersion;
                 return;
             }
-            var g = new FoundGame { HostName = r.Str(), Players = r.U8(), TeamSize = r.U8(), InMatch = r.Bool(), LastSeen = now };
+            // The frozen prefix: build, then the host's name. Past it, only our own protocol's layout is ours to read.
+            var g = new FoundGame { Build = BuildId.Read(ref r), HostName = r.Str(), LastSeen = now };
+            if (version == NetConfig.ProtocolVersion) { g.Players = r.U8(); g.TeamSize = r.U8(); g.InMatch = r.Bool(); }
+            else { g.PrefixOnly = true; g.TeamSize = 1; }
             // Anything on the LAN can answer: a broken answer, or one that couldn't come from a host, is not listed.
             if (!r.Ok || g.Players > NetConfig.MaxPlayers || g.TeamSize < 1 || g.TeamSize > NetConfig.MaxPerTeam) return;
+            g.SameBuild = !g.PrefixOnly && g.Build == Build;
             g.HostName = LobbyPlayer.CleanName(g.HostName, "Host");
             g.Port = from.Port;
             g.Address = from.Port == NetConfig.DefaultPort ? from.Address.ToString() : $"{from.Address}:{from.Port}";

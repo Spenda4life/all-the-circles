@@ -15,6 +15,7 @@ dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy 
 dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts against each other
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1   # harness-only airframe variants against each other (Jets.cs)
 dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 style pairing (Full v Classic): kills by phase of the match (Duel.cs)
+dotnet run -c Release --project tools/BalanceHarness -- situations 200  # BFM situations: always pull v always manage v situational (Situations.cs)
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
@@ -33,7 +34,7 @@ dotnet run -c Release --project tools/BalanceHarness -- 20 --json /tmp/after.jso
 dotnet run -c Release --project tools/BalanceHarness -- --compare /tmp/before.json /tmp/after.json
 ```
 
-**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. All five projects (the game, SimTests, BalanceHarness, NetTest, SoundLab) treat warnings as errors and build with 0 warnings, so a new warning fails the build; fix it rather than suppress it. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
+**Checks before a PR:** the build with no new warnings, SimTests green, `tools/check-sim-purity.sh` passing. A PR that touches `game/` or `sim/net` also runs `tools/smoke-online.sh` (needs Godot: downloaded once on Linux, `GODOT=` the `_console.exe` on Windows) and pastes its last lines and exit code. All five projects (the game, SimTests, BalanceHarness, NetTest, SoundLab) treat warnings as errors and build with 0 warnings, so a new warning fails the build; fix it rather than suppress it. For changes to `sim/`, bots or tuning, put BalanceHarness numbers (before and after) in the PR; if it could shift strategy, rerun `plans` and update docs/strategy.md (the goal is a rock-paper-scissors between plans).
 
 ## Architecture rules
 

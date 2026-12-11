@@ -9,7 +9,13 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 5;
+        public const ushort ProtocolVersion = 7;
+        /// <summary>
+        /// From this protocol on, the hello, the Reject and the LAN reply start with the same fields in every later version
+        /// (docs/network.md, "Same build only"): the protocol number, then the sender's <see cref="BuildId"/>. So a build can
+        /// name any later one it refuses, and is refused by name in turn.
+        /// </summary>
+        public const ushort BuildPrefixSince = 7;
         public const int DefaultPort = 47800;
         public const int MaxPlayers = 8;
         public const int MaxPerTeam = 4;

@@ -28,6 +28,11 @@ using AllTheCircles.Sim.Flight;
 //       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
 //       Also missiles launched inside 500 m, their hits, and hits after a flare had decoyed the missile (issue #70).
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- situations [matches]
+//       BFM situations (Situations.cs, issue #125): scripted starts where the full pull (selling out) or the managed turn
+//       should win, flown by bots that differ only in their pull rule: always pull, always manage, and the situational bot
+//       that picks. Then the situational bot against both over the mixed set (the situations, the neutral pass, the normal start).
+//
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes] [jets]
 //       Jet matrix (Jets.cs, issues #21, #58, #63): harness-only airframe variants (burner, turner, carrier, and the candidates of #58
 //       and #63) against each other, freelance: what each variant measures at, then each pairing from the normal start and, at
@@ -74,7 +79,8 @@ bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
-if (plansMode || loadoutMode || jetsMode || duelMode || replayMode) argList.RemoveAt(0);
+bool situationsMode = argList.Count > 0 && argList[0] == "situations";
+if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode) argList.RemoveAt(0);
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
     return ReplayCheck.PlayFile(argList[0], Terrain.Shared);
 string replaySave = null;
@@ -91,7 +97,7 @@ int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var
 float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -119,7 +125,8 @@ return 0;
 
 void RunMode()
 {
-    if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
+    if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), report);
+    else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
         argList.Count > 2 ? argList[2].Split(',') : null);
     else if (plansMode || loadoutMode)
@@ -289,7 +296,11 @@ void RunStandard()
     // then the mirrors, to see whether the fights end in a kill or need a stalemate extension.
     Console.WriteLine($"\nTURNING FIGHTS, 1v1 from a neutral pass ({matches * 4} matches each)\n");
     Console.WriteLine("matchup              row w/l/d (win %)  secs  timeout   gun  msl  crash fuel/empty  midair  extends  fights extended");
-    foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly) })
+    // The pull rule (#116, #125): the same bots, except that one never sells out (the managed turn). Situations.cs has the rest.
+    var limit = new BotStyle { Name = "Manage", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, Pull = PullRule.Manage };
+    var gunsLimit = new BotStyle { Name = "Guns manage", Guns = true, Defend = true, Burner = true, Tactics = true, Pull = PullRule.Manage };
+    foreach (var (r, c) in new[] { (BotStyle.Full, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.Classic), (BotStyle.Full, BotStyle.Full), (BotStyle.Classic, BotStyle.Classic), (BotStyle.GunsOnly, BotStyle.GunsOnly),
+                                   (BotStyle.Full, limit), (BotStyle.GunsOnly, gunsLimit) })
     {
         var t = Play(1, matches * 4, (w, swap) =>
         {
@@ -348,6 +359,7 @@ void RunJetMatrix(int[] sizes, string[] only)
     var jets = only == null ? Jets.All
         : only.Select(n => Jets.All.First(j => j.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray();
     Jets.PrintPerformance(report, jets);
+    Jets.PrintTurns(report, jets);
     Action<World, int, int> fly = (w, team, i) => { foreach (var a in w.Aircraft) if (a.Team == team) jets[i].Apply(a); };
     var names = jets.Select(j => j.Name).ToArray();
     RunMatrix("JETS", names, sizes, fly);

@@ -525,6 +525,24 @@ Seekers no longer lock a nose, two jets that touch both die, and every bot pulls
 
 Counter cycles (each step won 60%+): 2v2 7 → 11, 4v4 1 → 2 (High > Flank > Cap > High, and new, Low > Stack > Bracket > Low). Every plan stays between 41% and 59%. Bracket, the weakest plan at both sizes since round 13, gains 4 to 5 points; High gains most. Pk rises at every plan (9 to 14% → 12 to 19%) on fewer shots. Timeouts stay with Flank and Cap as before (43 and 78 after, 58 and 82 before).
 
+## Round 17: over-pulling bleeds speed (2026-12-10, #116)
+
+The wing loses its suction past 12° of alpha and the burner its thrust slow (design.md, The flight sim; decisions.md); bots still pull to the limit. Before is `origin/main` ef12c16, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 49% → 50% | 60% → 63% |
+| Low | 46% → 41% | 48% → 41% |
+| Rush | 48% → 46% | 46% → 53% |
+| Bracket | 51% → 53% | 51% → 52% |
+| Bait | 59% → 60% | 61% → 60% |
+| Stack | 49% → 46% | 49% → 45% |
+| Flank | 55% → 53% | 49% → 43% |
+| Pincer | 43% → 48% | 43% → 40% |
+| Cap | 50% → 54% | 42% → 53% |
+
+Counter cycles (each step won 60%+): 2v2 3 → 4 (all different: High > Bracket > Cap > High, High > Pincer > Cap > High, Rush > Bracket > Stack > Rush, Rush > Bracket > Cap > Rush), 4v4 2 → 1 (Bracket > Flank > Stack > Bracket stays). Every plan stays between 40% and 63%; Low loses 5 to 7 points at both sizes and Cap gains 4 to 11. Timeouts stay with Flank and Cap (2v2 86 and 113, 4v4 26 and 70; 81, 111, 29, 66 before). The cycles come and go within noise, as in rounds 15 and 16: the change is to the turning fight, and the plans are decided before it.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):
@@ -777,6 +795,10 @@ The cycle check finds none at either size or start. Fights run 109 to 115 s (1v1
 5. **2v2 stays even.** Every jet's overall is 47 to 54%; no cell is outside ±14 points of even. A second enemy punishes the slow turning fight that a big wing wins in 1v1.
 
 **So: still no triangle; the bigger wing dominates the 1v1 turning fight under every cost tried.** Drag (#58), fuel (#58), the g limit down to 6 g and a quarter less roll each take a few points; none takes the edge, because the edge is lift per kilogram below the corner speed, and none of them touches it. What this leaves is recorded in [decisions.md](decisions.md) (2026-12-07, "A lower g limit or slower roll doesn't take the bigger wing's edge").
+
+### Over-pulling bleeds speed (2026-12-10, #116)
+
+#63 found the bigger wing's edge is lift per kilogram below the corner speed, where a jet turns at the alpha limit. #116 prices exactly that: holding the alpha limit now bleeds the speed away (decisions.md). `jets 200 1` before and after, overall win %, normal start / neutral pass: Standard 37 → 43% / 34 → 39%; Turner 65 → 57% / 77 → 69%; Delta 62 → 55% / 70 → 63%; Dry 74 → 69% / 87 → 83%; Delta7.5g 61 → 56% / 61 → 59%. Standard against Turner went from 13 to 30% from the normal start and 6 to 16% from a neutral pass, against the Delta 17 → 32% and 14 → 24%. **The bigger wing's edge narrowed by 5 to 8 points but still decides the 1v1; no triangle, no cycle.** Bots still pull to the limit, so they don't yet use the price the physics now puts on it; an energy rule that does would be the next measurement.
 
 ## Open questions for the vision
 

@@ -9,7 +9,13 @@ Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple contr
 
 The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone for good; there is one game, on the flight sim.
 
-## Play (Godot)
+## Install (Windows)
+
+Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://github.com/Spenda4life/all-the-circles/releases/latest) and run it. The installer is not code-signed, so Windows SmartScreen may warn: choose **More info > Run anyway**. It adds Start menu and desktop shortcuts, lets the game through the Windows firewall for hosting, and installs over an older version; uninstall from Windows' Apps settings. Everyone in a match plays the same build: the menu and lobby show it in the bottom-right corner. A host refuses a friend on any other build and both are told who is behind: whoever is behind relaunches through `tools/Play.ps1` (which builds the newest `main`) or installs the newest release, and the game offers a button to the releases page. The host can be the one behind. A host on another build shows in the LAN list greyed out.
+
+**Cutting a release** (owner's PC): from an up-to-date `main` with nothing uncommitted, run `tools\Release.ps1 <x.y.z>` (for example `0.2.0`). It tags the commit `v<x.y.z>`, exports the game with Godot, checks that the exported game hosts a match, builds the installer with Inno Setup and publishes a GitHub Release with it and a list of the changes. `-NoPublish` builds and tests the installer only (`export<x.y.z>\`, no tag kept); `-AnyCommit` releases a commit not on `main`. Needs Godot 4.7.2 .NET, Inno Setup 6 (`winget install JRSoftware.InnoSetup`) and `gh` signed in; the export templates download themselves the first time.
+
+## Play from source (Godot)
 
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
 2. Open Godot → **Import** → pick `project.godot` in this folder.
@@ -19,10 +25,11 @@ The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone
 ### Online with friends
 One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and pylons, the host picks the size and presses **Launch**, and bots fill the empty seats. Up to 8 people.
 
-- Over the internet the host forwards **UDP port 47800** on their router to their PC. Windows asks the host to let the game through the firewall the first time: allow it.
+- Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows the address friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
 - Two copies on one PC: `godot --path . -- --host` and `godot --path . -- --join=127.0.0.1`.
+- Keep up to date: an installed copy asks GitHub once at start whether a newer release is out and the menu says so (click it for the download page); a host turns away an older copy with the same link. `--noupdatecheck` skips the question.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
-- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC), `--norecord` (no replays or net logs). How it works: [docs/network.md](docs/network.md).
+- More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC), `--norecord` (no replays or net logs), `--portmap` / `--noportmap` (open the router's port without asking / never ask), `--noupdatecheck` (don't ask GitHub for a newer release). How it works: [docs/network.md](docs/network.md). Smoke test of the real game, host and join headless: `tools/smoke-online.sh` (set `GODOT` to the Godot .NET `_console.exe` on Windows, in Git Bash).
 
 **Reporting a play-test problem.** Every offline match and every match you host is saved as a replay, with a net log beside it when you host; a friend who joins gets a net log of their own. They are in Godot's user folder (on Windows `%APPDATA%\Godot\app_userdata\All the Circles\`): `replays/` holds `<UTC date-time>-<size>.atcr` and, for hosted matches, `<same name>.netlog.txt`; `netlogs/` holds each client's `<UTC date-time>-client.netlog.txt`. The newest 20 of each are kept. When something felt wrong, open an issue, say roughly when in the match, and attach the files: the host attaches the replay and its net log, a friend attaches their client log. The replay holds the whole match (everyone's sticks, the host's dev-menu values, the build's git commit); an agent checks out that commit and plays it with `BalanceHarness -- replay <file>`. Turn recording off with the dev menu's Network test switch or `--norecord`. A change to a shared dev-menu value mid-match ends that match's replay at the tick before (a playback would part from the match after it).
 
@@ -33,9 +40,8 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
-| Left stick | WASD or arrows | Pitch and roll |
+| Left stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
 | Right stick | Mouse | Look around (eases back) |
-| L1 / R1 | Q / E | Yaw: ramps in while held, eases out on release |
 | R2 | Shift | Power, then burner |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
 | Left stick click | F1 | Sliders |
@@ -46,8 +52,7 @@ The flying is the flight test's, plus weapons.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate) |
-| Q / E | L1 / R1 | Yaw |
+| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
 | Shift | R2 | Power, then burner |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
@@ -76,9 +81,10 @@ sim/      Pure C# simulation, no engine types (only System.*).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
           effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input,
           PlaytestRecorder (writes replays and net logs). Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
-project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit into every build.
+project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit, and a release tag's version, into every build. export_presets.cfg: the Windows export.
 tools/
-  Play.ps1         Desktop launcher: pull the branch from GitHub, build, start Godot.
+  Play.ps1         Desktop launcher: fetch main, build it in .claude/worktrees/play-main, start Godot.
+  Release.ps1      Cuts a release: Godot export, smoke test, Inno Setup installer (installer/AllTheCircles.iss), GitHub Release.
   SimTests/        NUnit tests for the sim. Run without Godot.
   BalanceHarness/  Bot-vs-bot matches: pacing, weapons, and the plan-vs-plan strategy matrix.
   NetTest/         Matches through simulated links (0, 100, 150, 250 ms, 2% loss), with and without client prediction: crashes, input delay, corrections, interpolation error, traffic; gun hits with and without lag compensation.
@@ -138,6 +144,12 @@ dotnet run -c Release --project tools/BalanceHarness -- duel 400 Full Classic
 ```
 
 One 1v1 pairing of bot styles (`tools/BalanceHarness/Duel.cs`), from the normal start and from a neutral pass: every kill sorted by the phase of the match it came in (the first pass, the first turning fight, a stalemate run, the re-entry after it), and how the jets leave the first pass. `DUELTRACE=3,7` prints those seeds second by second (#54).
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- situations 200
+```
+
+Scripted BFM situations (`tools/BalanceHarness/Situations.cs`, #125): starts where the full pull (selling out) or the managed turn should win, each with its reason, flown by bots that differ only in their pull rule (always pull, always manage, situational), then the situational bot against both over the mixed set. `SITGUNS=1` takes the missiles off, `SITMIRROR=1` flies each rule against itself (the noise floor), `SITTRACE=3,7` prints those fights second by second.
 
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out

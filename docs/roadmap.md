@@ -21,13 +21,18 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] A friend who drops out is replaced by a bot; the host's dev-menu values apply to everyone for the match
 - [x] A friend who drops out (a crash, a Wi-Fi gap) comes back to the running match and takes their jet back: a seat key per install, the host keeps the seat, the client retries for 30 s (#78)
 - [x] Play-test evidence: every offline and hosted match saves a replay that checks itself once a second and names its build, the host a net log beside it and each client its own; `BalanceHarness -- replay <file>` plays one back with its own tuning (#94)
+- [x] Smoke test of the real game: `tools/smoke-online.sh` runs headless host and join copies (clean link, bad link, rejoin) and checks the `game/` side of online play; a `--quit` copy also quits when the host ends first (#100)
 - [x] Network feel approved by play-testing: the owner flew with 150 ms of fake lag (`--netlag`) on 2026-12-09 and it "seemed fine"; 100 ms, the easier case, was not tried separately
 - [ ] Play-tested with friends on a LAN
-- [ ] Play-tested over the internet (port forwarded)
+- [x] Friends install it like a game: a Windows Setup.exe on GitHub Releases (shortcuts, uninstaller, firewall rule), cut with `tools\Release.ps1`; the version shows on the menu (supersedes #101's zip)
+- [x] The game says when a newer release is out: an installed release asks GitHub Releases once at start and the menu shows "Version X.Y.Z is out" (a click opens the releases page); a host refusing an older build gives the link too (#127)
+- [x] Same build only online: the hello carries the build (version, commit, commit time) and the host refuses any other, even at the same protocol; both sides are told who is behind, with an update button for whoever is, and the LAN list greys out hosts on another build (#128)
+- [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
+- [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game
@@ -71,8 +76,9 @@ Test both bars from the vision before building more. Resumes after online play.
 
 ## Next: after online play
 - [x] Deterministic replays: a match records as its start and every jet's input per tick (`sim/Replay.cs`) and plays back with the same state hash on every tick, no bots running (`ReplayTests`, `BalanceHarness -- replay`, #65). Same build only (#94 puts the commit in the file); across machines the float maths may differ
-- [ ] Simpler flying: no yaw control, turns are always coordinated (owner's call 2026-12-09, #115)
-- [ ] Over-pulling bleeds speed, so energy for turn rate is a real decision: today full stick held on burner settles at a better turn (20.5°/s, 300 m radius at 4,000 m) than any speed-holding turn (about 18°/s), so there is nothing to decide (owner's call 2026-12-09, measured in #116)
+- [x] Simpler flying: no yaw control, turns are always coordinated: within 1.4° of sideslip in turns and full-stick reversals at 100 to 300 m/s, the rudder a third bigger to do it, and bots aim the last degree with a small bank (owner's call 2026-12-09, #115)
+- [x] Over-pulling bleeds speed, so energy for turn rate is a real decision (owner's call 2026-12-09, #116): the wing loses its suction past 12° of alpha and the burner gives less thrust slow, so full stick bleeds 41 kt/s through the corner and 20 s on the alpha limit leaves 12°/s at 71 m/s against a best sustained turn of 17.9°/s at 180 m/s (before: full stick held was the best turn there was); the best turn and top speeds are unchanged; the buffet starts with the drag rise; the keyboard's pull stops at the buffet (Ctrl for the limit); harness turn section in `jets` mode
+- [ ] Bots that manage energy, and the right energy strategy winning its situation (owner, #125). Built: the harness's `situations` mode (scripted BFM starts, each saying which strategy should win and why) and the pull rules (`PullRule`: always pull, always manage, situational). Measured: the full pull wins 84 to 95% of decided fights in every situation, the manage ones included, under every bot and physics lever tried; bots still pull to the limit. Next: why a slow jet at the alpha limit out-turns the managed one (see decisions.md, 2026-12-10)
 - [ ] A replay viewer in the game: load a recording, fly it back, free camera (needs the editor)
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 

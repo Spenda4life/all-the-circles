@@ -120,7 +120,7 @@ namespace AllTheCircles.Game
             Text(R(x, y + 8 * s, w, 20 * s), b.Fuel <= 0 ? "NO FUEL" : $"{(b.Burner ? "BURNER" : "POWER")}   fuel {100f * b.Fuel / b.Frame.MaxFuel:0}%",
                 (b.Burner ? small.With(Amber) : small).Centered());
 
-            // Sideslip: a small ball that shows what the shoulder buttons are doing. Hidden when centred.
+            // Sideslip: a small ball that shows any the flight computer has not yet taken out. Hidden when centred.
             float slip = b.Beta * Mathf.RadToDeg(1f);
             if (Mathf.Abs(slip) > 0.4f)
             {
@@ -138,12 +138,12 @@ namespace AllTheCircles.Game
                     $"{_fps:0} fps\nalpha {Mathf.RadToDeg(b.Alpha):0.0}°  beta {slip:0.0}°\nasked {b.RequestedG:0.0} g, pulling {b.G:0.0} g\n" +
                     $"pitch {Mathf.RadToDeg(b.PitchRate):0}  roll {Mathf.RadToDeg(b.RollRate):0}  yaw {Mathf.RadToDeg(b.YawRate):0} °/s\n" +
                     $"elevator {Mathf.RadToDeg(b.Elevator):0.0}  aileron {Mathf.RadToDeg(b.Aileron):0.0}  rudder {Mathf.RadToDeg(b.Rudder):0.0}°\n" +
-                    $"stick {i.Pitch:0.00} {i.Roll:0.00}  yaw {i.Yaw:0} → {b.SlipRequest:0.00}  throttle {i.Throttle:0.00}\nmass {b.Mass:0} kg", small);
+                    $"stick {i.Pitch:0.00} {i.Roll:0.00}  throttle {i.Throttle:0.00}\nmass {b.Mass:0} kg", small);
             }
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
-                    "<b>Left stick</b> fly · <b>Right stick</b> look · <b>L1/R1</b> yaw · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows, Q/E yaw, Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    "<b>Left stick</b> fly · <b>Right stick</b> look · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
+                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows (Ctrl: pull past the buffet), Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)

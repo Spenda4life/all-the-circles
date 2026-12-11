@@ -128,6 +128,14 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
+            // Which build this is, on the screens where players gather: a host on another build is missing from the LAN list.
+            if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+            {
+                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
+                // A newer release is out (issue #127): beside the build label, a click opens the releases page.
+                if (GameRoot.UpdateLine != null && Button(R(W - 470 * _scale, H - 56 * _scale, 460 * _scale, 26 * _scale), $"<color=#ffcc66>{GameRoot.UpdateLine}</color>", _small, padded: false))
+                    _pending = GameRoot.OpenReleases;
+            }
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
@@ -184,13 +192,17 @@ namespace AllTheCircles.Game
             if (Button(R(rx + 310 * _scale, ry + 106 * _scale, 190 * _scale, 36 * _scale), "<b>Join online game</b>", _buttonCenter))
                 _pending = Root.OpenJoin;
             if (!string.IsNullOrEmpty(Root.NetMessage))
-                Text(R(rx, ry + 150 * _scale, 500 * _scale, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+            {
+                Text(R(rx, ry + 150 * _scale, 500 * _scale, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+                if (Root.NetOfferUpdate && Button(R(rx, ry + 214 * _scale, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                    _pending = GameRoot.OpenReleases;
+            }
 
             float hy = H - 120 * _scale;
             Text(R(x, hy, w, 110 * _scale),
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · L1/R1: yaw · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Q/E: yaw · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
+                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip",
                 _desc);
         }
@@ -240,6 +252,18 @@ namespace AllTheCircles.Game
             {
                 foreach (var g in games)
                 {
+                    if (!g.SameBuild)
+                    {
+                        // Same build only (issue #128): listed so nobody wonders where the host is, but not a button.
+                        Fill(R(x, y, w, 40 * _scale), new Color(0.2f, 0.2f, 0.2f, 0.6f));
+                        string why = SameBuild.LanReason(g.Build, Root.Finder.Build);
+                        Text(R(x, y + 10 * _scale, w, 24 * _scale), $"<color=#aaaaaa><b>{g.HostName}</b></color>   <color=#ffcc66>{why}</color>", _buttonCenter);
+                        y += 46 * _scale;
+                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0 && Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                            _pending = GameRoot.OpenReleases;
+                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
+                        continue;
+                    }
                     string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {g.TeamSize}v{g.TeamSize}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
                     string addr = g.Address;
                     if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
@@ -250,7 +274,14 @@ namespace AllTheCircles.Game
             if (other != LanFinder.VersionNotice.None)
             {
                 Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>A game on your network is on {(other == LanFinder.VersionNotice.Newer ? "a newer" : "an older")} version of the game: everyone plays from the same build.</color>", _small);
-                y += 34 * _scale;
+                y += 22 * _scale;
+                // Its own line: the notice above already fills the column. Only copies built after #127 show it.
+                if (other == LanFinder.VersionNotice.Newer)
+                {
+                    Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>Get it: {UpdateCheck.ReleasesUrl}</color>", _small);
+                    y += 22 * _scale;
+                }
+                y += 12 * _scale;
             }
             y += 16 * _scale;
 
@@ -260,10 +291,15 @@ namespace AllTheCircles.Game
             if (Button(R(x + 430 * _scale, y, 160 * _scale, 36 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = () => Root.JoinGame(Root.JoinAddress);
             y += 46 * _scale;
             Text(R(x, y, w, 60 * _scale),
-                $"<color=#aaaaaa><size={Px(12)}>Over the internet the host gives you their public address, and forwards UDP port {NetConfig.DefaultPort} on their router to their PC. " +
+                $"<color=#aaaaaa><size={Px(12)}>Over the internet type the address the host's lobby shows (their game can open the port on their router, or they forward UDP port {NetConfig.DefaultPort} to their PC by hand). " +
                 "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
             y += 64 * _scale;
-            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 40 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 44 * _scale; }
+            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 64 * _scale; }
+            if (Root.NetOfferUpdate && !string.IsNullOrEmpty(Root.NetMessage))
+            {
+                if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = GameRoot.OpenReleases;
+                y += 40 * _scale;
+            }
             if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = () => Root.LeaveOnline();
         }
 
@@ -338,9 +374,10 @@ namespace AllTheCircles.Game
                 if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
                 ry += 64 * _scale;
                 string addrs = Root.HostAddresses.Count > 0 ? string.Join("   ", Root.HostAddresses) : "unknown";
-                Text(R(rx, ry, w / 2f, 90 * _scale),
-                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).\n" +
-                    $"<color=white>Over the internet</color> forward UDP port {Root.Port} on your router to this PC, and give them your public address.", _desc);
+                Text(R(rx, ry, w / 2f, 44 * _scale),
+                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).", _desc);
+                ry += 48 * _scale;
+                DrawInternetLine(rx, ry, w / 2f);
             }
             else
             {
@@ -351,11 +388,54 @@ namespace AllTheCircles.Game
             }
 
             float ny = H - 30 * _scale - Root.NetNotes.Count * 20 * _scale;
+            // A friend was refused for being on a newer build: the host is the one behind (issue #128).
+            if (server?.NewerBuildSeen != null && Button(R(x, ny - 40 * _scale, 560 * _scale, 32 * _scale),
+                    $"<b>A friend is on a newer build ({server.NewerBuildSeen}): get the latest release</b>", _buttonCenter))
+                _pending = GameRoot.OpenReleases;
             foreach (var n in Root.NetNotes)
             {
                 Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);
                 ny += 20 * _scale;
             }
+        }
+
+        /// <summary>
+        /// The host lobby's internet part: first the question whether to open the port by UPnP, then what the router said
+        /// (docs/network.md, "Opening the port by itself").
+        /// </summary>
+        private void DrawInternetLine(float rx, float ry, float w)
+        {
+            int port = Root.Port;
+            if (Root.PortMapAsk)
+            {
+                Text(R(rx, ry, w, 66 * _scale),
+                    $"<color=white>Over the internet:</color> open UDP port {port} on your router automatically? The game asks the router (UPnP) " +
+                    "to let friends reach this PC on that one port, only while you host, and closes it when you stop.", _desc);
+                ry += 70 * _scale;
+                if (Button(R(rx, ry, 150 * _scale, 36 * _scale), "<b>Open it</b>", _buttonCenter)) _pending = () => Root.OpenPort(false);
+                if (Button(R(rx + 160 * _scale, ry, 150 * _scale, 36 * _scale), "Always open it", _buttonCenter)) _pending = () => Root.OpenPort(true);
+                if (Button(R(rx + 320 * _scale, ry, 150 * _scale, 36 * _scale), "No thanks", _buttonCenter)) _pending = Root.DeclinePort;
+                return;
+            }
+            var pm = Root.PortMapStatus;
+            if (pm == null)
+            {
+                Text(R(rx, ry, w, 44 * _scale),
+                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address.", _desc);
+                if (Button(R(rx, ry + 48 * _scale, 240 * _scale, 32 * _scale), "Open the port automatically", _buttonCenter)) _pending = () => Root.OpenPort(false);
+                return;
+            }
+            bool good = pm.State == PortMapSession.State.Opened;
+            bool open = good || pm.State == PortMapSession.State.OpenedNoAddress || pm.State == PortMapSession.State.DoubleNat || pm.State == PortMapSession.State.SharedAddress;
+            string colour = good ? "#66ff88" : pm.State == PortMapSession.State.Working ? "#cccccc" : "#ffcc66";
+            Text(R(rx, ry, w, 66 * _scale),
+                $"<color=white>Over the internet:</color> <color={colour}>{PortMapSession.Text(pm.State, pm.Address, pm.Port)}</color>", _desc);
+            if (open)
+            {
+                if (Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Close the port", _buttonCenter)) _pending = Root.ClosePort;
+            }
+            else if (pm.State != PortMapSession.State.Working && Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Try again", _buttonCenter))
+                _pending = () => Root.OpenPort(false);
         }
 
         private static int MaxTeam(System.Collections.Generic.List<LobbyPlayer> players)

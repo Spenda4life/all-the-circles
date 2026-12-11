@@ -12,6 +12,27 @@
           Condition="'$(AtcCommitExit)' == '0'">
       <Output TaskParameter="ConsoleOutput" PropertyName="AtcDirty" />
     </Exec>
+    <!-- When the commit was made (Unix seconds): online play tells which of two builds is behind by it (issue #128). -->
+    <Exec Command="git log -1 --format=%25ct" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"
+          Condition="'$(AtcCommitExit)' == '0'">
+      <Output TaskParameter="ConsoleOutput" PropertyName="AtcCommitTime" />
+    </Exec>
+    <ItemGroup Condition="'$(AtcCommitExit)' == '0' And '$(AtcCommitTime)' != ''">
+      <AssemblyMetadata Include="AtcCommitTime" Value="$(AtcCommitTime)" />
+    </ItemGroup>
+    <!-- A release (tools/Release.ps1) tags the commit vX.Y.Z before exporting: that becomes the version players see
+         (BuildInfo.Version). Any other build is "dev". -->
+    <Exec Command="git describe --tags --exact-match --match v[0-9]*" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"
+          Condition="'$(AtcCommitExit)' == '0'">
+      <Output TaskParameter="ConsoleOutput" PropertyName="AtcTag" />
+      <Output TaskParameter="ExitCode" PropertyName="AtcTagExit" />
+    </Exec>
+    <PropertyGroup>
+      <InformationalVersion>dev</InformationalVersion>
+      <InformationalVersion Condition="'$(AtcTagExit)' == '0' And $(AtcTag.StartsWith('v'))">$(AtcTag.Substring(1))</InformationalVersion>
+    </PropertyGroup>
     <PropertyGroup Condition="'$(AtcCommitExit)' == '0' And '$(AtcCommit)' != ''">
       <SourceRevisionId>$(AtcCommit)</SourceRevisionId>
       <SourceRevisionId Condition="'$(AtcDirty)' != ''">$(AtcCommit)-dirty</SourceRevisionId>
