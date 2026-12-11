@@ -94,8 +94,15 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ widgets
 
+        /// <summary>When set, every <see cref="Button"/> drawn adds its label here without markup (the --menu-dump check).</summary>
+        protected List<string> ButtonLog;
+
+        /// <summary>The text with its markup tags removed.</summary>
+        protected static string Plain(string text) => TagRx.Replace(text, "");
+
         protected bool Button(Rect2 r, string text, TextStyle style, bool selected = false, bool padded = false)
         {
+            ButtonLog?.Add(Plain(text));
             bool hover = Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(GetLocalMousePosition());
             Color bg = selected ? new Color(0.30f, 0.55f, 0.38f, 0.95f) : hover ? new Color(0.30f, 0.30f, 0.34f, 0.92f) : new Color(0.18f, 0.18f, 0.21f, 0.88f);
             Fill(r, bg);
