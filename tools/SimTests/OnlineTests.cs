@@ -157,6 +157,10 @@ namespace AllTheCircles.Tests
             public readonly Dictionary<int, (int Count, int Max)> ToPeer = new Dictionary<int, (int, int)>();
             /// <summary>Copies of datagrams sent lately (every few), to fuzz with.</summary>
             public readonly List<byte[]> Samples = new List<byte[]>();
+            /// <summary>Datagrams sent per peer and packet type (the first byte).</summary>
+            public readonly Dictionary<(int Peer, int Type), int> Types = new Dictionary<(int, int), int>();
+            public int CountOf(int peer, PacketType type) => Types.TryGetValue((peer, (int)type), out int n) ? n : 0;
+            public int CountOf(PacketType type) { int n = 0; foreach (var kv in Types) if (kv.Key.Type == (int)type) n += kv.Value; return n; }
             public Meter(ITransport inner) { _inner = inner; }
             public bool Receive(out int peer, out byte[] data, out int length) => _inner.Receive(out peer, out data, out length);
             public void Send(int peer, byte[] data, int length)
@@ -167,6 +171,7 @@ namespace AllTheCircles.Tests
                 Bytes += length;
                 ToPeer.TryGetValue(peer, out var to);
                 ToPeer[peer] = (to.Count + 1, Math.Max(to.Max, length));
+                if (length > 0) { Types.TryGetValue((peer, data[0]), out int tn); Types[(peer, data[0])] = tn + 1; }
                 if (Count % 7 == 0)
                 {
                     if (Samples.Count >= 64) Samples.RemoveAt(0);
@@ -731,7 +736,7 @@ namespace AllTheCircles.Tests
                 case 0: // random bytes, half of them starting with a real packet type
                     b = new byte[rng.Next(0, 1300)];
                     rng.NextBytes(b);
-                    if (b.Length > 0 && rng.Next(2) == 0) b[0] = (byte)new[] { 1, 2, 3, 4, 10, 11, 12, 13, 14 }[rng.Next(9)];
+                    if (b.Length > 0 && rng.Next(2) == 0) b[0] = (byte)new[] { 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15 }[rng.Next(11)];
                     return b;
                 case 1: // a few bytes flipped
                     b = (byte[])src.Clone();
@@ -1819,6 +1824,272 @@ namespace AllTheCircles.Tests
             Assert.That(lines.Count(l => l.Contains("reconnecting")), Is.EqualTo(1));
             Assert.That(lines.Count(l => l.EndsWith(": reconnected")), Is.EqualTo(1));
             Assert.That(c.Running, Is.True);
+        }
+
+        // ------------------------------------------------------------------ the debrief online (#139)
+
+        /// <summary>The match as the host's game ends it: recorded so far, over, its replay offered to the clients.</summary>
+        private static byte[] EndAndShare(Session s)
+        {
+            var bytes = s.Recorder.Replay.ToBytes();
+            s.World.State = MatchState.Over; // the host stops ticking and repeats its last snapshot, as after a real end
+            s.Server.ShareReplay(s.Server.Match.MatchId, bytes);
+            return bytes;
+        }
+
+        private static bool Fetched(OnlineClient c) => c.Replay != null && c.Replay.State == ReplayDownload.Status.Done;
+
+        /// <summary>Kind, tick, who and to whom of every event of the debrief built from <paramref name="bytes"/>.</summary>
+        private static List<string> DebriefEvents(byte[] bytes)
+        {
+            Assert.That(Debrief.TryBuild(bytes, null, out var d, out string error), Is.True, error);
+            Assert.That(d.Held, Is.True, "the playback held");
+            return d.Events.Select(e => $"{e.Kind} {e.Tick} {e.ActorId} {e.TargetId} {e.Rounds} {e.Hits}").ToList();
+        }
+
+        /// <summary>
+        /// Two friends on a link with delay and 5% loss each way ask for the host's replay after the match: both get it whole,
+        /// its hash matches, and the debrief each builds has the host's events. A third who never asks is sent nothing.
+        /// </summary>
+        [Test]
+        public void ClientsGetTheHostsReplayWholeOverALossyLink()
+        {
+            var saved = SaveShared();
+            Tuning.Import("General.Team start distance (m) = 4000\n"); // the merge in seconds: a debrief with events
+            try { HostsReplayToTwoFriends(); }
+            finally { foreach (var (t, v) in saved) t.Apply(v); }
+        }
+
+        private static void HostsReplayToTwoFriends()
+        {
+            using var s = new Session(3, lag: 0.06f, loss: 0.05f);
+            s.Run(0.5f);
+            s.Launch(seed: 31, teamSize: 2, record: true);
+            s.Run(40f);
+            var bytes = EndAndShare(s);
+            var asking = new[] { s.Clients[0], s.Clients[1] };
+            foreach (var c in asking) Assert.That(c.FetchReplay(), Is.True);
+            double from = s.Now;
+            Assert.That(RunUntil(s, 30f, () => asking.All(Fetched)), Is.True,
+                "both downloads finished: " + string.Join(", ", asking.Select(c => $"{c.Replay.State} {c.Replay.Received}/{c.Replay.ChunkCount} {c.Replay.Error}")));
+            var host = (Meter)s.ServerTransport;
+            TestContext.WriteLine($"REPORT replay of {bytes.Length} B ({ReplayShare.ChunkCount(bytes.Length)} chunks) to two friends at 60 ms and 5% loss: " +
+                $"{s.Now - from:0.0} s; {s.Server.ReplayChunksSent} chunks sent, {asking.Sum(c => c.Replay.Duplicates)} repeats; " +
+                $"largest datagram down {s.MaxDown} B, up {s.MaxUp} B");
+            var hostEvents = DebriefEvents(bytes);
+            Assert.That(hostEvents, Is.Not.Empty);
+            foreach (var c in asking)
+            {
+                Assert.That(c.Replay.Bytes, Is.EqualTo(bytes), "the host's file, byte for byte");
+                Assert.That(ReplayShare.Hash(c.Replay.Bytes), Is.EqualTo(ReplayShare.Hash(bytes)));
+                Assert.That(DebriefEvents(c.Replay.Bytes), Is.EqualTo(hostEvents), "the same debrief");
+                Assert.That(c.Faults, Is.Zero);
+            }
+            Assert.That(s.Clients[2].Replay, Is.Null);
+            Assert.That(host.CountOf(3, PacketType.ReplayData), Is.Zero, "a friend who never asks costs the host nothing"); // peer 3: the third client
+            Assert.That(s.MaxDown, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
+            Assert.That(s.MaxUp, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
+            Assert.That(s.Server.Faults, Is.Zero);
+            Assert.That(s.Server.ReplayChunksSent, Is.LessThan(2.6 * ReplayShare.ChunkCount(bytes.Length)), "lost chunks are resent, not everything");
+        }
+
+        /// <summary>A friend who dropped out and came back (from a new address) gets the replay of the match they rejoined.</summary>
+        [Test]
+        public void ARejoinedFriendGetsTheReplayToo()
+        {
+            using var s = new Session(1, lag: 0.04f, loss: 0.05f);
+            s.Run(0.5f);
+            s.Launch(seed: 37, record: true);
+            s.Run(3f);
+            int jet = s.Clients[0].Jet.Id;
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            var c = s.Restart(0, Session.TokenOf(0));
+            Assert.That(Back(s, c, jet), Is.True, "the friend is back");
+            s.Run(4f);
+            var bytes = EndAndShare(s);
+            Assert.That(c.LastMatchId, Is.EqualTo(s.Server.Match.MatchId));
+            Assert.That(c.FetchReplay(), Is.True);
+            Assert.That(RunUntil(s, 20f, () => Fetched(c)), Is.True, $"{c.Replay.State} {c.Replay.Received}/{c.Replay.ChunkCount} {c.Replay.Error}");
+            Assert.That(c.Replay.Bytes, Is.EqualTo(bytes));
+            Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+        }
+
+        /// <summary>
+        /// Before the host has the replay the client is told the match isn't over and keeps asking; once it is offered the
+        /// download goes on. A host that recorded nothing says so and the download fails with that reason; after the host
+        /// goes back to the lobby the last match's replay can still be fetched; the next match drops it.
+        /// </summary>
+        [Test]
+        public void TheClientWaitsForTheHostAndIsToldWhenThereIsNone()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 41, record: true);
+            s.Run(3f);
+            var c = s.Clients[0];
+            Assert.That(c.FetchReplay(), Is.True);
+            s.Run(1f);
+            Assert.That(c.Replay.State, Is.EqualTo(ReplayDownload.Status.Waiting));
+            Assert.That(c.Replay.HostNotReady, Is.True, "the host says the match isn't over");
+            var bytes = EndAndShare(s);
+            Assert.That(RunUntil(s, 10f, () => Fetched(c)), Is.True);
+            Assert.That(c.Replay.Bytes, Is.EqualTo(bytes));
+
+            // Back to the lobby: still offered.
+            s.Server.EndMatch();
+            s.Run(1f);
+            Assert.That(c.State, Is.EqualTo(OnlineClient.Status.Lobby));
+            Assert.That(c.FetchReplay(), Is.True, "done already: nothing new");
+            Assert.That(Fetched(c), Is.True);
+
+            // The next match isn't recorded: the host says there is none.
+            s.Launch(seed: 43);
+            Assert.That(RunUntil(s, 3f, () => c.Running), Is.True);
+            Assert.That(c.Replay, Is.Null, "a new match: the last one's download is gone");
+            s.World.State = MatchState.Over;
+            s.Server.ShareReplay(s.Server.Match.MatchId, null);
+            Assert.That(c.FetchReplay(), Is.True);
+            Assert.That(RunUntil(s, 3f, () => c.Replay.State == ReplayDownload.Status.Failed), Is.True);
+            Assert.That(c.Replay.Error, Does.Contain("no recording"));
+            Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+        }
+
+        /// <summary>
+        /// A full 4v4 match's replay (recorded offline to its end) to one friend, then to seven at once, over 50 ms and 5% loss,
+        /// after the match: how long it takes (the PR quotes it), within the host's rate, and the lobby's own packets keep
+        /// their rate meanwhile.
+        /// </summary>
+        [Test]
+        public void AFull4v4ReplayGoesToSevenFriendsWithinTheRate()
+        {
+            var start = new MatchStart { Seed = 1, TeamSize = 4, Plan = new[] { 0, 1 }, Tuning = Tuning.ExportShared() };
+            var w = MatchSetup.Create(start, null);
+            var rec = new ReplayRecorder(start, w);
+            while (w.State == MatchState.Running) { w.Tick(SimConfig.Dt); rec.Capture(); w.Events.Clear(); }
+            var bytes = rec.Replay.ToBytes();
+            int chunks = ReplayShare.ChunkCount(bytes.Length);
+            Assert.That(bytes.Length, Is.LessThan(NetConfig.MaxReplayBytes));
+
+            foreach (int friends in new[] { 1, 7 })
+            {
+                using var s = new Session(friends, lag: 0.05f, loss: 0.05f);
+                s.Run(0.5f);
+                s.Launch(seed: 5, teamSize: 4);
+                s.Run(2f);
+                s.World.State = MatchState.Over;
+                s.Server.ShareReplay(s.Server.Match.MatchId, bytes);
+                var host = (Meter)s.ServerTransport;
+                int lobbyBefore = host.CountOf(PacketType.Lobby), snapsBefore = host.CountOf(PacketType.Snapshot);
+                foreach (var c in s.Clients) Assert.That(c.FetchReplay(), Is.True);
+                double from = s.Now;
+                Assert.That(RunUntil(s, 180f, () => s.Clients.All(Fetched)), Is.True,
+                    string.Join(", ", s.Clients.Select(c => $"{c.Replay.State} {c.Replay.Received}/{c.Replay.ChunkCount}")));
+                double took = s.Now - from;
+                double lobbyRate = (host.CountOf(PacketType.Lobby) - lobbyBefore) / took / friends;
+                double snapRate = (host.CountOf(PacketType.Snapshot) - snapsBefore) / took / friends;
+                double rate = s.Server.ReplayBytesSent / took;
+                TestContext.WriteLine($"REPORT full 4v4 replay ({rec.Replay.Ticks / SimConfig.TickRate:0} s of match, {bytes.Length} B, {chunks} chunks) " +
+                    $"to {friends} friend(s) at 50 ms and 5% loss: {took:0.0} s, {rate / 1024:0} KB/s from the host, " +
+                    $"{s.Server.ReplayChunksSent} chunks sent ({s.Clients.Sum(c => c.Replay.Duplicates)} repeats); " +
+                    $"meanwhile {lobbyRate:0.0} lobby and {snapRate:0.0} snapshot packets a second to each friend");
+                foreach (var c in s.Clients) Assert.That(c.Replay.Bytes, Is.EqualTo(bytes));
+                Assert.That(rate, Is.LessThanOrEqualTo(NetConfig.ReplayHostRate * (NetConfig.ReplayChunkBytes + ReplayShare.DataHeader) * 1.05), "within the host's rate");
+                Assert.That(lobbyRate, Is.GreaterThan(NetConfig.LobbyRate * 0.9), "the lobby keeps its rate");
+                Assert.That(snapRate, Is.GreaterThan(9.0), "the last snapshot keeps repeating");
+                Assert.That(s.Server.Faults, Is.Zero);
+                Assert.That(s.MaxDown, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
+                double floor = (double)chunks * friends / Math.Min(NetConfig.ReplayHostRate, NetConfig.ReplayPeerRate * friends);
+                Assert.That(took, Is.LessThan(floor * 1.6 + 2.0), "close to what the rate allows");
+            }
+        }
+
+        private static byte[] AskPacket(int matchId, params int[] indices)
+        {
+            var w = new ByteWriter();
+            ReplayShare.WriteAsk(w, matchId, indices);
+            return w.Buffer.AsSpan(0, w.Length).ToArray();
+        }
+
+        /// <summary>
+        /// Broken and forged replay packets: asks from an address that never joined get nothing, asks too long, too short or
+        /// for too many chunks are dropped, chunks past the end or of the wrong length or size are dropped by the client and
+        /// leave its download as it was, and a fuzz of the real packets during a transfer makes nothing throw while the honest
+        /// friend's download finishes with the host's bytes.
+        /// </summary>
+        [Test]
+        public void BrokenAndForgedReplayPacketsChangeNothing()
+        {
+            using var s = new Session(2);
+            s.Run(0.5f);
+            s.Launch(seed: 47, record: true);
+            s.Run(15f);
+            var bytes = EndAndShare(s);
+            int id = s.Server.Match.MatchId;
+            var host = (Meter)s.ServerTransport;
+
+            // Asks nobody should answer.
+            int dropped = s.Server.Dropped;
+            void ToHost(int peer, byte[] b) { s.Net.Host.Inject(peer, b, b.Length); }
+            ToHost(9001, AskPacket(id, 0, 1, 2)); // a stranger
+            var many = Enumerable.Range(0, NetConfig.ReplayWindow + 1).ToArray();
+            s.Wires[1].Send(0, AskPacket(id, many), AskPacket(id, many).Length); // too many
+            var cut = AskPacket(id, 0, 1); s.Wires[1].Send(0, cut, cut.Length - 1); // cut short
+            var junk = AskPacket(id, 0).Concat(new byte[] { 7 }).ToArray(); s.Wires[1].Send(0, junk, junk.Length); // junk on the end
+            s.Frame();
+            s.Frame();
+            Assert.That(s.Server.Dropped - dropped, Is.EqualTo(4));
+            Assert.That(host.CountOf(9001, PacketType.ReplayData), Is.Zero, "a stranger gets nothing");
+            Assert.That(host.CountOf(PacketType.ReplayData), Is.Zero, "nothing was a real ask");
+
+            // Chunks no host would send, to a client fetching.
+            var honest = s.Clients[0];
+            honest.FetchReplay();
+            Assert.That(RunUntil(s, 5f, () => honest.Replay.Received > 0), Is.True);
+            int got = honest.Replay.Received, clientDropped = honest.Dropped;
+            void ToClient(Action<ByteWriter> write) { var w = new ByteWriter(); write(w); s.Wires[0].Inject(0, w.Buffer.AsSpan(0, w.Length).ToArray(), w.Length); }
+            ulong hash = ReplayShare.Hash(bytes);
+            int last = ReplayShare.ChunkCount(bytes.Length) - 1;
+            ToClient(w => { ReplayShare.WriteStatus(w, id, ReplayShare.Ready); w.U32((uint)bytes.Length); w.U64(hash); w.U16(last + 1); w.Raw(new byte[10]); }); // past the end
+            ToClient(w => { ReplayShare.WriteStatus(w, id, ReplayShare.Ready); w.U32((uint)bytes.Length); w.U64(hash); w.U16(0); w.Raw(new byte[10]); }); // wrong length
+            ToClient(w => { ReplayShare.WriteStatus(w, id, ReplayShare.Ready); w.U32(NetConfig.MaxReplayBytes + 1u); w.U64(hash); w.U16(0); w.Raw(new byte[NetConfig.ReplayChunkBytes]); }); // over the cap
+            ToClient(w => { ReplayShare.WriteStatus(w, id, ReplayShare.Ready); w.U32((uint)bytes.Length); w.U64(hash ^ 1); w.U16(1); w.Raw(new byte[NetConfig.ReplayChunkBytes]); }); // another file
+            ToClient(w => { ReplayShare.WriteStatus(w, id, 9); }); // no such status
+            ToClient(w => { ReplayShare.WriteStatus(w, id, ReplayShare.None); w.U8(0); }); // junk after a status
+            honest.Poll(s.Now);
+            Assert.That(honest.Dropped - clientDropped, Is.EqualTo(6));
+            Assert.That(honest.Replay.State, Is.EqualTo(ReplayDownload.Status.Fetching), "the download goes on");
+            Assert.That(honest.Replay.Received, Is.GreaterThanOrEqualTo(got));
+
+            // A fuzz of real replay packets (and others) at the host and at the other friend, who also fetches.
+            var other = s.Clients[1];
+            other.FetchReplay();
+            var rng = new Random(139);
+            var asks = new List<byte[]>();
+            var data = new List<byte[]>();
+            for (int k = 0; k < 40 * (int)SimConfig.TickRate && !(Fetched(honest) && !other.Replay.Active); k++)
+            {
+                foreach (var b in host.Samples) if (b.Length > 0 && b[0] == (byte)PacketType.ReplayData && data.Count < 64) data.Add(b);
+                foreach (var b in s.ClientTransports[0].Samples) if (b.Length > 0 && b[0] == (byte)PacketType.ReplayAsk && asks.Count < 64) asks.Add(b);
+                for (int j = 0; j < 4; j++)
+                {
+                    var b = Mutate(rng, Pick(rng, asks, data));
+                    if (b.Length > 0 && b[0] == (byte)PacketType.Bye) b[0] = 0;
+                    if (rng.Next(2) == 0) s.Wires[1].Send(0, b, b.Length); else s.Net.Host.Inject(5000 + rng.Next(100), b, b.Length);
+                    var d = Mutate(rng, Pick(rng, data));
+                    if (d.Length > 0 && (d[0] == (byte)PacketType.Reject || d[0] == (byte)PacketType.Closed)) d[0] = 0;
+                    s.Wires[1].Inject(0, d, d.Length);
+                }
+                s.Frame();
+            }
+            TestContext.WriteLine($"fuzzed: host dropped {s.Server.Dropped}, the fuzzed friend dropped {other.Dropped}; its download {other.Replay.State} " +
+                $"{other.Replay.Received}/{other.Replay.ChunkCount} {other.Replay.Error}");
+            Assert.That(Fetched(honest), Is.True);
+            Assert.That(honest.Replay.Bytes, Is.EqualTo(bytes));
+            if (Fetched(other)) Assert.That(other.Replay.Bytes, Is.EqualTo(bytes), "whatever got through, never wrong bytes");
+            Assert.That(s.Server.Faults + honest.Faults + other.Faults, Is.Zero);
+            Assert.That(asks.Count + data.Count, Is.GreaterThan(10), "the fuzz had real packets to break");
+            Assert.That(s.Net.Host.PeerCount, Is.LessThanOrEqualTo(s.Server.RemoteCount), "a stranger is forgotten");
         }
     }
 }

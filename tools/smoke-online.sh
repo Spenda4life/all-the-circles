@@ -6,7 +6,9 @@
 #   GODOT=/path/to/godot tools/smoke-online.sh   # any OS, e.g. Git Bash on Windows with the owner's editor
 #
 # Runs: 1 clean link; 2 --netlag=100 --netloss=5 on the join copy; 3 rejoin (kill -9 the join copy in the match, start it
-# again with the same --token, it must take its jet back).
+# again with the same --token, it must take its jet back); 4 the debrief online (issue #139): a short match (--tuning puts
+# the teams 4 km apart) that the host records, and the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
+# results screen (--fetchdebrief), opens its debrief headless and plays it to the end.
 # Exit: 0 all pass; 1 a failure (both outputs printed); 2 could not run (names what is missing); 3 only known failures.
 set -u
 
@@ -55,10 +57,12 @@ PORT=$((47810 + RANDOM % 150)) # not 47800, the game's default, so a running cop
 FAILS=()   # "run|text"
 fail() { FAILS+=("$1|$2"); say "FAIL run $1: $2"; }
 
-# start <log> <limit s> <game args...>: one headless copy under a wall-clock limit; sets STARTED to its pid.
+# start <log> <limit s> <game args...>: one headless copy under a wall-clock limit; sets STARTED to its pid. RECORD=1: the
+# copy records its matches (run 4's host; on Windows that writes a replay into the install's user://replays/).
 start() {
-    local log="$1" limit="$2"; shift 2
-    timeout -s KILL "$limit" "$GODOT" --headless --path "$ROOT" -- --norecord --botseat --netstats --port="$PORT" "$@" >"$log" 2>&1 &
+    local log="$1" limit="$2" rec=--norecord; shift 2
+    [ "${RECORD:-0}" = 1 ] && rec=--noupdatecheck
+    timeout -s KILL "$limit" "$GODOT" --headless --path "$ROOT" -- "$rec" --botseat --netstats --port="$PORT" "$@" >"$log" 2>&1 &
     STARTED=$!
     PIDS+=("$STARTED")
 }
@@ -143,15 +147,38 @@ rejoin() {
     RUNLOGS+=("$h" "$j1" "$j2")
 }
 
+# The debrief online: the host shares its replay when the match ends and waits (its --quit holds off while a friend is
+# fetching); the join copy fetches it, plays the debrief at 8x and quits at its end.
+debrief() {
+    local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp tune="$TMP/short-match.txt" m
+    say "run 4: the debrief online"
+    printf 'General.Team start distance (m) = 4000\n' >"$tune"
+    command -v cygpath >/dev/null && tune="$(cygpath -m "$tune")" # Git Bash: Godot wants a Windows path
+    RECORD=1 start "$h" 300 --host --autostart=2 --quit=240 --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED
+    sleep 2
+    start "$j" 300 --join=127.0.0.1 --quit=240 --fetchdebrief --netlag=50 --netloss=5 --token=5A0A0A0A0A0A0006; jp=$STARTED
+    finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
+    host_ok "$run" "$h"; client_ok "$run" "$j" join
+    clean "$run" "$h" host; clean "$run" "$j" join
+    grep -q '^\[debrief\] fetched the host.s replay: .*hash ok' "$j" || fail "$run" "join never printed '[debrief] fetched the host's replay ... hash ok'"
+    grep -q '^\[debrief\] reached the end: ' "$j" || fail "$run" "join's debrief never printed '[debrief] reached the end'"
+    grep -q '^\[debrief\] reached the end: .*held yes' "$j" || fail "$run" "the host's replay did not hold on the join copy"
+    m="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events.*/\1 \2/p' "$j" | tail -n1)"
+    if [ -z "$m" ]; then fail "$run" "join's debrief never printed '[debrief] marked N of N events'"
+    else set -- $m; [ "$1" = "$2" ] || fail "$run" "join's debrief marked $1 of $2 events"; fi
+    RUNLOGS+=("$h" "$j")
+}
+
 RUNLOGS=()
 RUN3_CANNOT=0
 pair 1
 pair 2 --netlag=100 --netloss=5
 rejoin
+debrief
 
 # --- Verdict ------------------------------------------------------------------------------------------------------
-for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[net\]' "$f" | tail -n 3; done
-if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 3 runs (port $PORT)"; exit 0; fi
+for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|debrief)\]' "$f" | tail -n 4; done
+if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 4 runs (port $PORT)"; exit 0; fi
 unknown=0
 for x in "${FAILS[@]}"; do
     known=""
@@ -159,7 +186,7 @@ for x in "${FAILS[@]}"; do
     if [ -n "$known" ]; then say "known failure ($known): ${x#*|}"; else unknown=1; fi
 done
 if [ "$unknown" -eq 1 ]; then
-    if [ "$RUN3_CANNOT" -eq 1 ] && [ "${#FAILS[@]}" -eq 1 ]; then say "runs 1-2 passed; run 3 could not run here"; exit 2; fi
+    if [ "$RUN3_CANNOT" -eq 1 ] && [ "${#FAILS[@]}" -eq 1 ]; then say "the other runs passed; run 3 could not run here"; exit 2; fi
     show "${RUNLOGS[@]}"; say "FAIL: ${#FAILS[@]} check(s) failed"; exit 1
 fi
 say "only known failures"; exit 3

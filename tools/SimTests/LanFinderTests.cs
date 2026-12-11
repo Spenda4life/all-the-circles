@@ -129,8 +129,8 @@ namespace AllTheCircles.Tests
         public void AnOlderProtocolIsANoticeNotARow()
         {
             using var f = new LanFinder(0);
-            int v = NetConfig.ProtocolVersion;
-            Assert.That(v - 1, Is.LessThan(NetConfig.BuildPrefixSince), "the protocol before the build prefix");
+            int v = NetConfig.BuildPrefixSince; // v - 1: the last protocol before the build prefix
+            Assert.That(v - 1, Is.LessThan(NetConfig.ProtocolVersion));
             Feed(f, Reply(v - 1), Lan, 0);
             Assert.That(f.Games, Is.Empty);
             Assert.That(f.OtherVersion(0), Is.EqualTo(LanFinder.VersionNotice.Older));
