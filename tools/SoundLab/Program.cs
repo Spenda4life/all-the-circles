@@ -44,19 +44,10 @@ Save("flares_empty", SoundBank.DispenserEmpty(3u));
     Save("lock_offensive_seeker", tl.Render());
 }
 {
-    var tl = new Lab.Timeline(8f);
-    tl.Rwr = t => t < 0.3f || t > 7.3f ? (0f, false, 0f, false, 0f) : (Math.Clamp((t - 0.3f) / 4.5f, 0f, 1f), false, 0f, false, 0.4f);
-    Save("lock_defensive_tracked", tl.Render());
-}
-{
+    // A missile seen on us at 1 s, beaten at 8 s.
     var tl = new Lab.Timeline(9f);
-    tl.Rwr = t =>
-    {
-        if (t < 0.3f || t > 8.2f) return (0f, false, 0f, false, 0f);
-        float u = Math.Clamp((t - 0.3f) / 7f, 0f, 1f);
-        return (1f, true, u, t > 5.7f, -0.3f);
-    };
-    Save("missile_warning_inbound", tl.Render());
+    tl.Caution = t => t >= 1f && t < 8f;
+    Save("master_caution_missile_inbound", tl.Render());
 }
 
 // ---- scenarios: the pieces together, as in a fight
@@ -70,14 +61,7 @@ Save("flares_empty", SoundBank.DispenserEmpty(3u));
 }
 {
     var tl = new Lab.Timeline(11f);
-    tl.Rwr = t =>
-    {
-        if (t < 0.2f) return (0f, false, 0f, false, 0f);
-        if (t < 3.0f) return (Math.Clamp((t - 0.2f) / 2.2f, 0f, 1f), false, 0f, false, 0.5f);
-        if (t < 3.15f) return (1f, false, 0f, false, 0.5f);
-        if (t < 8.0f) { float u = Math.Clamp((t - 3.15f) / 4.85f, 0f, 1f); return (1f, true, u, t > 6.2f, 0.5f); }
-        return (0f, false, 0f, false, 0.5f);
-    };
+    tl.Caution = t => t >= 3.15f && t < 8f;
     tl.At(3.15f, Lab.Distant(SoundBank.MissileLaunch(55u, false), 1800f));
     // Flares held from 2.5 s to go: a pair every 0.5 s, two at most sounding.
     for (int k = 0; k < 4; k++) tl.At(5.8f + k * 0.5f, SoundBank.FlarePair(11u + (uint)k), k < 2 ? 5.8f + (k + 2) * 0.5f : -1f);
@@ -106,7 +90,7 @@ static class Lab
     public sealed class Timeline
     {
         public Func<float, (bool active, float q, bool locked, bool blocked)> Seeker;
-        public Func<float, (float track, bool launch, float urgency, bool window, float pan)> Rwr;
+        public Func<float, bool> Caution;
         private readonly Buf _mix;
         public Timeline(float seconds) { _mix = new Buf(seconds); }
 
@@ -125,7 +109,7 @@ static class Lab
         public Buf Render()
         {
             const int N = 256;
-            var seeker = new SeekerTone(); var rwr = new AllTheCircles.Game.Audio.Rwr();
+            var seeker = new SeekerTone(); var caution = new MasterCaution();
             var cl = new Comms(); var cr = new Comms();
             float[] l = new float[N], r = new float[N];
             for (int s0 = 0; s0 < _mix.Length; s0 += N)
@@ -133,19 +117,14 @@ static class Lab
                 float t = s0 * Dsp.Inv;
                 Array.Clear(l); Array.Clear(r);
                 bool missile = false;
-                if (Rwr != null)
-                {
-                    var w = Rwr(t);
-                    rwr.Track = w.track; rwr.Launch = w.launch; rwr.Urgency = w.urgency; rwr.Window = w.window; rwr.Pan = w.pan;
-                    missile = w.launch;
-                }
+                if (Caution != null) missile = caution.On = Caution(t);
                 if (Seeker != null)
                 {
                     var k = Seeker(t);
                     seeker.Active = k.active; seeker.Progress = k.q; seeker.Locked = k.locked; seeker.Blocked = k.blocked;
                 }
                 seeker.Render(l, r, N, missile ? 0.55f : 1f);
-                rwr.Render(l, r, N, missile ? 0.35f : 1f, 1f);
+                caution.Render(l, r, N, 1f);
                 for (int i = 0; i < N && s0 + i < _mix.Length; i++)
                 {
                     _mix.L[s0 + i] += cl.Tick(l[i]);
