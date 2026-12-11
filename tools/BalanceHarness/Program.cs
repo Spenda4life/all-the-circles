@@ -32,6 +32,7 @@ using AllTheCircles.Sim.Flight;
 //       BFM situations (Situations.cs, issue #125): scripted starts where the full pull (selling out) or the managed turn
 //       should win, flown by bots that differ only in their pull rule: always pull, always manage, and the situational bot
 //       that picks. Then the situational bot against both over the mixed set (the situations, the neutral pass, the normal start).
+//       Apart from it, Energy edge (issue #133): a fast jet against a slow always-pull jet, and the energy-fighter windows.
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes] [jets]
 //       Jet matrix (Jets.cs, issues #21, #58, #63): harness-only airframe variants (burner, turner, carrier, and the candidates of #58
