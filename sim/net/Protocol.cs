@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 7;
+        public const ushort ProtocolVersion = 8;
         /// <summary>
         /// From this protocol on, the hello, the Reject and the LAN reply start with the same fields in every later version
         /// (docs/network.md, "Same build only"): the protocol number, then the sender's <see cref="BuildId"/>. So a build can
@@ -67,6 +67,26 @@ namespace AllTheCircles.Sim.Net
         public const int MaxPacketsPerPoll = 512;
         /// <summary>Games a LAN search lists at once.</summary>
         public const int MaxFoundGames = 32;
+
+        // The host's replay sent to clients for the debrief (issue #139; docs/network.md, "The debrief online"; docs/decisions.md).
+        /// <summary>Bytes of replay per <c>ReplayData</c> packet: with its 18-byte header well under <see cref="MaxDatagram"/>.</summary>
+        public const int ReplayChunkBytes = 1024;
+        /// <summary>The largest replay the host offers or a client takes (a full 4v4 match is under 1 MB).</summary>
+        public const int MaxReplayBytes = 8 << 20;
+        /// <summary>Chunk numbers in one ask, and chunks a client has in flight at once.</summary>
+        public const int ReplayWindow = 32;
+        /// <summary>Chunks a peer may have queued on the host; asks past it wait for the client to ask again.</summary>
+        public const int ReplayQueue = 64;
+        /// <summary>Seconds between a client's asks, and before it asks again for a chunk that didn't come.</summary>
+        public const double ReplayAskInterval = 0.1, ReplayResend = 0.6;
+        /// <summary>Seconds without a chunk or an answer before a client gives up on the download.</summary>
+        public const double ReplayStall = 15.0;
+        /// <summary>
+        /// Chunks a second the host sends one client (about 83 KB/s), and all clients together (about 125 KB/s, 1 Mbit/s):
+        /// what a busy 4v4 match's snapshots took to seven friends (20 a second of up to 930 bytes each), so a link that
+        /// carried the match carries this beside the lobby's few packets.
+        /// </summary>
+        public const double ReplayPeerRate = 80, ReplayHostRate = 120;
     }
 
     public enum PacketType : byte
@@ -76,12 +96,14 @@ namespace AllTheCircles.Sim.Net
         Input = 2,      // the latest ticks of stick (InputMessage), acks, map orders
         Bye = 3,
         Discover = 4,   // broadcast on the LAN: is anyone hosting?
+        ReplayAsk = 5,  // chunks of the host's replay of the last match (issue #139)
         // host -> client
         Lobby = 10,
         Snapshot = 11,  // events, order ack, then a Snapshot
         Reject = 12,
         Closed = 13,    // the host stopped hosting
         DiscoverReply = 14,
+        ReplayData = 15, // a chunk of the replay, or that there is none (yet)
     }
 
     /// <summary>Writes a packet into a buffer it reuses, so sending allocates nothing. Little-endian throughout.</summary>

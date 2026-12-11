@@ -82,7 +82,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief, part 1 of 4 (#136): `sim/Debrief.cs` builds every jet's and missile's track (10 samples a second: speed, height, g, energy) and the event list, gun fire grouped into bursts, from a replay, with the picture at any time for seeking; `BalanceHarness -- replay <file> --debrief` prints it
 - [x] Debrief, part 2 of 4 (#137): the viewer in the game, from the results screen (D) or the menu (the newest replay): jets with names and fading paths, missiles with tracks, free, follow and top-down cameras, play and pause, 0.25x to 8x, a timeline to seek; `--debrief=FILE` and `tools/smoke-debrief.sh` run it headless
 - [x] Debrief, part 3 of 4 (#138): event markers on the timeline and as animations (tracers, flares, flashes, kill marks), the event log (click to go there), the followed jet's speed, height, g and energy graphs with a second jet's energy to compare
-- [ ] Debrief, part 4 (#139): online sessions
+- [x] Debrief, part 4 of 4 (#139): online sessions: a friend's results screen fetches the host's replay (chunks with resends, a hash check, paced at 125 KB/s from the host) and opens the same viewer; `tools/smoke-online.sh` fetches and plays it headless
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 
 ## Sound

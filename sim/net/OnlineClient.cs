@@ -71,6 +71,13 @@ namespace AllTheCircles.Sim.Net
         /// <summary>True once the first snapshot is in and the mirror runs.</summary>
         public bool Running => State == Status.InMatch && _ticking;
 
+        // ---- the debrief (issue #139)
+        /// <summary>The download of the host's replay of the last match we flew (<see cref="FetchReplay"/>), or null.</summary>
+        public ReplayDownload Replay { get; private set; }
+        /// <summary>The id of the last match we had a seat in (-1: none yet): the one <see cref="FetchReplay"/> asks for.</summary>
+        public int LastMatchId { get; private set; } = -1;
+        private readonly List<int> _askBuf = new List<int>(NetConfig.ReplayWindow);
+
         // ---- stats for --netstats
         /// <summary>Seconds from a tick of stick to seeing the host's answer for it.</summary>
         public float RoundTrip => Net != null && Net.RoundTrips.Count > 0 ? Net.RoundTrips[Net.RoundTrips.Count - 1] : 0f;
@@ -137,6 +144,56 @@ namespace AllTheCircles.Sim.Net
                 return;
             }
             if (State != Status.InMatch && now >= _nextHello) SendHello();
+            if (Replay != null && Replay.Active)
+            {
+                var due = Replay.Due(now);
+                if (due.Count > 0)
+                {
+                    _askBuf.Clear();
+                    _askBuf.AddRange(due);
+                    _w.Reset();
+                    ReplayShare.WriteAsk(_w, Replay.MatchId, _askBuf);
+                    Send();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Starts fetching the host's replay of the last match we had a seat in (the player picked Debrief); false if there
+        /// is none to ask for. Asking again while one is under way or done changes nothing; after a failure it starts over.
+        /// Follow it on <see cref="Replay"/>.
+        /// </summary>
+        public bool FetchReplay()
+        {
+            if (State == Status.Closed || LastMatchId < 0) return false;
+            if (Replay != null && Replay.MatchId == LastMatchId && Replay.State != ReplayDownload.Status.Failed) return true;
+            Replay = new ReplayDownload(LastMatchId, _now);
+            return true;
+        }
+
+        /// <summary>
+        /// A chunk of the replay, or the host's word that there is none (yet). Checked whole: false if it can't be one. One
+        /// for another match than the download's, or with no download under way, changes nothing.
+        /// </summary>
+        private bool OnReplayData(ref ByteReader r)
+        {
+            int matchId = r.U8();
+            int status = r.U8();
+            if (!r.Ok) return false;
+            bool ours = Replay != null && Replay.MatchId == matchId;
+            if (status != ReplayShare.Ready)
+            {
+                if (r.Remaining != 0 || (status != ReplayShare.NotYet && status != ReplayShare.None)) return false;
+                if (ours) Replay.OnStatus(status, _now);
+                return true;
+            }
+            int size = (int)Math.Min(r.U32(), int.MaxValue);
+            ulong hash = r.U64();
+            int index = r.U16();
+            byte[] chunk = r.Rest();
+            if (!r.Ok || size <= 0 || size > NetConfig.MaxReplayBytes || index >= ReplayShare.ChunkCount(size)
+                || chunk.Length != ReplayShare.ChunkLength(size, index)) return false;
+            return !ours || Replay.OnChunk(size, hash, index, chunk, _now);
         }
 
         /// <summary>One datagram from the host; false if it was broken (it then changes nothing).</summary>
@@ -147,6 +204,7 @@ namespace AllTheCircles.Sim.Net
             {
                 case PacketType.Lobby: return OnLobby(ref r);
                 case PacketType.Snapshot: return OnSnapshot(ref r, length);
+                case PacketType.ReplayData: return OnReplayData(ref r);
                 case PacketType.Reject:
                     string why = r.Str();
                     if (!r.Ok) return false;
@@ -266,6 +324,9 @@ namespace AllTheCircles.Sim.Net
             _savedTuning = null;
         }
 
+        /// <summary>A match we have a seat in has started and <see cref="TakeMatch"/> will take it.</summary>
+        public bool MatchWaiting => _pendingStart != null && State != Status.Closed;
+
         /// <summary>
         /// True once when a match we have a seat in has started: <see cref="World"/> and <see cref="Jet"/> are then ready to draw.
         /// </summary>
@@ -289,6 +350,8 @@ namespace AllTheCircles.Sim.Net
             }
             Match = start;
             Jet = jet;
+            if (LastMatchId != start.MatchId) Replay = null; // a new match: the last one's download is moot
+            LastMatchId = start.MatchId;
             foreach (var a in view.Aircraft) a.Pilot = null; // the mirror is never ticked
             view.Events.Clear(); // events come from the host
             IPilot pilot = BotSeat ? new BotBrain(MyId * 31 + Match.Seed) : Pilot;

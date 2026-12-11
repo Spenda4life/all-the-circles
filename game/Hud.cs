@@ -469,12 +469,17 @@ namespace AllTheCircles.Game
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
                 $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
-            string next = Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt("Enter", "Back")}: leave the game"
-                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}" +
+            string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt("Enter", "Back")}: leave the game"
+                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}") +
                   (Root.CanDebriefMatch ? " · D: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
-            if (Root.CanDebriefMatch && Button(R(W / 2f - 100 * _scale, H * 0.3f + 180 * _scale, 200 * _scale, 40 * _scale), "<b>Debrief (D)</b>", _buttonCenter))
+            if (!Root.CanDebriefMatch) return;
+            // On a client the button shows the download of the host's replay (issue #139); the debrief opens when it is in.
+            if (Button(R(W / 2f - 160 * _scale, H * 0.3f + 180 * _scale, 320 * _scale, 40 * _scale), Root.DebriefButtonLabel, _buttonCenter))
                 _pending = Root.OpenMatchDebrief;
+            var d = Root.DebriefDownload;
+            if (d != null && d.State == ReplayDownload.Status.Failed)
+                Text(R(0, H * 0.3f + 226 * _scale, W, 30 * _scale), $"<color=#ffcc66>Couldn't get the replay: {d.Error}</color>", _labelCenter);
         }
 
         // ------------------------------------------------------------------ flight HUD

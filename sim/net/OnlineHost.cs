@@ -31,6 +31,12 @@ namespace AllTheCircles.Sim.Net
             public ushort OrderApplied;
             // for the net log (issue #94): this session's counts and sizes
             public int InputsTaken, LastSnapshotBytes, MaxSnapshotBytes, LeftOut;
+            // the replay (issue #139): chunks asked for and not yet sent, a status owed, this peer's share of the rate
+            public readonly List<int> ReplayQueue = new List<int>();
+            public int ReplayMatch = -1, ReplayStatus = -1, ReplayChunksSent;
+            public double ReplayCredit;
+            /// <summary>When each chunk of the offered replay last went to this peer (made at its first ask).</summary>
+            public double[] ReplaySentAt;
 
             public void ResetMatch()
             {
@@ -72,6 +78,12 @@ namespace AllTheCircles.Sim.Net
         private Snapshot _lastSnapshot;
         private long _snapshotBytes;
         private int _snapshotsSent;
+        // The replay offered to clients (issue #139): the match it is of, whether the game has said (the file may be null:
+        // not recorded), and the rate's credit.
+        private byte[] _replayFile;
+        private ulong _replayHash;
+        private int _replayMatch = -1, _replayTurn;
+        private double _replayCredit, _replayClock = -1;
 
         /// <summary>Everyone in the lobby, the host first.</summary>
         public readonly List<LobbyPlayer> Players = new List<LobbyPlayer>();
@@ -99,6 +111,11 @@ namespace AllTheCircles.Sim.Net
         public int Faults { get; private set; }
         /// <summary>Map orders taken from clients (each once, whatever the network repeats).</summary>
         public int OrdersTaken { get; private set; }
+        /// <summary>Replay chunks sent to clients this session, and their bytes (issue #139).</summary>
+        public int ReplayChunksSent { get; private set; }
+        public long ReplayBytesSent { get; private set; }
+        /// <summary>When a client last asked for the replay (the game's clock; -inf: never), so a --quit run waits for it.</summary>
+        public double LastReplayAsk { get; private set; } = double.NegativeInfinity;
         /// <summary>
         /// Joins, drops, returns and bot takeovers as one line each, for the host's net log (<see cref="HostNetLog"/>, which
         /// takes them). Unlike <see cref="Notices"/> they name the seat.
@@ -207,6 +224,8 @@ namespace AllTheCircles.Sim.Net
             foreach (var p in _peers)
                 if (now >= p.NextLobby) SendLobby(p);
 
+            SendReplay(now);
+
             // Once the match is over the world stops ticking: keep repeating the last snapshot so the final events get through.
             if (_world != null && _world.State != MatchState.Running && _lastSnapshot != null && now >= _nextResend)
             {
@@ -234,6 +253,7 @@ namespace AllTheCircles.Sim.Net
                     return true;
                 case PacketType.Hello: return OnHello(peerId, peer, ref r);
                 case PacketType.Input: return peer != null && OnInput(peer, ref r);
+                case PacketType.ReplayAsk: return peer != null && OnReplayAsk(peer, ref r);
                 case PacketType.Bye:
                     if (peer == null) return false;
                     Remove(peer, "left");
@@ -541,11 +561,16 @@ namespace AllTheCircles.Sim.Net
             _world = world;
             _lastSnapshot = null;
             _departed.Clear();
+            _replayFile = null; // the last match's replay is no longer offered
+            _replayMatch = -1;
             History = new PoseHistory(world);
             world.History = History;
             foreach (var p in _peers)
             {
                 p.ResetMatch();
+                p.ReplayQueue.Clear();
+                p.ReplaySentAt = null;
+                p.ReplayStatus = -1;
                 p.AckEvent = _nextEventSeq - 1;
                 p.NextLobby = _now; // tell them now
                 var a = world.Get(s.SlotOf(p.Player.Id));
@@ -599,6 +624,101 @@ namespace AllTheCircles.Sim.Net
             foreach (var p in _peers) if (p.Pilot != null && p.Jet != null) _acks[p.Jet.Id] = p.Pilot.AppliedTick;
             _lastSnapshot = Snapshot.Capture(_world, _world.Ticks, _acks);
             foreach (var p in _peers) if (p.Jet != null) SendSnapshot(p, _lastSnapshot);
+        }
+
+        // ------------------------------------------------------------------ the replay (issue #139)
+
+        /// <summary>
+        /// The match <paramref name="matchId"/> is over and this is the game's recording of it (null: not recorded, or it
+        /// could not be saved): clients that ask get it, until the next match starts. Over <see cref="NetConfig.MaxReplayBytes"/>
+        /// it is not offered.
+        /// </summary>
+        public void ShareReplay(int matchId, byte[] file)
+        {
+            _replayMatch = matchId;
+            _replayFile = file != null && file.Length > 0 && file.Length <= NetConfig.MaxReplayBytes ? file : null;
+            _replayHash = _replayFile != null ? ReplayShare.Hash(_replayFile) : 0;
+            foreach (var p in _peers) { p.ReplayQueue.Clear(); p.ReplaySentAt = null; }
+        }
+
+        /// <summary>
+        /// A client asks for chunks of the replay of match <c>matchId</c>. Read whole and checked first; then the chunks that
+        /// exist join the peer's queue (up to <see cref="NetConfig.ReplayQueue"/>, each once), or the peer is owed an
+        /// answer that there is none yet, or none at all. What the host sends is paced in <see cref="SendReplay"/>, so asking
+        /// more often gets nothing faster.
+        /// </summary>
+        private bool OnReplayAsk(Peer p, ref ByteReader r)
+        {
+            int matchId = r.U8();
+            int n = r.U8();
+            if (!r.Ok || n > NetConfig.ReplayWindow || r.Remaining != 2 * n) return false;
+            p.LastHeard = _now;
+            p.ReplayMatch = matchId;
+            LastReplayAsk = _now;
+            if (_replayMatch != matchId)
+            {
+                p.ReplayStatus = Match != null && Match.MatchId == matchId ? ReplayShare.NotYet : ReplayShare.None;
+                return true;
+            }
+            if (_replayFile == null) { p.ReplayStatus = ReplayShare.None; return true; }
+            int count = ReplayShare.ChunkCount(_replayFile.Length);
+            if (p.ReplaySentAt == null || p.ReplaySentAt.Length != count)
+            {
+                p.ReplaySentAt = new double[count];
+                Array.Fill(p.ReplaySentAt, double.NegativeInfinity);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int index = r.U16();
+                // A chunk sent a moment ago is most likely still on its way (the ask crossed it): not again yet.
+                if (index >= count || _now - p.ReplaySentAt[index] < NetConfig.ReplayResend / 2) continue;
+                if (p.ReplayQueue.Count < NetConfig.ReplayQueue && !p.ReplayQueue.Contains(index)) p.ReplayQueue.Add(index);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Each frame: the answers owed, then queued chunks, a peer at a time in turn, within
+        /// <see cref="NetConfig.ReplayPeerRate"/> each and <see cref="NetConfig.ReplayHostRate"/> in all.
+        /// </summary>
+        private void SendReplay(double now)
+        {
+            double dt = _replayClock < 0 ? 0 : Math.Clamp(now - _replayClock, 0.0, 0.25);
+            _replayClock = now;
+            _replayCredit = Math.Min(_replayCredit + dt * NetConfig.ReplayHostRate, NetConfig.ReplayHostRate * 0.25 + 1);
+            foreach (var p in _peers)
+            {
+                p.ReplayCredit = Math.Min(p.ReplayCredit + dt * NetConfig.ReplayPeerRate, NetConfig.ReplayPeerRate * 0.25 + 1);
+                if (p.ReplayStatus < 0) continue;
+                _w.Reset();
+                ReplayShare.WriteStatus(_w, p.ReplayMatch, p.ReplayStatus);
+                Send(p.PeerId);
+                p.ReplayStatus = -1;
+            }
+            if (_replayFile == null || _peers.Count == 0) return;
+            bool sent = true;
+            while (sent && _replayCredit >= 1)
+            {
+                sent = false;
+                for (int k = 0; k < _peers.Count && _replayCredit >= 1; k++)
+                {
+                    var p = _peers[(_replayTurn + k) % _peers.Count];
+                    if (p.ReplayQueue.Count == 0 || p.ReplayCredit < 1) continue;
+                    int index = p.ReplayQueue[0];
+                    p.ReplayQueue.RemoveAt(0);
+                    _w.Reset();
+                    ReplayShare.WriteChunk(_w, _replayMatch, _replayFile, _replayHash, index);
+                    Send(p.PeerId);
+                    if (p.ReplaySentAt != null && index < p.ReplaySentAt.Length) p.ReplaySentAt[index] = now;
+                    p.ReplayCredit -= 1;
+                    p.ReplayChunksSent++;
+                    _replayCredit -= 1;
+                    ReplayChunksSent++;
+                    ReplayBytesSent += _w.Length;
+                    sent = true;
+                }
+                _replayTurn = (_replayTurn + 1) % Math.Max(1, _peers.Count);
+            }
         }
 
         // ------------------------------------------------------------------ sending
