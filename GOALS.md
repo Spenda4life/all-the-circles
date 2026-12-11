@@ -6,17 +6,32 @@ The owner sets direction here and in issues. Agents read this as commander's int
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
-## Current milestone: play online with friends ("Now" in [docs/roadmap.md](docs/roadmap.md))
+The game stands on three pillars, the three decisions of a match, in order (owner, 2026-12-11). Do all three well and you win; the game is balanced so that skill at these three is what decides a match, and nothing else does.
 
-The owner's only milestone for now (2026-12-07): one player hosts a match on their own PC and friends join over the network ([docs/network.md](docs/network.md)).
+1. **The pre-game choice**: a jet, a loadout or similar, picked before the match starts. It sets what you are good at.
+2. **The pre-merge plan**: squad tactics and strategy on the way in, how and where you choose to close.
+3. **The fight**: energy management through the merge and after it.
 
-1. **Online play works and feels right**: server-authoritative host, client prediction and interpolation, lag compensation, bots in empty seats, LAN and direct-address joining. Built; next is play-testing it with friends.
-2. **Fix what play-testing online finds** before anything else (feel, dropped packets, the lobby).
-3. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
+Each layer should matter and feed the next: the pre-game choice shapes which plans make sense, and the plan shapes the energy state you bring to the merge.
 
-The flight-sim rebuild goals (bots on tactics, no fuelled crashes, the network test, the jet triangle measurement) are done or measured; "find the game" resumes after this milestone.
+The whole point is energy management. No single tactic should win overall; the BFM-correct move for the situation should win (sell out energy for a reachable shot, a managed sustained turn when the payoff is longer term). Real BFM options are exaggerated enough that it is clear what each player is trying to do.
 
-Play-testing items (feel, visuals, match, sound) are the owner's; agents ship changes that can be play-tested and label them `needs-playtest`.
+## Current milestone: make energy management the fight (set 2026-12-11)
+
+Online play with friends is done (owner, 2026-12-10). "Find the game" resumes as this milestone, in this order:
+
+1. **Fixes from online play-testing come first**, whenever they come in (feel, dropped packets, the lobby, build mismatch).
+2. **Finish the debrief** (#131): parts 3 and 4 (#138, #139), so friends can rewatch a match together, then cut release 0.2.0.
+3. **A simple front menu.** Opening the game is busy today: dev tools, version clutter, too many options. The first screen offers only what a player needs to start or join a match; settings, dev and debug options and version details move behind a Settings page.
+4. **Break the stalemate.** Two-circle fights must not lock up into a chase where nobody gains ground. Disengaging from a stalemate has to be a viable choice (today breaking off just gets you shot).
+5. **Loadouts that mean something.** Today's options (missiles, flares, jammer pods) give no real advantage one way or another. This is the pre-game layer of the three above. Decide first what the distinct strategies are (pre-merge plans and the fights they lead to), then simplify the pre-game choice so each option clearly serves a strategy and has a clear cost. Cutting options is fine.
+6. **Bots that manage energy** (#125, next step #145).
+7. **Head-on collisions.** One-circle gun passes should not end with jets flying through each other.
+8. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
+
+New ideas that serve energy-management play (for example SAM sites closing in, #113, and fuel burn following thrust, #114) are in scope for debate again.
+
+Play-testing items (feel, visuals, match, sound, menus) are the owner's; agents ship changes that can be play-tested and label them `needs-playtest`.
 
 ## Definition of done
 
@@ -30,3 +45,4 @@ Play-testing items (feel, visuals, match, sound) are the owner's; agents ship ch
 - Unity. Gone; the game is Godot 4.7 .NET.
 - Art assets. Visuals are built in code.
 - Bumping the Godot version or `Godot.NET.Sdk` in `AllTheCircles.csproj`. It must match the owner's editor.
+- All-aspect missiles. Both sides would unload head-on before the merge and the fight becomes point-and-shoot.
