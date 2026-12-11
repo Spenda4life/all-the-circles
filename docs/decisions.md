@@ -662,3 +662,11 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 **Why.** The owner's ear: one clear alarm for "fox 2 coming at you" reads better than two warning families and a countdown in the sound. It also fits the physics: heat-seekers give no real lock warning (the tracked buzz was already marked as a stand-in), and with automatic flares the pilot no longer needs the sound to time the flare window. The HUD's MISSILE countdown and the map's warning stay.
 
 **Alternatives.** Keeping the tracked buzz under the caution (the owner asked for one sound); a caution that speeds up as the missile closes (that is the countdown he dropped); a caution that stops after a few rounds (left as the `Repeats` field, default 0: until the missile is gone). `Aircraft.Tracked` stays in the sim, which still computes it, in case the HUD wants it later.
+
+## 2026-12-11: The game always opens fullscreen
+
+**Decision (owner).** The game starts fullscreen (`window/size/mode=3` in `project.godot`), from the editor, `tools/Play.ps1`, the desktop shortcut and the installed release alike.
+
+**Why.** The owner asked for it: a dogfight wants the whole screen, and a 1600x900 window on a bigger monitor left the desktop showing around it. The UI already stretches to any size (`canvas_items`, `expand`).
+
+**Alternatives.** Exclusive fullscreen (mode 4): slower alt-tab and a display mode change on some monitors, for little gain on Windows. A fullscreen toggle in the menu: not asked for. For two copies on one PC, Godot's built-in `--windowed` switch still gives a window, so no game code was needed.
