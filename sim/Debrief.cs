@@ -147,10 +147,9 @@ namespace AllTheCircles.Sim
             if (replay.Commit != BuildInfo.Commit)
                 throw new ReplayException($"replay was recorded by build {replay.Commit}; this is build {BuildInfo.Commit}. " +
                                           "Replays play on the same build only: check out that commit to see it");
-            var d = new Debrief();
-            var b = new Builder(d);
-            var p = replay.Play(terrain, b.AfterTick, b.Begin);
-            b.End(p.World);
+            Recorder b = null;
+            var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w));
+            var d = b.End(p.World);
             d.Held = p.Held;
             return d;
         }
@@ -171,9 +170,14 @@ namespace AllTheCircles.Sim
             return TryBuild(replay, terrain, out debrief, out error);
         }
 
-        private sealed class Builder
+        /// <summary>
+        /// Builds a debrief while a world runs: made on the world before its first tick, fed after every tick (with that
+        /// tick's events still in <see cref="World.Events"/>), ended after the last. <see cref="Build"/> drives it from a
+        /// replay; tests drive it from a scripted world (a mid-air no seeded match has).
+        /// </summary>
+        public sealed class Recorder
         {
-            private readonly Debrief _d;
+            private readonly Debrief _d = new Debrief { Held = true };
             private int[] _rounds;
             private DebriefEvent[] _burst;
             private readonly Dictionary<int, (Missile Missile, MissileTrack Track)> _flying = new Dictionary<int, (Missile, MissileTrack)>();
@@ -181,10 +185,8 @@ namespace AllTheCircles.Sim
             private readonly List<int> _ended = new List<int>();
             private readonly Dictionary<DebriefEvent, Dictionary<int, int>> _burstHits = new Dictionary<DebriefEvent, Dictionary<int, int>>();
 
-            public Builder(Debrief d) { _d = d; }
-
-            /// <summary>The world as built, before the first tick.</summary>
-            public void Begin(World w)
+            /// <summary>On the world as built, before the first tick.</summary>
+            public Recorder(World w)
             {
                 _rounds = new int[w.Aircraft.Count];
                 _burst = new DebriefEvent[w.Aircraft.Count];
@@ -289,8 +291,8 @@ namespace AllTheCircles.Sim
                 }
             }
 
-            /// <summary>After the last tick: close the tracks still open, and write the bursts' lines.</summary>
-            public void End(World w)
+            /// <summary>After the last tick: close the tracks still open, write the bursts' lines, and hand over the debrief.</summary>
+            public Debrief End(World w)
             {
                 int tick = w.Ticks;
                 _d.Ticks = tick;
@@ -318,6 +320,7 @@ namespace AllTheCircles.Sim
                     }
                     else e.Text = $"{who} fired {e.Rounds} rounds, none hit";
                 }
+                return _d;
             }
 
             private static bool Collided(World w, SimEvent e) =>

@@ -683,6 +683,10 @@ namespace AllTheCircles.Game
                 var d = p.Debrief;
                 GD.Print($"[debrief] reached the end: {p.Time:0.0} of {d.Duration:0.0} s at {p.Speed:0.##}x, {d.Jets.Count} jets, " +
                          $"{d.MissileTracks.Count} missiles, {d.Events.Count} events, held {(d.Held ? "yes" : "no")}, built in {_debrief.BuildSeconds:0.0} s");
+                var m = _debrief.Marks;
+                GD.Print($"[debrief] marked {m.Markers.Count} of {d.Events.Count} events; markers {(p.ShowMarkers ? "on" : "off")}, " +
+                         $"graphs {(p.ShowGraphs ? "on" : "off")} ({_debrief.Graphs[0].Count} columns, jet {p.FollowJet}), log {(p.ShowLog ? "on" : "off")} " +
+                         $"({m.Markers.Count} lines, last: {(m.Markers.Count > 0 ? m.LogLine(m.Markers[m.Markers.Count - 1]).ToString() : "none")})");
                 GetTree().Quit(0);
             }
             else if (_quitAfter > 0f && Now - _debriefSince > _quitAfter)

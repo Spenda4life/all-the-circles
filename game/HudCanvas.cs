@@ -105,6 +105,20 @@ namespace AllTheCircles.Game
             return _click.HasValue && r.HasPoint(_click.Value);
         }
 
+        /// <summary>Where the mouse is over <paramref name="r"/> (false when it is not, or the cursor is captured).</summary>
+        protected bool Hover(Rect2 r, out Vector2 at)
+        {
+            at = GetLocalMousePosition();
+            return Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(at);
+        }
+
+        /// <summary>Where this frame's click landed in <paramref name="r"/>, if it did.</summary>
+        protected bool Clicked(Rect2 r, out Vector2 at)
+        {
+            at = _click ?? default;
+            return _click.HasValue && r.HasPoint(_click.Value);
+        }
+
         /// <summary>Horizontal slider identified by <paramref name="id"/>; returns the new value.</summary>
         protected float Slider(string id, Rect2 r, float value, float min, float max) => Slider(id, r, value, min, max, out _);
 
