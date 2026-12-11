@@ -49,6 +49,10 @@ using AllTheCircles.Sim.Flight;
 //       warning if they differ: check out its commit first), puts its own shared tuning in place, compares its state hash
 //       once a second, then lists the match's events. Exit 0: every checkpoint held; 1: one differed; 2: refused.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- replay <file.atcr> --debrief
+//       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
+//       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
+//
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
@@ -82,8 +86,9 @@ bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode) argList.RemoveAt(0);
+bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
-    return ReplayCheck.PlayFile(argList[0], Terrain.Shared);
+    return debriefMode ? ReplayCheck.DebriefFile(argList[0], Terrain.Shared) : ReplayCheck.PlayFile(argList[0], Terrain.Shared);
 string replaySave = null;
 int saveAt = argList.IndexOf("--save");
 if (replayMode && saveAt >= 0 && saveAt + 1 < argList.Count) { replaySave = argList[saveAt + 1]; argList.RemoveRange(saveAt, 2); }

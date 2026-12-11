@@ -717,3 +717,14 @@ Base 26% and 19%. `Pull v Manage` was unchanged in every start in every setting 
 **Why.** The owner asked for it: a dogfight wants the whole screen, and a 1600x900 window on a bigger monitor left the desktop showing around it. The UI already stretches to any size (`canvas_items`, `expand`).
 
 **Alternatives.** Exclusive fullscreen (mode 4): slower alt-tab and a display mode change on some monitors, for little gain on Windows. A fullscreen toggle in the menu: not asked for. For two copies on one PC, Godot's built-in `--windowed` switch still gives a window, so no game code was needed.
+
+## 2026-12-11: Debrief samples 10 times a second; a burst is fire less than 0.25 s apart
+
+**Decision (agent, #136).**
+- **Sample rate.** The debrief keeps each jet every 6 ticks (10 Hz), plus the tick it went down and the last tick; missiles every 6 ticks plus their first and last tick in the air. At about 48 bytes a sample that is 29 KB per jet per minute, under 2 MB (1.8 MB) for an 8-minute 4v4. Between samples the viewer gets a lerp of position and numbers and a slerp of attitude: at 250 m/s a jet moves 25 m between samples, and a 9 g turn turns it about 20° in that time, which a straight line between samples draws close enough for a debrief. Exact samples at the tick of death and at the end keep the kill and the match's last picture exact.
+- **Bursts.** A burst is a run of ticks in which the jet fired rounds (`Aircraft.RoundsFired` went up, so an overheated gun with the trigger held is not firing) with no gap longer than 15 ticks (0.25 s). Bots pulse the trigger a few ticks at a time while tracking, and a person taps it; both read as one burst at that gap. A gun hit counts to its shooter's latest burst: rounds still in the air when the next burst starts are credited to the new one, which is rare at a 2 s round life and a 0.25 s gap. A burst names the jet it hit most.
+- **Built on playback, no new hooks.** `Replay.Play` takes optional callbacks (the world as built, then after each tick with its events still there); nothing in `World` changed (`BalanceHarness -- 20 --compare`: no differences).
+- **Same build only.** `Debrief.Build` refuses a recording whose commit is not this build's, as online play does (#128), with the reason; the harness's `replay <file>` still plays one with a warning, for diagnosing.
+
+**Alternatives.** Keeping every tick (60 Hz): 6 times the memory for no visible gain. Recording the debrief while the match is flown instead of from the replay: two code paths, and an online client could not build it from the host's replay. Grouping by the trigger input: counts held-but-overheated time as firing.
+

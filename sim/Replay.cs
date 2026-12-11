@@ -107,18 +107,22 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Builds the match (<see cref="Build"/>), flies every recorded tick and compares each checkpoint. Goes on past a
-        /// difference, so the events of a playback that diverged are still there to read.
+        /// difference, so the events of a playback that diverged are still there to read. <paramref name="begin"/> sees the
+        /// world as built, <paramref name="afterTick"/> the world after each tick with that tick's events still in it (the
+        /// debrief reads the match this way); neither may change it.
         /// </summary>
-        public Playback Play(Terrain terrain)
+        public Playback Play(Terrain terrain, Action<World> afterTick = null, Action<World> begin = null)
         {
             var p = new Playback { World = Build(terrain) };
             var w = p.World;
             Check(p, 0);
+            begin?.Invoke(w);
             for (int i = 0; i < Ticks && w.State == MatchState.Running; i++)
             {
                 w.Tick(SimConfig.Dt);
                 (w.History as PoseHistory)?.Record();
                 if (w.Ticks % CheckpointTicks == 0) Check(p, w.Ticks / CheckpointTicks);
+                afterTick?.Invoke(w);
                 foreach (var e in w.Events) if (e.Type != SimEventType.Sweep) p.Events.Add((w.Ticks, e));
                 w.Events.Clear();
             }
