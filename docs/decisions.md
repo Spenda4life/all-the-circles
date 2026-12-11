@@ -655,3 +655,10 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Alternatives.** Warning instead of refusing for dirty or unknown builds (the debate's version): the owner chose strict. Hashing the code or the tuning: out of scope. Ordering dev builds by commit graph: needs git at run time; the commit time travels in four bytes.
 
+## 2026-12-10: One master caution instead of the "tracked" buzz and the missile warble
+
+**Decision (owner).** The headset's defensive sounds are now a single master caution: a short phrase of alternating notes, repeated while an enemy heat-seeker the jet has seen is homing on it (`Aircraft.Threat`), and silent when that missile is beaten or gone. The "tracked" buzz (an enemy seeker holding you before launch) and the launch warble that sped up with the seconds to impact are gone. The sound is the owner's pick from five rendered takes in the style of a fighter's missile warning: a low, buzzy warble between 900 and 1,250 Hz, about 13 note changes a second.
+
+**Why.** The owner's ear: one clear alarm for "fox 2 coming at you" reads better than two warning families and a countdown in the sound. It also fits the physics: heat-seekers give no real lock warning (the tracked buzz was already marked as a stand-in), and with automatic flares the pilot no longer needs the sound to time the flare window. The HUD's MISSILE countdown and the map's warning stay.
+
+**Alternatives.** Keeping the tracked buzz under the caution (the owner asked for one sound); a caution that speeds up as the missile closes (that is the countdown he dropped); a caution that stops after a few rounds (left as the `Repeats` field, default 0: until the missile is gone). `Aircraft.Tracked` stays in the sim, which still computes it, in case the HUD wants it later.
