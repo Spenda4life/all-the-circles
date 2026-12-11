@@ -6,6 +6,14 @@ The owner sets direction here and in issues. Agents read this as commander's int
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
+A match is three layers of decisions, in order (owner, 2026-12-11):
+
+1. **The pre-game choice**: a jet, a loadout or similar, picked before the match starts. It sets what you are good at.
+2. **The pre-merge plan**: squad tactics and strategy on the way in, how and where you choose to close.
+3. **The fight**: energy management through the merge and after it.
+
+Each layer should matter and feed the next: the pre-game choice shapes which plans make sense, and the plan shapes the energy state you bring to the merge.
+
 The whole point is energy management. No single tactic should win overall; the BFM-correct move for the situation should win (sell out energy for a reachable shot, a managed sustained turn when the payoff is longer term). Real BFM options are exaggerated enough that it is clear what each player is trying to do.
 
 ## Current milestone: make energy management the fight (set 2026-12-11)
@@ -16,7 +24,7 @@ Online play with friends is done (owner, 2026-12-10). "Find the game" resumes as
 2. **Finish the debrief** (#131): parts 3 and 4 (#138, #139), so friends can rewatch a match together, then cut release 0.2.0.
 3. **A simple front menu.** Opening the game is busy today: dev tools, version clutter, too many options. The first screen offers only what a player needs to start or join a match; settings, dev and debug options and version details move behind a Settings page.
 4. **Break the stalemate.** Two-circle fights must not lock up into a chase where nobody gains ground. Disengaging from a stalemate has to be a viable choice (today breaking off just gets you shot).
-5. **Loadouts that mean something.** Today's options (missiles, flares, jammer pods) give no real advantage one way or another. Decide first what the distinct strategies are, then simplify the loadouts so each one clearly serves a strategy and has a clear cost. Cutting options is fine.
+5. **Loadouts that mean something.** Today's options (missiles, flares, jammer pods) give no real advantage one way or another. This is the pre-game layer of the three above. Decide first what the distinct strategies are (pre-merge plans and the fights they lead to), then simplify the pre-game choice so each option clearly serves a strategy and has a clear cost. Cutting options is fine.
 6. **Bots that manage energy** (#125, next step #145).
 7. **Head-on collisions.** One-circle gun passes should not end with jets flying through each other.
 8. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
