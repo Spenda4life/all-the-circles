@@ -6,7 +6,7 @@ The owner sets direction here and in issues. Agents read this as commander's int
 
 Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
 
-A match is three layers of decisions, in order (owner, 2026-12-11):
+The game stands on three pillars, the three decisions of a match, in order (owner, 2026-12-11). Do all three well and you win; the game is balanced so that skill at these three is what decides a match, and nothing else does.
 
 1. **The pre-game choice**: a jet, a loadout or similar, picked before the match starts. It sets what you are good at.
 2. **The pre-merge plan**: squad tactics and strategy on the way in, how and where you choose to close.
