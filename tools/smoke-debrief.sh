@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Smoke test of the debrief viewer in the real game (issue #137): a headless offline match with a bot in the player's seat
-# writes a replay, then a headless copy opens it with --debrief, plays it at 8x and must reach the end.
+# Smoke test of the debrief viewer in the real game (issues #137, #138): a headless offline match with a bot in the player's
+# seat writes a replay, then a headless copy opens it with --debrief, plays it at 8x and must reach the end, with a marker
+# for every event of the model and the graphs and the log on.
 #
 #   tools/smoke-debrief.sh          # Linux; downloads the matching Godot .NET build once into the user cache
 #   GODOT=/path/to/godot tools/smoke-debrief.sh   # any OS, e.g. Git Bash on Windows with the owner's editor
@@ -59,8 +60,16 @@ rc=$?
 clean "$TMP/debrief.log" debrief
 grep -q '^\[debrief\] reached the end: ' "$TMP/debrief.log" || fail "the debrief never printed '[debrief] reached the end'"
 grep -q 'held yes' "$TMP/debrief.log" || fail "the replay did not hold (its playback left the match)"
+# Issue #138: every event of the model has a marker, with the markers, graphs and log on.
+MARKED="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events; markers on, graphs on (\([0-9]*\) columns.*log on.*/\1 \2 \3/p' "$TMP/debrief.log" | tail -n1)"
+if [ -z "$MARKED" ]; then fail "the debrief never printed '[debrief] marked N of N events' with markers, graphs and log on"
+else
+    set -- $MARKED
+    [ "$1" = "$2" ] || fail "marked $1 events of the model's $2"
+    [ "$3" -gt 0 ] || fail "the graphs had no columns"
+fi
 
-echo "----- last lines of debrief.log"; grep -E '^\[debrief\]' "$TMP/debrief.log" | tail -n 3
+echo "----- last lines of debrief.log"; grep -E '^\[debrief\]' "$TMP/debrief.log" | tail -n 4
 if [ "$FAILS" -eq 0 ]; then say "PASS: match and debrief"; exit 0; fi
 for f in "$TMP/match.log" "$TMP/debrief.log"; do echo "----- $(basename "$f")"; cat "$f"; done
 say "FAIL: $FAILS check(s) failed"; exit 1

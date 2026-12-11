@@ -29,6 +29,10 @@ namespace AllTheCircles.Sim
         public DebriefCamera Camera = DebriefCamera.Follow;
         /// <summary>The jet the follow camera looks at (its id).</summary>
         public int FollowJet { get; private set; }
+        /// <summary>A second jet whose energy the graph draws beside the followed jet's (issue #138), or -1.</summary>
+        public int CompareJet { get; private set; } = -1;
+        /// <summary>What is drawn over the playback (issue #138): all on by default.</summary>
+        public bool ShowMarkers = true, ShowGraphs = true, ShowLog = true;
 
         private bool _endReached;
 
@@ -90,6 +94,12 @@ namespace AllTheCircles.Sim
         public void Faster() => SetSpeed(SpeedIndex + 1);
         public void Slower() => SetSpeed(SpeedIndex - 1);
 
+        private void SetFollow(int id)
+        {
+            FollowJet = id;
+            if (CompareJet == id) CompareJet = -1;
+        }
+
         public void NextCamera() => Camera = (DebriefCamera)(((int)Camera + 1) % 3);
 
         /// <summary>
@@ -106,9 +116,30 @@ namespace AllTheCircles.Sim
             for (int k = 1; k <= n; k++)
             {
                 int i = ((start + dir * k) % n + n) % n;
-                if (AliveAt(i, Time)) { FollowJet = i; return; }
+                if (AliveAt(i, Time)) { SetFollow(i); return; }
             }
-            FollowJet = ((start + dir) % n + n) % n;
+            SetFollow(((start + dir) % n + n) % n);
+        }
+
+        /// <summary>Follows jet <paramref name="id"/> with the follow camera (a log entry's jet); a compared jet it becomes is dropped.</summary>
+        public void Follow(int id)
+        {
+            if (id < 0 || id >= Debrief.Jets.Count) return;
+            Camera = DebriefCamera.Follow;
+            FollowJet = id;
+            if (CompareJet == id) CompareJet = -1;
+        }
+
+        /// <summary>
+        /// The jet compared with the followed one: the next in id order that is not the followed jet, and after the last,
+        /// none (-1). Jets already down count: their energy up to the end is what the graph shows.
+        /// </summary>
+        public void CycleCompare()
+        {
+            int n = Debrief.Jets.Count;
+            for (int i = CompareJet + 1; i < n; i++)
+                if (i != FollowJet) { CompareJet = i; return; }
+            CompareJet = -1;
         }
 
         /// <summary>Whether jet <paramref name="id"/> is still flying at <paramref name="seconds"/>.</summary>
