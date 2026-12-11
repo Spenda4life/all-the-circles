@@ -30,6 +30,7 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 - Keep up to date: an installed copy asks GitHub once at start whether a newer release is out and the menu says so (click it for the download page); a host turns away an older copy with the same link. `--noupdatecheck` skips the question.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
 - More: `--port=N`, `--name=NAME`, `--netstats` (round trip, corrections and packet sizes every 5 s), `--botseat` (a bot flies your jet), `--autostart=N` (host launches when N people are in), `--token=HEX` (this copy's seat key for rejoining after a drop, instead of the install's; for two copies on one PC), `--norecord` (no replays or net logs), `--portmap` / `--noportmap` (open the router's port without asking / never ask), `--noupdatecheck` (don't ask GitHub for a newer release). How it works: [docs/network.md](docs/network.md). Smoke test of the real game, host and join headless: `tools/smoke-online.sh` (set `GODOT` to the Godot .NET `_console.exe` on Windows, in Git Bash).
+- Offline, `--autostart --botseat --quit=60` flies a 4v4 with a bot in your seat and quits after 60 s, writing its replay. `--debrief=FILE` opens a replay's debrief, plays it at 8x and quits when it reaches the end, printing `[debrief] reached the end: ...` (with `--quit=S`, exit 1 if it hasn't after S seconds; with `--shot=DIR`, it saves the three cameras a third of the way in). `tools/smoke-debrief.sh` runs both headless.
 
 **Reporting a play-test problem.** Every offline match and every match you host is saved as a replay, with a net log beside it when you host; a friend who joins gets a net log of their own. They are in Godot's user folder (on Windows `%APPDATA%\Godot\app_userdata\All the Circles\`): `replays/` holds `<UTC date-time>-<size>.atcr` and, for hosted matches, `<same name>.netlog.txt`; `netlogs/` holds each client's `<UTC date-time>-client.netlog.txt`. The newest 20 of each are kept. When something felt wrong, open an issue, say roughly when in the match, and attach the files: the host attaches the replay and its net log, a friend attaches their client log. The replay holds the whole match (everyone's sticks, the host's dev-menu values, the build's git commit); an agent checks out that commit and plays it with `BalanceHarness -- replay <file>`. Turn recording off with the dev menu's Network test switch or `--norecord`. A change to a shared dev-menu value mid-match ends that match's replay at the tick before (a playback would part from the match after it).
 
@@ -67,6 +68,22 @@ Flares are automatic: when a missile is close they drop by themselves until they
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
+
+### Debrief
+After a match you fought offline or hosted, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then shows every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain. Esc goes back to where you opened it.
+
+| Keyboard and mouse | |
+|---|---|
+| Space | Play, pause (at the end it starts over) |
+| Left, Right | 5 s back, on; or click or drag the timeline |
+| [ and ] | Slower, faster: 0.25x to 8x |
+| C | Camera: free, follow a jet, top-down |
+| F, Shift+F | Follow the next, previous jet still flying |
+| Right mouse | Look (free camera), orbit (follow) |
+| Wheel | Zoom (follow, top-down); the free camera's speed |
+| W A S D, Q E, Shift | Move the free camera, down and up, faster |
+
+Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back. Online friends can't open it yet (#139).
 
 In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the pylon picker: outer and inner pairs, each missiles, flare pods or jammer pods.
 
