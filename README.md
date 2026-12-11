@@ -128,6 +128,12 @@ dotnet run -c Release --project tools/BalanceHarness -- replay path/to/20261208-
 Plays one replay file, such as a play-test's (#94): prints the build that recorded it beside the harness's own (a warning when they differ: playback is same-build only), puts the file's own shared tuning in place, compares the state hash once a second, and lists the match's events (kills, missiles, hits, flares) with their ticks and times. Exit 0 if every checkpoint held, 1 if one differed (it still prints the whole playback), 2 if the file was refused.
 
 ```bash
+dotnet run -c Release --project tools/BalanceHarness -- replay path/to/20261208-201500-2v2.atcr --debrief
+```
+
+Prints the file's debrief (`sim/Debrief.cs`, #136): the event list with gun fire grouped into bursts (rounds, hits, on whom), then each jet's samples, when it went down, its top speed and g, lowest height and highest energy. Another build's file is refused (same build only). Exit codes as above.
+
+```bash
 dotnet run -c Release --project tools/BalanceHarness -- plans 50
 ```
 

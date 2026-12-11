@@ -53,6 +53,41 @@ static class ReplayCheck
         return p.Held ? 0 : 1;
     }
 
+    /// <summary>
+    /// Builds a replay file's debrief (issue #136) and prints its event list, then each jet's peaks and what the tracks take
+    /// in memory. 0: built and the playback held; 1: built but it diverged; 2: refused (another build, other tuning, bad bytes).
+    /// </summary>
+    public static int DebriefFile(string path, Terrain terrain)
+    {
+        Replay replay;
+        try { replay = Replay.FromBytes(System.IO.File.ReadAllBytes(path)); }
+        catch (ReplayException e) { Console.WriteLine($"REFUSED: {e.Message}"); return 2; }
+        catch (System.IO.IOException e) { Console.WriteLine($"REFUSED: can't read {path}: {e.Message}"); return 2; }
+        replay.UseItsTuning();
+        if (!Debrief.TryBuild(replay, terrain, out var d, out string error)) { Console.WriteLine($"REFUSED: {error}"); return 2; }
+        PrintDebrief(d, path);
+        return d.Held ? 0 : 1;
+    }
+
+    public static void PrintDebrief(Debrief d, string title)
+    {
+        Console.WriteLine($"DEBRIEF {title}: {d.Duration:0.0} s, {d.Jets.Count} jets, " +
+                          (d.Winner < 0 ? "no winner" : $"{World.TeamName(d.Winner)} won") + (d.Held ? "" : " (the playback DIVERGED: later lines are not the match)"));
+        Console.WriteLine();
+        foreach (var e in d.Events)
+            Console.WriteLine($"  {e.Time,7:0.00} s  {e.Kind,-15} {e.Text}");
+        Console.WriteLine();
+        Console.WriteLine("jet                    team  samples  down at   top speed  top g  min height  max energy");
+        foreach (var j in d.Jets)
+        {
+            float speed = 0, g = 0, low = float.MaxValue, energy = 0;
+            foreach (var s in j.Samples) { speed = Math.Max(speed, s.Speed); g = Math.Max(g, s.G); low = Math.Min(low, s.Height); energy = Math.Max(energy, s.Energy); }
+            string down = j.DeathTick < 0 ? "-" : $"{j.DeathTick / SimConfig.TickRate:0.0} s";
+            Console.WriteLine($"{j.Name,-22} {World.TeamName(j.Team),-5} {j.Samples.Count,7}  {down,8}  {speed,6:0} m/s  {g,5:0.0}  {low,8:0} m  {energy,8:0} m");
+        }
+        Console.WriteLine($"\nmissile tracks: {d.MissileTracks.Count}; samples take {d.SampleBytes / 1024.0:0} KB ({Debrief.SampleTicks} ticks apart)");
+    }
+
     static string PlanName(int i) => i >= 0 && i < Plans.All.Count ? Plans.All[i].Name : "people";
 
     public static int Run(int matches, int size, Terrain terrain, string saveDir = null)

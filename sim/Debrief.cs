@@ -1,0 +1,434 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using AllTheCircles.Sim.Flight;
+
+namespace AllTheCircles.Sim
+{
+    /// <summary>One look at a jet: where it was, how it was turned and what it had (a debrief sample).</summary>
+    public struct JetSample
+    {
+        public int Tick;
+        public Vector3 Position;
+        public Quaternion Rotation;
+        /// <summary>m/s.</summary>
+        public float Speed;
+        /// <summary>Load factor (<see cref="Aircraft.LoadFactor"/>).</summary>
+        public float G;
+        /// <summary>Energy height in metres (<see cref="Aircraft.EnergyHeight"/>).</summary>
+        public float Energy;
+        public bool Alive;
+
+        /// <summary>Height above sea level, m.</summary>
+        public float Height => Position.Y;
+    }
+
+    /// <summary>A jet through the whole match.</summary>
+    public sealed class JetTrack
+    {
+        public int Id, Team;
+        public string Name;
+        /// <summary>The tick it went down on, or -1 if it lived to the end.</summary>
+        public int DeathTick = -1;
+        /// <summary>From tick 0, every <see cref="Debrief.SampleTicks"/> ticks, plus its death tick or the last tick.</summary>
+        public readonly List<JetSample> Samples = new List<JetSample>();
+    }
+
+    public struct MissileSample
+    {
+        public int Tick;
+        public Vector3 Position;
+        public float Speed;
+    }
+
+    /// <summary>A missile from the tick it was fired to the tick it burst, gave up, or the match ended.</summary>
+    public sealed class MissileTrack
+    {
+        public int Id, ShooterId, TargetId, LaunchTick, EndTick;
+        public readonly List<MissileSample> Samples = new List<MissileSample>();
+    }
+
+    public enum DebriefEventKind
+    {
+        GunBurst,
+        MissileLaunch,
+        MissileHit,
+        MissileDefeated,
+        Flares,
+        FlaresEmpty,
+        Kill,
+        Collision,
+        Flameout,
+        MatchOver,
+    }
+
+    /// <summary>One line of the debrief's event list.</summary>
+    public sealed class DebriefEvent
+    {
+        public DebriefEventKind Kind;
+        public int Tick;
+        /// <summary>Who did it (the shooter, the jet that dropped flares), or -1.</summary>
+        public int ActorId = -1;
+        /// <summary>Whom it was done to (the jet shot at, the one killed), or -1.</summary>
+        public int TargetId = -1;
+        public Vector3 Position;
+        public string Text;
+        /// <summary>A gun burst's last firing tick (= <see cref="Tick"/> for other events).</summary>
+        public int EndTick;
+        /// <summary>A gun burst's rounds fired and hits scored.</summary>
+        public int Rounds, Hits;
+
+        public float Time => Tick / SimConfig.TickRate;
+    }
+
+    /// <summary>The whole picture at one moment: every jet, and every missile in the air.</summary>
+    public sealed class DebriefPicture
+    {
+        public float Time;
+        /// <summary>One per jet, by id. A dead jet holds where it went down, with <see cref="JetSample.Alive"/> false.</summary>
+        public JetSample[] Jets;
+        public readonly List<(MissileTrack Missile, Vector3 Position)> Missiles = new List<(MissileTrack, Vector3)>();
+    }
+
+    /// <summary>
+    /// What a debrief shows (issue #136, part 1 of #131): built by playing a <see cref="Replay"/> once, it holds each jet's
+    /// track with its speed, height, g and energy over time, each missile's track, and the event list, with gun fire grouped
+    /// into bursts; <see cref="At"/> gives the picture at any time without replaying. Engine-free: the game's viewer only
+    /// draws it. Same build only, like the replay: <see cref="Build"/> refuses another build's recording.
+    /// </summary>
+    public sealed class Debrief
+    {
+        /// <summary>Ticks between two samples: 10 a second (docs/decisions.md, 2026-12-11).</summary>
+        public const int SampleTicks = 6;
+        /// <summary>Firing ticks this close together are one burst: a quarter of a second (docs/decisions.md).</summary>
+        public const int BurstGapTicks = 15;
+
+        public readonly List<JetTrack> Jets = new List<JetTrack>();
+        public readonly List<MissileTrack> MissileTracks = new List<MissileTrack>();
+        public readonly List<DebriefEvent> Events = new List<DebriefEvent>();
+        /// <summary>The last tick played.</summary>
+        public int Ticks;
+        public int Winner = -1;
+        /// <summary>The playback's state hash held at every checkpoint (false: the debrief after the first miss is not the match).</summary>
+        public bool Held;
+        /// <summary>Whether the replay carries joins, drops and rejoins: it does not (format version 3), so the event list has none.</summary>
+        public const bool HasSessionEvents = false;
+
+        public float Duration => Ticks / SimConfig.TickRate;
+
+        /// <summary>Every kill (a mid-air is two), in order.</summary>
+        public IEnumerable<DebriefEvent> Kills
+        {
+            get { foreach (var e in Events) if (e.Kind == DebriefEventKind.Kill) yield return e; }
+        }
+
+        /// <summary>Roughly what the tracks take in memory, in bytes (the samples; the lists' slack and the events left out).</summary>
+        public long SampleBytes
+        {
+            get
+            {
+                long n = 0;
+                foreach (var j in Jets) n += (long)j.Samples.Count * Unsafe.SizeOf<JetSample>();
+                foreach (var m in MissileTracks) n += (long)m.Samples.Count * Unsafe.SizeOf<MissileSample>();
+                return n;
+            }
+        }
+
+        // ------------------------------------------------------------------ building
+
+        /// <summary>
+        /// Plays <paramref name="replay"/> once and builds its debrief. Throws <see cref="ReplayException"/> for a recording
+        /// this build can't play: another build, other tuning (put its own in place first with <see cref="Replay.UseItsTuning"/>,
+        /// as the harness does), or one whose start doesn't match its inputs.
+        /// </summary>
+        public static Debrief Build(Replay replay, Terrain terrain)
+        {
+            if (replay.Commit != BuildInfo.Commit)
+                throw new ReplayException($"replay was recorded by build {replay.Commit}; this is build {BuildInfo.Commit}. " +
+                                          "Replays play on the same build only: check out that commit to see it");
+            var d = new Debrief();
+            var b = new Builder(d);
+            var p = replay.Play(terrain, b.AfterTick, b.Begin);
+            b.End(p.World);
+            d.Held = p.Held;
+            return d;
+        }
+
+        /// <summary><see cref="Build"/> that gives the reason instead of throwing.</summary>
+        public static bool TryBuild(Replay replay, Terrain terrain, out Debrief debrief, out string error)
+        {
+            try { debrief = Build(replay, terrain); error = null; return true; }
+            catch (ReplayException e) { debrief = null; error = e.Message; return false; }
+        }
+
+        /// <summary>Reads a recording's bytes and builds its debrief; false with the reason for one this build can't read or play.</summary>
+        public static bool TryBuild(byte[] bytes, Terrain terrain, out Debrief debrief, out string error)
+        {
+            Replay replay;
+            try { replay = Replay.FromBytes(bytes); }
+            catch (ReplayException e) { debrief = null; error = e.Message; return false; }
+            return TryBuild(replay, terrain, out debrief, out error);
+        }
+
+        private sealed class Builder
+        {
+            private readonly Debrief _d;
+            private int[] _rounds;
+            private DebriefEvent[] _burst;
+            private readonly Dictionary<int, (Missile Missile, MissileTrack Track)> _flying = new Dictionary<int, (Missile, MissileTrack)>();
+            private readonly HashSet<int> _seen = new HashSet<int>();
+            private readonly List<int> _ended = new List<int>();
+            private readonly Dictionary<DebriefEvent, Dictionary<int, int>> _burstHits = new Dictionary<DebriefEvent, Dictionary<int, int>>();
+
+            public Builder(Debrief d) { _d = d; }
+
+            /// <summary>The world as built, before the first tick.</summary>
+            public void Begin(World w)
+            {
+                _rounds = new int[w.Aircraft.Count];
+                _burst = new DebriefEvent[w.Aircraft.Count];
+                foreach (var a in w.Aircraft)
+                {
+                    var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name };
+                    t.Samples.Add(Sample(a, w.Ticks));
+                    if (!a.Alive) t.DeathTick = w.Ticks;
+                    _d.Jets.Add(t);
+                    _rounds[a.Id] = a.RoundsFired;
+                }
+                _d.Ticks = w.Ticks;
+            }
+
+            /// <summary>After each tick, with its events still in <see cref="World.Events"/>.</summary>
+            public void AfterTick(World w)
+            {
+                int tick = w.Ticks;
+                _d.Ticks = tick;
+
+                // Gun fire first: a round can hit on the tick it was fired.
+                foreach (var a in w.Aircraft)
+                {
+                    int fired = a.RoundsFired - _rounds[a.Id];
+                    _rounds[a.Id] = a.RoundsFired;
+                    if (fired <= 0) continue;
+                    var b = _burst[a.Id];
+                    if (b == null || tick - b.EndTick > BurstGapTicks)
+                    {
+                        b = new DebriefEvent { Kind = DebriefEventKind.GunBurst, Tick = tick, ActorId = a.Id, Position = a.Position };
+                        _burst[a.Id] = b;
+                        _d.Events.Add(b);
+                    }
+                    b.EndTick = tick;
+                    b.Rounds += fired;
+                }
+
+                var ev = w.Events;
+                for (int i = 0; i < ev.Count; i++)
+                {
+                    var e = ev[i];
+                    switch (e.Type)
+                    {
+                        case SimEventType.GunHit: Hit(e, tick); break;
+                        case SimEventType.MissileLaunched: Add(DebriefEventKind.MissileLaunch, e, tick); break;
+                        case SimEventType.MissileHit: Add(DebriefEventKind.MissileHit, e, tick); break;
+                        case SimEventType.MissileDefeated: Add(DebriefEventKind.MissileDefeated, e, tick); break;
+                        case SimEventType.Flares: Add(DebriefEventKind.Flares, e, tick); break;
+                        case SimEventType.FlaresEmpty: Add(DebriefEventKind.FlaresEmpty, e, tick); break;
+                        case SimEventType.Flameout: Add(DebriefEventKind.Flameout, e, tick); break;
+                        case SimEventType.MatchOver: Add(DebriefEventKind.MatchOver, e, tick); break;
+                        case SimEventType.Kill:
+                            // A mid-air kills both jets one after the other (World.CheckCollisions): one collision line for the pair.
+                            if (Collided(w, e) && !(i > 0 && ev[i - 1].Type == SimEventType.Kill && Collided(w, ev[i - 1])))
+                            {
+                                int other = i + 1 < ev.Count && ev[i + 1].Type == SimEventType.Kill && Collided(w, ev[i + 1]) ? ev[i + 1].TargetId : -1;
+                                var a = w.Get(e.TargetId);
+                                var o = w.Get(other);
+                                _d.Events.Add(new DebriefEvent
+                                {
+                                    Kind = DebriefEventKind.Collision, Tick = tick, EndTick = tick, ActorId = e.TargetId, TargetId = other,
+                                    Position = e.Position, Text = $"{a?.Name} and {o?.Name ?? "?"} collided",
+                                });
+                            }
+                            Add(DebriefEventKind.Kill, e, tick);
+                            break;
+                    }
+                }
+
+                foreach (var a in w.Aircraft)
+                {
+                    var t = _d.Jets[a.Id];
+                    if (t.DeathTick >= 0) continue;
+                    if (!a.Alive) { t.DeathTick = tick; t.Samples.Add(Sample(a, tick)); }
+                    else if (tick % SampleTicks == 0) t.Samples.Add(Sample(a, tick));
+                }
+
+                _seen.Clear();
+                foreach (var m in w.Missiles)
+                {
+                    _seen.Add(m.Id);
+                    if (!_flying.TryGetValue(m.Id, out var f))
+                    {
+                        var track = new MissileTrack { Id = m.Id, ShooterId = m.ShooterId, TargetId = m.TargetId, LaunchTick = tick, EndTick = tick };
+                        track.Samples.Add(Sample(m, tick));
+                        _flying[m.Id] = (m, track);
+                        _d.MissileTracks.Add(track);
+                        continue;
+                    }
+                    f.Track.EndTick = tick;
+                    if (tick % SampleTicks == 0) f.Track.Samples.Add(Sample(m, tick));
+                }
+                // Missiles that burst or gave up this tick are already out of the world's list; the object still holds where it ended.
+                _ended.Clear();
+                foreach (var kv in _flying) if (!_seen.Contains(kv.Key)) _ended.Add(kv.Key);
+                foreach (int id in _ended)
+                {
+                    var (m, track) = _flying[id];
+                    track.EndTick = tick;
+                    track.Samples.Add(Sample(m, tick));
+                    _flying.Remove(id);
+                }
+            }
+
+            /// <summary>After the last tick: close the tracks still open, and write the bursts' lines.</summary>
+            public void End(World w)
+            {
+                int tick = w.Ticks;
+                _d.Ticks = tick;
+                _d.Winner = w.State == MatchState.Over ? w.Winner : -1;
+                foreach (var a in w.Aircraft)
+                {
+                    var t = _d.Jets[a.Id];
+                    if (t.DeathTick < 0 && t.Samples[t.Samples.Count - 1].Tick != tick) t.Samples.Add(Sample(a, tick));
+                }
+                foreach (var (m, track) in _flying.Values)
+                    if (track.Samples[track.Samples.Count - 1].Tick != tick) { track.EndTick = tick; track.Samples.Add(Sample(m, tick)); }
+
+                foreach (var e in _d.Events)
+                {
+                    if (e.Kind != DebriefEventKind.GunBurst) continue;
+                    string who = _d.Jets[e.ActorId].Name;
+                    if (_burstHits.TryGetValue(e, out var hits))
+                    {
+                        int best = -1, most = 0;
+                        foreach (var kv in hits) if (kv.Value > most || (kv.Value == most && kv.Key < best)) { best = kv.Key; most = kv.Value; }
+                        e.TargetId = best;
+                        string hit = e.Hits == 1 ? "hit" : "hits";
+                        e.Text = hits.Count == 1 ? $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} on {_d.Jets[best].Name}"
+                                                 : $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} ({most} on {_d.Jets[best].Name}, {e.Hits - most} on others)";
+                    }
+                    else e.Text = $"{who} fired {e.Rounds} rounds, none hit";
+                }
+            }
+
+            private static bool Collided(World w, SimEvent e) =>
+                e.ActorId < 0 && w.Get(e.TargetId)?.DeathCause is string c && c.StartsWith("collided with", StringComparison.Ordinal);
+
+            /// <summary>A gun hit counts to its shooter's latest burst: the rounds in flight when the next burst starts are credited to it.</summary>
+            private void Hit(SimEvent e, int tick)
+            {
+                if (e.ActorId < 0 || e.ActorId >= _burst.Length) return;
+                var b = _burst[e.ActorId];
+                if (b == null) // can't happen (a hit needs a round), but never drop one
+                {
+                    b = new DebriefEvent { Kind = DebriefEventKind.GunBurst, Tick = tick, EndTick = tick, ActorId = e.ActorId, Position = e.Position };
+                    _burst[e.ActorId] = b;
+                    _d.Events.Add(b);
+                }
+                b.Hits++;
+                if (!_burstHits.TryGetValue(b, out var hits)) _burstHits[b] = hits = new Dictionary<int, int>();
+                hits.TryGetValue(e.TargetId, out int n);
+                hits[e.TargetId] = n + 1;
+            }
+
+            private void Add(DebriefEventKind kind, SimEvent e, int tick)
+            {
+                string text = e.Text;
+                if (kind == DebriefEventKind.MissileDefeated)
+                    text = $"{Name(e.ActorId)}'s missile at {Name(e.TargetId)}: {text}";
+                if (string.IsNullOrEmpty(text))
+                {
+                    string who = e.ActorId >= 0 && e.ActorId < _d.Jets.Count ? _d.Jets[e.ActorId].Name : "";
+                    text = kind == DebriefEventKind.Flares ? $"{who} dropped flares" : kind == DebriefEventKind.FlaresEmpty ? $"{who} is out of flares" : who;
+                }
+                _d.Events.Add(new DebriefEvent { Kind = kind, Tick = tick, EndTick = tick, ActorId = e.ActorId, TargetId = e.TargetId, Position = e.Position, Text = text });
+            }
+
+            private string Name(int id) => id >= 0 && id < _d.Jets.Count ? _d.Jets[id].Name : "?";
+
+            private static JetSample Sample(Aircraft a, int tick) => new JetSample
+            {
+                Tick = tick, Position = a.Position, Rotation = a.Rotation, Speed = a.Speed, G = a.LoadFactor, Energy = a.EnergyHeight, Alive = a.Alive,
+            };
+
+            private static MissileSample Sample(Missile m, int tick) => new MissileSample { Tick = tick, Position = m.Position, Speed = m.Speed };
+        }
+
+        // ------------------------------------------------------------------ looking up
+
+        /// <summary>The picture <paramref name="seconds"/> into the match (clamped to it), interpolated between samples.</summary>
+        public DebriefPicture At(float seconds, DebriefPicture into = null) => AtTick(seconds * (double)SimConfig.TickRate, into);
+
+        /// <summary>The picture at a (fractional) tick, clamped to the match.</summary>
+        public DebriefPicture AtTick(double tick, DebriefPicture into = null)
+        {
+            tick = Math.Clamp(tick, 0, Ticks);
+            var p = into ?? new DebriefPicture();
+            p.Time = (float)(tick / SimConfig.TickRate);
+            if (p.Jets == null || p.Jets.Length != Jets.Count) p.Jets = new JetSample[Jets.Count];
+            for (int i = 0; i < Jets.Count; i++) p.Jets[i] = JetAt(i, tick);
+            p.Missiles.Clear();
+            foreach (var m in MissileTracks)
+                if (m.LaunchTick <= tick && tick <= m.EndTick) p.Missiles.Add((m, MissileAt(m, tick)));
+            return p;
+        }
+
+        /// <summary>One jet at a (fractional) tick: between two samples, the position, speed, g and energy lerped and the attitude slerped.</summary>
+        public JetSample JetAt(int jet, double tick)
+        {
+            var s = Jets[jet].Samples;
+            int i = Before(s.Count, k => s[k].Tick, tick);
+            if (i < 0) return s[0];
+            if (i >= s.Count - 1) return s[s.Count - 1];
+            var a = s[i];
+            var b = s[i + 1];
+            if (tick <= a.Tick) return a;
+            float f = (float)((tick - a.Tick) / (b.Tick - a.Tick));
+            return new JetSample
+            {
+                Tick = (int)Math.Floor(tick),
+                Position = Vector3.Lerp(a.Position, b.Position, f),
+                Rotation = Quaternion.Slerp(a.Rotation, b.Rotation, f),
+                Speed = a.Speed + (b.Speed - a.Speed) * f,
+                G = a.G + (b.G - a.G) * f,
+                Energy = a.Energy + (b.Energy - a.Energy) * f,
+                Alive = a.Alive, // a jet alive at a sample stays alive until the sample of its death
+            };
+        }
+
+        /// <summary>Where a missile was at a (fractional) tick inside its flight.</summary>
+        public static Vector3 MissileAt(MissileTrack m, double tick)
+        {
+            var s = m.Samples;
+            int i = Before(s.Count, k => s[k].Tick, tick);
+            if (i < 0) return s[0].Position;
+            if (i >= s.Count - 1) return s[s.Count - 1].Position;
+            var a = s[i];
+            var b = s[i + 1];
+            float f = (float)((tick - a.Tick) / (b.Tick - a.Tick));
+            return Vector3.Lerp(a.Position, b.Position, f);
+        }
+
+        /// <summary>Index of the last sample at or before <paramref name="tick"/> (-1 if none): samples are in tick order.</summary>
+        private static int Before(int count, Func<int, int> tickOf, double tick)
+        {
+            int lo = 0, hi = count - 1, found = -1;
+            while (lo <= hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (tickOf(mid) <= tick) { found = mid; lo = mid + 1; }
+                else hi = mid - 1;
+            }
+            return found;
+        }
+    }
+}
