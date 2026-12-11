@@ -18,8 +18,6 @@ namespace AllTheCircles.Game
         public GameRoot Root;
 
         private const int Sr = Dsp.Sr, N = 256, MaxVoices = 32, MaxSamples = 20;
-        /// <summary>Seconds to impact inside which flares work best (the bots' window too): the warning turns frantic.</summary>
-        private const float FlareWindow = 2.5f;
         private const float Inv = 1f / Sr, BlockDt = N * Inv, Tau = MathF.PI * 2f;
 
         /// <summary>Control value: smoothed per block, linear inside it.</summary>
@@ -60,12 +58,12 @@ namespace AllTheCircles.Game
         private Ramp _engG, _engF, _burnG, _windG, _gunG, _gunHeat;
         private float _engPh, _engLp, _burnPh, _burnLp, _windLp, _gunPulse, _gunLp, _gunPh;
 
-        // Avionics: seeker tone (our lock) and radar warning (their lock, missiles), through the headset.
+        // Avionics: seeker tone (our lock) and master caution (a missile on us), through the headset.
         private readonly SeekerTone _seeker = new SeekerTone();
-        private readonly Rwr _rwr = new Rwr();
+        private readonly MasterCaution _caution = new MasterCaution();
         private Comms _commsL, _commsR;
         private readonly float[] _al = new float[N], _ar = new float[N];
-        private float _duckSeeker = 1f, _duckTrack = 1f, _duckLaunch = 1f;
+        private float _duckSeeker = 1f, _duckCaution = 1f;
 
         /// <summary>A pre-rendered one-shot playing, with its distance applied (level, darkening, delay).</summary>
         private struct SVoice
@@ -177,9 +175,9 @@ namespace AllTheCircles.Game
             }
 
             _seeker.Active = false;
-            _rwr.Track = 0f; _rwr.Launch = false;
+            _caution.On = false;
             _engG.Target = _burnG.Target = _windG.Target = _gunG.Target = 0f;
-            bool msl = false, warn = false, locking = false, solid = false;
+            bool msl = false, locking = false;
 
             if (running && Root.Phase == Phase.Playing && p != null && p.Alive)
             {
@@ -189,28 +187,15 @@ namespace AllTheCircles.Game
                 if (locking)
                 {
                     bool full = q >= 1f;
-                    solid = full;
                     _seeker.Active = true;
                     _seeker.Progress = q;
                     _seeker.Locked = full;
                     _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
                 }
-                // Tracked: an enemy jet we can see holds a tone on us (heat seekers give no real warning; see Aircraft.Tracked).
-                warn = p.Tracked > 0.05f;
-                if (warn)
-                {
-                    _rwr.Track = p.Tracked;
-                    _rwr.Pan = PanOf(p.TrackedFrom.G());
-                }
-                // Missile
+                // Master caution: an enemy heat-seeker we have seen is homing on us. The owner's call: one alarm, no
+                // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
                 msl = p.Threat != null;
-                if (msl)
-                {
-                    _rwr.Launch = true;
-                    _rwr.Urgency = 1f - Mathf.Clamp((p.ThreatTime - 1f) / 9f, 0f, 1f);
-                    _rwr.Window = p.ThreatTime <= FlareWindow;
-                    _rwr.Pan = PanOf(p.ThreatDirection.G());
-                }
+                _caution.On = msl;
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
                 bool fuel = p.Fuel > 0f;
@@ -251,10 +236,9 @@ namespace AllTheCircles.Game
             // Mix priorities
             if (running) _cueDuck = Mathf.Max(0f, _cueDuck - dt);
             float cue = _cueDuck > 0f ? 0.4f : 1f;
-            _duckLaunch = cue;
+            _duckCaution = cue;
             _duckSeeker = cue * (msl ? 0.55f : 1f);
-            _duckTrack = cue * (msl ? 0.35f : solid ? 0.7f : 1f);
-            _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : warn || locking ? 0.75f : 1f) * (Root.MapOpen ? 0.35f : 1f);
+            _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : locking ? 0.75f : 1f) * (Root.MapOpen ? 0.35f : 1f);
         }
 
         // ------------------------------------------------------------ events
@@ -527,11 +511,11 @@ namespace AllTheCircles.Game
             _engG.Begin(0.2f); _engF.Begin(0.2f); _burnG.Begin(0.12f); _windG.Begin(0.2f);
             _gunG.Begin(0.01f); _gunHeat.Begin(0.05f);
 
-            if (!_seeker.Silent || !_rwr.Silent)
+            if (!_seeker.Silent || !_caution.Silent)
             {
                 System.Array.Clear(_al); System.Array.Clear(_ar);
                 _seeker.Render(_al, _ar, N, _duckSeeker);
-                _rwr.Render(_al, _ar, N, _duckTrack, _duckLaunch);
+                _caution.Render(_al, _ar, N, _duckCaution);
                 for (int i = 0; i < N; i++) { _l[i] += _commsL.Tick(_al[i]); _r[i] += _commsR.Tick(_ar[i]); }
             }
 
