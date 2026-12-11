@@ -129,6 +129,14 @@ static class Situations
         /// </summary>
         public int[] RowFights = new int[3], ColFights = new int[3];
         public float[] RowSecs = new float[3], ColSecs = new float[3];
+        /// <summary>
+        /// The first pass (#145, <see cref="FirstPass"/>): summed over fights, the row's and the column's energy height at the
+        /// start, at the first pass and 5 s after it (or at the last tick both jets were alive, if sooner); fights whose first
+        /// pass was by range (not a shot or the 30 s cap), and the summed range at the first pass.
+        /// </summary>
+        public double[] RowEh = new double[3], ColEh = new double[3];
+        public int ByRange;
+        public double PassRange;
     }
 
     static readonly float[] Margins = { 300f, 600f, 1000f };
@@ -161,16 +169,41 @@ static class Situations
             bool trace = TraceSeeds.Contains(seed);
             var lines = trace ? new List<string> { $"seed {seed} {s.Name}: {row.Name} v {col.Name}" } : null;
             float next = 0f;
+            var pass = new FirstPass();
+            float passAt = -1f;
+            {
+                var (p0, q0) = swap ? (w.Aircraft[1], w.Aircraft[0]) : (w.Aircraft[0], w.Aircraft[1]);
+                r.RowEh[0] = EnergyHeight(p0); r.ColEh[0] = EnergyHeight(q0);
+            }
+            bool after = false;
             while (w.State == MatchState.Running)
             {
                 w.Tick(SimConfig.Dt);
                 if (w.Aircraft.All(a => a.Alive))
                 {
                     var (p, q) = swap ? (w.Aircraft[1], w.Aircraft[0]) : (w.Aircraft[0], w.Aircraft[1]);
-                    if (!NearShot(p, q, Vector3.Distance(p.Position, q.Position)))
+                    float d = Vector3.Distance(p.Position, q.Position);
+                    bool near = NearShot(p, q, d);
+                    if (!near)
                     {
                         Window(p, q, r.RowSecs, SimConfig.Dt);
                         Window(q, p, r.ColSecs, SimConfig.Dt);
+                    }
+                    if (passAt < 0f)
+                    {
+                        bool shot = near || p.Input.FireGun || q.Input.FireGun || w.Events.Any(e => e.Type == SimEventType.MissileLaunched);
+                        r.RowEh[1] = EnergyHeight(p); r.ColEh[1] = EnergyHeight(q); r.PassRange = d;
+                        if (pass.Update(p, q, shot, w.Time))
+                        {
+                            passAt = w.Time;
+                            if (pass.ByRange) r.ByRange = 1;
+                            if (trace) lines.Add($"  t {w.Time,4:0.0} first pass ({(pass.ByRange ? "range" : w.Time >= FirstPass.Cap ? "30 s" : "shot")}) d {d:0}");
+                        }
+                    }
+                    if (!after)
+                    {
+                        r.RowEh[2] = EnergyHeight(p); r.ColEh[2] = EnergyHeight(q);
+                        after = passAt >= 0f && w.Time >= passAt + 5f;
                     }
                 }
                 if (trace && w.Time >= next && w.Aircraft.All(a => a.Alive))
@@ -220,6 +253,9 @@ static class Situations
             ColFights = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.ColFights[k])).ToArray(),
             RowSecs = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.RowSecs[k])).ToArray(),
             ColSecs = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.ColSecs[k])).ToArray(),
+            RowEh = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.RowEh[k])).ToArray(),
+            ColEh = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.ColEh[k])).ToArray(),
+            ByRange = res.Sum(r => r.ByRange), PassRange = res.Sum(r => r.PassRange),
         };
     }
 
@@ -299,9 +335,11 @@ static class Situations
         Console.Write($"{"",-16} {"",8}");
         float secs = 0f; int timeouts = 0, fuelled = 0;
         var aspect = new int[3];
+        var edge = new List<(BotStyle, int, Score)>();
         foreach (var (row, first) in runs)
         {
             var t = Play(matches, EnergyEdge, row, slow, terrain, first);
+            edge.Add((row, first, t));
             secs += t.Time / runs.Length; timeouts += t.Timeouts; fuelled += t.Fuelled;
             aspect[0] += t.Facing; aspect[1] += t.Beam; aspect[2] += t.Tail;
             Console.Write($"  {$"{t.Wins}/{t.Losses}/{t.Draws} ({Rate(t):0}%)",30}");
@@ -314,6 +352,24 @@ static class Situations
             if (!mirror) windows.Add(("Energy edge", $"fast {row.Name} v slow Pull", t, true));
         }
         Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {fuelled,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
+
+        // The first pass (#145): does the fast jet arrive with its edge?
+        Console.WriteLine($"\nEnergy edge, the first pass (#145): mean energy height (m) of the fast jet / the slow jet / the difference, at the start,");
+        Console.WriteLine($"at the first pass and 5 s after it; share of first passes by range (not a shot or the {FirstPass.Cap:0} s cap), and mean range at the pass");
+        Console.WriteLine($"{"pair",-30}  {"start",-20}  {"first pass",-20}  {"pass + 5 s",-20}  {"by range",8}  {"range",6}");
+        foreach (var (row, first, t) in edge)
+        {
+            double n = matches;
+            string E(int k) => $"{t.RowEh[k] / n:0}/{t.ColEh[k] / n:0}/{(t.RowEh[k] - t.ColEh[k]) / n:0}";
+            Console.WriteLine($"{"fast " + row.Name + (first > 1 ? " (seeds 2)" : ""),-30}  {E(0),-20}  {E(1),-20}  {E(2),-20}  {$"{100.0 * t.ByRange / n:0}%",8}  {t.PassRange / n,6:0}");
+            report.Add("situations-pass", $"Energy edge: fast {row.Name} v slow Pull", $"{first}-{first + matches - 1}", new Dictionary<string, double>
+            {
+                ["ownStart"] = t.RowEh[0] / n, ["theirStart"] = t.ColEh[0] / n, ["edgeStart"] = (t.RowEh[0] - t.ColEh[0]) / n,
+                ["ownPass"] = t.RowEh[1] / n, ["theirPass"] = t.ColEh[1] / n, ["edgePass"] = (t.RowEh[1] - t.ColEh[1]) / n,
+                ["ownAfter"] = t.RowEh[2] / n, ["theirAfter"] = t.ColEh[2] / n, ["edgeAfter"] = (t.RowEh[2] - t.ColEh[2]) / n,
+                ["byRangePct"] = 100.0 * t.ByRange / n, ["passRange"] = t.PassRange / n,
+            });
+        }
         if (windows.Count == 0) { Console.WriteLine(); return; }
 
         Console.WriteLine($"\nEnergy-fighter windows (#133): the managing jet (the fast jet in Energy edge) at least this much energy height up, the other");
