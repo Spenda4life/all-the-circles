@@ -663,6 +663,14 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Alternatives.** Keeping the tracked buzz under the caution (the owner asked for one sound); a caution that speeds up as the missile closes (that is the countdown he dropped); a caution that stops after a few rounds (left as the `Repeats` field, default 0: until the missile is gone). `Aircraft.Tracked` stays in the sim, which still computes it, in case the HUD wants it later.
 
+## 2026-12-11: The game always opens fullscreen
+
+**Decision (owner).** The game starts fullscreen (`window/size/mode=3` in `project.godot`), from the editor, `tools/Play.ps1`, the desktop shortcut and the installed release alike.
+
+**Why.** The owner asked for it: a dogfight wants the whole screen, and a 1600x900 window on a bigger monitor left the desktop showing around it. The UI already stretches to any size (`canvas_items`, `expand`).
+
+**Alternatives.** Exclusive fullscreen (mode 4): slower alt-tab and a display mode change on some monitors, for little gain on Windows. A fullscreen toggle in the menu: not asked for. For two copies on one PC, Godot's built-in `--windowed` switch still gives a window, so no game code was needed.
+
 ## 2026-12-11: Debrief samples 10 times a second; a burst is fire less than 0.25 s apart
 
 **Decision (agent, #136).**
