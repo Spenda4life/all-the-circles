@@ -17,7 +17,13 @@ namespace AllTheCircles.Game
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
         private static readonly Color Green = new Color(0.4f, 1f, 0.5f), Red = new Color(1f, 0.35f, 0.3f);
-        private float _fps = 60f, _turn;
+        private float _fps = 60f, _turn, _heading;
+
+        /// <summary>
+        /// Where the heading tape sits at 1080p (scaled with the screen): under the match's score line. The match's
+        /// warnings start below <see cref="TapeBottom"/>.
+        /// </summary>
+        public const float TapeTop = 40f, TapeBottom = 108f;
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
@@ -56,6 +62,35 @@ namespace AllTheCircles.Game
             }
         }
 
+        private static string Compass(int deg) => deg switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{deg:000}" };
+
+        /// <summary>
+        /// Heading tape across the top: 50° of compass (north is +Z, east +X, as on the map), numbers every 10°, and the
+        /// nose's heading in a box under the caret. Pointing straight up or down it keeps the last heading.
+        /// </summary>
+        private void HeadingTape(System.Numerics.Vector3 forward, float top, float s, TextStyle label, TextStyle readout)
+        {
+            if (forward.X * forward.X + forward.Z * forward.Z > 1e-4f)
+                _heading = Mathf.PosMod(Mathf.RadToDeg(Mathf.Atan2(forward.X, forward.Z)), 360f);
+            float cx = W * 0.5f, half = 180f * s, span = 25f, ppd = half / span;
+            float tickY = top + 20 * s;
+            for (int deg = Mathf.CeilToInt((_heading - span) / 5f) * 5; deg <= _heading + span; deg += 5)
+            {
+                float x = cx + (deg - _heading) * ppd;
+                var ink = new Color(Ink, Ink.A * Mathf.Clamp((half - Mathf.Abs(x - cx)) / (50f * s), 0f, 1f)); // fades at the ends
+                int d = ((deg % 360) + 360) % 360;
+                bool major = d % 10 == 0;
+                DrawLine(new Vector2(x, tickY), new Vector2(x, tickY + (major ? 9 : 5) * s), ink, 1.5f, true);
+                if (major) Text(R(x - 30 * s, top, 60 * s, 18 * s), Compass(d), label.With(ink));
+            }
+            float caretY = tickY + 11 * s;
+            DrawPolyline(new[] { new Vector2(cx - 6 * s, caretY + 7 * s), new Vector2(cx, caretY), new Vector2(cx + 6 * s, caretY + 7 * s) }, Ink, 2f, true);
+            var box = R(cx - 30 * s, caretY + 9 * s, 60 * s, 24 * s);
+            DrawRect(box, new Color(0, 0, 0, 0.35f), true);
+            DrawRect(box, Ink, false, 1.5f);
+            Text(box, $"{Mathf.RoundToInt(_heading) % 360:000}", readout);
+        }
+
         protected override void DrawUi()
         {
             if (Body == null || Cam == null) return;
@@ -85,6 +120,8 @@ namespace AllTheCircles.Game
 
             float elevation = Mathf.Asin(Mathf.Clamp(b.Forward.Y, -1f, 1f));
             PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
+            bool helpUp = Lab != null && Lab.ShowHelp && !Lab.Paused; // the flight test's help line has the top
+            HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered(), new TextStyle { Size = px(18), Color = Ink, Bold = true }.Centered());
 
             // Numbers. The speed turns green when it is right for the tightest, fastest turn.
             float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
