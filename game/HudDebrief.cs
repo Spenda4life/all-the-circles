@@ -64,6 +64,7 @@ namespace AllTheCircles.Game
                 tx -= 6 * _scale;
                 return Button(r, text, _buttonCenter, on);
             }
+            if (Toggle(70, "EM (4)", p.ShowEm)) p.ShowEm = !p.ShowEm;
             if (Toggle(84, "Log (3)", p.ShowLog)) p.ShowLog = !p.ShowLog;
             if (Toggle(104, "Graphs (2)", p.ShowGraphs)) p.ShowGraphs = !p.ShowGraphs;
             if (Toggle(116, "Markers (1)", p.ShowMarkers)) p.ShowMarkers = !p.ShowMarkers;
@@ -74,6 +75,16 @@ namespace AllTheCircles.Game
             float panel = 172 * _scale;
             float top = H - panel;
             if (p.ShowGraphs && marks != null) DrawDebriefGraphs(screen, p, R(12 * _scale, below, 360 * _scale, top - below - 8 * _scale));
+            if (p.ShowEm)
+            {
+                // Under the graphs when there is room (the middle stays clear for the jets), else beside them.
+                float graphs = p.ShowGraphs ? Mathf.Min((top - below - 8 * _scale) / 4f, 96 * _scale) * 4f + 40 * _scale : 0f;
+                float right = p.ShowLog ? W - 464 * _scale : W - 12 * _scale;
+                if (top - below - graphs - 8 * _scale >= 240 * _scale)
+                    DrawDebriefEm(screen, p, R(12 * _scale, below + graphs, right - 12 * _scale, top - below - graphs - 8 * _scale));
+                else
+                    DrawDebriefEm(screen, p, R(p.ShowGraphs ? 384 * _scale : 12 * _scale, below, right - (p.ShowGraphs ? 384 * _scale : 12 * _scale), top - below - 8 * _scale));
+            }
             if (p.ShowLog && marks != null) DrawDebriefLog(marks, p, R(W - 12 * _scale - 440 * _scale, below, 440 * _scale, top - below - 8 * _scale));
             Fill(R(0, top, W, panel), new Color(0, 0, 0, 0.55f));
             float x = 20 * _scale, w = W - 40 * _scale;
@@ -110,7 +121,7 @@ namespace AllTheCircles.Game
 
             Text(R(x, top + 112 * _scale, w, 50 * _scale),
                 "<color=#cccccc>Space: play, pause · Left, Right: 5 s back, on · [ ]: slower, faster · C: camera · F, Shift+F: next, previous jet · " +
-                "T: compare a second jet's energy · 1 2 3: markers, graphs, log · click a marker or a log line to go there · " +
+                "T: compare a second jet · 1 2 3 4: markers, graphs, log, EM diagrams · click a marker or a log line to go there · " +
                 "right mouse: look or orbit · wheel: zoom (free camera: speed) · W A S D, Q E: move the free camera, Shift: faster · Esc: back</color>", _desc);
         }
 

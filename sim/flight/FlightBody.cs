@@ -217,7 +217,8 @@ namespace AllTheCircles.Sim.Flight
             return SimMath.Lerp(parabola, plate, SuctionLoss(alpha));
         }
 
-        private float DragCoefficient(float alpha, float beta, float mach, float cl)
+        /// <summary>The whole drag coefficient: zero-lift, stores, wave, drag due to lift (or the stalled wing's), sideslip.</summary>
+        public float DragCoefficient(float alpha, float beta, float mach, float cl)
         {
             var f = Frame;
             float s = Stalled(alpha), sin = MathF.Sin(alpha);

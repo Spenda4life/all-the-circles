@@ -813,3 +813,11 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 **Why a new list per match, not a cleared one.** `GameRoot` starts the host's next match before the recorder writes the last one, so a list cleared in place would be empty by then; the recorder holds the last match's list object instead.
 
 **Alternatives.** Reading `LogEvents` (the net log takes and clears it, and its ticks are the sample's). Keeping the records outside the replay in a side file (two files to keep together). Drawing on a jet's track the stretches a bot flew (left for after a play-test).
+
+## 2026-12-12: EM diagrams are worked out, not flown; the debrief's dot is the level-turn rate of the jet's g
+
+**Decision (agent, owner's ask).** The EM diagram is computed from the flight model's own coefficients and engine (`EmDiagram.For`) at one height, fuel and stores load, for level coordinated turns with thrust along the path: the textbook chart. It is not measured by flying the jet as the harness's turn section does. In the debrief the dot sits at the jet's speed and the level-turn rate its load factor makes, not its measured flight-path rate, and the diagram under it is redrawn for the jet's height, fuel and stores at the playhead. Each `AircraftDef` carries its own `Airframe` and `FlyByWire`, and `Aircraft` builds its body on them.
+
+**Why.** Flying it takes seconds per jet (the harness's sustained search is about 45 runs of 40 s); the menu and the debrief need it every frame. The worked-out lines match the flown ones within a few tenths of a degree a second (corner 29.7°/s, top speed 404 against 405 m/s; `EmDiagramTests`). The measured path rate includes gravity (a loop's bottom turns faster than its g says, its top slower), which would put the dot outside the envelope for reasons the chart doesn't draw; the g-based rate keeps the dot on the chart's terms, so "on the g line", "inside the sustained curve" read true. The per-type airframe is what lets the coming rate jet and radius jet each get their own diagram for free.
+
+**Alternatives.** A fixed diagram at the start height for the whole match (the dot would sit off its lines as the jet climbs, descends and burns fuel). The measured path rate for the dot (above). Ps contours across the whole chart (busier; Ps is read out at the dot instead).

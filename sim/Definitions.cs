@@ -23,6 +23,9 @@ namespace AllTheCircles.Sim
         public AircraftType Type;
         public string Name;
         public string Description;
+        /// <summary>How it flies: the airframe and flight computer every jet of this type is built on (its EM diagram follows from them).</summary>
+        public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
+        public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
 
         public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>

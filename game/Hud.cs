@@ -241,7 +241,8 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ly += 44 * _scale;
-            DrawPylons(lx, ly, w / 2f - 20 * _scale);
+            ly = DrawPylons(lx, ly, w / 2f - 20 * _scale);
+            DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
             if (Button(R(rx, ry, bw, 56 * _scale), $"<b>FLY  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter))
@@ -448,6 +449,9 @@ namespace AllTheCircles.Game
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
                 if (bots > 0) Text(R(cx, py, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
             }
+            // Your jet under the teams (four a side at most), with the pylons you pick on the right.
+            float jy = y + 30 * _scale + 5 * 40 * _scale + 10 * _scale;
+            DrawJetChoice(x, jy, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - jy - 110 * _scale));
 
             // Your choices.
             float rx = x + w / 2f + 20, ry = y;
