@@ -23,6 +23,7 @@ namespace AllTheCircles.Game
         public static bool Enabled = true;
 
         private ReplayRecorder _recorder;
+        private IReadOnlyList<SessionRecord> _session; // the host's seat changes for this match (null offline)
         private string _name; // the match's file name, without the extension
         private World _world;
         private HostNetLog _hostLog;
@@ -55,6 +56,7 @@ namespace AllTheCircles.Game
             _name = $"{Stamp(utc)}-{start.TeamSize}v{start.TeamSize}";
             _world = world;
             _recorder = new ReplayRecorder(start, world);
+            _session = host?.SessionEvents; // the host's list for this match: the next match gets a new one
             if (host == null) return;
             try
             {
@@ -86,7 +88,7 @@ namespace AllTheCircles.Game
                     _hostLog.Event(_world?.Ticks ?? 0, $"match ended; the replay holds {_recorder.Replay.Ticks} ticks");
                     Write(_hostFile, _hostLog.Take());
                 }
-                LastBytes = _recorder.Replay.ToBytes();
+                LastBytes = _recorder.Finish(_session).ToBytes();
                 File.WriteAllBytes(Path.Combine(Dir(ReplayDir), _name + ".atcr"), LastBytes);
                 Prune(Dir(ReplayDir), "*.atcr", ".netlog.txt");
             }
@@ -95,6 +97,7 @@ namespace AllTheCircles.Game
             _hostFile = null;
             _hostLog = null;
             _recorder = null;
+            _session = null;
             _world = null;
         }
 

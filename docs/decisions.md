@@ -782,7 +782,7 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** The host pushing the file to everyone at the match's end (costs every friend's bandwidth whether they watch or not). Each client recording its own view (can't rebuild the match). Stop-and-wait or sliding-window acks from the host (more state on the host, the side that must stay cheap). A shared, host-driven playhead (not asked for).
 
-**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal.
+**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal. *Superseded by 2026-12-12 (#152): drops, takeovers and returns are in replay format 5.*
 
 ## 2026-12-11: The front menu's Settings is a page of the menu phase, not a phase (#154)
 
@@ -799,6 +799,20 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 **Why.** The owner asked for jets that can pull too hard, bleed energy and enter an accelerated stall, a classic cobra. Lifting the g limit too would have made the switch a free better turn above the corner speed, where alpha stays small and nothing bleeds; keeping it confines the switch to the slow fight, where it is a real trade: nose now for speed later. A path-rate gain would need a different stall (more lift past 27°, or thrust vectoring), which changes physics the harness has measured; that is a call for the owner after he has flown it.
 
 **Alternatives.** Over-g allowed with the switch (free rate when fast, rejected above). Encoding the switch in the pitch value past 1 (no protocol bump, but a hidden meaning in a number). Bots using it (not asked; a follow-up once it has been flown).
+
+## 2026-12-12: Seat changes in the replay, format 5 (#152)
+
+**Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 5 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.
+
+**What a record's tick means.** The match world's `Ticks` when the host made the change: the ticks already flown, so the next tick is the first flown under it. The host makes every change in `Poll`, before the frame's tick, so this is exact. It is not the net log's stamp, which is the tick of the next `Sample`, one later (`OnlineTests.AnOnlineMatchRecordedOnTheHostPlaysBackTrue` checks both).
+
+**Why no version-4 reader.** `Debrief.Build` refuses another build's replay anyway, and replays play on the same build only, so a version-4 file (#158, the limiter-off bit, one format earlier the same day) could never be debriefed by this build: a reader would be dead code. `FromBytes` refuses every version but 5 with the same message as before.
+
+**Why no Join kind.** A lobby join happens before the match and has no tick or seat to change; refused joins never get a seat. The seatless drop (a player who left before the match) is left out for the same reason.
+
+**Why a new list per match, not a cleared one.** `GameRoot` starts the host's next match before the recorder writes the last one, so a list cleared in place would be empty by then; the recorder holds the last match's list object instead.
+
+**Alternatives.** Reading `LogEvents` (the net log takes and clears it, and its ticks are the sample's). Keeping the records outside the replay in a side file (two files to keep together). Drawing on a jet's track the stretches a bot flew (left for after a play-test).
 
 ## 2026-12-12: EM diagrams are worked out, not flown; the debrief's dot is the level-turn rate of the jet's g
 

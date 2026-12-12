@@ -72,6 +72,14 @@ namespace AllTheCircles.Sim
         Collision,
         Flameout,
         MatchOver,
+        /// <summary>A player dropped out of an online match (a bot took the seat, or the jet was already down).</summary>
+        Dropped,
+        /// <summary>A bot flies a seat until its returning player's first input.</summary>
+        BotTakeover,
+        /// <summary>A player who dropped is back for their seat.</summary>
+        Rejoined,
+        /// <summary>A returned player flies their seat again.</summary>
+        FlyingAgain,
     }
 
     /// <summary>One line of the debrief's event list.</summary>
@@ -123,8 +131,6 @@ namespace AllTheCircles.Sim
         public int Winner = -1;
         /// <summary>The playback's state hash held at every checkpoint (false: the debrief after the first miss is not the match).</summary>
         public bool Held;
-        /// <summary>Whether the replay carries joins, drops and rejoins: it does not (format version 3), so the event list has none.</summary>
-        public const bool HasSessionEvents = false;
 
         public float Duration => Ticks / SimConfig.TickRate;
 
@@ -159,7 +165,7 @@ namespace AllTheCircles.Sim
                 throw new ReplayException($"replay was recorded by build {replay.Commit}; this is build {BuildInfo.Commit}. " +
                                           "Replays play on the same build only: check out that commit to see it");
             Recorder b = null;
-            var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w));
+            var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w, replay.Session));
             var d = b.End(p.World);
             d.Held = p.Held;
             return d;
@@ -195,10 +201,24 @@ namespace AllTheCircles.Sim
             private readonly HashSet<int> _seen = new HashSet<int>();
             private readonly List<int> _ended = new List<int>();
             private readonly Dictionary<DebriefEvent, Dictionary<int, int>> _burstHits = new Dictionary<DebriefEvent, Dictionary<int, int>>();
+            private readonly List<SessionRecord> _session = new List<SessionRecord>();
+            private int _nextSession;
 
-            /// <summary>On the world as built, before the first tick.</summary>
-            public Recorder(World w)
+            /// <summary>
+            /// On the world as built, before the first tick. <paramref name="session"/>: the replay's changes of who flies a
+            /// seat (<see cref="Replay.Session"/>), each listed at its tick with the jet where it was then.
+            /// </summary>
+            public Recorder(World w, IReadOnlyList<SessionRecord> session = null)
             {
+                if (session != null)
+                {
+                    _session.AddRange(session);
+                    var idx = new List<(SessionRecord R, int I)>();
+                    for (int i = 0; i < _session.Count; i++) idx.Add((_session[i], i));
+                    idx.Sort((a, b) => a.R.Tick != b.R.Tick ? a.R.Tick.CompareTo(b.R.Tick) : a.I.CompareTo(b.I)); // stable
+                    _session.Clear();
+                    foreach (var (r, _) in idx) _session.Add(r);
+                }
                 _rounds = new int[w.Aircraft.Count];
                 _burst = new DebriefEvent[w.Aircraft.Count];
                 foreach (var a in w.Aircraft)
@@ -210,6 +230,7 @@ namespace AllTheCircles.Sim
                     _rounds[a.Id] = a.RoundsFired;
                 }
                 _d.Ticks = w.Ticks;
+                SessionUpTo(w, w.Ticks);
             }
 
             /// <summary>After each tick, with its events still in <see cref="World.Events"/>.</summary>
@@ -300,6 +321,32 @@ namespace AllTheCircles.Sim
                     track.Samples.Add(Sample(m, tick));
                     _flying.Remove(id);
                 }
+
+                // A change of who flies a seat at this tick came after it was flown (the next tick is the first under it).
+                SessionUpTo(w, tick);
+            }
+
+            /// <summary>The session records at or before <paramref name="tick"/> not listed yet, each at its own tick.</summary>
+            private void SessionUpTo(World w, int tick)
+            {
+                for (; _nextSession < _session.Count && _session[_nextSession].Tick <= tick; _nextSession++)
+                {
+                    var r = _session[_nextSession];
+                    var jet = w.Get(r.Seat);
+                    var (kind, text) = r.Kind switch
+                    {
+                        SessionEventKind.Drop => (DebriefEventKind.Dropped, r.BotFlies ? $"{r.Name} dropped out, a bot flies seat {r.Seat}"
+                                                                                       : $"{r.Name} dropped out, seat {r.Seat} was already down"),
+                        SessionEventKind.BotTakeover => (DebriefEventKind.BotTakeover, $"A bot flies seat {r.Seat} until {r.Name}'s first input"),
+                        SessionEventKind.Rejoin => (DebriefEventKind.Rejoined, $"{r.Name} is back for seat {r.Seat}"),
+                        _ => (DebriefEventKind.FlyingAgain, $"{r.Name} flies seat {r.Seat} again"),
+                    };
+                    _d.Events.Add(new DebriefEvent
+                    {
+                        Kind = kind, Tick = r.Tick, EndTick = r.Tick, ActorId = jet != null ? r.Seat : -1,
+                        Position = jet?.Position ?? Vector3.Zero, Text = text,
+                    });
+                }
             }
 
             /// <summary>After the last tick: close the tracks still open, write the bursts' lines, and hand over the debrief.</summary>
@@ -307,6 +354,7 @@ namespace AllTheCircles.Sim
             {
                 int tick = w.Ticks;
                 _d.Ticks = tick;
+                SessionUpTo(w, int.MaxValue); // any left (a playback that stopped early): where the jets are now
                 _d.Winner = w.State == MatchState.Over ? w.Winner : -1;
                 foreach (var a in w.Aircraft)
                 {

@@ -23,10 +23,13 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 4;
+        public const int Version = 5;
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;
+
+        /// <summary>More session records than any match could make: a guard against broken bytes.</summary>
+        private const int MaxSessionRecords = 1 << 16;
 
         private const byte PitchBit = 1, RollBit = 2, ThrottleBit = 8, OverPullBit = 4 /* yaw before version 3 */, GunBit = 16, MissileBit = 32, FlareBit = 64, DelayBit = 128;
 
@@ -53,6 +56,11 @@ namespace AllTheCircles.Sim
         public readonly List<List<float>> ViewDelays = new List<List<float>>();
         /// <summary><see cref="StateHash"/> of the world after every <see cref="CheckpointTicks"/> ticks, the first at tick 0.</summary>
         public readonly List<ulong> Checkpoints = new List<ulong>();
+        /// <summary>
+        /// The online host's changes of who flies a seat, in the order they happened (version 5, issue #152): what the debrief
+        /// lists as drops, bot takeovers and returns. Empty offline. Never fed to the sim: playback ignores it.
+        /// </summary>
+        public readonly List<SessionRecord> Session = new List<SessionRecord>();
 
         /// <summary>
         /// Every value that changes a match (the dev menu's shared tunables, by key, and the tick rate) folded into a hash. A
@@ -140,7 +148,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Header (magic, version, tuning fingerprint, protocol version, commit, ticks, checkpoint interval, flags, the match
-        /// start, the jets' names), then deflated: each jet's inputs, then the checkpoints. An input is a byte of flags (which
+        /// start, the jets' names), then deflated: each jet's inputs, then the session records (tick, kind, seat, a flag byte,
+        /// name), then the checkpoints. An input is a byte of flags (which
         /// stick axes and whether the view delay changed since the jet's last tick, and the three buttons) and the changed
         /// values as raw float bits: lossless, since a rounded stick would fly a different match.
         /// </summary>
@@ -173,6 +182,15 @@ namespace AllTheCircles.Sim
                         prev = c;
                         prevDelay = delay;
                     }
+                }
+                w.Write(Session.Count);
+                foreach (var e in Session)
+                {
+                    w.Write(e.Tick);
+                    w.Write((byte)e.Kind);
+                    w.Write((byte)e.Seat);
+                    w.Write((byte)(e.BotFlies ? 1 : 0));
+                    w.Write(e.Name ?? "");
                 }
                 w.Write(Checkpoints.Count);
                 foreach (ulong h in Checkpoints) w.Write(h);
@@ -248,6 +266,15 @@ namespace AllTheCircles.Sim
                     replay.Inputs.Add(list);
                     replay.ViewDelays.Add(delays);
                 }
+                int records = z.ReadInt32();
+                if (records < 0 || records > MaxSessionRecords) throw new ReplayException($"replay has {records} session records");
+                for (int i = 0; i < records; i++)
+                {
+                    var e = new SessionRecord { Tick = z.ReadInt32(), Kind = (SessionEventKind)z.ReadByte(), Seat = z.ReadByte(), BotFlies = (z.ReadByte() & 1) != 0, Name = z.ReadString() };
+                    if (e.Tick < 0 || e.Tick > replay.Ticks || e.Kind > SessionEventKind.FlyingAgain || e.Seat >= jets)
+                        throw new ReplayException($"replay session record {i} ({e}) does not fit its {replay.Ticks} ticks and {jets} jets");
+                    replay.Session.Add(e);
+                }
                 int checkpoints = z.ReadInt32();
                 if (checkpoints < 0 || checkpoints > replay.Ticks / CheckpointTicks + 1)
                     throw new ReplayException($"replay has {checkpoints} checkpoints for {replay.Ticks} ticks");
@@ -277,6 +304,7 @@ namespace AllTheCircles.Sim
         private readonly World _world;
         private readonly bool[] _alive; // alive at the start of the next tick: only those jets' pilots think in it
         private int _lastTick;
+        private readonly int _startTick;
 
         /// <summary>
         /// The shared tuning changed during the match, so the recording stopped at the last tick flown with the old values
@@ -297,7 +325,26 @@ namespace AllTheCircles.Sim
                 Replay.ViewDelays.Add(new List<float>());
             }
             Replay.Checkpoints.Add(StateHash.Of(world));
-            _lastTick = world.Ticks;
+            _lastTick = _startTick = world.Ticks;
+        }
+
+        /// <summary>
+        /// The recording, taken for writing: with the online host's <paramref name="session"/> records
+        /// (<see cref="OnlineHost.SessionEvents"/>; null offline) put in it, each at its tick counted from the recording's
+        /// start, and those after the last tick recorded (a recording stopped by a tuning change) left out. Call it each time
+        /// the recording is written; it replaces what an earlier call put in.
+        /// </summary>
+        public Replay Finish(IReadOnlyList<SessionRecord> session)
+        {
+            Replay.Session.Clear();
+            if (session != null)
+                foreach (var e in session)
+                {
+                    var r = e;
+                    r.Tick -= _startTick;
+                    if (r.Tick >= 0 && r.Tick <= Replay.Ticks) Replay.Session.Add(r);
+                }
+            return Replay;
         }
 
         /// <summary>

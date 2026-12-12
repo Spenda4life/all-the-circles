@@ -77,6 +77,36 @@ namespace AllTheCircles.Tests
 
         // ------------------------------------------------------------------ markers
 
+        /// <summary>The seat changes of an online match (#152) each have a mark of their own and a name, and no animation.</summary>
+        [Test]
+        public void SeatChangesHaveTheirOwnMarksAndNames()
+        {
+            var session = new[] { DebriefEventKind.Dropped, DebriefEventKind.BotTakeover, DebriefEventKind.Rejoined, DebriefEventKind.FlyingAgain };
+            var others = Enum.GetValues<DebriefEventKind>().Except(session).ToList();
+            foreach (var k in session)
+            {
+                var shape = DebriefMarks.ShapeOf(k);
+                Assert.That(others.Select(DebriefMarks.ShapeOf), Has.None.EqualTo(shape), $"{k} shares a mark with a match event");
+                string name = DebriefMarks.KindName(k);
+                Assert.That(name, Is.Not.Empty.And.Not.EqualTo(DebriefMarks.KindName(DebriefEventKind.MatchOver)), k.ToString());
+                Assert.That(DebriefMarks.EffectSeconds(k), Is.Zero);
+            }
+            Assert.That(session.Select(DebriefMarks.KindName).Distinct().Count(), Is.EqualTo(session.Length));
+            Assert.That(DebriefMarks.ShapeOf(DebriefEventKind.Dropped), Is.EqualTo(MarkShape.Break));
+            Assert.That(DebriefMarks.ShapeOf(DebriefEventKind.BotTakeover), Is.EqualTo(MarkShape.HollowDiamond));
+            Assert.That(DebriefMarks.ShapeOf(DebriefEventKind.Rejoined), Is.EqualTo(MarkShape.Plus));
+            Assert.That(DebriefMarks.ShapeOf(DebriefEventKind.FlyingAgain), Is.EqualTo(MarkShape.Arrow));
+
+            // The log puts the name in its own column, as for the match's events.
+            var d = new Debrief();
+            d.Jets.Add(new JetTrack { Id = 0, Team = 0, Name = "Sam" });
+            var e = new DebriefEvent { Kind = DebriefEventKind.Rejoined, Tick = 60, EndTick = 60, ActorId = 0, Text = "Sam is back for seat 0" };
+            d.Events.Add(e);
+            d.Ticks = 120;
+            var line = new DebriefMarks(d).LogLine(e);
+            Assert.That((line.Who, line.What), Is.EqualTo(("Sam", "is back for seat 0")));
+        }
+
         [Test]
         public void EveryEventHasOneMarkerInTimeOrder()
         {
