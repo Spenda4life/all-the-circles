@@ -590,22 +590,43 @@ namespace AllTheCircles.Sim
             }
         }
 
-        /// <summary>Whether either jet's centre passed through the other's shape (times <paramref name="scale"/>) this step.</summary>
+        /// <summary>
+        /// Whether the two jets' hulls (<see cref="JetHull"/>, the drawn jet, times <paramref name="scale"/>) touched this
+        /// step. Their bounding spheres are checked first on the closest approach of the two tracks; then the step is walked
+        /// in sub-steps short enough that no point of either jet moves more than a skin between them (so nothing tunnels,
+        /// wing edge-on included), positions lerped and rotations slerped, testing every part of one against every part of
+        /// the other.
+        /// </summary>
         public static bool Collide(Aircraft a, Aircraft b, float scale)
         {
-            float bound = 0.5f * scale * MathF.Max(a.Body.Frame.Length, MathF.Max(a.Body.Frame.Span, a.Body.Frame.Height))
-                        + 0.5f * scale * MathF.Max(b.Body.Frame.Length, MathF.Max(b.Body.Frame.Span, b.Body.Frame.Height));
+            if (scale <= 0f) return false;
+            var ha = JetHull.For(a.Body.Frame, scale);
+            var hb = JetHull.For(b.Body.Frame, scale);
+            float bound = ha.Bound + hb.Bound;
             if (SimMath.ClosestApproach(a.PrevPosition, a.Position, b.PrevPosition, b.Position) > bound) return false;
-            return Through(b, a, scale) || Through(a, b, scale);
+
+            Vector3 r0 = b.PrevPosition - a.PrevPosition, r1 = b.Position - a.Position;
+            float angA = Angle(a.PrevRotation, a.Rotation), angB = Angle(b.PrevRotation, b.Rotation);
+            // How far any point of b can move in a's frame over the step: the centres' relative motion, a's turn swinging
+            // b round a's centre, and b's own turn.
+            float reach = MathF.Max(r0.Length(), r1.Length()) + hb.Bound;
+            float move = (r1 - r0).Length() + angA * reach + angB * hb.Bound;
+            float skin = MathF.Min(ha.SkinRadius, hb.SkinRadius);
+            int steps = Math.Clamp((int)MathF.Ceiling(move / skin), 1, 4000);
+            for (int k = 0; k <= steps; k++)
+            {
+                float t = k / (float)steps;
+                Vector3 rel = Vector3.Lerp(r0, r1, t);
+                if (rel.Length() > bound) continue;
+                var toA = Quaternion.Conjugate(Quaternion.Slerp(a.PrevRotation, a.Rotation, t));
+                var qb = Quaternion.Slerp(b.PrevRotation, b.Rotation, t);
+                if (JetHull.Touch(ha, hb, Quaternion.Normalize(toA * qb), Vector3.Transform(rel, toA))) return true;
+            }
+            return false;
         }
 
-        private static bool Through(Aircraft point, Aircraft shape, float scale)
-        {
-            var f = shape.Body.Frame;
-            var half = new Vector3(f.Span, f.Height, f.Length) * (0.5f * scale);
-            return SimMath.PassesThroughEllipsoid(point.PrevPosition, point.Position, shape.PrevPosition, shape.Position,
-                                                  Quaternion.Slerp(shape.PrevRotation, shape.Rotation, 0.5f), half);
-        }
+        private static float Angle(Quaternion q0, Quaternion q1) =>
+            2f * MathF.Acos(MathF.Min(1f, MathF.Abs(Quaternion.Dot(q0, q1))));
 
         // ------------------------------------------------------------------ outcomes
 

@@ -97,7 +97,7 @@ namespace AllTheCircles.Sim
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);
             Add("General", "Team start distance (m)", 4000, 50000, 1000, () => SimConfig.SpawnDepth * 2f, v => SimConfig.SpawnDepth = v / 2f);
-            Add("General", "Mid-air collision shape scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
+            Add("General", "Mid-air hull scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
             Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
             Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
