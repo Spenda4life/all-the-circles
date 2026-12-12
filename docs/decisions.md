@@ -800,6 +800,14 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** Over-g allowed with the switch (free rate when fast, rejected above). Encoding the switch in the pitch value past 1 (no protocol bump, but a hidden meaning in a number). Bots using it (not asked; a follow-up once it has been flown).
 
+## 2026-12-12: EM diagrams are worked out, not flown; the debrief's dot is the level-turn rate of the jet's g
+
+**Decision (agent, owner's ask).** The EM diagram is computed from the flight model's own coefficients and engine (`EmDiagram.For`) at one height, fuel and stores load, for level coordinated turns with thrust along the path: the textbook chart. It is not measured by flying the jet as the harness's turn section does. In the debrief the dot sits at the jet's speed and the level-turn rate its load factor makes, not its measured flight-path rate, and the diagram under it is redrawn for the jet's height, fuel and stores at the playhead. Each `AircraftDef` carries its own `Airframe` and `FlyByWire`, and `Aircraft` builds its body on them.
+
+**Why.** Flying it takes seconds per jet (the harness's sustained search is about 45 runs of 40 s); the menu and the debrief need it every frame. The worked-out lines match the flown ones within a few tenths of a degree a second (corner 29.7°/s, top speed 404 against 405 m/s; `EmDiagramTests`). The measured path rate includes gravity (a loop's bottom turns faster than its g says, its top slower), which would put the dot outside the envelope for reasons the chart doesn't draw; the g-based rate keeps the dot on the chart's terms, so "on the g line", "inside the sustained curve" read true. The per-type airframe is what lets the coming rate jet and radius jet each get their own diagram for free.
+
+**Alternatives.** A fixed diagram at the start height for the whole match (the dot would sit off its lines as the jet climbs, descends and burns fuel). The measured path rate for the dot (above). Ps contours across the whole chart (busier; Ps is read out at the dot instead).
+
 ## 2026-12-12: Seat changes in the replay, format 5 (#152)
 
 **Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 5 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.

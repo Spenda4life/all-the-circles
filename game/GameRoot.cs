@@ -21,6 +21,8 @@ namespace AllTheCircles.Game
         public int TeamSize = 4;
         /// <summary>What the player takes into the match, picked on the menu.</summary>
         public Loadout PlayerLoadout = Loadouts.Standard;
+        /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
+        public AircraftType PlayerJet = AircraftType.Fighter;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>

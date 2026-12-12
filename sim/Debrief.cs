@@ -18,6 +18,8 @@ namespace AllTheCircles.Sim
         public float G;
         /// <summary>Energy height in metres (<see cref="Aircraft.EnergyHeight"/>).</summary>
         public float Energy;
+        /// <summary>kg of fuel and of stores on board, and the stores' drag coefficient: with the height, what the jet's EM diagram depends on.</summary>
+        public float Fuel, StoresMass, StoresDrag;
         public bool Alive;
 
         /// <summary>Height above sea level, m.</summary>
@@ -29,10 +31,19 @@ namespace AllTheCircles.Sim
     {
         public int Id, Team;
         public string Name;
+        public AircraftType Type;
+        /// <summary>Copies of how it flew when the match started (the debrief is built on the recording's own tuning, which the
+        /// dev menu's replaces afterwards): its EM diagram is drawn from these.</summary>
+        public Flight.Airframe Frame;
+        public Flight.FlyByWire Fbw;
         /// <summary>The tick it went down on, or -1 if it lived to the end.</summary>
         public int DeathTick = -1;
         /// <summary>From tick 0, every <see cref="Debrief.SampleTicks"/> ticks, plus its death tick or the last tick.</summary>
         public readonly List<JetSample> Samples = new List<JetSample>();
+
+        /// <summary>Its EM diagram as it was at <paramref name="s"/> (that height, fuel and stores).</summary>
+        public EmDiagram EmAt(JetSample s, EmDiagram into = null) =>
+            EmDiagram.For(Frame, Fbw, s.Height, s.Fuel, s.StoresMass, s.StoresDrag, into);
     }
 
     public struct MissileSample
@@ -212,7 +223,7 @@ namespace AllTheCircles.Sim
                 _burst = new DebriefEvent[w.Aircraft.Count];
                 foreach (var a in w.Aircraft)
                 {
-                    var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name };
+                    var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name, Type = a.Def.Type, Frame = a.Body.Frame.Clone(), Fbw = a.Body.Fbw.Clone() };
                     t.Samples.Add(Sample(a, w.Ticks));
                     if (!a.Alive) t.DeathTick = w.Ticks;
                     _d.Jets.Add(t);
@@ -408,7 +419,8 @@ namespace AllTheCircles.Sim
 
             private static JetSample Sample(Aircraft a, int tick) => new JetSample
             {
-                Tick = tick, Position = a.Position, Rotation = a.Rotation, Speed = a.Speed, G = a.LoadFactor, Energy = a.EnergyHeight, Alive = a.Alive,
+                Tick = tick, Position = a.Position, Rotation = a.Rotation, Speed = a.Speed, G = a.LoadFactor, Energy = a.EnergyHeight,
+                Fuel = a.Fuel, StoresMass = a.Body.StoresMass, StoresDrag = a.Body.StoresDrag, Alive = a.Alive,
             };
 
             private static MissileSample Sample(Missile m, int tick) => new MissileSample { Tick = tick, Position = m.Position, Speed = m.Speed };
@@ -433,7 +445,7 @@ namespace AllTheCircles.Sim
             return p;
         }
 
-        /// <summary>One jet at a (fractional) tick: between two samples, the position, speed, g and energy lerped and the attitude slerped.</summary>
+        /// <summary>One jet at a (fractional) tick: between two samples, the position, speed, g, energy and fuel lerped and the attitude slerped.</summary>
         public JetSample JetAt(int jet, double tick)
         {
             var s = Jets[jet].Samples;
@@ -452,6 +464,9 @@ namespace AllTheCircles.Sim
                 Speed = a.Speed + (b.Speed - a.Speed) * f,
                 G = a.G + (b.G - a.G) * f,
                 Energy = a.Energy + (b.Energy - a.Energy) * f,
+                Fuel = a.Fuel + (b.Fuel - a.Fuel) * f,
+                StoresMass = f < 1f ? a.StoresMass : b.StoresMass, // stores go in steps (a missile off its rail)
+                StoresDrag = f < 1f ? a.StoresDrag : b.StoresDrag,
                 Alive = a.Alive, // a jet alive at a sample stays alive until the sample of its death
             };
         }
