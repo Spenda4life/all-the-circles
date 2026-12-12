@@ -88,6 +88,11 @@ bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
+if (argList.Count > 1 && argList[0] == "simrun")
+{
+    int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
+    return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null);
+}
 if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
