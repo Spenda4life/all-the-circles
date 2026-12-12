@@ -127,10 +127,10 @@ namespace AllTheCircles.Game
             float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
             bool sweet = ratio > 0.9f && ratio < 1.12f;
             float cy = H * 0.5f;
-            Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * 1.94384f:0}", sweet ? big.With(Green) : big);
+            Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
             Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"kt   M {b.Mach:0.00}", small);
-            Text(R(W * 0.5f + 240 * s, cy - 18 * s, 140 * s, 36 * s), $"{b.Position.Y:0}", big);
-            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 160 * s, 20 * s), $"m   {b.Velocity.Y:+0;-0;0} m/s", small);
+            Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
+            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 180 * s, 20 * s), $"ft   {Mathf.Round(b.Velocity.Y * Conv.Feet * 60f / 100f) * 100f:+#,0;-#,0;0} ft/min", small);
             bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f;
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);

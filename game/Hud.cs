@@ -627,7 +627,8 @@ namespace AllTheCircles.Game
 
                 if (onScreen)
                 {
-                    string tag = friendly ? a.Name : $"{a.Name} {dist / 1000f:0.0}km{(a.Engine == EngineState.Burner ? " BURNER" : "")}\n{ContactLine(viewer, a)}";
+                    // An enemy reads only range and airspeed: kept simple to read at a glance (owner's ask, 2026-12-12).
+                    string tag = friendly ? a.Name : $"{dist / 1000f:0.0} km  {a.Speed * Conv.Knots:0} kt";
                     float s = 14 * _scale;
                     if (friendly) Diamond(sp, 7 * _scale, col);
                     else
@@ -646,28 +647,9 @@ namespace AllTheCircles.Game
                     float r = Mathf.Min(W, H) * 0.42f;
                     var ep = center + dir * r;
                     Diamond(ep, (locked ? 9 : 6) * _scale, col);
-                    Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), $"{dist / 1000f:0.0}km {Elevation(viewer, a)}", _small.With(col).Centered());
+                    Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), $"{dist / 1000f:0.0} km", _small.With(col).Centered());
                 }
             }
-        }
-
-        /// <summary>
-        /// Under an enemy's tag: closure in knots (Vc, positive while the gap shrinks, as the speed tape's knots) and how far
-        /// above (+) or below (-) you it is, in metres as the altimeter.
-        /// </summary>
-        private static string ContactLine(Aircraft me, Aircraft them)
-        {
-            SVec3 rel = them.Position - me.Position;
-            float range = rel.Length();
-            float closure = range > 1f ? -SVec3.Dot(them.Velocity - me.Velocity, rel) / range : 0f;
-            return $"Vc {closure * 1.94384f:0}  {Elevation(me, them)}";
-        }
-
-        /// <summary>Height of a contact against yours, to the nearest 10 m: "+350m", "-1200m", "level" within 50 m.</summary>
-        private static string Elevation(Aircraft me, Aircraft them)
-        {
-            float dy = them.Position.Y - me.Position.Y;
-            return Mathf.Abs(dy) < 50f ? "level" : $"{Mathf.RoundToInt(dy / 10f) * 10:+0;-0}m";
         }
 
         /// <summary>
@@ -789,7 +771,7 @@ namespace AllTheCircles.Game
                 if (me.OwnContacts.Contains(id)) Fill(dot, c);
                 else Box(dot, c, 1);
                 if (id == me.LockTargetId) Box(dot.Grow(3 * _scale), Colors.White, 1);
-                string alt = ((a.Position.Y - me.Position.Y) / 1000f).ToString("+0;-0;0");
+                string alt = ((a.Position.Y - me.Position.Y) * Conv.Feet / 1000f).ToString("+0;-0;0"); // thousands of feet
                 Text(R(p.X + 8 * _scale, p.Y - 8 * _scale, 40 * _scale, 16 * _scale), alt, _small.With(c));
             }
 
