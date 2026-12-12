@@ -16,11 +16,18 @@ namespace AllTheCircles.Game
         public static Quaternion G(this SQuat q) => new Quaternion(-q.X, -q.Y, q.Z, q.W).Normalized();
         public static SVec3 S(this Vector3 v) => new SVec3(v.X, v.Y, -v.Z);
 
-        /// <summary>Display units: the sim is SI, the HUD shows knots and, for altitude, feet (owner's ask, 2026-12-12).</summary>
-        public const float Knots = 1.94384f, Feet = 3.28084f;
+        /// <summary>Display units: the sim is SI; the HUD shows knots, heights in feet and distances in nautical miles (owner's asks, 2026-12-12).</summary>
+        public const float Knots = 1.94384f, Feet = 3.28084f, NauticalMile = 1852f;
 
         /// <summary>A height in metres as feet to the nearest 100: "13,100 ft".</summary>
         public static string Ft(float metres) => $"{Mathf.Round(metres * Feet / 100f) * 100f:#,0} ft";
+
+        /// <summary>A distance in metres as nautical miles: two decimals under 1 NM ("0.35 NM"), one above ("2.4 NM").</summary>
+        public static string Nm(float metres)
+        {
+            float nm = metres / NauticalMile;
+            return nm < 1f ? $"{nm:0.00} NM" : $"{nm:0.0} NM";
+        }
 
         /// <summary>Rotation whose -Z faces <paramref name="dir"/>, keeping +Y as close to up as possible.</summary>
         public static Quaternion Look(Vector3 dir)
