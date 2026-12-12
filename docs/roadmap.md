@@ -45,6 +45,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [ ] SAM sites move in from the map's edges and shrink the arena (after the online play-tests)
 - [ ] Fuel rewards efficient flight: burn follows the thrust made (less high up) and the best cruise speed and height give the longest flight time
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
+- [x] Mid-airs on the drawn jet: wings, fin and fuselage collide when they touch, not only a centre through an ellipsoid (#156); play-test one-circle gun passes
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code on the `radar-rwr-experiment` branch ([strategy.md](strategy.md) round 3)
