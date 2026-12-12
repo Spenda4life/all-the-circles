@@ -18,6 +18,9 @@ namespace AllTheCircles.Game
         private float _scale = 1f;
         private Action _pending;
 
+        /// <summary>The menu shows its Settings page instead of the front page (a page of <see cref="Phase.Menu"/>, issue #154).</summary>
+        public bool SettingsOpen;
+
         public static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
         public static readonly Color Warn = new Color(1f, 0.35f, 0.25f);
         public static readonly Color Amber = new Color(1f, 0.8f, 0.3f);
@@ -73,11 +76,20 @@ namespace AllTheCircles.Game
         public void Tick()
         {
             if (Root == null) return;
+            if (MenuDump) StepMenuDump();
             var act = _pending;
             _pending = null;
             act?.Invoke();
 
-            if (Root.Phase == Phase.Menu)
+            if (Root.Phase != Phase.Menu) SettingsOpen = false; // a return to the menu lands on the front page
+
+            if (Root.Phase == Phase.Menu && SettingsOpen)
+            {
+                // Enter does nothing here. Escape (Esc, B, Start) goes back through _pending, so the Start press that
+                // leaves Settings is not also the one that launches a match from the front page.
+                if (InputReader.Pressed(GameKey.Escape)) _pending = () => SettingsOpen = false;
+            }
+            else if (Root.Phase == Phase.Menu)
             {
                 if (InputReader.Pressed(GameKey.Enter)) Root.StartMatch();
             }
@@ -94,6 +106,66 @@ namespace AllTheCircles.Game
 
             TickEdits();
             TickWidgets();
+        }
+
+        // ------------------------------------------------------------------ --menu-dump (issue #154)
+
+        /// <summary>--menu-dump: print the buttons on the front page and Settings, check Enter and Escape on Settings, quit.</summary>
+        public bool MenuDump;
+        private int _dumpFrame;
+        private string _dumpFail;
+
+        private string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : SettingsOpen ? "settings" : "front";
+        private bool MatchStarted => Root.World != null || (Root.Phase != Phase.Menu);
+
+        private static void InjectKey(Key key, bool pressed) =>
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+
+        /// <summary>
+        /// One step a frame, before this frame's input is acted on. Each page is drawn a few frames before its buttons are read
+        /// (drawing runs after the frame's update), and an injected key reaches <see cref="InputReader"/> on a later frame.
+        /// </summary>
+        private void StepMenuDump()
+        {
+            int f = _dumpFrame++;
+            if (f == 0) { SettingsOpen = false; ButtonLog = new System.Collections.Generic.List<string>(); }
+            else if (f == 6)
+            {
+                GD.Print($"[menu] front: {string.Join(" | ", ButtonLog)}");
+                if (ButtonLog.Count == 0) _dumpFail = "nothing drawn on the front page";
+                SettingsOpen = true;
+            }
+            else if (f == 12)
+            {
+                GD.Print($"[menu] settings: {string.Join(" | ", ButtonLog)}");
+                if (ButtonLog.Count == 0) _dumpFail ??= "nothing drawn on Settings";
+                InjectKey(Key.Enter, true);
+            }
+            else if (f == 15)
+            {
+                bool seen = InputReader.Held(GameKey.Enter);
+                GD.Print($"[menu] enter on settings -> {MenuPageName}{(seen ? "" : " (the injected Enter was not seen)")}");
+                if (!seen) _dumpFail ??= "the injected Enter never reached the input";
+                if (MenuPageName != "settings") _dumpFail ??= "Enter on Settings left it";
+                InjectKey(Key.Enter, false);
+            }
+            else if (f == 16) InjectKey(Key.Escape, true);
+            else if (f == 20)
+            {
+                bool seen = InputReader.Held(GameKey.Escape);
+                GD.Print($"[menu] escape on settings -> {MenuPageName}{(seen ? "" : " (the injected Escape was not seen)")}");
+                if (!seen) _dumpFail ??= "the injected Escape never reached the input";
+                if (MenuPageName != "front") _dumpFail ??= "Escape on Settings did not go back to the front page";
+                InjectKey(Key.Escape, false);
+            }
+            else if (f == 24)
+            {
+                if (MatchStarted) _dumpFail ??= "a match started";
+                MenuDump = false;
+                ButtonLog = null;
+                if (_dumpFail != null) { GD.Print($"[menu] FAIL: {_dumpFail}"); Root.GetTree().Quit(1); }
+                else { GD.Print("[menu] ok"); Root.GetTree().Quit(); }
+            }
         }
 
         private int Px(float size) => Mathf.RoundToInt(size * _scale);
@@ -115,6 +187,7 @@ namespace AllTheCircles.Game
         protected override void DrawUi()
         {
             if (Root == null) return;
+            ButtonLog?.Clear(); // the dump reads the buttons of the last frame drawn
             EnsureStyles();
             switch (Root.Phase)
             {
@@ -129,10 +202,12 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
-            // Which build this is, on the screens where players gather: a host on another build is missing from the LAN list.
+            // Which build this is, where players gather (a host on another build is missing from the LAN list); on the menu it
+            // is on Settings, not the front page (issue #154).
+            if (Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
             {
-                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
                 // A newer release is out (issue #127): beside the build label, a click opens the releases page.
                 if (GameRoot.UpdateLine != null && Button(R(W - 470 * _scale, H - 56 * _scale, 460 * _scale, 26 * _scale), $"<color=#ffcc66>{GameRoot.UpdateLine}</color>", _small, padded: false))
                     _pending = GameRoot.OpenReleases;
@@ -143,71 +218,98 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ menu
 
+        /// <summary>
+        /// The front page: only what a player needs to start or join a match (issue #154). Everything else is on Settings.
+        /// </summary>
         private void DrawMenu()
         {
+            if (SettingsOpen) { DrawSettings(); return; }
             Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.45f));
+            float w = Mathf.Min(860 * _scale, W - 40);
+            float x = (W - w) / 2f;
+            float y = 40 * _scale;
+            Text(R(x, y, w, 60 * _scale), "ALL THE CIRCLES", _title);
+            y += 100 * _scale;
+
+            // Left: the pre-game choice. Right: the ways in and out.
+            float lx = x, ly = y;
+            Text(R(lx, ly, w / 2f, 24 * _scale), "<color=white>Match size</color>", _label);
+            ly += 28 * _scale;
+            for (int n = 1; n <= 4; n++)
+            {
+                var r = R(lx + (n - 1) * 80 * _scale, ly, 72 * _scale, 32 * _scale);
+                if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
+            }
+            ly += 44 * _scale;
+            DrawPylons(lx, ly, w / 2f - 20 * _scale);
+
+            float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
+            if (Button(R(rx, ry, bw, 56 * _scale), $"<b>FLY  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter))
+                _pending = Root.StartMatch;
+            ry += 68 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Host online game</b>", _buttonCenter)) _pending = Root.HostGame;
+            ry += 48 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Join online game</b>", _buttonCenter)) _pending = Root.OpenJoin;
+            ry += 48 * _scale;
+            if (Root.LastReplayFile != null)
+            {
+                if (Button(R(rx, ry, bw, 40 * _scale), "<b>Debrief last match</b>", _buttonCenter)) _pending = Root.OpenLastDebrief;
+                ry += 48 * _scale;
+            }
+            if (Button(R(rx, ry, bw, 40 * _scale), "Settings", _buttonCenter)) _pending = () => SettingsOpen = true;
+            ry += 48 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), "Quit", _buttonCenter)) _pending = () => Root.GetTree().Quit();
+            ry += 56 * _scale;
+
+            if (!string.IsNullOrEmpty(Root.NetMessage))
+            {
+                Text(R(rx, ry, bw, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+                if (Root.NetOfferUpdate && Button(R(rx, ry + 64 * _scale, bw, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
+                    _pending = GameRoot.OpenReleases;
+            }
+        }
+
+        /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
+        private void DrawSettings()
+        {
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
             float w = Mathf.Min(1100 * _scale, W - 40);
             float x = (W - w) / 2f;
             float y = 30 * _scale;
-            Text(R(x, y, w, 60 * _scale), "ALL THE CIRCLES", _title);
-            y += 60 * _scale;
-            Text(R(x, y, w, 24 * _scale), "<color=#cccccc>codename · air combat on real flight physics · you + bots</color>", _labelCenter);
-            y += 40 * _scale;
+            Text(R(x, y, w, 60 * _scale), "SETTINGS", _title);
+            y += 90 * _scale;
 
-            float top = y;
-            Text(R(x, y, w / 2f - 20, 260 * _scale),
+            float lx = x, lw = w / 2f - 20 * _scale;
+            Text(R(lx, y, lw, 24 * _scale), "<color=white>How to play</color>", _label);
+            Text(R(lx, y + 30 * _scale, lw, 420 * _scale),
                 $"<color=white><b>Light fighter</b></color>\n<size={Px(13)}>Everyone flies the same jet. It flies like the flight test: pull for g, " +
                 $"roll to point the lift, and keep your speed near the best-turn mark on the speed tape.\n\n" +
                 $"Heat-seeking missiles, flares and a 30 mm gun. Pick a loadout: everything you carry is weight the wing has to lift.\n\n" +
                 "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
-                "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.</size>",
-                _desc);
-
-            float rx = x + w / 2f + 20, ry = top;
-            Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Match size</color>", _label);
-            ry += 28 * _scale;
-            for (int n = 1; n <= 4; n++)
-            {
-                var r = R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale);
-                if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
-            }
-            ry += 44 * _scale;
-            ry = DrawPylons(rx, ry, w / 2f);
-            Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
-            Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
-            ry += 34 * _scale;
-            if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter))
-                _pending = Root.StartMatch;
-            if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
-                Root.InvertStick = !Root.InvertStick;
-
-            if (Button(R(rx, ry + 60 * _scale, 300 * _scale, 36 * _scale), Tuning.ChangedCount > 0 ? $"Dev mode (F1) · {Tuning.ChangedCount} changed" : "Dev mode (F1)", _buttonCenter))
-                _pending = Root.OpenDev;
-
-            if (Button(R(rx + 310 * _scale, ry + 60 * _scale, 190 * _scale, 36 * _scale), "<b>Flight test</b>", _buttonCenter))
-                _pending = Root.StartFlightTest;
-
-            if (Button(R(rx, ry + 106 * _scale, 300 * _scale, 36 * _scale), "<b>Host online game</b>", _buttonCenter))
-                _pending = Root.HostGame;
-            if (Button(R(rx + 310 * _scale, ry + 106 * _scale, 190 * _scale, 36 * _scale), "<b>Join online game</b>", _buttonCenter))
-                _pending = Root.OpenJoin;
-            if (Root.LastReplayFile != null && Button(R(rx, ry + 152 * _scale, 300 * _scale, 36 * _scale), "<b>Debrief last match</b>", _buttonCenter))
-                _pending = Root.OpenLastDebrief;
-            if (!string.IsNullOrEmpty(Root.NetMessage))
-            {
-                Text(R(rx, ry + 198 * _scale, 500 * _scale, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
-                if (Root.NetOfferUpdate && Button(R(rx, ry + 262 * _scale, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
-                    _pending = GameRoot.OpenReleases;
-            }
-
-            float hy = H - 120 * _scale;
-            Text(R(x, hy, w, 110 * _scale),
+                "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
                     ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
                     : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
-                "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip",
+                "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
+
+            float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
+            Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
+            Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
+            ry += 34 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
+                Root.InvertStick = !Root.InvertStick;
+            ry += 56 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
+            ry += 48 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), Tuning.ChangedCount > 0 ? $"Dev mode (F1) · {Tuning.ChangedCount} changed" : "Dev mode (F1)", _buttonCenter))
+                _pending = Root.OpenDev;
+            ry += 56 * _scale;
+            Text(R(rx, ry, bw, 20 * _scale), $"<color=#888888>Build {BuildInfo.Label}</color>", _small);
+            ry += 40 * _scale;
+            if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter))
+                _pending = () => SettingsOpen = false;
         }
 
         /// <summary>The two pylon pairs, three choices each. Returns the y below it.</summary>

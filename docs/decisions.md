@@ -783,3 +783,11 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 **Alternatives.** The host pushing the file to everyone at the match's end (costs every friend's bandwidth whether they watch or not). Each client recording its own view (can't rebuild the match). Stop-and-wait or sliding-window acks from the host (more state on the host, the side that must stay cheap). A shared, host-driven playhead (not asked for).
 
 **Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal.
+
+## 2026-12-11: The front menu's Settings is a page of the menu phase, not a phase (#154)
+
+**Decision (agent, issue #154).** The menu has two pages: the front page (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit, and the messages a player acts on) and Settings (sensitivity, invert, flight test, Dev mode, the build, how to play, Back). Settings is a flag on the HUD (`Hud.SettingsOpen`) while `Phase` stays `Menu`; any phase other than Menu clears it, so a return to the menu always lands on the front page. `Hud.Tick` handles Settings in its own branch that reads only Escape and acts through `_pending`, so Enter never launches from Settings and the Start press that leaves it is not also the one that launches (Start maps to Enter and Escape in menu pad mode, and `Pressed` is an edge). The pylon picker stays on the front page beside Fly: it is the pre-game choice. The build label moves off the menu's corner onto Settings; the newer-release button stays on both pages.
+
+**Why.** `Phase.Menu` is read in many places in `GameRoot` (pad mode, the orbit camera, the debrief's way back, the flight HUD's visibility, `OpenLastDebrief`); a new phase would have to be added to each, and every one would treat Settings exactly as the menu. A page flag keeps the change to the HUD, where the drawing and the input for the page already are.
+
+**Alternatives.** A `Phase.Settings`: rejected for the reason above. A focus-navigation system for controllers: out of scope; the pad cursor already reaches every button.

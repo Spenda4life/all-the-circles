@@ -169,6 +169,8 @@ namespace AllTheCircles.Game
             ReadNetArgs(args);
             StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
             if (_debriefArg != null) { OpenDebriefArg(); return; }
+            // --menu-dump (issue #154): list the front page's and Settings' buttons, check Enter and Escape on Settings, quit.
+            if (System.Array.IndexOf(args, "--menu-dump") >= 0 && !Online) { _hud.MenuDump = true; return; }
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }

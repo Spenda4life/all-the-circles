@@ -11,7 +11,7 @@ The earlier arcade mode (three jets, Missile > Boost > Turn, jet picker) is gone
 
 ## Install (Windows)
 
-Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://github.com/Spenda4life/all-the-circles/releases/latest) and run it. The installer is not code-signed, so Windows SmartScreen may warn: choose **More info > Run anyway**. It adds Start menu and desktop shortcuts, lets the game through the Windows firewall for hosting, and installs over an older version; uninstall from Windows' Apps settings. Everyone in a match plays the same build: the menu and lobby show it in the bottom-right corner. A host refuses a friend on any other build and both are told who is behind: whoever is behind relaunches through `tools/Play.ps1` (which builds the newest `main`) or installs the newest release, and the game offers a button to the releases page. The host can be the one behind. A host on another build shows in the LAN list greyed out.
+Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://github.com/Spenda4life/all-the-circles/releases/latest) and run it. The installer is not code-signed, so Windows SmartScreen may warn: choose **More info > Run anyway**. It adds Start menu and desktop shortcuts, lets the game through the Windows firewall for hosting, and installs over an older version; uninstall from Windows' Apps settings. Everyone in a match plays the same build: the menu's Settings page, the join screen and the lobby show it. A host refuses a friend on any other build and both are told who is behind: whoever is behind relaunches through `tools/Play.ps1` (which builds the newest `main`) or installs the newest release, and the game offers a button to the releases page. The host can be the one behind. A host on another build shows in the LAN list greyed out.
 
 **Cutting a release** (owner's PC): from an up-to-date `main` with nothing uncommitted, run `tools\Release.ps1 <x.y.z>` (for example `0.2.0`). It tags the commit `v<x.y.z>`, exports the game with Godot, checks that the exported game hosts a match, builds the installer with Inno Setup and publishes a GitHub Release with it and a list of the changes. `-NoPublish` builds and tests the installer only (`export<x.y.z>\`, no tag kept); `-AnyCommit` releases a commit not on `main`. Needs Godot 4.7.2 .NET, Inno Setup 6 (`winget install JRSoftware.InnoSetup`) and `gh` signed in; the export templates download themselves the first time.
 
@@ -37,7 +37,7 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Flight test
-**Flight test** on the start menu, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
+**Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
@@ -87,7 +87,7 @@ After a match, **D** (or the Debrief button) on the results screen plays it back
 
 Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back. Online friends can't open it yet (#139).
 
-In menus the left stick moves the cursor and A clicks; Start launches. The menu has a pitch invert button and the pylon picker: outer and inner pairs, each missiles, flare pods or jammer pods.
+In menus the left stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size and the pylon picker beside it (outer and inner pairs, each missiles, flare pods or jammer pods), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
 
 ## Repository layout
 
