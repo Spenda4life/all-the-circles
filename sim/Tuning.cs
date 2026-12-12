@@ -157,6 +157,11 @@ namespace AllTheCircles.Sim
             Add("Bots", "Slash: turn back if not opening after (s)", 0, 30, 0.5f, () => SimConfig.BotSlashRunMin, v => SimConfig.BotSlashRunMin = v);
             Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
             Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
+
+            // SAM ring (#113). Last, so the shared values before them keep their wire index.
+            Add("General", "SAM ring: starts closing at (s)", 0, 600, 5, () => SimConfig.RingStart, v => SimConfig.RingStart = v);
+            Add("General", "SAM ring: stops closing at (s)", 0, 600, 5, () => SimConfig.RingEnd, v => SimConfig.RingEnd = v);
+            Add("General", "SAM ring: final radius (m)", 1000, 35000, 500, () => SimConfig.RingEndRadius, v => SimConfig.RingEndRadius = v);
         }
 
         private static IEnumerable<AircraftDef> Jets()

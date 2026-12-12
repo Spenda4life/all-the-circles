@@ -543,6 +543,28 @@ The wing loses its suction past 12° of alpha and the burner its thrust slow (de
 
 Counter cycles (each step won 60%+): 2v2 3 → 4 (all different: High > Bracket > Cap > High, High > Pincer > Cap > High, Rush > Bracket > Stack > Rush, Rush > Bracket > Cap > Rush), 4v4 2 → 1 (Bracket > Flank > Stack > Bracket stays). Every plan stays between 40% and 63%; Low loses 5 to 7 points at both sizes and Cap gains 4 to 11. Timeouts stay with Flank and Cap (2v2 86 and 113, 4v4 26 and 70; 81, 111, 29, 66 before). The cycles come and go within noise, as in rounds 15 and 16: the change is to the turning fight, and the plans are decided before it.
 
+## Round 18: the SAM ring (2026-12-12, #113)
+
+The arena edge closes from 35 km to 4 km between 60 s and 330 s; 15 s outside it and the SAMs kill (design.md, The match; decisions.md). No plan changed. Before is `origin/main` 7371f15, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 43% → 44% | 56% → 55% |
+| Low | 44% → 45% | 45% → 45% |
+| Rush | 49% → 49% | 49% → 49% |
+| Bracket | 50% → 51% | 48% → 48% |
+| Bait | 64% → 64% | 62% → 62% |
+| Stack | 57% → 57% | 47% → 47% |
+| Flank | 48% → 45% | 47% → 51% |
+| Pincer | 49% → 50% | 41% → 40% |
+| Cap | 45% → 46% | 55% → 52% |
+
+The stall is gone. Draws at 2v2: Cap v Cap 50 → 1, Flank v Cap 24 → 3, Pincer v Cap 13 → 2, Flank v Flank 2 → 1; at 4v4 Cap v Cap 50 → 0. Timeouts over all pairings 106 → 8 (2v2) and 69 → 4 (4v4). No jet was killed by the ring in either size, and fuelled crashes stay at 0 (empty-tank crashes 1 → 2 at each size). The ring decides how late matches end, not who wins: of the decided matches, every one was still running when the ring started (the first merge is at about 65 s) and 27% (2v2) and 28% (4v4) when it reached 23 km at 165 s, the widest point of Flank's and Pincer's low leg. Two Cap teams now meet at about 310 s with the ring near 6 km and are decided by 350 to 480 s.
+
+Cells that moved more than the ±7 points of noise: Flank v Cap 65% → 47% (2v2) and 24% → 43% (4v4), and Cap v Cap, which had no decided match; High v Flank 53% → 70% (2v2) and 74% → 67% (4v4): Flank's long way round now ends inside a closing ring. One cell between other plans moved: High v Low at 2v2, 48% → 40% (8 points); it is the slowest pairing without Flank or Cap (260 s), 82% of its decided matches are still running at 165 s, so the ring brings its two line-abreast teams together, and Low's 600 m line gains from fighting in it. Counter cycles (each step won 60%+): 2v2 3 → 4 (High > Flank > Low > High and High > Pincer > Cap > High are new, Rush > Flank > Cap > Rush is gone; Rush > Bracket > Cap > Rush and Bracket > Stack > Pincer > Bracket stay), 4v4 none either way.
+
+Ring defaults tried (start, end, final radius; 20 matches each of Cap v Cap, Flank v Flank and Flank v Cap at 2v2, draws): 60/330/4 km 0, 2, 2; 0/300/4 km 0, 1, 0; 30/300/5 km 0, 0, 0; 90/320/4 km 0, 1, 1; 120/320/4 km 1, 1, 1. All end the stall; 60/330/4 km was kept as the slowest close inside the bounds (115 m/s, about half of cruise), so a player has the most time to read it.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):

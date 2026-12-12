@@ -204,7 +204,11 @@ namespace AllTheCircles.Game
                 DrawLine(ToMap(new SVec3(g, 0, -SimConfig.ArenaRadius)), ToMap(new SVec3(g, 0, SimConfig.ArenaRadius)), c, 1f);
                 DrawLine(ToMap(new SVec3(-SimConfig.ArenaRadius, 0, g)), ToMap(new SVec3(SimConfig.ArenaRadius, 0, g)), c, 1f);
             }
-            DrawArc(o, SimConfig.ArenaRadius * _ppm, 0, Mathf.Tau, 128, new Color(1f, 0.35f, 0.25f, 0.6f), 2f, true);
+            // The SAM ring (#113) at its radius now, and once it moves a faint circle where it stops.
+            float ring = SimConfig.ArenaRadiusAt(Sim.Time);
+            DrawArc(o, ring * _ppm, 0, Mathf.Tau, 128, new Color(1f, 0.35f, 0.25f, 0.6f), 2f, true);
+            if (ring < SimConfig.ArenaRadius)
+                DrawArc(o, SimConfig.ArenaRadiusAt(float.MaxValue) * _ppm, 0, Mathf.Tau, 96, new Color(1f, 0.35f, 0.25f, 0.2f), 1f, true);
             Text(R(_map.GetCenter().X - 30, _map.Position.Y + 2 * _s, 60, 18 * _s), "N", _btn);
             Text(R(_map.Position.X + 8 * _s, _map.Position.Y + 6 * _s, 200, 18 * _s), "grid 10 km", _small);
         }
@@ -366,7 +370,7 @@ namespace AllTheCircles.Game
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
             }
-            else if (Me.OutOfBoundsTime > 0f) { text = "LEAVING THE ARENA"; bg = new Color(0.6f, 0.1f, 0f); }
+            else if (Me.OutOfBoundsTime > 0f) { text = $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - Me.OutOfBoundsTime:0}s"; bg = new Color(0.6f, 0.1f, 0f); }
             else if (near < SimConfig.MergeRange) { text = $"MERGE {near / 1000f:0.0} km   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
             else if (Me.Fuel <= 0f) { text = "OUT OF FUEL"; bg = new Color(0.5f, 0.1f, 0f); }
             else if (Me.FuelFraction < SimConfig.BingoFraction) text = "BINGO FUEL";
