@@ -782,7 +782,7 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** The host pushing the file to everyone at the match's end (costs every friend's bandwidth whether they watch or not). Each client recording its own view (can't rebuild the match). Stop-and-wait or sliding-window acks from the host (more state on the host, the side that must stay cheap). A shared, host-driven playhead (not asked for).
 
-**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal.
+**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal. *Superseded by 2026-12-12 (#152): drops, takeovers and returns are in replay format 4.*
 
 ## 2026-12-11: The front menu's Settings is a page of the menu phase, not a phase (#154)
 
@@ -791,3 +791,17 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 **Why.** `Phase.Menu` is read in many places in `GameRoot` (pad mode, the orbit camera, the debrief's way back, the flight HUD's visibility, `OpenLastDebrief`); a new phase would have to be added to each, and every one would treat Settings exactly as the menu. A page flag keeps the change to the HUD, where the drawing and the input for the page already are.
 
 **Alternatives.** A `Phase.Settings`: rejected for the reason above. A focus-navigation system for controllers: out of scope; the pad cursor already reaches every button.
+
+## 2026-12-12: Seat changes in the replay, format 4 (#152)
+
+**Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 4 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.
+
+**What a record's tick means.** The match world's `Ticks` when the host made the change: the ticks already flown, so the next tick is the first flown under it. The host makes every change in `Poll`, before the frame's tick, so this is exact. It is not the net log's stamp, which is the tick of the next `Sample`, one later (`OnlineTests.AnOnlineMatchRecordedOnTheHostPlaysBackTrue` checks both).
+
+**Why no version-3 reader.** `Debrief.Build` refuses another build's replay anyway, and replays play on the same build only, so a version-3 file could never be debriefed by this build: a reader would be dead code. `FromBytes` refuses every version but 4 with the same message as before.
+
+**Why no Join kind.** A lobby join happens before the match and has no tick or seat to change; refused joins never get a seat. The seatless drop (a player who left before the match) is left out for the same reason.
+
+**Why a new list per match, not a cleared one.** `GameRoot` starts the host's next match before the recorder writes the last one, so a list cleared in place would be empty by then; the recorder holds the last match's list object instead.
+
+**Alternatives.** Reading `LogEvents` (the net log takes and clears it, and its ticks are the sample's). Keeping the records outside the replay in a side file (two files to keep together). Drawing on a jet's track the stretches a bot flew (left for after a play-test).

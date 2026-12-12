@@ -121,6 +121,12 @@ namespace AllTheCircles.Sim.Net
         /// takes them). Unlike <see cref="Notices"/> they name the seat.
         /// </summary>
         public readonly List<string> LogEvents = new List<string>();
+        /// <summary>
+        /// The running match's changes of who flies a seat (drops, bot takeovers, rejoins, flying again), each at the world's
+        /// tick (issue #152), for the replay (<see cref="ReplayRecorder.Finish"/>). A new list when a match begins, so whoever
+        /// holds the last one keeps it whole; never cleared by a reader. Lobby joins and seatless drops are not in it.
+        /// </summary>
+        public List<SessionRecord> SessionEvents { get; private set; } = new List<SessionRecord>();
         /// <summary>This copy's build, which every friend must match (issue #128). Tests set another.</summary>
         public BuildId Build = BuildInfo.Current;
         /// <summary>The label of a newer build a refused friend was on: the host is behind and should update (null: none seen).</summary>
@@ -420,6 +426,7 @@ namespace AllTheCircles.Sim.Net
                 p.Jet.IsPlayer = true;
                 if (p.Jet.Alive) p.Jet.Pilot = p.Pilot;
                 LogEvents.Add($"flying: {p.Player.Name} flies seat {p.Jet.Id} again");
+                RecordSeat(SessionEventKind.FlyingAgain, p.Jet.Id, p.Player.Name);
             }
             // Nobody can confirm an event that hasn't been sent yet (a broken ack would cost the client its events).
             if (ackEvent > p.AckEvent && ackEvent < _nextEventSeq) p.AckEvent = ackEvent;
@@ -490,6 +497,7 @@ namespace AllTheCircles.Sim.Net
                 p.Jet.ViewDelay = 0f;
             }
             LogEvents.Add($"drop: {p.Player.Name} {why}; " + (p.Jet.Alive ? $"a bot flies seat {p.Jet.Id}" : $"seat {p.Jet.Id} was already down"));
+            RecordSeat(SessionEventKind.Drop, p.Jet.Id, p.Player.Name, p.Jet.Alive);
         }
 
         /// <summary>
@@ -507,6 +515,7 @@ namespace AllTheCircles.Sim.Net
             peer.NextLobby = _now;
             Notices.Add($"{d.Player.Name} is back");
             LogEvents.Add($"rejoin: {d.Player.Name} is back for seat {d.Slot}");
+            RecordSeat(SessionEventKind.Rejoin, d.Slot, d.Player.Name);
         }
 
         /// <summary>
@@ -528,7 +537,15 @@ namespace AllTheCircles.Sim.Net
                 a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks);
                 a.ViewDelay = 0f;
                 LogEvents.Add($"takeover: a bot flies seat {a.Id} until {p.Player.Name}'s first input");
+                RecordSeat(SessionEventKind.BotTakeover, a.Id, p.Player.Name);
             }
+        }
+
+        /// <summary>A change of who flies a seat, at the tick the world has flown (none outside a match).</summary>
+        private void RecordSeat(SessionEventKind kind, int seat, string name, bool botFlies = false)
+        {
+            if (_world == null) return;
+            SessionEvents.Add(new SessionRecord { Tick = _world.Ticks, Kind = kind, Seat = seat, Name = name, BotFlies = botFlies });
         }
 
         // ------------------------------------------------------------------ match
@@ -559,6 +576,7 @@ namespace AllTheCircles.Sim.Net
         {
             Match = s;
             _world = world;
+            SessionEvents = new List<SessionRecord>();
             _lastSnapshot = null;
             _departed.Clear();
             _replayFile = null; // the last match's replay is no longer offered

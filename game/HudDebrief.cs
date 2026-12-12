@@ -173,6 +173,21 @@ namespace AllTheCircles.Game
                     DrawLine(c + new Vector2(0, -s * 1.3f), c + new Vector2(0, s * 1.3f), col, t * 1.5f);
                     break;
                 case MarkShape.Flame: DrawPolyline(new[] { c + new Vector2(-s, s), c + new Vector2(0, -s), c + new Vector2(s, s) }, col, t, true); break;
+                case MarkShape.Break: // a gap in the line: the player is out of the seat
+                    DrawLine(c + new Vector2(-s * 0.45f, -s), c + new Vector2(-s * 0.45f, s), col, t);
+                    DrawLine(c + new Vector2(s * 0.45f, -s), c + new Vector2(s * 0.45f, s), col, t);
+                    break;
+                case MarkShape.HollowDiamond:
+                    DrawPolyline(new[] { c + new Vector2(0, -s), c + new Vector2(s, 0), c + new Vector2(0, s), c + new Vector2(-s, 0), c + new Vector2(0, -s) }, col, t, true);
+                    break;
+                case MarkShape.Plus:
+                    DrawLine(c + new Vector2(-s, 0), c + new Vector2(s, 0), col, t * 1.5f);
+                    DrawLine(c + new Vector2(0, -s), c + new Vector2(0, s), col, t * 1.5f);
+                    break;
+                case MarkShape.Arrow: // up: the player has the stick again
+                    DrawLine(c + new Vector2(0, -s), c + new Vector2(0, s * 1.2f), col, t);
+                    DrawPolyline(new[] { c + new Vector2(-s * 0.7f, -s * 0.2f), c + new Vector2(0, -s), c + new Vector2(s * 0.7f, -s * 0.2f) }, col, t, true);
+                    break;
                 default: DrawLine(c + new Vector2(0, -s * 1.6f), c + new Vector2(0, s * 1.6f), col, t * 1.5f); break;
             }
         }
