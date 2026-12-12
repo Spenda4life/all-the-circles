@@ -66,6 +66,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Seeker growl tuned by the owner: it barely climbs while the seeker settles (2026-12-10)
 - [ ] Sound approved in a live match (the master caution, flare pairs, seeker tone on the 0.6 s lock)
 - [x] Bots finish 1v1 fights: a stalemated turning fight is left and re-entered
+- [x] The two-circle stalemate measured (#155): from a sustained-turn tail chase the bots never lock up (a near shot by 6 s, then re-merges every 8 to 10 s); they seldom leave (1 to 31 of 200 fights for nine ways to go), so no way of leaving is shown to pay; a physics or weapons call is the owner's (#37)
 - [x] No fuelled bot flies into terrain: a pull-out check in dives, full g near the ground; the check counts the dive a jet is curving into and the slope on the pull's side, and no steeper dive near the floor, so slow rolling fights over the hills no longer end in the ground (#60); a slow jet turns for lower ground instead of zooming up a slope it can't out-climb, so the harness-only variant jets have one in `jets 200 1` (was five) and none in `jets 100 2` (was one) (#71)
 - [x] Turning-fight tactics: lag pursuit, best-turn speed, no running in front of a nose; tactics beat the old bot 63% of turning fights, guns-only bots finish fights
 - [x] Bots win turning fights on tactics, not only by extending: they aim ahead of the lead and pull the full g; mirror turning fights end in a kill without an extension, tactics beat the old bot 78% (#34)

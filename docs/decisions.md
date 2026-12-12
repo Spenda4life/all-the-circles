@@ -821,3 +821,47 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 **Why.** Flying it takes seconds per jet (the harness's sustained search is about 45 runs of 40 s); the menu and the debrief need it every frame. The worked-out lines match the flown ones within a few tenths of a degree a second (corner 29.7°/s, top speed 404 against 405 m/s; `EmDiagramTests`). The measured path rate includes gravity (a loop's bottom turns faster than its g says, its top slower), which would put the dot outside the envelope for reasons the chart doesn't draw; the g-based rate keeps the dot on the chart's terms, so "on the g line", "inside the sustained curve" read true. The per-type airframe is what lets the coming rate jet and radius jet each get their own diagram for free.
 
 **Alternatives.** A fixed diagram at the start height for the whole match (the dot would sit off its lines as the jet climbs, descends and burns fuel). The measured path rate for the dot (above). Ps contours across the whole chart (busier; Ps is read out at the dot instead).
+
+## 2026-12-12: The two-circle stalemate: bots don't lock up, no way of leaving is shown to pay; bots keep their run out (#155, ending b)
+
+**Decision (agent, issue #155).** The harness gets the two-circle stalemate start, a per-bot patience override (`BotStyle.Patience`) and five knobs for the shape of a stalemate run (`SimConfig.BotExtendRunAngle`, `BotExtendPitch`, `BotExtendDryRange`, `BotExtendG`, `BotExtendRunRange`, F1 Bots page; their defaults are the run as it was, and `-- 20` shows no difference). No row of the sweep passed, so the bots' behaviour is unchanged (the issue's ending b). The numbers below are the evidence a physics or weapons proposal would need; the call is the owner's (#37).
+
+**The start.** The harness's speed-holding test pilot flies the best sustained turn (`Jets.BestSustained`: 180 m/s, 17.9°/s, so a 575 m radius and 5.83 g, 80° of bank, 4,000 m, start fuel, full burner) for 50 s; both jets start in its settled state, one turned 180° round the circle's centre, the circle at a random place and 300 m up or down, each jet's speed ±2 m/s. Both turn right. Two equal always-pull tactics bots (`PullRule.Limit`, no slash).
+
+**The lock-up (both patiences infinite, `situations 200`, seeds 1-200).** Locked: no kill and no near shot (either lead inside `BotNearShot`, 10°, within 1,100 m) yet.
+
+| weapons | locked at 60 s | at 120 s | at the end | angle gained a turn (turns) | first near shot | mean length |
+| --- | --- | --- | --- | --- | --- | --- |
+| missiles | 0% | 0% | 0% | 6.8° (427) | 6.2 s | 46 s |
+| guns only | 0% | 0% | 0% | 9.4° (1,083) | 6.2 s | 114 s |
+
+The bots don't reproduce the lock-up from this start. Each pulls to the limit at once to point at the other, which sits 90° off its nose; both noses come round together and the first near shot is a head-on pass across the circle at 6 s. From there the fight is a string of nose-to-nose re-merges every 8 to 10 s in a circle that shrinks and sinks (speeds near 100 m/s), and nobody gains much angle on a turn. Per the issue, the start was not tuned until it locked.
+
+**The cost of leaving (leaver's patience 25 s, stayer's infinite).** Left: fights it ran out in (of 200); at: mean time of its first run, and the stayer's nose off it then; missiles: fired at it during its runs and the 10 s after, all fights; killed: fights it left in which it died in that window; decided: fights with a winner; leaver: its share of them. No row had a timeout or a fuelled crash.
+
+| setting | weapons | left | at | nose | missiles | killed | decided | leaver |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 today: straight away, level, burner | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 197 | 43% |
+| 2 slash geometry: 120°, zoom 0.6 | missiles | 1 | 137 s | 65° | 0 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 10 (48%) | 195 | 44% |
+| 3 across: 90° off, level | missiles | 1 | 137 s | 65° | 0 | 0 (0%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 2 (10%) | 197 | 48% |
+| 4 away, unloaded dive (-0.35) | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 7 (33%) | 197 | 41% |
+| 5 away, dry power to 3 km | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 7 (33%) | 197 | 43% |
+| 6 go at patience, any angle (wait 1x) | missiles | 2 | 147 s | 49° | 3 | 1 (50%) | 199 | 51% |
+| | guns only | 31 | 160 s | 84° | 0 | 16 (52%) | 196 | 40% |
+| 7 go with their nose 90°+ off | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 28 | 156 s | 100° | 0 | 8 (29%) | 196 | 42% |
+| 8 away, back in at 2.5 km | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 197 | 43% |
+| 9 slash geometry, dry to 3 km | missiles | 1 | 137 s | 65° | 0 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 196 | 43% |
+
+No row passes (at least 100 departures, at most 15% killed on the way out, 45-55% of at least 100 decided fights won, with missiles): the leaver leaves in at most 2 fights of 200 with missiles and 31 with guns only. Every re-merge's near shot restarts its patience, so a fight that gives a near shot every 8 to 10 s never reaches 25 s without one; it leaves only late, slow and low. With missiles the fight is over before then (46 s). With guns only, leaving the way bots do today is a coin toss on the way out (43% of the 21 killed in the window, by the gun: no missiles). Going across the circle (row 3) was the least punished (2 of 21) but on 21 departures that is no evidence. The rest of a row's fights, where the leaver never left, are the same fight as row 1, so the win shares barely move.
+
+**What this says for a physics or weapons call.** A tail chase between equal bots that pull to the limit is not a stalemate in the sim: it becomes head-on re-merges that end in a kill. What GOALS.md calls the lock-up needs both jets holding the sustained turn instead of selling out, and the bots don't (#125: the full pull wins every situation). And the run out is rarely taken, so a seeker's range in a tail chase or flares on the run-out can't be measured from this start: with missiles one fight in 200 had a missile fired at the leaver while it ran. A proposal that wants to make leaving viable would first need a start that bots really lock up in (both holding the managed turn, #125), or a player-side measurement; the harness has the start, the override and the measures for it.
+
+**Alternatives.** Tuning the start until it locks (ruled out by the issue). Counting only the leaver's own chances, not the other jet's near shot, as breaking the stalemate (a bot change to the stalemate's definition, out of this issue's scope; a proposal if wanted). Mirroring the start so half the circles turn left (the bots' only handed rule, aim-to-miss breaking right, didn't come into these fights; left out to keep the start one flown state).

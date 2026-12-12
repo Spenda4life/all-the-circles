@@ -207,7 +207,7 @@ static class Jets
         }
     }
 
-    static Aircraft Jet(Variant v, float speed)
+    internal static Aircraft Jet(Variant v, float speed)
     {
         var w = new World(1);
         var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, TestAltitude, 0f), SimMath.Forward, speed, null);
@@ -352,7 +352,7 @@ static class Jets
     /// the pull eased when slower than <paramref name="speed"/> and tightened when faster (proportional and integral on the
     /// speed error, kept in <paramref name="pull"/>). Faster than the speed with the stick full back, it simply pulls.
     /// </summary>
-    static void HoldStep(Aircraft a, float speed, ref float pull)
+    internal static void HoldStep(Aircraft a, float speed, ref float pull)
     {
         float err = a.Speed - speed;
         pull = SimMath.Clamp01(pull + 0.04f * err * FlightBody.StepTime);
