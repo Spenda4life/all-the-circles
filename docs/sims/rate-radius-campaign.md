@@ -151,3 +151,24 @@ From here every run is a spec file and a standard report (docs/sim-report.md). I
 - **Free, neither bot picks a circle:** the rate jet wins 70% (guns), 78% (full weapons). 98% of first passes go two-circle on their own, the rate jet's fight, and the radius jet never gets the one-circle fight it needs.
 - **Free, each bot picks its own circle at every pass** (rate jet two, radius jet one): 50% (guns), 56% (full). Half the first passes go each way, and each jet wins the one that suits it: rate jet 69% of two-circle starts, radius jet 68% of one-circle starts (guns); 76% / 63% with missiles.
 - So the tradeoff holds in a free fight once each side flies for its own circle: who wins the first turn wins the fight about 70/30.
+
+## Iteration 15: the game as shipped (#172)
+Every row is the game's own 1v1 bot match, built by `MatchSetup.Create` (`simrun` rows with `"start": "match"`): `AircraftDefs`' rate jet against its radius jet, 30 km apart, two missiles and 300 rounds each, the SAM ring, a team plan drawn per side, bot defaults. 2,000 fights a row on the first 2,000 seeds from 10,001 whose jet draw is one of each (up to seed 13,997); every row flies the same seeds. Report: [rate-radius-game.md](rate-radius-game.md). Each rule row adds one iteration 13 rule to the game as shipped (no departure, gun 25, head-on shots allowed, no circle picks).
+
+| Row | Rate jet wins (of decided) | Change from M | Timeouts | Median length s |
+|---|---|---|---|---|
+| **M**: the game as shipped | **29% ±2** | | 27 | 149 |
+| M+: departure 1.4x/5 s, gun 100, no head-on inside 45° | 41% ±2 | +11.5 ±3.0 | 29 | 130 |
+| M-depart: departure 1.4x stall for 5 s | 38% ±2 | +8.7 ±2.9 | 36 | 142 |
+| M-gun: gun damage 100 | 47% ±2 | **+17.5 ±3.0** | 10 | 93 |
+| M-headon: no head-on gun shots inside 45° | 21% ±2 | -7.5 ±2.7 | 41 | 169 |
+| M-circle: each bot picks its own circle (rate two, radius one) | 38% ±2 | +9.0 ±2.9 | 15 | 124 |
+
+(Changes are unpaired, ±95% from the two rows' own intervals; the rows share seeds, so the paired interval would be tighter.)
+
+- **Seat check:** team 0 wins 50% ±2 of decided fights over row M, whichever jet it flew (49-52% in every row). The seats are fair; the share is the jets'.
+- **Verdict on M, by the bands fixed before the run** (balanced 45-55%, tilted 55-65%, decided over 65%, the whole 95% interval inside the band): **decided for the radius jet**. It wins 71% (69-73%) of decided 1v1s as the game builds them.
+- **Why:** 65% of M's first passes go one-circle (1,286 of 1,966 decided), the radius jet's fight, and it wins 83% of those; the rate jet wins only 26% even of the two-circle starts. The radius jet is first to the six in 89% of the fights where someone gets there. With head-on gun shots allowed and the bots picking no circle, the game's merge from 30 km hands the radius jet the fight it wants.
+- **The rule that moves M most is the gun:** 100 damage alone brings the rate jet to 47% ±2 (+17.5), on the line between balanced and tilted, and halves the median match (93 s). Departure (+8.7) and circle picks (+9.0) each help the rate jet about half as much; no head-on gun shots, alone, makes it worse (-7.5: 21%). All four together (M+) give 41% ±2: tilted to the radius jet, less than the gun alone, because the head-on rule takes back part of what the others give.
+- Not shown: a person flying (a shipped 1v1 is a person against a bot), team fights (#173), and how these compare with the pass-start numbers of iterations 13 and 14 (different start, jets carry missiles, no circle rule).
+- Iteration 13 and 14's reports are re-flown in the same PR: `main` no longer wrote them byte for byte since the mid-air hulls (#156), and every share moved by at most a point (iteration 13's two-circle row: 1,420 / 574 fights, was 1,418 / 575; the free own-circle guns row 51%, was 50%). Their conclusions stand.
