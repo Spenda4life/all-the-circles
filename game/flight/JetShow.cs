@@ -7,8 +7,9 @@ using SVec3 = System.Numerics.Vector3;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// SAMPLE (jet-looks review): both jets flying through the real world with set camera angles, one picture each.
-    /// <c>godot --path . -- --jetshow --jetstyle=detail --shot=/tmp/shots</c>. The jets and camera move together at flying
+    /// Jet showcase for checking looks: both jets flying through the real world with set camera angles, one picture each.
+    /// <c>godot --path . -- --jetshow --shot=/tmp/shots</c> (add <c>--ortho</c> for plan/side/front views,
+    /// <c>--ratelook=mirage</c>, <c>--jetstyle=classic</c>). The jets and camera move together at flying
     /// speed so trails, vapour and the ground behave as in a match; the flight model runs for the surfaces, power and g.
     /// </summary>
     public partial class JetShow : Node3D
@@ -37,6 +38,7 @@ namespace AllTheCircles.Game
             public int CamJet;
             public Vector3 Cam, Target;
             public float Fov = 40f;
+            public float Ortho; // > 0: orthographic, this many metres tall
         }
 
         private List<Shot> _shots;
@@ -69,6 +71,20 @@ namespace AllTheCircles.Game
                 new Shot { Name = "close", Alt = 3900f, ShowB = false, RotA = new Vector3(3f, 0f, -10f), InA = cruise, CamJet = 0, Cam = new Vector3(-3.6f, 1.5f, -8.2f), Target = new Vector3(0f, 0.45f, -4f), Fov = 36f },
                 new Shot { Name = "merge", Alt = 3500f, ShowA = false, PosB = Vector3.Zero, RotB = new Vector3(2f, 0f, -35f), InB = cruise, CamJet = 1, Cam = new Vector3(5f, 1.5f, -34f), Target = new Vector3(0f, 0f, 0f), Fov = 22f },
             };
+            // `--ortho`: plan, side and front views of each jet, for checking shapes against references.
+            if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--ortho") >= 0)
+            {
+                _shots.Clear();
+                for (int j = 0; j < 2; j++)
+                {
+                    string n = j == 1 ? "hornet" : JetStyle.RateMirage ? "mirage" : "f16";
+                    _shots.Add(new Shot { Name = n + "-top", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(0f, 40f, 0.01f), Target = Vector3.Zero, Ortho = 20f });
+                    _shots.Add(new Shot { Name = n + "-side", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-40f, 0f, 0f), Target = Vector3.Zero, Ortho = 12f });
+                    _shots.Add(new Shot { Name = n + "-front", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(0f, 0f, -40f), Target = Vector3.Zero, Ortho = 9f });
+                    _shots.Add(new Shot { Name = n + "-canopy", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-3.4f, 1.9f, -6.6f), Target = new Vector3(0f, 0.6f, -3.6f), Fov = 40f });
+                    _shots.Add(new Shot { Name = n + "-model", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-14f, 15f, 14f), Target = new Vector3(0f, 0f, 0.5f), Fov = 40f });
+                }
+            }
         }
 
         private void Begin(Shot s)
@@ -84,6 +100,8 @@ namespace AllTheCircles.Game
             }
             _camJet = s.CamJet; _camLocal = s.Cam; _camTarget = s.Target;
             _cam.Fov = s.Fov;
+            _cam.Projection = s.Ortho > 0f ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective;
+            _cam.Size = s.Ortho > 0f ? s.Ortho : 1f;
             _clock = 0;
         }
 
@@ -115,7 +133,7 @@ namespace AllTheCircles.Game
             _clock += dt;
             if (_clock < 2.5) return;
             DirAccess.MakeDirRecursiveAbsolute(_dir);
-            GetViewport().GetTexture().GetImage().SavePng($"{_dir}/{JetStyle.Name}-{_shot}-{_shots[_shot].Name}.png");
+            GetViewport().GetTexture().GetImage().SavePng($"{_dir}/{JetStyle.Name}{(JetStyle.RateMirage ? "-mirage" : "")}-{_shot}-{_shots[_shot].Name}.png");
             GD.Print($"[jetshow] {JetStyle.Name} {_shots[_shot].Name}");
             _shot++;
             if (_shot >= _shots.Count) { GetTree().Quit(); return; }

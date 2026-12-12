@@ -84,7 +84,7 @@ namespace AllTheCircles.Game
             };
             if (JetStyle.Detail)
             {
-                // SAMPLE (detail/fx looks): AgX tone mapping and ambient occlusion.
+                // The detailed look: AgX tone mapping and ambient occlusion.
                 env.TonemapMode = Godot.Environment.ToneMapper.Agx;
                 env.TonemapExposure = 1.05f;
                 env.SsaoEnabled = true;

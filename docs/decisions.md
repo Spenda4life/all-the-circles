@@ -914,3 +914,12 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 **Why.** GOALS.md item 5: each option should clearly serve a strategy and have a clear cost. A loadout no plan is better for is a dial, not a choice. Pincer's jammers came closest (+4.4 at 4v4, about 2 sd on one size); the rule was fixed before the run, and the number is here if `ROLELOADOUTS` or pods come back. The match loadout is now two missiles (`Loadouts.Game`), not Missiles x2; the measurement was of the four-missile jets, so it says the pods don't pay, not how they would pay against two missiles.
 
 **Alternatives.** Building #163's one-button picker on top of the hidden one (nothing to pick). Retuning pods to rescue a loadout (out of scope; #160's territory).
+
+## 2026-12-12: The jets' look: detailed paint, real canopies, burner effects; Super Hornet reshaped; Mirage mock-up
+
+**Call.** Michael reviewed four looks rendered in-game (today's, detailed paint and lighting, cel-shaded, detailed plus effects) and picked the last, with two changes: fix the canopy, and make the radius jet's F/A-18 match a reference photo of an F/A-18F. It is now the default. The skin is one shader on the existing procedural meshes: two-tone grey camouflage (the F-16), lighter belly, anti-glare panel, made-up team roundels on the wings (no real national insignia), staggered panel lines and rivet rows that fade with distance, wear and exhaust soot. Canopies are lofted to each jet (raked windscreen, peak a third back, tail into the spine) with glass you see through, a sill, frame bows, seats and pilots; the F/A-18 is drawn two-seat like the photo. Wingtip missiles on the rails. The burner gets a turbulent flame and shock diamonds; hot air shimmers behind the nozzles when the burner is off (on, the screen copy would hide the flame). Lighting: AgX tone mapping and SSAO. The F/A-18 was reshaped to its real proportions (wing root 44% back, near-straight trailing edge, bigger LEX, deeper fuselage, shorter wider canted fins over the back of the wing). A Mirage 2000 look is mocked up as a possible rate jet (`--ratelook=mirage`), not the default.
+
+**Why.** "No art assets" stands: free realistic models found had unclear licences, and procedural meshes keep the repo self-contained. `--jetstyle=classic` keeps the plain look for slow machines.
+
+**Alternatives.** Cel-shaded with outlines (clearest at range, rejected for realism). Imported glTF models (licences, and the no-assets rule).
+

@@ -24,6 +24,8 @@ namespace AllTheCircles.Sim
     {
         F16 = 0,
         SuperHornet = 1,
+        /// <summary>Mock-up: a Mirage 2000 look, a possible alternative for the rate jet (`--ratelook=mirage`).</summary>
+        Mirage2000 = 2,
     }
 
     /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>

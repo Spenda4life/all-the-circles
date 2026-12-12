@@ -4,20 +4,74 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// SAMPLE (jet-looks review): alternative surface treatments for <see cref="JetModel"/>, picked with
-    /// <c>--jetstyle=current|detail|toon|fx</c>. Everything is still built in code; no art assets.
+    /// How the jets are dressed (option D of the jet-looks review): painted skin with panel lines, camouflage, wear and
+    /// team roundels, a canopy with pilots, wingtip missiles, and the burner effects. All built in code; no art assets.
+    /// <c>--jetstyle=classic</c> draws the plain look from before (lighter on slow machines).
     /// </summary>
     public static class JetStyle
     {
-        public static string Name = "current";
-        public static bool Detail => Name == "detail" || Name == "fx";
-        public static bool Toon => Name == "toon";
-        public static bool Fx => Name == "fx";
+        public static string Name = "fx";
+        public static bool Detail => Name != "classic";
+        public static bool Fx => Name != "classic";
+
+        /// <summary>Mock-up: draw the rate jet as a Mirage 2000 instead of an F-16 (`--ratelook=mirage`).</summary>
+        public static bool RateMirage;
 
         public static void ReadArgs()
         {
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--jetstyle=")) Name = a.Substring(11);
+                else if (a == "--ratelook=mirage") RateMirage = true;
+        }
+
+        /// <summary>
+        /// A canopy built to the jet: raked windscreen, highest a third of the way back, a long tail fairing into the spine.
+        /// Its lower half is buried in the fuselage. Frame bows at <paramref name="bows"/> (fractions of the length), a seat
+        /// and pilot at each of <paramref name="seats"/> (z), a dark cockpit tub under the glass.
+        /// </summary>
+        public static void Canopy(Node3D jet, float z0, float z1, float baseY, float peakY, float halfWidth, Color tint, float[] bows, float[] seats)
+        {
+            float h = peakY - baseY, len = z1 - z0;
+            float F(float t) => t < 0.33f ? Mathf.Pow(Mathf.Sin(Mathf.Clamp(t / 0.33f, 0f, 1f) * Mathf.Pi / 2f), 0.75f) : 1f - Mathf.Pow((t - 0.33f) / 0.67f, 2.2f);
+            (float, float, float, float, Color) Ring(float t, float grow, float drop)
+            {
+                float f = Mathf.Max(F(t), 0.02f);
+                return (z0 + len * t, halfWidth * Mathf.Pow(f, 0.3f) * grow + 0.005f, h * f * grow + 0.005f, baseY - drop, Colors.White);
+            }
+            var dark = new StandardMaterial3D { AlbedoColor = new Color(0.06f, 0.06f, 0.065f), Roughness = 0.85f };
+            var tub = new MeshBuilder();
+            // Only as high as the sill plus a little: the instrument coaming and the cockpit walls, not a lid under the glass.
+            tub.Loft(24, 20, t => { var (z, rx, _, _, c) = Ring(0.1f + 0.8f * t, 0.88f, 0f); return (z, rx, 0.16f, baseY - 0.02f, c); });
+            jet.AddChild(new MeshInstance3D { Mesh = tub.Build(), MaterialOverride = dark });
+
+            var seat = new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.09f, 0.1f), Roughness = 0.8f };
+            var helmet = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.5f), Roughness = 0.45f };
+            var visor = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.16f, 0.03f), Metallic = 0.9f, Roughness = 0.1f };
+            foreach (float sz in seats)
+            {
+                float hy = baseY + h * 0.55f;
+                jet.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.8f, 0.16f) }, MaterialOverride = seat, Position = new Vector3(0f, hy - 0.22f, sz + 0.3f), RotationDegrees = new Vector3(-18f, 0f, 0f) });
+                jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.15f, Height = 0.32f }, MaterialOverride = helmet, Position = new Vector3(0f, hy, sz + 0.08f) });
+                jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.152f, Height = 0.2f }, MaterialOverride = visor, Position = new Vector3(0f, hy - 0.02f, sz + 0.03f), Scale = new Vector3(0.95f, 0.8f, 1f) });
+            }
+
+            var glassMesh = new MeshBuilder();
+            glassMesh.Loft(40, 32, t => Ring(t, 1f, 0f));
+            var glass = new ShaderMaterial { Shader = new Shader { Code = GlassShader } };
+            glass.SetShaderParameter("tint", tint);
+            jet.AddChild(new MeshInstance3D { Mesh = glassMesh.Build(), MaterialOverride = glass, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+
+            var frame = new StandardMaterial3D { AlbedoColor = new Color(0.1f, 0.1f, 0.11f), Roughness = 0.5f, Metallic = 0.3f };
+            foreach (float b in bows)
+            {
+                var bow = new MeshBuilder();
+                bow.Loft(2, 32, t => Ring(b - 0.012f + 0.024f * t, 1.025f, 0f));
+                jet.AddChild(new MeshInstance3D { Mesh = bow.Build(), MaterialOverride = frame });
+            }
+            // The sill: a dark rail along each side where the glass meets the fuselage.
+            var sill = new MeshBuilder();
+            sill.Loft(24, 16, t => { var (z, rx, _, cy, c) = Ring(0.1f + 0.9f * t, 1.04f, 0f); return (z, rx, 0.045f, cy + 0.02f, c); });
+            jet.AddChild(new MeshInstance3D { Mesh = sill.Build(), MaterialOverride = frame });
         }
 
         /// <summary>The skin material for every painted part of one jet.</summary>
@@ -25,55 +79,15 @@ namespace AllTheCircles.Game
         {
             Color team = tint.A > 0f ? tint : new Color(0.45f, 0.48f, 0.52f);
             bool hornet = look == JetLook.SuperHornet;
-            if (Toon)
-            {
-                var m = new ShaderMaterial { Shader = new Shader { Code = ToonShader } };
-                m.SetShaderParameter("team", team);
-                m.SetShaderParameter("tip_x", hornet ? 5.4f : 3.9f);
-                m.SetShaderParameter("nose_z", hornet ? -9.15f : -7.55f);
-                m.NextPass = Outline(0.0022f);
-                return m;
-            }
             var s = new ShaderMaterial { Shader = new Shader { Code = DetailShader } };
             s.SetShaderParameter("team", team);
+            bool mirage = look == JetLook.Mirage2000;
             s.SetShaderParameter("camo", hornet ? 0f : 1f);
-            s.SetShaderParameter("roundel", hornet ? new Vector3(4.3f, 0f, 1.4f) : new Vector3(3.0f, 0f, 1.5f));
-            s.SetShaderParameter("roundel_r", hornet ? 0.62f : 0.5f);
-            s.SetShaderParameter("glare", hornet ? new Vector3(-8.0f, -6.1f, 0.34f) : new Vector3(-6.2f, -4.9f, 0.3f));
-            s.SetShaderParameter("tail_z", hornet ? 8.7f : 7.35f);
+            s.SetShaderParameter("roundel", hornet ? new Vector3(4.3f, 0f, 1.6f) : mirage ? new Vector3(2.3f, 0f, 3.3f) : new Vector3(3.0f, 0f, 1.5f));
+            s.SetShaderParameter("roundel_r", hornet ? 0.62f : mirage ? 0.55f : 0.5f);
+            s.SetShaderParameter("glare", hornet ? new Vector3(-7.4f, -5.6f, 0.34f) : mirage ? new Vector3(-5.6f, -4.4f, 0.3f) : new Vector3(-7.4f, -6.0f, 0.3f));
+            s.SetShaderParameter("tail_z", hornet ? 8.75f : mirage ? 6.95f : 7.35f);
             return s;
-        }
-
-        public static ShaderMaterial Outline(float width)
-        {
-            var o = new ShaderMaterial { Shader = new Shader { Code = OutlineShader } };
-            o.SetShaderParameter("width", width);
-            return o;
-        }
-
-        /// <summary>Glass you can see the pilot through, plus the pilot (helmet, visor, seat back).</summary>
-        public static void Canopy(Node3D jet, Vector3 at, Vector3 scale, Color tint)
-        {
-            var seat = new StandardMaterial3D { AlbedoColor = new Color(0.05f, 0.05f, 0.055f), Roughness = 0.8f };
-            var helmet = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.5f), Roughness = 0.45f };
-            var visor = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.16f, 0.03f), Metallic = 0.9f, Roughness = 0.1f };
-            float hy = at.Y + scale.Y * 0.35f;
-            jet.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.55f, 0.9f, 0.2f) }, MaterialOverride = seat, Position = new Vector3(at.X, hy - 0.25f, at.Z + 0.55f), RotationDegrees = new Vector3(-20f, 0f, 0f) });
-            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.15f, Height = 0.32f }, MaterialOverride = helmet, Position = new Vector3(at.X, hy, at.Z + 0.25f) });
-            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.152f, Height = 0.2f }, MaterialOverride = visor, Position = new Vector3(at.X, hy - 0.02f, at.Z + 0.2f), Scale = new Vector3(0.95f, 0.8f, 1f) });
-            // A shallow dark tub so the cockpit has a floor, without filling the glass.
-            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 1f, Height = 2f }, MaterialOverride = seat, Position = at + new Vector3(0f, -scale.Y * 0.55f, 0f), Scale = scale * new Vector3(0.85f, 0.5f, 0.9f) });
-
-            var glass = new ShaderMaterial { Shader = new Shader { Code = GlassShader } };
-            glass.SetShaderParameter("tint", tint);
-            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 40, Rings = 20 }, MaterialOverride = glass, Position = at, Scale = scale, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        }
-
-        public static void ToonCanopy(Node3D jet, Vector3 at, Vector3 scale)
-        {
-            var m = new ShaderMaterial { Shader = new Shader { Code = ToonGlassShader } };
-            m.NextPass = Outline(0.0022f);
-            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 32, Rings = 16 }, MaterialOverride = m, Position = at, Scale = scale });
         }
 
         /// <summary>A short-range missile on a wingtip rail (a body, a seeker dome, four fins front and back).</summary>
@@ -130,13 +144,6 @@ namespace AllTheCircles.Game
 
         public static Material Nozzle(Color metal)
         {
-            if (Toon)
-            {
-                var t = new ShaderMaterial { Shader = new Shader { Code = ToonShader } };
-                t.SetShaderParameter("flat_color", new Color(0.18f, 0.18f, 0.2f));
-                t.NextPass = Outline(0.0022f);
-                return t;
-            }
             if (!Detail) return new StandardMaterial3D { AlbedoColor = metal, Metallic = 0.8f, Roughness = 0.35f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
             return new ShaderMaterial { Shader = new Shader { Code = NozzleShader } };
         }
@@ -249,66 +256,6 @@ void fragment() {
     SPECULAR = 1.0;
     ALPHA = mix(0.4, 0.97, f);
 }
-";
-
-        // Three bands of light, a hard highlight and a rim, in a bright livery: white/light grey, team spine and wingtips.
-        private const string ToonShader = @"
-shader_type spatial;
-render_mode ambient_light_disabled;
-uniform vec3 team : source_color = vec3(0.2, 0.4, 0.9);
-uniform vec3 flat_color : source_color = vec3(0.0);
-uniform float tip_x = 3.9;
-uniform float nose_z = -7.55;
-uniform mat4 jet_inv;
-varying vec3 jp;
-void vertex() { jp = (jet_inv * (MODEL_MATRIX * vec4(VERTEX, 1.0))).xyz; }
-void fragment() {
-    vec3 c = COLOR.rgb;
-    float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-    float lum = dot(c, vec3(0.333));
-    vec3 body = vec3(0.78, 0.8, 0.83);
-    vec3 col = sat > 0.1 ? team : lum < 0.24 ? vec3(0.12, 0.12, 0.14) : body;
-    // Team colour on the wingtips and a nose band.
-    col = abs(jp.x) > tip_x ? team : col;
-    col = (jp.z > nose_z + 1.6 && jp.z < nose_z + 2.1) ? team : col;
-    col = jp.z < nose_z + 1.0 ? vec3(0.2, 0.21, 0.24) : col;
-    ALBEDO = flat_color.r > 0.0 ? flat_color : col;
-}
-void light() {
-    float ndl = dot(NORMAL, LIGHT) * ATTENUATION;
-    float band = ndl > 0.55 ? 1.0 : ndl > 0.05 ? 0.72 : 0.45;
-    DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR / PI * band * 1.6;
-    vec3 h = normalize(LIGHT + VIEW);
-    float spec = step(0.97, dot(NORMAL, h)) * step(0.0, ndl);
-    SPECULAR_LIGHT += LIGHT_COLOR * spec * 0.25;
-    float rim = step(0.72, 1.0 - dot(NORMAL, VIEW)) * smoothstep(-0.2, 0.3, ndl);
-    DIFFUSE_LIGHT += LIGHT_COLOR / PI * rim * 0.35;
-}
-";
-
-        private const string ToonGlassShader = @"
-shader_type spatial;
-render_mode ambient_light_disabled;
-void fragment() { ALBEDO = vec3(0.05, 0.1, 0.2); }
-void light() {
-    float ndl = dot(NORMAL, LIGHT);
-    DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (ndl > 0.2 ? 1.0 : 0.6);
-    vec3 h = normalize(LIGHT + VIEW);
-    SPECULAR_LIGHT += LIGHT_COLOR * step(0.9, dot(NORMAL, h)) * 0.8;
-}
-";
-
-        // Inverted hull: pushed out along the normal by a width that grows with distance, so the line stays even on screen.
-        private const string OutlineShader = @"
-shader_type spatial;
-render_mode unshaded, cull_front, shadows_disabled;
-uniform float width = 0.02;
-void vertex() {
-    vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-    float d = clamp(-v.z, 2.0, 600.0);
-    VERTEX += NORMAL * width * d;
-}
-void fragment() { ALBEDO = vec3(0.04, 0.045, 0.06); }
 ";
 
         private const string DiamondShader = @"
