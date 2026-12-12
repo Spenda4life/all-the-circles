@@ -29,6 +29,7 @@ namespace AllTheCircles.Game
             Enemy = new Color(1f, 0.4f, 0.3f), Amber = new Color(1f, 0.8f, 0.3f), Grey = new Color(0.65f, 0.7f, 0.72f);
         private static readonly float[] Alts = { SimConfig.AltLow, SimConfig.AltMid, SimConfig.AltHigh };
         private static readonly string[] AltNames = { "LOW", "MID", "HIGH" };
+        private const float GridStep = 5f * Conv.NauticalMile; // grid lines every 5 NM
         private const float AltStep = 500f / Conv.Feet; // the wheel's altitude step: 500 ft, as the map shows feet
 
         private static float Now => Time.GetTicksMsec() / 1000f;
@@ -200,14 +201,18 @@ namespace AllTheCircles.Game
         {
             var o = ToMap(SVec3.Zero);
             var c = new Color(1, 1, 1, 0.07f);
-            for (float g = -30000; g <= 30000; g += 10000)
+            for (float g = -Mathf.Floor(SimConfig.ArenaRadius / GridStep) * GridStep; g <= SimConfig.ArenaRadius; g += GridStep)
             {
                 DrawLine(ToMap(new SVec3(g, 0, -SimConfig.ArenaRadius)), ToMap(new SVec3(g, 0, SimConfig.ArenaRadius)), c, 1f);
                 DrawLine(ToMap(new SVec3(-SimConfig.ArenaRadius, 0, g)), ToMap(new SVec3(SimConfig.ArenaRadius, 0, g)), c, 1f);
             }
-            DrawArc(o, SimConfig.ArenaRadius * _ppm, 0, Mathf.Tau, 128, new Color(1f, 0.35f, 0.25f, 0.6f), 2f, true);
+            // The SAM ring (#113) at its radius now, and once it moves a faint circle where it stops.
+            float ring = SimConfig.ArenaRadiusAt(Sim.Time);
+            DrawArc(o, ring * _ppm, 0, Mathf.Tau, 128, new Color(1f, 0.35f, 0.25f, 0.6f), 2f, true);
+            if (ring < SimConfig.ArenaRadius)
+                DrawArc(o, SimConfig.ArenaRadiusAt(float.MaxValue) * _ppm, 0, Mathf.Tau, 96, new Color(1f, 0.35f, 0.25f, 0.2f), 1f, true);
             Text(R(_map.GetCenter().X - 30, _map.Position.Y + 2 * _s, 60, 18 * _s), "N", _btn);
-            Text(R(_map.Position.X + 8 * _s, _map.Position.Y + 6 * _s, 200, 18 * _s), "grid 10 km", _small);
+            Text(R(_map.Position.X + 8 * _s, _map.Position.Y + 6 * _s, 200, 18 * _s), "grid 5 NM", _small);
         }
 
         private Color ColorOf(Aircraft a) => a == Me ? Self : Friend;
@@ -318,7 +323,7 @@ namespace AllTheCircles.Game
                         : $"MOVE {Conv.Ft(a.Order.Point.Y)}, {(d - OrderPilot.OrbitRadius) / Mathf.Max(a.Speed, 50f):0} s";
                 case OrderKind.Follow:
                     var l = Sim.Get(a.Order.LeaderId);
-                    return l == null ? "FOLLOW" : $"FOLLOW {(l == Me ? "YOU" : l.Name)}, {(l.Position - a.Position).Length() / 1000f:0.0} km";
+                    return l == null ? "FOLLOW" : $"FOLLOW {(l == Me ? "YOU" : l.Name)}, {Conv.Nm((l.Position - a.Position).Length())}";
             }
             return a == Me ? "NO ORDER: holding heading" : "FREE: hunting";
         }
@@ -367,8 +372,8 @@ namespace AllTheCircles.Game
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
             }
-            else if (Me.OutOfBoundsTime > 0f) { text = "LEAVING THE ARENA"; bg = new Color(0.6f, 0.1f, 0f); }
-            else if (near < SimConfig.MergeRange) { text = $"MERGE {near / 1000f:0.0} km   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
+            else if (Me.OutOfBoundsTime > 0f) { text = $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - Me.OutOfBoundsTime:0}s"; bg = new Color(0.6f, 0.1f, 0f); }
+            else if (near < SimConfig.MergeRange) { text = $"MERGE {Conv.Nm(near)}   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
             else if (Me.Fuel <= 0f) { text = "OUT OF FUEL"; bg = new Color(0.5f, 0.1f, 0f); }
             else if (Me.FuelFraction < SimConfig.BingoFraction) text = "BINGO FUEL";
             Fill(r, bg);

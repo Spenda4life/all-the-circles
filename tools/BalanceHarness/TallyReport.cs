@@ -36,6 +36,10 @@ static class TallyReport
             ["extensions"] = t.Extensions,
             ["fightsExtended"] = t.Extended,
             ["atMergePct"] = t.AtMergePct,
+            ["ringKills"] = t.RingKills,
+            ["fuelledRingKills"] = t.FuelledRingKills,
+            ["decidedAtRingStartPct"] = t.Decided == 0 ? 0 : 100f * t.DecidedAtRingStart / t.Decided,
+            ["decidedAtRing23Pct"] = t.Decided == 0 ? 0 : 100f * t.DecidedAtRing23 / t.Decided,
         });
     }
 

@@ -148,7 +148,7 @@ namespace AllTheCircles.Game
             _turn = Mathf.Lerp(_turn, b.TurnRate, 0.15f);
             if (_turn > 0.06f)
                 Text(R(W * 0.5f - 330 * s, cy + 72 * s, 220 * s, 24 * s),
-                    $"{Mathf.RadToDeg(_turn):0}°/s   {Mathf.Min(b.Speed / _turn, 9999f):0} m", sweet ? small.With(Green) : small);
+                    $"{Mathf.RadToDeg(_turn):0}°/s   {Conv.Nm(Mathf.Min(b.Speed / _turn, 9999f))}", sweet ? small.With(Green) : small);
 
             // Power and fuel.
             float w = 220 * s, x = (W - w) / 2f, y = H - 46 * s;

@@ -604,7 +604,7 @@ namespace AllTheCircles.Game
             DrawGunPipper(w, me, mePos);
             DrawStores(me);
             DrawScope(w, me);
-            DrawWarnings(me);
+            DrawWarnings(w, me);
             if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
             if (_showHelp) DrawHelp(me);
         }
@@ -628,7 +628,7 @@ namespace AllTheCircles.Game
                 if (onScreen)
                 {
                     // An enemy reads only range and airspeed: kept simple to read at a glance (owner's ask, 2026-12-12).
-                    string tag = friendly ? a.Name : $"{dist / 1000f:0.0} km  {a.Speed * Conv.Knots:0} kt";
+                    string tag = friendly ? a.Name : $"{Conv.Nm(dist)}  {a.Speed * Conv.Knots:0} kt";
                     float s = 14 * _scale;
                     if (friendly) Diamond(sp, 7 * _scale, col);
                     else
@@ -647,7 +647,7 @@ namespace AllTheCircles.Game
                     float r = Mathf.Min(W, H) * 0.42f;
                     var ep = center + dir * r;
                     Diamond(ep, (locked ? 9 : 6) * _scale, col);
-                    Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), $"{dist / 1000f:0.0} km", _small.With(col).Centered());
+                    Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), Conv.Nm(dist), _small.With(col).Centered());
                 }
             }
         }
@@ -714,7 +714,7 @@ namespace AllTheCircles.Game
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
-                Text(R(pp.X + 14 * _scale, pp.Y - 8 * _scale, 80 * _scale, 18 * _scale), $"{best:0} m", _small.With(c));
+                Text(R(pp.X + 14 * _scale, pp.Y - 8 * _scale, 80 * _scale, 18 * _scale), Conv.Nm(best), _small.With(c));
             }
         }
 
@@ -755,7 +755,7 @@ namespace AllTheCircles.Game
             DrawArc(apex, radius, 0f, Mathf.Tau, 64, new Color(line, 0.2f), 1f, true); // behind us only missiles show
             DrawLine(apex, apex + Vector2.FromAngle(from) * radius, line, 1f);
             DrawLine(apex, apex + Vector2.FromAngle(to) * radius, line, 1f);
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"RADAR {SimConfig.RadarRange / 1000f:0} km", _small);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"RADAR {SimConfig.RadarRange / Conv.NauticalMile:0} NM", _small);
 
             foreach (var id in me.KnownContacts)
             {
@@ -817,11 +817,11 @@ namespace AllTheCircles.Game
             return beam ? "FLARES OUT · HOLD THE BEAM" : "FLARES OUT · BEAM IT";
         }
 
-        private void DrawWarnings(Aircraft me)
+        private void DrawWarnings(World w, Aircraft me)
         {
             float merge = Root.NearestKnownRange();
             if (merge <= SimConfig.MergeRange)
-                Text(R(0, FlightHud.TapeBottom * _scale, W, 26 * _scale), $"MERGE {merge / 1000f:0.0} km", _labelCenter.With(Amber));
+                Text(R(0, FlightHud.TapeBottom * _scale, W, 26 * _scale), $"MERGE {Conv.Nm(merge)}", _labelCenter.With(Amber));
 
             bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
             float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape and the merge line
@@ -879,7 +879,17 @@ namespace AllTheCircles.Game
                 cy += 44 * _scale;
             }
             if (me.OutOfBoundsTime > 0)
-                Text(R(0, cy, W, 40 * _scale), $"LEAVING ARENA  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Amber));
+            {
+                Text(R(0, cy, W, 40 * _scale), $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Warn));
+                return;
+            }
+            // The SAM ring (#113): one quiet line, only when it is close in time or distance.
+            float toStart = SimConfig.RingStart - w.Time;
+            float gap = SimConfig.ArenaRadiusAt(w.Time) - Mathf.Sqrt(me.Position.X * me.Position.X + me.Position.Z * me.Position.Z);
+            if (SimConfig.RingStart < w.TimeLimit && toStart > 0f && toStart < 30f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM ring closes in {toStart:0}s", _labelCenter.With(Amber));
+            else if (gap < 3000f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM ring {Conv.Nm(gap)}", _labelCenter.With(Amber));
         }
 
         private void DrawTeamStatus(World w)

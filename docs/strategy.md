@@ -604,6 +604,27 @@ No counter cycle at 60%+ at either size; every plan sits between 41% and 59%.
 2. **What moved since round 5.** Then, jammers doubled Low (20% → 40% at 2v2) and lifted Flank 42% → 53%; now Low does better without them. Since then bots break late instead of beaming a missile, seekers lock only the rear aspect (#104), gun kills outnumber missile kills, and over-pulling bleeds speed (#116). Hiding heat and radar return is worth less when missiles kill less, and the pods' 220 kg and drag cost every turn. That is the likely reason; it was not measured on its own. Freelance, the shape is round 5's: missiles win, and two pairs of anything else lose.
 3. **The matrix without role loadouts** (`plans 50`, role loadouts on against off, the same seeds; the owner's change measured the same), overall win %. 2v2: High 47 → 43, Low 41 → 44, Rush 50 → 49, Bracket 55 → 50, Bait 62 → 64, Stack 47 → 57, Flank 53 → 48, Pincer 49 → 49, Cap 46 → 45. 4v4: High 58 → 56, Low 39 → 45, Rush 52 → 49, Bracket 52 → 48, Bait 61 → 62, Stack 43 → 47, Flank 48 → 47, Pincer 45 → 41, Cap 52 → 55. Cycles at 2v2 4 → 3 (Rush > Bracket > Cap > Rush stays; Rush > Flank > Cap > Rush and Bracket > Stack > Pincer > Bracket are new), at 4v4 none either way. A 50-match cell is good to about ±7, so most of this is noise; Low and Stack going up matches the paired 200-match runs above.
 4. **The pre-game choice is the jet now** (the rate jet and the radius jet, decisions.md). Pods could come back as #160 (a sensor package) or with a change that makes hiding pay; `ROLELOADOUTS` measures them.
+## Round 19: the SAM ring (2026-12-12, #113)
+
+The arena edge closes from 35 km to 4 km between 60 s and 330 s; 15 s outside it and the SAMs kill (design.md, The match; decisions.md). No plan changed. Before is `origin/main` 7371f15, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 43% → 44% | 56% → 55% |
+| Low | 44% → 45% | 45% → 45% |
+| Rush | 49% → 49% | 49% → 49% |
+| Bracket | 50% → 51% | 48% → 48% |
+| Bait | 64% → 64% | 62% → 62% |
+| Stack | 57% → 57% | 47% → 47% |
+| Flank | 48% → 45% | 47% → 51% |
+| Pincer | 49% → 50% | 41% → 40% |
+| Cap | 45% → 46% | 55% → 52% |
+
+The stall is gone. Draws at 2v2: Cap v Cap 50 → 1, Flank v Cap 24 → 3, Pincer v Cap 13 → 2, Flank v Flank 2 → 1; at 4v4 Cap v Cap 50 → 0. Timeouts over all pairings 106 → 8 (2v2) and 69 → 4 (4v4). No jet was killed by the ring in either size, and fuelled crashes stay at 0 (empty-tank crashes 1 → 2 at each size). The ring decides how late matches end, not who wins: of the decided matches, every one was still running when the ring started (the first merge is at about 65 s) and 27% (2v2) and 28% (4v4) when it reached 23 km at 165 s, the widest point of Flank's and Pincer's low leg. Two Cap teams now meet at about 310 s with the ring near 6 km and are decided by 350 to 480 s.
+
+Cells that moved more than the ±7 points of noise: Flank v Cap 65% → 47% (2v2) and 24% → 43% (4v4), and Cap v Cap, which had no decided match; High v Flank 53% → 70% (2v2) and 74% → 67% (4v4): Flank's long way round now ends inside a closing ring. One cell between other plans moved: High v Low at 2v2, 48% → 40% (8 points); it is the slowest pairing without Flank or Cap (260 s), 82% of its decided matches are still running at 165 s, so the ring brings its two line-abreast teams together, and Low's 600 m line gains from fighting in it. Counter cycles (each step won 60%+): 2v2 3 → 4 (High > Flank > Low > High and High > Pincer > Cap > High are new, Rush > Flank > Cap > Rush is gone; Rush > Bracket > Cap > Rush and Bracket > Stack > Pincer > Bracket stay), 4v4 none either way.
+
+Ring defaults tried (start, end, final radius; 20 matches each of Cap v Cap, Flank v Flank and Flank v Cap at 2v2, draws): 60/330/4 km 0, 2, 2; 0/300/4 km 0, 1, 0; 30/300/5 km 0, 0, 0; 90/320/4 km 0, 1, 1; 120/320/4 km 1, 1, 1. All end the stall; 60/330/4 km was kept as the slowest close inside the bounds (115 m/s, about half of cruise), so a player has the most time to read it.
 
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
