@@ -1,0 +1,522 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+
+/// <summary>
+/// The standard sim run and report (docs/sim-report.md). One JSON spec file fully defines a 1v1 run in three parts:
+/// aircraft (the two jets and the flight rules both obey), strategy (how each bot flies) and restrictions (weapons, the
+/// circle rule, the start, how many fights on which seeds). The report repeats the resolved spec, so a report alone says
+/// how to fly it again, then gives the same outcome table for every run: wins, kill types, first shot, first to the six,
+/// match length, head-on kills and which circle the fight was really flown in.
+/// </summary>
+static class SimRun
+{
+    // ---------- The spec ----------
+
+    public sealed class Spec
+    {
+        public string Name = "unnamed";
+        public string Notes = "";
+        public AircraftPart Aircraft = new AircraftPart();
+        public StrategyPart Strategy = new StrategyPart();
+        public RestrictionPart Restrictions = new RestrictionPart();
+        /// <summary>The rows of the report: each flies the spec with these restrictions changed. Empty: one row as written.</summary>
+        public List<Condition> Conditions = new List<Condition>();
+        /// <summary>Also fly every row as a mirror of two default jets with the default plan: it should read about 50%.</summary>
+        public bool Control = true;
+        /// <summary>Pass marks: in the named row, the named jet wins at least this share of decided fights.</summary>
+        public List<Target> Targets = new List<Target>();
+    }
+
+    public sealed class AircraftPart
+    {
+        /// <summary>Flight rules both jets obey (off by default: the game as it is).</summary>
+        public FlightRules Common = new FlightRules();
+        /// <summary>Exactly two jets. Every number is relative to the game's default airframe.</summary>
+        public List<JetSpec> Jets = new List<JetSpec>();
+    }
+
+    public sealed class FlightRules
+    {
+        /// <summary>Pulling hard below this x the 1 g stall speed departs the jet (0: off). SimConfig.DepartSpeed.</summary>
+        public float DepartBelowStall = 0f;
+        /// <summary>Seconds a departed jet is unloaded, nose down, before it answers the stick again.</summary>
+        public float DepartSeconds = 2.5f;
+        /// <summary>Slow-flight alpha cut: the limit shrinks below this dynamic pressure, Pa (0: off).</summary>
+        public float SlowAlphaFromPa = 0f;
+        public float SlowAlphaToPa = 2000f;
+        /// <summary>Share of the alpha limit left at <see cref="SlowAlphaToPa"/>.</summary>
+        public float SlowAlphaShare = 0.5f;
+    }
+
+    public sealed class JetSpec
+    {
+        public string Name = "jet";
+        /// <summary>x the default wing area.</summary>
+        public float Wing = 1f;
+        /// <summary>x the default dry and burner thrust.</summary>
+        public float Thrust = 1f;
+        /// <summary>x the default dry and burner fuel flow.</summary>
+        public float FuelFlow = 1f;
+        /// <summary>x the default induced drag factor.</summary>
+        public float InducedDrag = 1f;
+        /// <summary>kg on top of the default empty mass.</summary>
+        public float ExtraMass = 0f;
+        /// <summary>The flight computer's g limit (null: the default).</summary>
+        public float? MaxG;
+        /// <summary>Missiles carried (used only when the restrictions allow missiles).</summary>
+        public int Missiles = 4;
+    }
+
+    public sealed class StrategyPart
+    {
+        /// <summary>Bots read the turn edge from the best turn rate (true), or the old 1/corner-speed reading that takes a higher g limit for a worse turn (false).</summary>
+        public bool MatchupByRate = true;
+        /// <summary>Degrees: a bot holding a chosen circle lets go once its nose is this close to the other jet.</summary>
+        public float CircleReleaseDeg = 90f;
+        /// <summary>Each jet's plan, by jet name. A jet left out flies the default plan.</summary>
+        public Dictionary<string, BotPlan> Jets = new Dictionary<string, BotPlan>();
+    }
+
+    public sealed class BotPlan
+    {
+        /// <summary>auto: the bot reads the matchup (turn, or slash when slower-turning and faster). slash: always one pass, run, come back.</summary>
+        public string Plan = "auto";
+        /// <summary>limit (always pull to the limit), manage (hold the sustained turn), situational.</summary>
+        public string Pull = "limit";
+        /// <summary>The circle this bot picks at a pass when the restrictions leave it free: none, two or one.</summary>
+        public string Circle = "none";
+        /// <summary>Rate fighter: never below 0.85 x corner speed; unloads and runs to get it back.</summary>
+        public bool RateFight = false;
+        /// <summary>Runs out on dry power, not the burner.</summary>
+        public bool DryRun = false;
+        /// <summary>A slow jet pointing at it from outside gun range is kept on the beam while this bot climbs.</summary>
+        public bool PunishSlow = false;
+    }
+
+    public sealed class RestrictionPart
+    {
+        /// <summary>guns, or full (guns and missiles).</summary>
+        public string Weapons = "guns";
+        /// <summary>free (bots fly their own plan), two-circle or one-circle (both bots pick that circle at every pass).</summary>
+        public string Circle = "free";
+        /// <summary>Damage per gun hit (health 100; the game's is 25, four hits).</summary>
+        public float GunDamage = 25f;
+        /// <summary>No gun shot while the target's nose is within this many degrees of the shooter (0: head-on shots allowed).</summary>
+        public float NoHeadOnGunDeg = 0f;
+        public int Fights = 2000;
+        public int FirstSeed = 10001;
+        /// <summary>Start: the two jets pass on opposite headings, this far abeam (m, drawn per fight).</summary>
+        public float[] AbeamM = { 150f, 400f };
+        public float[] AltitudeM = { 3000f, 6000f };
+        /// <summary>Each jet's height differs from the fight's by up to this (m).</summary>
+        public float AltitudeJitterM = 30f;
+        /// <summary>Each jet enters at this x its own corner speed (0: both drawn from <see cref="EntrySpeedMps"/>).</summary>
+        public float EntryCornerFactor = 1.1f;
+        public float[] EntrySpeedMps = { 170f, 240f };
+        /// <summary>A fight still going at this time is a draw.</summary>
+        public float TimeLimitS = 480f;
+        /// <summary>"First to the six": first to hold the other's six (inside 1,200 m, within 20 deg of the nose and 60 deg of its tail) this long.</summary>
+        public float SixHoldS = 2f;
+    }
+
+    public sealed class Condition
+    {
+        public string Label;
+        /// <summary>Overrides restrictions.circle when set.</summary>
+        public string Circle;
+        /// <summary>Overrides restrictions.weapons when set.</summary>
+        public string Weapons;
+        /// <summary>With circle free: overrides each named jet's own circle (none, two or one) from its strategy.</summary>
+        public Dictionary<string, string> OwnCircle = null;
+    }
+
+    public sealed class Target
+    {
+        public string Condition = null, Jet = null;
+        public float MinWinShare = 0.7f;
+    }
+
+    static readonly JsonSerializerOptions Json = new JsonSerializerOptions
+    {
+        IncludeFields = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        WriteIndented = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, // a misspelt knob is an error, not a silent default
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    // ---------- One fight's outcome ----------
+
+    struct Fight
+    {
+        public int Winner;          // 0 or 1 (the jet's index), -1 draw
+        public string KillType;     // gun, missile, ground, collision, arena, time
+        public float Length;
+        public int FirstShot;       // -1 none
+        public string FirstShotWeapon;
+        public float FirstShotTime;
+        public int FirstSix;        // -1 none
+        public float FirstSixTime;
+        public bool HeadOnGunKill;
+        public float SameWay, OppositeWay; // seconds inside 3 km with both turning hard the same way round (two-circle or a tail chase) or opposite (one-circle)
+        public int FirstTurn;       // the circle the first pass was flown into: +1 two-circle, -1 one-circle, 0 no pass or no clear turn
+    }
+
+    // ---------- Run ----------
+
+    public static int Run(string specPath, string outPath, int? fights)
+    {
+        var spec = JsonSerializer.Deserialize<Spec>(File.ReadAllText(specPath), Json);
+        if (fights.HasValue) spec.Restrictions.Fights = fights.Value;
+        if (spec.Aircraft.Jets.Count != 2) throw new ArgumentException("aircraft.jets must list exactly two jets");
+        foreach (var j in spec.Aircraft.Jets) j.MaxG ??= FlightDefaults.Fbw.MaxG;
+        foreach (var j in spec.Aircraft.Jets) if (!spec.Strategy.Jets.ContainsKey(j.Name)) spec.Strategy.Jets[j.Name] = new BotPlan();
+        if (spec.Conditions.Count == 0) spec.Conditions.Add(new Condition { Label = spec.Restrictions.Circle });
+        foreach (var c in spec.Conditions) { c.Circle ??= spec.Restrictions.Circle; c.Weapons ??= spec.Restrictions.Weapons; c.Label ??= c.Circle; }
+
+        // The shared rules are global: one spec per process.
+        var fr = spec.Aircraft.Common;
+        SimConfig.DepartSpeed = fr.DepartBelowStall; SimConfig.DepartTime = fr.DepartSeconds;
+        SimConfig.SlowAlphaQ1 = fr.SlowAlphaFromPa; SimConfig.SlowAlphaQ0 = fr.SlowAlphaToPa; SimConfig.SlowAlphaShare = fr.SlowAlphaShare;
+        SimConfig.BotMatchupRate = spec.Strategy.MatchupByRate;
+        SimConfig.BotCircleRelease = spec.Strategy.CircleReleaseDeg;
+        SimConfig.BotNoHeadOn = spec.Restrictions.NoHeadOnGunDeg;
+        WeaponDefs.Gun.Damage = spec.Restrictions.GunDamage;
+
+        var jets = spec.Aircraft.Jets.Select(ToVariant).ToArray();
+        var md = new StringBuilder();
+        var json = new Dictionary<string, object> { ["spec"] = spec };
+        md.AppendLine($"# Sim report: {spec.Name}");
+        md.AppendLine();
+        if (spec.Notes != "") { md.AppendLine(spec.Notes); md.AppendLine(); }
+        WriteSpec(md, spec);
+
+        md.AppendLine("## Jets as flown (4,000 m, start fuel, full burner)");
+        md.AppendLine();
+        md.AppendLine("| Jet | Mass kg | Wing loading kg/m2 | g limit | Corner m/s | Best turn deg/s | Sustained deg/s at m/s | Top speed m/s |");
+        md.AppendLine("|---|---|---|---|---|---|---|---|");
+        var perf = new Dictionary<string, Jets.Performance>();
+        foreach (var (v, js) in jets.Zip(spec.Aircraft.Jets))
+        {
+            var p = Jets.Measure(v); perf[v.Name] = p;
+            md.AppendLine($"| {v.Name} | {p.Mass:0} | {p.WingLoading:0} | {js.MaxG:0.#} | {p.BestTurnSpeed:0} | {p.BestTurn:0.0} | {p.SustainedTurn:0.0} at {p.SustainedSpeed:0} | {p.TopSpeed:0} |");
+        }
+        md.AppendLine();
+
+        var rows = new List<RowOut>();
+        md.AppendLine("## Results");
+        md.AppendLine();
+        md.AppendLine($"Each row is {spec.Restrictions.Fights:N0} fights on seeds {spec.Restrictions.FirstSeed}-{spec.Restrictions.FirstSeed + spec.Restrictions.Fights - 1}. Shares are of decided fights unless marked; ± is the 95% interval.");
+        md.AppendLine();
+        var a = jets[0].Name; var b = jets[1].Name;
+        md.AppendLine($"| Condition | {a} wins | Draws | Kills by {a}: gun / missile / ground | Kills by {b}: gun / missile / ground | First shot: {a} / {b} / none | First to the six: {a} / {b} / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |");
+        md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        var detail = new StringBuilder();
+        foreach (var c in spec.Conditions)
+        {
+            var res = Fly(spec, c, jets, spec.Strategy.Jets[a], spec.Strategy.Jets[b]);
+            var s = Summarise(res, a, b);
+            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, Summary = s });
+            md.AppendLine(Row(c.Label, s, a, b));
+            detail.AppendLine(Detail(c.Label, s, a, b));
+            if (spec.Control)
+            {
+                var std = new Jets.Variant { Name = "Standard" };
+                var cres = Fly(spec, new Condition { Label = c.Label, Circle = c.Circle, Weapons = c.Weapons }, new[] { std, std }, new BotPlan(), new BotPlan());
+                var cs = Summarise(cres, "Standard A", "Standard B");
+                rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = true, Summary = cs });
+                md.AppendLine(Row($"Control: {c.Label} (default jets, default plan; first slot's share)", cs, "A", "B"));
+            }
+        }
+        md.AppendLine();
+        if (spec.Targets.Count > 0)
+        {
+            md.AppendLine("## Pass marks");
+            md.AppendLine();
+            foreach (var t in spec.Targets)
+            {
+                var row = rows.FirstOrDefault(r => r.Condition == t.Condition && !r.Control);
+                if (row == null) { md.AppendLine($"- {t.Condition}: no such row"); continue; }
+                var sm = row.Summary;
+                float share = t.Jet == a ? sm.WinShare : 1f - sm.WinShare;
+                md.AppendLine($"- {t.Condition}: {t.Jet} wins {share * 100f:0}% (needs {t.MinWinShare * 100f:0}%): **{(share >= t.MinWinShare ? "pass" : "fail")}**");
+            }
+            md.AppendLine();
+        }
+        md.AppendLine("## Detail by row");
+        md.AppendLine();
+        md.Append(detail);
+        md.AppendLine("## Definitions");
+        md.AppendLine();
+        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; at the time limit it is a draw).");
+        md.AppendLine("- **Kill type**: how the loser died. Ground: flew into the ground or sea while fighting the winner.");
+        md.AppendLine("- **First shot**: first jet to have a gun solution (gun lead within 2 deg, inside 1,100 m) or, with missiles, a full lock in range.");
+        md.AppendLine($"- **First to the six**: first jet to hold the other's six for {spec.Restrictions.SixHoldS:0.#} s (inside 1,200 m, other jet within 20 deg of the nose, us within 60 deg of its tail).");
+        md.AppendLine("- **Head-on gun kills**: gun kills where the victim's nose pointed within 60 deg of the killer.");
+        md.AppendLine("- **First turn two-circle**: of the decided fights, the share whose first pass went into a two-circle fight (both jets turning the same way round for most of the 6 s after the pass); the rest went one-circle. The detail splits the wins by it.");
+        md.AppendLine("- **Same-way turning**: of all the time inside 3 km with both jets turning hard, the share turning the same way round. That is two-circle, but also any tail chase, so it reads high even in one-circle rows.");
+
+        json["jets"] = perf.ToDictionary(kv => kv.Key, kv => new { mass = kv.Value.Mass, wingLoading = kv.Value.WingLoading, cornerSpeed = kv.Value.BestTurnSpeed, bestTurn = kv.Value.BestTurn, sustainedTurn = kv.Value.SustainedTurn, sustainedSpeed = kv.Value.SustainedSpeed, topSpeed = kv.Value.TopSpeed });
+        json["rows"] = rows;
+        string text = md.ToString();
+        Console.Write(text);
+        if (outPath != null)
+        {
+            File.WriteAllText(outPath, text);
+            File.WriteAllText(Path.ChangeExtension(outPath, ".json"), JsonSerializer.Serialize(json, Json));
+        }
+        return 0;
+    }
+
+    static Jets.Variant ToVariant(JetSpec j) => new Jets.Variant
+    {
+        Name = j.Name, Buys = "", Pays = "", Missiles = j.Missiles,
+        Change = f =>
+        {
+            f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; f.EmptyMass += j.ExtraMass;
+            f.DryThrust *= j.Thrust; f.BurnerThrust *= j.Thrust; f.DryFuelFlow *= j.FuelFlow; f.BurnerFuelFlow *= j.FuelFlow;
+            return f;
+        },
+        ChangeFbw = c => { c.MaxG = j.MaxG.Value; return c; },
+    };
+
+    static BotStyle Style(BotPlan p, string circleRule, bool missiles, string name)
+    {
+        string circle = circleRule switch { "two-circle" => "two", "one-circle" => "one", "free" => p.Circle, _ => throw new ArgumentException("circle: free, two-circle or one-circle") };
+        return new BotStyle
+        {
+            Name = name, Missiles = missiles, Guns = true, Defend = true, Burner = true, Tactics = true,
+            Pull = p.Pull switch { "limit" => PullRule.Limit, "manage" => PullRule.Manage, "situational" => PullRule.Situational, _ => throw new ArgumentException("pull: limit, manage or situational") },
+            Circle = circle switch { "two" => 1, "one" => -1, "none" => 0, _ => throw new ArgumentException("circle: none, two or one") },
+            CircleOnce = circle != "none",
+            Slash = p.Plan switch { "slash" => true, "auto" => false, _ => throw new ArgumentException("plan: auto or slash") },
+            RateFight = p.RateFight, DryRun = p.DryRun, PunishSlow = p.PunishSlow,
+        };
+    }
+
+    static Fight[] Fly(Spec spec, Condition c, Jets.Variant[] jets, BotPlan plan0, BotPlan plan1)
+    {
+        var rs = spec.Restrictions;
+        bool missiles = c.Weapons switch { "guns" => false, "full" => true, _ => throw new ArgumentException("weapons: guns or full") };
+        BotPlan Own(BotPlan p, string jet) => c.OwnCircle != null && c.OwnCircle.TryGetValue(jet, out var oc) ? new BotPlan { Plan = p.Plan, Pull = p.Pull, Circle = oc, RateFight = p.RateFight, DryRun = p.DryRun, PunishSlow = p.PunishSlow } : p;
+        var styles = new[] { Style(Own(plan0, jets[0].Name), c.Circle, missiles, jets[0].Name), Style(Own(plan1, jets[1].Name), c.Circle, missiles, jets[1].Name) };
+        var res = new Fight[rs.Fights];
+        Parallel.For(0, rs.Fights, k =>
+        {
+            int seed = rs.FirstSeed + k;
+            var w = new World(seed * 7919, Terrain.Shared) { TimeLimit = rs.TimeLimitS };
+            var r = new SimRandom(seed * 31 + 7);
+            float lateral = r.Range(rs.AbeamM[0], rs.AbeamM[1]), alt = r.Range(rs.AltitudeM[0], rs.AltitudeM[1]);
+            bool swap = seed % 2 == 0; // which spawn side jet 0 takes
+            for (int team = 0; team < 2; team++)
+            {
+                float side = team == 0 ? -1f : 1f;
+                w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-rs.AltitudeJitterM, rs.AltitudeJitterM), 0f),
+                    new Vector3(0f, 0f, -side), r.Range(rs.EntrySpeedMps[0], rs.EntrySpeedMps[1]), new BotBrain(r.NextUInt().GetHashCode()));
+            }
+            var jet = new Aircraft[2];
+            for (int team = 0; team < 2; team++)
+            {
+                var a = w.Aircraft[team];
+                int i = (team == 0) != swap ? 0 : 1;
+                jet[i] = a;
+                ((BotBrain)a.Pilot).Style = styles[i];
+                jets[i].Apply(a);
+                if (rs.EntryCornerFactor > 0f) { a.Body.Reset(a.Position, a.Forward, rs.EntryCornerFactor * a.Body.BestTurnSpeed); a.Body.Fuel = a.StartFuel; }
+            }
+            Sensors.Update(w);
+            var f = new Fight { FirstShot = -1, FirstSix = -1, Winner = -1 };
+            var hold = new float[2];
+            float prevClosing = -1f, passAt = -1f, turnSame = 0f, turnOpp = 0f;
+            while (w.State == MatchState.Running)
+            {
+                w.Tick(SimConfig.Dt);
+                w.Events.Clear();
+                if (!jet[0].Alive || !jet[1].Alive) continue;
+                if (f.FirstShot < 0)
+                    for (int i = 0; i < 2 && f.FirstShot < 0; i++)
+                    {
+                        string o = Opportunity(jet[i], jet[1 - i], missiles);
+                        if (o != null) { f.FirstShot = i; f.FirstShotWeapon = o; f.FirstShotTime = w.Time; }
+                    }
+                for (int i = 0; i < 2; i++) hold[i] = OnSix(jet[i], jet[1 - i]) ? hold[i] + SimConfig.Dt : 0f;
+                if (f.FirstSix < 0) for (int i = 0; i < 2; i++) if (hold[i] >= rs.SixHoldS && f.FirstSix < 0) { f.FirstSix = i; f.FirstSixTime = w.Time; }
+                var gap = jet[1].Position - jet[0].Position;
+                float closing = Vector3.Dot(jet[1].Velocity - jet[0].Velocity, gap);
+                if (passAt < 0f && prevClosing < 0f && closing >= 0f && gap.Length() < 2000f) passAt = w.Time; // the first pass: closing turns to opening (the start is a pass)
+                prevClosing = closing;
+                if (gap.Length() < 3000f)
+                {
+                    float s0 = Vector3.Cross(jet[0].Velocity, jet[0].Acceleration).Y, s1 = Vector3.Cross(jet[1].Velocity, jet[1].Acceleration).Y;
+                    if (Math.Abs(s0) > 200f && Math.Abs(s1) > 200f)
+                    {
+                        bool same = Math.Sign(s0) == Math.Sign(s1);
+                        if (same) f.SameWay += SimConfig.Dt; else f.OppositeWay += SimConfig.Dt;
+                        if (passAt >= 0f && w.Time - passAt < FirstTurnS) { if (same) turnSame += SimConfig.Dt; else turnOpp += SimConfig.Dt; }
+                    }
+                }
+            }
+            f.Length = w.Time;
+            f.FirstTurn = turnSame + turnOpp < 1f ? 0 : turnSame > turnOpp ? 1 : -1;
+            int win = w.Winner;
+            f.Winner = win < 0 ? -1 : (win == 0) != swap ? 0 : 1;
+            if (f.Winner < 0) f.KillType = jet[0].Alive && jet[1].Alive ? "time" : "collision";
+            else
+            {
+                var loser = jet[1 - f.Winner];
+                string cause = loser.DeathCause ?? "";
+                f.KillType = cause.EndsWith("(guns)") ? "gun" : cause.EndsWith("(missile)") ? "missile"
+                    : cause.StartsWith("collided") ? "collision" : cause == "left the arena" ? "arena" : "ground";
+                if (f.KillType == "gun") f.HeadOnGunKill = SimMath.Angle(loser.Forward, jet[f.Winner].Position - loser.Position) < 60f * SimMath.Deg2Rad;
+            }
+            res[k] = f;
+        });
+        return res;
+    }
+
+    /// <summary>Seconds after the first pass that say which circle it was flown into.</summary>
+    const float FirstTurnS = 6f;
+
+    static bool OnSix(Aircraft me, Aircraft o)
+    {
+        var d = o.Position - me.Position;
+        return d.Length() < 1200f && SimMath.Angle(me.Forward, d) < 20f * SimMath.Deg2Rad && SimMath.Angle(-o.Forward, -d) < 60f * SimMath.Deg2Rad;
+    }
+
+    static string Opportunity(Aircraft me, Aircraft o, bool missiles)
+    {
+        if (Vector3.Distance(me.Position, o.Position) < 1100f && SimMath.Angle(me.Forward, Gunnery.Aim(me, o, out _)) < 2f * SimMath.Deg2Rad) return "gun";
+        if (missiles && me.Missiles > 0 && me.LockTargetId == o.Id && me.LockProgress >= 1f && me.LockInRange) return "missile";
+        return null;
+    }
+
+    // ---------- Summary ----------
+
+    public sealed class RowOut
+    {
+        public string Condition, Circle, Weapons;
+        public bool Control;
+        public Summary Summary;
+    }
+
+    public sealed class Summary
+    {
+        public int Fights, Wins0, Wins1, Draws;
+        public float WinShare, WinInterval;
+        public Dictionary<string, int> Kills0 = new Dictionary<string, int>(), Kills1 = new Dictionary<string, int>();
+        public int FirstShot0, FirstShot1, FirstShotNone, FirstSix0, FirstSix1, FirstSixNone;
+        public float FirstShotMedianS, FirstSixMedianS;
+        public int GunKills, HeadOnGunKills;
+        public float MeanLength, MedianLength, TwoCircleTime;
+        public int TwoCircleFights, TwoCircleWins0, OneCircleFights, OneCircleWins0, NoTurnFights;
+    }
+
+    static Summary Summarise(Fight[] res, string a, string b)
+    {
+        var s = new Summary { Fights = res.Length };
+        s.Wins0 = res.Count(f => f.Winner == 0); s.Wins1 = res.Count(f => f.Winner == 1); s.Draws = res.Count(f => f.Winner < 0);
+        int n = s.Wins0 + s.Wins1;
+        s.WinShare = n == 0 ? 0.5f : (float)s.Wins0 / n;
+        s.WinInterval = n == 0 ? 0f : 1.96f * MathF.Sqrt(s.WinShare * (1f - s.WinShare) / n);
+        foreach (var t in new[] { "gun", "missile", "ground", "collision", "arena" })
+        {
+            s.Kills0[t] = res.Count(f => f.Winner == 0 && f.KillType == t);
+            s.Kills1[t] = res.Count(f => f.Winner == 1 && f.KillType == t);
+        }
+        s.FirstShot0 = res.Count(f => f.FirstShot == 0); s.FirstShot1 = res.Count(f => f.FirstShot == 1); s.FirstShotNone = res.Count(f => f.FirstShot < 0);
+        s.FirstSix0 = res.Count(f => f.FirstSix == 0); s.FirstSix1 = res.Count(f => f.FirstSix == 1); s.FirstSixNone = res.Count(f => f.FirstSix < 0);
+        s.FirstShotMedianS = Median(res.Where(f => f.FirstShot >= 0).Select(f => f.FirstShotTime));
+        s.FirstSixMedianS = Median(res.Where(f => f.FirstSix >= 0).Select(f => f.FirstSixTime));
+        s.GunKills = res.Count(f => f.KillType == "gun"); s.HeadOnGunKills = res.Count(f => f.HeadOnGunKill);
+        s.MeanLength = res.Average(f => f.Length); s.MedianLength = Median(res.Select(f => f.Length));
+        float same = res.Sum(f => f.SameWay), opp = res.Sum(f => f.OppositeWay);
+        s.TwoCircleTime = same + opp > 0f ? same / (same + opp) : 0f;
+        var decided = res.Where(f => f.Winner >= 0).ToArray();
+        var two = decided.Where(f => f.FirstTurn > 0).ToArray();
+        var one = decided.Where(f => f.FirstTurn < 0).ToArray();
+        s.NoTurnFights = decided.Count(f => f.FirstTurn == 0);
+        s.TwoCircleFights = two.Length; s.TwoCircleWins0 = two.Count(f => f.Winner == 0);
+        s.OneCircleFights = one.Length; s.OneCircleWins0 = one.Count(f => f.Winner == 0);
+        return s;
+    }
+
+    static float Median(IEnumerable<float> xs)
+    {
+        var v = xs.OrderBy(x => x).ToArray();
+        return v.Length == 0 ? 0f : v[v.Length / 2];
+    }
+
+    static string Pct(int x, int n) => n == 0 ? "-" : $"{100f * x / n:0}%";
+
+    static string Row(string label, Summary s, string a, string b)
+    {
+        int shots = s.FirstShot0 + s.FirstShot1, sixes = s.FirstSix0 + s.FirstSix1;
+        return $"| {label} | **{s.WinShare * 100f:0}%** ±{s.WinInterval * 100f:0} | {Pct(s.Draws, s.Fights)} | {s.Kills0["gun"]} / {s.Kills0["missile"]} / {s.Kills0["ground"]} | {s.Kills1["gun"]} / {s.Kills1["missile"]} / {s.Kills1["ground"]} "
+             + $"| {Pct(s.FirstShot0, shots)} / {Pct(s.FirstShot1, shots)} / {s.FirstShotNone} | {Pct(s.FirstSix0, sixes)} / {Pct(s.FirstSix1, sixes)} / {s.FirstSixNone} | {Pct(s.HeadOnGunKills, s.GunKills)} | {s.MedianLength:0} / {s.MeanLength:0} | {Pct(s.TwoCircleFights, s.TwoCircleFights + s.OneCircleFights)} | {s.TwoCircleTime * 100f:0}% |";
+    }
+
+    static string Detail(string label, Summary s, string a, string b)
+    {
+        var d = new StringBuilder();
+        d.AppendLine($"**{label}**: {a} {s.Wins0}, {b} {s.Wins1}, draws {s.Draws}.");
+        d.AppendLine($"- Kills: {a} {string.Join(", ", s.Kills0.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}; {b} {string.Join(", ", s.Kills1.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}.");
+        d.AppendLine($"- First shot after a median {s.FirstShotMedianS:0} s; first to the six after a median {s.FirstSixMedianS:0} s. Match length median {s.MedianLength:0} s, mean {s.MeanLength:0} s.");
+        d.AppendLine($"- Wins by the circle the first pass went into: two-circle {s.TwoCircleFights} decided fights, {a} wins {Pct(s.TwoCircleWins0, s.TwoCircleFights)}; one-circle {s.OneCircleFights}, {b} wins {Pct(s.OneCircleFights - s.OneCircleWins0, s.OneCircleFights)}; no clear first turn {s.NoTurnFights}.");
+        d.AppendLine();
+        return d.ToString();
+    }
+
+    static void WriteSpec(StringBuilder md, Spec spec)
+    {
+        var rs = spec.Restrictions;
+        md.AppendLine("## Setup");
+        md.AppendLine();
+        md.AppendLine("### Aircraft");
+        md.AppendLine();
+        md.AppendLine("| Jet | Wing area | Thrust | Fuel flow | Induced drag | Extra mass kg | g limit | Missiles |");
+        md.AppendLine("|---|---|---|---|---|---|---|---|");
+        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.FuelFlow:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.MaxG:0.#} | {j.Missiles} |");
+        var fr = spec.Aircraft.Common;
+        md.AppendLine();
+        md.AppendLine($"Both jets: departure {(fr.DepartBelowStall > 0f ? $"below {fr.DepartBelowStall:0.##} x the 1 g stall speed, {fr.DepartSeconds:0.#} s" : "off")}; slow-flight alpha cut {(fr.SlowAlphaFromPa > 0f ? $"from {fr.SlowAlphaFromPa:0} Pa to {fr.SlowAlphaShare:0.##} of the limit at {fr.SlowAlphaToPa:0} Pa" : "off")}.");
+        md.AppendLine();
+        md.AppendLine("### Strategy");
+        md.AppendLine();
+        md.AppendLine("| Jet | Plan | Pull | Own circle (when free) | Rate fight | Dry run | Punish slow |");
+        md.AppendLine("|---|---|---|---|---|---|---|");
+        foreach (var j in spec.Aircraft.Jets) { var p = spec.Strategy.Jets[j.Name]; md.AppendLine($"| {j.Name} | {p.Plan} | {p.Pull} | {p.Circle} | {Yn(p.RateFight)} | {Yn(p.DryRun)} | {Yn(p.PunishSlow)} |"); }
+        md.AppendLine();
+        md.AppendLine($"Both bots: matchup read from {(spec.Strategy.MatchupByRate ? "the best turn rate" : "the corner speed (old reading)")}; a chosen circle is held until the nose is within {spec.Strategy.CircleReleaseDeg:0} deg.");
+        md.AppendLine();
+        md.AppendLine("### Restrictions");
+        md.AppendLine();
+        md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => $"{c.Label} ({c.Circle}{(c.OwnCircle != null ? ", own circle " + string.Join(", ", c.OwnCircle.Select(kv => $"{kv.Key} {kv.Value}")) : "")}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")})"))}");
+        md.AppendLine($"- Gun damage {rs.GunDamage:0} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
+        md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
+        md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");
+        md.AppendLine();
+        md.AppendLine("<details><summary>Spec file (resolved)</summary>");
+        md.AppendLine();
+        md.AppendLine("```json");
+        md.AppendLine(JsonSerializer.Serialize(spec, Json));
+        md.AppendLine("```");
+        md.AppendLine();
+        md.AppendLine("</details>");
+        md.AppendLine();
+    }
+
+    static string Yn(bool x) => x ? "yes" : "no";
+}

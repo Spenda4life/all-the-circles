@@ -1,0 +1,89 @@
+# The standard sim run and report
+
+One JSON file fully defines a 1v1 sim run; `simrun` flies it and writes the same report every time. Specs live in `tools/BalanceHarness/sims/`, reports in `docs/sims/`.
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/rate-radius-free.json --out docs/sims/rate-radius-free.md
+# --fights 400 for a quick look (about ±5 points); writes the .md and a .json of the same numbers
+```
+
+A misspelt key is an error, not a silent default. Anything left out takes the default below, and the report repeats the resolved spec in full, so a report alone is enough to fly the run again. Each run is deterministic from its seeds.
+
+## Parameters
+
+### Aircraft (`aircraft`)
+
+`jets`: exactly two, each relative to the game's default airframe.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | | What the report calls it (e.g. `rate jet`) |
+| `wing` | 1 | x wing area |
+| `thrust` | 1 | x dry and burner thrust |
+| `fuelFlow` | 1 | x dry and burner fuel flow |
+| `inducedDrag` | 1 | x induced drag factor |
+| `extraMass` | 0 | kg on the empty mass |
+| `maxG` | 9 | flight computer g limit |
+| `missiles` | 4 | carried, when the weapons allow them |
+
+`common`: flight rules both jets obey (off by default, which is the game as it is).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `departBelowStall` | 0 (off) | pulling hard below this x the 1 g stall speed departs the jet |
+| `departSeconds` | 2.5 | a departed jet is unloaded, nose down, this long |
+| `slowAlphaFromPa` | 0 (off) | slow-flight alpha cut starts below this dynamic pressure |
+| `slowAlphaToPa`, `slowAlphaShare` | 2000, 0.5 | the share of the alpha limit left at that pressure |
+
+The report also measures each jet as flown: mass, wing loading, corner speed, best and sustained turn, top speed.
+
+### Strategy (`strategy`)
+
+`jets`: each bot's plan by jet name (a jet left out flies the default).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `plan` | `auto` | `auto`: the bot reads the matchup (turns, or slashes when it turns worse and is faster). `slash`: always one pass, run, come back |
+| `pull` | `limit` | `limit` (always to the alpha limit), `manage` (holds the sustained turn), `situational` |
+| `circle` | `none` | the circle this bot picks at each pass when the restrictions leave it free: `none`, `two`, `one` |
+| `rateFight` | false | never below 0.85 x corner speed; unloads and runs to get it back |
+| `dryRun` | false | runs out on dry power instead of the burner |
+| `punishSlow` | false | keeps a slow jet that points at it on the beam and climbs |
+
+Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate; false: the game's current reading, which takes a higher g limit for a worse turn), `circleReleaseDeg` (90: a chosen circle is held until the nose is this close to the other jet).
+
+### Restrictions (`restrictions`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weapons` | `guns` | `guns` or `full` (guns and missiles) |
+| `circle` | `free` | `free` (each bot's own plan), `two-circle` or `one-circle` (both bots pick that circle at every pass) |
+| `gunDamage` | 25 | per hit, health 100 (the game: 25, four hits) |
+| `noHeadOnGunDeg` | 0 (off) | no gun shot while the target's nose is within this of the shooter |
+| `fights` | 2000 | per row (±2 points at 95%) |
+| `firstSeed` | 10001 | fight k uses seed firstSeed + k |
+| `abeamM` | 150-400 | the start: a pass on opposite headings this far apart |
+| `altitudeM`, `altitudeJitterM` | 3000-6000, 30 | |
+| `entryCornerFactor` | 1.1 | each jet enters at this x its own corner speed (0: both from `entrySpeedMps`, 170-240) |
+| `timeLimitS` | 480 | a draw after this |
+| `sixHoldS` | 2 | how long "first to the six" must hold |
+
+`conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%.
+
+## The report
+
+Setup (the three parts as tables, then the resolved spec), the jets as flown, then one row per condition and its control:
+
+| Column | Meaning |
+|---|---|
+| Wins | first jet's share of decided fights, with the 95% interval |
+| Draws | share of all fights |
+| Kills by each jet | gun / missile / ground (the loser flew into the ground fighting it) |
+| First shot | who first had a gun solution (lead within 2 deg inside 1,100 m) or a full missile lock in range; how many fights had none |
+| First to the six | who first held the other's six for `sixHoldS` (inside 1,200 m, within 20 deg of the nose and 60 deg of its tail) |
+| Head-on gun kills | share of gun kills with the victim's nose within 60 deg of the killer |
+| Length | median / mean seconds |
+| First turn two-circle | share of decided fights whose first pass went two-circle (same way round for most of the 6 s after it) |
+| Same-way turning | share of close-in hard turning spent the same way round (two-circle, but also any tail chase) |
+
+Then pass marks, and per row: kill counts, median time to the first shot and to the six, and the wins split by the circle the first pass went into.

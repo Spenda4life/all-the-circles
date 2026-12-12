@@ -1,0 +1,36 @@
+{
+  // The iteration 13 setup with no circle rule: does the 70/30 split survive a free fight?
+  "name": "Rate v radius, free fight",
+  "notes": "The setup that met 70/30 with the circle forced, flown with no circle rule. Row 1: neither bot picks a circle, each flies its plan. Row 2: each bot picks the circle that suits its jet at every pass (rate jet two, radius jet one), so neither can force it.",
+  "aircraft": {
+    "common": { "departBelowStall": 1.4, "departSeconds": 5 },
+    "jets": [
+      { "name": "rate jet", "wing": 0.85, "thrust": 1.4, "fuelFlow": 1.4, "maxG": 10.5 },
+      { "name": "radius jet", "wing": 1.3, "thrust": 0.8, "inducedDrag": 1.3, "extraMass": 300, "maxG": 6.5 }
+    ]
+  },
+  "strategy": {
+    "matchupByRate": true,
+    "circleReleaseDeg": 90,
+    "jets": {
+      "rate jet": { "plan": "auto", "pull": "limit" },
+      "radius jet": { "plan": "auto", "pull": "limit" }
+    }
+  },
+  "restrictions": {
+    "weapons": "guns",
+    "gunDamage": 100,
+    "noHeadOnGunDeg": 45,
+    "fights": 2000,
+    "firstSeed": 10001,
+    "abeamM": [150, 400],
+    "altitudeM": [3000, 6000],
+    "entryCornerFactor": 1.1
+  },
+  "conditions": [
+    { "label": "Free, guns", "circle": "free" },
+    { "label": "Free, own circle, guns", "circle": "free", "ownCircle": { "rate jet": "two", "radius jet": "one" } },
+    { "label": "Free, full weapons", "circle": "free", "weapons": "full" },
+    { "label": "Free, own circle, full weapons", "circle": "free", "weapons": "full", "ownCircle": { "rate jet": "two", "radius jet": "one" } }
+  ]
+}

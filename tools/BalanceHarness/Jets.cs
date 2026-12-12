@@ -127,25 +127,7 @@ static class Jets
             Name = "AreaRule", Buys = "transonic wave drag x0.5 (area rule)", Pays = "+300 kg (a longer fuselage)",
             Change = f => { f.WaveDrag *= 0.5f; f.EmptyMass += 300f; return f; },
         },
-        // Thread "rate vs radius" (Michael's two-jet picture): blue sweeps angle faster on a bigger circle, red turns
-        // tighter but slower. Harness-only probes.
-        new Variant
-        {
-            Name = "Blue", Buys = "rate: +40% thrust, 10.5 g", Pays = "15% less wing, +40% fuel flow",
-            Change = f => { f.WingArea *= BlueWing; f.DryThrust *= BlueThrust; f.BurnerThrust *= BlueThrust; f.DryFuelFlow *= BlueThrust; f.BurnerFuelFlow *= BlueThrust; return f; },
-            ChangeFbw = c => { c.MaxG = BlueG; return c; },
-        },
-        new Variant
-        {
-            Name = "Red", Buys = "radius: +30% wing", Pays = "+300 kg, 6.5 g, -20% thrust, induced drag x1.3",
-            Change = f => { f.WingArea *= RedWing; f.InducedDrag *= RedInduced; f.EmptyMass += 300f; f.DryThrust *= RedThrust; f.BurnerThrust *= RedThrust; return f; },
-            ChangeFbw = c => { c.MaxG = RedG; return c; },
-        },
     };
-
-    static float Env(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable(n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
-    static readonly float BlueWing = Env("BLUE_WING", 0.85f), BlueThrust = Env("BLUE_THRUST", 1.4f), BlueG = Env("BLUE_G", 10.5f);
-    static readonly float RedWing = Env("RED_WING", 1.3f), RedThrust = Env("RED_THRUST", 0.8f), RedG = Env("RED_G", 6.5f), RedInduced = Env("RED_INDUCED", 1.3f);
 
     /// <summary>The Delta's wing: a quarter more area at the standard span.</summary>
     static Airframe DeltaWing(Airframe f)
@@ -225,7 +207,7 @@ static class Jets
         }
     }
 
-    public static Aircraft Jet(Variant v, float speed)
+    internal static Aircraft Jet(Variant v, float speed)
     {
         var w = new World(1);
         var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, TestAltitude, 0f), SimMath.Forward, speed, null);
@@ -356,7 +338,7 @@ static class Jets
     }
 
     /// <summary>Flies the speed-holding pilot for a while: the mean turn rate (deg/s) and speed over that time.</summary>
-    public static void Hold(Aircraft a, float speed, ref float pull, float seconds, out float rate, out float held)
+    static void Hold(Aircraft a, float speed, ref float pull, float seconds, out float rate, out float held)
     {
         int steps = (int)(seconds * FlightBody.StepRate);
         rate = held = 0f;
@@ -370,7 +352,7 @@ static class Jets
     /// the pull eased when slower than <paramref name="speed"/> and tightened when faster (proportional and integral on the
     /// speed error, kept in <paramref name="pull"/>). Faster than the speed with the stick full back, it simply pulls.
     /// </summary>
-    public static void HoldStep(Aircraft a, float speed, ref float pull)
+    internal static void HoldStep(Aircraft a, float speed, ref float pull)
     {
         float err = a.Speed - speed;
         pull = SimMath.Clamp01(pull + 0.04f * err * FlightBody.StepTime);

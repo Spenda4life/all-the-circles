@@ -178,6 +178,12 @@ dotnet run -c Release --project tools/BalanceHarness -- situations 200
 
 Scripted BFM situations (`tools/BalanceHarness/Situations.cs`, #125): starts where the full pull (selling out) or the managed turn should win, each with its reason, flown by bots that differ only in their pull rule (always pull, always manage, situational), then the situational bot against both over the mixed set. Apart from the mixed set, the Energy edge start (#133) puts a fast jet (always the row) against a slow always-pull jet, a table shows each jet's energy height at the start, at the first pass (`sim/FirstPass.cs`, #145) and 5 s after it, with how the pass came (by range or a shot) and its range, and a table counts the energy-fighter windows: how often, and how long, the managing jet is 300 / 600 / 1,000 m of energy height up with the other nose more than 90° off it and no shot near. Last, the two-circle stalemate (#155, `tools/BalanceHarness/Stalemate.cs`): two equal jets 180° apart on one circle at the best sustained turn, how often the tail chase is still locked (no kill, no near shot) at 60 s, 120 s and the end and how much angle either jet gains a turn, then what leaving costs (a 25 s leaver against a stayer that never leaves) for each of nine ways to go, with missiles and guns only. `SITGUNS=1` takes the missiles off (the stalemate section runs both anyway), `SITMIRROR=1` flies each rule against itself (the noise floor; in Energy edge, fast Pull v slow Pull on two sets of seeds), `SITTRACE=3,7` prints those fights second by second (with each jet's energy height and whether it is running out).
 
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/rate-radius-free.json --out docs/sims/rate-radius-free.md
+```
+
+The standard sim run (`tools/BalanceHarness/SimRun.cs`, [docs/sim-report.md](docs/sim-report.md)): one JSON spec in three parts (aircraft, strategy, restrictions) fully defines a 1v1 run, and the report is always the same table: wins, kill types, first shot, first to the six, match length, head-on kills and which circle the fight went into. Reports are kept in `docs/sims/`.
+
 ```
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
