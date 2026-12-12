@@ -29,6 +29,7 @@ namespace AllTheCircles.Game
             Enemy = new Color(1f, 0.4f, 0.3f), Amber = new Color(1f, 0.8f, 0.3f), Grey = new Color(0.65f, 0.7f, 0.72f);
         private static readonly float[] Alts = { SimConfig.AltLow, SimConfig.AltMid, SimConfig.AltHigh };
         private static readonly string[] AltNames = { "LOW", "MID", "HIGH" };
+        private const float AltStep = 500f / Conv.Feet; // the wheel's altitude step: 500 ft, as the map shows feet
 
         private static float Now => Time.GetTicksMsec() / 1000f;
         private static bool Flash => Now * 5f % 2f < 1f;
@@ -67,7 +68,7 @@ namespace AllTheCircles.Game
             var primary = _selected.Count > 0 ? _selected[0] : null;
             if (primary != null && (primary != _primaryLast || !_wasOpen))
                 _altitude = primary.Order.Kind == OrderKind.MoveTo ? primary.Order.Point.Y
-                    : Mathf.Clamp(Mathf.Round(primary.Altitude / 200f) * 200f, Order.MinAltitude, Order.MaxAltitude);
+                    : Mathf.Clamp(Mathf.Round(primary.Altitude / AltStep) * AltStep, Order.MinAltitude, Order.MaxAltitude);
             _primaryLast = primary;
         }
 
@@ -97,7 +98,7 @@ namespace AllTheCircles.Game
         private void HandleInput()
         {
             float wheel = InputReader.Scroll();
-            if (wheel != 0f) SetAltitude(Mathf.Round(_altitude / 200f + wheel) * 200f);
+            if (wheel != 0f) SetAltitude(Mathf.Round(_altitude / AltStep + wheel) * AltStep);
             if (InputReader.MousePressed(2)) { _zoomed = !_zoomed; Layout(); }
             if (!InputReader.MousePressed(0)) return;
 
@@ -235,7 +236,7 @@ namespace AllTheCircles.Game
                 DrawDashedLine(from, to, c, 1.5f, 8 * _s);
                 Diamond(to, 5 * _s, c);
                 Circle(to, OrderPilot.OrbitRadius * _ppm, new Color(c, c.A * 0.4f), 1f);
-                if (_selected.Contains(a)) Text(R(to.X + 10 * _s, to.Y - 8 * _s, 200, 18 * _s), $"{a.Order.Point.Y:0} m", _small.With(c));
+                if (_selected.Contains(a)) Text(R(to.X + 10 * _s, to.Y - 8 * _s, 200, 18 * _s), Conv.Ft(a.Order.Point.Y), _small.With(c));
             }
             else if (a.Order.Kind == OrderKind.Follow && Sim.Get(a.Order.LeaderId) is { Alive: true } l)
                 DrawDashedLine(from, ToMap(l.Position), c, 1.5f, 3 * _s);
@@ -265,7 +266,7 @@ namespace AllTheCircles.Game
             if (_selected.Contains(a)) Circle(p, 15 * _s, Colors.White, 2f);
             string warn = "";
             if (a.Threat != null) { Circle(p, 21 * _s, Enemy, Flash ? 4f : 2f); warn = $" <color=#ff5540><b>MISSILE {Mathf.Min(a.ThreatTime, 99f):0}s</b></color>"; }
-            Tag(p, $"{(a == Me ? "YOU" : a.Name)} {a.Altitude / 1000f:0.0}km F{a.FuelFraction * 100f:0}%{warn}", c);
+            Tag(p, $"{(a == Me ? "YOU" : a.Name)} {Conv.Ft(a.Altitude)} F{a.FuelFraction * 100f:0}%{warn}", c);
         }
 
         private void DrawEnemies()
@@ -279,7 +280,7 @@ namespace AllTheCircles.Game
                 {
                     var p = ToMap(e.Position);
                     Arrow(p, Dir(e.Forward), Enemy, 9 * _s);
-                    Tag(p, $"{e.Def.Name} {e.Altitude / 1000f:0.0}km", Enemy);
+                    Tag(p, $"{e.Def.Name} {Conv.Ft(e.Altitude)}", Enemy);
                 }
                 else if (Sim.Sweep[Me.Team].TryGetValue(e.Id, out var b))
                 {
@@ -313,8 +314,8 @@ namespace AllTheCircles.Game
             {
                 case OrderKind.MoveTo:
                     float d = SimMath.Flat(a.Order.Point - a.Position).Length();
-                    return d < OrderPilot.OrbitRadius * 1.3f ? $"HOLDING, {a.Order.Point.Y:0} m"
-                        : $"MOVE {a.Order.Point.Y:0} m, {(d - OrderPilot.OrbitRadius) / Mathf.Max(a.Speed, 50f):0} s";
+                    return d < OrderPilot.OrbitRadius * 1.3f ? $"HOLDING, {Conv.Ft(a.Order.Point.Y)}"
+                        : $"MOVE {Conv.Ft(a.Order.Point.Y)}, {(d - OrderPilot.OrbitRadius) / Mathf.Max(a.Speed, 50f):0} s";
                 case OrderKind.Follow:
                     var l = Sim.Get(a.Order.LeaderId);
                     return l == null ? "FOLLOW" : $"FOLLOW {(l == Me ? "YOU" : l.Name)}, {(l.Position - a.Position).Length() / 1000f:0.0} km";
@@ -326,14 +327,14 @@ namespace AllTheCircles.Game
         {
             Fill(_panel, new Color(0.03f, 0.04f, 0.05f, 1f));
             float x = _panel.Position.X + 10 * _s, y = _panel.Position.Y;
-            Text(R(x, y + 8 * _s, 280 * _s, 20 * _s), $"ALTITUDE  <color=#73ff8c>{_altitude:0} m</color>{(_altitude < SimConfig.SweepFloor ? "  hidden" : "")}", _label);
-            for (int i = 0; i < 3; i++) Button(_altBtn[i], $"{AltNames[i]}\n{Alts[i]:0} m", _btn, Mathf.Abs(_altitude - Alts[i]) < 1f);
+            Text(R(x, y + 8 * _s, 280 * _s, 20 * _s), $"ALTITUDE  <color=#73ff8c>{Conv.Ft(_altitude)}</color>{(_altitude < SimConfig.SweepFloor ? "  hidden" : "")}", _label);
+            for (int i = 0; i < 3; i++) Button(_altBtn[i], $"{AltNames[i]}\n{Conv.Ft(Alts[i])}", _btn, Mathf.Abs(_altitude - Alts[i]) < 1f);
             Button(_zoomBtn, _zoomed ? "Zoom 3x" : "Zoom 1x", _btn, _zoomed);
             Text(R(x, y + 116 * _s, 280 * _s, 20 * _s), $"Ground radar sweep in {Mathf.Max(0f, Sim.NextSweep - Sim.Time):0.0} s", _label);
             if (Me.Alive)
             {
                 bool low = Me.Altitude < SimConfig.SweepFloor;
-                Text(R(x, y + 138 * _s, 290 * _s, 20 * _s), low ? "YOU: hidden from ground radar" : $"YOU: visible to ground radar (over {SimConfig.SweepFloor:0} m)", _small.With(low ? Self : Amber));
+                Text(R(x, y + 138 * _s, 290 * _s, 20 * _s), low ? "YOU: hidden from ground radar" : $"YOU: visible to ground radar (over {Conv.Ft(SimConfig.SweepFloor)})", _small.With(low ? Self : Amber));
             }
             for (int i = 0; i < _team.Count; i++)
             {
@@ -347,7 +348,7 @@ namespace AllTheCircles.Game
                 if (!a.Alive) { Text(t, $"{who}  DOWN", _label.With(Grey)); continue; }
                 string fuel = a.FuelFraction < SimConfig.BingoFraction ? "#ff5540" : "#ffffff";
                 string hidden = a.Altitude < SimConfig.SweepFloor ? " <color=#73ff8c>hidden</color>" : "";
-                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{a.Altitude:0} m · {a.Speed:0} m/s · <color={fuel}>fuel {a.FuelFraction * 100f:0}%</color>{hidden}\nmissiles {a.Missiles} · flares {a.Flares}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
+                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{Conv.Ft(a.Altitude)} · {a.Speed * Conv.Knots:0} kt · <color={fuel}>fuel {a.FuelFraction * 100f:0}%</color>{hidden}\nmissiles {a.Missiles} · flares {a.Flares}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
             }
         }
 
