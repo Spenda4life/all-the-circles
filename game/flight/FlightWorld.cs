@@ -82,7 +82,18 @@ namespace AllTheCircles.Game
                 AdjustmentSaturation = 1.08f,
                 AdjustmentContrast = 1.03f,
             };
-            AddChild(new WorldEnvironment { Environment = env });
+            if (JetStyle.Detail)
+            {
+                // SAMPLE (detail/fx looks): AgX tone mapping and ambient occlusion.
+                env.TonemapMode = Godot.Environment.ToneMapper.Agx;
+                env.TonemapExposure = 1.05f;
+                env.SsaoEnabled = true;
+                env.SsaoRadius = 1.2f;
+                env.SsaoIntensity = 2.5f;
+                env.GlowIntensity = 0.7f;
+                env.GlowBloom = 0.04f;
+            }
+            AddChild(new WorldEnvironment { Name = "Env", Environment = env });
 
             Sun = new DirectionalLight3D
             {

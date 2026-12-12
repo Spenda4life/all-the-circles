@@ -37,11 +37,15 @@ namespace AllTheCircles.Game
             Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f), Inlet = new Color(0.08f, 0.08f, 0.09f);
         private static readonly Color HornetPaint = new Color(0.52f, 0.55f, 0.58f), HornetDark = new Color(0.38f, 0.41f, 0.44f);
 
-        private StandardMaterial3D _paint;
+        private Material _paint;
+        private readonly List<Node3D> _fxBurner = new List<Node3D>();
+        private ShaderMaterial _diamondMat, _hazeMat;
 
         public override void _Ready()
         {
-            _paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f };
+            _paint = JetStyle.Name == "current"
+                ? new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f }
+                : JetStyle.Skin(Look, Tint);
             float size;
             if (Look == JetLook.SuperHornet) { BuildSuperHornet(); size = 1.2f; }
             else { BuildF16(); size = 1f; }
@@ -187,7 +191,11 @@ namespace AllTheCircles.Game
             AddMesh(spine);
         }
 
-        private void AddCanopy(Vector3 at, Vector3 scale, Color tint) => AddChild(new MeshInstance3D
+        private void AddCanopy(Vector3 at, Vector3 scale, Color tint)
+        {
+            if (JetStyle.Detail) { JetStyle.Canopy(this, at, scale, tint); return; }
+            if (JetStyle.Toon) { JetStyle.ToonCanopy(this, at, scale); return; }
+            AddChild(new MeshInstance3D
         {
             Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 32, Rings = 16 },
             MaterialOverride = new StandardMaterial3D
@@ -198,6 +206,7 @@ namespace AllTheCircles.Game
             Position = at,
             Scale = scale,
         });
+        }
 
         /// <summary>One wing (right side coordinates, mirrored by <paramref name="side"/>), its trailing edge hinged from <paramref name="hinge"/> of the chord.</summary>
         private void AddWing(int side, Vector3 rootLE, float rootChord, Vector3 tipLE, float tipChord, float rootT, float tipT, float hinge, Color paint, Color dark)
@@ -260,6 +269,7 @@ namespace AllTheCircles.Game
                 },
                 Position = rail + new Vector3(0.04f * side, 0.05f, -railLength * 0.5f),
             });
+            if (JetStyle.Detail) JetStyle.Missile(this, rail, railLength * 0.95f);
             var trail = new VortexTrail { Position = rail + Vector3.Back * railLength * 0.5f };
             AddChild(trail);
             if (side < 0) _tipL = trail; else _tipR = trail;
@@ -271,7 +281,7 @@ namespace AllTheCircles.Game
             AddChild(new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius * 1.18f, Height = length, RadialSegments = 28, CapTop = false, CapBottom = false },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = Metal, Metallic = 0.8f, Roughness = 0.35f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
+                MaterialOverride = JetStyle.Nozzle(Metal),
                 Position = at,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
@@ -284,7 +294,17 @@ namespace AllTheCircles.Game
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
 
-            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = FlameShader } };
+            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = JetStyle.Fx ? JetStyle.FxFlameShader : FlameShader } };
+            if (JetStyle.Fx)
+            {
+                var fx = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
+                AddChild(fx);
+                fx.AddChild(JetStyle.Diamonds(radius, out var dm));
+                fx.AddChild(JetStyle.Haze(radius, out var hm));
+                _diamondMat ??= dm; _hazeMat ??= hm;
+                foreach (var mi in fx.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).MaterialOverride = mi.GetParent() == fx ? _hazeMat : _diamondMat;
+                _fxBurner.Add(fx);
+            }
             var flame = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
             AddChild(flame);
             flame.AddChild(new MeshInstance3D
@@ -439,6 +459,10 @@ void fragment() {
                 flame.Scale = new Vector3(0.9f + 0.15f * burner, 0.9f + 0.15f * burner, (2.5f + 6.5f * burner) * wobble);
             }
             _flameMat.SetShaderParameter("heat", Mathf.Clamp(burner * 1.4f, 0f, 1f));
+            if (_paint is ShaderMaterial sm) sm.SetShaderParameter("jet_inv", new Projection(GlobalTransform.AffineInverse()));
+            foreach (var fx in _fxBurner) fx.Visible = dry > 0.05f || _frames < 4;
+            _diamondMat?.SetShaderParameter("heat", Mathf.Clamp(burner * 1.3f, 0f, 1f) * wobble);
+            _hazeMat?.SetShaderParameter("amount", burner > 0.02f ? 0f : 0.4f + dry); // the screen copy would hide the flame
             _flameMat.SetShaderParameter("flicker", _flicker);
             _burnerLight.LightEnergy = burner * 2.5f * wobble;
             _nozzleGlow.AlbedoColor = new Color(0.06f, 0.05f, 0.05f).Lerp(new Color(2.2f, 0.9f, 0.3f), burner).Lerp(new Color(0.35f, 0.12f, 0.05f), (1f - burner) * dry * 0.5f);
