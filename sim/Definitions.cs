@@ -224,9 +224,9 @@ namespace AllTheCircles.Sim
         public static float MergeRange = 8000f;
         public const float BingoFraction = 0.25f;
         public const float CrashClearance = 2f;     // m above the ground or sea
-        // Mid-air: two jets collide when one's centre passes through the other's shape (length, span, height) times this.
-        // 2 is the shapes touching; 1.5 is a solid overlap, so a pass that misses by a wingspan still lives.
-        public static float CollisionScale = 1.5f;
+        // Mid-air: two jets collide when their hulls touch (Flight.JetHull: the drawn jet, wings, fin and all), each scaled
+        // by this. 1 is the jet as drawn; 0 turns mid-airs off.
+        public static float CollisionScale = 1f;
         public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
