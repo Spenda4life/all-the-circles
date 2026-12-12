@@ -55,7 +55,8 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
-// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). ROLELOADOUTS=1 gives plans their roles' loadouts (off in the game while the jet is the only pre-match choice).
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). ROLELOADOUTS=1 gives plans their roles' loadouts (off in the game while the jet is the only pre-match choice);
+// ROLELOADOUTS=<plan>[,<plan>] (plan names, any case) gives them only to the teams flying those plans (#163).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
@@ -346,8 +347,27 @@ void RunPlanMatrix(int[] sizes)
 {
     var all = Plans.All;
     // ROLELOADOUTS=1: each role takes the pylons its plan asks for, as before the jet became the only pre-match choice.
-    SimConfig.RoleLoadouts = Environment.GetEnvironmentVariable("ROLELOADOUTS") != null;
-    RunMatrix(SimConfig.RoleLoadouts ? "PLANS (role loadouts)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) => all[i].Assign(w, team));
+    // ROLELOADOUTS=Low,Bait: only teams flying those plans do (#163: a role loadout's paired gain, against ROLELOADOUTS=1);
+    // every cell without those plans is bit for bit the same as in a run that gives them their pylons.
+    var env = Environment.GetEnvironmentVariable("ROLELOADOUTS");
+    SimConfig.RoleLoadouts = env == "1";
+    var only = new HashSet<int>();
+    if (env != null && env != "1")
+        foreach (var n in env.Split(','))
+        {
+            int i = Enumerable.Range(0, all.Count).FirstOrDefault(k => all[k].Name.Equals(n.Trim(), StringComparison.OrdinalIgnoreCase), -1);
+            if (i < 0) throw new ArgumentException($"ROLELOADOUTS: no plan named {n.Trim()}");
+            only.Add(i);
+        }
+    string title = SimConfig.RoleLoadouts ? "PLANS (role loadouts)"
+        : only.Count > 0 ? $"PLANS (role loadouts for {string.Join(",", only.OrderBy(i => i).Select(i => all[i].Name))})" : "PLANS";
+    RunMatrix(title, all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
+    {
+        all[i].Assign(w, team);
+        if (only.Contains(i))
+            foreach (var a in w.Aircraft)
+                if (a.Team == team && a.Pilot is BotBrain { Role.Loadout: { } l }) a.Apply(l);
+    });
 }
 
 // ------------------------------------------------------------------ duel (#54)
