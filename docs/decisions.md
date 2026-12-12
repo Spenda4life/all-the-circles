@@ -782,7 +782,7 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** The host pushing the file to everyone at the match's end (costs every friend's bandwidth whether they watch or not). Each client recording its own view (can't rebuild the match). Stop-and-wait or sliding-window acks from the host (more state on the host, the side that must stay cheap). A shared, host-driven playhead (not asked for).
 
-**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal. *Superseded by 2026-12-12 (#152): drops, takeovers and returns are in replay format 4.*
+**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal. *Superseded by 2026-12-12 (#152): drops, takeovers and returns are in replay format 5.*
 
 ## 2026-12-11: The front menu's Settings is a page of the menu phase, not a phase (#154)
 
@@ -792,13 +792,21 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** A `Phase.Settings`: rejected for the reason above. A focus-navigation system for controllers: out of scope; the pad cursor already reaches every button.
 
-## 2026-12-12: Seat changes in the replay, format 4 (#152)
+## 2026-12-12: Limiter off opens the alpha limit, not the g limit; the payoff is the nose
 
-**Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 4 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.
+**Decision (agent, owner's ask).** A held switch (`PilotInput.OverPull`: Space, LB) raises the flight computer's alpha limit from 24° to 70° (`FlyByWire.OverAlpha`). The 9 g limit stays. The aerodynamics are unchanged: past the 27° stall the existing lift curve falls toward a flat plate's, so the over-pull points the nose (a cobra) and dumps energy, and the flight path does not turn faster or tighter. The switch travels as a bit in the input message (protocol 9) and in the replay's flag byte (the old yaw bit, format 4). Stall horn, HUD STALL and the big vapour start 1.5° past the limit, which the flight computer alone never reaches.
+
+**Why.** The owner asked for jets that can pull too hard, bleed energy and enter an accelerated stall, a classic cobra. Lifting the g limit too would have made the switch a free better turn above the corner speed, where alpha stays small and nothing bleeds; keeping it confines the switch to the slow fight, where it is a real trade: nose now for speed later. A path-rate gain would need a different stall (more lift past 27°, or thrust vectoring), which changes physics the harness has measured; that is a call for the owner after he has flown it.
+
+**Alternatives.** Over-g allowed with the switch (free rate when fast, rejected above). Encoding the switch in the pitch value past 1 (no protocol bump, but a hidden meaning in a number). Bots using it (not asked; a follow-up once it has been flown).
+
+## 2026-12-12: Seat changes in the replay, format 5 (#152)
+
+**Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 5 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.
 
 **What a record's tick means.** The match world's `Ticks` when the host made the change: the ticks already flown, so the next tick is the first flown under it. The host makes every change in `Poll`, before the frame's tick, so this is exact. It is not the net log's stamp, which is the tick of the next `Sample`, one later (`OnlineTests.AnOnlineMatchRecordedOnTheHostPlaysBackTrue` checks both).
 
-**Why no version-3 reader.** `Debrief.Build` refuses another build's replay anyway, and replays play on the same build only, so a version-3 file could never be debriefed by this build: a reader would be dead code. `FromBytes` refuses every version but 4 with the same message as before.
+**Why no version-4 reader.** `Debrief.Build` refuses another build's replay anyway, and replays play on the same build only, so a version-4 file (#158, the limiter-off bit, one format earlier the same day) could never be debriefed by this build: a reader would be dead code. `FromBytes` refuses every version but 5 with the same message as before.
 
 **Why no Join kind.** A lobby join happens before the match and has no tick or seat to change; refused joins never get a seat. The seatless drop (a player who left before the match) is left out for the same reason.
 

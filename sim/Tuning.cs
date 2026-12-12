@@ -160,6 +160,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
             Add(feel, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
             Add(feel, "Max angle of attack (deg)", 8, 40, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
+            Add(feel, "Limiter-off angle of attack (deg)", 25, 90, 1f, () => c.OverAlpha * d, v => c.OverAlpha = v / d);
             Add(feel, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
             Add(feel, "Pitch sharpness", 1, 15, 0.25f, () => c.PitchSharpness, v => c.PitchSharpness = v);
             Add(feel, "Pitch braking share", 0.1f, 1, 0.05f, () => c.PitchBrakeShare, v => c.PitchBrakeShare = v);

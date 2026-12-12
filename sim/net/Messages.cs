@@ -22,7 +22,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public float ViewLag;
 
-        private const byte GunBit = 1, FlareBit = 2;
+        private const byte GunBit = 1, FlareBit = 2, OverPullBit = 4;
         /// <summary>Bytes of <see cref="ToBytes"/>: anything else is not an input.</summary>
         public const int Size = 4 + 4 + 3 * 4 + 1 + 4 + 4;
 
@@ -35,7 +35,7 @@ namespace AllTheCircles.Sim.Net
             w.Write(Input.Pitch);
             w.Write(Input.Roll);
             w.Write(Input.Throttle);
-            w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0)));
+            w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0) | (Input.OverPull ? OverPullBit : 0)));
             w.Write(MissileShots);
             w.Write(ViewLag);
             w.Flush();
@@ -52,6 +52,7 @@ namespace AllTheCircles.Sim.Net
             byte bits = r.ReadByte();
             m.Input.FireGun = (bits & GunBit) != 0;
             m.Input.Flares = (bits & FlareBit) != 0;
+            m.Input.OverPull = (bits & OverPullBit) != 0;
             m.MissileShots = r.ReadInt32();
             m.ViewLag = r.ReadSingle();
             return m;

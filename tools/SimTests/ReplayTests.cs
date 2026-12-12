@@ -117,10 +117,23 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheLimiterOffSwitchIsRecorded()
+        {
+            var r = Replay.FromBytes(_bytes);
+            const int tick = 100;
+            var c = r.Inputs[0][tick];
+            c.OverPull = true;
+            r.Inputs[0][tick] = c;
+            var back = Replay.FromBytes(r.ToBytes());
+            Assert.That(back.Inputs[0][tick].OverPull, Is.True);
+            Assert.That(back.Inputs[0][tick - 1].OverPull || back.Inputs[0][tick + 1].OverPull, Is.False, "held only where it was");
+        }
+
+        [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(4));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 3: before the session records (#152)
+            Assert.That(Replay.Version, Is.EqualTo(5));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 4: before the session records (#152)
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

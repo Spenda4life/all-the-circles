@@ -33,6 +33,9 @@ namespace AllTheCircles.Tests
             var quiet = InputMessage.FromBytes(new InputMessage { Input = new ControlInput { FireGun = false, Flares = true } }.ToBytes());
             Assert.That(quiet.Input.FireGun, Is.False);
             Assert.That(quiet.Input.Flares, Is.True);
+            Assert.That(quiet.Input.OverPull, Is.False);
+            Assert.That(InputMessage.FromBytes(new InputMessage { Input = new ControlInput { OverPull = true } }.ToBytes()).Input.OverPull, Is.True,
+                "the limiter-off switch reaches the host");
         }
 
         [Test]

@@ -16,7 +16,7 @@ namespace AllTheCircles.Game
 
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
-        private static readonly Color Green = new Color(0.4f, 1f, 0.5f);
+        private static readonly Color Green = new Color(0.4f, 1f, 0.5f), Red = new Color(1f, 0.35f, 0.3f);
         private float _fps = 60f, _turn;
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
@@ -94,8 +94,9 @@ namespace AllTheCircles.Game
             Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"kt   M {b.Mach:0.00}", small);
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 140 * s, 36 * s), $"{b.Position.Y:0}", big);
             Text(R(W * 0.5f + 240 * s, cy + 18 * s, 160 * s, 20 * s), $"m   {b.Velocity.Y:+0;-0;0} m/s", small);
-            bool limit = b.Buffet > 0.6f;
-            Text(R(W * 0.5f - 330 * s, cy + 48 * s, 160 * s, 24 * s), $"{b.G:0.0} g{(limit ? "   LIMIT" : "")}", limit ? small.With(Amber) : small);
+            bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f;
+            string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
+            Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
 
 
             // Speed against the best turn speed: the mark sits in the gap in the middle when they match.
@@ -143,7 +144,7 @@ namespace AllTheCircles.Game
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
                     "<b>Left stick</b> fly · <b>Right stick</b> look · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows (Ctrl: pull past the buffet), Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows (Ctrl: pull past the buffet; Space or LB: limiter off), Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)
