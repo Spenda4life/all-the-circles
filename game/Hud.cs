@@ -241,7 +241,6 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ly += 44 * _scale;
-            ly = DrawPylons(lx, ly, w / 2f - 20 * _scale);
             DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
@@ -311,25 +310,6 @@ namespace AllTheCircles.Game
             ry += 40 * _scale;
             if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter))
                 _pending = () => SettingsOpen = false;
-        }
-
-        /// <summary>The two pylon pairs, three choices each. Returns the y below it.</summary>
-        private float DrawPylons(float rx, float ry, float w)
-        {
-            Text(R(rx, ry, w, 24 * _scale), "<color=white>Pylons</color>", _label);
-            ry += 28 * _scale;
-            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
-            for (int row = 0; row < 2; row++)
-            {
-                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
-                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
-                for (int i = 0; i < stores.Length; i++)
-                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
-                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
-                ry += 36 * _scale;
-            }
-            Text(R(rx, ry, w, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
-            return ry + 30 * _scale;
         }
 
         // ------------------------------------------------------------------ online screens
@@ -443,7 +423,7 @@ namespace AllTheCircles.Game
                     count++;
                     string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
                     string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
-                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name} · {p.Loadout.Name}</size></color>", _small);
+                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name}</size></color>", _small);
                     py += 40 * _scale;
                 }
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
@@ -470,7 +450,6 @@ namespace AllTheCircles.Game
                 }
             }
             ry += 44 * _scale;
-            ry = DrawPylons(rx, ry, w / 2f);
 
             if (server != null)
             {

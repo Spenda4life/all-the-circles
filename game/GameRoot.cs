@@ -20,7 +20,8 @@ namespace AllTheCircles.Game
         // ---- menu selections
         public int TeamSize = 4;
         /// <summary>What the player takes into the match, picked on the menu.</summary>
-        public Loadout PlayerLoadout = Loadouts.Standard;
+        /// <summary>Always the standard four missiles: the pylon picker is hidden while the jet is the only pre-match choice (docs/decisions.md).</summary>
+        public readonly Loadout PlayerLoadout = Loadouts.Standard;
         /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
         public float MouseSensitivity = 1f; // mouse look

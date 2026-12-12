@@ -44,7 +44,7 @@ namespace AllTheCircles.Sim
                 {
                     bot.Plan = this;
                     bot.Role = RoleFor(i, mates.Count);
-                    if (bot.Role.Loadout != null) mates[i].Apply(bot.Role.Loadout);
+                    if (bot.Role.Loadout != null && SimConfig.RoleLoadouts) mates[i].Apply(bot.Role.Loadout);
                 }
         }
     }

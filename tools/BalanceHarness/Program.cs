@@ -55,7 +55,7 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
-// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). ROLELOADOUTS=1 gives plans their roles' loadouts (off in the game while the jet is the only pre-match choice).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
@@ -345,13 +345,9 @@ World NeutralPass(int seed)
 void RunPlanMatrix(int[] sizes)
 {
     var all = Plans.All;
-    // NOLOADOUTS=1: every jet keeps the standard loadout, whatever its role asks for (to measure what loadouts add).
-    bool standard = Environment.GetEnvironmentVariable("NOLOADOUTS") != null;
-    RunMatrix(standard ? "PLANS (standard loadout)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
-    {
-        all[i].Assign(w, team);
-        if (standard) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
-    });
+    // ROLELOADOUTS=1: each role takes the pylons its plan asks for, as before the jet became the only pre-match choice.
+    SimConfig.RoleLoadouts = Environment.GetEnvironmentVariable("ROLELOADOUTS") != null;
+    RunMatrix(SimConfig.RoleLoadouts ? "PLANS (role loadouts)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) => all[i].Assign(w, team));
 }
 
 // ------------------------------------------------------------------ duel (#54)

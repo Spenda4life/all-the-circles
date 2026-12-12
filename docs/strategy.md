@@ -145,7 +145,7 @@ Everything a jet carries is now real weight and drag (a missile 86 kg plus drag 
 
 On their own, loadouts are a dial, not a rock-paper-scissors: no cycles, nothing dominant. Light is short of fuel for bots that love the burner. Defensive's two missiles hurt in bigger fights.
 
-**Loadouts as role tools.** Rush and the flankers take Long range, Bait's bait takes Defensive, and its trap takes Heavy. Plan matrix, everyone on Standard → roles' loadouts (`NOLOADOUTS=1` gives the first):
+**Loadouts as role tools.** Rush and the flankers take Long range, Bait's bait takes Defensive, and its trap takes Heavy. Plan matrix, everyone on Standard → roles' loadouts (then `NOLOADOUTS=1` gave the first; since the two jets the default is everyone on Standard and `ROLELOADOUTS=1` gives the second):
 
 | Plan | 2v2 | 4v4 |
 |---|---|---|
