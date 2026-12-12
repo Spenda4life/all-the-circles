@@ -8,6 +8,14 @@ namespace AllTheCircles.Sim
         Fighter = 0,
     }
 
+    /// <summary>How a jet is drawn: only the picture, never how it flies (that is the airframe). The rate jet is drawn as
+    /// an F-16, the radius jet as an F/A-18E Super Hornet.</summary>
+    public enum JetLook
+    {
+        F16 = 0,
+        SuperHornet = 1,
+    }
+
     /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>
     public enum EngineState
     {
@@ -26,6 +34,7 @@ namespace AllTheCircles.Sim
         /// <summary>How it flies: the airframe and flight computer every jet of this type is built on (its EM diagram follows from them).</summary>
         public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
         public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
+        public JetLook Look = JetLook.F16;
 
         public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
@@ -189,7 +198,7 @@ namespace AllTheCircles.Sim
     {
         public static readonly AircraftDef Fighter = new AircraftDef
         {
-            Type = AircraftType.Fighter, Name = "Fighter",
+            Type = AircraftType.Fighter, Name = "Fighter", Look = JetLook.F16,
             Description = "A light fighter: a gun, flares, and four pylons.",
         };
 
@@ -250,6 +259,14 @@ namespace AllTheCircles.Sim
         public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
+        public static bool BotMatchupRate = false; // harness probe: read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed
+        public static float BotRateFloor = 0.85f, BotRateResume = 1.05f; // harness probe: x corner speed where a rate fighter unloads, and where it fights again
+        public static float SlowAlphaQ0 = 2000f, SlowAlphaQ1 = 0f, SlowAlphaShare = 0.5f; // harness probe: slow-flight alpha limit (Q1 0: off)
+        public static float DepartSpeed = 0f, DepartTime = 2.5f; // harness probe: x 1 g stall speed below which a hard pull departs (0: off)
+        public static float BotPunishSlow = 0.6f, BotPunishCone = 30f, BotPunishClimb = 0.3f; // harness probe: PunishSlow
+        public static float BotNoHeadOn = 0f; // harness probe: no gun shot while the target's nose is within this of us (deg; 0: off)
+        public static float BotCircleRelease = 90f; // harness probe: CircleOnce lets go once the nose is this close to the other jet
+        public static float BotCircleRange = 3000f, BotCircleOff = 60f; // harness probe: where a bot picks its circle (BotStyle.Circle)
         public static float BotManageSpeed = 1.07f; // x best turn speed: a managed turn holds this (about the best sustained speed, #116); faster, the pull is free
         public static float BotSellOutTime = 4f;    // s: a situational bot sells out when its nose (or theirs) can reach the lead this soon at the limit
         public static float BotSellOutRange = 2500f; // m: and only this close

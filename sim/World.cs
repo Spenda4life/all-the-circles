@@ -591,7 +591,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Whether the two jets' hulls (<see cref="JetHull"/>, the drawn jet, times <paramref name="scale"/>) touched this
+        /// Whether the two jets' hulls (<see cref="JetHull"/>, each jet as drawn for its look, times <paramref name="scale"/>) touched this
         /// step. Their bounding spheres are checked first on the closest approach of the two tracks; then the step is walked
         /// in sub-steps short enough that no point of either jet moves more than a skin between them (so nothing tunnels,
         /// wing edge-on included), positions lerped and rotations slerped, testing every part of one against every part of
@@ -600,8 +600,8 @@ namespace AllTheCircles.Sim
         public static bool Collide(Aircraft a, Aircraft b, float scale)
         {
             if (scale <= 0f) return false;
-            var ha = JetHull.For(a.Body.Frame, scale);
-            var hb = JetHull.For(b.Body.Frame, scale);
+            var ha = JetHull.For(a.Def.Look, a.Body.Frame, scale);
+            var hb = JetHull.For(b.Def.Look, b.Body.Frame, scale);
             float bound = ha.Bound + hb.Bound;
             if (SimMath.ClosestApproach(a.PrevPosition, a.Position, b.PrevPosition, b.Position) > bound) return false;
 

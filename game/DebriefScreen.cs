@@ -344,7 +344,7 @@ namespace AllTheCircles.Game
             {
                 var view = new Node3D { Name = $"Jet {j.Id}" };
                 var model = new Node3D { Name = "Model" };
-                model.AddChild(new JetModel { Tint = Visuals.TeamColor(j.Team) });
+                model.AddChild(new JetModel { Tint = Visuals.TeamColor(j.Team), Look = AircraftDefs.Get(j.Type).Look });
                 view.AddChild(model);
                 var label = new Label3D
                 {

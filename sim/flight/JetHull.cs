@@ -6,14 +6,16 @@ using System.Numerics;
 namespace AllTheCircles.Sim.Flight
 {
     /// <summary>
-    /// The jet's shape for mid-airs: the jet players see (game/flight/JetModel.cs), as convex parts plus one skin.
-    /// Each part is the convex hull of a few points (the "core"), set <see cref="Inset"/> inside the drawn surface, so the
-    /// core grown by the skin is the drawn jet to within a few centimetres on its faces (a skin past its edges and tips): fuselage slices, canopy, nozzle, and chordwise
-    /// strips of each wing, stabilator and the fin. sim/ cannot reference game/, so the numbers are copied from JetModel
-    /// (its <c>_Ready</c>: the fuselage, intake and spine lofts, the canopy sphere, the wings' rootLE/tipLE and chords,
-    /// the stabilators, the fin, the nozzle cylinder) and from <c>MeshBuilder.Surface</c>'s airfoil (<c>Half</c>).
-    /// JetModel builds nose toward −Z (Godot); here everything is built in its numbers and then turned to sim's +Z
-    /// forward. The gun's hit shape is not this: it stays <see cref="Airframe"/>'s span, height and length.
+    /// The jet's shape for mid-airs: the jet players see (game/flight/JetModel.cs, one per <see cref="JetLook"/>), as
+    /// convex parts plus one skin. Each part is the convex hull of a few points (the "core"), set <see cref="Inset"/>
+    /// inside the drawn surface, so the core grown by the skin is the drawn jet to within a few centimetres on its faces
+    /// (a skin past its edges and tips): fuselage slices (every loft present over the slice), canopy, nozzles, wingtip
+    /// rails, and spanwise strips of every lifting surface. sim/ cannot reference game/, so the numbers are copied from
+    /// JetModel: <c>BuildF16</c> and <c>BuildSuperHornet</c> (each loft's lambda and every AddWing, AddStab, AddFin,
+    /// Surface, AddTip, AddNozzle, AddSpine and AddCanopy call), and <c>MeshBuilder.Loft</c>'s super-ellipse and
+    /// <c>MeshBuilder.Surface</c>'s airfoil (<c>Half</c>). Hinged surfaces are taken at zero deflection. JetModel builds
+    /// nose toward −Z (Godot); here everything is built in its numbers and then turned to sim's +Z forward. The gun's hit
+    /// shape is not this: it stays <see cref="Airframe"/>'s span, height and length.
     /// </summary>
     public sealed class JetHull
     {
@@ -24,8 +26,8 @@ namespace AllTheCircles.Sim.Flight
         /// between sampled points still reach the drawn curves between them.
         /// </summary>
         private const float Inset = Skin - 0.02f;
-        /// <summary>The size JetModel draws (and the default airframe's span, height and length).</summary>
-        public const float DrawnSpan = 11.5f, DrawnHeight = 3f, DrawnLength = 15f;
+        /// <summary>The default airframe's span, height and length: an airframe this size gets the hull as drawn.</summary>
+        public const float DefaultSpan = 11.5f, DefaultHeight = 3f, DefaultLength = 15f;
 
         /// <summary>Body-frame core points of each part (sim axes: +X right, +Y up, +Z forward).</summary>
         public readonly Vector3[][] Parts;
@@ -37,10 +39,13 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>m from the jet's centre to the furthest point of the hull, skin included.</summary>
         public readonly float Bound;
 
-        /// <summary>The drawn jet at its drawn size.</summary>
-        public static readonly JetHull Drawn = new JetHull(BuildParts(), Skin);
+        private static readonly JetHull F16 = new JetHull(BuildParts(F16Shape()), Skin);
+        private static readonly JetHull SuperHornet = new JetHull(BuildParts(SuperHornetShape()), Skin);
 
-        private static readonly ConcurrentDictionary<(Vector3, float), JetHull> Cache = new ConcurrentDictionary<(Vector3, float), JetHull>();
+        /// <summary>The jet drawn with <paramref name="look"/>, at its drawn size.</summary>
+        public static JetHull Drawn(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : F16;
+
+        private static readonly ConcurrentDictionary<(JetLook, Vector3, float), JetHull> Cache = new ConcurrentDictionary<(JetLook, Vector3, float), JetHull>();
 
         private JetHull(Vector3[][] parts, float skin)
         {
@@ -62,22 +67,24 @@ namespace AllTheCircles.Sim.Flight
         }
 
         /// <summary>
-        /// The hull for an airframe, scaled per axis by its span, height and length against the drawn jet's (so the
-        /// harness's variants stay consistent), and as a whole by <paramref name="scale"/> (<see cref="SimConfig.CollisionScale"/>).
+        /// The hull of a jet drawn with <paramref name="look"/> on <paramref name="frame"/>: scaled per axis by the
+        /// airframe's span, height and length against the default airframe's (so a harness variant of another size stays
+        /// in proportion), and as a whole by <paramref name="scale"/> (<see cref="SimConfig.CollisionScale"/>).
         /// </summary>
-        public static JetHull For(Airframe frame, float scale)
+        public static JetHull For(JetLook look, Airframe frame, float scale)
         {
-            var axes = new Vector3(frame.Span / DrawnSpan, frame.Height / DrawnHeight, frame.Length / DrawnLength);
-            if (axes == Vector3.One && scale == 1f) return Drawn;
-            return Cache.GetOrAdd((axes, scale), k =>
+            var axes = new Vector3(frame.Span / DefaultSpan, frame.Height / DefaultHeight, frame.Length / DefaultLength);
+            var drawn = Drawn(look);
+            if (axes == Vector3.One && scale == 1f) return drawn;
+            return Cache.GetOrAdd((look, axes, scale), k =>
             {
-                var parts = new Vector3[Drawn.Parts.Length][];
+                var parts = new Vector3[drawn.Parts.Length][];
                 for (int i = 0; i < parts.Length; i++)
                 {
-                    parts[i] = new Vector3[Drawn.Parts[i].Length];
-                    for (int j = 0; j < parts[i].Length; j++) parts[i][j] = Drawn.Parts[i][j] * k.Item1 * k.Item2;
+                    parts[i] = new Vector3[drawn.Parts[i].Length];
+                    for (int j = 0; j < parts[i].Length; j++) parts[i][j] = drawn.Parts[i][j] * k.Item2 * k.Item3;
                 }
-                return new JetHull(parts, Skin * k.Item2);
+                return new JetHull(parts, Skin * k.Item3);
             });
         }
 
@@ -118,7 +125,7 @@ namespace AllTheCircles.Sim.Flight
 
         // ------------------------------------------------------------------ building (JetModel's numbers)
 
-        private static Vector3 Sim(float x, float y, float z) => new Vector3(x, y, -z); // Godot (nose −Z) to sim (nose +Z)
+        private static Vector3 Sim(Vector3 g) => new Vector3(g.X, g.Y, -g.Z); // Godot (nose −Z) to sim (nose +Z)
 
         private static float Smooth(float a, float b, float t)
         {
@@ -126,29 +133,108 @@ namespace AllTheCircles.Sim.Flight
             return x * x * (3f - 2f * x);
         }
 
-        // JetModel: body.Loft(64, 28, t => ...), z = −7.6 + 15t.
-        private static (float, float, float) Body(float t)
+        /// <summary>A loft's section at its own 0..1 along: half-width, half-height, centre height.</summary>
+        private delegate (float rx, float ry, float cy) Section(float t);
+
+        /// <summary>The drawn jet as JetModel builds it (Godot axes, right side mirrored to the left where JetModel loops over sides).</summary>
+        private sealed class Shape
         {
-            float nose = Math.Clamp(t / 0.3f, 0f, 1f);
-            float noseShape = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.75f);
-            float rx = 0.86f * noseShape + Smooth(0.27f, 0.42f, t) * 0.32f - Smooth(0.8f, 1f, t) * 0.56f;
-            float ry = 0.7f * noseShape + Smooth(0.25f, 0.4f, t) * 0.08f - Smooth(0.82f, 1f, t) * 0.2f;
-            float cy = -0.18f * (1f - nose) + 0.04f;
-            return (rx, ry, cy);
+            public readonly List<(float z0, float length, float cx, Section section)> Lofts = new List<(float, float, float, Section)>();
+            public readonly List<(Vector3 centre, Vector3 scale)> Canopies = new List<(Vector3, Vector3)>();
+            /// <summary>JetModel.AddNozzle: a cylinder round z, <c>radius</c> at its back end and 1.18 times that at its front.</summary>
+            public readonly List<(Vector3 at, float radius, float length)> Nozzles = new List<(Vector3, float, float)>();
+            /// <summary>JetModel.AddTip's launch rail: a 0.07 m rod along z.</summary>
+            public readonly List<(Vector3 at, float length)> Rails = new List<(Vector3, float)>();
+            public readonly List<(Vector3 rootLE, float rootChord, Vector3 tipLE, float tipChord, Vector3 thick, float rootT, float tipT, int strips)> Surfaces =
+                new List<(Vector3, float, Vector3, float, Vector3, float, float, int)>();
+
+            public void Spine(float z0, float length, float y, float rx, float ry) => Lofts.Add((z0, length, 0f, t =>
+            {
+                float s = MathF.Max(0f, MathF.Sin(Math.Clamp(t, 0f, 1f) * MathF.PI)); // sin π is a hair under 0 in floats
+                return (rx * MathF.Pow(s, 0.5f) + 0.01f, ry * MathF.Pow(s, 0.6f) + 0.01f, y);
+            }));
+
+            public void Tip(int side, Vector3 tipLE, float tipChord, float railLength) =>
+                Rails.Add((M(tipLE, side) + new Vector3(0.04f * side, 0f, tipChord * 0.5f), railLength));
         }
 
-        // JetModel: intake.Loft(24, 16, t => ...), z = −2.6 + 7.2t, at x = ±1.02.
-        private static (float, float, float) Intake(float t)
+        private static Vector3 M(Vector3 v, int side) => new Vector3(v.X * side, v.Y, v.Z);
+
+        /// <summary>JetModel.BuildF16.</summary>
+        private static Shape F16Shape()
         {
-            float open = Smooth(0f, 0.12f, t), close = 1f - Smooth(0.7f, 1f, t);
-            return (0.42f * open * close + 0.02f, 0.5f * MathF.Max(open, 0.6f) * close + 0.02f, -0.3f);
+            var s = new Shape();
+            s.Lofts.Add((-7.55f, 14.9f, 0f, t =>
+            {
+                float nose = Math.Clamp(t / 0.32f, 0f, 1f);
+                float ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
+                return (0.62f * ns + Smooth(0.25f, 0.42f, t) * 0.26f - Smooth(0.78f, 1f, t) * 0.36f,
+                        0.62f * ns + Smooth(0.3f, 0.45f, t) * 0.05f - Smooth(0.8f, 1f, t) * 0.15f,
+                        -0.1f * (1f - nose));
+            }));
+            s.Lofts.Add((-3.1f, 6f, 0f, t =>
+            {
+                float open = Smooth(0f, 0.04f, t), fair = Smooth(0.5f, 1f, t);
+                return ((0.6f - 0.25f * fair) * open + 0.02f, (0.42f - 0.3f * fair) * open + 0.02f, -0.62f + 0.35f * fair);
+            }));
+            s.Spine(-2.5f, 8f, 0.48f, 0.4f, 0.3f);
+            s.Canopies.Add((new Vector3(0f, 0.62f, -4.15f), new Vector3(0.44f, 0.5f, 1.85f)));
+            var up = Vector3.UnitY;
+            Vector3 rootLE = new Vector3(0.8f, -0.05f, -1.07f), tipLE = new Vector3(4.7f, -0.05f, 2.2f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                s.Surfaces.Add((M(rootLE, side), 4.37f, M(tipLE, side), 1.1f, up, 0.09f, 0.035f, 4));
+                s.Surfaces.Add((M(new Vector3(0.62f, -0.02f, -4.4f), side), 6.6f, M(new Vector3(1.3f, -0.04f, -0.6f), side), 2.6f, up, 0.03f, 0.04f, 2));
+                s.Surfaces.Add((M(new Vector3(0.7f, -0.1f, 4.55f), side), 2.55f, M(new Vector3(2.85f, -0.48f, 6.4f), side), 0.95f, up, 0.05f, 0.025f, 2));
+                s.Surfaces.Add((M(new Vector3(0.45f, -0.45f, 3.2f), side), 1.7f, M(new Vector3(0.72f, -1.15f, 4.2f), side), 0.9f,
+                                new Vector3(0.96f * side, 0.28f, 0f), 0.03f, 0.015f, 1));
+                s.Tip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.1f, 3f);
+            }
+            s.Surfaces.Add((new Vector3(0f, 0.55f, 2.4f), 4.1f, new Vector3(0f, 3.55f, 5.6f), 1.25f, Vector3.UnitX, 0.08f, 0.035f, 3));
+            s.Nozzles.Add((new Vector3(0f, 0f, 7.35f), 0.5f, 1.1f));
+            return s;
         }
 
-        // JetModel: spine.Loft(24, 16, t => ...), z = −2.2 + 9t.
-        private static (float, float, float) Spine(float t)
+        /// <summary>JetModel.BuildSuperHornet.</summary>
+        private static Shape SuperHornetShape()
         {
-            float s = MathF.Max(0f, MathF.Sin(Math.Clamp(t, 0f, 1f) * MathF.PI)); // sin π is a hair under 0 in floats
-            return (0.42f * MathF.Pow(s, 0.5f) + 0.01f, 0.32f * MathF.Pow(s, 0.6f) + 0.01f, 0.62f);
+            var s = new Shape();
+            s.Lofts.Add((-9.15f, 17.4f, 0f, t =>
+            {
+                float nose = Math.Clamp(t / 0.3f, 0f, 1f);
+                float ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
+                return (0.6f * ns + Smooth(0.3f, 0.45f, t) * 0.38f - Smooth(0.6f, 1f, t) * 0.55f,
+                        0.6f * ns + Smooth(0.28f, 0.42f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.35f,
+                        -0.16f * (1f - nose) + 0.04f);
+            }));
+            var up = Vector3.UnitY;
+            foreach (int side in new[] { -1, 1 })
+            {
+                s.Lofts.Add((-0.5f, 9.2f, 0.6f * side, t =>
+                {
+                    float taper = Smooth(0.6f, 1f, t);
+                    return (0.62f - 0.14f * taper, 0.62f - 0.12f * taper, -0.05f);
+                }));
+                s.Lofts.Add((-3.1f, 5.2f, 1.08f * side, t =>
+                {
+                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.55f, 1f, t);
+                    return ((0.4f - 0.15f * fair) * open + 0.02f, (0.52f - 0.1f * fair) * open + 0.02f, -0.3f);
+                }));
+                s.Surfaces.Add((M(new Vector3(0.5f, 0.2f, -6.4f), side), 7.6f, M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, up, 0.03f, 0.04f, 2));
+                s.Surfaces.Add((M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, M(new Vector3(2.45f, 0.04f, -0.52f), side), 2.1f, up, 0.04f, 0.05f, 2));
+                Vector3 rootLE = new Vector3(1.15f, 0f, -1.2f), tipLE = new Vector3(6.4f, 0f, 1.6f);
+                s.Surfaces.Add((M(rootLE, side), 4.8f, M(tipLE, side), 1.7f, up, 0.11f, 0.04f, 4));
+                s.Tip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.7f, 3f);
+                s.Surfaces.Add((M(new Vector3(1.2f, -0.12f, 5.75f), side), 3.2f, M(new Vector3(4.05f, -0.24f, 8.1f), side), 1.25f, up, 0.06f, 0.03f, 2));
+                float c20 = MathF.Cos(20f * MathF.PI / 180f), s20 = MathF.Sin(20f * MathF.PI / 180f);
+                var cant = new Vector3(s20 * side, c20, 0f);
+                var finRoot = new Vector3(0.95f * side, 0.45f, 3.2f);
+                s.Surfaces.Add((finRoot, 3.4f, finRoot + cant * 3.05f + new Vector3(0f, 0f, 2.2f), 1.35f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.07f, 0.035f, 3));
+                s.Nozzles.Add((new Vector3(0.6f * side, -0.05f, 8.7f), 0.46f, 1f));
+            }
+            s.Spine(-3.9f, 9.5f, 0.42f, 0.55f, 0.32f);
+            s.Canopies.Add((new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f)));
+            return s;
         }
 
         /// <summary>A Loft's section ring (super-ellipse |x/rx|^2.5 + |y/ry|^2.5 = 1, as MeshBuilder.Loft draws it), each point moved <see cref="Inset"/> in along its normal, never past the centre.</summary>
@@ -170,7 +256,7 @@ namespace AllTheCircles.Sim.Flight
                     x = MathF.Sign(ix) != MathF.Sign(x) ? 0f : ix;
                     y = MathF.Sign(iy) != MathF.Sign(y) ? 0f : iy;
                 }
-                into.Add(Sim(cx + x, s.cy + y, z));
+                into.Add(Sim(new Vector3(cx + x, s.cy + y, z)));
             }
         }
 
@@ -199,14 +285,12 @@ namespace AllTheCircles.Sim.Flight
                     float c = 0.5f - 0.5f * MathF.Cos(MathF.PI * k / steps);
                     float h = Half(c, t), dh = HalfSlope(c, t) / chord; // slope per metre of chord
                     float nl = MathF.Sqrt(1f + dh * dh);
-                    float along = c * chord + Inset * dh / nl, across = h - Inset / nl;
-                    along = Math.Clamp(along, 0f, chord);
-                    across = MathF.Max(across, 0f);
+                    float along = Math.Clamp(c * chord + Inset * dh / nl, 0f, chord), across = MathF.Max(h - Inset / nl, 0f);
                     pts.Add(le + back * along + thick * across);
                     pts.Add(le + back * along - thick * across);
                 }
                 var o = new Vector3[pts.Count];
-                for (int i = 0; i < o.Length; i++) o[i] = Sim(pts[i].X, pts[i].Y, pts[i].Z);
+                for (int i = 0; i < o.Length; i++) o[i] = Sim(pts[i]);
                 return o;
             }
             var prev = Section(0f);
@@ -221,35 +305,42 @@ namespace AllTheCircles.Sim.Flight
             }
         }
 
-        private static Vector3[][] BuildParts()
+        private static Vector3[][] BuildParts(Shape shape)
         {
             var parts = new List<Vector3[]>();
 
-            // Fuselage: slices between stations, each the body, spine and intake rings present over the whole slice.
-            // Closer stations in the nose, where the section changes fastest, and at every loft's start and end.
-            var zs = new SortedSet<float> { -7.6f, -2.6f, 4.6f, -2.2f, 6.8f, 7.4f };
-            for (float z = -7.6f; z < -4f; z += 0.3f) zs.Add(MathF.Round(z, 2));
-            for (float z = -4f; z < 7.4f; z += 0.6f) zs.Add(MathF.Round(z, 2));
-            zs.Add(-7.5f); zs.Add(-7.45f);
+            // Fuselage: slices between stations, each every loft present over the whole slice. Closer stations in the
+            // nose, where the section changes fastest, at every loft's start and end, and just behind each start.
+            float front = float.MaxValue, back = float.MinValue;
+            var zs = new SortedSet<float>();
+            foreach (var l in shape.Lofts)
+            {
+                zs.Add(l.z0);
+                zs.Add(l.z0 + l.length);
+                foreach (float f in new[] { 0.02f, 0.04f, 0.07f, 0.12f }) zs.Add(l.z0 + f * l.length); // intakes open within a few % of their loft
+                front = MathF.Min(front, l.z0);
+                back = MathF.Max(back, l.z0 + l.length);
+            }
+            zs.Add(front + 0.05f);
+            zs.Add(front + 0.1f);
+            for (float z = front; z < front + 4f; z += 0.3f) zs.Add(MathF.Round(z, 2));
+            for (float z = front + 4f; z < back; z += 0.6f) zs.Add(MathF.Round(z, 2));
             var st = new List<float>(zs);
             for (int i = 0; i + 1 < st.Count; i++)
             {
                 float z0 = st[i], z1 = st[i + 1];
                 var pts = new List<Vector3>();
-                foreach (float z in new[] { z0, z1 })
+                foreach (var l in shape.Lofts)
                 {
-                    Ring(pts, 0f, z, Body((z + 7.6f) / 15f));
-                    if (z0 >= -2.6f && z1 <= 4.6f)
-                        foreach (int side in new[] { -1, 1 }) Ring(pts, 1.02f * side, z, Intake((z + 2.6f) / 7.2f));
-                    if (z0 >= -2.2f && z1 <= 6.8f) Ring(pts, 0f, z, Spine((z + 2.2f) / 9f));
+                    if (z0 < l.z0 - 1e-4f || z1 > l.z0 + l.length + 1e-4f) continue;
+                    foreach (float z in new[] { z0, z1 }) Ring(pts, l.cx, z, l.section(Math.Clamp((z - l.z0) / l.length, 0f, 1f)));
                 }
-                parts.Add(pts.ToArray());
+                if (pts.Count > 0) parts.Add(pts.ToArray());
             }
 
-            // Canopy: JetModel's sphere at (0, 0.6, −3.1) scaled (0.48, 0.5, 1.75), its surface moved in along the normal.
+            // Canopies: JetModel's unit sphere scaled, its surface moved in along the normal.
+            foreach (var (c, r) in shape.Canopies)
             {
-                var c = new Vector3(0f, 0.6f, -3.1f);
-                var r = new Vector3(0.48f, 0.5f, 1.75f);
                 var pts = new List<Vector3>();
                 for (int i = 0; i <= 8; i++)
                 for (int j = 0; j < 12; j++)
@@ -262,36 +353,31 @@ namespace AllTheCircles.Sim.Flight
                     if (MathF.Sign(q.X) != MathF.Sign(p.X)) q.X = 0f;
                     if (MathF.Sign(q.Y) != MathF.Sign(p.Y)) q.Y = 0f;
                     if (MathF.Sign(q.Z) != MathF.Sign(p.Z)) q.Z = 0f;
-                    q += c;
-                    pts.Add(Sim(q.X, q.Y, q.Z));
+                    pts.Add(Sim(q + c));
                 }
                 parts.Add(pts.ToArray());
             }
 
-            // Nozzle: JetModel's cylinder, radius 0.6 at z 7.2 to 0.5 at z 8.3, centred 0.04 up.
+            // Nozzles: rings moved in, and the end face's centre on the hull's back edge.
+            foreach (var (at, radius, length) in shape.Nozzles)
             {
                 var pts = new List<Vector3>();
-                foreach (var (z, rad) in new[] { (7.2f, 0.6f), (8.3f, 0.5f) })
+                foreach (var (dz, rad) in new[] { (-length / 2f, radius * 1.18f), (length / 2f, radius) })
                     for (int j = 0; j < 16; j++)
                     {
-                        float a = j * MathF.Tau / 16f, ri = rad - Inset;
-                        pts.Add(Sim(ri * MathF.Cos(a), 0.04f + ri * MathF.Sin(a), z));
+                        float a = j * MathF.Tau / 16f, ri = MathF.Max(rad - Inset, 0f);
+                        pts.Add(Sim(at + new Vector3(ri * MathF.Cos(a), ri * MathF.Sin(a), dz)));
                     }
-                // The nozzle's end face sits on the hull's back edge: its centre point, not moved in.
-                pts.Add(Sim(0f, 0.04f, 8.3f));
+                pts.Add(Sim(at + new Vector3(0f, 0f, length / 2f)));
                 parts.Add(pts.ToArray());
             }
 
-            var up = new Vector3(0f, 1f, 0f);
-            foreach (int side in new[] { -1, 1 })
-            {
-                // Wings: rootLE (0.9, −0.12, −1.3) chord 5.1, tipLE (5.75, −0.12, 2.5) chord 1.35, thickness 0.2 to 0.07.
-                Surface(parts, new Vector3(0.9f * side, -0.12f, -1.3f), 5.1f, new Vector3(5.75f * side, -0.12f, 2.5f), 1.35f, up, 0.2f, 0.07f, 4);
-                // Stabilators: (0.7, −0.05, 4.9) chord 2.6 to (3.05, −0.05, 6.45) chord 1.0, thickness 0.12 to 0.05.
-                Surface(parts, new Vector3(0.7f * side, -0.05f, 4.9f), 2.6f, new Vector3(3.05f * side, -0.05f, 6.45f), 1.0f, up, 0.12f, 0.05f, 2);
-            }
-            // Fin and rudder: finRoot (0, 0.55, 2.4) chord 4.4 to finTip (0, 3.55, 5.3) chord 1.45, thickness across, 0.2 to 0.07.
-            Surface(parts, new Vector3(0f, 0.55f, 2.4f), 4.4f, new Vector3(0f, 3.55f, 5.3f), 1.45f, new Vector3(1f, 0f, 0f), 0.2f, 0.07f, 3);
+            // Wingtip rails: thinner than the skin, so the core is the rod's axis.
+            foreach (var (at, length) in shape.Rails)
+                parts.Add(new[] { Sim(at - new Vector3(0f, 0f, length / 2f)), Sim(at + new Vector3(0f, 0f, length / 2f)) });
+
+            foreach (var w in shape.Surfaces)
+                Surface(parts, w.rootLE, w.rootChord, w.tipLE, w.tipChord, w.thick, w.rootT, w.tipT, w.strips);
 
             return parts.ToArray();
         }

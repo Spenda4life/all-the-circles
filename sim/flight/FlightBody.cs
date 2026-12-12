@@ -101,6 +101,8 @@ namespace AllTheCircles.Sim.Flight
 
         public float Speed => Velocity.Length();
         /// <summary>kg of weapons on board (missiles, flares). The match sets it from the loadout; it drops as they're used.</summary>
+        /// <summary>Harness probe: seconds left of a departure (SimConfig.DepartSpeed).</summary>
+        public float Departed;
         public float StoresMass;
         /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
         public float StoresDrag;
@@ -312,7 +314,18 @@ namespace AllTheCircles.Sim.Flight
 
             // The alpha that makes that g, never past the limit.
             float normal = wantG * SimMath.G * Mass / qs;
+            // Harness probe (slow-flight penalty): the alpha limit shrinks below SlowAlphaQ1 Pa, to SlowAlphaShare of it at SlowAlphaQ0.
+            if (SimConfig.SlowAlphaQ1 > 0f)
+                maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
             float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, maxAlpha);
+            // Harness probe (departure): pulling hard below DepartSpeed x the 1 g stall speed, the jet departs and the
+            // computer unloads it for DepartTime: the nose drops and no pull is answered until it has flown out.
+            if (SimConfig.DepartSpeed > 0f)
+            {
+                float stall = MathF.Sqrt(2f * Mass * SimMath.G / Math.Max(a.Density * f.WingArea * LiftCoefficient(c.MaxAlpha), 1e-3f));
+                if (Departed <= 0f && a.Speed < SimConfig.DepartSpeed * stall && alphaWant > 0.8f * maxAlpha) Departed = SimConfig.DepartTime;
+                if (Departed > 0f) { Departed -= StepTime; alphaWant = 0f; }
+            }
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
             float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);

@@ -1,18 +1,22 @@
 using System.Collections.Generic;
+using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
 
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// The jet, built from code at true size (15 m long, 11.5 m span), nose toward -Z. The control surfaces move with the
-    /// flight computer's commands, the nozzle glows with power, and the burner, wingtip vortices, wing vapour and the
-    /// vapour cone near Mach 1 come and go with the flight state.
+    /// A jet, built from code at true size with the nose toward -Z: <see cref="JetLook.F16"/> (15 m long, 10 m span, one
+    /// engine, chin intake) or <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX).
+    /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
+    /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.
     /// </summary>
     public partial class JetModel : Node3D
     {
-        private Node3D _aileronL, _aileronR, _stabL, _stabR, _rudder, _flame;
-        private Quaternion _aileronAxisL, _aileronAxisR, _stabAxis, _rudderAxis;
+        private Node3D _aileronL, _aileronR, _stabL, _stabR;
+        private Quaternion _aileronAxisL, _aileronAxisR;
+        private readonly List<(Node3D pivot, Quaternion axis)> _rudders = new List<(Node3D, Quaternion)>();
+        private readonly List<Node3D> _flames = new List<Node3D>();
         private ShaderMaterial _flameMat, _vapourMat, _coneMat, _stallMat;
         private StandardMaterial3D _nozzleGlow;
         private OmniLight3D _burnerLight;
@@ -20,137 +24,281 @@ namespace AllTheCircles.Game
         private float _flicker;
         private int _frames;
 
-        /// <summary>Set before adding to the tree: the fin and rudder are painted this colour (team markings). Clear = grey.</summary>
+        /// <summary>Set before adding to the tree: the fins and rudders are painted this colour (team markings). Clear = grey.</summary>
         public Color Tint = new Color(0, 0, 0, 0);
+        /// <summary>Set before adding to the tree: which jet to draw.</summary>
+        public JetLook Look = JetLook.F16;
+
+        // Wing planform of the built look (right side), for the vapour sheets.
+        private Vector3 _wingRootLE, _wingTipLE;
+        private float _wingRootChord, _wingTipChord;
 
         private static readonly Color Paint = new Color(0.47f, 0.5f, 0.54f), PaintDark = new Color(0.33f, 0.35f, 0.38f),
-            Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f);
+            Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f), Inlet = new Color(0.08f, 0.08f, 0.09f);
+        private static readonly Color HornetPaint = new Color(0.52f, 0.55f, 0.58f), HornetDark = new Color(0.38f, 0.41f, 0.44f);
+
+        private StandardMaterial3D _paint;
 
         public override void _Ready()
         {
-            var paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f };
+            _paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f };
+            float size;
+            if (Look == JetLook.SuperHornet) { BuildSuperHornet(); size = 1.2f; }
+            else { BuildF16(); size = 1f; }
+            BuildVapour(size);
+        }
 
-            // Fuselage: a lofted, slightly boxy body.
+        // ------------------------------------------------------------------ F-16
+
+        private void BuildF16()
+        {
+            // Fuselage: a pointed radome, then the body widening into the strakes and tapering to one nozzle.
             var body = new MeshBuilder();
             body.Loft(64, 28, t =>
             {
-                float z = -7.6f + 15f * t;
-                float nose = Mathf.Clamp(t / 0.3f, 0f, 1f);
-                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.75f);
-                float rx = 0.86f * noseShape + Smooth(0.27f, 0.42f, t) * 0.32f - Smooth(0.8f, 1f, t) * 0.56f;
-                float ry = 0.7f * noseShape + Smooth(0.25f, 0.4f, t) * 0.08f - Smooth(0.82f, 1f, t) * 0.2f;
-                float cy = -0.18f * (1f - nose) + 0.04f;
-                Color c = t < 0.09f ? Radome : t > 0.95f ? Metal : Paint;
+                float z = -7.55f + 14.9f * t;
+                float nose = Mathf.Clamp(t / 0.32f, 0f, 1f);
+                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.7f);
+                float rx = 0.62f * noseShape + Smooth(0.25f, 0.42f, t) * 0.26f - Smooth(0.78f, 1f, t) * 0.36f;
+                float ry = 0.62f * noseShape + Smooth(0.3f, 0.45f, t) * 0.05f - Smooth(0.8f, 1f, t) * 0.15f;
+                float cy = -0.1f * (1f - nose);
+                Color c = t < 0.1f ? Radome : t > 0.96f ? Metal : Paint;
                 return (z, rx, ry, cy, c);
             });
-            AddMesh(body, paint, true);
+            AddMesh(body);
 
-            // Intakes along the lower sides, and a spine behind the canopy.
+            // The chin intake under the cockpit, fairing into the belly.
+            var intake = new MeshBuilder();
+            intake.Loft(28, 18, t =>
+            {
+                float open = Smooth(0f, 0.04f, t), fair = Smooth(0.5f, 1f, t);
+                return (-3.1f + 6f * t, (0.6f - 0.25f * fair) * open + 0.02f, (0.42f - 0.3f * fair) * open + 0.02f, -0.62f + 0.35f * fair, t < 0.04f ? Inlet : Paint);
+            });
+            AddMesh(intake);
+
+            // Dorsal spine from behind the canopy to the fin.
+            AddSpine(-2.5f, 8f, 0.48f, 0.4f, 0.3f, Paint);
+            AddCanopy(new Vector3(0f, 0.62f, -4.15f), new Vector3(0.44f, 0.5f, 1.85f), new Color(0.32f, 0.26f, 0.12f)); // gold tint
+
+            // Wings: 40° leading edge, unswept trailing edge, flaperons on the back 22%. The strakes run forward to the cockpit.
+            Vector3 rootLE = new Vector3(0.8f, -0.05f, -1.07f), tipLE = new Vector3(4.7f, -0.05f, 2.2f);
             foreach (int side in new[] { -1, 1 })
             {
+                AddWing(side, rootLE, 4.37f, tipLE, 1.1f, 0.09f, 0.035f, 0.78f, Paint, PaintDark);
+                var strake = new MeshBuilder();
+                strake.Surface(M(new Vector3(0.62f, -0.02f, -4.4f), side), 6.6f, M(new Vector3(1.3f, -0.04f, -0.6f), side), 2.6f, Vector3.Up, 0.03f, 0.04f, 0f, 1f, Paint);
+                AddMesh(strake);
+
+                // All-moving stabilators with 10° anhedral, pivoting at 40% of the root chord.
+                AddStab(side, new Vector3(0.7f, -0.1f, 4.55f), 2.55f, new Vector3(2.85f, -0.48f, 6.4f), 0.95f, 0.05f, 0.025f, Paint);
+
+                // Ventral fins under the tail, canted out.
+                var ventral = new MeshBuilder();
+                ventral.Surface(M(new Vector3(0.45f, -0.45f, 3.2f), side), 1.7f, M(new Vector3(0.72f, -1.15f, 4.2f), side), 0.9f,
+                    new Vector3(0.96f * side, 0.28f, 0f), 0.03f, 0.015f, 0f, 1f, PaintDark);
+                AddMesh(ventral);
+
+                AddTip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.1f, 3f);
+            }
+
+            // One big fin, 47° leading edge, rudder on the back 28%.
+            AddFin(new Vector3(0f, 0.55f, 2.4f), 4.1f, new Vector3(0f, 3.55f, 5.6f), 1.25f, Vector3.Right, 0.08f, 0.035f, 0.72f);
+
+            AddNozzle(new Vector3(0f, 0f, 7.35f), 0.5f, 1.1f);
+        }
+
+        // ------------------------------------------------------------------ Super Hornet
+
+        private void BuildSuperHornet()
+        {
+            // Fuselage: a long drooped nose, a wide middle over two engines, tapering between the nacelles.
+            var body = new MeshBuilder();
+            body.Loft(64, 28, t =>
+            {
+                float z = -9.15f + 17.4f * t;
+                float nose = Mathf.Clamp(t / 0.3f, 0f, 1f);
+                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.7f);
+                float rx = 0.6f * noseShape + Smooth(0.3f, 0.45f, t) * 0.38f - Smooth(0.6f, 1f, t) * 0.55f;
+                float ry = 0.6f * noseShape + Smooth(0.28f, 0.42f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.35f;
+                float cy = -0.16f * (1f - nose) + 0.04f;
+                Color c = t < 0.09f ? Radome : HornetPaint;
+                return (z, rx, ry, cy, c);
+            });
+            AddMesh(body);
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                // Engine nacelles side by side, out to two nozzles.
+                var nacelle = new MeshBuilder();
+                nacelle.Loft(32, 20, t =>
+                {
+                    float taper = Smooth(0.6f, 1f, t);
+                    return (-0.5f + 9.2f * t, 0.62f - 0.14f * taper, 0.62f - 0.12f * taper, -0.05f, t > 0.95f ? Metal : HornetPaint);
+                }, 0.6f * side);
+                AddMesh(nacelle);
+
+                // Intakes under the leading-edge extensions, one each side.
                 var intake = new MeshBuilder();
                 intake.Loft(24, 16, t =>
                 {
-                    float open = Smooth(0f, 0.12f, t), close = 1f - Smooth(0.7f, 1f, t);
-                    return (-2.6f + 7.2f * t, 0.42f * open * close + 0.02f, 0.5f * Mathf.Max(open, 0.6f) * close + 0.02f, -0.3f, t < 0.03f ? Metal : Paint);
-                }, 1.02f * side);
-                AddMesh(intake, paint, true);
+                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.55f, 1f, t);
+                    return (-3.1f + 5.2f * t, (0.4f - 0.15f * fair) * open + 0.02f, (0.52f - 0.1f * fair) * open + 0.02f, -0.3f, t < 0.05f ? Inlet : HornetPaint);
+                }, 1.08f * side);
+                AddMesh(intake);
+
+                // The leading-edge extension: a long blade from the windscreen to the wing root, its edge curving out (two
+                // straight pieces: slow then fast).
+                var lex = new MeshBuilder();
+                lex.Surface(M(new Vector3(0.5f, 0.2f, -6.4f), side), 7.6f, M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, Vector3.Up, 0.03f, 0.04f, 0f, 1f, HornetPaint);
+                lex.Surface(M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, M(new Vector3(2.45f, 0.04f, -0.52f), side), 2.1f, Vector3.Up, 0.04f, 0.05f, 0f, 1f, HornetPaint);
+                AddMesh(lex);
+
+                // Wings: 28° leading edge, short taper, a hinged trailing edge on the back 25%.
+                Vector3 rootLE = new Vector3(1.15f, 0f, -1.2f), tipLE = new Vector3(6.4f, 0f, 1.6f);
+                AddWing(side, rootLE, 4.8f, tipLE, 1.7f, 0.11f, 0.04f, 0.75f, HornetPaint, HornetDark);
+                AddTip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.7f, 3f);
+
+                // Big stabilators beside the nozzles, slight anhedral.
+                AddStab(side, new Vector3(1.2f, -0.12f, 5.75f), 3.2f, new Vector3(4.05f, -0.24f, 8.1f), 1.25f, 0.06f, 0.03f, HornetPaint);
+
+                // Twin fins, canted out 20° and set well forward of the stabilators.
+                var cant = new Vector3(Mathf.Sin(Mathf.DegToRad(20f)) * side, Mathf.Cos(Mathf.DegToRad(20f)), 0f);
+                Vector3 finRoot = new Vector3(0.95f * side, 0.45f, 3.2f);
+                AddFin(finRoot, 3.4f, finRoot + cant * 3.05f + new Vector3(0f, 0f, 2.2f), 1.35f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.07f, 0.035f, 0.7f);
+
+                AddNozzle(new Vector3(0.6f * side, -0.05f, 8.7f), 0.46f, 1f);
             }
+
+            // Dorsal hump behind the canopy, and the canopy.
+            AddSpine(-3.9f, 9.5f, 0.42f, 0.55f, 0.32f, HornetPaint);
+            AddCanopy(new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f), new Color(0.08f, 0.1f, 0.12f));
+        }
+
+        // ------------------------------------------------------------------ parts
+
+        private void AddSpine(float z0, float length, float y, float rx, float ry, Color col)
+        {
             var spine = new MeshBuilder();
             spine.Loft(24, 16, t =>
             {
                 float s = Mathf.Sin(Mathf.Clamp(t, 0f, 1f) * Mathf.Pi);
-                return (-2.2f + 9f * t, 0.42f * Mathf.Pow(s, 0.5f) + 0.01f, 0.32f * Mathf.Pow(s, 0.6f) + 0.01f, 0.62f, Paint);
+                return (z0 + length * t, rx * Mathf.Pow(s, 0.5f) + 0.01f, ry * Mathf.Pow(s, 0.6f) + 0.01f, y, col);
             });
-            AddMesh(spine, paint, true);
+            AddMesh(spine);
+        }
 
-            // Canopy.
-            var glass = new StandardMaterial3D
+        private void AddCanopy(Vector3 at, Vector3 scale, Color tint) => AddChild(new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 32, Rings = 16 },
+            MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = new Color(0.08f, 0.1f, 0.12f), Metallic = 0.6f, Roughness = 0.06f,
+                AlbedoColor = tint, Metallic = 0.6f, Roughness = 0.06f,
                 ClearcoatEnabled = true, Clearcoat = 1f, ClearcoatRoughness = 0.02f,
-            };
-            AddChild(new MeshInstance3D
-            {
-                Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 32, Rings = 16 },
-                MaterialOverride = glass,
-                Position = new Vector3(0f, 0.6f, -3.1f),
-                Scale = new Vector3(0.48f, 0.5f, 1.75f),
-            });
+            },
+            Position = at,
+            Scale = scale,
+        });
 
-            // Wings: a 38° swept leading edge, straight trailing edge. Flaperons on the back 20%.
-            Vector3 rootLE = new Vector3(0.9f, -0.12f, -1.3f), tipLE = new Vector3(5.75f, -0.12f, 2.5f);
-            const float rootChord = 5.1f, tipChord = 1.35f;
-            foreach (int side in new[] { -1, 1 })
-            {
-                var wing = new MeshBuilder();
-                wing.Surface(M(rootLE, side), rootChord, M(tipLE, side), tipChord, Vector3.Up, 0.2f, 0.07f, 0f, 0.8f, Paint);
-                AddMesh(wing, paint, true);
+        /// <summary>One wing (right side coordinates, mirrored by <paramref name="side"/>), its trailing edge hinged from <paramref name="hinge"/> of the chord.</summary>
+        private void AddWing(int side, Vector3 rootLE, float rootChord, Vector3 tipLE, float tipChord, float rootT, float tipT, float hinge, Color paint, Color dark)
+        {
+            _wingRootLE = rootLE; _wingTipLE = tipLE; _wingRootChord = rootChord; _wingTipChord = tipChord;
+            var wing = new MeshBuilder();
+            wing.Surface(M(rootLE, side), rootChord, M(tipLE, side), tipChord, Vector3.Up, rootT, tipT, 0f, hinge, paint);
+            AddMesh(wing);
 
-                Vector3 hingeRoot = M(rootLE, side) + Vector3.Back * rootChord * 0.8f, hingeTip = M(tipLE, side) + Vector3.Back * tipChord * 0.8f;
-                var flap = new MeshBuilder();
-                flap.Surface(M(rootLE, side) - hingeRoot, rootChord, M(tipLE, side) - hingeRoot, tipChord, Vector3.Up, 0.2f, 0.07f, 0.8f, 1f, PaintDark);
-                var pivot = AddHinged(flap, paint, hingeRoot);
-                var axis = new Quaternion(Vector3.Right, ((hingeTip - hingeRoot) * side).Normalized()); // rotate +X onto the hinge
-                if (side < 0) { _aileronL = pivot; _aileronAxisL = axis; } else { _aileronR = pivot; _aileronAxisR = axis; }
+            Vector3 hingeRoot = M(rootLE, side) + Vector3.Back * rootChord * hinge, hingeTip = M(tipLE, side) + Vector3.Back * tipChord * hinge;
+            var flap = new MeshBuilder();
+            flap.Surface(M(rootLE, side) - hingeRoot, rootChord, M(tipLE, side) - hingeRoot, tipChord, Vector3.Up, rootT, tipT, hinge, 1f, dark);
+            var pivot = AddHinged(flap, hingeRoot);
+            var axis = new Quaternion(Vector3.Right, ((hingeTip - hingeRoot) * side).Normalized()); // rotate +X onto the hinge
+            if (side < 0) { _aileronL = pivot; _aileronAxisL = axis; } else { _aileronR = pivot; _aileronAxisR = axis; }
+        }
 
-                // Stabilators: all-moving, pivoting at 40% of the root chord.
-                var stabPivot = new Vector3(0.7f * side, -0.05f, 5.95f);
-                var stab = new MeshBuilder();
-                stab.Surface(M(new Vector3(0.7f, -0.05f, 4.9f), side) - stabPivot, 2.6f, M(new Vector3(3.05f, -0.05f, 6.45f), side) - stabPivot, 1.0f,
-                    Vector3.Up, 0.12f, 0.05f, 0f, 1f, Paint);
-                var sp = AddHinged(stab, paint, stabPivot);
-                if (side < 0) _stabL = sp; else _stabR = sp;
-                _stabAxis = Quaternion.Identity;
+        /// <summary>An all-moving stabilator pivoting at 40% of its root chord.</summary>
+        private void AddStab(int side, Vector3 rootLE, float rootChord, Vector3 tipLE, float tipChord, float rootT, float tipT, Color paint)
+        {
+            Vector3 pivot = M(rootLE, side) + Vector3.Back * rootChord * 0.4f;
+            var stab = new MeshBuilder();
+            stab.Surface(M(rootLE, side) - pivot, rootChord, M(tipLE, side) - pivot, tipChord, Vector3.Up, rootT, tipT, 0f, 1f, paint);
+            var sp = AddHinged(stab, pivot);
+            if (side < 0) _stabL = sp; else _stabR = sp;
+        }
 
-                // Wingtip: navigation light and the vortex trail.
-                var tip = M(tipLE, side) + Vector3.Back * tipChord * 0.5f;
-                AddChild(new MeshInstance3D
-                {
-                    Mesh = new SphereMesh { Radius = 0.07f, Height = 0.14f },
-                    MaterialOverride = new StandardMaterial3D
-                    {
-                        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                        AlbedoColor = side < 0 ? new Color(3f, 0.3f, 0.2f) : new Color(0.3f, 3f, 0.6f),
-                    },
-                    Position = tip + new Vector3(0.04f * side, 0f, -0.4f),
-                });
-                var trail = new VortexTrail { Position = tip + Vector3.Back * 0.6f };
-                AddChild(trail);
-                if (side < 0) _tipL = trail; else _tipR = trail;
-            }
-
-            // Fin and rudder.
-            Vector3 finRoot = new Vector3(0f, 0.55f, 2.4f), finTip = new Vector3(0f, 3.55f, 5.3f);
+        /// <summary>A fin in the team colour with its rudder hinged at <paramref name="hinge"/> of the chord.</summary>
+        private void AddFin(Vector3 root, float rootChord, Vector3 tip, float tipChord, Vector3 thick, float rootT, float tipT, float hinge)
+        {
+            Color finPaint = Tint.A > 0f ? Tint : Look == JetLook.SuperHornet ? HornetPaint : Paint;
+            Color rudPaint = Tint.A > 0f ? Tint.Darkened(0.25f) : Look == JetLook.SuperHornet ? HornetDark : PaintDark;
             var fin = new MeshBuilder();
-            Color finPaint = Tint.A > 0f ? Tint : Paint;
-            fin.Surface(finRoot, 4.4f, finTip, 1.45f, Vector3.Right, 0.2f, 0.07f, 0f, 0.72f, finPaint);
-            AddMesh(fin, paint, true);
-            Vector3 rHinge = finRoot + Vector3.Back * 4.4f * 0.72f, rTip = finTip + Vector3.Back * 1.45f * 0.72f;
+            fin.Surface(root, rootChord, tip, tipChord, thick, rootT, tipT, 0f, hinge, finPaint);
+            AddMesh(fin);
+            Vector3 rHinge = root + Vector3.Back * rootChord * hinge, rTip = tip + Vector3.Back * tipChord * hinge;
             var rud = new MeshBuilder();
-            rud.Surface(finRoot - rHinge, 4.4f, finTip - rHinge, 1.45f, Vector3.Right, 0.2f, 0.07f, 0.72f, 1f, Tint.A > 0f ? Tint.Darkened(0.25f) : PaintDark);
-            _rudder = AddHinged(rud, paint, rHinge);
-            _rudderAxis = new Quaternion(Vector3.Up, (rTip - rHinge).Normalized());
+            rud.Surface(root - rHinge, rootChord, tip - rHinge, tipChord, thick, rootT, tipT, hinge, 1f, rudPaint);
+            _rudders.Add((AddHinged(rud, rHinge), new Quaternion(Vector3.Up, (rTip - rHinge).Normalized())));
+        }
 
-            // Nozzle and its hot inside.
+        /// <summary>Wingtip launch rail, navigation light and the vortex trail.</summary>
+        private void AddTip(int side, Vector3 tipLE, float tipChord, float railLength)
+        {
+            var rail = M(tipLE, side) + new Vector3(0.04f * side, 0f, tipChord * 0.5f);
             AddChild(new MeshInstance3D
             {
-                Mesh = new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.6f, Height = 1.1f, RadialSegments = 28, CapTop = false, CapBottom = false },
+                Mesh = new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.07f, Height = railLength, RadialSegments = 10 },
+                MaterialOverride = _paint,
+                Position = rail,
+                RotationDegrees = new Vector3(90f, 0f, 0f),
+            });
+            AddChild(new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 0.07f, Height = 0.14f },
+                MaterialOverride = new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    AlbedoColor = side < 0 ? new Color(3f, 0.3f, 0.2f) : new Color(0.3f, 3f, 0.6f),
+                },
+                Position = rail + new Vector3(0.04f * side, 0.05f, -railLength * 0.5f),
+            });
+            var trail = new VortexTrail { Position = rail + Vector3.Back * railLength * 0.5f };
+            AddChild(trail);
+            if (side < 0) _tipL = trail; else _tipR = trail;
+        }
+
+        /// <summary>A nozzle, its hot inside and its afterburner flame.</summary>
+        private void AddNozzle(Vector3 at, float radius, float length)
+        {
+            AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius * 1.18f, Height = length, RadialSegments = 28, CapTop = false, CapBottom = false },
                 MaterialOverride = new StandardMaterial3D { AlbedoColor = Metal, Metallic = 0.8f, Roughness = 0.35f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
-                Position = new Vector3(0f, 0.04f, 7.75f),
+                Position = at,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
-            _nozzleGlow = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.4f, 0.12f, 0.03f) };
+            _nozzleGlow ??= new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.4f, 0.12f, 0.03f) };
             AddChild(new MeshInstance3D
             {
-                Mesh = new CylinderMesh { TopRadius = 0.48f, BottomRadius = 0.48f, Height = 0.02f, RadialSegments = 24 },
+                Mesh = new CylinderMesh { TopRadius = radius * 0.96f, BottomRadius = radius * 0.96f, Height = 0.02f, RadialSegments = 24 },
                 MaterialOverride = _nozzleGlow,
-                Position = new Vector3(0f, 0.04f, 7.6f),
+                Position = at + Vector3.Forward * 0.15f,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
 
-            BuildFlame();
-            BuildVapour();
+            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = FlameShader } };
+            var flame = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
+            AddChild(flame);
+            flame.AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.08f, BottomRadius = radius * 0.92f, Height = 1f, RadialSegments = 20, Rings = 8, CapTop = false, CapBottom = false },
+                MaterialOverride = _flameMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                RotationDegrees = new Vector3(90f, 0f, 0f), Position = new Vector3(0, 0, 0.5f),
+            });
+            _flames.Add(flame);
+            if (_burnerLight == null)
+            {
+                _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, at.Y, at.Z + 1.6f) };
+                AddChild(_burnerLight);
+            }
         }
 
         private static float Smooth(float a, float b, float t)
@@ -161,37 +309,22 @@ namespace AllTheCircles.Game
 
         private static Vector3 M(Vector3 v, int side) => new Vector3(v.X * side, v.Y, v.Z);
 
-        private void AddMesh(MeshBuilder b, Material m, bool shadow) => AddChild(new MeshInstance3D
+        private void AddMesh(MeshBuilder b) => AddChild(new MeshInstance3D
         {
             Mesh = b.Build(),
-            MaterialOverride = m,
-            CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = _paint,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.On,
         });
 
-        private Node3D AddHinged(MeshBuilder b, Material m, Vector3 at)
+        private Node3D AddHinged(MeshBuilder b, Vector3 at)
         {
             var pivot = new Node3D { Position = at };
             AddChild(pivot);
-            pivot.AddChild(new MeshInstance3D { Mesh = b.Build(), MaterialOverride = m });
+            pivot.AddChild(new MeshInstance3D { Mesh = b.Build(), MaterialOverride = _paint });
             return pivot;
         }
 
         // ------------------------------------------------------------------ effects
-
-        private void BuildFlame()
-        {
-            _flame = new Node3D { Position = new Vector3(0f, 0.04f, 8.25f), Visible = false };
-            AddChild(_flame);
-            _flameMat = new ShaderMaterial { Shader = new Shader { Code = FlameShader } };
-            var cone = new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.46f, Height = 1f, RadialSegments = 20, Rings = 8, CapTop = false, CapBottom = false };
-            _flame.AddChild(new MeshInstance3D
-            {
-                Mesh = cone, MaterialOverride = _flameMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                RotationDegrees = new Vector3(90f, 0f, 0f), Position = new Vector3(0, 0, 0.5f),
-            });
-            _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, 0.04f, 9f) };
-            AddChild(_burnerLight);
-        }
 
         private const string FlameShader = @"
 shader_type spatial;
@@ -209,7 +342,7 @@ void fragment() {
 }
 ";
 
-        private void BuildVapour()
+        private void BuildVapour(float size)
         {
             // A sheet over each wing that clouds up when pulling hard in damp air.
             _vapourMat = new ShaderMaterial { Shader = new Shader { Code = VapourShader } };
@@ -218,11 +351,12 @@ void fragment() {
                 Width = 128, Height = 128, Seamless = true,
                 Noise = new FastNoiseLite { Frequency = 0.05f, FractalOctaves = 3 },
             });
+            float y = _wingRootLE.Y;
             foreach (int side in new[] { -1, 1 })
             {
                 var sheet = new MeshBuilder();
-                Vector3 r = new Vector3(0.9f * side, 0.12f, -0.9f), t = new Vector3(5.2f * side, 0.06f, 2.6f);
-                sheet.Sheet(r, r + Vector3.Back * 4.2f, t + Vector3.Back * 1.1f, t);
+                Vector3 r = M(_wingRootLE + new Vector3(0f, 0.17f, 0.4f), side), t = M(_wingTipLE + new Vector3(-0.5f, 0.11f, 0.1f), side);
+                sheet.Sheet(r, r + Vector3.Back * _wingRootChord * 0.85f, t + Vector3.Back * _wingTipChord, t);
                 AddChild(new MeshInstance3D { Mesh = sheet.Build(), MaterialOverride = _vapourMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             }
 
@@ -230,13 +364,14 @@ void fragment() {
             // at a very high angle of attack. Big on purpose: it says from far off that this jet is dumping its energy.
             _stallMat = new ShaderMaterial { Shader = _vapourMat.Shader };
             _stallMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
+            float rx = _wingRootLE.X, tx = _wingTipLE.X + 0.3f, mx = Mathf.Lerp(rx, tx, 0.4f), z = _wingRootLE.Z;
             foreach (int side in new[] { -1, 1 })
             {
                 var cloud = new MeshBuilder();
-                cloud.Sheet(new Vector3(0.9f * side, 0.5f, -1.4f), new Vector3(0.9f * side, 2.2f, 5.5f),
-                            new Vector3(6f * side, 1.2f, 3.4f), new Vector3(6f * side, 0.3f, -0.6f));
-                cloud.Sheet(new Vector3(2.8f * side, 0.1f, -0.9f), new Vector3(2.8f * side, 0.2f, 4.6f),
-                            new Vector3(3.2f * side, 3.2f, 5.8f), new Vector3(3.2f * side, 1.9f, -0.2f));
+                cloud.Sheet(new Vector3(rx * side, y + 0.6f, z - 0.1f), new Vector3(rx * side, y + 2.3f * size, z + 6.8f * size),
+                            new Vector3(tx * side, y + 1.3f * size, z + 4.7f * size), new Vector3(tx * side, y + 0.4f, z + 0.7f));
+                cloud.Sheet(new Vector3(mx * side, y + 0.2f, z + 0.4f), new Vector3(mx * side, y + 0.3f, z + 5.9f * size),
+                            new Vector3((mx + 0.4f) * side, y + 3.3f * size, z + 7.1f * size), new Vector3((mx + 0.4f) * side, y + 2f * size, z + 1.1f));
                 AddChild(new MeshInstance3D { Mesh = cloud.Build(), MaterialOverride = _stallMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             }
 
@@ -245,11 +380,11 @@ void fragment() {
             _coneMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
             AddChild(new MeshInstance3D
             {
-                Mesh = new CylinderMesh { TopRadius = 1.2f, BottomRadius = 4.6f, Height = 6f, RadialSegments = 40, Rings = 6, CapTop = false, CapBottom = false },
+                Mesh = new CylinderMesh { TopRadius = 1.2f * size, BottomRadius = 4.6f * size, Height = 6f * size, RadialSegments = 40, Rings = 6, CapTop = false, CapBottom = false },
                 MaterialOverride = _coneMat,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 RotationDegrees = new Vector3(-90f, 0f, 0f),
-                Position = new Vector3(0f, 0f, 0.8f),
+                Position = new Vector3(0f, 0f, _wingRootLE.Z + 2.1f),
             });
         }
 
@@ -291,15 +426,18 @@ void fragment() {
             _aileronL.Quaternion = Hinge(_aileronAxisL, b.Aileron);
             _stabR.Quaternion = new Quaternion(Vector3.Right, -b.Elevator - 0.35f * b.Aileron);
             _stabL.Quaternion = new Quaternion(Vector3.Right, -b.Elevator + 0.35f * b.Aileron);
-            _rudder.Quaternion = _rudderAxis * new Quaternion(Vector3.Up, -b.Rudder) * _rudderAxis.Inverse();
+            foreach (var (pivot, axis) in _rudders) pivot.Quaternion = axis * new Quaternion(Vector3.Up, -b.Rudder) * axis.Inverse();
 
             float burner = Mathf.Clamp(b.Power - 1f, 0f, 1f) * (b.Fuel > 0f ? 1f : 0f);
             float dry = Mathf.Clamp(b.Power, 0f, 1f) * (b.Fuel > 0f ? 1f : 0f);
             if (!frozen) _flicker += dt * 30f;
             float wobble = 1f + 0.06f * Mathf.Sin(_flicker * 1.7f) + 0.04f * Mathf.Sin(_flicker * 3.1f);
             _frames++;
-            _flame.Visible = burner > 0.02f || _frames < 4; // drawn for the first frames so its shader is ready before it's needed
-            _flame.Scale = new Vector3(0.9f + 0.15f * burner, 0.9f + 0.15f * burner, (2.5f + 6.5f * burner) * wobble);
+            foreach (var flame in _flames)
+            {
+                flame.Visible = burner > 0.02f || _frames < 4; // drawn for the first frames so its shader is ready before it's needed
+                flame.Scale = new Vector3(0.9f + 0.15f * burner, 0.9f + 0.15f * burner, (2.5f + 6.5f * burner) * wobble);
+            }
             _flameMat.SetShaderParameter("heat", Mathf.Clamp(burner * 1.4f, 0f, 1f));
             _flameMat.SetShaderParameter("flicker", _flicker);
             _burnerLight.LightEnergy = burner * 2.5f * wobble;
