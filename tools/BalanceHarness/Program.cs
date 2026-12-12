@@ -86,6 +86,8 @@ bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
+if (argList.Count > 0 && argList[0] == "circles") { Circles.Run(argList.Count > 1 ? int.Parse(argList[1]) : 100, Terrain.Shared, argList.Count > 2 ? argList[2].Split(',').Select(n => Jets.All.First(j => j.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray() : Jets.All); return 0; }
+if (argList.Count > 0 && argList[0] == "raterad") { RateRadius.Run(argList.Count > 1 ? argList[1].Split(',').Select(n => Jets.All.First(j => j.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray() : Jets.All); return 0; }
 if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
