@@ -55,7 +55,8 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
-// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts;
+// NOLOADOUTS=<plan>[,<plan>] (plan names, any case) does it only for the teams flying those plans (#163: a role loadout's paired gain).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
@@ -341,11 +342,23 @@ void RunPlanMatrix(int[] sizes)
 {
     var all = Plans.All;
     // NOLOADOUTS=1: every jet keeps the standard loadout, whatever its role asks for (to measure what loadouts add).
-    bool standard = Environment.GetEnvironmentVariable("NOLOADOUTS") != null;
-    RunMatrix(standard ? "PLANS (standard loadout)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
+    // NOLOADOUTS=Low,Bait: only teams flying those plans do (#163); the other cells are bit for bit the base run's.
+    var env = Environment.GetEnvironmentVariable("NOLOADOUTS");
+    bool everyone = env == "1";
+    var only = new HashSet<int>();
+    if (env != null && !everyone)
+        foreach (var n in env.Split(','))
+        {
+            int i = Enumerable.Range(0, all.Count).FirstOrDefault(k => all[k].Name.Equals(n.Trim(), StringComparison.OrdinalIgnoreCase), -1);
+            if (i < 0) throw new ArgumentException($"NOLOADOUTS: no plan named {n.Trim()}");
+            only.Add(i);
+        }
+    string title = everyone ? "PLANS (standard loadout)"
+        : only.Count > 0 ? $"PLANS (standard loadout for {string.Join(",", only.OrderBy(i => i).Select(i => all[i].Name))})" : "PLANS";
+    RunMatrix(title, all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
     {
         all[i].Assign(w, team);
-        if (standard) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
+        if (everyone || only.Contains(i)) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
     });
 }
 

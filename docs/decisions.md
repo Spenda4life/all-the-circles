@@ -227,6 +227,8 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
 
+*Superseded in part by 2026-12-12 (#163) below: the picker offers Missiles x2 alone, and no plan role carries another loadout. The pylons, the six loadouts in `Loadouts.All` and fixed fuel stay.*
+
 **Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
 
 **Why.** Fuel is the clock (vision principle 4: time pressure is physical, sized for a 5 to 8 minute match), and the vision says of fuel "nobody wants to carry more", so it is the same for everyone. The round 4 loadouts were a dial, not a rock-paper-scissors (no cycles), and anything with fewer missiles lost. PR #23 states no further reason for fixing fuel, and no pylon variant with a fuel choice was measured.
@@ -865,3 +867,25 @@ No row passes (at least 100 departures, at most 15% killed on the way out, 45-55
 **What this says for a physics or weapons call.** A tail chase between equal bots that pull to the limit is not a stalemate in the sim: it becomes head-on re-merges that end in a kill. What GOALS.md calls the lock-up needs both jets holding the sustained turn instead of selling out, and the bots don't (#125: the full pull wins every situation). And the run out is rarely taken, so a seeker's range in a tail chase or flares on the run-out can't be measured from this start: with missiles one fight in 200 had a missile fired at the leaver while it ran. A proposal that wants to make leaving viable would first need a start that bots really lock up in (both holding the managed turn, #125), or a player-side measurement; the harness has the start, the override and the measures for it.
 
 **Alternatives.** Tuning the start until it locks (ruled out by the issue). Counting only the leaver's own chances, not the other jet's near shot, as breaking the stalemate (a bot change to the stalemate's definition, out of this issue's scope; a proposal if wanted). Mirroring the start so half the circles turn left (the bots' only handed rule, aim-to-miss breaking right, didn't come into these fights; left out to keep the start one flown state).
+
+## 2026-12-12: The picker offers one loadout; role loadouts are gone (#163)
+
+**Decision (agent, issue #163).** Of the six loadouts, only Missiles x2 earned a place, so the picker (front page and lobby) shows it as text with no buttons, under `Loadouts.Offered` (`sim/Definitions.cs`) with one line of `Loadout.Purpose`. Every plan role flies Missiles x2: Low, Stack's low half, Flank and Pincer's hammers lose their jammer pods, Bait's bait its flare pods. `Loadouts.All`, `Store`, the pod numbers, `MatchStart`, the lobby messages and the replay format stay, so an older start or replay that carries a cut loadout still loads and plays bit for bit; the host turns a friend's pick that is not offered into Missiles x2 when it records it (`OnlineHost`, `Loadouts.OfferedOr`). The pre-game layer is left to #160 (a sensor package) or a second jet. This supersedes, in the 2026-12-06 pylons entry, the six-way picker and the role loadouts.
+
+**The rule, fixed before the runs** (stated in the issue, which passed debate):
+- Missiles x2 (Standard) stays: it is the baseline.
+- A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus without it (`plans 200 2,4` against `NOLOADOUTS=<plan>`, same seeds) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size.
+- A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.
+
+**The six results** ([strategy.md](strategy.md#round-18-which-loadouts-earn-a-place-2026-12-12-163), round 18):
+1. Missiles x2: stays (baseline).
+2. Missiles + Jammers (Low, Stack, Flank, Pincer): gains -4.8 / -1.9 (Low, 2v2 / 4v4), -4.0 / +0.2 (Stack), +0.7 / +2.0 (Flank), +2.0 / +4.4 (Pincer). None reaches +5: cut.
+3. Missiles + Flares (Bait's bait): -4.8 / -4.4. Cut.
+4. Flares x2: 27% / 24% against Missiles x2 (2v2 / 4v4). Cut.
+5. Flares + Jammers: 25% / 33%. Cut.
+6. Jammers x2: 32% / 31%. Cut.
+
+**Why.** GOALS.md item 5: each option should clearly serve a strategy and have a clear cost, and cutting is fine. A loadout that no plan is better for is a dial, not a choice, and a button for it invites a worse pick. Pincer's jammers came closest (+4.4 at 4v4, about 2 sd on one size); the rule was fixed before the run, so it is cut, and the number is here if a later change makes hiding pay again.
+
+**Alternatives.** Keeping Missiles + Jammers for Pincer as "nearly passing" (the rule exists so the result can't be argued after the fact). Retuning pods to rescue a loadout (out of scope: that is a new mechanic, #160's territory). Dropping the cut loadouts from `Loadouts.All` (would change what old replays and older builds' lobby messages mean, for no gain).
+

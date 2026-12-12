@@ -23,7 +23,7 @@ Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://g
 4. Pick a match size and press **Enter**.
 
 ### Online with friends
-One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and pylons, the host picks the size and presses **Launch**, and bots fill the empty seats. Up to 8 people.
+One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team, the host picks the size and presses **Launch**, and bots fill the empty seats. Up to 8 people.
 
 - Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows the address friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
 - Two copies on one PC: `godot --path . --windowed -- --host` and `godot --path . --windowed -- --join=127.0.0.1`. The game always opens fullscreen; Godot's own `--windowed` (before the `--`) gives a window instead.
@@ -89,7 +89,7 @@ After a match, **D** (or the Debrief button) on the results screen plays it back
 
 Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back. Online friends can't open it yet (#139).
 
-In menus the left stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, the pylon picker (outer and inner pairs, each missiles, flare pods or jammer pods) and the jet with its EM diagram beside it, **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
+In menus the left stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, the pylons (one loadout today, Missiles x2: the only one that helped any plan, so it is shown as text) and the jet with its EM diagram beside it, **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
 
 ## Repository layout
 

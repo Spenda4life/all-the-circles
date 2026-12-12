@@ -143,6 +143,8 @@ namespace AllTheCircles.Sim
     public sealed class Loadout
     {
         public Store Outer, Inner;
+        /// <summary>One line for the picker: the plan it serves and what it costs (#163). Empty for a loadout not offered.</summary>
+        public string Purpose = "";
 
         public int Count(Store s) => (Outer == s ? 1 : 0) + (Inner == s ? 1 : 0); // pairs of this store
         public int Missiles => 2 * Count(Store.Missiles);
@@ -166,7 +168,7 @@ namespace AllTheCircles.Sim
         /// <summary>Every combination: which pair is outer doesn't matter.</summary>
         public static readonly IReadOnlyList<Loadout> All = new[]
         {
-            new Loadout { Outer = Store.Missiles, Inner = Store.Missiles },
+            new Loadout { Outer = Store.Missiles, Inner = Store.Missiles, Purpose = "Every plan: the most shots, for the missiles' weight." },
             new Loadout { Outer = Store.Missiles, Inner = Store.Countermeasures },
             new Loadout { Outer = Store.Missiles, Inner = Store.Jammer },
             new Loadout { Outer = Store.Countermeasures, Inner = Store.Countermeasures },
@@ -175,6 +177,21 @@ namespace AllTheCircles.Sim
         };
 
         public static Loadout Standard => All[0];
+
+        /// <summary>
+        /// The loadouts the picker offers, Standard first (#163): the ones a measured plan role needs. The rest stay in
+        /// <see cref="All"/> so old match starts and replays that carry them still load and play.
+        /// </summary>
+        public static readonly IReadOnlyList<Loadout> Offered = new[] { All[0] };
+
+        public static bool IsOffered(Loadout l) { foreach (var o in Offered) if (o == l) return true; return false; }
+
+        /// <summary>The pick if the picker offers it, else Standard: what the host records for a friend's lobby pick.</summary>
+        public static Loadout OfferedOr(Store outer, Store inner)
+        {
+            var l = Of(outer, inner);
+            return l != null && IsOffered(l) ? l : Standard;
+        }
     }
 
     public static class WeaponDefs

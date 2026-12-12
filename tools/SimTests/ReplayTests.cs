@@ -97,6 +97,35 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void AStartCarryingALoadoutThePickerNoLongerOffersStillLoadsAndPlays()
+        {
+            // #163 cut loadouts from the picker but not from Loadouts.All: an older start or replay that carries one still plays.
+            var cut = Loadouts.All.FirstOrDefault(l => !Loadouts.IsOffered(l));
+            Assume.That(cut, Is.Not.Null, "the picker offers every loadout");
+            var s = Start(77, 1);
+            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "Old", Outer = cut.Outer, Inner = cut.Inner });
+
+            var bw = new ByteWriter();
+            s.Write(bw);
+            var br = new ByteReader(bw.Buffer, bw.Length);
+            var read = MatchStart.Read(ref br);
+            Assert.That(br.Ok, Is.True);
+            Assert.That(MatchSetup.Create(read, Terrain.Shared).Get(0).Loadout, Is.SameAs(cut), "the match start over the network keeps it");
+
+            var w = MatchSetup.Create(s, Terrain.Shared);
+            w.Get(0).Pilot = new BotBrain(5);
+            var rec = new ReplayRecorder(s, w);
+            var original = new Run();
+            Fly(w, original, 1800, rec.Capture);
+            var loaded = Replay.FromBytes(rec.Finish(null).ToBytes());
+            var back = loaded.Build(Terrain.Shared);
+            Assert.That(back.Get(0).Loadout, Is.SameAs(cut));
+            var played = new Run();
+            Fly(back, played, loaded.Ticks, null);
+            Assert.That(FirstDifference(original.Hashes, played.Hashes), Is.EqualTo(-1));
+        }
+
+        [Test]
         public void OneChangedInputDiverges()
         {
             var r = Replay.FromBytes(_bytes);

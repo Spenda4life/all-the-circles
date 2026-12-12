@@ -236,6 +236,28 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheHostTurnsAFriendsUnofferedPickIntoStandard()
+        {
+            var cut = Loadouts.All.FirstOrDefault(l => !Loadouts.IsOffered(l));
+            Assume.That(cut, Is.Not.Null, "the picker offers every loadout");
+            using var s = new Session(2);
+            s.Clients[0].Outer = cut.Outer;
+            s.Clients[0].Inner = cut.Inner;
+            var kept = Loadouts.Offered[Loadouts.Offered.Count - 1];
+            s.Clients[1].Outer = kept.Outer;
+            s.Clients[1].Inner = kept.Inner;
+            s.Run(1f);
+            var p0 = s.Server.Players.First(p => p.Id == s.Clients[0].MyId);
+            var p1 = s.Server.Players.First(p => p.Id == s.Clients[1].MyId);
+            Assert.That(p0.Loadout, Is.SameAs(Loadouts.Standard), $"{cut.Name} isn't offered: the friend flies Standard");
+            Assert.That(p1.Loadout, Is.SameAs(kept), "an offered pick is kept");
+            s.Launch();
+            s.Run(0.5f);
+            Assert.That(s.World.Get(s.Server.Match.SlotOf(p0.Id)).Loadout, Is.SameAs(Loadouts.Standard));
+            Assert.That(s.World.Get(s.Server.Match.SlotOf(p1.Id)).Loadout, Is.SameAs(kept));
+        }
+
+        [Test]
         public void TooManyPlayersAreTurnedAway()
         {
             using var s = new Session(NetConfig.MaxPlayers);
