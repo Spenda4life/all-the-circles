@@ -7,7 +7,7 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 ## The match
 
 - **One jet for everyone**, the light fighter (`FlightDefaults.Frame`): heat-seeking missiles, flares (dropped in pairs), a gun, 100 hull.
-- **Pylons**, filled on the menu (`Loadout` and `PodDef` in `sim/Definitions.cs`). Every jet has the gun, 24 flares in the fuselage and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner), so there are six loadouts. Everything carried is real weight and drag; the jet gets lighter as it fires and burns.
+- **Pylons** (`Loadout` and `PodDef` in `sim/Definitions.cs`). Every jet has the gun, 24 flares in the fuselage and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner), so the sim knows six loadouts. Everything carried is real weight and drag; the jet gets lighter as it fires and burns. The menu offers only the loadouts a measured plan needs (`Loadouts.Offered`, each with a `Purpose` line): today that is Missiles x2 alone, shown as text, because no other loadout helped any plan ([strategy.md](strategy.md) round 18, #163). The host turns a friend's pick that is not offered into Missiles x2; a match start or replay that carries another loadout still plays it.
 
   | A pair of | Adds | Weight | Effect |
   |---|---|---|---|
@@ -17,7 +17,7 @@ Every jet flies the flight model in [The flight sim](#the-flight-sim), and the w
 
   Two jammer pairs multiply: radar 1.69×, hidden to 0.56×, heat 0.49×. Standard is missiles on both pairs (4 missiles, 24 flares). The jammer numbers are on the F1 Loadout page.
 
-  Bot plans give roles pylons: jets that go in low (Low, Stack's low half, Flank, Pincer's hammers) carry Missiles + Jammers, Bait's bait carries Missiles + Flares, the rest Missiles x2.
+  Every bot plan role flies Missiles x2. Until #163 the low roles carried Missiles + Jammers and Bait's bait Missiles + Flares; on today's sim both cost their plans points (round 18).
 - **Controls** are the flight test's: the left stick asks the flight computer for g and roll rate (there is no yaw: every turn is coordinated), R2 power and then burner, right stick or mouse to look. A or left mouse guns, B or right mouse missile, Y or Tab map. Flares are automatic, so there's no button.
 - **Fuel is the match clock.** Jets start with 1,500 kg (the tank holds 2,400): about 30 minutes at cruise but under 3 minutes on the burner, so the burner is what you budget. With no fuel you glide. 8 minutes is the backstop. A jet crashes 2 m above the ground or sea, and the ground under it is the same terrain the game draws.
 - **No speed brake.** Releasing the throttle gives cruise power; slow down by pulling g. The map's autopilot and bots can wind the engine back to idle.

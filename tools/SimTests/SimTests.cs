@@ -1052,6 +1052,37 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void ThePickerOffersStandardFirstAndOnlyLoadoutsThatExist()
+        {
+            Assert.That(Loadouts.Offered[0], Is.SameAs(Loadouts.Standard));
+            Assert.That(Loadouts.Offered.Distinct().Count(), Is.EqualTo(Loadouts.Offered.Count));
+            foreach (var l in Loadouts.Offered)
+            {
+                Assert.That(Loadouts.All, Does.Contain(l));
+                Assert.That(l.Purpose, Is.Not.Empty, $"{l.Name} says what it is for");
+            }
+        }
+
+        [Test]
+        public void EveryPlanRoleCarriesAnOfferedLoadoutOrNone()
+        {
+            foreach (var plan in Plans.All)
+                for (int n = 1; n <= 4; n++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        var l = plan.RoleFor(i, n).Loadout;
+                        Assert.That(l == null || Loadouts.IsOffered(l), Is.True, $"{plan.Name} {i + 1} of {n} carries {l}, which the picker doesn't offer");
+                    }
+        }
+
+        [Test]
+        public void APickThePickerDoesNotOfferBecomesStandard()
+        {
+            foreach (var l in Loadouts.All)
+                Assert.That(Loadouts.OfferedOr(l.Outer, l.Inner), Is.SameAs(Loadouts.IsOffered(l) ? l : Loadouts.Standard), l.Name);
+        }
+
+        [Test]
         public void JammersHideFromRadarAndSeekers()
         {
             var w = new World(1);

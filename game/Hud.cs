@@ -313,22 +313,32 @@ namespace AllTheCircles.Game
                 _pending = () => SettingsOpen = false;
         }
 
-        /// <summary>The two pylon pairs, three choices each. Returns the y below it.</summary>
+        /// <summary>
+        /// The loadout picker (#163): one button per offered loadout, then what it is for and what it carries. With only one
+        /// offered there is nothing to pick, so it is text. Returns the y below it.
+        /// </summary>
         private float DrawPylons(float rx, float ry, float w)
         {
             Text(R(rx, ry, w, 24 * _scale), "<color=white>Pylons</color>", _label);
             ry += 28 * _scale;
-            var stores = new[] { Store.Missiles, Store.Countermeasures, Store.Jammer };
-            for (int row = 0; row < 2; row++)
+            var offered = Loadouts.Offered;
+            if (!Loadouts.IsOffered(Root.PlayerLoadout)) Root.PlayerLoadout = Loadouts.Standard;
+            if (offered.Count > 1)
             {
-                var cur = row == 0 ? Root.PlayerLoadout.Outer : Root.PlayerLoadout.Inner;
-                Text(R(rx, ry + 6 * _scale, 60 * _scale, 20 * _scale), $"<color=#cccccc>{(row == 0 ? "Outer" : "Inner")}</color>", _small);
-                for (int i = 0; i < stores.Length; i++)
-                    if (Button(R(rx + (64 + i * 100) * _scale, ry, 94 * _scale, 32 * _scale), Loadout.Short(stores[i]), _buttonCenter, cur == stores[i]))
-                        Root.PlayerLoadout = row == 0 ? Loadouts.Of(stores[i], Root.PlayerLoadout.Inner) : Loadouts.Of(Root.PlayerLoadout.Outer, stores[i]);
-                ry += 36 * _scale;
+                float bw = Mathf.Min(150 * _scale, (w - 6 * _scale * (offered.Count - 1)) / offered.Count);
+                for (int i = 0; i < offered.Count; i++)
+                    if (Button(R(rx + i * (bw + 6 * _scale), ry, bw, 32 * _scale), offered[i].Name, _buttonCenter, Root.PlayerLoadout == offered[i]))
+                        Root.PlayerLoadout = offered[i];
+                ry += 38 * _scale;
             }
-            Text(R(rx, ry, w, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Summary}</color>", _small);
+            else
+            {
+                Text(R(rx, ry, w, 22 * _scale), $"<color=white>{Root.PlayerLoadout.Name}</color>", _small);
+                ry += 24 * _scale;
+            }
+            Text(R(rx, ry, w, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Purpose}</color>", _small);
+            ry += 22 * _scale;
+            Text(R(rx, ry, w, 20 * _scale), $"<color=#999999>{Root.PlayerLoadout.Summary}</color>", _small);
             return ry + 30 * _scale;
         }
 

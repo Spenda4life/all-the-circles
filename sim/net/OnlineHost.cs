@@ -366,8 +366,10 @@ namespace AllTheCircles.Sim.Net
                 // Choices only change between matches.
                 p.Name = UniqueName(LobbyPlayer.CleanName(name, p.Name), p);
                 if (team == 0 || team == 1) SetTeam(p, team);
-                p.Outer = outer;
-                p.Inner = inner;
+                // Only what the picker offers (#163): any other pair, from an older build or broken bytes, flies Standard.
+                var pick = Loadouts.OfferedOr(outer, inner);
+                p.Outer = pick.Outer;
+                p.Inner = pick.Inner;
             }
             if (peer.NextLobby > _now + 0.05) peer.NextLobby = _now; // answer a join at once
             return true;
