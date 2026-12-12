@@ -69,5 +69,24 @@ namespace AllTheCircles.Tests
                 Assert.That(host.Aircraft[i].Type, Is.Not.EqualTo(AircraftType.Base), "nobody flies the base jet in a match");
             }
         }
+        [Test]
+        public void AMatchJetCarriesTwoMissilesAndADrumOfRoundsThatRunsOut()
+        {
+            var s = new MatchStart { Seed = 3, TeamSize = 1 };
+            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A", Outer = Store.Missiles, Inner = Store.Empty });
+            var w = MatchSetup.Create(s, null);
+            foreach (var a in w.Aircraft)
+            {
+                Assert.That(a.Missiles, Is.EqualTo(2));
+                Assert.That(a.Rounds, Is.EqualTo(WeaponDefs.Gun.Rounds));
+                a.Pilot = null;
+            }
+            var me = w.Get(0);
+            me.Rounds = 5;
+            int fired = me.RoundsFired;
+            for (int i = 0; i < 60; i++) { me.Input.FireGun = true; w.Tick(SimConfig.Dt); }
+            Assert.That(me.Rounds, Is.Zero, "spent is spent");
+            Assert.That(me.RoundsFired - fired, Is.EqualTo(5), "and no more come out");
+        }
     }
 }

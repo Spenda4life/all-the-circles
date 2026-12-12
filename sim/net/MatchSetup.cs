@@ -63,9 +63,7 @@ namespace AllTheCircles.Sim.Net
                 w.U8(h.PlayerId);
                 w.U8(h.Slot);
                 w.Str(h.Name);
-                w.U8((int)h.Outer);
-                w.U8((int)h.Inner);
-                w.U8((int)h.Jet);
+                w.U8(MatchSetup.Pack(h.Outer, h.Inner, h.Jet));
             }
             // The host's dev-menu values as (index, value): 6 bytes each, so even all of them fit the lobby packet.
             var pairs = Sim.Tuning.SharedPairs(Tuning);
@@ -81,7 +79,11 @@ namespace AllTheCircles.Sim.Net
             int n = r.U8();
             if (n > NetConfig.MaxPlayers) { r.Ok = false; return s; }
             for (int i = 0; i < n && r.Ok; i++)
-                s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()), Jet = AircraftDefs.TypeOf(r.U8()) });
+            {
+                var h = new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str() };
+                MatchSetup.Unpack(r.U8(), out h.Outer, out h.Inner, out h.Jet);
+                s.Humans.Add(h);
+            }
             int nt = r.U8();
             var pairs = new List<(int, float)>(nt);
             for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U16(), r.F32()));
@@ -105,7 +107,15 @@ namespace AllTheCircles.Sim.Net
             return (all[..s.TeamSize], all[s.TeamSize..]);
         }
 
-        public static Store StoreOf(int v) => v >= 0 && v <= (int)Store.Jammer ? (Store)v : Store.Missiles;
+        /// <summary>Pylons and jet in one byte (2 bits each pylon, the jet above): the lobby packet carries a start with every dev-menu value, so bytes count.</summary>
+        public static int Pack(Store outer, Store inner, AircraftType jet) => (int)outer | (int)inner << 2 | (int)jet << 4;
+
+        public static void Unpack(int v, out Store outer, out Store inner, out AircraftType jet)
+        {
+            outer = StoreOf(v & 3); inner = StoreOf(v >> 2 & 3); jet = AircraftDefs.TypeOf(v >> 4);
+        }
+
+        public static Store StoreOf(int v) => v >= 0 && v <= (int)Store.Empty ? (Store)v : Store.Missiles;
 
         /// <summary>
         /// Builds the match. Called with the same <paramref name="s"/> on the host and every client, it gives the same jets with
@@ -126,7 +136,13 @@ namespace AllTheCircles.Sim.Net
                 a.IsPlayer = true;
                 a.Name = h.Name;
                 a.Pilot = new PlayerPilot { FollowOrder = true };
-                a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Standard);
+                a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Game);
+            }
+            // Match rules while the jet is the only choice: two missiles and a drum of rounds each, bots too. Spent is spent.
+            foreach (var a in w.Aircraft)
+            {
+                if (!a.IsPlayer) a.Apply(Loadouts.Game);
+                a.Rounds = WeaponDefs.Gun.Rounds;
             }
 
             for (int t = 0; t < 2; t++)

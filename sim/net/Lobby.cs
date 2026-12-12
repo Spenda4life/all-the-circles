@@ -20,16 +20,15 @@ namespace AllTheCircles.Sim.Net
             w.U8(Id);
             w.Str(Name);
             w.U8(Team);
-            w.U8((int)Outer);
-            w.U8((int)Inner);
-            w.U8((int)Jet);
+            w.U8(MatchSetup.Pack(Outer, Inner, Jet));
         }
 
-        public static LobbyPlayer Read(ref ByteReader r) => new LobbyPlayer
+        public static LobbyPlayer Read(ref ByteReader r)
         {
-            Id = r.U8(), Name = r.Str(), Team = r.U8() & 1, Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()),
-            Jet = AircraftDefs.TypeOf(r.U8()),
-        };
+            var p = new LobbyPlayer { Id = r.U8(), Name = r.Str(), Team = r.U8() & 1 };
+            MatchSetup.Unpack(r.U8(), out p.Outer, out p.Inner, out p.Jet);
+            return p;
+        }
 
         /// <summary>A name that fits on the HUD: printable, trimmed, at most <see cref="NetConfig.MaxNameLength"/> characters.</summary>
         public static string CleanName(string name, string fallback) => CleanText(name, fallback, NetConfig.MaxNameLength);

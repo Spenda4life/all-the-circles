@@ -144,6 +144,8 @@ namespace AllTheCircles.Sim
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
+        /// <summary>Rounds in the drum in a match (10 s of trigger): when they are gone the gun is gone. The harness and tests fly unlimited.</summary>
+        public int Rounds = 300;
     }
 
     public sealed class FlareDef
@@ -165,7 +167,7 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
-    public enum Store { Missiles, Countermeasures, Jammer }
+    public enum Store { Missiles, Countermeasures, Jammer, Empty }
 
     /// <summary>
     /// Pods: their weight and drag, and what electronic warfare does. Missiles are in <see cref="MissileDef"/>.
@@ -201,7 +203,7 @@ namespace AllTheCircles.Sim
 
         public string Name => Outer == Inner ? $"{Short(Outer)} x2" : $"{Short(Outer)} + {Short(Inner)}";
         public string Summary => $"{Missiles} missiles · {AircraftDefs.RateJet.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
-        public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : "Jammers";
+        public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : s == Store.Jammer ? "Jammers" : "Empty";
         public override string ToString() => Name;
     }
 
@@ -210,6 +212,7 @@ namespace AllTheCircles.Sim
         public static Loadout Of(Store a, Store b)
         {
             foreach (var l in All) if ((l.Outer == a && l.Inner == b) || (l.Outer == b && l.Inner == a)) return l;
+            if ((Game.Outer == a && Game.Inner == b) || (Game.Outer == b && Game.Inner == a)) return Game;
             return null;
         }
 
@@ -225,6 +228,12 @@ namespace AllTheCircles.Sim
         };
 
         public static Loadout Standard => All[0];
+
+        /// <summary>
+        /// What every jet carries in a match while the jet is the only pre-match choice: one pair of missiles, the other
+        /// pylons empty (no weight, no drag). The harness's loadout modes keep <see cref="All"/>, which leaves it out.
+        /// </summary>
+        public static readonly Loadout Game = new Loadout { Outer = Store.Missiles, Inner = Store.Empty };
     }
 
     public static class WeaponDefs

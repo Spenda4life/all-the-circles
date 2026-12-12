@@ -883,3 +883,11 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 **Base airframe.** `AircraftType.Base` (the unmodified airframe, never in a match) is what the harness's general modes and the tests fly, so their numbers stay comparable with everything measured before; `simrun` is how the two jets are measured.
 
 **Alternatives.** Make the old fighter the rate jet as it is (it doesn't match the sim spec: the default jet is not a rate fighter). Move every harness mode to the two jets now (a bigger change that invalidates docs/strategy.md's numbers; a follow-up if wanted).
+
+## 2026-12-12: the jet is the only pre-match choice; two missiles and a drum of rounds
+
+**Call.** Asked whether to replace the loadout system with the two jets for now, Michael chose to hide the pylon picker (GOALS.md 5: cutting options is fine). Then he asked for two missiles on each jet and a set number of gun rounds, with nothing left once they are spent. Every jet in a match, people and bots, now carries `Loadouts.Game` (one missile pair, the other pylons a new `Store.Empty`: no weight or drag) and 300 rounds (10 s of trigger at 30 a second, tunable). Bots' plan roles no longer take pods. The pylon code, the loadout harness mode and `ROLELOADOUTS=1` stay, so loadouts can come back. Pylons and jet share one byte in the lobby packet: with every dev-menu value changed the lobby-with-start packet is 1,171 of 1,200 bytes.
+
+**Measured.** 40 bot matches each through `MatchSetup` (1v1 and 4v4): none reach the time limit, median 99 s and 121 s (108 s and 111 s with four missiles and unlimited rounds). Plan matrix with no role pods (`plans 50` against main): overall win shares move by up to 10 points (Stack 2v2 47 to 57%, Low 4v4 39 to 45%), no new cycles at 4v4.
+
+**Alternatives.** Remove loadouts entirely (cleaner code, costly to bring back). Unlimited rounds with the overheat as the only limit (the gun never runs dry, so a jet is never out of the fight).

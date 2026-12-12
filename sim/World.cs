@@ -203,11 +203,16 @@ namespace AllTheCircles.Sim
             a.MissileCooldown -= dt;
             a.FlareCooldown -= dt;
 
-            if (c.FireGun && !a.GunOverheated)
+            if (c.FireGun && !a.GunOverheated && a.Rounds != 0)
             {
                 a.GunHeat += dt / g.SecondsToOverheat;
                 if (a.GunHeat >= 1f) { a.GunHeat = 1f; a.GunOverheated = true; }
-                while (a.GunCooldown <= 0f) { FireGun(a, -a.GunCooldown); a.GunCooldown += 1f / g.RoundsPerSecond; }
+                while (a.GunCooldown <= 0f && a.Rounds != 0)
+                {
+                    FireGun(a, -a.GunCooldown);
+                    a.GunCooldown += 1f / g.RoundsPerSecond;
+                    if (a.Rounds > 0) a.Rounds--;
+                }
             }
             else
             {

@@ -715,7 +715,7 @@ namespace AllTheCircles.Game
             if (Project(mePos + aim.G() * 3000f, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < Mathf.DegToRad(0.6f) && best < 1200f;
-                Color c = me.GunOverheated ? Colors.Gray : on ? HudGreen : Amber;
+                Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
                 Text(R(pp.X + 14 * _scale, pp.Y - 8 * _scale, 80 * _scale, 18 * _scale), $"{best:0} m", _small.With(c));
@@ -735,8 +735,9 @@ namespace AllTheCircles.Game
             }
             Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
             Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 6 ? Amber : HudGreen);
-            Color gun = me.GunOverheated ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
-            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), me.GunOverheated ? "HOT" : "GUN", _labelCenter.With(gun));
+            Color gun = me.GunOverheated || me.Rounds == 0 ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
+            string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
+            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
             Bar(R(x + 2 * col + 12 * _scale, y + 48 * _scale, col - 24 * _scale, 10 * _scale), me.GunHeat, gun);
 
             Text(R(x + 10 * _scale, y + 74 * _scale, 60 * _scale, 20 * _scale), "HULL", _label);

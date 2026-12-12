@@ -354,7 +354,7 @@ namespace AllTheCircles.Tests
 
             using var s = new Session(2, lag: lag, loss: 0.05f);
             s.Run(1f);
-            s.Launch(seed: 18, teamSize: 3); // a match with flares in it (seeds 3, then 4 and 2, fell to 18 as bot flying changed; 18 has 54 on main, 34 with #116's over-pull bleed)
+            s.Launch(seed: 10, teamSize: 3); // a match with flares in it (seeds 3, 4, 2, then 18 as bot flying changed; 10 has 40 with two missiles a jet)
             var host = new FlareLog();
             var firstShown = new List<Dictionary<int, int>> { new Dictionary<int, int>(), new Dictionary<int, int>() };
             var drawn = new List<Dictionary<int, Flare>> { new Dictionary<int, Flare>(), new Dictionary<int, Flare>() };
