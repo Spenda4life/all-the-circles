@@ -869,3 +869,9 @@ No row passes (at least 100 departures, at most 15% killed on the way out, 45-55
 ## 2026-12-12: Sim runs are spec files with one report format; the rate v radius knobs stay harness-only
 
 The owner asked for a parameter set that fully defines a sim run, in three parts (aircraft, strategy, restrictions), and one report format (wins, first shot, kill type, match length and the like). `simrun` reads one JSON spec and writes that report, repeating the resolved spec so a report alone says how to fly it again (docs/sim-report.md). The rate v radius campaign's env-var probe (`circles`, `raterad`, the Blue and Red variants) is dropped for it; its bot and flight-model knobs stay as `SimConfig` and `BotStyle` fields, all off by default, so the game is unchanged. Iteration 13 reproduces to the fight from the spec. Adopting departure, a one-burst gun or no head-on snapshots in the game is a separate call: each changes how the game feels.
+
+## 2026-12-12: the rate jet looks like an F-16, the radius jet like a Super Hornet
+
+**Call.** Michael asked for the rate jet to be modelled visually as an F-16 and the radius jet as an F/A-18E/F Super Hornet. `JetModel` builds either from code at true size (still no art assets), chosen by `AircraftDef.Look` (a sim enum, picture only; flight stays the airframe's). Michael chose that the look follows the jet type, not the team: the one jet type today is drawn as the F-16, and the Super Hornet look appears when a radius jet type is added.
+
+**Alternatives.** Look by team for now (shows both in every match, but a jet that looks like a Super Hornet would fly like the rate jet). Adding both jet types now (a flight-model change, left to the rate-vs-radius work).
