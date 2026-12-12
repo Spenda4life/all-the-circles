@@ -324,7 +324,7 @@ static class SimRun
             for (int team = 0; team < 2; team++)
             {
                 float side = team == 0 ? -1f : 1f;
-                w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-rs.AltitudeJitterM, rs.AltitudeJitterM), 0f),
+                w.Spawn(AircraftType.Base, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-rs.AltitudeJitterM, rs.AltitudeJitterM), 0f),
                     new Vector3(0f, 0f, -side), r.Range(rs.EntrySpeedMps[0], rs.EntrySpeedMps[1]), new BotBrain(r.NextUInt().GetHashCode()));
             }
             var jet = new Aircraft[2];

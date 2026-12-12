@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 5;
+        public const int Version = 6; // 6: the match start names each person's jet
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;

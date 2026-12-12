@@ -443,7 +443,7 @@ namespace AllTheCircles.Game
                     count++;
                     string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
                     string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
-                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{p.Loadout.Name}</size></color>", _small);
+                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name} · {p.Loadout.Name}</size></color>", _small);
                     py += 40 * _scale;
                 }
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);

@@ -210,7 +210,7 @@ static class Jets
     internal static Aircraft Jet(Variant v, float speed)
     {
         var w = new World(1);
-        var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, TestAltitude, 0f), SimMath.Forward, speed, null);
+        var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, TestAltitude, 0f), SimMath.Forward, speed, null);
         v.Apply(a);
         a.Body.Reset(a.Position, SimMath.Forward, speed);
         a.Body.Fuel = a.StartFuel;

@@ -2,10 +2,20 @@ using System.Collections.Generic;
 
 namespace AllTheCircles.Sim
 {
-    /// <summary>Only one jet flies for now; the others come back with the "jets and balance" step.</summary>
+    /// <summary>
+    /// The two jets: the rate jet turns faster on a bigger circle, the radius jet tighter and slower (docs/sims). Each is the
+    /// shared default airframe (<see cref="Flight.FlightDefaults"/>) with the numbers of the standard sim spec
+    /// (tools/BalanceHarness/sims/rate-radius-circles.json) applied, so the game flies what the sim measured.
+    /// </summary>
     public enum AircraftType
     {
-        Fighter = 0,
+        RateJet = 0,
+        RadiusJet = 1,
+        /// <summary>
+        /// Not flown in the game: the shared default airframe itself, both jets' starting point. The harness's general modes
+        /// and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
+        /// </summary>
+        Base = 2,
     }
 
     /// <summary>How a jet is drawn: only the picture, never how it flies (that is the airframe). The rate jet is drawn as
@@ -31,10 +41,41 @@ namespace AllTheCircles.Sim
         public AircraftType Type;
         public string Name;
         public string Description;
-        /// <summary>How it flies: the airframe and flight computer every jet of this type is built on (its EM diagram follows from them).</summary>
-        public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
-        public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
         public JetLook Look = JetLook.F16;
+
+        // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
+        public float WingScale = 1f, ThrustScale = 1f, FuelFlowScale = 1f, InducedDragScale = 1f;
+        public float ExtraMass = 0f;   // kg on the empty jet
+        /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
+        public float ExtraG = 0f;
+
+        /// <summary>
+        /// How it flies: a fresh copy of the shared airframe with this jet's changes. Built each time it is asked for, so dev-menu
+        /// and host tuning of the shared airframe reaches both jets (the EM diagram follows from it).
+        /// </summary>
+        public Flight.Airframe Frame
+        {
+            get
+            {
+                var f = Flight.FlightDefaults.Frame.Clone();
+                f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
+                f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale;
+                f.DryFuelFlow *= FuelFlowScale; f.BurnerFuelFlow *= FuelFlowScale;
+                return f;
+            }
+        }
+
+        /// <summary>The flight computer: the shared one, or a copy with this jet's g limit.</summary>
+        public Flight.FlyByWire Fbw
+        {
+            get
+            {
+                if (ExtraG == 0f) return Flight.FlightDefaults.Fbw;
+                var c = Flight.FlightDefaults.Fbw.Clone();
+                c.MaxG += ExtraG;
+                return c;
+            }
+        }
 
         public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
@@ -159,7 +200,7 @@ namespace AllTheCircles.Sim
         public int JammerPairs => Count(Store.Jammer);
 
         public string Name => Outer == Inner ? $"{Short(Outer)} x2" : $"{Short(Outer)} + {Short(Inner)}";
-        public string Summary => $"{Missiles} missiles · {AircraftDefs.Fighter.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
+        public string Summary => $"{Missiles} missiles · {AircraftDefs.RateJet.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
         public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : "Jammers";
         public override string ToString() => Name;
     }
@@ -196,15 +237,34 @@ namespace AllTheCircles.Sim
 
     public static class AircraftDefs
     {
-        public static readonly AircraftDef Fighter = new AircraftDef
+        // The standard sim spec's two jets (campaign iteration 13): change them there and here together.
+        public static readonly AircraftDef RateJet = new AircraftDef
         {
-            Type = AircraftType.Fighter, Name = "Fighter", Look = JetLook.F16,
-            Description = "A light fighter: a gun, flares, and four pylons.",
+            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16,
+            Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
+            WingScale = 0.85f, ThrustScale = 1.4f, FuelFlowScale = 1.4f, ExtraG = 1.5f,
         };
 
-        public static readonly IReadOnlyList<AircraftDef> All = new[] { Fighter };
+        public static readonly AircraftDef RadiusJet = new AircraftDef
+        {
+            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornet,
+            Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
+            WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f,
+        };
 
-        public static AircraftDef Get(AircraftType type) => All[(int)type];
+        public static readonly AircraftDef Base = new AircraftDef
+        {
+            Type = AircraftType.Base, Name = "Base jet", Look = JetLook.F16,
+            Description = "The default airframe both jets are built from (harness and tests only).",
+        };
+
+        /// <summary>The jets a player can pick.</summary>
+        public static readonly IReadOnlyList<AircraftDef> All = new[] { RateJet, RadiusJet };
+
+        /// <summary>A jet type read from the network or a file: anything that isn't a playable jet is the rate jet.</summary>
+        public static AircraftType TypeOf(int v) => v >= 0 && v < All.Count ? (AircraftType)v : AircraftType.RateJet;
+
+        public static AircraftDef Get(AircraftType type) => type == AircraftType.Base ? Base : All[(int)type];
     }
 
     /// <summary>Global tuning that isn't tied to one aircraft. The static (not const) ones can be changed in the dev menu.</summary>
@@ -259,7 +319,7 @@ namespace AllTheCircles.Sim
         public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
-        public static bool BotMatchupRate = false; // harness probe: read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed
+        public static bool BotMatchupRate = true; // read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed
         public static float BotRateFloor = 0.85f, BotRateResume = 1.05f; // harness probe: x corner speed where a rate fighter unloads, and where it fights again
         public static float SlowAlphaQ0 = 2000f, SlowAlphaQ1 = 0f, SlowAlphaShare = 0.5f; // harness probe: slow-flight alpha limit (Q1 0: off)
         public static float DepartSpeed = 0f, DepartTime = 2.5f; // harness probe: x 1 g stall speed below which a hard pull departs (0: off)

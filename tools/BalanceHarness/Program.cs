@@ -138,7 +138,7 @@ return 0;
 
 void RunMode()
 {
-    if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), report);
+    if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), report);
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
         argList.Count > 2 ? argList[2].Split(',') : null);
@@ -165,7 +165,7 @@ void RunMode()
 Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create = null)
 {
     var results = new Tally[n];
-    var types = Enumerable.Repeat(AircraftType.Fighter, size).ToArray();
+    var types = Enumerable.Repeat(AircraftType.Base, size).ToArray();
     Parallel.For(0, n, i =>
     {
         int seed = i + 1;
@@ -335,7 +335,7 @@ World NeutralPass(int seed)
     for (int team = 0; team < 2; team++)
     {
         float side = team == 0 ? -1f : 1f;
-        w.Spawn(AircraftType.Fighter, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+        w.Spawn(AircraftType.Base, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
             new System.Numerics.Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
     }
     Sensors.Update(w);
@@ -361,7 +361,7 @@ void RunDuel(string rowName, string colName)
     var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence, BotStyle.Classic };
     BotStyle Find(string n) => styles.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
     var (r, c) = (Find(rowName), Find(colName));
-    Duel.Run(matches, r, c, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), "from the normal start", report);
+    Duel.Run(matches, r, c, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), "from the normal start", report);
     Duel.Run(matches * 4, r, c, NeutralPass, "from a neutral pass", report);
 }
 

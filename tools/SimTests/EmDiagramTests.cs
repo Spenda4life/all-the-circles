@@ -17,7 +17,7 @@ namespace AllTheCircles.Tests
         static Aircraft StandardJet(float height = Jets.TestAltitude)
         {
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, height, 0f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, height, 0f), SimMath.Forward, 250f, null);
             a.Body.Fuel = a.StartFuel;
             return a;
         }
@@ -114,7 +114,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void ADifferentAirframeGivesADifferentDiagram()
         {
-            var def = AircraftDefs.Fighter;
+            var def = AircraftDefs.Base;
             var frame = def.Frame.Clone();
             frame.WingArea *= 1.3f;
             var fbw = def.Fbw.Clone();

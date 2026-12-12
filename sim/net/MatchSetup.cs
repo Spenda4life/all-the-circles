@@ -11,6 +11,7 @@ namespace AllTheCircles.Sim.Net
         public int Slot; // the aircraft id
         public string Name;
         public Store Outer, Inner;
+        public AircraftType Jet;
     }
 
     /// <summary>
@@ -64,6 +65,7 @@ namespace AllTheCircles.Sim.Net
                 w.Str(h.Name);
                 w.U8((int)h.Outer);
                 w.U8((int)h.Inner);
+                w.U8((int)h.Jet);
             }
             // The host's dev-menu values as (index, value): 6 bytes each, so even all of them fit the lobby packet.
             var pairs = Sim.Tuning.SharedPairs(Tuning);
@@ -79,7 +81,7 @@ namespace AllTheCircles.Sim.Net
             int n = r.U8();
             if (n > NetConfig.MaxPlayers) { r.Ok = false; return s; }
             for (int i = 0; i < n && r.Ok; i++)
-                s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()) });
+                s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Outer = MatchSetup.StoreOf(r.U8()), Inner = MatchSetup.StoreOf(r.U8()), Jet = AircraftDefs.TypeOf(r.U8()) });
             int nt = r.U8();
             var pairs = new List<(int, float)>(nt);
             for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U16(), r.F32()));
@@ -90,6 +92,19 @@ namespace AllTheCircles.Sim.Net
 
     public static class MatchSetup
     {
+        /// <summary>
+        /// Which jet every seat flies: each person's own pick, and for a bot a rate or radius jet drawn from the seed, so the
+        /// host and every client draw the same ones.
+        /// </summary>
+        public static (AircraftType[] team0, AircraftType[] team1) Jets(MatchStart s)
+        {
+            var all = new AircraftType[2 * s.TeamSize];
+            var pick = new SimRandom(s.Seed ^ 0x2545f491);
+            for (int i = 0; i < all.Length; i++) all[i] = AircraftDefs.TypeOf((int)(pick.NextUInt() % (uint)AircraftDefs.All.Count));
+            foreach (var h in s.Humans) if (h.Slot >= 0 && h.Slot < all.Length) all[h.Slot] = h.Jet;
+            return (all[..s.TeamSize], all[s.TeamSize..]);
+        }
+
         public static Store StoreOf(int v) => v >= 0 && v <= (int)Store.Jammer ? (Store)v : Store.Missiles;
 
         /// <summary>
@@ -99,9 +114,8 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public static World Create(MatchStart s, Terrain terrain)
         {
-            var team = new List<AircraftType>();
-            for (int i = 0; i < s.TeamSize; i++) team.Add(AircraftType.Fighter);
-            var w = World.CreateMatch(team, team, s.Seed, terrain);
+            var (team0, team1) = Jets(s);
+            var w = World.CreateMatch(team0, team1, s.Seed, terrain);
 
             int[] n = { 1, 1 };
             foreach (var a in w.Aircraft) a.Name = $"{World.TeamName(a.Team)} {n[a.Team]++}";

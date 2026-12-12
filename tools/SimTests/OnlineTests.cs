@@ -487,7 +487,7 @@ namespace AllTheCircles.Tests
         {
             var gun = WeaponDefs.Gun;
             var fl = WeaponDefs.Flare;
-            var def = AircraftDefs.Fighter;
+            var def = AircraftDefs.Base;
             float overheat = gun.SecondsToOverheat, health = def.Health;
             bool auto = fl.Auto;
             try
@@ -884,6 +884,7 @@ namespace AllTheCircles.Tests
             w.I8(team);
             w.U8(0);
             w.U8(0);
+            w.U8(0); // the rate jet
             w.U64(token);
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }

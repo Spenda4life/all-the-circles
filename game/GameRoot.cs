@@ -22,7 +22,7 @@ namespace AllTheCircles.Game
         /// <summary>What the player takes into the match, picked on the menu.</summary>
         public Loadout PlayerLoadout = Loadouts.Standard;
         /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
-        public AircraftType PlayerJet = AircraftType.Fighter;
+        public AircraftType PlayerJet = AircraftType.RateJet;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
@@ -209,6 +209,8 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--netlag=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lag)) _netLag = lag / 1000f;
                 else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
                 else if (a == "--botseat") _botSeat = true;
+                else if (a == "--jet=radius") PlayerJet = AircraftType.RadiusJet; // the smoke test flies one of each
+                else if (a == "--jet=rate") PlayerJet = AircraftType.RateJet;
                 else if (a == "--netstats") _netStats = true;
                 else if (a == "--norecord") PlaytestRecorder.Enabled = false;
                 else if (a == "--portmap") _forcePortMap = true;
@@ -286,7 +288,7 @@ namespace AllTheCircles.Game
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // following it, the enemy on a plan.
             var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, Tuning = Tuning.ExportShared() };
-            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner });
+            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner, Jet = PlayerJet });
             start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
@@ -300,10 +302,9 @@ namespace AllTheCircles.Game
             else
             {
                 _evidence.EndMatch(); // the network test session isn't recorded
-                var team = new List<AircraftType>();
-                for (int i = 0; i < TeamSize; i++) team.Add(AircraftType.Fighter);
+                var (team0, team1) = MatchSetup.Jets(start);
                 // The world set up above becomes the server; the player flies, sees and hears a client's copy of it.
-                Net = new NetSession(World, World.CreateMatch(team, team, _seed, Terrain), Player.Id, Pilot,
+                Net = new NetSession(World, World.CreateMatch(team0, team1, _seed, Terrain), Player.Id, Pilot,
                     NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss, _seed);
                 World = Net.View;
                 Player = World.Get(Player.Id);
@@ -537,6 +538,7 @@ namespace AllTheCircles.Game
                 Server.HostPlayer.Name = PlayerName;
                 Server.HostPlayer.Outer = PlayerLoadout.Outer;
                 Server.HostPlayer.Inner = PlayerLoadout.Inner;
+                Server.HostPlayer.Jet = PlayerJet;
                 if (Phase == Phase.Lobby) Server.TeamSize = TeamSize;
                 Server.Poll(now);
                 foreach (var n in Server.Notices) Note(n);
@@ -548,6 +550,7 @@ namespace AllTheCircles.Game
                 Client.Name = PlayerName;
                 Client.Outer = PlayerLoadout.Outer;
                 Client.Inner = PlayerLoadout.Inner;
+                Client.JetType = PlayerJet;
                 Client.Poll(now);
                 if (Client.State == OnlineClient.Status.Closed)
                 {
