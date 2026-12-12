@@ -149,6 +149,8 @@ namespace AllTheCircles.Sim
             Id = id;
             Team = team;
             Def = def;
+            Body.Frame = def.Frame;
+            Body.Fbw = def.Fbw;
             Name = def.Name;
             Health = def.Health;
             Flares = StartFlares = def.Flares;

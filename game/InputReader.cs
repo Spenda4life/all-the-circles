@@ -2,7 +2,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight }
+    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4 }
 
     /// <summary>What the controller's buttons mean right now.</summary>
     public enum PadMode { Fly, Dead, Map, Menu, Over }
@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         {
             Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
             Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.F1,
-            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright,
+            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4,
         };
 
         private static readonly bool[] _held = new bool[Map.Length];
