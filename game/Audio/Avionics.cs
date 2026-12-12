@@ -165,4 +165,41 @@ namespace AllTheCircles.Game.Audio
             }
         }
     }
+    /// <summary>
+    /// Stall horn: a low, buzzy horn while the wing is past the flight computer's alpha limit (only possible with the
+    /// limiter off). It pulses at the limit and runs together into one steady blare as the wing goes deep into the stall,
+    /// so the ear knows how hard the pull is dumping energy without looking.
+    /// </summary>
+    public sealed class StallHorn
+    {
+        /// <summary>0 off; above 0 sounding, 1 deep in the stall.</summary>
+        public float Depth;
+        public float Level = 1f;
+        public float F = 420f;                     // Hz: lower than the master caution, so the two never sound alike
+        public float SlowRate = 4f, FastRate = 9f; // pulses a second at the limit and near the stall
+        public float Gain = 0.13f;
+
+        private float _ph, _pulse, _env;
+
+        public bool Silent => Depth <= 0f && _env < 1e-4f;
+
+        public void Render(float[] l, float[] r, int n, float duck)
+        {
+            if (Silent) { _ph = _pulse = 0f; return; }
+            float d = Dsp.Clamp01(Depth);
+            float rate = SlowRate + (FastRate - SlowRate) * d;
+            float duty = 0.55f + 0.45f * Dsp.Smooth((d - 0.6f) / 0.4f); // past 60%, the gaps close into one blare
+            float atk = Dsp.Follow(0.004f);
+            for (int i = 0; i < n; i++)
+            {
+                _pulse += rate * Dsp.Inv; if (_pulse >= 1f) _pulse -= 1f;
+                float want = Depth > 0f && _pulse < duty ? 1f : 0f;
+                _env += (want - _env) * atk;
+                _ph += F * Dsp.Inv; if (_ph >= 1f) _ph -= 1f;
+                float tone = MathF.Sin(_ph * Dsp.Tau) * 0.5f + Dsp.Pulse(_ph, 0.3f, F * Dsp.Inv) * 0.4f;
+                float s = tone * _env * Gain * Level * duck;
+                l[i] += s; r[i] += s;
+            }
+        }
+    }
 }

@@ -61,6 +61,7 @@ namespace AllTheCircles.Game
         // Avionics: seeker tone (our lock) and master caution (a missile on us), through the headset.
         private readonly SeekerTone _seeker = new SeekerTone();
         private readonly MasterCaution _caution = new MasterCaution();
+        private readonly StallHorn _horn = new StallHorn();
         private Comms _commsL, _commsR;
         private readonly float[] _al = new float[N], _ar = new float[N];
         private float _duckSeeker = 1f, _duckCaution = 1f;
@@ -176,6 +177,7 @@ namespace AllTheCircles.Game
 
             _seeker.Active = false;
             _caution.On = false;
+            _horn.Depth = 0f;
             _engG.Target = _burnG.Target = _windG.Target = _gunG.Target = 0f;
             bool msl = false, locking = false;
 
@@ -196,6 +198,9 @@ namespace AllTheCircles.Game
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
                 msl = p.Threat != null;
                 _caution.On = msl;
+                // Stall horn: past the alpha limit, which only the limiter-off pull reaches.
+                float past = p.Body.PastLimit;
+                _horn.Depth = past > 0f ? Mathf.Max(past, p.Body.Stall) : 0f;
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
                 bool fuel = p.Fuel > 0f;
@@ -511,11 +516,12 @@ namespace AllTheCircles.Game
             _engG.Begin(0.2f); _engF.Begin(0.2f); _burnG.Begin(0.12f); _windG.Begin(0.2f);
             _gunG.Begin(0.01f); _gunHeat.Begin(0.05f);
 
-            if (!_seeker.Silent || !_caution.Silent)
+            if (!_seeker.Silent || !_caution.Silent || !_horn.Silent)
             {
                 System.Array.Clear(_al); System.Array.Clear(_ar);
                 _seeker.Render(_al, _ar, N, _duckSeeker);
                 _caution.Render(_al, _ar, N, _duckCaution);
+                _horn.Render(_al, _ar, N, _duckCaution * 0.8f);
                 for (int i = 0; i < N; i++) { _l[i] += _commsL.Tick(_al[i]); _r[i] += _commsR.Tick(_ar[i]); }
             }
 
