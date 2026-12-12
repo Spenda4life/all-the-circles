@@ -228,6 +228,13 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                 case SimEventType.Kill:
                     if (firstKill < 0f) firstKill = w.Time;
                     if (e.ActorId < 0 && e.Text.Contains("collided with")) t.MidAirs++; // a jet killed in a mid-air
+                    else if (e.ActorId < 0 && w.Get(e.TargetId)?.DeathCause == World.SamKill)
+                    {
+                        // Killed by the SAM ring (#113): with fuel left it is a bot that let the ring catch it.
+                        t.RingKills++;
+                        if (w.Get(e.TargetId).Fuel > 0f) t.FuelledRingKills++;
+                        if (showCrashes) t.CrashLines.Add($"  ring {(w.Get(e.TargetId).Fuel > 0f ? "FUELLED" : "empty")} seed={seed} t={w.Time:0}");
+                    }
                     else if (e.ActorId < 0)
                     {
                         var c = w.Get(e.TargetId);
@@ -262,6 +269,13 @@ Tally RunMatch(World w, bool swap, int seed = 0)
     int winner = w.Winner;
     if (swap && winner >= 0) winner = 1 - winner;
     if (winner == 0) t.Wins++; else if (winner == 1) t.Losses++; else t.Draws++;
+    // Decided matches still running when the ring starts, and when it reaches 23 km (Flank's and Pincer's low leg).
+    if (winner >= 0)
+    {
+        t.Decided++;
+        if (w.Time >= SimConfig.RingStart) t.DecidedAtRingStart++;
+        if (w.Time >= SimConfig.RingTimeAt(23000f)) t.DecidedAtRing23++;
+    }
     int row = swap ? 1 : 0;
     t.RowSurvivors += w.AliveCount(row);
     t.ColSurvivors += w.AliveCount(1 - row);
@@ -273,12 +287,12 @@ Tally RunMatch(World w, bool swap, int seed = 0)
 void RunStandard()
 {
     Console.WriteLine($"TEAM SIZES ({matches} matches each, full bots)\n");
-    Console.WriteLine("size   secs  merge  at merge  timeout   gun  msl  crash fuel/empty  midair  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left  extends");
+    Console.WriteLine("size   secs  merge  at merge  timeout   gun  msl  crash fuel/empty  midair  flameout  shots  hits  pk    decoyed lost spent  flares  fuel left  extends  ring fuel/empty");
     foreach (int size in new[] { 1, 2, 4 })
     {
         var t = Play(size, matches, (w, swap) => { });
         report.Add("sizes", $"{size}v{size}", t);
-        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.AtMergePct,7:0}%  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.MidAirs,6}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}");
+        Console.WriteLine($"{size}v{size}  {t.Time / t.Matches,5:0}  {(t.Merged > 0 ? t.MergeTime / t.Merged : 0),5:0}  {t.AtMergePct,7:0}%  {t.TimedOut,7}  {t.Guns,4} {t.MissileKills,4}  {t.FuelledCrashes,10}/{t.EmptyCrashes,-5}  {t.MidAirs,6}  {t.Flameouts,8}  {t.Shots,5} {t.Hits,5}  {t.Pk,3:0}%  {t.Decoyed,7} {t.Lost,4} {t.Spent,5}  {t.FlaresUsed / (float)t.Matches,6:0}  {100f * t.Fuel / t.Matches,8:0}%  {t.Extensions,7}  {t.FuelledRingKills,9}/{t.RingKills - t.FuelledRingKills}");
         PrintCrashes(t);
     }
 
@@ -302,7 +316,7 @@ void RunStandard()
         }
         Console.WriteLine();
     }
-    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; jets lost in mid-airs: {matrix.MidAirs}; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
+    Console.WriteLine($"\nstyle matrix crashes: {matrix.FuelledCrashes} fuelled, {matrix.EmptyCrashes} empty; killed by the ring: {matrix.FuelledRingKills} fuelled, {matrix.RingKills - matrix.FuelledRingKills} empty; jets lost in mid-airs: {matrix.MidAirs}; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
     report.Add("styles 1v1", "all", matrix);
     PrintCrashes(matrix);
 
@@ -432,13 +446,22 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
         }
 
         // How the matches went, per plan, all its matches (mirror included).
-        Console.WriteLine($"\n{"plan",-11} {"secs",5} {"timeout",8} {"flameouts",10} {"gun",5} {"msl",5} {"crash",6} {"pk",5} {"fuel left",10}");
+        Console.WriteLine($"\n{"plan",-11} {"secs",5} {"timeout",8} {"flameouts",10} {"gun",5} {"msl",5} {"crash",6} {"pk",5} {"fuel left",10} {"ring fuel/empty",16}");
         for (int p = 0; p < plans.Length; p++)
         {
             var sum = new Tally();
             for (int q = 0; q < plans.Length; q++) sum.Add(p <= q ? cells[p, q] : cells[q, p].Flipped());
             report.Add($"{title} {size}v{size}", $"{plans[p].Name} all", sum);
-            Console.WriteLine($"{plans[p].Name,-11} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}%");
+            Console.WriteLine($"{plans[p].Name,-11} {sum.Time / sum.Matches,5:0} {sum.TimedOut,8} {sum.Flameouts,10} {sum.Guns,5} {sum.MissileKills,5} {sum.Crashes,6} {sum.Pk,4:0}% {100f * sum.Fuel / sum.Matches,9:0}% {$"{sum.FuelledRingKills}/{sum.RingKills - sum.FuelledRingKills}",16}");
+        }
+        {
+            // The whole matrix once (each pairing once): ring kills, timeouts and how late decided matches ran (#113).
+            var all = new Tally();
+            for (int r = 0; r < plans.Length; r++) for (int c = r; c < plans.Length; c++) all.Add(cells[r, c]);
+            report.Add($"{title} {size}v{size}", "all pairings", all);
+            float Pct(int n) => all.Decided == 0 ? 0f : 100f * n / all.Decided;
+            Console.WriteLine($"all pairings: {all.TimedOut} timeouts in {all.Matches}; killed by the ring {all.FuelledRingKills} fuelled, {all.RingKills - all.FuelledRingKills} empty; " +
+                $"decided matches still running at the ring's start ({SimConfig.RingStart:0} s) {Pct(all.DecidedAtRingStart):0}%, at 23 km ({SimConfig.RingTimeAt(23000f):0} s) {Pct(all.DecidedAtRing23):0}%");
         }
 
         // CRASHES=1: every crash, under the pairing it happened in (#60).
@@ -472,6 +495,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
 sealed class Tally
 {
     public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, FuelledCrashes, EmptyCrashes, MidAirs, Flameouts, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed, Extensions, Extended, AtMerge;
+    public int RingKills, FuelledRingKills, Decided, DecidedAtRingStart, DecidedAtRing23;
     public int RowSurvivors, ColSurvivors;
     public float Time, MergeTime, Fuel;
     /// <summary>s after the first merge within which a first kill counts as decided at the merge.</summary>
@@ -488,6 +512,7 @@ sealed class Tally
         Matches += o.Matches; Wins += o.Wins; Losses += o.Losses; Draws += o.Draws; Merged += o.Merged; TimedOut += o.TimedOut;
         Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; FuelledCrashes += o.FuelledCrashes; EmptyCrashes += o.EmptyCrashes; MidAirs += o.MidAirs; Flameouts += o.Flameouts; Shots += o.Shots; Hits += o.Hits;
         Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed; Extensions += o.Extensions; Extended += o.Extended; AtMerge += o.AtMerge;
+        RingKills += o.RingKills; FuelledRingKills += o.FuelledRingKills; Decided += o.Decided; DecidedAtRingStart += o.DecidedAtRingStart; DecidedAtRing23 += o.DecidedAtRing23;
         RowSurvivors += o.RowSurvivors; ColSurvivors += o.ColSurvivors;
         Time += o.Time; MergeTime += o.MergeTime; Fuel += o.Fuel;
         foreach (var kv in o.CrashText) CrashText[kv.Key] = CrashText.GetValueOrDefault(kv.Key) + kv.Value;

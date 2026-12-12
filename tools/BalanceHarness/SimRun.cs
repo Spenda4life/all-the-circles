@@ -379,7 +379,7 @@ static class SimRun
                 var loser = jet[1 - f.Winner];
                 string cause = loser.DeathCause ?? "";
                 f.KillType = cause.EndsWith("(guns)") ? "gun" : cause.EndsWith("(missile)") ? "missile"
-                    : cause.StartsWith("collided") ? "collision" : cause == "left the arena" ? "arena" : "ground";
+                    : cause.StartsWith("collided") ? "collision" : cause == World.SamKill ? "arena" : "ground";
                 if (f.KillType == "gun") f.HeadOnGunKill = SimMath.Angle(loser.Forward, jet[f.Winner].Position - loser.Position) < 60f * SimMath.Deg2Rad;
             }
             res[k] = f;

@@ -604,7 +604,7 @@ namespace AllTheCircles.Game
             DrawGunPipper(w, me, mePos);
             DrawStores(me);
             DrawScope(w, me);
-            DrawWarnings(me);
+            DrawWarnings(w, me);
             if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
             if (_showHelp) DrawHelp(me);
         }
@@ -817,7 +817,7 @@ namespace AllTheCircles.Game
             return beam ? "FLARES OUT · HOLD THE BEAM" : "FLARES OUT · BEAM IT";
         }
 
-        private void DrawWarnings(Aircraft me)
+        private void DrawWarnings(World w, Aircraft me)
         {
             float merge = Root.NearestKnownRange();
             if (merge <= SimConfig.MergeRange)
@@ -879,7 +879,17 @@ namespace AllTheCircles.Game
                 cy += 44 * _scale;
             }
             if (me.OutOfBoundsTime > 0)
-                Text(R(0, cy, W, 40 * _scale), $"LEAVING ARENA  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Amber));
+            {
+                Text(R(0, cy, W, 40 * _scale), $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Warn));
+                return;
+            }
+            // The SAM ring (#113): one quiet line, only when it is close in time or distance.
+            float toStart = SimConfig.RingStart - w.Time;
+            float gap = SimConfig.ArenaRadiusAt(w.Time) - Mathf.Sqrt(me.Position.X * me.Position.X + me.Position.Z * me.Position.Z);
+            if (SimConfig.RingStart < w.TimeLimit && toStart > 0f && toStart < 30f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM ring closes in {toStart:0}s", _labelCenter.With(Amber));
+            else if (gap < 3000f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM ring {gap / 1000f:0.0} km", _labelCenter.With(Amber));
         }
 
         private void DrawTeamStatus(World w)

@@ -13,6 +13,8 @@ namespace AllTheCircles.Sim
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
+        private const float RingLookAhead = 10f; // s: bots keep inside the SAM ring as it will be this far ahead...
+        private const float RingLead = 3f;       // ...from where they will be this far ahead on their present path
         private const float FineAimTime = 0.5f;  // s: close to the nose, a sideways error is turned out in about this long...
         private const float FineAimBank = 30f * SimMath.Deg2Rad; // ...by a bank toward it of no more than this (no rudder, #115)
         private const float PulloutG = 0.8f;      // share of the available g a pull-out is planned at: room for lag and the roll
@@ -153,13 +155,13 @@ namespace AllTheCircles.Sim
                     desired = SimMath.SafeNormalize(Vector3.Lerp(desired, Vector3.Normalize(up), urgency), up);
                 if (urgency > 0.3f) maxG = Math.Max(maxG, SimMath.Lerp(maxG, fullG, SimMath.InverseLerp(0.3f, 0.7f, urgency)));
             }
-            // Stay inside the arena.
-            float r = SimMath.Flat(me.Position).Length();
-            if (r > SimConfig.ArenaRadius * 0.85f)
+            // Stay inside the SAM ring (#113).
+            float push = RingPush(w, me);
+            if (push > 0f)
             {
                 Vector3 home = SimMath.SafeNormalize(-SimMath.Flat(me.Position), SimMath.Forward);
-                float t = SimMath.InverseLerp(SimConfig.ArenaRadius * 0.85f, SimConfig.ArenaRadius * 0.97f, r);
-                desired = SimMath.SafeNormalize(Vector3.Lerp(desired, home + new Vector3(0, desired.Y, 0), t), home);
+                desired = SimMath.SafeNormalize(Vector3.Lerp(desired, home + new Vector3(0, desired.Y, 0), push), home);
+                maxG = Math.Max(maxG, SimMath.Lerp(maxG, fullG * 0.7f, push));
             }
             if (me.Altitude > SimConfig.ServiceCeiling && desired.Y > 0) desired = Vector3.Normalize(SimMath.Flat(desired) + new Vector3(0, -0.1f, 0));
             // Too slow to climb: level off and let the speed come back.
@@ -177,6 +179,25 @@ namespace AllTheCircles.Sim
                 maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.Fbw.MaxAlpha * share)));
             }
             return SimMath.SafeNormalize(desired, me.Forward);
+        }
+
+        /// <summary>
+        /// How hard to turn for home from the SAM ring (#113): 0 well inside, 1 at the edge, the 85% to 97% blend of the ring
+        /// as it will be in RingLookAhead s (it closes toward the jet). The jet is measured where it would end up if it turned
+        /// for home now: its outward speed carried for RingLead s, plus the turn it needs at 0.7 of its g limit. A run outward
+        /// at 390 m/s has a turn of over 2 km, as wide as half the closed ring, and has to start back long before the edge.
+        /// </summary>
+        public static float RingPush(World w, Aircraft me)
+        {
+            float ring = SimConfig.ArenaRadiusAt(w.Time + RingLookAhead);
+            Vector3 flat = SimMath.Flat(me.Position);
+            float r = flat.Length();
+            if (r < 1f) return 0f;
+            Vector3 vel = SimMath.Flat(me.Velocity);
+            float outward = Math.Max(0f, Vector3.Dot(vel, flat / r));
+            float turn = me.Speed * me.Speed / (SimMath.G * Math.Max(me.Body.Fbw.MaxG * 0.7f, 1f));
+            float reach = r + outward * RingLead + turn * outward / Math.Max(me.Speed, 1f);
+            return SimMath.InverseLerp(ring * 0.85f, ring * 0.97f, reach);
         }
 
         /// <summary>

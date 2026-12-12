@@ -49,6 +49,8 @@ namespace AllTheCircles.Sim
         public MatchState State = MatchState.Running;
         public int Winner = -1; // -1 = draw / undecided
         public float TimeLimit = SimConfig.TimeLimit;
+        /// <summary>The kill cause of a jet that stayed outside the SAM ring too long (#113).</summary>
+        public const string SamKill = "fell to the SAMs";
 
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
         public readonly Dictionary<int, SweepBlip>[] Sweep = { new Dictionary<int, SweepBlip>(), new Dictionary<int, SweepBlip>() };
@@ -173,16 +175,17 @@ namespace AllTheCircles.Sim
 
             // 4. Mid-airs, ground and boundary.
             CheckCollisions();
+            float ring = SimConfig.ArenaRadiusAt(Time);
             foreach (var a in Aircraft)
             {
                 if (!a.Alive) continue;
                 a.Clearance = a.Position.Y - Surface(a.Position);
                 if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f ? "went into the sea" : "hit the ground");
                 float r = SimMath.Flat(a.Position).Length();
-                if (r > SimConfig.ArenaRadius)
+                if (r > ring)
                 {
                     a.OutOfBoundsTime += dt;
-                    if (a.OutOfBoundsTime > SimConfig.OutOfBoundsKillTime) Kill(a, null, "left the arena");
+                    if (a.OutOfBoundsTime > SimConfig.OutOfBoundsKillTime) Kill(a, null, SamKill);
                 }
                 else a.OutOfBoundsTime = 0f;
             }
