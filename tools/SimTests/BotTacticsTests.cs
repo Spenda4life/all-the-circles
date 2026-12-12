@@ -18,7 +18,7 @@ namespace AllTheCircles.Tests
             for (int team = 0; team < 2; team++)
             {
                 float side = team == 0 ? -1f : 1f;
-                var a = w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+                var a = w.Spawn(AircraftType.Base, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
                     new Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
                 ((BotBrain)a.Pilot).Style = team == 0 ? team0 : team1;
             }
@@ -155,7 +155,7 @@ namespace AllTheCircles.Tests
             for (int team = 0; team < 2; team++)
             {
                 float side = team == 0 ? -1f : 1f;
-                var a = w.Spawn(AircraftType.Fighter, team, new Vector3(r.Range(-30f, 30f), alt, side * 1500f),
+                var a = w.Spawn(AircraftType.Base, team, new Vector3(r.Range(-30f, 30f), alt, side * 1500f),
                     new Vector3(0f, 0f, -side), r.Range(190f, 230f), new BotBrain(r.NextUInt().GetHashCode()));
                 ((BotBrain)a.Pilot).Style = style;
             }
@@ -341,7 +341,7 @@ namespace AllTheCircles.Tests
             // the head-on pass and the re-merges after it. Measured 65 to 67% of decided matches (400 to 800); 53% before #54.
             const int n = 200;
             var won = new int[n];
-            var fighter = new[] { AircraftType.Fighter };
+            var fighter = new[] { AircraftType.Base };
             Parallel.For(0, n, i =>
             {
                 int seed = i + 1;

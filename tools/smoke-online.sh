@@ -5,7 +5,7 @@
 #   tools/smoke-online.sh          # Linux; downloads the matching Godot .NET build once into the user cache
 #   GODOT=/path/to/godot tools/smoke-online.sh   # any OS, e.g. Git Bash on Windows with the owner's editor
 #
-# Runs: 1 clean link; 2 --netlag=100 --netloss=5 on the join copy; 3 rejoin (kill -9 the join copy in the match, start it
+# Runs (the join copy flies the radius jet in 1 and 2, the host the rate jet): 1 clean link; 2 --netlag=100 --netloss=5 on the join copy; 3 rejoin (kill -9 the join copy in the match, start it
 # again with the same --token, it must take its jet back); 4 the debrief online (issue #139): a short match (--tuning puts
 # the teams 4 km apart) that the host records, and the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
 # results screen (--fetchdebrief), opens its debrief headless and plays it to the end.
@@ -97,7 +97,7 @@ pair() {
     # The host quits a few seconds after the join copy: with fake lag the client's world runs behind the host's.
     start "$h" 120 --host --autostart=2 --quit=34 --token=5A0A0A0A0A0A0001; hp=$STARTED
     sleep 2
-    start "$j" 120 --join=127.0.0.1 --quit=30 --token=5A0A0A0A0A0A0002 "$@"; jp=$STARTED
+    start "$j" 120 --join=127.0.0.1 --jet=radius --quit=30 --token=5A0A0A0A0A0A0002 "$@"; jp=$STARTED
     finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
     host_ok "$run" "$h"; client_ok "$run" "$j" join
     clean "$run" "$h" host; clean "$run" "$j" join

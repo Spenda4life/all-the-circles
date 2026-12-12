@@ -55,7 +55,6 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [x] Loadouts that mean something, step 1 (#163): re-measured the six on today's sim; only Missiles x2 helped any plan, so the picker offers it alone and every role flies it ([strategy.md](strategy.md) round 18). The pre-game choice now waits on a new option (#160, a second jet)
 - [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
 - [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
@@ -88,6 +87,9 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief, part 4 of 4 (#139): online sessions: a friend's results screen fetches the host's replay (chunks with resends, a hash check, paced at 125 KB/s from the host) and opens the same viewer; `tools/smoke-online.sh` fetches and plays it headless
 - [x] Debrief: drops, bot takeovers and returns in the event list (#152): the host's seat changes go in the replay (format 5) at the world's tick, each with its own mark
 - [x] EM diagrams (owner's ask): `sim/flight/EmDiagram.cs` (lift limit, g limit, limiter-off lift, sustained turn, corner, radius lines, Ps) from each jet type's own airframe; on the front page and lobby for the picked jet and pylons, and in the debrief for the followed and compared jets with a dot where each is at the playhead
+- [x] Two jets (owner's ask): the rate jet (F-16 look) and the radius jet (Super Hornet look) as the standard sim spec flies them, picked on the Jet row offline and online; bots draw one each from the seed
+- [x] Jet is the only pre-match choice (owner's ask): pylon picker hidden; every jet carries two missiles and 300 gun rounds, spent is spent
+- [x] Loadouts measured on today's sim (#163): no loadout but Missiles x2 helped any plan (jammers at most +4.4 points, Bait's flare pods -4.5), so hiding the picker loses nothing ([strategy.md](strategy.md) round 18); `ROLELOADOUTS=<plan>` measures a role's pods
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 

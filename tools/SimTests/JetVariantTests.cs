@@ -30,7 +30,7 @@ namespace AllTheCircles.Tests
         public void TheBurnerHeatIsTheAirframes()
         {
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
             a.Body.Power = 2f;
             Vector3 behind = a.Position - a.Forward * 1000f;
             Assert.That(Heat.Of(a, behind), Is.EqualTo(4f).Within(1e-4f), "the default: full dry 1, plus 3 for the burner");
@@ -43,7 +43,7 @@ namespace AllTheCircles.Tests
         public void TheCarrierHangsSixMissilesAndTheirWeight()
         {
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
             float stores = a.Body.StoresMass;
             Get("Carrier").Apply(a);
             Assert.That(a.Missiles, Is.EqualTo(6));
@@ -55,7 +55,7 @@ namespace AllTheCircles.Tests
         {
             float burn = WeaponDefs.Missile.BurnTime, mass = WeaponDefs.Missile.LaunchMass;
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
             Assert.That(a.MissileKind, Is.SameAs(WeaponDefs.Missile), "a jet carries the shared, tunable missile by default");
             float stores = a.Body.StoresMass;
             Get("Striker").Apply(a);
@@ -72,8 +72,8 @@ namespace AllTheCircles.Tests
         public void AFiredMissileIsTheShootersKind()
         {
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
-            var t = w.Spawn(AircraftType.Fighter, 1, new Vector3(0f, 4000f, 3000f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var t = w.Spawn(AircraftType.Base, 1, new Vector3(0f, 4000f, 3000f), SimMath.Forward, 250f, null);
             Get("Striker").Apply(a);
             a.LockTargetId = t.Id;
             a.LockProgress = 1f;
@@ -87,7 +87,7 @@ namespace AllTheCircles.Tests
         {
             float g = FlightDefaults.Fbw.MaxG, roll = FlightDefaults.Fbw.RollRate;
             var w = new World(1);
-            var a = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
+            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
             Assert.That(a.Body.Fbw, Is.SameAs(FlightDefaults.Fbw), "a jet flies the shared, tunable flight computer by default");
             Get("Delta8g").Apply(a);
             Assert.That(a.Body.Fbw, Is.Not.SameAs(FlightDefaults.Fbw));

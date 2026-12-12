@@ -236,25 +236,18 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheHostTurnsAFriendsUnofferedPickIntoStandard()
+        public void TheHostFliesEveryFriendOnTheMatchLoadoutWhateverTheyPicked()
         {
-            var cut = Loadouts.All.FirstOrDefault(l => !Loadouts.IsOffered(l));
-            Assume.That(cut, Is.Not.Null, "the picker offers every loadout");
-            using var s = new Session(2);
-            s.Clients[0].Outer = cut.Outer;
-            s.Clients[0].Inner = cut.Inner;
-            var kept = Loadouts.Offered[Loadouts.Offered.Count - 1];
-            s.Clients[1].Outer = kept.Outer;
-            s.Clients[1].Inner = kept.Inner;
+            // #163: while the jet is the only pre-match choice, a friend's other pylons (an older build, broken bytes) aren't flown.
+            using var s = new Session(1);
+            s.Clients[0].Outer = Store.Jammer;
+            s.Clients[0].Inner = Store.Jammer;
             s.Run(1f);
-            var p0 = s.Server.Players.First(p => p.Id == s.Clients[0].MyId);
-            var p1 = s.Server.Players.First(p => p.Id == s.Clients[1].MyId);
-            Assert.That(p0.Loadout, Is.SameAs(Loadouts.Standard), $"{cut.Name} isn't offered: the friend flies Standard");
-            Assert.That(p1.Loadout, Is.SameAs(kept), "an offered pick is kept");
+            var p = s.Server.Players.First(q => q.Id == s.Clients[0].MyId);
+            Assert.That(p.Loadout, Is.SameAs(Loadouts.Game));
             s.Launch();
             s.Run(0.5f);
-            Assert.That(s.World.Get(s.Server.Match.SlotOf(p0.Id)).Loadout, Is.SameAs(Loadouts.Standard));
-            Assert.That(s.World.Get(s.Server.Match.SlotOf(p1.Id)).Loadout, Is.SameAs(kept));
+            Assert.That(s.World.Get(s.Server.Match.SlotOf(p.Id)).Loadout, Is.SameAs(Loadouts.Game));
         }
 
         [Test]
@@ -376,7 +369,7 @@ namespace AllTheCircles.Tests
 
             using var s = new Session(2, lag: lag, loss: 0.05f);
             s.Run(1f);
-            s.Launch(seed: 18, teamSize: 3); // a match with flares in it (seeds 3, then 4 and 2, fell to 18 as bot flying changed; 18 has 54 on main, 34 with #116's over-pull bleed)
+            s.Launch(seed: 10, teamSize: 3); // a match with flares in it (seeds 3, 4, 2, then 18 as bot flying changed; 10 has 40 with two missiles a jet)
             var host = new FlareLog();
             var firstShown = new List<Dictionary<int, int>> { new Dictionary<int, int>(), new Dictionary<int, int>() };
             var drawn = new List<Dictionary<int, Flare>> { new Dictionary<int, Flare>(), new Dictionary<int, Flare>() };
@@ -509,7 +502,7 @@ namespace AllTheCircles.Tests
         {
             var gun = WeaponDefs.Gun;
             var fl = WeaponDefs.Flare;
-            var def = AircraftDefs.Fighter;
+            var def = AircraftDefs.Base;
             float overheat = gun.SecondsToOverheat, health = def.Health;
             bool auto = fl.Auto;
             try
@@ -906,6 +899,7 @@ namespace AllTheCircles.Tests
             w.I8(team);
             w.U8(0);
             w.U8(0);
+            w.U8(0); // the rate jet
             w.U64(token);
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }

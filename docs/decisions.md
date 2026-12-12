@@ -227,7 +227,7 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
 
-*Superseded in part by 2026-12-12 (#163) below: the picker offers Missiles x2 alone, and no plan role carries another loadout. The pylons, the six loadouts in `Loadouts.All` and fixed fuel stay.*
+*Superseded in part by 2026-12-12 below (the jet is the only pre-match choice; #163's measurement): the picker is hidden and no plan role carries pods. The pylons, the six loadouts in `Loadouts.All` and fixed fuel stay.*
 
 **Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
 
@@ -878,16 +878,32 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 
 **Alternatives.** Look by team for now (shows both in every match, but a jet that looks like a Super Hornet would fly like the rate jet). Adding both jet types now (a flight-model change, left to the rate-vs-radius work).
 
-## 2026-12-12: The picker offers one loadout; role loadouts are gone (#163)
+## 2026-12-12: the rate jet and the radius jet are the game's two jets, as the sim spec flies them
 
-**Decision (agent, issue #163).** Of the six loadouts, only Missiles x2 earned a place, so the picker (front page and lobby) shows it as text with no buttons, under `Loadouts.Offered` (`sim/Definitions.cs`) with one line of `Loadout.Purpose`. Every plan role flies Missiles x2: Low, Stack's low half, Flank and Pincer's hammers lose their jammer pods, Bait's bait its flare pods. `Loadouts.All`, `Store`, the pod numbers, `MatchStart`, the lobby messages and the replay format stay, so an older start or replay that carries a cut loadout still loads and plays bit for bit; the host turns a friend's pick that is not offered into Missiles x2 when it records it (`OnlineHost`, `Loadouts.OfferedOr`). The pre-game layer is left to #160 (a sensor package) or a second jet. This supersedes, in the 2026-12-06 pylons entry, the six-way picker and the role loadouts.
+**Call.** Michael asked for the radius jet from the sim as a real, selectable jet with the Super Hornet look, and the rate jet to match its sim spec too. Both are now `AircraftDef`s built from the shared airframe with exactly the changes of the standard spec (tools/BalanceHarness/sims/rate-radius-circles.json, campaign iteration 13), so the game flies what the sim measured; `JetTypeTests` holds the two to the spec. The jet's frame is built from the shared airframe whenever it is asked for, and the g limits are offsets on the shared one (+1.5, -2.5 on 9 g), so dev-menu and host tuning still reaches both. A person picks their jet on the Jet row (offline and online: lobby hello, lobby list and match start carry it; protocol 10, replay format 6); each bot seat draws a jet from the match seed so host and clients agree. Bots now read the turn edge from the best turn rate (`SimConfig.BotMatchupRate` on): the old reading took a higher g limit for a worse turn, which with two jets would have every bot misjudge the matchup. The iteration 13 rules (departure below 1.4x stall, 100-damage gun, no head-on gun shots, circle picks) stay harness-only: each changes how the game feels, Michael's call.
+
+**Base airframe.** `AircraftType.Base` (the unmodified airframe, never in a match) is what the harness's general modes and the tests fly, so their numbers stay comparable with everything measured before; `simrun` is how the two jets are measured.
+
+**Alternatives.** Make the old fighter the rate jet as it is (it doesn't match the sim spec: the default jet is not a rate fighter). Move every harness mode to the two jets now (a bigger change that invalidates docs/strategy.md's numbers; a follow-up if wanted).
+
+## 2026-12-12: the jet is the only pre-match choice; two missiles and a drum of rounds
+
+**Call.** Asked whether to replace the loadout system with the two jets for now, Michael chose to hide the pylon picker (GOALS.md 5: cutting options is fine). Then he asked for two missiles on each jet and a set number of gun rounds, with nothing left once they are spent. Every jet in a match, people and bots, now carries `Loadouts.Game` (one missile pair, the other pylons a new `Store.Empty`: no weight or drag) and 300 rounds (10 s of trigger at 30 a second, tunable). Bots' plan roles no longer take pods. The pylon code, the loadout harness mode and `ROLELOADOUTS=1` stay, so loadouts can come back. Pylons and jet share one byte in the lobby packet: with every dev-menu value changed the lobby-with-start packet is 1,171 of 1,200 bytes.
+
+**Measured.** 40 bot matches each through `MatchSetup` (1v1 and 4v4): none reach the time limit, median 99 s and 121 s (108 s and 111 s with four missiles and unlimited rounds). Plan matrix with no role pods (`plans 50` against main): overall win shares move by up to 10 points (Stack 2v2 47 to 57%, Low 4v4 39 to 45%), no new cycles at 4v4.
+
+**Alternatives.** Remove loadouts entirely (cleaner code, costly to bring back). Unlimited rounds with the overheat as the only limit (the gun never runs dry, so a jet is never out of the fight).
+
+## 2026-12-12: The six loadouts measured on today's sim: none but missiles helps a plan (#163)
+
+**Decision (agent, issue #163).** The measurement #163 asked for, run on `main` before the pylon picker was hidden, backs the owner's call above: of the six loadouts only Missiles x2 earned a place, so nothing is lost by hiding the picker, and plan roles stay without pods (`SimConfig.RoleLoadouts` off). The picker, `Loadouts.Offered` and per-loadout `Purpose` lines that #163 planned were not built: the owner's change removed the picker first, and the jet is now the pre-match choice. What stays from #163: the measurement ([strategy.md](strategy.md#round-18-which-loadouts-earn-a-place-2026-12-12-163), round 18), the harness's `ROLELOADOUTS=<plan>[,<plan>]` for a role loadout's paired gain, and the host flying every friend on `Loadouts.Game` whatever pylons their hello names (the bytes stay; a match start or replay that carries other pylons still builds and plays them).
 
 **The rule, fixed before the runs** (stated in the issue, which passed debate):
 - Missiles x2 (Standard) stays: it is the baseline.
-- A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus without it (`plans 200 2,4` against `NOLOADOUTS=<plan>`, same seeds) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size.
+- A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus without it (`plans 200 2,4`, same seeds) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size.
 - A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.
 
-**The six results** ([strategy.md](strategy.md#round-18-which-loadouts-earn-a-place-2026-12-12-163), round 18):
+**The six results:**
 1. Missiles x2: stays (baseline).
 2. Missiles + Jammers (Low, Stack, Flank, Pincer): gains -4.8 / -1.9 (Low, 2v2 / 4v4), -4.0 / +0.2 (Stack), +0.7 / +2.0 (Flank), +2.0 / +4.4 (Pincer). None reaches +5: cut.
 3. Missiles + Flares (Bait's bait): -4.8 / -4.4. Cut.
@@ -895,6 +911,6 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 5. Flares + Jammers: 25% / 33%. Cut.
 6. Jammers x2: 32% / 31%. Cut.
 
-**Why.** GOALS.md item 5: each option should clearly serve a strategy and have a clear cost, and cutting is fine. A loadout that no plan is better for is a dial, not a choice, and a button for it invites a worse pick. Pincer's jammers came closest (+4.4 at 4v4, about 2 sd on one size); the rule was fixed before the run, so it is cut, and the number is here if a later change makes hiding pay again.
+**Why.** GOALS.md item 5: each option should clearly serve a strategy and have a clear cost. A loadout no plan is better for is a dial, not a choice. Pincer's jammers came closest (+4.4 at 4v4, about 2 sd on one size); the rule was fixed before the run, and the number is here if `ROLELOADOUTS` or pods come back. The match loadout is now two missiles (`Loadouts.Game`), not Missiles x2; the measurement was of the four-missile jets, so it says the pods don't pay, not how they would pay against two missiles.
 
-**Alternatives.** Keeping Missiles + Jammers for Pincer as "nearly passing" (the rule exists so the result can't be argued after the fact). Retuning pods to rescue a loadout (out of scope: that is a new mechanic, #160's territory). Dropping the cut loadouts from `Loadouts.All` (would change what old replays and older builds' lobby messages mean, for no gain).
+**Alternatives.** Building #163's one-button picker on top of the hidden one (nothing to pick). Retuning pods to rescue a loadout (out of scope; #160's territory).

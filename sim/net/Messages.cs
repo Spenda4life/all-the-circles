@@ -72,7 +72,7 @@ namespace AllTheCircles.Sim.Net
         public Store Outer, Inner;
         public float Power, Fuel, Health, GunHeat;
         public bool GunOverheated;
-        public int Missiles, Flares, Kills;
+        public int Missiles, Flares, Kills, Rounds;
         public int LockTargetId;
         public float LockProgress;
         public bool LockInRange;
@@ -89,7 +89,7 @@ namespace AllTheCircles.Sim.Net
                 Rotation = a.Rotation, Controls = a.Body.Controls, Outer = l.Outer, Inner = l.Inner,
                 Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
                 GunOverheated = a.GunOverheated,
-                Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills,
+                Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
                 LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
                 AckInputTick = ack,
             };
@@ -115,6 +115,7 @@ namespace AllTheCircles.Sim.Net
             a.GunHeat = GunHeat;
             a.GunOverheated = GunOverheated;
             a.Missiles = Missiles;
+            a.Rounds = Rounds;
             a.Flares = Flares;
             a.UpdateStores();
             a.Kills = Kills;
@@ -183,8 +184,8 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 3 * 2 + 1 + 4 + 4;
-        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 1 + 1;
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 4; // missiles, flares, kills, rounds
+        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1; // ... stores, rounds, lock
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2;
         private const int SpentBytes = 4;
@@ -413,7 +414,7 @@ namespace AllTheCircles.Sim.Net
             w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.RollCmd);
             w.U8((int)a.Outer | (int)a.Inner << 4);
             w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
-            w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills);
+            w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
             w.I8(a.LockTargetId); w.F32(a.LockProgress);
             w.I32(a.AckInputTick);
         }
@@ -435,6 +436,7 @@ namespace AllTheCircles.Sim.Net
             w.U16(Math.Clamp((int)MathF.Ceiling(a.Health * 10f), 0, 65535));
             w.Unit(a.GunHeat, 1f);
             w.U8(Math.Clamp(a.Missiles, 0, 255)); w.U8(Math.Clamp(a.Flares, 0, 255)); w.U8(Math.Clamp(a.Kills, 0, 255));
+            w.I16(Math.Clamp(a.Rounds, -1, short.MaxValue)); // for a spectator's HUD
             w.I8(a.LockTargetId);
             w.Unit(a.LockProgress, 1f);
         }
@@ -510,7 +512,7 @@ namespace AllTheCircles.Sim.Net
             int pylons = r.U8();
             a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
             a.Power = r.F32(); a.Fuel = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
-            a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16();
+            a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();
             a.LockTargetId = r.I8(); a.LockProgress = r.F32();
             a.AckInputTick = r.I32();
         }
@@ -528,6 +530,7 @@ namespace AllTheCircles.Sim.Net
             a.Health = r.U16() / 10f;
             a.GunHeat = r.Unit(1f);
             a.Missiles = r.U8(); a.Flares = r.U8(); a.Kills = r.U8();
+            a.Rounds = r.I16();
             a.LockTargetId = r.I8();
             a.LockProgress = r.Unit(1f);
             a.AckInputTick = -1;

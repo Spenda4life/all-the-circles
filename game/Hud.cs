@@ -241,7 +241,6 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
             }
             ly += 44 * _scale;
-            ly = DrawPylons(lx, ly, w / 2f - 20 * _scale);
             DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
@@ -311,35 +310,6 @@ namespace AllTheCircles.Game
             ry += 40 * _scale;
             if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter))
                 _pending = () => SettingsOpen = false;
-        }
-
-        /// <summary>
-        /// The loadout picker (#163): one button per offered loadout, then what it is for and what it carries. With only one
-        /// offered there is nothing to pick, so it is text. Returns the y below it.
-        /// </summary>
-        private float DrawPylons(float rx, float ry, float w)
-        {
-            Text(R(rx, ry, w, 24 * _scale), "<color=white>Pylons</color>", _label);
-            ry += 28 * _scale;
-            var offered = Loadouts.Offered;
-            if (!Loadouts.IsOffered(Root.PlayerLoadout)) Root.PlayerLoadout = Loadouts.Standard;
-            if (offered.Count > 1)
-            {
-                float bw = Mathf.Min(150 * _scale, (w - 6 * _scale * (offered.Count - 1)) / offered.Count);
-                for (int i = 0; i < offered.Count; i++)
-                    if (Button(R(rx + i * (bw + 6 * _scale), ry, bw, 32 * _scale), offered[i].Name, _buttonCenter, Root.PlayerLoadout == offered[i]))
-                        Root.PlayerLoadout = offered[i];
-                ry += 38 * _scale;
-            }
-            else
-            {
-                Text(R(rx, ry, w, 22 * _scale), $"<color=white>{Root.PlayerLoadout.Name}</color>", _small);
-                ry += 24 * _scale;
-            }
-            Text(R(rx, ry, w, 20 * _scale), $"<color=#cccccc>{Root.PlayerLoadout.Purpose}</color>", _small);
-            ry += 22 * _scale;
-            Text(R(rx, ry, w, 20 * _scale), $"<color=#999999>{Root.PlayerLoadout.Summary}</color>", _small);
-            return ry + 30 * _scale;
         }
 
         // ------------------------------------------------------------------ online screens
@@ -453,7 +423,7 @@ namespace AllTheCircles.Game
                     count++;
                     string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
                     string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
-                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{p.Loadout.Name}</size></color>", _small);
+                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name}</size></color>", _small);
                     py += 40 * _scale;
                 }
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
@@ -480,7 +450,6 @@ namespace AllTheCircles.Game
                 }
             }
             ry += 44 * _scale;
-            ry = DrawPylons(rx, ry, w / 2f);
 
             if (server != null)
             {
@@ -746,7 +715,7 @@ namespace AllTheCircles.Game
             if (Project(mePos + aim.G() * 3000f, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < Mathf.DegToRad(0.6f) && best < 1200f;
-                Color c = me.GunOverheated ? Colors.Gray : on ? HudGreen : Amber;
+                Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
                 Text(R(pp.X + 14 * _scale, pp.Y - 8 * _scale, 80 * _scale, 18 * _scale), $"{best:0} m", _small.With(c));
@@ -766,8 +735,9 @@ namespace AllTheCircles.Game
             }
             Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
             Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 6 ? Amber : HudGreen);
-            Color gun = me.GunOverheated ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
-            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), me.GunOverheated ? "HOT" : "GUN", _labelCenter.With(gun));
+            Color gun = me.GunOverheated || me.Rounds == 0 ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
+            string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
+            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
             Bar(R(x + 2 * col + 12 * _scale, y + 48 * _scale, col - 24 * _scale, 10 * _scale), me.GunHeat, gun);
 
             Text(R(x + 10 * _scale, y + 74 * _scale, 60 * _scale, 20 * _scale), "HULL", _label);

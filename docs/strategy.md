@@ -145,7 +145,7 @@ Everything a jet carries is now real weight and drag (a missile 86 kg plus drag 
 
 On their own, loadouts are a dial, not a rock-paper-scissors: no cycles, nothing dominant. Light is short of fuel for bots that love the burner. Defensive's two missiles hurt in bigger fights.
 
-**Loadouts as role tools.** Rush and the flankers take Long range, Bait's bait takes Defensive, and its trap takes Heavy. Plan matrix, everyone on Standard → roles' loadouts (`NOLOADOUTS=1` gives the first):
+**Loadouts as role tools.** Rush and the flankers take Long range, Bait's bait takes Defensive, and its trap takes Heavy. Plan matrix, everyone on Standard → roles' loadouts (then `NOLOADOUTS=1` gave the first; since the two jets the default is everyone on Standard and `ROLELOADOUTS=1` gives the second):
 
 | Plan | 2v2 | 4v4 |
 |---|---|---|
@@ -545,9 +545,9 @@ Counter cycles (each step won 60%+): 2v2 3 → 4 (all different: High > Bracket 
 
 ## Round 18: which loadouts earn a place (2026-12-12, #163)
 
-The owner (GOALS.md item 5): today's missiles, flares and jammer pods "give no real advantage one way or another"; keep only the options that serve a strategy. Round 5 measured them before thirteen rounds of sim and bot changes, so this measures them again on `main` (4598e36, plus the harness's per-plan `NOLOADOUTS`), each run with `--json`. Wall-clock, on a 2-core cloud container: `loadouts 100 2,4` 352 s, `loadouts 50 1` 33 s, each `plans 200 2,4` 1,898 to 2,076 s (six runs).
+The owner (GOALS.md item 5): today's missiles, flares and jammer pods "give no real advantage one way or another"; keep only the options that serve a strategy. Round 5 measured them before thirteen rounds of sim and bot changes, so this measures them again on `main` (4598e36, the single fighter with four missiles, before the jet became the pre-match choice; plus a per-plan `NOLOADOUTS`, today `ROLELOADOUTS=<plan>`), each run with `--json`. Wall-clock, on a 2-core cloud container: `loadouts 100 2,4` 352 s, `loadouts 50 1` 33 s, each `plans 200 2,4` 1,898 to 2,076 s (six runs).
 
-**The rule, fixed before the runs** (decisions.md). Missiles x2 stays: it is the baseline. A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus its share without it (`NOLOADOUTS=<plan>`: same seeds, every cell without that plan bit for bit the same) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size. A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.
+**The rule, fixed before the runs** (decisions.md). Missiles x2 stays: it is the baseline. A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus its share without it (then `NOLOADOUTS=<plan>`; today `ROLELOADOUTS=1` against `ROLELOADOUTS=` every other plan: same seeds, every cell without that plan bit for bit the same) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size. A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.
 
 **Loadout against loadout**, whole team the same, freelance (`loadouts 100 2,4`, `loadouts 50 1`): overall win %, and head-to-head against Missiles x2.
 
@@ -560,7 +560,7 @@ The owner (GOALS.md item 5): today's missiles, flares and jammer pods "give no r
 | Flares + Jammers | 35% | 38% | 41% | 27% / 25% / 33% |
 | Jammers x2 | 35% | 38% | 38% | 18% / 32% / 31% |
 
-**What a role's loadout is worth to its plan** (`plans 200 2,4`): the plan's overall share with its roles' loadouts, then with `NOLOADOUTS=<plan>`, over 1,600 matches a size.
+**What a role's loadout is worth to its plan** (`plans 200 2,4`): the plan's overall share with its roles' loadouts, then without it, over 1,600 matches a size.
 
 | Plan (role: loadout) | 2v2 with → without | gain | 4v4 with → without | gain | stays? |
 |---|---|---|---|---|---|
@@ -600,10 +600,10 @@ The owner (GOALS.md item 5): today's missiles, flares and jammer pods "give no r
 
 No counter cycle at 60%+ at either size; every plan sits between 41% and 59%.
 
-1. **Only Missiles x2 earns a place.** The three loadouts without missiles lose to it head-to-head at every size (18 to 33%), as in round 5. No role loadout clears the bar for any plan that carries it: jammers are worth at most +4.4 (Pincer at 4v4, just short) and cost Low and Stack 4 to 5 points at 2v2; the bait's flare pods cost Bait 4 to 5 points at both sizes. Every role now flies Missiles x2, and the picker offers it alone (decisions.md).
+1. **Only Missiles x2 earns a place.** The three loadouts without missiles lose to it head-to-head at every size (18 to 33%), as in round 5. No role loadout clears the bar for any plan that carries it: jammers are worth at most +4.4 (Pincer at 4v4, just short) and cost Low and Stack 4 to 5 points at 2v2; the bait's flare pods cost Bait 4 to 5 points at both sizes. This backs the owner's call the same day to hide the picker and leave plan roles without pods (decisions.md).
 2. **What moved since round 5.** Then, jammers doubled Low (20% → 40% at 2v2) and lifted Flank 42% → 53%; now Low does better without them. Since then bots break late instead of beaming a missile, seekers lock only the rear aspect (#104), gun kills outnumber missile kills, and over-pulling bleeds speed (#116). Hiding heat and radar return is worth less when missiles kill less, and the pods' 220 kg and drag cost every turn. That is the likely reason; it was not measured on its own. Freelance, the shape is round 5's: missiles win, and two pairs of anything else lose.
-3. **The matrix without role loadouts** (`plans 50` on `origin/main` and on the branch, the same seeds), overall win %. 2v2: High 47 → 43, Low 41 → 44, Rush 50 → 49, Bracket 55 → 50, Bait 62 → 64, Stack 47 → 57, Flank 53 → 48, Pincer 49 → 49, Cap 46 → 45. 4v4: High 58 → 56, Low 39 → 45, Rush 52 → 49, Bracket 52 → 48, Bait 61 → 62, Stack 43 → 47, Flank 48 → 47, Pincer 45 → 41, Cap 52 → 55. Cycles at 2v2 4 → 3 (Rush > Bracket > Cap > Rush stays; Rush > Flank > Cap > Rush and Bracket > Stack > Pincer > Bracket are new), at 4v4 none either way. A 50-match cell is good to about ±7, so most of this is noise; Low and Stack going up matches the paired 200-match runs above.
-4. **The pre-game layer is empty for now.** With one loadout there is nothing to pick before the match; #160 (a sensor package) or a second jet would have to make the choice.
+3. **The matrix without role loadouts** (`plans 50`, role loadouts on against off, the same seeds; the owner's change measured the same), overall win %. 2v2: High 47 → 43, Low 41 → 44, Rush 50 → 49, Bracket 55 → 50, Bait 62 → 64, Stack 47 → 57, Flank 53 → 48, Pincer 49 → 49, Cap 46 → 45. 4v4: High 58 → 56, Low 39 → 45, Rush 52 → 49, Bracket 52 → 48, Bait 61 → 62, Stack 43 → 47, Flank 48 → 47, Pincer 45 → 41, Cap 52 → 55. Cycles at 2v2 4 → 3 (Rush > Bracket > Cap > Rush stays; Rush > Flank > Cap > Rush and Bracket > Stack > Pincer > Bracket are new), at 4v4 none either way. A 50-match cell is good to about ±7, so most of this is noise; Low and Stack going up matches the paired 200-match runs above.
+4. **The pre-game choice is the jet now** (the rate jet and the radius jet, decisions.md). Pods could come back as #160 (a sensor package) or with a change that makes hiding pay; `ROLELOADOUTS` measures them.
 
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 

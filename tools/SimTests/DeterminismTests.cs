@@ -26,7 +26,7 @@ namespace AllTheCircles.Tests
                 for (int i = 0; i < size; i++)
                 {
                     float lateral = (i - (size - 1) * 0.5f) * 800f + w.Random.Range(-100f, 100f);
-                    w.Spawn(AircraftType.Fighter, team, new Vector3(lateral, 5000f, side * 4000f), new Vector3(0, 0, -side),
+                    w.Spawn(AircraftType.Base, team, new Vector3(lateral, 5000f, side * 4000f), new Vector3(0, 0, -side),
                         SimConfig.SpawnSpeed, new BotBrain(w.Random.NextUInt().GetHashCode()));
                 }
             }
