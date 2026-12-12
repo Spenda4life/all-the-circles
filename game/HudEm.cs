@@ -14,7 +14,7 @@ namespace AllTheCircles.Game
     public partial class Hud
     {
         private const float Knots = 1.94384f;
-        private static readonly float[] EmRadii = { 250f, 500f, 1000f, 2000f };
+        private static readonly float[] EmRadii = { 0.15f * Conv.NauticalMile, 0.25f * Conv.NauticalMile, 0.5f * Conv.NauticalMile, Conv.NauticalMile }; // dashed radius lines
         private static readonly Color LiftColour = new Color(0.45f, 0.75f, 1f);
         private static readonly Color GColour = new Color(1f, 0.45f, 0.35f);
         private static readonly Color OverColour = new Color(1f, 0.75f, 0.3f);
@@ -96,7 +96,7 @@ namespace AllTheCircles.Game
             Fill(r, new Color(0, 0, 0, 0.5f));
             float pad = 8 * _scale;
             Text(R(r.Position.X + pad, r.Position.Y + 4 * _scale, r.Size.X - 2 * pad, 20 * _scale),
-                $"{title}  <color=#888888>{em.Height:#,0} m · {em.Mass:#,0} kg</color>", _small);
+                $"{title}  <color=#888888>{Conv.Ft(em.Height)} · {em.Mass:#,0} kg</color>", _small);
             var plot = R(r.Position.X + 44 * _scale, r.Position.Y + 28 * _scale, r.Size.X - 56 * _scale, r.Size.Y - 82 * _scale);
             float maxKt = 900f, maxDeg = Mathf.Max(40f, Mathf.Ceil((em.CornerRate * SimMath.Rad2Deg + 4f) / 10f) * 10f);
             Vector2 P(float speed, float rate) => new Vector2(plot.Position.X + speed * Knots / maxKt * plot.Size.X,
@@ -125,8 +125,8 @@ namespace AllTheCircles.Game
                 float topSpeed = maxDeg * SimMath.Deg2Rad * radius, endSpeed = Mathf.Min(topSpeed, maxKt / Knots);
                 var end = P(endSpeed, endSpeed / radius);
                 DrawDashedLine(P(0f, 0f), end, faint, 1f, 4f * _scale);
-                string label = radius >= 1000f ? $"{radius / 1000f:0.#} km" : $"{radius:0} m";
-                Text(R(end.X - 44 * _scale, end.Y + (topSpeed <= endSpeed ? 0f : -14f * _scale), 44 * _scale, 14 * _scale), $"<color=#999999>{label}</color>", _small);
+                string label = Conv.Nm(radius);
+                Text(R(end.X - 56 * _scale, end.Y + (topSpeed <= endSpeed ? 0f : -14f * _scale), 56 * _scale, 14 * _scale), $"<color=#999999>{label}</color>", _small);
             }
 
             // The lines. Lift and g limits are solid where they bound the envelope and faint past the corner.
@@ -165,7 +165,7 @@ namespace AllTheCircles.Game
                 string ps = m.Ps >= 0f ? $"<color=#{HudGreen.ToHtml(false)}>Ps +{m.Ps:0}</color>" : $"<color=#{GColour.ToHtml(false)}>Ps {m.Ps:0}</color>";
                 Text(R(r.Position.X + pad, r.End.Y - 38 * _scale, r.Size.X - 2 * pad, 14 * _scale),
                     $"<color=#{m.Colour.ToHtml(false)}>{m.Speed * Knots:0} kt · {m.G:0.0} g · {m.Rate * SimMath.Rad2Deg:0.0}°/s · " +
-                    $"{(m.Rate > 1e-3f && m.Speed / m.Rate < 20000f ? $"radius {m.Speed / m.Rate:#,0} m" : "straight")}</color>  {ps} <color=#888888>m/s</color>", _small);
+                    $"{(m.Rate > 1e-3f && m.Speed / m.Rate < 20000f ? $"radius {Conv.Nm(m.Speed / m.Rate)}" : "straight")}</color>  {ps} <color=#888888>m/s</color>", _small);
             }
             else
                 Text(R(r.Position.X + pad, r.End.Y - 38 * _scale, r.Size.X - 2 * pad, 14 * _scale),
