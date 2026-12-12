@@ -11,7 +11,7 @@ namespace AllTheCircles.Tests
     // The dev menu's network play-test (issue #20): one local player played through simulated links.
     public class NetSessionTests
     {
-        private static readonly AircraftType[] One = { AircraftType.Fighter };
+        private static readonly AircraftType[] One = { AircraftType.Base };
 
         private static NetSession Make(float latency, float jitter = 0f, float loss = 0f, int seed = 7919)
         {
@@ -102,7 +102,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void MapOrdersOnTheClientReachTheServer()
         {
-            var types = new[] { AircraftType.Fighter, AircraftType.Fighter };
+            var types = new[] { AircraftType.Base, AircraftType.Base };
             var server = World.CreateMatch(types, types, 5);
             server.Aircraft[0].IsPlayer = true;
             var n = new NetSession(server, World.CreateMatch(types, types, 5), 0, new BotBrain(1), 0.05f, 0f, 0f, 5);
@@ -129,7 +129,7 @@ namespace AllTheCircles.Tests
         public void TheClientWorldMustMatchTheServer()
         {
             var server = World.CreateMatch(One, One, 1);
-            var twoVtwo = new[] { AircraftType.Fighter, AircraftType.Fighter };
+            var twoVtwo = new[] { AircraftType.Base, AircraftType.Base };
             Assert.Throws<ArgumentException>(() =>
                 new NetSession(server, World.CreateMatch(twoVtwo, twoVtwo, 1), 0, new BotBrain(1), 0.1f, 0f, 0f, 1));
         }
@@ -160,7 +160,7 @@ namespace AllTheCircles.Tests
             // On top of the link and the interpolation delay: three lost snapshots in a row.
             const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
             int lateTicks = (int)MathF.Ceiling((lag + jitter + SimConfig.InterpolationDelay + tolerance) / SimConfig.Dt);
-            var types = new[] { AircraftType.Fighter, AircraftType.Fighter, AircraftType.Fighter };
+            var types = new[] { AircraftType.Base, AircraftType.Base, AircraftType.Base };
             const int seed = 17; // 3v3 with flares, the player's among them (5 drew none of the player's own after #115; 17 checks about 1,800 own positions on main and with #116's over-pull bleed)
             var server = World.CreateMatch(types, types, seed);
             server.Aircraft[0].IsPlayer = true;

@@ -55,7 +55,7 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
-// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). NOLOADOUTS=1 makes plans ignore their roles' loadouts.
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). ROLELOADOUTS=1 gives plans their roles' loadouts (off in the game while the jet is the only pre-match choice).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a fuelled crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
@@ -138,7 +138,7 @@ return 0;
 
 void RunMode()
 {
-    if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), report);
+    if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), report);
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
         argList.Count > 2 ? argList[2].Split(',') : null);
@@ -165,7 +165,7 @@ void RunMode()
 Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create = null)
 {
     var results = new Tally[n];
-    var types = Enumerable.Repeat(AircraftType.Fighter, size).ToArray();
+    var types = Enumerable.Repeat(AircraftType.Base, size).ToArray();
     Parallel.For(0, n, i =>
     {
         int seed = i + 1;
@@ -335,7 +335,7 @@ World NeutralPass(int seed)
     for (int team = 0; team < 2; team++)
     {
         float side = team == 0 ? -1f : 1f;
-        w.Spawn(AircraftType.Fighter, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+        w.Spawn(AircraftType.Base, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
             new System.Numerics.Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
     }
     Sensors.Update(w);
@@ -345,13 +345,9 @@ World NeutralPass(int seed)
 void RunPlanMatrix(int[] sizes)
 {
     var all = Plans.All;
-    // NOLOADOUTS=1: every jet keeps the standard loadout, whatever its role asks for (to measure what loadouts add).
-    bool standard = Environment.GetEnvironmentVariable("NOLOADOUTS") != null;
-    RunMatrix(standard ? "PLANS (standard loadout)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
-    {
-        all[i].Assign(w, team);
-        if (standard) foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(Loadouts.Standard);
-    });
+    // ROLELOADOUTS=1: each role takes the pylons its plan asks for, as before the jet became the only pre-match choice.
+    SimConfig.RoleLoadouts = Environment.GetEnvironmentVariable("ROLELOADOUTS") != null;
+    RunMatrix(SimConfig.RoleLoadouts ? "PLANS (role loadouts)" : "PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) => all[i].Assign(w, team));
 }
 
 // ------------------------------------------------------------------ duel (#54)
@@ -361,7 +357,7 @@ void RunDuel(string rowName, string colName)
     var styles = new[] { BotStyle.Full, BotStyle.MissileOnly, BotStyle.GunsOnly, BotStyle.NoDefence, BotStyle.Classic };
     BotStyle Find(string n) => styles.First(s => s.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
     var (r, c) = (Find(rowName), Find(colName));
-    Duel.Run(matches, r, c, seed => World.CreateMatch(new[] { AircraftType.Fighter }, new[] { AircraftType.Fighter }, seed * 7919, terrain), "from the normal start", report);
+    Duel.Run(matches, r, c, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), "from the normal start", report);
     Duel.Run(matches * 4, r, c, NeutralPass, "from a neutral pass", report);
 }
 

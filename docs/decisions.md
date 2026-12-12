@@ -875,3 +875,19 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 **Call.** Michael asked for the rate jet to be modelled visually as an F-16 and the radius jet as an F/A-18E/F Super Hornet. `JetModel` builds either from code at true size (still no art assets), chosen by `AircraftDef.Look` (a sim enum, picture only; flight stays the airframe's). Michael chose that the look follows the jet type, not the team: the one jet type today is drawn as the F-16, and the Super Hornet look appears when a radius jet type is added.
 
 **Alternatives.** Look by team for now (shows both in every match, but a jet that looks like a Super Hornet would fly like the rate jet). Adding both jet types now (a flight-model change, left to the rate-vs-radius work).
+
+## 2026-12-12: the rate jet and the radius jet are the game's two jets, as the sim spec flies them
+
+**Call.** Michael asked for the radius jet from the sim as a real, selectable jet with the Super Hornet look, and the rate jet to match its sim spec too. Both are now `AircraftDef`s built from the shared airframe with exactly the changes of the standard spec (tools/BalanceHarness/sims/rate-radius-circles.json, campaign iteration 13), so the game flies what the sim measured; `JetTypeTests` holds the two to the spec. The jet's frame is built from the shared airframe whenever it is asked for, and the g limits are offsets on the shared one (+1.5, -2.5 on 9 g), so dev-menu and host tuning still reaches both. A person picks their jet on the Jet row (offline and online: lobby hello, lobby list and match start carry it; protocol 10, replay format 6); each bot seat draws a jet from the match seed so host and clients agree. Bots now read the turn edge from the best turn rate (`SimConfig.BotMatchupRate` on): the old reading took a higher g limit for a worse turn, which with two jets would have every bot misjudge the matchup. The iteration 13 rules (departure below 1.4x stall, 100-damage gun, no head-on gun shots, circle picks) stay harness-only: each changes how the game feels, Michael's call.
+
+**Base airframe.** `AircraftType.Base` (the unmodified airframe, never in a match) is what the harness's general modes and the tests fly, so their numbers stay comparable with everything measured before; `simrun` is how the two jets are measured.
+
+**Alternatives.** Make the old fighter the rate jet as it is (it doesn't match the sim spec: the default jet is not a rate fighter). Move every harness mode to the two jets now (a bigger change that invalidates docs/strategy.md's numbers; a follow-up if wanted).
+
+## 2026-12-12: the jet is the only pre-match choice; two missiles and a drum of rounds
+
+**Call.** Asked whether to replace the loadout system with the two jets for now, Michael chose to hide the pylon picker (GOALS.md 5: cutting options is fine). Then he asked for two missiles on each jet and a set number of gun rounds, with nothing left once they are spent. Every jet in a match, people and bots, now carries `Loadouts.Game` (one missile pair, the other pylons a new `Store.Empty`: no weight or drag) and 300 rounds (10 s of trigger at 30 a second, tunable). Bots' plan roles no longer take pods. The pylon code, the loadout harness mode and `ROLELOADOUTS=1` stay, so loadouts can come back. Pylons and jet share one byte in the lobby packet: with every dev-menu value changed the lobby-with-start packet is 1,171 of 1,200 bytes.
+
+**Measured.** 40 bot matches each through `MatchSetup` (1v1 and 4v4): none reach the time limit, median 99 s and 121 s (108 s and 111 s with four missiles and unlimited rounds). Plan matrix with no role pods (`plans 50` against main): overall win shares move by up to 10 points (Stack 2v2 47 to 57%, Low 4v4 39 to 45%), no new cycles at 4v4.
+
+**Alternatives.** Remove loadouts entirely (cleaner code, costly to bring back). Unlimited rounds with the overheat as the only limit (the gun never runs dry, so a jet is never out of the fight).

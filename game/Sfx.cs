@@ -209,7 +209,7 @@ namespace AllTheCircles.Game
                 _burnG.Target = fuel && p.Engine == EngineState.Burner ? 0.22f : 0f;
                 _windG.Target = 0.05f * s * s;
 
-                bool firing = p.Input.FireGun && !p.GunOverheated;
+                bool firing = p.Input.FireGun && !p.GunOverheated && p.Rounds != 0;
                 if (firing && _gunG.Cur == 0f) _gunPulse = 0f;
                 _gunG.Target = firing ? 0.30f : 0f;
                 _gunHeat.Target = p.GunHeat;
@@ -223,7 +223,7 @@ namespace AllTheCircles.Game
                 if (!p.GunOverheated && _wasHot) Play(1, 0.10f, 0.08f, tone: 1f, f0: 1500f, f1: 1500f);
                 _wasHot = p.GunOverheated;
                 _dryClick -= dt;
-                if (p.GunOverheated && p.Input.FireGun && _dryClick <= 0f)
+                if ((p.GunOverheated || p.Rounds == 0) && p.Input.FireGun && _dryClick <= 0f)
                 {
                     _dryClick = 0.25f;
                     Play(1, 0.10f, 0.03f, noise: 1f, c0: 3000f, c1: 800f);

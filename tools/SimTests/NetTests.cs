@@ -9,7 +9,7 @@ namespace AllTheCircles.Tests
 {
     public class NetTests
     {
-        private static readonly AircraftType[] One = { AircraftType.Fighter };
+        private static readonly AircraftType[] One = { AircraftType.Base };
 
         [Test]
         public void InputMessageRoundTrips()
@@ -292,8 +292,8 @@ namespace AllTheCircles.Tests
         private static World GunRange(out Aircraft shooter, out Aircraft target)
         {
             var w = new World(5);
-            shooter = w.Spawn(AircraftType.Fighter, 0, new Vector3(0f, 3000f, 0f), Vector3.UnitZ, 200f, null);
-            target = w.Spawn(AircraftType.Fighter, 1, new Vector3(-5000f, 3000f, 400f), Vector3.UnitX, 200f, null);
+            shooter = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 3000f, 0f), Vector3.UnitZ, 200f, null);
+            target = w.Spawn(AircraftType.Base, 1, new Vector3(-5000f, 3000f, 400f), Vector3.UnitX, 200f, null);
             shooter.Frozen = target.Frozen = true;
             return w;
         }

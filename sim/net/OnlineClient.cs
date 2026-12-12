@@ -56,6 +56,7 @@ namespace AllTheCircles.Sim.Net
         public string Name;
         public int WantTeam = -1;
         public Store Outer = Store.Missiles, Inner = Store.Missiles;
+        public AircraftType JetType = AircraftType.RateJet;
 
         // ---- the match
         public MatchStart Match { get; private set; }
@@ -247,6 +248,7 @@ namespace AllTheCircles.Sim.Net
             _w.I8(WantTeam);
             _w.U8((int)Outer);
             _w.U8((int)Inner);
+            _w.U8((int)JetType);
             _w.U64(Token);
             Send();
         }
