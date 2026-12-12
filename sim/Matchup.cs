@@ -28,7 +28,7 @@ namespace AllTheCircles.Sim
 
         public static Matchup Of(Aircraft me, Aircraft them)
         {
-            float turn = MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
+            float turn = SimConfig.BotMatchupRate ? BestRate(me) / BestRate(them) : MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
             float speed = MathF.Sqrt(SpeedFactor(me) / SpeedFactor(them));
             float edge = SimConfig.BotEdge;
             bool slash = turn < 1f - edge && speed > 1f + edge;
@@ -44,6 +44,16 @@ namespace AllTheCircles.Sim
         {
             var b = a.Body;
             return (b.Frame.EmptyMass + a.StartFuel) * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.Fbw.MaxAlpha), 0.01f);
+        }
+
+        /// <summary>
+        /// The best turn rate, up to a constant: g sqrt(n^2 - 1) over the corner speed, which goes as sqrt(<see cref="TurnLoading"/>).
+        /// One over the corner speed alone (TurnLoading) reads a higher g limit as a worse turn (harness probe, rate vs radius).
+        /// </summary>
+        public static float BestRate(Aircraft a)
+        {
+            float n = a.Body.Fbw.MaxG;
+            return MathF.Sqrt(Math.Max(n * n - 1f, 0f)) / MathF.Sqrt(Math.Max(TurnLoading(a), 0.01f));
         }
 
         /// <summary>

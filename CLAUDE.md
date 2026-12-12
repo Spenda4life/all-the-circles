@@ -16,6 +16,7 @@ dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts 
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1   # harness-only airframe variants against each other (Jets.cs)
 dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 style pairing (Full v Classic): kills by phase of the match (Duel.cs)
 dotnet run -c Release --project tools/BalanceHarness -- situations 200  # BFM situations: always pull v always manage v situational (Situations.cs)
+dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/<spec>.json --out docs/sims/<spec>.md  # standard 1v1 run and report (docs/sim-report.md)
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
