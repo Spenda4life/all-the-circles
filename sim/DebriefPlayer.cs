@@ -32,7 +32,7 @@ namespace AllTheCircles.Sim
         /// <summary>A second jet whose energy the graph draws beside the followed jet's (issue #138), or -1.</summary>
         public int CompareJet { get; private set; } = -1;
         /// <summary>What is drawn over the playback (issue #138): all on by default.</summary>
-        public bool ShowMarkers = true, ShowGraphs = true, ShowLog = true;
+        public bool ShowMarkers = true, ShowGraphs = true, ShowLog = true, ShowEm = true;
 
         private bool _endReached;
 

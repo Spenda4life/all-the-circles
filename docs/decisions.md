@@ -782,4 +782,86 @@ The mean range at the first pass went from 1,406 m to 2,300-2,560 m: the entry s
 
 **Alternatives.** The host pushing the file to everyone at the match's end (costs every friend's bandwidth whether they watch or not). Each client recording its own view (can't rebuild the match). Stop-and-wait or sliding-window acks from the host (more state on the host, the side that must stay cheap). A shared, host-driven playhead (not asked for).
 
-**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal.
+**Joins, drops and rejoins** (#136 found the replay doesn't carry them) stay out of the debrief's event list for now: adding them changes the replay format, and they are a separate proposal. *Superseded by 2026-12-12 (#152): drops, takeovers and returns are in replay format 5.*
+
+## 2026-12-11: The front menu's Settings is a page of the menu phase, not a phase (#154)
+
+**Decision (agent, issue #154).** The menu has two pages: the front page (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit, and the messages a player acts on) and Settings (sensitivity, invert, flight test, Dev mode, the build, how to play, Back). Settings is a flag on the HUD (`Hud.SettingsOpen`) while `Phase` stays `Menu`; any phase other than Menu clears it, so a return to the menu always lands on the front page. `Hud.Tick` handles Settings in its own branch that reads only Escape and acts through `_pending`, so Enter never launches from Settings and the Start press that leaves it is not also the one that launches (Start maps to Enter and Escape in menu pad mode, and `Pressed` is an edge). The pylon picker stays on the front page beside Fly: it is the pre-game choice. The build label moves off the menu's corner onto Settings; the newer-release button stays on both pages.
+
+**Why.** `Phase.Menu` is read in many places in `GameRoot` (pad mode, the orbit camera, the debrief's way back, the flight HUD's visibility, `OpenLastDebrief`); a new phase would have to be added to each, and every one would treat Settings exactly as the menu. A page flag keeps the change to the HUD, where the drawing and the input for the page already are.
+
+**Alternatives.** A `Phase.Settings`: rejected for the reason above. A focus-navigation system for controllers: out of scope; the pad cursor already reaches every button.
+
+## 2026-12-12: Limiter off opens the alpha limit, not the g limit; the payoff is the nose
+
+**Decision (agent, owner's ask).** A held switch (`PilotInput.OverPull`: Space, LB) raises the flight computer's alpha limit from 24° to 70° (`FlyByWire.OverAlpha`). The 9 g limit stays. The aerodynamics are unchanged: past the 27° stall the existing lift curve falls toward a flat plate's, so the over-pull points the nose (a cobra) and dumps energy, and the flight path does not turn faster or tighter. The switch travels as a bit in the input message (protocol 9) and in the replay's flag byte (the old yaw bit, format 4). Stall horn, HUD STALL and the big vapour start 1.5° past the limit, which the flight computer alone never reaches.
+
+**Why.** The owner asked for jets that can pull too hard, bleed energy and enter an accelerated stall, a classic cobra. Lifting the g limit too would have made the switch a free better turn above the corner speed, where alpha stays small and nothing bleeds; keeping it confines the switch to the slow fight, where it is a real trade: nose now for speed later. A path-rate gain would need a different stall (more lift past 27°, or thrust vectoring), which changes physics the harness has measured; that is a call for the owner after he has flown it.
+
+**Alternatives.** Over-g allowed with the switch (free rate when fast, rejected above). Encoding the switch in the pitch value past 1 (no protocol bump, but a hidden meaning in a number). Bots using it (not asked; a follow-up once it has been flown).
+
+## 2026-12-12: Seat changes in the replay, format 5 (#152)
+
+**Decision (agent, issue #152).** The online host keeps the running match's changes of who flies a seat as records (`OnlineHost.SessionEvents`: drop, bot takeover, rejoin, flying again; tick, seat, player name, and for a drop whether a bot took the seat), a new list each match. The game's recorder takes that list at the match's start and puts it in the replay when the file is written (`ReplayRecorder.Finish`), dropping records past the last tick recorded. Replay format 5 writes them after the inputs; the debrief lists each as an event of its own kind, at its tick, with the jet's position then. A drop's line says "dropped out", not the host's reason ("lost connection" or "left"), which the record doesn't carry.
+
+**What a record's tick means.** The match world's `Ticks` when the host made the change: the ticks already flown, so the next tick is the first flown under it. The host makes every change in `Poll`, before the frame's tick, so this is exact. It is not the net log's stamp, which is the tick of the next `Sample`, one later (`OnlineTests.AnOnlineMatchRecordedOnTheHostPlaysBackTrue` checks both).
+
+**Why no version-4 reader.** `Debrief.Build` refuses another build's replay anyway, and replays play on the same build only, so a version-4 file (#158, the limiter-off bit, one format earlier the same day) could never be debriefed by this build: a reader would be dead code. `FromBytes` refuses every version but 5 with the same message as before.
+
+**Why no Join kind.** A lobby join happens before the match and has no tick or seat to change; refused joins never get a seat. The seatless drop (a player who left before the match) is left out for the same reason.
+
+**Why a new list per match, not a cleared one.** `GameRoot` starts the host's next match before the recorder writes the last one, so a list cleared in place would be empty by then; the recorder holds the last match's list object instead.
+
+**Alternatives.** Reading `LogEvents` (the net log takes and clears it, and its ticks are the sample's). Keeping the records outside the replay in a side file (two files to keep together). Drawing on a jet's track the stretches a bot flew (left for after a play-test).
+
+## 2026-12-12: EM diagrams are worked out, not flown; the debrief's dot is the level-turn rate of the jet's g
+
+**Decision (agent, owner's ask).** The EM diagram is computed from the flight model's own coefficients and engine (`EmDiagram.For`) at one height, fuel and stores load, for level coordinated turns with thrust along the path: the textbook chart. It is not measured by flying the jet as the harness's turn section does. In the debrief the dot sits at the jet's speed and the level-turn rate its load factor makes, not its measured flight-path rate, and the diagram under it is redrawn for the jet's height, fuel and stores at the playhead. Each `AircraftDef` carries its own `Airframe` and `FlyByWire`, and `Aircraft` builds its body on them.
+
+**Why.** Flying it takes seconds per jet (the harness's sustained search is about 45 runs of 40 s); the menu and the debrief need it every frame. The worked-out lines match the flown ones within a few tenths of a degree a second (corner 29.7°/s, top speed 404 against 405 m/s; `EmDiagramTests`). The measured path rate includes gravity (a loop's bottom turns faster than its g says, its top slower), which would put the dot outside the envelope for reasons the chart doesn't draw; the g-based rate keeps the dot on the chart's terms, so "on the g line", "inside the sustained curve" read true. The per-type airframe is what lets the coming rate jet and radius jet each get their own diagram for free.
+
+**Alternatives.** A fixed diagram at the start height for the whole match (the dot would sit off its lines as the jet climbs, descends and burns fuel). The measured path rate for the dot (above). Ps contours across the whole chart (busier; Ps is read out at the dot instead).
+
+## 2026-12-12: The two-circle stalemate: bots don't lock up, no way of leaving is shown to pay; bots keep their run out (#155, ending b)
+
+**Decision (agent, issue #155).** The harness gets the two-circle stalemate start, a per-bot patience override (`BotStyle.Patience`) and five knobs for the shape of a stalemate run (`SimConfig.BotExtendRunAngle`, `BotExtendPitch`, `BotExtendDryRange`, `BotExtendG`, `BotExtendRunRange`, F1 Bots page; their defaults are the run as it was, and `-- 20` shows no difference). No row of the sweep passed, so the bots' behaviour is unchanged (the issue's ending b). The numbers below are the evidence a physics or weapons proposal would need; the call is the owner's (#37).
+
+**The start.** The harness's speed-holding test pilot flies the best sustained turn (`Jets.BestSustained`: 180 m/s, 17.9°/s, so a 575 m radius and 5.83 g, 80° of bank, 4,000 m, start fuel, full burner) for 50 s; both jets start in its settled state, one turned 180° round the circle's centre, the circle at a random place and 300 m up or down, each jet's speed ±2 m/s. Both turn right. Two equal always-pull tactics bots (`PullRule.Limit`, no slash).
+
+**The lock-up (both patiences infinite, `situations 200`, seeds 1-200).** Locked: no kill and no near shot (either lead inside `BotNearShot`, 10°, within 1,100 m) yet.
+
+| weapons | locked at 60 s | at 120 s | at the end | angle gained a turn (turns) | first near shot | mean length |
+| --- | --- | --- | --- | --- | --- | --- |
+| missiles | 0% | 0% | 0% | 6.8° (427) | 6.2 s | 46 s |
+| guns only | 0% | 0% | 0% | 9.4° (1,083) | 6.2 s | 114 s |
+
+The bots don't reproduce the lock-up from this start. Each pulls to the limit at once to point at the other, which sits 90° off its nose; both noses come round together and the first near shot is a head-on pass across the circle at 6 s. From there the fight is a string of nose-to-nose re-merges every 8 to 10 s in a circle that shrinks and sinks (speeds near 100 m/s), and nobody gains much angle on a turn. Per the issue, the start was not tuned until it locked.
+
+**The cost of leaving (leaver's patience 25 s, stayer's infinite).** Left: fights it ran out in (of 200); at: mean time of its first run, and the stayer's nose off it then; missiles: fired at it during its runs and the 10 s after, all fights; killed: fights it left in which it died in that window; decided: fights with a winner; leaver: its share of them. No row had a timeout or a fuelled crash.
+
+| setting | weapons | left | at | nose | missiles | killed | decided | leaver |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 today: straight away, level, burner | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 197 | 43% |
+| 2 slash geometry: 120°, zoom 0.6 | missiles | 1 | 137 s | 65° | 0 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 10 (48%) | 195 | 44% |
+| 3 across: 90° off, level | missiles | 1 | 137 s | 65° | 0 | 0 (0%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 2 (10%) | 197 | 48% |
+| 4 away, unloaded dive (-0.35) | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 7 (33%) | 197 | 41% |
+| 5 away, dry power to 3 km | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 7 (33%) | 197 | 43% |
+| 6 go at patience, any angle (wait 1x) | missiles | 2 | 147 s | 49° | 3 | 1 (50%) | 199 | 51% |
+| | guns only | 31 | 160 s | 84° | 0 | 16 (52%) | 196 | 40% |
+| 7 go with their nose 90°+ off | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 28 | 156 s | 100° | 0 | 8 (29%) | 196 | 42% |
+| 8 away, back in at 2.5 km | missiles | 1 | 137 s | 65° | 1 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 197 | 43% |
+| 9 slash geometry, dry to 3 km | missiles | 1 | 137 s | 65° | 0 | 1 (100%) | 199 | 52% |
+| | guns only | 21 | 164 s | 80° | 0 | 9 (43%) | 196 | 43% |
+
+No row passes (at least 100 departures, at most 15% killed on the way out, 45-55% of at least 100 decided fights won, with missiles): the leaver leaves in at most 2 fights of 200 with missiles and 31 with guns only. Every re-merge's near shot restarts its patience, so a fight that gives a near shot every 8 to 10 s never reaches 25 s without one; it leaves only late, slow and low. With missiles the fight is over before then (46 s). With guns only, leaving the way bots do today is a coin toss on the way out (43% of the 21 killed in the window, by the gun: no missiles). Going across the circle (row 3) was the least punished (2 of 21) but on 21 departures that is no evidence. The rest of a row's fights, where the leaver never left, are the same fight as row 1, so the win shares barely move.
+
+**What this says for a physics or weapons call.** A tail chase between equal bots that pull to the limit is not a stalemate in the sim: it becomes head-on re-merges that end in a kill. What GOALS.md calls the lock-up needs both jets holding the sustained turn instead of selling out, and the bots don't (#125: the full pull wins every situation). And the run out is rarely taken, so a seeker's range in a tail chase or flares on the run-out can't be measured from this start: with missiles one fight in 200 had a missile fired at the leaver while it ran. A proposal that wants to make leaving viable would first need a start that bots really lock up in (both holding the managed turn, #125), or a player-side measurement; the harness has the start, the override and the measures for it.
+
+**Alternatives.** Tuning the start until it locks (ruled out by the issue). Counting only the leaver's own chances, not the other jet's near shot, as breaking the stalemate (a bot change to the stalemate's definition, out of this issue's scope; a proposal if wanted). Mirroring the start so half the circles turn left (the bots' only handed rule, aim-to-miss breaking right, didn't come into these fights; left out to keep the start one flown state).

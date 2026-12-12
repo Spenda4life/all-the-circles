@@ -13,6 +13,8 @@
     <Compile Include="../BalanceHarness/Report.cs" Link="Harness/Report.cs" />
     <!-- The harness's jet variants (issue #21): tested here that each buys what it says and pays for it. -->
     <Compile Include="../BalanceHarness/Jets.cs" Link="Harness/Jets.cs" />
+    <!-- The two-circle stalemate's start (issue #155): tested here that it is the circle it says. -->
+    <Compile Include="../BalanceHarness/Stalemate.cs" Link="Harness/Stalemate.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

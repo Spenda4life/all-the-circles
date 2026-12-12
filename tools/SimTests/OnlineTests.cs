@@ -137,6 +137,9 @@ namespace AllTheCircles.Tests
                 Log?.Begin(s, Recorder);
             }
 
+            /// <summary>The host's recording taken for writing, with the host's seat changes in it (as the game's recorder does).</summary>
+            public Replay Recording() => Recorder?.Finish(Server.SessionEvents);
+
             public void Dispose()
             {
                 foreach (var c in Clients) c.Dispose();
@@ -1675,32 +1678,48 @@ namespace AllTheCircles.Tests
         /// <summary>
         /// Two friends on a bad link, one drops (a bot takes the seat) and comes back from a new address: the host's recording
         /// of all of it plays back after a round trip through bytes with every once-a-second state hash holding, and recording
-        /// changes nothing: the same match unrecorded ends on the same hash.
+        /// changes nothing: the same match unrecorded ends on the same hash. The replay carries the drop, the return and
+        /// the player flying again at the world's tick of each (#152), and the debrief lists them for that seat.
         /// </summary>
         [Test]
         public void AnOnlineMatchRecordedOnTheHostPlaysBackTrue()
         {
-            ulong Fly(bool record, out Replay replay, out List<string> log)
+            ulong Fly(bool record, out Replay replay, out List<string> log, out List<(int Tick, SessionEventKind Kind)> noted, out int seat)
             {
                 using var s = new Session(2, lag: 0.06f, loss: 0.03f);
+                var seen = new List<(int, SessionEventKind)>();
+                // The world's ticks when each seat change happened: the host makes them in Poll, before the frame's tick.
+                void Frames(float seconds)
+                {
+                    for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++)
+                    {
+                        int before = s.World?.Ticks ?? 0, had = s.Server.SessionEvents.Count;
+                        s.Frame();
+                        for (int k = had; k < s.Server.SessionEvents.Count; k++) seen.Add((before, s.Server.SessionEvents[k].Kind));
+                    }
+                }
                 if (record) s.Log = new HostNetLog(s.Server, new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc));
-                s.Run(0.5f);
+                Frames(0.5f);
                 s.Launch(seed: 23, record: record);
-                s.Run(4f);
+                seat = s.Server.Match.SlotOf(1); // Friend0 is lobby player 1 (the host is 0)
+                Frames(4f);
                 s.Wires[0].Closed = true;
-                s.Run((float)NetConfig.Timeout + 1f);
+                Frames((float)NetConfig.Timeout + 1f);
                 var c = s.Restart(0, Session.TokenOf(0));
-                s.Run(12f);
+                Frames(12f);
                 Assert.That(c.Running, Is.True, "the friend is back");
                 Assert.That(s.Server.Faults, Is.Zero);
-                replay = s.Recorder?.Replay;
+                replay = s.Recording();
                 log = s.LogLines;
+                noted = seen;
                 return StateHash.Of(s.World);
             }
 
-            ulong recordedEnd = Fly(true, out var recorded, out var lines);
-            ulong plainEnd = Fly(false, out _, out _);
+            ulong recordedEnd = Fly(true, out var recorded, out var lines, out var noted, out int seat);
+            ulong plainEnd = Fly(false, out _, out _, out _, out _);
             Assert.That(recordedEnd, Is.EqualTo(plainEnd), "recording changed the match");
+            Assert.That(noted.Select(n => n.Kind), Is.EqualTo(new[] { SessionEventKind.Drop, SessionEventKind.Rejoin, SessionEventKind.FlyingAgain }),
+                        "a drop (the bot already flies the seat when Friend0 is back, so no takeover), the return, flying again");
 
             var bytes = recorded.ToBytes();
             var loaded = Replay.FromBytes(bytes);
@@ -1718,6 +1737,87 @@ namespace AllTheCircles.Tests
             Assert.That(lines.Count(l => l.Contains(": drop: Friend0 lost connection; a bot flies seat")), Is.EqualTo(1));
             Assert.That(lines.Count(l => l.Contains(": rejoin: Friend0")), Is.EqualTo(1));
             Assert.That(lines.Count(l => l.Contains(": flying: Friend0 flies seat")), Is.EqualTo(1));
+
+            // The seat changes came through the bytes as the host had them, at the world's ticks.
+            Assert.That(loaded.Session.Select(e => (e.Tick, e.Kind)), Is.EqualTo(noted));
+            Assert.That(loaded.Session.All(e => e.Seat == seat && e.Name == "Friend0"), Is.True, string.Join("; ", loaded.Session));
+            Assert.That(loaded.Session[0].BotFlies, Is.True, "a bot took the live jet");
+            Assert.That(lines.Single(l => l.Contains(": drop: Friend0")), Does.StartWith($"tick {noted[0].Tick + 1}: "),
+                        "the net log stamps the next sample's tick, one after the record's");
+
+            // The debrief lists them for Friend0's seat, at those ticks, where the jet was then.
+            var d = Debrief.Build(loaded, null);
+            Assert.That(d.Held, Is.True);
+            var positions = new Dictionary<int, Vector3>();
+            loaded.Play(null, w => { if (noted.Exists(n => n.Tick == w.Ticks)) positions[w.Ticks] = w.Aircraft[seat].Position; });
+            var kinds = new[] { DebriefEventKind.Dropped, DebriefEventKind.BotTakeover, DebriefEventKind.Rejoined, DebriefEventKind.FlyingAgain };
+            var listed = d.Events.Where(e => kinds.Contains(e.Kind)).ToList();
+            Assert.That(listed.Select(e => (e.Tick, e.Kind)), Is.EqualTo(new[]
+            {
+                (noted[0].Tick, DebriefEventKind.Dropped), (noted[1].Tick, DebriefEventKind.Rejoined), (noted[2].Tick, DebriefEventKind.FlyingAgain),
+            }));
+            foreach (var e in listed)
+            {
+                Assert.That(e.ActorId, Is.EqualTo(seat));
+                Assert.That(e.Position, Is.EqualTo(positions[e.Tick]));
+                TestContext.WriteLine($"REPORT debrief: {e.Tick} {e.Text}");
+            }
+            Assert.That(listed[0].Text, Is.EqualTo($"Friend0 dropped out, a bot flies seat {seat}"));
+            Assert.That(listed[1].Text, Is.EqualTo($"Friend0 is back for seat {seat}"));
+            Assert.That(listed[2].Text, Is.EqualTo($"Friend0 flies seat {seat} again"));
+            for (int i = 1; i < d.Events.Count; i++) Assert.That(d.Events[i].Tick, Is.GreaterThanOrEqualTo(d.Events[i - 1].Tick), "the list is in tick order");
+        }
+
+        /// <summary>
+        /// A recorded online match nobody dropped from has no seat changes in its replay, and its debrief has the events it
+        /// had before #152; a change after a recording stopped by a tuning change is left out, one before it kept.
+        /// </summary>
+        [Test]
+        public void SeatChangesOnlyWhereTheRecordingHasTheirTicks()
+        {
+            using (var quiet = new Session(1))
+            {
+                quiet.Run(0.5f);
+                quiet.Launch(seed: 9, record: true);
+                quiet.Run(6f);
+                Assert.That(quiet.Server.SessionEvents, Is.Empty);
+                var bytes = quiet.Recording().ToBytes();
+                var loaded = Replay.FromBytes(bytes);
+                Assert.That(loaded.Session, Is.Empty);
+                var before = Debrief.Build(quiet.Recorder.Replay, null).Events.Select(e => $"{e.Kind} {e.Tick} {e.ActorId} {e.Text}");
+                Assert.That(Debrief.Build(loaded, null).Events.Select(e => $"{e.Kind} {e.Tick} {e.ActorId} {e.Text}"), Is.EqualTo(before));
+            }
+
+            using var s = new Session(2);
+            s.Run(0.5f);
+            s.Launch(seed: 5, record: true);
+            s.Run(3f);
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(s.Server.SessionEvents, Has.Count.EqualTo(1));
+            var t = Tuning.All.First(x => !x.Local && x.Key.StartsWith("Missile."));
+            float old = t.Get();
+            try
+            {
+                t.Set(old + t.Step);
+                s.Run(1f);
+                Assert.That(s.Recorder.StoppedByTuning, Is.True);
+                s.Wires[1].Closed = true;
+                s.Run((float)NetConfig.Timeout + 1f);
+            }
+            finally { t.Apply(old); }
+            Assert.That(s.Server.SessionEvents, Has.Count.EqualTo(2));
+            Assert.That(s.Server.SessionEvents[1].Tick, Is.GreaterThan(s.Recorder.Replay.Ticks));
+            var r = s.Recording();
+            Assert.That(r.Session, Has.Count.EqualTo(1), "the drop after the recording stopped is not in it");
+            Assert.That(r.Session[0].Name, Is.EqualTo("Friend0"));
+            Assert.That(Replay.FromBytes(r.ToBytes()).Session.Single().Tick, Is.EqualTo(s.Server.SessionEvents[0].Tick));
+            // A new match starts a new list; the last one's stays whole for whoever holds it.
+            var last = s.Server.SessionEvents;
+            s.Server.EndMatch();
+            s.Launch(seed: 6);
+            Assert.That(s.Server.SessionEvents, Is.Empty);
+            Assert.That(last, Has.Count.EqualTo(2));
         }
 
         /// <summary>
@@ -1831,7 +1931,7 @@ namespace AllTheCircles.Tests
         /// <summary>The match as the host's game ends it: recorded so far, over, its replay offered to the clients.</summary>
         private static byte[] EndAndShare(Session s)
         {
-            var bytes = s.Recorder.Replay.ToBytes();
+            var bytes = s.Recording().ToBytes();
             s.World.State = MatchState.Over; // the host stops ticking and repeats its last snapshot, as after a real end
             s.Server.ShareReplay(s.Server.Match.MatchId, bytes);
             return bytes;

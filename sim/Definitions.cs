@@ -23,6 +23,9 @@ namespace AllTheCircles.Sim
         public AircraftType Type;
         public string Name;
         public string Description;
+        /// <summary>How it flies: the airframe and flight computer every jet of this type is built on (its EM diagram follows from them).</summary>
+        public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
+        public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
 
         public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
@@ -239,6 +242,12 @@ namespace AllTheCircles.Sim
         public static float BotLagTurnG = 3f;       // g: only a target turning at least this hard is lagged; one running away is chased
         public static float BotExtendAngle = 150f;  // deg: a tactics bot leaves a stalemate only with the enemy's nose at least this far off it...
         public static float BotExtendWait = 1.5f;   // ...or once the stalemate has lasted this many times its patience
+        // How a stalemate run out goes (#155; the slash run has its own, below). The defaults are the run as it always was.
+        public static float BotExtendRunAngle = 180f; // deg off its nose it keeps the enemy as it runs: 180 straight away, 120 the slash run's geometry, 90 across the circle
+        public static float BotExtendPitch = 0f;    // vertical share of the run's heading: up is a zoom, down an unloaded dive; 0 the level run (as always)
+        public static float BotExtendDryRange = 0f; // m: the run stays on dry power (no plume for a seeker) until this far from the enemy, then the burner
+        public static float BotExtendG = 4f;        // g: the most the run pulls
+        public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
         public static bool BotMatchupRate = System.Environment.GetEnvironmentVariable("MATCHUPRATE") != null; // harness probe: read the turn edge from the best rate

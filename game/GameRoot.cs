@@ -21,6 +21,8 @@ namespace AllTheCircles.Game
         public int TeamSize = 4;
         /// <summary>What the player takes into the match, picked on the menu.</summary>
         public Loadout PlayerLoadout = Loadouts.Standard;
+        /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
+        public AircraftType PlayerJet = AircraftType.Fighter;
         public float MouseSensitivity = 1f; // mouse look
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
@@ -169,6 +171,8 @@ namespace AllTheCircles.Game
             ReadNetArgs(args);
             StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
             if (_debriefArg != null) { OpenDebriefArg(); return; }
+            // --menu-dump (issue #154): list the front page's and Settings' buttons, check Enter and Escape on Settings, quit.
+            if (System.Array.IndexOf(args, "--menu-dump") >= 0 && !Online) { _hud.MenuDump = true; return; }
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
@@ -995,7 +999,7 @@ namespace AllTheCircles.Game
         private void ReadPlayerInput()
         {
             var s = _controls.Read(Player?.Body);
-            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle };
+            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.MouseHeld(0)) _gunBlocked = false;

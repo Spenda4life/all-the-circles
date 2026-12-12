@@ -14,6 +14,7 @@ namespace AllTheCircles.Sim
         /// <summary>With tactics: when to pull to the limit and when to manage the energy (issue #125).</summary>
         public PullRule Pull = PullRule.Limit;
         /// <summary>
+<<<<<<< HEAD
         /// Which circle to fight on after a pass (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
         /// the same way round as the other jet), -1 one-circle (the opposite way round, nose to nose on one circle).
         /// </summary>
@@ -30,6 +31,13 @@ namespace AllTheCircles.Sim
         public bool Slash;
         /// <summary>Harness probe: run out on dry power, not the burner (a quarter of the heat for a seeker behind).</summary>
         public bool DryRun;
+=======
+        /// Seconds of turning fight without a shot before this bot leaves a stalemate, in place of the one it draws
+        /// (<see cref="SimConfig.BotPatience"/> ±30%): exact, no spread. Infinity: it never leaves one. Null: the drawn one
+        /// (issue #155; the harness sets it to measure a stalemate and what leaving it costs).
+        /// </summary>
+        public float? Patience;
+>>>>>>> origin/main
 
         public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
         public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
@@ -92,6 +100,11 @@ namespace AllTheCircles.Sim
         private float _tallySeen = float.MinValue;
         /// <summary>Running out of a stalemated fight to come back with room (for the harness and debugging).</summary>
         public bool Extending { get; private set; }
+        /// <summary>Until when the present run out goes on (sim time; at or before now: not running). Defending a missile
+        /// on the way does not end it (for the harness).</summary>
+        public float ExtendUntil => _extendUntil;
+        /// <summary>The patience in use: the style's override, else the drawn one.</summary>
+        public float Patience => Style.Patience ?? _patience;
         /// <summary>Jinking out of a head-on gun pass (for the harness and debugging).</summary>
         public bool Jinking { get; private set; }
 
@@ -282,19 +295,43 @@ namespace AllTheCircles.Sim
             {
                 // A slashing run is over at its range, or once it stops opening the range: chased, it only shows them its tail.
                 bool runDone = _slashRun && w.Time - (_extendUntil - SimConfig.ExtendTime) > SimConfig.BotSlashRunMin && closing > 0f;
-                if (runDone || d > SimConfig.ExtendRange) _extendUntil = 0f;
+                if (runDone || d > (_slashRun ? SimConfig.ExtendRange : SimConfig.BotExtendRunRange)) _extendUntil = 0f;
                 else
                 {
                     _lastChance = w.Time; Extending = true;
+<<<<<<< HEAD
                     speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, 4f);
                     float climb = me.Altitude - w.Surface(me.Position) < 1500f ? 0.25f : 0.08f; // low: get away from the ground too
                     Vector3 run = _slashRun ? SlashRun(me, to) : SimMath.Flat(-to);
                     if (_slashRun) climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
+=======
+                    speed = 1000f; burner = true; maxG = Math.Min(maxG, _slashRun ? 4f : SimConfig.BotExtendG);
+                    bool low = me.Altitude - w.Surface(me.Position) < 1500f;
+                    float climb = low ? 0.25f : 0.08f; // low: get away from the ground too
+                    Vector3 run;
+                    if (_slashRun)
+                    {
+                        run = SlashRun(me, to, SimConfig.BotSlashRunAngle);
+                        climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
+                    }
+                    else
+                    {
+                        // A stalemate run (#155). Straight away and level it is the run as it always was: the heading m long,
+                        // so the climb share above is next to nothing. Otherwise a unit heading, with the run's own climb or dive.
+                        if (SimConfig.BotExtendRunAngle >= 180f && SimConfig.BotExtendPitch == 0f) run = SimMath.Flat(-to);
+                        else
+                        {
+                            run = SimConfig.BotExtendRunAngle >= 180f ? SimMath.SafeNormalize(SimMath.Flat(-to), -me.Forward) : SlashRun(me, to, SimConfig.BotExtendRunAngle);
+                            climb = low ? Math.Max(SimConfig.BotExtendPitch, 0.25f) : SimConfig.BotExtendPitch;
+                        }
+                        if (d < SimConfig.BotExtendDryRange) burner = false; // no plume for their seeker until out of its reach
+                    }
+>>>>>>> origin/main
                     return SimMath.SafeNormalize(run + new Vector3(0, climb, 0), me.Forward);
                 }
             }
-            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > _patience && d < SimConfig.ExtendRange * 0.6f
-                     && (!Style.Tactics || w.Time - _lastChance > _patience * SimConfig.BotExtendWait
+            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > Patience && d < SimConfig.ExtendRange * 0.6f
+                     && (!Style.Tactics || w.Time - _lastChance > Patience * SimConfig.BotExtendWait
                          || SimMath.Angle(target.Forward, -to) > SimConfig.BotExtendAngle * SimMath.Deg2Rad))
             {
                 _extendUntil = w.Time + SimConfig.ExtendTime;
@@ -414,12 +451,13 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
-        /// be lost, but off to the side nearer the nose, keeping them <see cref="SimConfig.BotSlashRunAngle"/> off the nose.
+        /// be lost, but off to the side nearer the nose, keeping them <paramref name="offDeg"/> off the nose
+        /// (<see cref="SimConfig.BotSlashRunAngle"/>; a stalemate run may use the same geometry, <see cref="SimConfig.BotExtendRunAngle"/>).
         /// </summary>
-        private static Vector3 SlashRun(Aircraft me, Vector3 to)
+        private static Vector3 SlashRun(Aircraft me, Vector3 to, float offDeg)
         {
             Vector3 toward = SimMath.SafeNormalize(SimMath.Flat(to), me.Forward);
-            float a = SimConfig.BotSlashRunAngle * SimMath.Deg2Rad;
+            float a = offDeg * SimMath.Deg2Rad;
             Vector3 left = SimMath.Yaw(toward, a), right = SimMath.Yaw(toward, -a);
             return Vector3.Dot(left, me.Forward) >= Vector3.Dot(right, me.Forward) ? left : right;
         }

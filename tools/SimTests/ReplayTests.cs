@@ -46,7 +46,7 @@ namespace AllTheCircles.Tests
             var w = MatchSetup.Create(s, Terrain.Shared);
             var rec = new ReplayRecorder(s, w);
             Fly(w, run, int.MaxValue, rec.Capture);
-            return rec.Replay;
+            return rec.Finish(null); // offline: no seat changes
         }
 
         private static Run Play(Replay r)
@@ -110,12 +110,36 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void AnOfflineRecordingHasNoSeatChanges()
+        {
+            Assert.That(_recorded.Session, Is.Empty);
+            Assert.That(Replay.FromBytes(_bytes).Session, Is.Empty);
+        }
+
+        [Test]
+        public void TheLimiterOffSwitchIsRecorded()
+        {
+            var r = Replay.FromBytes(_bytes);
+            const int tick = 100;
+            var c = r.Inputs[0][tick];
+            c.OverPull = true;
+            r.Inputs[0][tick] = c;
+            var back = Replay.FromBytes(r.ToBytes());
+            Assert.That(back.Inputs[0][tick].OverPull, Is.True);
+            Assert.That(back.Inputs[0][tick - 1].OverPull || back.Inputs[0][tick + 1].OverPull, Is.False, "held only where it was");
+        }
+
+        [Test]
         public void AnotherVersionIsRefused()
         {
-            var bytes = (byte[])_bytes.Clone();
-            bytes[4] = (byte)(Replay.Version + 1); // the version follows the 4-byte magic
-            var e = Assert.Throws<ReplayException>(() => Replay.FromBytes(bytes));
-            Assert.That(e.Message, Does.Contain("version"));
+            Assert.That(Replay.Version, Is.EqualTo(5));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 4: before the session records (#152)
+            {
+                var bytes = (byte[])_bytes.Clone();
+                bytes[4] = (byte)v; // the version follows the 4-byte magic
+                var e = Assert.Throws<ReplayException>(() => Replay.FromBytes(bytes));
+                Assert.That(e.Message, Is.EqualTo($"replay format version {v}; this build plays version {Replay.Version} only"));
+            }
         }
 
         [Test]

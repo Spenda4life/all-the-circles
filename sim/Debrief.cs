@@ -18,6 +18,8 @@ namespace AllTheCircles.Sim
         public float G;
         /// <summary>Energy height in metres (<see cref="Aircraft.EnergyHeight"/>).</summary>
         public float Energy;
+        /// <summary>kg of fuel and of stores on board, and the stores' drag coefficient: with the height, what the jet's EM diagram depends on.</summary>
+        public float Fuel, StoresMass, StoresDrag;
         public bool Alive;
 
         /// <summary>Height above sea level, m.</summary>
@@ -29,10 +31,19 @@ namespace AllTheCircles.Sim
     {
         public int Id, Team;
         public string Name;
+        public AircraftType Type;
+        /// <summary>Copies of how it flew when the match started (the debrief is built on the recording's own tuning, which the
+        /// dev menu's replaces afterwards): its EM diagram is drawn from these.</summary>
+        public Flight.Airframe Frame;
+        public Flight.FlyByWire Fbw;
         /// <summary>The tick it went down on, or -1 if it lived to the end.</summary>
         public int DeathTick = -1;
         /// <summary>From tick 0, every <see cref="Debrief.SampleTicks"/> ticks, plus its death tick or the last tick.</summary>
         public readonly List<JetSample> Samples = new List<JetSample>();
+
+        /// <summary>Its EM diagram as it was at <paramref name="s"/> (that height, fuel and stores).</summary>
+        public EmDiagram EmAt(JetSample s, EmDiagram into = null) =>
+            EmDiagram.For(Frame, Fbw, s.Height, s.Fuel, s.StoresMass, s.StoresDrag, into);
     }
 
     public struct MissileSample
@@ -61,6 +72,14 @@ namespace AllTheCircles.Sim
         Collision,
         Flameout,
         MatchOver,
+        /// <summary>A player dropped out of an online match (a bot took the seat, or the jet was already down).</summary>
+        Dropped,
+        /// <summary>A bot flies a seat until its returning player's first input.</summary>
+        BotTakeover,
+        /// <summary>A player who dropped is back for their seat.</summary>
+        Rejoined,
+        /// <summary>A returned player flies their seat again.</summary>
+        FlyingAgain,
     }
 
     /// <summary>One line of the debrief's event list.</summary>
@@ -112,8 +131,6 @@ namespace AllTheCircles.Sim
         public int Winner = -1;
         /// <summary>The playback's state hash held at every checkpoint (false: the debrief after the first miss is not the match).</summary>
         public bool Held;
-        /// <summary>Whether the replay carries joins, drops and rejoins: it does not (format version 3), so the event list has none.</summary>
-        public const bool HasSessionEvents = false;
 
         public float Duration => Ticks / SimConfig.TickRate;
 
@@ -148,7 +165,7 @@ namespace AllTheCircles.Sim
                 throw new ReplayException($"replay was recorded by build {replay.Commit}; this is build {BuildInfo.Commit}. " +
                                           "Replays play on the same build only: check out that commit to see it");
             Recorder b = null;
-            var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w));
+            var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w, replay.Session));
             var d = b.End(p.World);
             d.Held = p.Held;
             return d;
@@ -184,21 +201,36 @@ namespace AllTheCircles.Sim
             private readonly HashSet<int> _seen = new HashSet<int>();
             private readonly List<int> _ended = new List<int>();
             private readonly Dictionary<DebriefEvent, Dictionary<int, int>> _burstHits = new Dictionary<DebriefEvent, Dictionary<int, int>>();
+            private readonly List<SessionRecord> _session = new List<SessionRecord>();
+            private int _nextSession;
 
-            /// <summary>On the world as built, before the first tick.</summary>
-            public Recorder(World w)
+            /// <summary>
+            /// On the world as built, before the first tick. <paramref name="session"/>: the replay's changes of who flies a
+            /// seat (<see cref="Replay.Session"/>), each listed at its tick with the jet where it was then.
+            /// </summary>
+            public Recorder(World w, IReadOnlyList<SessionRecord> session = null)
             {
+                if (session != null)
+                {
+                    _session.AddRange(session);
+                    var idx = new List<(SessionRecord R, int I)>();
+                    for (int i = 0; i < _session.Count; i++) idx.Add((_session[i], i));
+                    idx.Sort((a, b) => a.R.Tick != b.R.Tick ? a.R.Tick.CompareTo(b.R.Tick) : a.I.CompareTo(b.I)); // stable
+                    _session.Clear();
+                    foreach (var (r, _) in idx) _session.Add(r);
+                }
                 _rounds = new int[w.Aircraft.Count];
                 _burst = new DebriefEvent[w.Aircraft.Count];
                 foreach (var a in w.Aircraft)
                 {
-                    var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name };
+                    var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name, Type = a.Def.Type, Frame = a.Body.Frame.Clone(), Fbw = a.Body.Fbw.Clone() };
                     t.Samples.Add(Sample(a, w.Ticks));
                     if (!a.Alive) t.DeathTick = w.Ticks;
                     _d.Jets.Add(t);
                     _rounds[a.Id] = a.RoundsFired;
                 }
                 _d.Ticks = w.Ticks;
+                SessionUpTo(w, w.Ticks);
             }
 
             /// <summary>After each tick, with its events still in <see cref="World.Events"/>.</summary>
@@ -289,6 +321,32 @@ namespace AllTheCircles.Sim
                     track.Samples.Add(Sample(m, tick));
                     _flying.Remove(id);
                 }
+
+                // A change of who flies a seat at this tick came after it was flown (the next tick is the first under it).
+                SessionUpTo(w, tick);
+            }
+
+            /// <summary>The session records at or before <paramref name="tick"/> not listed yet, each at its own tick.</summary>
+            private void SessionUpTo(World w, int tick)
+            {
+                for (; _nextSession < _session.Count && _session[_nextSession].Tick <= tick; _nextSession++)
+                {
+                    var r = _session[_nextSession];
+                    var jet = w.Get(r.Seat);
+                    var (kind, text) = r.Kind switch
+                    {
+                        SessionEventKind.Drop => (DebriefEventKind.Dropped, r.BotFlies ? $"{r.Name} dropped out, a bot flies seat {r.Seat}"
+                                                                                       : $"{r.Name} dropped out, seat {r.Seat} was already down"),
+                        SessionEventKind.BotTakeover => (DebriefEventKind.BotTakeover, $"A bot flies seat {r.Seat} until {r.Name}'s first input"),
+                        SessionEventKind.Rejoin => (DebriefEventKind.Rejoined, $"{r.Name} is back for seat {r.Seat}"),
+                        _ => (DebriefEventKind.FlyingAgain, $"{r.Name} flies seat {r.Seat} again"),
+                    };
+                    _d.Events.Add(new DebriefEvent
+                    {
+                        Kind = kind, Tick = r.Tick, EndTick = r.Tick, ActorId = jet != null ? r.Seat : -1,
+                        Position = jet?.Position ?? Vector3.Zero, Text = text,
+                    });
+                }
             }
 
             /// <summary>After the last tick: close the tracks still open, write the bursts' lines, and hand over the debrief.</summary>
@@ -296,6 +354,7 @@ namespace AllTheCircles.Sim
             {
                 int tick = w.Ticks;
                 _d.Ticks = tick;
+                SessionUpTo(w, int.MaxValue); // any left (a playback that stopped early): where the jets are now
                 _d.Winner = w.State == MatchState.Over ? w.Winner : -1;
                 foreach (var a in w.Aircraft)
                 {
@@ -360,7 +419,8 @@ namespace AllTheCircles.Sim
 
             private static JetSample Sample(Aircraft a, int tick) => new JetSample
             {
-                Tick = tick, Position = a.Position, Rotation = a.Rotation, Speed = a.Speed, G = a.LoadFactor, Energy = a.EnergyHeight, Alive = a.Alive,
+                Tick = tick, Position = a.Position, Rotation = a.Rotation, Speed = a.Speed, G = a.LoadFactor, Energy = a.EnergyHeight,
+                Fuel = a.Fuel, StoresMass = a.Body.StoresMass, StoresDrag = a.Body.StoresDrag, Alive = a.Alive,
             };
 
             private static MissileSample Sample(Missile m, int tick) => new MissileSample { Tick = tick, Position = m.Position, Speed = m.Speed };
@@ -385,7 +445,7 @@ namespace AllTheCircles.Sim
             return p;
         }
 
-        /// <summary>One jet at a (fractional) tick: between two samples, the position, speed, g and energy lerped and the attitude slerped.</summary>
+        /// <summary>One jet at a (fractional) tick: between two samples, the position, speed, g, energy and fuel lerped and the attitude slerped.</summary>
         public JetSample JetAt(int jet, double tick)
         {
             var s = Jets[jet].Samples;
@@ -404,6 +464,9 @@ namespace AllTheCircles.Sim
                 Speed = a.Speed + (b.Speed - a.Speed) * f,
                 G = a.G + (b.G - a.G) * f,
                 Energy = a.Energy + (b.Energy - a.Energy) * f,
+                Fuel = a.Fuel + (b.Fuel - a.Fuel) * f,
+                StoresMass = f < 1f ? a.StoresMass : b.StoresMass, // stores go in steps (a missile off its rail)
+                StoresDrag = f < 1f ? a.StoresDrag : b.StoresDrag,
                 Alive = a.Alive, // a jet alive at a sample stays alive until the sample of its death
             };
         }
