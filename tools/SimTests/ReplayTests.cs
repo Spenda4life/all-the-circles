@@ -110,6 +110,19 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheLimiterOffSwitchIsRecorded()
+        {
+            var r = Replay.FromBytes(_bytes);
+            const int tick = 100;
+            var c = r.Inputs[0][tick];
+            c.OverPull = true;
+            r.Inputs[0][tick] = c;
+            var back = Replay.FromBytes(r.ToBytes());
+            Assert.That(back.Inputs[0][tick].OverPull, Is.True);
+            Assert.That(back.Inputs[0][tick - 1].OverPull || back.Inputs[0][tick + 1].OverPull, Is.False, "held only where it was");
+        }
+
+        [Test]
         public void AnotherVersionIsRefused()
         {
             var bytes = (byte[])_bytes.Clone();

@@ -66,7 +66,9 @@ namespace AllTheCircles.Game
 
             // Buffet: a light, smooth shake as the wing nears its limit, plus a rumble on the burner.
             _shakeTime += dt * 22f;
-            float shake = frozen ? 0f : body.Buffet * 0.15f + (body.Burner ? 0.02f : 0f);
+            // Past the limit, into the stall: a heavier shudder, as long as there is air to shake the jet.
+            float stall = body.PastLimit * Mathf.Clamp(0.5f * 1.225f * body.Speed * body.Speed / 6000f, 0.3f, 1f);
+            float shake = frozen ? 0f : body.Buffet * 0.15f + stall * 0.25f + (body.Burner ? 0.02f : 0f);
             offset += rot * new Vector3(_noise.GetNoise2D(_shakeTime, 0f), _noise.GetNoise2D(0f, _shakeTime), 0f) * shake;
 
             Vector3 at = pos + offset;

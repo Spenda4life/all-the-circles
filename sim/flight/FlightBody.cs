@@ -9,6 +9,9 @@ namespace AllTheCircles.Sim.Flight
         public float Pitch;    // + pulls the nose up
         public float Roll;     // + rolls right
         public float Throttle; // 0 = cruise, up to 1 = full burner; the autopilot can go below 0, down to idle at -1
+        /// <summary>Limiter off (held): the flight computer lets the pull go past its alpha limit, into the stall, up to
+        /// <see cref="FlyByWire.OverAlpha"/>. Not the g limit: that is the airframe's.</summary>
+        public bool OverPull;
     }
 
     /// <summary>Standard atmosphere to 20 km.</summary>
@@ -81,6 +84,13 @@ namespace AllTheCircles.Sim.Flight
         public float Buffet { get; private set; } // 0..1, shake as the wing nears its limit
         public float RequestedG { get; private set; }
         public float TurnRate { get; private set; } // rad/s, how fast the flight path is curving
+        /// <summary>0..1: how far the wing is into the stall (0 attached flow, 1 a flat plate). Over the limit only with
+        /// <see cref="PilotInput.OverPull"/>; the stall horn and the big wing vapour follow it.</summary>
+        public float Stall { get; private set; }
+        /// <summary>0..1: alpha past the flight computer's own limit (by more than <see cref="LimitMargin"/>), toward the stall
+        /// angle. The stall horn starts with it, so with the limiter on it stays 0.</summary>
+        public float PastLimit { get; private set; }
+        public const float LimitMargin = 0.026f; // rad, 1.5°
 
         /// <summary>
         /// The speed of the best turn here and now: the slowest at which the wing can still make the full g. Slower, the wing
@@ -169,6 +179,10 @@ namespace AllTheCircles.Sim.Flight
             Beta = a.Beta;
             Mach = a.Mach;
             Buffet = BuffetAt(a.Alpha) * SimMath.Clamp01(a.Q / 3000f);
+            Stall = Stalled(a.Alpha);
+            // From just past the limit: the flight computer overshoots it by up to about 1° on its own, which is no stall.
+            float hornAt = Fbw.MaxAlpha + LimitMargin;
+            PastLimit = SimMath.Clamp01((Math.Abs(a.Alpha) - hornAt) / Math.Max(Frame.StallAngle - hornAt, 0.01f));
             return a;
         }
 
@@ -285,6 +299,9 @@ namespace AllTheCircles.Sim.Flight
             float upDot = Up.Y, rightDot = Right.Y; // gravity along the body axes is -g times these
             float level = MathF.Sqrt(upDot * upDot + rightDot * rightDot); // cosine of the nose's climb angle
             float bank = MathF.Atan2(-rightDot, upDot); // right wing down is positive
+            // Limiter off: the alpha limit opens up past the stall (a pilot's override, as the F-16's MPO switch); the g
+            // limit stays, so this only changes anything below the speed where the wing runs out of lift before the g does.
+            float maxAlpha = Input.OverPull ? Math.Max(c.OverAlpha, c.MaxAlpha) : c.MaxAlpha;
             float highAlpha = SimMath.Clamp01(a.Alpha / Math.Max(c.MaxAlpha, 0.05f));
 
             // --- Pitch: g request. Stick centred holds the flight path, including in an ordinary banked turn.
@@ -294,7 +311,7 @@ namespace AllTheCircles.Sim.Flight
 
             // The alpha that makes that g, never past the limit.
             float normal = wantG * SimMath.G * Mass / qs;
-            float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, c.MaxAlpha);
+            float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, maxAlpha);
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
             float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);

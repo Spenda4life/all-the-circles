@@ -13,7 +13,7 @@ namespace AllTheCircles.Game
     {
         private Node3D _aileronL, _aileronR, _stabL, _stabR, _rudder, _flame;
         private Quaternion _aileronAxisL, _aileronAxisR, _stabAxis, _rudderAxis;
-        private ShaderMaterial _flameMat, _vapourMat, _coneMat;
+        private ShaderMaterial _flameMat, _vapourMat, _coneMat, _stallMat;
         private StandardMaterial3D _nozzleGlow;
         private OmniLight3D _burnerLight;
         private VortexTrail _tipL, _tipR;
@@ -226,6 +226,20 @@ void fragment() {
                 AddChild(new MeshInstance3D { Mesh = sheet.Build(), MaterialOverride = _vapourMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             }
 
+            // Past the limit, into the stall: a thick cloud standing up off each wing and rolling back, as a jet makes
+            // at a very high angle of attack. Big on purpose: it says from far off that this jet is dumping its energy.
+            _stallMat = new ShaderMaterial { Shader = _vapourMat.Shader };
+            _stallMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
+            foreach (int side in new[] { -1, 1 })
+            {
+                var cloud = new MeshBuilder();
+                cloud.Sheet(new Vector3(0.9f * side, 0.5f, -1.4f), new Vector3(0.9f * side, 2.2f, 5.5f),
+                            new Vector3(6f * side, 1.2f, 3.4f), new Vector3(6f * side, 0.3f, -0.6f));
+                cloud.Sheet(new Vector3(2.8f * side, 0.1f, -0.9f), new Vector3(2.8f * side, 0.2f, 4.6f),
+                            new Vector3(3.2f * side, 3.2f, 5.8f), new Vector3(3.2f * side, 1.9f, -0.2f));
+                AddChild(new MeshInstance3D { Mesh = cloud.Build(), MaterialOverride = _stallMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            }
+
             // The vapour cone: a shell around the middle of the jet near Mach 1.
             _coneMat = new ShaderMaterial { Shader = new Shader { Code = ConeShader } };
             _coneMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
@@ -293,7 +307,13 @@ void fragment() {
 
             // Vapour: more when pulling hard, at lower altitude (damper air), and at low speed for a given g.
             float damp = Mathf.Clamp(1.3f - b.Position.Y / 6000f, 0.25f, 1f);
-            _vapourMat.SetShaderParameter("amount", Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f) * damp);
+            // Over the wing it also follows the angle of attack: from where the wing starts losing its suction (the drag
+            // rise) to the stall it thickens, whatever the g, as long as the air is moving fast enough to show it.
+            float q = 0.5f * Atmosphere.Density(b.Position.Y) * b.Speed * b.Speed;
+            float air = Mathf.Clamp(q / 2500f, 0f, 1f);
+            float bleed = Mathf.Clamp((Mathf.Abs(b.Alpha) - b.Frame.SuctionLossStart) / Mathf.Max(b.Frame.StallAngle - b.Frame.SuctionLossStart, 0.01f), 0f, 1f) * air;
+            _vapourMat.SetShaderParameter("amount", Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp);
+            _stallMat.SetShaderParameter("amount", Mathf.Max(b.PastLimit, b.Stall) * air * Mathf.Max(damp, 0.6f));
             float m = b.Mach;
             _coneMat.SetShaderParameter("amount", Mathf.Clamp(1f - Mathf.Abs(m - 0.99f) / 0.05f, 0f, 1f) * damp);
             float vortex = Mathf.Clamp((b.G - 3f) / 3f, 0f, 1f) * damp;

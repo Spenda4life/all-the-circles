@@ -303,6 +303,7 @@ namespace AllTheCircles.Sim
                 input.Pitch = Stick.Pitch;
                 input.Roll = Stick.Roll;
                 input.Throttle = Stick.Throttle;
+                input.OverPull = Stick.OverPull;
                 input.FireGun = GunHeld;
             }
             input.FireMissile = FireMissilePressed;

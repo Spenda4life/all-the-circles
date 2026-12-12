@@ -69,6 +69,8 @@ namespace AllTheCircles.Sim.Flight
     {
         public float MaxG = 9f, MinG = -3f;
         public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>rad: the alpha limit with the limiter off (<see cref="PilotInput.OverPull"/>), deep past the stall (70°).</summary>
+        public float OverAlpha = 1.22f;
         public float RollRate = 4.9f;       // rad/s at full stick
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop

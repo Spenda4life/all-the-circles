@@ -289,8 +289,8 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · A: gun · B: missile · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Shift: power, burner · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · Y: map · Start: pause\n"
+                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Shift: power, burner · Space: limiter off (cobra) · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 

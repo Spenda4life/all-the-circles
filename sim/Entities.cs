@@ -17,8 +17,9 @@ namespace AllTheCircles.Sim
         public bool FireGun;
         public bool FireMissile;
         public bool Flares;
+        public bool OverPull;   // limiter off, held: pull past the alpha limit into the stall
 
-        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle };
+        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
     }
 
     /// <summary>Anything that flies a plane: a bot, a local player, later a network peer.</summary>
