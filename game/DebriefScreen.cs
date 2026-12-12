@@ -206,6 +206,7 @@ namespace AllTheCircles.Game
             if (InputReader.Pressed(GameKey.Alpha1)) p.ShowMarkers = !p.ShowMarkers;
             if (InputReader.Pressed(GameKey.Alpha2)) p.ShowGraphs = !p.ShowGraphs;
             if (InputReader.Pressed(GameKey.Alpha3)) p.ShowLog = !p.ShowLog;
+            if (InputReader.Pressed(GameKey.Alpha4)) p.ShowEm = !p.ShowEm;
         }
 
         /// <summary>The graphs' columns, again when the followed or the compared jet changes.</summary>

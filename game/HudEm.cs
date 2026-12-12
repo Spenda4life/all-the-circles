@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+using Godot;
+
+namespace AllTheCircles.Game
+{
+    /// <summary>
+    /// The energy-maneuverability diagram (<see cref="EmDiagram"/>): turn rate against airspeed with the lift limit, the g
+    /// limit, the lift with the limiter off, the sustained turn (Ps = 0), the corner and lines of constant radius. On the
+    /// menu for the picked jet and loadout; in the debrief for the followed (and compared) jet, with a mark where it is now.
+    /// </summary>
+    public partial class Hud
+    {
+        private const float Knots = 1.94384f;
+        private static readonly float[] EmRadii = { 250f, 500f, 1000f, 2000f };
+        private static readonly Color LiftColour = new Color(0.45f, 0.75f, 1f);
+        private static readonly Color GColour = new Color(1f, 0.45f, 0.35f);
+        private static readonly Color OverColour = new Color(1f, 0.75f, 0.3f);
+        private readonly List<Vector2> _emLine = new List<Vector2>();
+        private readonly EmDiagram _menuEm = new EmDiagram();
+        private readonly EmDiagram[] _debriefEm = { new EmDiagram(), new EmDiagram() };
+        private readonly List<Vector2> _emTrail = new List<Vector2>();
+        private Aircraft _menuJet;
+
+        /// <summary>A jet's place on its diagram: speed (m/s), level-turn rate (rad/s) from its g, the last few seconds behind it.</summary>
+        private struct EmMark
+        {
+            public float Speed, Rate, G, Ps;
+            public Color Colour;
+            public List<Vector2> Trail; // (speed, rate) pairs, oldest first
+        }
+
+        /// <summary>The jet buttons (one per jet type) and the picked jet's diagram with the loadout on. Returns the y below it.</summary>
+        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        {
+            Text(R(x, y, w, 24 * _scale), "<color=white>Jet</color>", _label);
+            y += 28 * _scale;
+            for (int i = 0; i < AircraftDefs.All.Count; i++)
+            {
+                var def = AircraftDefs.All[i];
+                if (Button(R(x + i * 150 * _scale, y, 142 * _scale, 32 * _scale), def.Name, _buttonCenter, Root.PlayerJet == def.Type)) Root.PlayerJet = def.Type;
+            }
+            y += 40 * _scale;
+            var picked = AircraftDefs.Get(Root.PlayerJet);
+            // A scratch jet with the loadout on, at the start height with the start fuel: what the match starts with.
+            if (_menuJet == null || _menuJet.Def != picked) _menuJet = new Aircraft(0, 0, picked);
+            _menuJet.Apply(Root.PlayerLoadout);
+            _menuJet.Fuel = Math.Min(picked.Fuel, picked.Frame.MaxFuel);
+            _menuJet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
+            EmDiagram.For(_menuJet.Body, _menuEm);
+            DrawEmDiagram(R(x, y, w, diagramHeight), _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
+            return y + diagramHeight + 10 * _scale;
+        }
+
+        /// <summary>The followed jet's diagram, and the compared jet's beside it, each with where it is now and its last seconds.</summary>
+        private void DrawDebriefEm(DebriefScreen screen, DebriefPlayer p, Rect2 area)
+        {
+            if (p.FollowJet < 0 || screen.Picture == null) return;
+            var d = p.Debrief;
+            int count = p.CompareJet >= 0 ? 2 : 1;
+            float gap = 10 * _scale, pw = Mathf.Min((area.Size.X - gap * (count - 1)) / count, 380 * _scale), ph = Mathf.Min(area.Size.Y, 290 * _scale);
+            for (int k = 0; k < count; k++)
+            {
+                int jet = k == 0 ? p.FollowJet : p.CompareJet;
+                var track = d.Jets[jet];
+                var now = screen.Picture.Jets[jet];
+                if (track.Frame == null) continue;
+                var em = track.EmAt(now, _debriefEm[k]);
+                var colour = k == 0 ? HudGreen : CompareColour;
+                // The last 5 s behind the mark, on this moment's diagram.
+                var trail = new List<Vector2>();
+                double tick = p.Time * SimConfig.TickRate;
+                for (int i = 25; i >= 1; i--)
+                {
+                    double t = tick - i * 0.2 * SimConfig.TickRate;
+                    if (t < 0) continue;
+                    var s = d.JetAt(jet, t);
+                    if (s.Alive) trail.Add(new Vector2(s.Speed, EmDiagram.TurnRate(s.G, s.Speed)));
+                }
+                var mark = new EmMark
+                {
+                    Speed = now.Speed, G = now.G, Rate = EmDiagram.TurnRate(now.G, now.Speed), Ps = em.ExcessPower(now.Speed, now.G),
+                    Colour = colour, Trail = trail,
+                };
+                string title = $"<color=#{colour.ToHtml(false)}>{track.Name}</color>{(now.Alive ? "" : " <color=#aaaaaa>(down)</color>")}";
+                var r = R(area.Position.X + k * (pw + gap), area.End.Y - ph, pw, ph);
+                DrawEmDiagram(r, em, title, now.Alive ? mark : (EmMark?)null);
+            }
+        }
+
+        /// <summary>One diagram in <paramref name="r"/>: axes in knots and deg/s, the lines, the corner, and a mark if given.</summary>
+        private void DrawEmDiagram(Rect2 r, EmDiagram em, string title, EmMark? mark)
+        {
+            Fill(r, new Color(0, 0, 0, 0.5f));
+            float pad = 8 * _scale;
+            Text(R(r.Position.X + pad, r.Position.Y + 4 * _scale, r.Size.X - 2 * pad, 20 * _scale),
+                $"{title}  <color=#888888>{em.Height:#,0} m · {em.Mass:#,0} kg</color>", _small);
+            var plot = R(r.Position.X + 44 * _scale, r.Position.Y + 28 * _scale, r.Size.X - 56 * _scale, r.Size.Y - 82 * _scale);
+            float maxKt = 900f, maxDeg = Mathf.Max(40f, Mathf.Ceil((em.CornerRate * SimMath.Rad2Deg + 4f) / 10f) * 10f);
+            Vector2 P(float speed, float rate) => new Vector2(plot.Position.X + speed * Knots / maxKt * plot.Size.X,
+                                                              plot.End.Y - rate * SimMath.Rad2Deg / maxDeg * plot.Size.Y);
+            bool Inside(Vector2 v) => v.Y >= plot.Position.Y - 0.5f && v.X <= plot.End.X + 0.5f;
+
+            // Grid and scales.
+            var grid = new Color(1, 1, 1, 0.07f);
+            for (float kt = 0f; kt <= maxKt; kt += 100f)
+            {
+                float gx = plot.Position.X + kt / maxKt * plot.Size.X;
+                DrawLine(new Vector2(gx, plot.Position.Y), new Vector2(gx, plot.End.Y), grid, 1f);
+                if ((int)kt % 200 == 0) Text(R(gx - 30 * _scale, plot.End.Y + 2 * _scale, 60 * _scale, 14 * _scale), $"<color=#888888>{kt:0}{(kt + 200f > maxKt ? " kt" : "")}</color>", _small.Centered());
+            }
+            for (float deg = 0f; deg <= maxDeg; deg += 10f)
+            {
+                float gy = plot.End.Y - deg / maxDeg * plot.Size.Y;
+                DrawLine(new Vector2(plot.Position.X, gy), new Vector2(plot.End.X, gy), grid, 1f);
+                Text(R(r.Position.X + 4 * _scale, gy - 7 * _scale, 40 * _scale, 14 * _scale), $"<color=#888888>{deg:0}{(deg + 10f > maxDeg ? "°/s" : "")}</color>", _small);
+            }
+
+            // Radius: straight lines through the origin, rate = speed / radius, labelled where they leave the plot.
+            var faint = new Color(1, 1, 1, 0.22f);
+            foreach (float radius in EmRadii)
+            {
+                float topSpeed = maxDeg * SimMath.Deg2Rad * radius, endSpeed = Mathf.Min(topSpeed, maxKt / Knots);
+                var end = P(endSpeed, endSpeed / radius);
+                DrawDashedLine(P(0f, 0f), end, faint, 1f, 4f * _scale);
+                string label = radius >= 1000f ? $"{radius / 1000f:0.#} km" : $"{radius:0} m";
+                Text(R(end.X - 44 * _scale, end.Y + (topSpeed <= endSpeed ? 0f : -14f * _scale), 44 * _scale, 14 * _scale), $"<color=#999999>{label}</color>", _small);
+            }
+
+            // The lines. Lift and g limits are solid where they bound the envelope and faint past the corner.
+            float corner = em.CornerSpeed;
+            EmCurve(em, p => p.GLimit, P, Inside, new Color(GColour, 0.3f), 1f, s => s < corner);
+            EmCurve(em, p => p.GLimit, P, Inside, GColour, 2f, s => s >= corner);
+            EmCurve(em, p => Math.Min(p.OverPull, p.GLimit), P, Inside, OverColour, 1.5f, s => s < corner, dashed: true);
+            EmCurve(em, p => p.Lift, P, Inside, new Color(LiftColour, 0.3f), 1f, s => s > corner);
+            EmCurve(em, p => p.Lift, P, Inside, LiftColour, 2f, s => s <= corner);
+            EmCurve(em, p => p.Sustained, P, Inside, HudGreen, 2f, s => true);
+
+            var c = P(corner, em.CornerRate);
+            if (Inside(c))
+            {
+                DrawCircle(c, 3.5f * _scale, Colors.White);
+                Text(R(c.X + 6 * _scale, c.Y - 16 * _scale, 160 * _scale, 14 * _scale),
+                    $"<color=white>corner {corner * Knots:0} kt · {em.CornerRate * SimMath.Rad2Deg:0.0}°/s</color>", _small);
+            }
+            if (em.SustainedRate > 0f)
+            {
+                var s = P(em.SustainedSpeed, em.SustainedRate);
+                DrawCircle(s, 3f * _scale, HudGreen);
+            }
+
+            if (mark is EmMark m)
+            {
+                _emTrail.Clear();
+                if (m.Trail != null) foreach (var t in m.Trail) { var q = P(t.X, t.Y); if (Inside(q)) _emTrail.Add(q); }
+                var at = P(m.Speed, m.Rate);
+                if (Inside(at)) _emTrail.Add(at);
+                for (int i = 1; i < _emTrail.Count; i++)
+                    DrawLine(_emTrail[i - 1], _emTrail[i], new Color(m.Colour, 0.15f + 0.65f * i / _emTrail.Count), 2f * _scale, true);
+                at = new Vector2(Mathf.Min(at.X, plot.End.X), Mathf.Max(at.Y, plot.Position.Y)); // off the chart: pinned to its edge
+                DrawCircle(at, 5f * _scale, m.Colour);
+                Circle(at, 7f * _scale, Colors.Black, 1.5f);
+                string ps = m.Ps >= 0f ? $"<color=#{HudGreen.ToHtml(false)}>Ps +{m.Ps:0}</color>" : $"<color=#{GColour.ToHtml(false)}>Ps {m.Ps:0}</color>";
+                Text(R(r.Position.X + pad, r.End.Y - 38 * _scale, r.Size.X - 2 * pad, 14 * _scale),
+                    $"<color=#{m.Colour.ToHtml(false)}>{m.Speed * Knots:0} kt · {m.G:0.0} g · {m.Rate * SimMath.Rad2Deg:0.0}°/s · " +
+                    $"{(m.Rate > 1e-3f && m.Speed / m.Rate < 20000f ? $"radius {m.Speed / m.Rate:#,0} m" : "straight")}</color>  {ps} <color=#888888>m/s</color>", _small);
+            }
+            else
+                Text(R(r.Position.X + pad, r.End.Y - 38 * _scale, r.Size.X - 2 * pad, 14 * _scale),
+                    $"<color=#888888>best sustained {em.SustainedRate * SimMath.Rad2Deg:0.0}°/s at {em.SustainedSpeed * Knots:0} kt · top {em.TopSpeed * Knots:0} kt · stall {em.StallSpeed * Knots:0} kt</color>", _small);
+            Text(R(r.Position.X + pad, r.End.Y - 20 * _scale, r.Size.X - 2 * pad, 14 * _scale),
+                $"<color=#{LiftColour.ToHtml(false)}>lift limit</color>  <color=#{GColour.ToHtml(false)}>{em.MaxG:0.#} g limit</color>  " +
+                $"<color=#{OverColour.ToHtml(false)}>limiter off</color>  <color=#{HudGreen.ToHtml(false)}>sustained</color>  <color=#999999>radius</color>", _small);
+        }
+
+        /// <summary>One line of the diagram over the speeds <paramref name="where"/> allows, broken where it is NaN or off the plot.</summary>
+        private void EmCurve(EmDiagram em, Func<EmDiagram.Point, float> rate, Func<float, float, Vector2> at, Func<Vector2, bool> inside,
+                             Color colour, float width, Func<float, bool> where, bool dashed = false)
+        {
+            _emLine.Clear();
+            void Flush()
+            {
+                if (_emLine.Count >= 2)
+                {
+                    // Segment by segment: a polyline this dense drew nothing in testing.
+                    for (int i = 1; i < _emLine.Count; i++)
+                        if (!dashed || i / 3 % 2 == 0) DrawLine(_emLine[i - 1], _emLine[i], colour, width * _scale, true);
+                }
+                _emLine.Clear();
+            }
+            foreach (var p in em.Points)
+            {
+                float v = rate(p);
+                if (!where(p.Speed) || float.IsNaN(v)) { Flush(); continue; }
+                var q = at(p.Speed, v);
+                if (!inside(q)) { Flush(); continue; }
+                _emLine.Add(q);
+            }
+            Flush();
+        }
+    }
+}
