@@ -39,7 +39,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
-**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--ratelook=mirage` draws the rate jet as a Mirage 2000 (mock-up). `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits (`--ortho` for plan, side and front views).
+**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits (`--ortho` for plan, side and front views).
 
 | Controller | Keyboard and mouse | |
 |---|---|---|

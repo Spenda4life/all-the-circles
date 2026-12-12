@@ -7,7 +7,8 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// A jet, built from code at true size with the nose toward -Z: <see cref="JetLook.F16"/> (15 m long, 10 m span, one
-    /// engine, chin intake) or <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX).
+    /// engine, chin intake: the radius jet), <see cref="JetLook.Mirage2000"/> (14.4 m, 9.1 m, tailless delta: the rate jet) or
+    /// <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX; unused since 2026-12-12).
     /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
     /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.
     /// </summary>
@@ -43,7 +44,6 @@ namespace AllTheCircles.Game
 
         public override void _Ready()
         {
-            if (Look == JetLook.F16 && JetStyle.RateMirage) Look = JetLook.Mirage2000;
             _paint = !JetStyle.Detail
                 ? new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f }
                 : JetStyle.Skin(Look, Tint);
@@ -181,7 +181,7 @@ namespace AllTheCircles.Game
             AddCanopy(new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f), new Color(0.08f, 0.1f, 0.12f));
         }
 
-        // ------------------------------------------------------------------ Mirage 2000 (mock-up)
+        // ------------------------------------------------------------------ Mirage 2000 (the rate jet)
 
         private void BuildMirage()
         {

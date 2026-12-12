@@ -14,14 +14,10 @@ namespace AllTheCircles.Game
         public static bool Detail => Name != "classic";
         public static bool Fx => Name != "classic";
 
-        /// <summary>Mock-up: draw the rate jet as a Mirage 2000 instead of an F-16 (`--ratelook=mirage`).</summary>
-        public static bool RateMirage;
-
         public static void ReadArgs()
         {
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--jetstyle=")) Name = a.Substring(11);
-                else if (a == "--ratelook=mirage") RateMirage = true;
         }
 
         /// <summary>

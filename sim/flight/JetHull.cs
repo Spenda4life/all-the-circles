@@ -11,7 +11,7 @@ namespace AllTheCircles.Sim.Flight
     /// inside the drawn surface, so the core grown by the skin is the drawn jet to within a few centimetres on its faces
     /// (a skin past its edges and tips): fuselage slices (every loft present over the slice), canopy, nozzles, wingtip
     /// rails, and spanwise strips of every lifting surface. sim/ cannot reference game/, so the numbers are copied from
-    /// JetModel: <c>BuildF16</c> and <c>BuildSuperHornet</c> (each loft's lambda and every AddWing, AddStab, AddFin,
+    /// JetModel: <c>BuildF16</c>, <c>BuildMirage</c> and <c>BuildSuperHornet</c> (each loft's lambda and every AddWing, AddStab, AddFin,
     /// Surface, AddTip, AddNozzle, AddSpine and AddCanopy call), and <c>MeshBuilder.Loft</c>'s super-ellipse and
     /// <c>MeshBuilder.Surface</c>'s airfoil (<c>Half</c>). Hinged surfaces are taken at zero deflection. JetModel builds
     /// nose toward −Z (Godot); here everything is built in its numbers and then turned to sim's +Z forward. The gun's hit
@@ -41,9 +41,10 @@ namespace AllTheCircles.Sim.Flight
 
         private static readonly JetHull F16 = new JetHull(BuildParts(F16Shape()), Skin);
         private static readonly JetHull SuperHornet = new JetHull(BuildParts(SuperHornetShape()), Skin);
+        private static readonly JetHull Mirage = new JetHull(BuildParts(MirageShape()), Skin);
 
         /// <summary>The jet drawn with <paramref name="look"/>, at its drawn size.</summary>
-        public static JetHull Drawn(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : F16;
+        public static JetHull Drawn(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : look == JetLook.Mirage2000 ? Mirage : F16;
 
         private static readonly ConcurrentDictionary<(JetLook, Vector3, float), JetHull> Cache = new ConcurrentDictionary<(JetLook, Vector3, float), JetHull>();
 
@@ -195,45 +196,78 @@ namespace AllTheCircles.Sim.Flight
             return s;
         }
 
-        /// <summary>JetModel.BuildSuperHornet.</summary>
+        /// <summary>JetModel.BuildSuperHornet (F/A-18F proportions). The canopy, a loft in JetModel, is taken as the ellipsoid round it.</summary>
         private static Shape SuperHornetShape()
         {
             var s = new Shape();
-            s.Lofts.Add((-9.15f, 17.4f, 0f, t =>
+            s.Lofts.Add((-9.15f, 17.5f, 0f, t =>
             {
                 float nose = Math.Clamp(t / 0.3f, 0f, 1f);
-                float ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
-                return (0.6f * ns + Smooth(0.3f, 0.45f, t) * 0.38f - Smooth(0.6f, 1f, t) * 0.55f,
-                        0.6f * ns + Smooth(0.28f, 0.42f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.35f,
-                        -0.16f * (1f - nose) + 0.04f);
+                float ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.65f);
+                return (0.56f * ns + Smooth(0.26f, 0.42f, t) * 0.36f - Smooth(0.62f, 1f, t) * 0.5f,
+                        0.62f * ns + Smooth(0.25f, 0.4f, t) * 0.3f - Smooth(0.6f, 1f, t) * 0.55f,
+                        -0.18f * (1f - ns) + 0.02f - Smooth(0.25f, 0.4f, t) * 0.08f);
             }));
             var up = Vector3.UnitY;
             foreach (int side in new[] { -1, 1 })
             {
-                s.Lofts.Add((-0.5f, 9.2f, 0.6f * side, t =>
+                s.Lofts.Add((-2.2f, 10.9f, 0.72f * side, t =>
                 {
-                    float taper = Smooth(0.6f, 1f, t);
-                    return (0.62f - 0.14f * taper, 0.62f - 0.12f * taper, -0.05f);
+                    float grow = Smooth(0f, 0.12f, t), taper = Smooth(0.62f, 1f, t);
+                    return (0.3f + 0.36f * grow - 0.2f * taper, 0.3f + 0.42f * grow - 0.22f * taper, -0.12f + 0.06f * taper);
                 }));
-                s.Lofts.Add((-3.1f, 5.2f, 1.08f * side, t =>
+                s.Lofts.Add((-2.4f, 4.2f, 1.18f * side, t =>
                 {
-                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.55f, 1f, t);
-                    return ((0.4f - 0.15f * fair) * open + 0.02f, (0.52f - 0.1f * fair) * open + 0.02f, -0.3f);
+                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.45f, 1f, t);
+                    return ((0.36f - 0.1f * fair) * open + 0.02f, (0.48f - 0.12f * fair) * open + 0.02f, -0.34f + 0.12f * fair);
                 }));
-                s.Surfaces.Add((M(new Vector3(0.5f, 0.2f, -6.4f), side), 7.6f, M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, up, 0.03f, 0.04f, 2));
-                s.Surfaces.Add((M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, M(new Vector3(2.45f, 0.04f, -0.52f), side), 2.1f, up, 0.04f, 0.05f, 2));
-                Vector3 rootLE = new Vector3(1.15f, 0f, -1.2f), tipLE = new Vector3(6.4f, 0f, 1.6f);
-                s.Surfaces.Add((M(rootLE, side), 4.8f, M(tipLE, side), 1.7f, up, 0.11f, 0.04f, 4));
-                s.Tip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.7f, 3f);
-                s.Surfaces.Add((M(new Vector3(1.2f, -0.12f, 5.75f), side), 3.2f, M(new Vector3(4.05f, -0.24f, 8.1f), side), 1.25f, up, 0.06f, 0.03f, 2));
+                s.Surfaces.Add((M(new Vector3(0.5f, 0.24f, -5.7f), side), 6.3f, M(new Vector3(1.05f, 0.2f, -3.3f), side), 4.4f, up, 0.03f, 0.05f, 2));
+                s.Surfaces.Add((M(new Vector3(1.05f, 0.2f, -3.3f), side), 4.4f, M(new Vector3(1.7f, 0.14f, -1.6f), side), 3.0f, up, 0.05f, 0.06f, 1));
+                s.Surfaces.Add((M(new Vector3(1.7f, 0.14f, -1.6f), side), 3.0f, M(new Vector3(2.3f, 0.06f, -0.6f), side), 2.4f, up, 0.06f, 0.07f, 1));
+                Vector3 rootLE = new Vector3(1.25f, 0.02f, -1.15f), tipLE = new Vector3(6.4f, 0.02f, 1.59f);
+                s.Surfaces.Add((M(rootLE, side), 4.9f, M(tipLE, side), 1.75f, up, 0.14f, 0.05f, 4));
+                s.Tip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.75f, 3f);
+                s.Surfaces.Add((M(new Vector3(1.15f, -0.12f, 5.6f), side), 3.0f, M(new Vector3(3.75f, -0.28f, 8.0f), side), 1.0f, up, 0.07f, 0.03f, 2));
                 float c20 = MathF.Cos(20f * MathF.PI / 180f), s20 = MathF.Sin(20f * MathF.PI / 180f);
                 var cant = new Vector3(s20 * side, c20, 0f);
-                var finRoot = new Vector3(0.95f * side, 0.45f, 3.2f);
-                s.Surfaces.Add((finRoot, 3.4f, finRoot + cant * 3.05f + new Vector3(0f, 0f, 2.2f), 1.35f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.07f, 0.035f, 3));
-                s.Nozzles.Add((new Vector3(0.6f * side, -0.05f, 8.7f), 0.46f, 1f));
+                var finRoot = new Vector3(1.0f * side, 0.55f, 1.7f);
+                s.Surfaces.Add((finRoot, 3.9f, finRoot + cant * 2.65f + new Vector3(0f, 0f, 2.1f), 1.5f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.08f, 0.035f, 3));
+                s.Nozzles.Add((new Vector3(0.6f * side, -0.08f, 8.75f), 0.44f, 0.9f));
             }
-            s.Spine(-3.9f, 9.5f, 0.42f, 0.55f, 0.32f);
-            s.Canopies.Add((new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f)));
+            s.Spine(-2.4f, 8.8f, 0.55f, 0.66f, 0.38f);
+            s.Canopies.Add((new Vector3(0f, 0.6f, -3.55f), new Vector3(0.48f, 0.6f, 2.05f)));
+            return s;
+        }
+
+        /// <summary>JetModel.BuildMirage (the rate jet). The canopy, a loft in JetModel, is taken as the ellipsoid round it; the pitot probe and shock cones are left out (a few centimetres wide, inside the skin's reach).</summary>
+        private static Shape MirageShape()
+        {
+            var s = new Shape();
+            s.Lofts.Add((-7.2f, 14.1f, 0f, t =>
+            {
+                float nose = Math.Clamp(t / 0.33f, 0f, 1f);
+                float ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
+                return (0.56f * ns + Smooth(0.3f, 0.45f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.12f,
+                        0.62f * ns + Smooth(0.3f, 0.45f, t) * 0.08f - Smooth(0.75f, 1f, t) * 0.2f,
+                        -0.12f * (1f - ns));
+            }));
+            var up = Vector3.UnitY;
+            foreach (int side in new[] { -1, 1 })
+            {
+                s.Lofts.Add((-2.3f, 5.0f, 0.72f * side, t =>
+                {
+                    float open = Smooth(0f, 0.04f, t), fair = Smooth(0.55f, 1f, t);
+                    return ((0.42f - 0.2f * fair) * open + 0.02f, (0.55f - 0.25f * fair) * open + 0.02f, -0.05f - 0.05f * fair);
+                }));
+                s.Surfaces.Add((M(new Vector3(1.05f, 0.25f, -1.9f), side), 1.1f, M(new Vector3(1.55f, 0.27f, -1.25f), side), 0.35f, up, 0.02f, 0.01f, 1));
+                Vector3 rootLE = new Vector3(0.7f, -0.22f, -1.4f), tipLE = new Vector3(4.45f, -0.22f, 4.6f);
+                s.Surfaces.Add((M(rootLE, side), 7.6f, M(tipLE, side), 1.0f, up, 0.24f, 0.035f, 4));
+                s.Tip(side, tipLE + new Vector3(0.1f, 0f, 0f), 1.0f, 2.6f);
+            }
+            s.Surfaces.Add((new Vector3(0f, 0.5f, 1.4f), 4.6f, new Vector3(0f, 3.25f, 5.0f), 1.0f, Vector3.UnitX, 0.09f, 0.03f, 3));
+            s.Spine(-2.2f, 7.4f, 0.42f, 0.36f, 0.3f);
+            s.Nozzles.Add((new Vector3(0f, 0f, 6.95f), 0.5f, 1.0f));
+            s.Canopies.Add((new Vector3(0f, 0.5f, -3.05f), new Vector3(0.42f, 0.54f, 1.35f)));
             return s;
         }
 

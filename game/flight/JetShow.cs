@@ -9,7 +9,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// Jet showcase for checking looks: both jets flying through the real world with set camera angles, one picture each.
     /// <c>godot --path . -- --jetshow --shot=/tmp/shots</c> (add <c>--ortho</c> for plan/side/front views,
-    /// <c>--ratelook=mirage</c>, <c>--jetstyle=classic</c>). The jets and camera move together at flying
+    /// <c>--jetstyle=classic</c>). Jet 0 is the rate jet, jet 1 the radius jet. The jets and camera move together at flying
     /// speed so trails, vapour and the ground behave as in a match; the flight model runs for the surfaces, power and g.
     /// </summary>
     public partial class JetShow : Node3D
@@ -54,7 +54,7 @@ namespace AllTheCircles.Game
             AddChild(_rig);
             for (int i = 0; i < 2; i++)
             {
-                _jets[i] = new JetModel { Tint = Visuals.TeamColor(i), Look = i == 0 ? JetLook.F16 : JetLook.SuperHornet };
+                _jets[i] = new JetModel { Tint = Visuals.TeamColor(i), Look = i == 0 ? AircraftDefs.RateJet.Look : AircraftDefs.RadiusJet.Look };
                 _rig.AddChild(_jets[i]);
             }
             _cam = new Camera3D { Near = 0.2f, Far = 100000f, Current = true };
@@ -77,7 +77,7 @@ namespace AllTheCircles.Game
                 _shots.Clear();
                 for (int j = 0; j < 2; j++)
                 {
-                    string n = j == 1 ? "hornet" : JetStyle.RateMirage ? "mirage" : "f16";
+                    string n = j == 0 ? "rate" : "radius";
                     _shots.Add(new Shot { Name = n + "-top", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(0f, 40f, 0.01f), Target = Vector3.Zero, Ortho = 20f });
                     _shots.Add(new Shot { Name = n + "-side", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-40f, 0f, 0f), Target = Vector3.Zero, Ortho = 12f });
                     _shots.Add(new Shot { Name = n + "-front", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(0f, 0f, -40f), Target = Vector3.Zero, Ortho = 9f });
@@ -133,7 +133,7 @@ namespace AllTheCircles.Game
             _clock += dt;
             if (_clock < 2.5) return;
             DirAccess.MakeDirRecursiveAbsolute(_dir);
-            GetViewport().GetTexture().GetImage().SavePng($"{_dir}/{JetStyle.Name}{(JetStyle.RateMirage ? "-mirage" : "")}-{_shot}-{_shots[_shot].Name}.png");
+            GetViewport().GetTexture().GetImage().SavePng($"{_dir}/{JetStyle.Name}-{_shot}-{_shots[_shot].Name}.png");
             GD.Print($"[jetshow] {JetStyle.Name} {_shots[_shot].Name}");
             _shot++;
             if (_shot >= _shots.Count) { GetTree().Quit(); return; }
