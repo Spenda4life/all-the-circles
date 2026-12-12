@@ -1,0 +1,40 @@
+{
+  // Rate jet against radius jet, each circle forced (campaign iteration 13, the setup that met 70/30).
+  "name": "Rate v radius, forced circles",
+  "notes": "Each jet should win its own circle 70/30: the rate jet two-circle, the radius jet one-circle.",
+  "aircraft": {
+    "common": { "departBelowStall": 1.4, "departSeconds": 5 },
+    "jets": [
+      { "name": "rate jet", "wing": 0.85, "thrust": 1.4, "fuelFlow": 1.4, "maxG": 10.5 },
+      { "name": "radius jet", "wing": 1.3, "thrust": 0.8, "inducedDrag": 1.3, "extraMass": 300, "maxG": 6.5 }
+    ]
+  },
+  "strategy": {
+    "matchupByRate": true,
+    "circleReleaseDeg": 90,
+    "jets": {
+      "rate jet": { "plan": "auto", "pull": "limit" },
+      "radius jet": { "plan": "auto", "pull": "limit" }
+    }
+  },
+  "restrictions": {
+    "weapons": "guns",
+    "gunDamage": 100,
+    "noHeadOnGunDeg": 45,
+    "fights": 2000,
+    "firstSeed": 10001,
+    "abeamM": [150, 400],
+    "altitudeM": [3000, 6000],
+    "entryCornerFactor": 1.1
+  },
+  "conditions": [
+    { "label": "Two-circle, guns", "circle": "two-circle" },
+    { "label": "One-circle, guns", "circle": "one-circle" },
+    { "label": "Two-circle, full weapons", "circle": "two-circle", "weapons": "full" },
+    { "label": "One-circle, full weapons", "circle": "one-circle", "weapons": "full" }
+  ],
+  "targets": [
+    { "condition": "Two-circle, guns", "jet": "rate jet", "minWinShare": 0.7 },
+    { "condition": "One-circle, guns", "jet": "radius jet", "minWinShare": 0.7 }
+  ]
+}
