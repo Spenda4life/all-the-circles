@@ -317,6 +317,7 @@ namespace AllTheCircles.Sim.Net
             int team = r.I8();
             var outer = MatchSetup.StoreOf(r.U8());
             var inner = MatchSetup.StoreOf(r.U8());
+            var jet = AircraftDefs.TypeOf(r.U8());
             ulong token = r.U64();
             if (!r.Ok) return false;
             if (build != Build)
@@ -368,6 +369,7 @@ namespace AllTheCircles.Sim.Net
                 if (team == 0 || team == 1) SetTeam(p, team);
                 p.Outer = outer;
                 p.Inner = inner;
+                p.Jet = jet;
             }
             if (peer.NextLobby > _now + 0.05) peer.NextLobby = _now; // answer a join at once
             return true;
@@ -565,7 +567,7 @@ namespace AllTheCircles.Sim.Net
                 var onTeam = Players.FindAll(p => p.Team == t);
                 onTeam.Sort((a, b) => a.Id.CompareTo(b.Id));
                 foreach (var p in onTeam)
-                    s.Humans.Add(new MatchHuman { PlayerId = p.Id, Slot = t * size + k++, Name = p.Name, Outer = p.Outer, Inner = p.Inner });
+                    s.Humans.Add(new MatchHuman { PlayerId = p.Id, Slot = t * size + k++, Name = p.Name, Outer = p.Outer, Inner = p.Inner, Jet = p.Jet });
                 s.Plan[t] = onTeam.Count > 0 ? -1 : (int)(pick.NextUInt() % (uint)Plans.All.Count);
             }
             return s;

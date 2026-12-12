@@ -282,16 +282,17 @@ namespace AllTheCircles.Tests
                            (_, j) => Convex.Distance(pt, b.pieces[j], Quaternion.Identity, Vector3.Zero));
         }
 
-        /// <summary>Distance between the drawn surfaces of two F-16s: b turned by rot and moved by off into a's body frame.</summary>
-        public static float Distance(Quaternion rot, Vector3 off)
+        /// <summary>Distance between the drawn surfaces of two jets: b turned by rot and moved by off into a's body frame.</summary>
+        public static float Distance(JetLook la, JetLook lb, Quaternion rot, Vector3 off)
         {
-            var pieces = Pieces(JetLook.F16);
-            var (centres, radii) = Spheres(JetLook.F16);
-            int n = pieces.Length;
-            var cb = new Vector3[n];
-            for (int j = 0; j < n; j++) cb[j] = Vector3.Transform(centres[j], rot) + off;
-            return Closest(n, n, (i, j) => (cb[j] - centres[i]).Length() - radii[i] - radii[j],
-                           (i, j) => Convex.Distance(pieces[i], pieces[j], rot, off));
+            var pa = Pieces(la);
+            var pb = Pieces(lb);
+            var (ca, ra) = Spheres(la);
+            var (cbs, rb) = Spheres(lb);
+            var cb = new Vector3[pb.Length];
+            for (int j = 0; j < pb.Length; j++) cb[j] = Vector3.Transform(cbs[j], rot) + off;
+            return Closest(pa.Length, pb.Length, (i, j) => (cb[j] - ca[i]).Length() - ra[i] - rb[j],
+                           (i, j) => Convex.Distance(pa[i], pb[j], rot, off));
         }
 
         /// <summary>
@@ -320,13 +321,13 @@ namespace AllTheCircles.Tests
         /// a's frame) past a with its centre through <paramref name="off"/>. Every piece is flattened onto the plane
         /// across d, where the pass is a fixed offset: exact for a pass that runs long enough.
         /// </summary>
-        public static float PassGap(Quaternion rot, Vector3 off, Vector3 d)
+        public static float PassGap(JetLook la, JetLook lb, Quaternion rot, Vector3 off, Vector3 d)
         {
-            if (_flat == null || _flatRot != rot || _flatD != d)
+            if (_flat == null || _flatRot != rot || _flatD != d || _flatLooks != (la, lb))
             {
                 Vector3 P(Vector3 v) => v - Vector3.Dot(v, d) * d;
-                var pa = Pieces(JetLook.F16).Select(p => p.Select(P).ToArray()).ToArray();
-                var pb = Pieces(JetLook.F16).Select(p => p.Select(v => P(Vector3.Transform(v, rot))).ToArray()).ToArray();
+                var pa = Pieces(la).Select(p => p.Select(P).ToArray()).ToArray();
+                var pb = Pieces(lb).Select(p => p.Select(v => P(Vector3.Transform(v, rot))).ToArray()).ToArray();
                 Vector3 Mid(Vector3[] p) => p.Aggregate(Vector3.Zero, (s, v) => s + v) / p.Length;
                 var ca = pa.Select(Mid).ToArray();
                 var cb = pb.Select(Mid).ToArray();
@@ -335,6 +336,7 @@ namespace AllTheCircles.Tests
                          pb.Select((p, i) => p.Max(v => (v - cb[i]).Length())).ToArray());
                 _flatRot = rot;
                 _flatD = d;
+                _flatLooks = (la, lb);
             }
             var (fa, fb, fca, fcb, fra, frb) = _flat.Value;
             Vector3 shift = off - Vector3.Dot(off, d) * d;
@@ -345,6 +347,7 @@ namespace AllTheCircles.Tests
         private static (Vector3[][], Vector3[][], Vector3[], Vector3[], float[], float[])? _flat;
         private static Quaternion _flatRot;
         private static Vector3 _flatD;
+        private static (JetLook, JetLook) _flatLooks;
     }
 
     /// <summary>The mid-air hull (Flight.JetHull) against the drawn jet, and scripted passes against the drawn gap.</summary>
@@ -500,10 +503,12 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheGameJetIsDrawnAsTheF16()
+        public void TheGameJetsAreDrawnAsTheF16AndTheSuperHornet()
         {
-            // The pass table and the harness fly the one jet type there is; it is drawn as the F-16 (JetModel's Look).
-            Assert.That(AircraftDefs.Get(AircraftType.Fighter).Look, Is.EqualTo(JetLook.F16));
+            // The pass table flies the two jets there are, each with the hull of its look.
+            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16));
+            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornet));
+            Assert.That(AircraftDefs.Base.Look, Is.EqualTo(JetLook.F16));
         }
 
         // ------------------------------------------------------------------ scripted passes
@@ -516,6 +521,7 @@ namespace AllTheCircles.Tests
             public float Closing;     // m/s
             public bool Straight = true;
             public float FarOffset = 30f;
+            public AircraftDef A = AircraftDefs.RateJet, B = AircraftDefs.RateJet;
         }
 
         private static readonly Vector3 Origin = new Vector3(0, 5000, 0);
@@ -542,7 +548,7 @@ namespace AllTheCircles.Tests
         /// A one-circle pass: both jets at 100 m/s on the same level 60°-banked turn, one each way round, meeting nose to
         /// nose; b's circle is wider by the offset.
         /// </summary>
-        private static Pass OneCircle()
+        private static Pass OneCircle(AircraftDef b = null, string name = "one-circle, 100 m/s each, b wider")
         {
             const float v = 100f, bank = MathF.PI / 3f;
             float r = v * v / (9.81f * MathF.Tan(bank));
@@ -555,7 +561,7 @@ namespace AllTheCircles.Tests
             }
             return new Pass
             {
-                Name = "one-circle, 100 m/s each, b wider", Closing = 2f * v, Straight = false, FarOffset = 25f,
+                Name = name, Closing = 2f * v, Straight = false, FarOffset = 25f, B = b ?? AircraftDefs.RateJet,
                 Pose = (t, o) =>
                 {
                     float w = v / r;
@@ -577,6 +583,11 @@ namespace AllTheCircles.Tests
             yield return Crossing("crossing 90°, b banked 90°, above", Vector3.UnitZ, o => new Vector3(0, o, 0));
             yield return Crossing("crossing 90°, level, b ahead", Vector3.UnitY, o => new Vector3(o, 0, o) / MathF.Sqrt(2f));
             yield return OneCircle();
+            // The two jets meet: a rate jet (F-16) and a radius jet (Super Hornet, 13.6 m span).
+            var tips = HeadOn("rate v radius head-on, wingtip into wingtip", o => new Vector3(o, 0, 0));
+            tips.B = AircraftDefs.RadiusJet;
+            yield return tips;
+            yield return OneCircle(AircraftDefs.RadiusJet, "rate v radius one-circle, 100 m/s each, radius jet wider");
         }
 
         /// <summary>b in a's body frame at time t.</summary>
@@ -595,20 +606,20 @@ namespace AllTheCircles.Tests
                 // Flattened along the relative motion at the meeting: exact for a straight pass, a close first guess for a turning one.
                 var (rot, off) = Relative(p, 0f, o);
                 var (_, off1) = Relative(p, 1e-3f, o);
-                return Drawn.PassGap(rot, off, Vector3.Normalize(off1 - off));
+                return Drawn.PassGap(p.A.Look, p.B.Look, rot, off, Vector3.Normalize(off1 - off));
             }
             float span = 10f / p.Closing, step = 0.5f / p.Closing, best = float.MaxValue, at = 0f;
             for (float t = -span; t <= span; t += step)
             {
                 var (rot, off) = Relative(p, t, o);
-                float d = Drawn.Distance(rot, off);
+                float d = Drawn.Distance(p.A.Look, p.B.Look, rot, off);
                 if (d < best) { best = d; at = t; }
             }
             float fine = 0.02f / p.Closing;
             for (float t = at - 2f * step; t <= at + 2f * step; t += fine)
             {
                 var (rot, off) = Relative(p, t, o);
-                best = MathF.Min(best, Drawn.Distance(rot, off));
+                best = MathF.Min(best, Drawn.Distance(p.A.Look, p.B.Look, rot, off));
             }
             return best;
         }
@@ -639,8 +650,8 @@ namespace AllTheCircles.Tests
         private static bool Fly(Pass p, float o, Func<Aircraft, Aircraft, bool> collide, float phase = 0f)
         {
             var w = new World(1);
-            var a = T.Jet(w, 0, Origin, Vector3.UnitZ);
-            var b = T.Jet(w, 1, Origin + new Vector3(0, 0, 100), -Vector3.UnitZ);
+            var a = w.Spawn(p.A.Type, 0, Origin, Vector3.UnitZ, 220f, null);
+            var b = w.Spawn(p.B.Type, 1, Origin + new Vector3(0, 0, 100), -Vector3.UnitZ, 220f, null);
             int n = (int)(1.5f * SimConfig.TickRate);
             for (int k = -n; k <= n; k++)
             {
@@ -701,7 +712,7 @@ namespace AllTheCircles.Tests
             for (float t = -0.03f; t <= 0.03f; t += 0.05f / p.Closing)
             {
                 var (rot, off) = Relative(p, t, o);
-                swept = MathF.Min(swept, Drawn.Distance(rot, off));
+                swept = MathF.Min(swept, Drawn.Distance(p.A.Look, p.B.Look, rot, off));
             }
             Assert.That(swept, Is.EqualTo(flat).Within(0.03f), $"swept {swept}, flattened {flat}");
         }

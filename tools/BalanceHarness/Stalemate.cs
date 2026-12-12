@@ -79,7 +79,7 @@ static class Stalemate
             float v = c.Speed + r.Range(-2f, 2f);
             Vector3 pos = Vector3.Transform(c.Position, turn) + new Vector3(0f, up, 0f);
             Vector3 vel = Vector3.Transform(SimMath.SafeNormalize(c.Velocity, SimMath.Forward), turn) * v;
-            var a = w.Spawn(AircraftType.Fighter, team, pos, vel, v, new BotBrain(r.NextUInt().GetHashCode()));
+            var a = w.Spawn(AircraftType.Base, team, pos, vel, v, new BotBrain(r.NextUInt().GetHashCode()));
             var b = a.Body;
             b.Position = pos; b.Velocity = vel;
             b.Rotation = Quaternion.Normalize(Quaternion.Concatenate(c.Rotation, turn));

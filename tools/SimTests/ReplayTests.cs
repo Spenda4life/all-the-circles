@@ -132,8 +132,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(5));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 4: before the session records (#152)
+            Assert.That(Replay.Version, Is.EqualTo(6));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 5: before the match start named the jets
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

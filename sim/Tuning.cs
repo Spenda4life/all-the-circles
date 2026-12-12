@@ -38,12 +38,13 @@ namespace AllTheCircles.Sim
         static Tuning()
         {
             AddFlight();
-            foreach (var d in AircraftDefs.All)
             {
+                // The same for both jets: read from the rate jet, set on every jet.
                 string p = "Loadout";
-                Add(p, "Flares in the fuselage", 0, 60, 2, () => d.Flares, v => d.Flares = (int)MathF.Round(v));
-                Add(p, "Fuel at start (kg)", 100, 8000, 50, () => d.Fuel, v => d.Fuel = v);
-                Add(p, "Health", 20, 400, 10, () => d.Health, v => d.Health = v);
+                var d = AircraftDefs.RateJet;
+                Add(p, "Flares in the fuselage", 0, 60, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
+                Add(p, "Fuel at start (kg)", 100, 8000, 50, () => d.Fuel, v => { foreach (var j in Jets()) j.Fuel = v; });
+                Add(p, "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
             }
 
             var pod = WeaponDefs.Pods;
@@ -91,6 +92,7 @@ namespace AllTheCircles.Sim
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
             Add("Gun", "Round drag (x0.0001)", 0, 20, 0.25f, () => g.Drag * 1e4f, v => g.Drag = v * 1e-4f);
             Add("Gun", "Round lifetime (s)", 0.3f, 4, 0.1f, () => g.Lifetime, v => g.Lifetime = v);
+            Add("Gun", "Rounds in a match", 30, 2000, 10, () => g.Rounds, v => g.Rounds = (int)MathF.Round(v));
             Add("Gun", "Seconds to overheat", 0.5f, 15, 0.5f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
@@ -155,6 +157,12 @@ namespace AllTheCircles.Sim
             Add("Bots", "Slash: turn back if not opening after (s)", 0, 30, 0.5f, () => SimConfig.BotSlashRunMin, v => SimConfig.BotSlashRunMin = v);
             Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
             Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
+        }
+
+        private static IEnumerable<AircraftDef> Jets()
+        {
+            foreach (var j in AircraftDefs.All) yield return j;
+            yield return AircraftDefs.Base;
         }
 
         private static void AddFlight()

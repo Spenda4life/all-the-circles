@@ -45,12 +45,12 @@ namespace AllTheCircles.Tests
     internal static class T
     {
         public static Aircraft Jet(World w, int team, Vector3 pos, Vector3 fwd, float speed = 220f, IPilot pilot = null) =>
-            w.Spawn(AircraftType.Fighter, team, pos, fwd, speed, pilot);
+            w.Spawn(AircraftType.Base, team, pos, fwd, speed, pilot);
 
         /// <summary>A jet that hangs still far above the action. It keeps a team alive without ever being seen, locked or hit.</summary>
         public static Aircraft Park(World w, int team)
         {
-            var a = w.Spawn(AircraftType.Fighter, team, new Vector3(team * 5000f, 100000f, -30000f), SimMath.Up, 0f, null);
+            var a = w.Spawn(AircraftType.Base, team, new Vector3(team * 5000f, 100000f, -30000f), SimMath.Up, 0f, null);
             a.Frozen = true;
             return a;
         }
@@ -381,7 +381,7 @@ namespace AllTheCircles.Tests
         [TestCase("Burner", "DeltaRoll", 24, 2)]
         public void NoFuelledJetMushesIntoAHillside(string row, string col, int seed, int size)
         {
-            var team = Enumerable.Repeat(AircraftType.Fighter, size).ToArray();
+            var team = Enumerable.Repeat(AircraftType.Base, size).ToArray();
             var w = World.CreateMatch(team, team, seed * 7919, Terrain.Shared);
             bool swap = seed % 2 == 0; // as the harness: alternate sides
             foreach (var a in w.Aircraft) Jets.All.First(v => v.Name == (a.Team == (swap ? 1 : 0) ? row : col)).Apply(a);
@@ -1014,7 +1014,7 @@ namespace AllTheCircles.Tests
         {
             (int winner, int tenths, int kills, int events) Play(int seed)
             {
-                var types = new[] { AircraftType.Fighter, AircraftType.Fighter };
+                var types = new[] { AircraftType.Base, AircraftType.Base };
                 var w = World.CreateMatch(types, types, seed, Terrain.Shared);
                 int events = 0;
                 while (w.State == MatchState.Running) { w.Tick(SimConfig.Dt); events += w.Events.Count; w.Events.Clear(); }

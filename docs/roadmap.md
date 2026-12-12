@@ -88,6 +88,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief, part 4 of 4 (#139): online sessions: a friend's results screen fetches the host's replay (chunks with resends, a hash check, paced at 125 KB/s from the host) and opens the same viewer; `tools/smoke-online.sh` fetches and plays it headless
 - [x] Debrief: drops, bot takeovers and returns in the event list (#152): the host's seat changes go in the replay (format 5) at the world's tick, each with its own mark
 - [x] EM diagrams (owner's ask): `sim/flight/EmDiagram.cs` (lift limit, g limit, limiter-off lift, sustained turn, corner, radius lines, Ps) from each jet type's own airframe; on the front page and lobby for the picked jet and pylons, and in the debrief for the followed and compared jets with a dot where each is at the playhead
+- [x] Two jets (owner's ask): the rate jet (F-16 look) and the radius jet (Super Hornet look) as the standard sim spec flies them, picked on the Jet row offline and online; bots draw one each from the seed
+- [x] Jet is the only pre-match choice (owner's ask): pylon picker hidden; every jet carries two missiles and 300 gun rounds, spent is spent
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 

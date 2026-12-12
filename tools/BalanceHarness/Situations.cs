@@ -35,7 +35,7 @@ static class Situations
         for (int team = 0; team < 2; team++)
         {
             float side = team == 0 ? -1f : 1f;
-            w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-150f, 150f), 0f),
+            w.Spawn(AircraftType.Base, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-150f, 150f), 0f),
                 new Vector3(0f, 0f, -side), v + r.Range(-10f, 10f), new BotBrain(r.NextUInt().GetHashCode()));
         }
         Sensors.Update(w);
@@ -55,7 +55,7 @@ static class Situations
         for (int team = 0; team < 2; team++)
         {
             float side = team == 0 ? -1f : 1f;
-            w.Spawn(AircraftType.Fighter, team, new Vector3(side * lateral * 0.5f, alt, 0f),
+            w.Spawn(AircraftType.Base, team, new Vector3(side * lateral * 0.5f, alt, 0f),
                 new Vector3(0f, 0f, -side), team == fastTeam ? fast : slow, new BotBrain(r.NextUInt().GetHashCode()));
         }
         Sensors.Update(w);
