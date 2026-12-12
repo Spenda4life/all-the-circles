@@ -227,6 +227,8 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Loadouts are pylons in mirrored pairs; fuel is fixed and is the match clock
 
+*Superseded in part by 2026-12-12 below (the jet is the only pre-match choice; #163's measurement): the picker is hidden and no plan role carries pods. The pylons, the six loadouts in `Loadouts.All` and fixed fuel stay.*
+
 **Decision (agent, PR #23).** Every jet carries the gun, 24 flares and 1,500 kg of fuel, plus four pylons filled in mirrored pairs (outer and inner) with missiles, countermeasure pods or jammer pods: six loadouts, picked on the menu. Everything carried is real weight and drag. Plan roles carry their own loadout: jets that go in low take Missiles + Jammers, Bait's bait Missiles + Flares, everyone else Missiles x2. Fuel is no longer a loadout choice; the backstop drops from 12 to 8 minutes. This replaces the round 4 loadouts (Standard, Heavy, Long range, Light, Defensive), which traded fuel, missiles and flares by weight.
 
 **Why.** Fuel is the clock (vision principle 4: time pressure is physical, sized for a 5 to 8 minute match), and the vision says of fuel "nobody wants to carry more", so it is the same for everyone. The round 4 loadouts were a dial, not a rock-paper-scissors (no cycles), and anything with fewer missiles lost. PR #23 states no further reason for fixing fuel, and no pylon variant with a fuel choice was measured.
@@ -892,11 +894,32 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 
 **Alternatives.** Remove loadouts entirely (cleaner code, costly to bring back). Unlimited rounds with the overheat as the only limit (the gun never runs dry, so a jet is never out of the fight).
 
+## 2026-12-12: The six loadouts measured on today's sim: none but missiles helps a plan (#163)
+
+**Decision (agent, issue #163).** The measurement #163 asked for, run on `main` before the pylon picker was hidden, backs the owner's call above: of the six loadouts only Missiles x2 earned a place, so nothing is lost by hiding the picker, and plan roles stay without pods (`SimConfig.RoleLoadouts` off). The picker, `Loadouts.Offered` and per-loadout `Purpose` lines that #163 planned were not built: the owner's change removed the picker first, and the jet is now the pre-match choice. What stays from #163: the measurement ([strategy.md](strategy.md#round-18-which-loadouts-earn-a-place-2026-12-12-163), round 18), the harness's `ROLELOADOUTS=<plan>[,<plan>]` for a role loadout's paired gain, and the host flying every friend on `Loadouts.Game` whatever pylons their hello names (the bytes stay; a match start or replay that carries other pylons still builds and plays them).
+
+**The rule, fixed before the runs** (stated in the issue, which passed debate):
+- Missiles x2 (Standard) stays: it is the baseline.
+- A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus without it (`plans 200 2,4`, same seeds) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size.
+- A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.
+
+**The six results:**
+1. Missiles x2: stays (baseline).
+2. Missiles + Jammers (Low, Stack, Flank, Pincer): gains -4.8 / -1.9 (Low, 2v2 / 4v4), -4.0 / +0.2 (Stack), +0.7 / +2.0 (Flank), +2.0 / +4.4 (Pincer). None reaches +5: cut.
+3. Missiles + Flares (Bait's bait): -4.8 / -4.4. Cut.
+4. Flares x2: 27% / 24% against Missiles x2 (2v2 / 4v4). Cut.
+5. Flares + Jammers: 25% / 33%. Cut.
+6. Jammers x2: 32% / 31%. Cut.
+
+**Why.** GOALS.md item 5: each option should clearly serve a strategy and have a clear cost. A loadout no plan is better for is a dial, not a choice. Pincer's jammers came closest (+4.4 at 4v4, about 2 sd on one size); the rule was fixed before the run, and the number is here if `ROLELOADOUTS` or pods come back. The match loadout is now two missiles (`Loadouts.Game`), not Missiles x2; the measurement was of the four-missile jets, so it says the pods don't pay, not how they would pay against two missiles.
+
+**Alternatives.** Building #163's one-button picker on top of the hidden one (nothing to pick). Retuning pods to rescue a loadout (out of scope; #160's territory).
+
 ## 2026-12-12: The SAM ring closes the arena on a schedule; it kills with no missile and cannot be beaten
 
 **Decision (agent, #113, on the owner's call of 2026-12-10).** The arena edge becomes the SAM ring: `SimConfig.ArenaRadiusAt(time)`, 35 km until `RingStart` (60 s), a straight line to `RingEndRadius` (4 km) at `RingEnd` (330 s), constant after; a start at or past the time limit is no ring. The three values are shared tunables registered last on the F1 General page (shared values go over the wire by index), and every reader computes the radius from the match time it already has, so there is no new state or snapshot field. Outside the ring the existing 15 s timer runs and the jet "fell to the SAMs". **No SAM missile is flown, and flares, jammers and terrain do nothing against it.**
 
-**Why.** Two teams that both waited at home drew every match (Cap v Cap 50 of 50 at both sizes) and fuel lasts about 30 minutes at cruise against an 8 minute backstop, so nothing made anyone go. A threat that can be beaten (a real missile a flare can decoy) lets a team keep hiding at the edge, which is the stall again; the ring is the clock, not a weapon. The defaults are bounded and pinned by `RingTests`: the ring closes at most 0.75 of cruise (115 m/s, so a jet at cruise outruns it), ends no smaller than half the merge range, stops at least 60 s before the time limit, and is inside 7.5 km (half of Cap's 15 km commit range) by 300 s, so two waiting teams meet with three minutes left. Of the defaults tried (strategy.md round 18), all ended the stall; the slowest close was kept.
+**Why.** Two teams that both waited at home drew every match (Cap v Cap 50 of 50 at both sizes) and fuel lasts about 30 minutes at cruise against an 8 minute backstop, so nothing made anyone go. A threat that can be beaten (a real missile a flare can decoy) lets a team keep hiding at the edge, which is the stall again; the ring is the clock, not a weapon. The defaults are bounded and pinned by `RingTests`: the ring closes at most 0.75 of cruise (115 m/s, so a jet at cruise outruns it), ends no smaller than half the merge range, stops at least 60 s before the time limit, and is inside 7.5 km (half of Cap's 15 km commit range) by 300 s, so two waiting teams meet with three minutes left. Of the defaults tried (strategy.md round 19), all ended the stall; the slowest close was kept.
 
 **Bots.** The stay-inside rule blends home from 85% to 97% of the ring as it will be 10 s ahead (it closes toward the jet). Two cases in the first `plans 50` run were still caught: a stalemate run-out at 390 m/s across the closed 4 km ring, whose turn back is over 2 km wide, and a jet left at 75 m/s after a fight, slower than the ring. So the rule measures the jet where it would end up turning back now (its outward speed for 3 s plus its turn at 0.7 of its g limit), raises the g it may pull with the blend, and at the edge or outside the bot runs for home on the burner whatever its fuel state. With these no bot is killed by the ring in `plans 50` or the default run. The same stick and fly-by-wire as a player; only where the bot points and its throttle change.
 
