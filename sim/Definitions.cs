@@ -8,6 +8,14 @@ namespace AllTheCircles.Sim
         Fighter = 0,
     }
 
+    /// <summary>How a jet is drawn: only the picture, never how it flies (that is the airframe). The rate jet is drawn as
+    /// an F-16, the radius jet as an F/A-18E Super Hornet.</summary>
+    public enum JetLook
+    {
+        F16 = 0,
+        SuperHornet = 1,
+    }
+
     /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>
     public enum EngineState
     {
@@ -26,6 +34,7 @@ namespace AllTheCircles.Sim
         /// <summary>How it flies: the airframe and flight computer every jet of this type is built on (its EM diagram follows from them).</summary>
         public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
         public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
+        public JetLook Look = JetLook.F16;
 
         public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
@@ -206,7 +215,7 @@ namespace AllTheCircles.Sim
     {
         public static readonly AircraftDef Fighter = new AircraftDef
         {
-            Type = AircraftType.Fighter, Name = "Fighter",
+            Type = AircraftType.Fighter, Name = "Fighter", Look = JetLook.F16,
             Description = "A light fighter: a gun, flares, and four pylons.",
         };
 

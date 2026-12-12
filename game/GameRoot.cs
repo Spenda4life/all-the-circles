@@ -317,7 +317,7 @@ namespace AllTheCircles.Game
             foreach (var a in World.Aircraft)
             {
                 var view = new Node3D { Name = $"Jet {a.Id}" };
-                var jet = new JetModel { Tint = Visuals.TeamColor(a.Team) };
+                var jet = new JetModel { Tint = Visuals.TeamColor(a.Team), Look = a.Def.Look };
                 view.AddChild(jet);
                 _worldRoot.AddChild(view);
                 view.Position = a.Position.G();

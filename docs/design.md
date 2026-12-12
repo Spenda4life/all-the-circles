@@ -168,7 +168,7 @@ Everything is built in code; there are no art files.
 
 - **Ground:** `sim/flight/Terrain.cs` makes a 102 km height grid from a seed (sea, lowlands, ridged mountains to about 2,500 m) that repeats without a seam. The game draws exactly those heights, so what you see is what you hit. One grid, fine under the camera and coarse at the edge, slides with the camera.
 - **Sky and air:** a sky with a sun, haze that thickens near the ground, and fair-weather cumulus with flat bases between 2,300 and 3,300 m. The clouds repeat every 36 km around the camera.
-- **Jet:** true size (15 m long), with flaperons, all-moving tails and a rudder that follow the flight computer. It has a burner flame, a glowing nozzle and navigation lights.
+- **Jet:** two looks, picked by the jet type (`AircraftDef.Look`), at true size: the rate jet drawn as an F-16 (15 m long, 10 m span, one engine, chin intake, strakes, one fin, ventral fins, gold canopy) and the radius jet as an F/A-18E Super Hornet (18.3 m, 13.6 m, two engines, intakes under big leading-edge extensions, twin fins canted 20°). Today's one jet type is drawn as the F-16; the Super Hornet look shows once a radius jet type exists. Flaperons, all-moving tails and the rudders follow the flight computer; burner flames, glowing nozzles, wingtip rails and navigation lights. The look is only the picture: how a jet flies comes from its airframe.
 - **Speed and load:** specks in the air stream past, wingtip vortices and wing vapour appear under g, and a vapour cone shows near Mach 1.
 
 `godot --path . -- --flight --shot=<folder>` flies six set pieces and saves a picture of each, for checking the look without playing.
