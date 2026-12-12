@@ -14,7 +14,6 @@ namespace AllTheCircles.Sim
         /// <summary>With tactics: when to pull to the limit and when to manage the energy (issue #125).</summary>
         public PullRule Pull = PullRule.Limit;
         /// <summary>
-<<<<<<< HEAD
         /// Which circle to fight on after a pass (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
         /// the same way round as the other jet), -1 one-circle (the opposite way round, nose to nose on one circle).
         /// </summary>
@@ -31,13 +30,12 @@ namespace AllTheCircles.Sim
         public bool Slash;
         /// <summary>Harness probe: run out on dry power, not the burner (a quarter of the heat for a seeker behind).</summary>
         public bool DryRun;
-=======
+        /// <summary>
         /// Seconds of turning fight without a shot before this bot leaves a stalemate, in place of the one it draws
         /// (<see cref="SimConfig.BotPatience"/> ±30%): exact, no spread. Infinity: it never leaves one. Null: the drawn one
         /// (issue #155; the harness sets it to measure a stalemate and what leaving it costs).
         /// </summary>
         public float? Patience;
->>>>>>> origin/main
 
         public static readonly BotStyle Full = new BotStyle { Name = "Full", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true };
         public static readonly BotStyle MissileOnly = new BotStyle { Name = "Missile", Missiles = true, Defend = true, Burner = true, Tactics = true };
@@ -299,13 +297,7 @@ namespace AllTheCircles.Sim
                 else
                 {
                     _lastChance = w.Time; Extending = true;
-<<<<<<< HEAD
-                    speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, 4f);
-                    float climb = me.Altitude - w.Surface(me.Position) < 1500f ? 0.25f : 0.08f; // low: get away from the ground too
-                    Vector3 run = _slashRun ? SlashRun(me, to) : SimMath.Flat(-to);
-                    if (_slashRun) climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
-=======
-                    speed = 1000f; burner = true; maxG = Math.Min(maxG, _slashRun ? 4f : SimConfig.BotExtendG);
+                    speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, _slashRun ? 4f : SimConfig.BotExtendG);
                     bool low = me.Altitude - w.Surface(me.Position) < 1500f;
                     float climb = low ? 0.25f : 0.08f; // low: get away from the ground too
                     Vector3 run;
@@ -326,7 +318,6 @@ namespace AllTheCircles.Sim
                         }
                         if (d < SimConfig.BotExtendDryRange) burner = false; // no plume for their seeker until out of its reach
                     }
->>>>>>> origin/main
                     return SimMath.SafeNormalize(run + new Vector3(0, climb, 0), me.Forward);
                 }
             }
