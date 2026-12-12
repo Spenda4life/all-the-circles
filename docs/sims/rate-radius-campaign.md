@@ -3,8 +3,8 @@
 Goal (Michael, 2026-12-12): the sim should show the real-world tradeoffs. Rate jet wins two-circle, radius jet wins one-circle, energy management matters.
 
 Jets (harness only, `tools/BalanceHarness/Jets.cs`):
-- **Rate jet (harness name Blue):** wing x0.85, thrust x1.4 (fuel flow x1.4), 10.5 g. Best turn 29.6 deg/s at 198 m/s on 390 m; sustained 20.3 deg/s at 220 m/s; top speed 541 m/s.
-- **Radius jet (harness name Red):** wing x1.3, induced drag x1.3, +300 kg, thrust x0.8, 6.5 g. Best turn 26.3 deg/s at 128 m/s on 262 m; sustained 14.7 deg/s at 165 m/s.
+- **Rate jet:** wing x0.85, thrust x1.4 (fuel flow x1.4), 10.5 g. Best turn 29.6 deg/s at 198 m/s on 390 m; sustained 20.3 deg/s at 220 m/s; top speed 541 m/s.
+- **Radius jet:** wing x1.3, induced drag x1.3, +300 kg, thrust x0.8, 6.5 g. Best turn 26.3 deg/s at 128 m/s on 262 m; sustained 14.7 deg/s at 165 m/s.
 
 Method: `circles` mode, 1v1 from a neutral pass (300-900 m abeam, 170-240 m/s, 3-6 km up), 200 fights per line, roughly +/-7 points of noise. "Win" is the rate jet's share of decided fights. "Six first" is the rate jet's share of fights where it was first within 20 deg of nose, inside 1,200 m and within 60 deg of the other's tail. Iterations 1-13 were flown with an env-var probe (`circles` mode) that is not kept; its bot and flight-model knobs are now spec fields of `simrun` (docs/sim-report.md), and iteration 13 reproduces exactly from `tools/BalanceHarness/sims/rate-radius-circles.json`.
 
