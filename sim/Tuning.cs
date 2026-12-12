@@ -127,6 +127,11 @@ namespace AllTheCircles.Sim
             Add("Bots", "Lag only a target pulling (g)", 0, 9, 0.5f, () => SimConfig.BotLagTurnG, v => SimConfig.BotLagTurnG = v);
             Add("Bots", "Extend only with their nose off us by (deg)", 0, 180, 5, () => SimConfig.BotExtendAngle, v => SimConfig.BotExtendAngle = v);
             Add("Bots", "Or extend anyway after patience x", 1, 10, 0.25f, () => SimConfig.BotExtendWait, v => SimConfig.BotExtendWait = v);
+            Add("Bots", "Extend: run with them off the nose by (deg)", 90, 180, 5, () => SimConfig.BotExtendRunAngle, v => SimConfig.BotExtendRunAngle = v);
+            Add("Bots", "Extend: climb (+) or dive (-) as it runs (share)", -1, 2, 0.05f, () => SimConfig.BotExtendPitch, v => SimConfig.BotExtendPitch = v);
+            Add("Bots", "Extend: dry power until this far (m)", 0, 8000, 250, () => SimConfig.BotExtendDryRange, v => SimConfig.BotExtendDryRange = v);
+            Add("Bots", "Extend: pull no more than (g)", 1, 9, 0.5f, () => SimConfig.BotExtendG, v => SimConfig.BotExtendG = v);
+            Add("Bots", "Extend: turn back in at (m)", 1000, 10000, 250, () => SimConfig.BotExtendRunRange, v => SimConfig.BotExtendRunRange = v);
             Add("Bots", "Nose low below best turn speed x", 0, 1, 0.05f, () => SimConfig.BotSlowShare, v => SimConfig.BotSlowShare = v);
             Add("Bots", "Managed pull: buffet onset 0, alpha limit 1", 0, 1, 0.05f, () => SimConfig.BotPullDepth, v => SimConfig.BotPullDepth = v);
             Add("Bots", "Managed turn holds best turn speed x", 0.3f, 1.5f, 0.01f, () => SimConfig.BotManageSpeed, v => SimConfig.BotManageSpeed = v);

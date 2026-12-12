@@ -33,7 +33,8 @@ using AllTheCircles.Sim.Flight;
 //       should win, flown by bots that differ only in their pull rule: always pull, always manage, and the situational bot
 //       that picks. Then the situational bot against both over the mixed set (the situations, the neutral pass, the normal start).
 //       Apart from it, Energy edge (issue #133): a fast jet against a slow always-pull jet, each jet's energy height to the first
-//       pass and after it (#145), and the energy-fighter windows.
+//       pass and after it (#145), and the energy-fighter windows. Last, the two-circle stalemate (Stalemate.cs, issue #155): a
+//       tail chase on one circle, how often it locks up, and what leaving it costs for each way to go in the sweep.
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- jets [matches] [sizes] [jets]
 //       Jet matrix (Jets.cs, issues #21, #58, #63): harness-only airframe variants (burner, turner, carrier, and the candidates of #58

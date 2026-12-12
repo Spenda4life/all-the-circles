@@ -16,6 +16,7 @@ using AllTheCircles.Sim.Flight;
 /// noise floor); SITTRACE=seeds prints those fights second by second.
 /// One more start, Energy edge (#133), is flown apart from the rest: the row is always a fast jet against a slow always-pull
 /// jet, so it asks whether a jet that already has an energy edge can use it. It is not part of the mixed set.
+/// Last, the two-circle stalemate (#155, Stalemate.cs), also apart: does a tail chase lock up, and what does leaving it cost.
 /// </summary>
 static class Situations
 {
@@ -318,6 +319,8 @@ static class Situations
         }
         Console.WriteLine("\nWhat BFM says, and why:");
         foreach (var s in All.Append(EnergyEdge)) Console.WriteLine($"  {s.Name} ({s.Should}): {s.Why}");
+        Console.WriteLine();
+        Stalemate.Run(matches, terrain, report);
     }
 
     /// <summary>
