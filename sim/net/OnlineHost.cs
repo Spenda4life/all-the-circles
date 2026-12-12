@@ -315,8 +315,7 @@ namespace AllTheCircles.Sim.Net
             var build = BuildId.Read(ref r);
             string name = r.Str();
             int team = r.I8();
-            var outer = MatchSetup.StoreOf(r.U8());
-            var inner = MatchSetup.StoreOf(r.U8());
+            r.U8(); r.U8(); // the friend's pylons: not flown while every jet carries Loadouts.Game (#163)
             var jet = AircraftDefs.TypeOf(r.U8());
             ulong token = r.U64();
             if (!r.Ok) return false;
@@ -367,8 +366,10 @@ namespace AllTheCircles.Sim.Net
                 // Choices only change between matches.
                 p.Name = UniqueName(LobbyPlayer.CleanName(name, p.Name), p);
                 if (team == 0 || team == 1) SetTeam(p, team);
-                p.Outer = outer;
-                p.Inner = inner;
+                // Every jet carries Loadouts.Game while the jet is the only pre-match choice (#163): a friend's other pick,
+                // from an older build or broken bytes, is not flown. The bytes stay, so loadouts can come back.
+                p.Outer = Loadouts.Game.Outer;
+                p.Inner = Loadouts.Game.Inner;
                 p.Jet = jet;
             }
             if (peer.NextLobby > _now + 0.05) peer.NextLobby = _now; // answer a join at once

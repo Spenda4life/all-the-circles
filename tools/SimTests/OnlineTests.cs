@@ -236,6 +236,21 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheHostFliesEveryFriendOnTheMatchLoadoutWhateverTheyPicked()
+        {
+            // #163: while the jet is the only pre-match choice, a friend's other pylons (an older build, broken bytes) aren't flown.
+            using var s = new Session(1);
+            s.Clients[0].Outer = Store.Jammer;
+            s.Clients[0].Inner = Store.Jammer;
+            s.Run(1f);
+            var p = s.Server.Players.First(q => q.Id == s.Clients[0].MyId);
+            Assert.That(p.Loadout, Is.SameAs(Loadouts.Game));
+            s.Launch();
+            s.Run(0.5f);
+            Assert.That(s.World.Get(s.Server.Match.SlotOf(p.Id)).Loadout, Is.SameAs(Loadouts.Game));
+        }
+
+        [Test]
         public void TooManyPlayersAreTurnedAway()
         {
             using var s = new Session(NetConfig.MaxPlayers);
