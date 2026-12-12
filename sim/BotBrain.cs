@@ -148,7 +148,12 @@ namespace AllTheCircles.Sim
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
-            Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
+            // At the SAM ring's edge, or outside it, run for home on the burner whatever the fuel state: a slow jet after a
+            // fight is caught by a ring closing faster than it flies (#113).
+            if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
+                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, me.Fuel > 0f);
+            else
+                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
         }
 
         // ---------------------------------------------------------------- survival

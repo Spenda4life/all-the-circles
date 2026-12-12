@@ -99,7 +99,7 @@ namespace AllTheCircles.Sim
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);
             Add("General", "Team start distance (m)", 4000, 50000, 1000, () => SimConfig.SpawnDepth * 2f, v => SimConfig.SpawnDepth = v / 2f);
-            Add("General", "Mid-air collision shape scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
+            Add("General", "Mid-air hull scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
             Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
             Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
@@ -157,6 +157,11 @@ namespace AllTheCircles.Sim
             Add("Bots", "Slash: turn back if not opening after (s)", 0, 30, 0.5f, () => SimConfig.BotSlashRunMin, v => SimConfig.BotSlashRunMin = v);
             Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
             Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
+
+            // SAM ring (#113). Last, so the shared values before them keep their wire index.
+            Add("General", "SAM ring: starts closing at (s)", 0, 600, 5, () => SimConfig.RingStart, v => SimConfig.RingStart = v);
+            Add("General", "SAM ring: stops closing at (s)", 0, 600, 5, () => SimConfig.RingEnd, v => SimConfig.RingEnd = v);
+            Add("General", "SAM ring: final radius (m)", 1000, 35000, 500, () => SimConfig.RingEndRadius, v => SimConfig.RingEndRadius = v);
         }
 
         private static IEnumerable<AircraftDef> Jets()

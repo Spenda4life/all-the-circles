@@ -42,9 +42,10 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Strategy matrix: bots that follow distinct team plans, run against each other, results as a win-rate table ([strategy.md](strategy.md))
 - [x] Find the gaps: Low and Rush never pay, Stack and Bait have no answer, Cap against Cap stalls
 - [x] Decide what forces a team to commit: fuel for now; later SAM sites closing in from the edges (owner, 2026-12-10, [decisions.md](decisions.md))
-- [ ] SAM sites move in from the map's edges and shrink the arena (after the online play-tests)
+- [x] SAM sites move in from the map's edges and shrink the arena: the SAM ring closes from 35 km to 4 km between 1:00 and 5:30; Cap v Cap no longer draws (#113, [strategy.md](strategy.md) round 19)
 - [ ] Fuel rewards efficient flight: burn follows the thrust made (less high up) and the best cruise speed and height give the longest flight time
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
+- [x] Mid-airs on the drawn jet: wings, fin and fuselage collide when they touch, not only a centre through an ellipsoid (#156); play-test one-circle gun passes
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code on the `radar-rwr-experiment` branch ([strategy.md](strategy.md) round 3)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AllTheCircles.Sim
@@ -283,8 +284,34 @@ namespace AllTheCircles.Sim
         public const float Dt = 1f / TickRate;
 
         // Match
-        public const float ArenaRadius = 35000f;
-        public const float OutOfBoundsKillTime = 15f;
+        public const float ArenaRadius = 35000f;     // m: the ring's radius until RingStart (the map's scale stays on it)
+        public const float OutOfBoundsKillTime = 15f; // s outside the ring before the SAMs get you
+        // SAM ring (#113): the arena edge closes in a straight line from ArenaRadius at RingStart to RingEndRadius at RingEnd,
+        // so two teams that both wait at home are pushed into each other's commit range with time left to fight. Outside it
+        // is SAM cover: no missile is flown, nothing beats it (docs/decisions.md 2026-12-12). RingStart at or past TimeLimit
+        // means no ring. Bounds pinned by RingTests: closing at most 0.75 of CruiseSpeed, RingEndRadius at least half of
+        // MergeRange, RingEnd at least 60 s before TimeLimit, and the ring inside 7.5 km (half of Cap's commit range) by
+        // TimeLimit - 180.
+        public static float RingStart = 60f;
+        public static float RingEnd = 330f;
+        public static float RingEndRadius = 4000f;
+
+        /// <summary>The arena's radius (m) at match time <paramref name="time"/>: outside it the SAMs kill in OutOfBoundsKillTime.</summary>
+        public static float ArenaRadiusAt(float time)
+        {
+            if (RingStart >= TimeLimit || time <= RingStart) return ArenaRadius;
+            if (time >= RingEnd || RingEnd <= RingStart) return Math.Min(ArenaRadius, RingEndRadius);
+            return ArenaRadius + (Math.Min(ArenaRadius, RingEndRadius) - ArenaRadius) * (time - RingStart) / (RingEnd - RingStart);
+        }
+
+        /// <summary>The match time the ring reaches <paramref name="radius"/>, or infinity if it never does.</summary>
+        public static float RingTimeAt(float radius)
+        {
+            if (radius >= ArenaRadius) return 0f;
+            if (RingStart >= TimeLimit || radius < Math.Min(ArenaRadius, RingEndRadius)) return float.PositiveInfinity;
+            if (RingEnd <= RingStart) return RingStart;
+            return RingStart + (ArenaRadius - radius) / (ArenaRadius - RingEndRadius) * (RingEnd - RingStart);
+        }
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; fuel should end most matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
@@ -293,9 +320,9 @@ namespace AllTheCircles.Sim
         public static float MergeRange = 8000f;
         public const float BingoFraction = 0.25f;
         public const float CrashClearance = 2f;     // m above the ground or sea
-        // Mid-air: two jets collide when one's centre passes through the other's shape (length, span, height) times this.
-        // 2 is the shapes touching; 1.5 is a solid overlap, so a pass that misses by a wingspan still lives.
-        public static float CollisionScale = 1.5f;
+        // Mid-air: two jets collide when their hulls touch (Flight.JetHull: the drawn jet, wings, fin and all), each scaled
+        // by this. 1 is the jet as drawn; 0 turns mid-airs off.
+        public static float CollisionScale = 1f;
         public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
