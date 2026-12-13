@@ -957,6 +957,23 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
 
+## 2026-12-13: Target designation on the HUD; the map moves to M
+
+**Owner's ask (playtest notes, 2026-12-13).** Tab cycles a designated target; the designator box shows Mach on the left, altitude on top and distance on the right; a HUD arrow points to the designated enemy; a hotkey holds the view on it; the altitude reads MSL and AGL.
+
+**Calls.** Tab now designates, so the map toggle moves to M (controller: RB designates, Y stays the map, right stick click holds the view). Tab steps through the enemies the team sees, nearest first, and round again. The designation is the HUD's and camera's only: the missile seeker still picks its own target, so nothing changes in `sim/` or on the wire. Slaving the seeker to the designation is the obvious next step, but it changes the fight and needs a new input on the network, so it is left for its own issue. Other enemies keep the range + airspeed tag (owner's ask, 2026-12-12); only the designated one gets the full box, in white so it stands apart from the team colours and the seeker's amber. The arrow sits on a ring round the middle of the screen and shows when the enemy is off screen or more than 30° off the nose, with the angle and range. The held view swings the chase camera round to keep the enemy beyond your own jet, behind you included; it lets go when the designation drops (killed, or no longer seen). AGL is height above the ground or sea under the jet, red under 1,000 ft.
+
+## 2026-12-12: Late inputs fly the jet and move its slots
+
+**Decision (agent, from the owner's play-test of v0.2.0).** When none of a friend's inputs make their slot any more, the host flies the newest one that arrives, and after 15 ticks of only late ones moves the input delay to where they arrive. The client accepts the host's acknowledgement going back, and keeps 2 s of its own inputs to replay from there.
+
+**Why.** The host dropped every input more than a tick too late, so that repeats and stragglers couldn't raise the delay. But the delay only rises from inputs that are taken, so a step of two ticks or more (a hitch on the friend's PC, which its clock never makes up, or a slower route) dropped every input after it for the rest of the match, and the jet held its last stick. The host's logs show it in all four matches of that evening with a friend in them: the friend heard all along, "inputs 0/s, stood in 60/s" to the end.
+
+**Alternatives.** Raising the delay at once to any late input: one burst after a stall would leave the delay high for minutes (it falls a tick every two seconds). Having the client's clock catch up after a hitch: covers hitches but not a slower route, and the host should not depend on it.
+
+## 2026-12-13: Space is the burner, and keyboard controls are rebindable
+Michael's play-test notes asked for better defaults with Space as the afterburner. Space was the alpha limiter (PR 158), Shift the burner; they swap: Space = burner, Shift = limiter off, Ctrl stays pull-to-the-limit, so the pull escalates on the left pinky (W/S, then Ctrl, then Shift). Rather than argue every default, the keyboard and mouse actions are rebindable on Settings → Keybinds (`game/Keybinds.cs`, saved to user://keybinds.cfg, two slots each, a key sits on one action only). Kept fixed: Esc, Enter and F1 (a player must never be locked out of the menus), mouse look, the controller layout and the debrief's keys (a separate screen with its own help).
+
 ## 2026-12-13: The radar scope becomes a TSD; matches start flying
 
 **Decision (agent, on the owner's notes of 2026-12-13).** The owner asked for the radar panel to be a tactical situation display that replaces the map at the start of a match: friendlies with all their information, enemies the ground radar saw as a single fading ping, enemies our radar sees with all their information, own ship 80% of the way down. Built in `game/HudTsd.cs`; `StartMatch` no longer opens the map.
@@ -978,4 +995,12 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 **Measured** (`-- 20`, `plans 50`, `duel 400`, main against the branch, same seeds): match length 1v1 103 → 110 s, 2v2 100 → 96 s, 4v4 113 → 121 s; fuel left 79% → 75%, 85% → 88%, 87% → 85%; at 20 matches a size these are within noise. Duel Full v Classic 71% → 70% from the normal start, 81% → 79% from a neutral pass. Plans: Low at 4v4 46% → 41% and Bait at 2v2 62% → 56%, recorded as round 20 in strategy.md, not retuned.
 
 **Alternatives.** Rating at sea level (cheaper fuel everywhere above it, a weaker clock); a ram factor in the burn (rewards slow flight); a lapse exponent of its own for fuel (two numbers to keep in step for no gain).
+
+## 2026-12-12: The jets' look: detailed paint, real canopies, burner effects; Super Hornet reshaped; Mirage mock-up
+
+**Call.** Michael reviewed four looks rendered in-game (today's, detailed paint and lighting, cel-shaded, detailed plus effects) and picked the last, with two changes: fix the canopy, and make the radius jet's F/A-18 match a reference photo of an F/A-18F. It is now the default. The skin is one shader on the existing procedural meshes: two-tone grey camouflage (the F-16), lighter belly, anti-glare panel, made-up team roundels on the wings (no real national insignia), staggered panel lines and rivet rows that fade with distance, wear and exhaust soot. Canopies are lofted to each jet (raked windscreen, peak a third back, tail into the spine) with glass you see through, a sill, frame bows, seats and pilots; the F/A-18 is drawn two-seat like the photo. Wingtip missiles on the rails. The burner gets a turbulent flame and shock diamonds; hot air shimmers behind the nozzles when the burner is off (on, the screen copy would hide the flame). Lighting: AgX tone mapping and SSAO. The F/A-18 was reshaped to its real proportions (wing root 44% back, near-straight trailing edge, bigger LEX, deeper fuselage, shorter wider canted fins over the back of the wing). Then, seeing both, Michael preferred the Mirage 2000 mock-up to the F/A-18: the rate jet is now drawn as a Mirage 2000 and the radius jet as the F-16 (the flying stays with the role: rate jet 10.5 g and big engine, radius jet 6.5 g and big wing). The Super Hornet look stays in code, unused. `sim/flight/JetHull.cs` got a Mirage hull so mid-airs follow the new shape.
+
+**Why.** "No art assets" stands: free realistic models found had unclear licences, and procedural meshes keep the repo self-contained. `--jetstyle=classic` keeps the plain look for slow machines.
+
+**Alternatives.** Cel-shaded with outlines (clearest at range, rejected for realism). Imported glTF models (licences, and the no-assets rule).
 

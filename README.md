@@ -39,28 +39,32 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
+**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits (`--ortho` for plan, side and front views).
+
 | Controller | Keyboard and mouse | |
 |---|---|---|
 | Left stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
-| LB | Space | Limiter off, held: pull past the limit into the stall (a cobra when slow; stall horn) |
+| LB | Shift | Limiter off, held: pull past the limit into the stall (a cobra when slow; stall horn) |
 | Right stick | Mouse | Look around (eases back) |
-| R2 | Shift | Power, then burner |
+| R2 | Space | Power, then burner (the key is full burner) |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
 | Left stick click | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
 
 ### Controls (match)
-The flying is the flight test's, plus weapons.
+The flying is the flight test's, plus weapons. These are the keyboard defaults: **Settings → Keybinds** rebinds them (two slots per action, keys or mouse buttons; Esc cancels, Delete clears a slot), saved to `keybinds.cfg` in the user folder. Esc, Enter, F1, mouse look, the controller layout and the debrief's keys are fixed.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
 | WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
-| Space | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall, a cobra that swings the nose round and dumps speed. Stall horn, STALL on the HUD and a big wing vapour cloud |
-| Shift | R2 | Power, then burner |
+| Shift | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall, a cobra that swings the nose round and dumps speed. Stall horn, STALL on the HUD and a big wing vapour cloud |
+| Space | R2 | Power, then burner (the key is full burner) |
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
-| Tab | Y | Map / fly |
+| Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
+| V | Right stick click | Hold the view on the designated enemy (again: let go) |
+| M | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |

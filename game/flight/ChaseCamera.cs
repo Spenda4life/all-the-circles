@@ -36,7 +36,7 @@ namespace AllTheCircles.Game
         /// <param name="lookStick">Right stick, from <see cref="FlightControls.Look"/>.</param>
         /// <param name="ground">Height of the ground under a Godot x, z; the camera never goes below it.</param>
         public void Update(Camera3D cam, Vector3 pos, Quaternion jet, FlightBody body, Vector2 lookStick, float dt, bool frozen,
-            Func<float, float, float> ground, Vector2 extraLook = default)
+            Func<float, float, float> ground, Vector2 extraLook = default, Vector3? lookAt = null)
         {
             // Aim between the nose and the flight path, with the jet's own roll.
             Vector3 vel = body.Velocity.G();
@@ -56,6 +56,16 @@ namespace AllTheCircles.Game
                 if (_mouseIdle > 0.8) _mouseLook *= Mathf.Exp(-3f * dt);
                 lookWant += _mouseLook;
             }
+            if (lookAt.HasValue && !frozen)
+            {
+                // Padlock: the view swings round to keep the point ahead, the jet in front of it; any angle, behind included.
+                Vector3 d = (_rot.Inverse() * (lookAt.Value - pos)).Normalized();
+                float yaw = Mathf.RadToDeg(Mathf.Atan2(d.X, -d.Z));
+                yaw += 360f * Mathf.Round((_look.X - yaw) / 360f); // take the short way round from where the view is
+                lookWant = new Vector2(yaw, -Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(d.Y, -0.99f, 0.99f))));
+                _mouseLook = Vector2.Zero;
+            }
+            else _look.X = Mathf.Wrap(_look.X, -180f, 180f); // same view, so letting go eases back the short way
             _look = _look.Lerp(lookWant, 1f - Mathf.Exp(-CameraTuning.Look * dt));
             var look = new Quaternion(Vector3.Up, Mathf.DegToRad(-_look.X)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-_look.Y));
 

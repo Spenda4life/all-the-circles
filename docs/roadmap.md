@@ -27,6 +27,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Friends install it like a game: a Windows Setup.exe on GitHub Releases (shortcuts, uninstaller, firewall rule), cut with `tools\Release.ps1`; the version shows on the menu (supersedes #101's zip)
 - [x] The game says when a newer release is out: an installed release asks GitHub Releases once at start and the menu shows "Version X.Y.Z is out" (a click opens the releases page); a host refusing an older build gives the link too (#127)
 - [x] Same build only online: the hello carries the build (version, commit, commit time) and the host refuses any other, even at the same protocol; both sides are told who is behind, with an update button for whoever is, and the LAN list greys out hosts on another build (#128)
+- [x] A friend's jet no longer locks up on its last stick when their game hitches or the route slows down: the host flies the newest input and moves its slots to it (play-test of v0.2.0)
 - [x] Played over the internet with a friend, port forwarded: it worked (owner, 2026-12-09)
 - [x] Flares drawn and heard on clients: each released pair rides once on its event and the client flies it (#75)
 - [x] Flares drawn and heard in the dev menu's Network test, on the same `NetClient` code as online (#82)

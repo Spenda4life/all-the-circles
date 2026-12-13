@@ -130,7 +130,11 @@ namespace AllTheCircles.Game
             Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
             Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"kt   M {b.Mach:0.00}", small);
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
-            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 180 * s, 20 * s), $"ft   {Mathf.Round(b.Velocity.Y * Conv.Feet * 60f / 100f) * 100f:+#,0;-#,0;0} ft/min", small);
+            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), $"ft MSL   {Mathf.Round(b.Velocity.Y * Conv.Feet * 60f / 100f) * 100f:+#,0;-#,0;0} ft/min", small);
+            // Height above what is under the jet, ground or sea: what matters low down, where the MSL number can mislead.
+            float agl = b.Position.Y - Terrain.Shared.Surface(b.Position.X, b.Position.Z);
+            Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
+                new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
             bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f;
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
@@ -181,7 +185,7 @@ namespace AllTheCircles.Game
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
                     "<b>Left stick</b> fly · <b>Right stick</b> look · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + "><color=#c0d0c8>Keyboard: WASD or arrows (Ctrl: pull past the buffet; Space or LB: limiter off), Shift burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {Keybinds.Label(Bind.PitchDown)}{Keybinds.Label(Bind.RollLeft)}{Keybinds.Label(Bind.PitchUp)}{Keybinds.Label(Bind.RollRight)} or arrows ({Keybinds.Label(Bind.PullToLimit)}: pull past the buffet; {Keybinds.Label(Bind.LimiterOff)} or LB: limiter off), {Keybinds.Label(Bind.Burner)} burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)
