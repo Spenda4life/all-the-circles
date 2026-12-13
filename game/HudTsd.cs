@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+using AllTheCircles.Sim;
+using Godot;
+using SVec3 = System.Numerics.Vector3;
+
+namespace AllTheCircles.Game
+{
+    /// <summary>
+    /// Tactical situation display (owner's ask, 2026-12-13): the panel bottom right, heading up, own ship 80% of the way
+    /// down so it shows far ahead and only a little behind. Friendlies: everything. Enemies a teammate's or our own sensors
+    /// hold: everything (filled = we hold them ourselves, outline = a teammate does). Enemies only the ground radar saw: a
+    /// single ping that fades. Missiles as on the old scope. Replaces the radar scope and the map at the start of a match.
+    /// </summary>
+    public partial class Hud
+    {
+        // Auto range: the top edge is 20, 10, 5 or 2.5 NM ahead (behind is a quarter of it), the tightest that still holds the
+        // nearest enemy we hold. Nothing held, it looks the full 20 NM, which covers the other team at the start.
+        private static readonly float[] TsdRanges = { 2.5f * Conv.NauticalMile, 5f * Conv.NauticalMile, 10f * Conv.NauticalMile, 20f * Conv.NauticalMile };
+        private int _tsdRange = 3;
+        private readonly List<Rect2> _tsdTags = new List<Rect2>();
+        private static readonly Color TsdFriend = new Color(0.45f, 0.8f, 1f), TsdEnemy = new Color(1f, 0.4f, 0.3f);
+        private readonly List<Vector2> _tsdLine = new List<Vector2>();
+        private Rect2 _tsdPlot;
+        private Vector2 _tsdOwn;
+        private float _tsdPpm;
+
+        private void DrawTsd(World w, Aircraft me)
+        {
+            float sw = 340 * _scale, sh = 430 * _scale, head = 22 * _scale;
+            var rect = R(W - sw - 20 * _scale, H - sh - 20 * _scale, sw, sh);
+            var line = new Color(0.4f, 1f, 0.5f, 0.4f);
+            Fill(rect, new Color(0, 0.06f, 0.02f, 0.6f));
+            Box(rect, new Color(0.4f, 1f, 0.5f, 0.6f), 1);
+            _tsdPlot = R(rect.Position.X + 2, rect.Position.Y + head, sw - 4, sh - head - 2);
+            _tsdOwn = new Vector2(_tsdPlot.GetCenter().X, _tsdPlot.Position.Y + _tsdPlot.Size.Y * 0.8f);
+            float near = float.MaxValue;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = w.Get(id);
+                if (e != null && e.Alive) near = Mathf.Min(near, SimMath.Flat(e.Position - me.Position).Length());
+            }
+            // Hysteresis, so it doesn't flick between scales at a boundary: out at 85% of the range, in at 60% of the smaller one.
+            while (_tsdRange < TsdRanges.Length - 1 && near > TsdRanges[_tsdRange] * 0.85f) _tsdRange++;
+            while (_tsdRange > 0 && near < TsdRanges[_tsdRange - 1] * 0.6f) _tsdRange--;
+            float ahead = TsdRanges[_tsdRange], ring = ahead / 4f;
+            _tsdPpm = _tsdPlot.Size.Y * 0.8f / ahead;
+            _tsdTags.Clear();
+
+            var f = SimMath.Flat(me.Forward);
+            float hdg = Mathf.PosMod(Mathf.RadToDeg(Mathf.Atan2(f.X, f.Z)), 360f);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM", _small);
+            Text(R(rect.Position.X, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"HDG {Mathf.RoundToInt(hdg) % 360:000}", _small.Centered());
+            if (!me.RadarOn && SimConfig.RadarWarning)
+                Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
+
+            // Range rings round own ship, labelled ahead; the radar's cone and reach.
+            for (int i = 1; i <= 4; i++)
+            {
+                float r = ring * i;
+                TsdCircle(me, me.Position, r, new Color(line, i % 2 == 0 ? 0.3f : 0.15f));
+                var at = _tsdOwn + new Vector2(0, -r * _tsdPpm);
+                if (i % 2 == 0 && _tsdPlot.HasPoint(at + new Vector2(0, -12 * _scale)))
+                    Text(R(at.X + 3 * _scale, at.Y - 15 * _scale, 40 * _scale, 14 * _scale), $"{r / Conv.NauticalMile:0.##}", _small.With(new Color(HudGreen, 0.6f)));
+            }
+            float half = Mathf.DegToRad(SimConfig.RadarHalfAngle), reach = SimConfig.RadarRange * _tsdPpm;
+            var radar = me.RadarOn || !SimConfig.RadarWarning ? line : new Color(line, 0.12f);
+            // Sampled finely, sides too, so the clip to the display cuts it where it leaves.
+            _tsdLine.Clear();
+            Vector2 left = Vector2.FromAngle(-Mathf.Pi / 2f - half), rightEdge = Vector2.FromAngle(-Mathf.Pi / 2f + half);
+            for (int i = 0; i < 32; i++) _tsdLine.Add(_tsdOwn + left * reach * i / 32f);
+            for (int i = 0; i <= 32; i++) _tsdLine.Add(_tsdOwn + Vector2.FromAngle(-Mathf.Pi / 2f - half + 2f * half * i / 32) * reach);
+            for (int i = 31; i >= 0; i--) _tsdLine.Add(_tsdOwn + rightEdge * reach * i / 32f);
+            TsdPolyline(radar, 1f);
+
+            // The arena edge (the SAM ring as it closes).
+            TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
+
+            // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
+            foreach (var e in w.Aircraft)
+            {
+                if (!e.Alive || e.Team == me.Team || me.KnownContacts.Contains(e.Id)) continue;
+                if (!w.Sweep[me.Team].TryGetValue(e.Id, out var b)) continue;
+                float age = Mathf.Clamp((w.Time - b.Time) / SimConfig.SweepMemory, 0f, 1f);
+                var c = new Color(TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
+                if (!TsdPoint(me, b.Position, out var p)) { Circle(p, 4 * _scale, c, 1.5f); continue; } // off the display: on its edge
+                DrawCircle(p, 4 * _scale, c);
+                Circle(p, 8 * _scale, new Color(c, c.A * 0.5f), 1f);
+            }
+
+            // Friendlies and the enemies we hold: type or name, height (thousands of feet), airspeed (kt) and a heading line.
+            // Enemies first, so theirs are the tags that get the room when jets bunch up.
+            for (int pass = 0; pass < 2; pass++)
+            foreach (var a in w.Aircraft)
+            {
+                if (!a.Alive || a == me) continue;
+                bool friend = a.Team == me.Team;
+                if (friend != (pass == 1)) continue;
+                if (!friend && !me.KnownContacts.Contains(a.Id)) continue;
+                bool inside = TsdPoint(me, a.Position, out var p);
+                if (!inside && !friend) continue; // an enemy off the display: the HUD's edge arrows have it
+                Color c = friend ? TsdFriend : TsdEnemy;
+                if (!inside)
+                {
+                    // A teammate off the display: a hollow mark on the edge toward them, so you always know where they are.
+                    Circle(p, 4 * _scale, c, 1.5f);
+                    continue;
+                }
+                Relative(me, SimMath.Flat(a.Forward), out var df, out var dr);
+                var dir = new Vector2(dr, -df);
+                dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
+                float s = 5 * _scale;
+                if (friend) Circle(p, s, c, 2f);
+                else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
+                else TsdHostile(p, s, c, false);
+                DrawLine(p + dir * s, p + dir * (s + 14 * _scale), c, 2f, true);
+                if (a.Id == me.LockTargetId) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
+
+                string alt = $"{a.Altitude * Conv.Feet / 1000f:0.0}k";
+                string first = friend ? a.Name : a.Def.Name;
+                if (friend && a.Threat != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
+                // Tags sit right of the mark; near the right edge they move to its left.
+                var tag = R(p.X + 10 * _scale, p.Y - 14 * _scale, 100 * _scale, 14 * _scale);
+                if (tag.End.X > _tsdPlot.End.X) tag.Position = new Vector2(p.X - 110 * _scale, tag.Position.Y);
+                // Jets close together (a formation, the merge): stack the tags rather than print over each other.
+                tag.Size = new Vector2(tag.Size.X, 27 * _scale);
+                float y0 = tag.Position.Y;
+                for (int k = 0; k < 6 && _tsdTags.Exists(t => t.Intersects(tag.Grow(-1))); k++) tag.Position += new Vector2(0, 28 * _scale);
+                if (tag.End.Y > _tsdPlot.End.Y) continue; // no room left for it: the mark alone
+                if (tag.Position.Y != y0) DrawLine(p, new Vector2(tag.Position.X < p.X ? tag.End.X : tag.Position.X, tag.Position.Y + 7 * _scale), new Color(c, 0.4f), 1f, true);
+                _tsdTags.Add(tag);
+                var st = _small.With(c);
+                Text(tag, first, st);
+                Text(R(tag.Position.X, tag.Position.Y + 13 * _scale, tag.Size.X, 14 * _scale), $"{alt}  {a.Speed * Conv.Knots:0}", st);
+            }
+
+            // Missiles: a dash pointing where it flies. One homing on us flashes, with a line to us; off the display it sits on the edge.
+            foreach (var m in w.Missiles)
+            {
+                if (!m.Alive || (m.Team != me.Team && !m.Detected)) continue; // an unseen shot stays unseen
+                bool onMe = m.Homing(me.Id);
+                if (!TsdPoint(me, m.Position, out var at) && !onMe) continue;
+                Relative(me, SimMath.Flat(m.Direction), out var df, out var dr);
+                var dir = new Vector2(dr, -df);
+                dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
+                Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
+                if (!m.Tracking) c = new Color(c, 0.35f);
+                if (onMe)
+                {
+                    DrawLine(_tsdOwn, at, new Color(Warn, 0.35f), 1f);
+                    if (Mathf.PosMod(Now, 0.3f) < 0.2f) Circle(at, 7 * _scale, Warn, 2f);
+                }
+                DrawLine(at - dir * 5 * _scale, at + dir * 5 * _scale, c, 2.5f * _scale, true);
+            }
+
+            // Own ship last, on top.
+            float o = 7 * _scale;
+            DrawColoredPolygon(new[] { _tsdOwn + new Vector2(0, -o * 1.4f), _tsdOwn + new Vector2(o, o), _tsdOwn + new Vector2(0, o * 0.4f), _tsdOwn + new Vector2(-o, o) }, HudGreen);
+        }
+
+        /// <summary>Where a world point sits on the display. False when it is off it; then the point is clamped to the edge.</summary>
+        private bool TsdPoint(Aircraft me, SVec3 world, out Vector2 p)
+        {
+            Relative(me, SimMath.Flat(world - me.Position), out var fwd, out var right);
+            p = _tsdOwn + new Vector2(right, -fwd) * _tsdPpm;
+            var inner = _tsdPlot.Grow(-6 * _scale);
+            if (inner.HasPoint(p)) return true;
+            // Clamp along the line from own ship, so the edge mark points the right way.
+            var d = p - _tsdOwn;
+            float t = 1f;
+            if (d.X > 0) t = Mathf.Min(t, (inner.End.X - _tsdOwn.X) / d.X);
+            if (d.X < 0) t = Mathf.Min(t, (inner.Position.X - _tsdOwn.X) / d.X);
+            if (d.Y > 0) t = Mathf.Min(t, (inner.End.Y - _tsdOwn.Y) / d.Y);
+            if (d.Y < 0) t = Mathf.Min(t, (inner.Position.Y - _tsdOwn.Y) / d.Y);
+            p = _tsdOwn + d * t;
+            return false;
+        }
+
+        /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>
+        private void TsdCircle(Aircraft me, SVec3 centre, float radius, Color c, float width = 1f)
+        {
+            const int n = 120;
+            _tsdLine.Clear();
+            for (int i = 0; i <= n; i++)
+            {
+                float a = Mathf.Tau * i / n;
+                Relative(me, SimMath.Flat(centre + new SVec3(Mathf.Cos(a) * radius, 0, Mathf.Sin(a) * radius) - me.Position), out var fwd, out var right);
+                _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+            }
+            TsdPolyline(c, width);
+        }
+
+        /// <summary>Draws <see cref="_tsdLine"/> (screen points, finely spaced) only where it is on the display.</summary>
+        private void TsdPolyline(Color c, float width)
+        {
+            var run = new List<Vector2>();
+            foreach (var p in _tsdLine)
+            {
+                if (_tsdPlot.HasPoint(p)) { run.Add(p); continue; }
+                if (run.Count > 1) DrawPolyline(run.ToArray(), c, width, true);
+                run.Clear();
+            }
+            if (run.Count > 1) DrawPolyline(run.ToArray(), c, width, true);
+        }
+
+        /// <summary>Hostile mark (a diamond, as on a real TSD): filled when our own sensors hold it, outline when a teammate's do.</summary>
+        private void TsdHostile(Vector2 p, float s, Color c, bool own)
+        {
+            float d = s * 1.3f;
+            var pts = new[] { p + new Vector2(0, -d), p + new Vector2(d, 0), p + new Vector2(0, d), p + new Vector2(-d, 0) };
+            if (own) DrawColoredPolygon(pts, c);
+            else DrawPolyline(new[] { pts[0], pts[1], pts[2], pts[3], pts[0] }, c, 2f, true);
+        }
+    }
+}
