@@ -4,6 +4,7 @@ One JSON file fully defines a 1v1 sim run; `simrun` flies it and writes the same
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/rate-radius-free.json --out docs/sims/rate-radius-free.md
+dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/rate-radius-game.json --determinism   # fly it twice, exit 1 unless identical
 # --fights 400 for a quick look (about ±5 points); writes the .md and a .json of the same numbers
 ```
 
@@ -68,7 +69,7 @@ Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate;
 | `timeLimitS` | 480 | a draw after this |
 | `sixHoldS` | 2 | how long "first to the six" must hold |
 
-`conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%.
+`conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. Each can also change the rules for its row alone: `departBelowStall`, `departSeconds`, `gunDamage` and `noHeadOnGunDeg` (null keeps the spec's; the values are global, so rows run one after another and each is put back after its row). A row with `"start": "match"` flies the game's own 1v1 bot match instead of the pass start: `MatchSetup.Create` builds each fight (the game's two jets from `AircraftDefs`, the first listed jet standing for the rate jet and the second for the radius jet, the game's bot defaults, two missiles and 300 rounds, the 30 km spawn, the SAM ring and the game's time limit, each team's plan drawn as `OnlineHost` draws it for a team with no people), on the first `fights` seeds from `firstSeed` whose jet draw is one rate jet against one radius jet. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to a match row; the rules do, and `ownCircle` sets that jet's circle pick. Its detail adds a seat check (team 0's share, whichever jet it flew), timeouts and SAM-ring kills. A match row has no control. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%.
 
 ## The report
 

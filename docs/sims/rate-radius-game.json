@@ -1,0 +1,445 @@
+{
+  "spec": {
+    "name": "Rate v radius, the game as shipped",
+    "notes": "Which jet wins a 1v1 as the game builds it (30 km apart, two missiles and a drum of rounds each, a drawn team plan), and what each iteration 13 rule would change. Verdict bands, fixed before the run: balanced 45-55%, tilted 55-65% either way, decided over 65% either way; the verdict is the band the whole 95% interval lies in.",
+    "aircraft": {
+      "common": {
+        "departBelowStall": 0,
+        "departSeconds": 2.5,
+        "slowAlphaFromPa": 0,
+        "slowAlphaToPa": 2000,
+        "slowAlphaShare": 0.5
+      },
+      "jets": [
+        {
+          "name": "rate jet",
+          "wing": 0.85,
+          "thrust": 1.4,
+          "fuelFlow": 1.4,
+          "inducedDrag": 1,
+          "extraMass": 0,
+          "maxG": 10.5,
+          "missiles": 2
+        },
+        {
+          "name": "radius jet",
+          "wing": 1.3,
+          "thrust": 0.8,
+          "fuelFlow": 1,
+          "inducedDrag": 1.3,
+          "extraMass": 300,
+          "maxG": 6.5,
+          "missiles": 2
+        }
+      ]
+    },
+    "strategy": {
+      "matchupByRate": true,
+      "circleReleaseDeg": 90,
+      "jets": {
+        "rate jet": {
+          "plan": "auto",
+          "pull": "limit",
+          "circle": "none",
+          "rateFight": false,
+          "dryRun": false,
+          "punishSlow": false
+        },
+        "radius jet": {
+          "plan": "auto",
+          "pull": "limit",
+          "circle": "none",
+          "rateFight": false,
+          "dryRun": false,
+          "punishSlow": false
+        }
+      }
+    },
+    "restrictions": {
+      "weapons": "full",
+      "circle": "free",
+      "gunDamage": 25,
+      "noHeadOnGunDeg": 0,
+      "fights": 2000,
+      "firstSeed": 10001,
+      "abeamM": [
+        150,
+        400
+      ],
+      "altitudeM": [
+        3000,
+        6000
+      ],
+      "altitudeJitterM": 30,
+      "entryCornerFactor": 1.1,
+      "entrySpeedMps": [
+        170,
+        240
+      ],
+      "timeLimitS": 480,
+      "sixHoldS": 2
+    },
+    "conditions": [
+      {
+        "label": "M",
+        "circle": "free",
+        "weapons": "full",
+        "start": "match"
+      },
+      {
+        "label": "M\u002B",
+        "circle": "free",
+        "weapons": "full",
+        "start": "match",
+        "departBelowStall": 1.4,
+        "departSeconds": 5,
+        "gunDamage": 100,
+        "noHeadOnGunDeg": 45
+      },
+      {
+        "label": "M-depart",
+        "circle": "free",
+        "weapons": "full",
+        "start": "match",
+        "departBelowStall": 1.4,
+        "departSeconds": 5
+      },
+      {
+        "label": "M-gun",
+        "circle": "free",
+        "weapons": "full",
+        "start": "match",
+        "gunDamage": 100
+      },
+      {
+        "label": "M-headon",
+        "circle": "free",
+        "weapons": "full",
+        "start": "match",
+        "noHeadOnGunDeg": 45
+      },
+      {
+        "label": "M-circle",
+        "circle": "free",
+        "weapons": "full",
+        "ownCircle": {
+          "rate jet": "two",
+          "radius jet": "one"
+        },
+        "start": "match"
+      }
+    ],
+    "control": false,
+    "targets": []
+  },
+  "jets": {
+    "rate jet": {
+      "mass": 9296,
+      "wingLoading": 210.31674,
+      "cornerSpeed": 196.66658,
+      "bestTurn": 29.872517,
+      "sustainedTurn": 20.735016,
+      "sustainedSpeed": 220,
+      "topSpeed": 551.05396
+    },
+    "radius jet": {
+      "mass": 9596,
+      "wingLoading": 141.95267,
+      "cornerSpeed": 127.12398,
+      "bestTurn": 28.397243,
+      "sustainedTurn": 15.015343,
+      "sustainedSpeed": 165,
+      "topSpeed": 341.43713
+    }
+  },
+  "rows": [
+    {
+      "condition": "M",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 571,
+        "wins1": 1395,
+        "draws": 34,
+        "winShare": 0.29043743,
+        "winInterval": 0.020067161,
+        "kills0": {
+          "gun": 359,
+          "missile": 210,
+          "ground": 2,
+          "collision": 0,
+          "arena": 0
+        },
+        "kills1": {
+          "gun": 1154,
+          "missile": 232,
+          "ground": 9,
+          "collision": 0,
+          "arena": 0
+        },
+        "firstShot0": 1251,
+        "firstShot1": 748,
+        "firstShotNone": 1,
+        "firstSix0": 95,
+        "firstSix1": 789,
+        "firstSixNone": 1116,
+        "firstShotMedianS": 74.8,
+        "firstSixMedianS": 116.45,
+        "gunKills": 1513,
+        "headOnGunKills": 439,
+        "meanLength": 174.53403,
+        "medianLength": 149.13333,
+        "twoCircleTime": 0.67601657,
+        "twoCircleFights": 270,
+        "twoCircleWins0": 69,
+        "oneCircleFights": 1286,
+        "oneCircleWins0": 213,
+        "noTurnFights": 410,
+        "team0Wins": 988,
+        "timeOuts": 27
+      }
+    },
+    {
+      "condition": "M\u002B",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 798,
+        "wins1": 1168,
+        "draws": 34,
+        "winShare": 0.4059003,
+        "winInterval": 0.021707192,
+        "kills0": {
+          "gun": 493,
+          "missile": 294,
+          "ground": 8,
+          "collision": 0,
+          "arena": 3
+        },
+        "kills1": {
+          "gun": 982,
+          "missile": 173,
+          "ground": 6,
+          "collision": 0,
+          "arena": 7
+        },
+        "firstShot0": 1272,
+        "firstShot1": 713,
+        "firstShotNone": 15,
+        "firstSix0": 111,
+        "firstSix1": 505,
+        "firstSixNone": 1384,
+        "firstShotMedianS": 74.73333,
+        "firstSixMedianS": 117.26667,
+        "gunKills": 1475,
+        "headOnGunKills": 309,
+        "meanLength": 163.3183,
+        "medianLength": 129.51666,
+        "twoCircleTime": 0.61078817,
+        "twoCircleFights": 229,
+        "twoCircleWins0": 93,
+        "oneCircleFights": 1180,
+        "oneCircleWins0": 317,
+        "noTurnFights": 557,
+        "team0Wins": 988,
+        "timeOuts": 29
+      }
+    },
+    {
+      "condition": "M-depart",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 739,
+        "wins1": 1221,
+        "draws": 40,
+        "winShare": 0.3770408,
+        "winInterval": 0.021456162,
+        "kills0": {
+          "gun": 385,
+          "missile": 342,
+          "ground": 8,
+          "collision": 0,
+          "arena": 4
+        },
+        "kills1": {
+          "gun": 1002,
+          "missile": 205,
+          "ground": 7,
+          "collision": 0,
+          "arena": 7
+        },
+        "firstShot0": 1272,
+        "firstShot1": 713,
+        "firstShotNone": 15,
+        "firstSix0": 126,
+        "firstSix1": 638,
+        "firstSixNone": 1236,
+        "firstShotMedianS": 74.73333,
+        "firstSixMedianS": 116.25,
+        "gunKills": 1387,
+        "headOnGunKills": 453,
+        "meanLength": 168.54584,
+        "medianLength": 142.26666,
+        "twoCircleTime": 0.6341227,
+        "twoCircleFights": 234,
+        "twoCircleWins0": 87,
+        "oneCircleFights": 1224,
+        "oneCircleWins0": 308,
+        "noTurnFights": 502,
+        "team0Wins": 970,
+        "timeOuts": 36
+      }
+    },
+    {
+      "condition": "M-gun",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 925,
+        "wins1": 1064,
+        "draws": 11,
+        "winShare": 0.46505782,
+        "winInterval": 0.021920253,
+        "kills0": {
+          "gun": 782,
+          "missile": 142,
+          "ground": 1,
+          "collision": 0,
+          "arena": 0
+        },
+        "kills1": {
+          "gun": 948,
+          "missile": 115,
+          "ground": 1,
+          "collision": 0,
+          "arena": 0
+        },
+        "firstShot0": 1251,
+        "firstShot1": 748,
+        "firstShotNone": 1,
+        "firstSix0": 57,
+        "firstSix1": 282,
+        "firstSixNone": 1661,
+        "firstShotMedianS": 74.8,
+        "firstSixMedianS": 115.38333,
+        "gunKills": 1730,
+        "headOnGunKills": 1161,
+        "meanLength": 143.64536,
+        "medianLength": 93.05,
+        "twoCircleTime": 0.6269974,
+        "twoCircleFights": 201,
+        "twoCircleWins0": 58,
+        "oneCircleFights": 736,
+        "oneCircleWins0": 175,
+        "noTurnFights": 1052,
+        "team0Wins": 1018,
+        "timeOuts": 10
+      }
+    },
+    {
+      "condition": "M-headon",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 419,
+        "wins1": 1530,
+        "draws": 51,
+        "winShare": 0.21498205,
+        "winInterval": 0.018238582,
+        "kills0": {
+          "gun": 174,
+          "missile": 238,
+          "ground": 4,
+          "collision": 0,
+          "arena": 3
+        },
+        "kills1": {
+          "gun": 1237,
+          "missile": 260,
+          "ground": 33,
+          "collision": 0,
+          "arena": 0
+        },
+        "firstShot0": 1251,
+        "firstShot1": 748,
+        "firstShotNone": 1,
+        "firstSix0": 108,
+        "firstSix1": 1018,
+        "firstSixNone": 874,
+        "firstShotMedianS": 74.8,
+        "firstSixMedianS": 116.76667,
+        "gunKills": 1411,
+        "headOnGunKills": 83,
+        "meanLength": 191.08945,
+        "medianLength": 169.26666,
+        "twoCircleTime": 0.6862622,
+        "twoCircleFights": 286,
+        "twoCircleWins0": 72,
+        "oneCircleFights": 1450,
+        "oneCircleWins0": 186,
+        "noTurnFights": 213,
+        "team0Wins": 975,
+        "timeOuts": 41
+      }
+    },
+    {
+      "condition": "M-circle",
+      "circle": "free",
+      "weapons": "full",
+      "control": false,
+      "summary": {
+        "fights": 2000,
+        "wins0": 753,
+        "wins1": 1227,
+        "draws": 20,
+        "winShare": 0.38030303,
+        "winInterval": 0.021383464,
+        "kills0": {
+          "gun": 443,
+          "missile": 309,
+          "ground": 0,
+          "collision": 0,
+          "arena": 1
+        },
+        "kills1": {
+          "gun": 898,
+          "missile": 328,
+          "ground": 1,
+          "collision": 0,
+          "arena": 0
+        },
+        "firstShot0": 1252,
+        "firstShot1": 747,
+        "firstShotNone": 1,
+        "firstSix0": 203,
+        "firstSix1": 494,
+        "firstSixNone": 1303,
+        "firstShotMedianS": 74.8,
+        "firstSixMedianS": 124.5,
+        "gunKills": 1341,
+        "headOnGunKills": 480,
+        "meanLength": 162.19249,
+        "medianLength": 123.833336,
+        "twoCircleTime": 0.62866855,
+        "twoCircleFights": 643,
+        "twoCircleWins0": 267,
+        "oneCircleFights": 929,
+        "oneCircleWins0": 198,
+        "noTurnFights": 408,
+        "team0Wins": 1024,
+        "timeOuts": 15
+      }
+    }
+  ]
+}

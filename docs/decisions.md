@@ -935,6 +935,28 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 
 **Alternatives.** A ring that moves its centre, closes in steps or differs by team size (out of scope in #113); launch sites as world objects with real missiles (a follow-up if the play-test wants a visible threat); a later, faster ring (90 to 120 s start, up to 155 m/s): ends the stall as well but leaves a slow jet less time.
 
+
+## 2026-12-12: The game as shipped: the radius jet wins the 1v1 (#172)
+
+**Measured (agent, #172, passed debate).** `simrun` gained match rows (`"start": "match"`: the game's own 1v1 bot match through `MatchSetup.Create`, on seeds whose jet draw is one rate jet against one radius jet) and per-row rule overrides (`departBelowStall`, `departSeconds`, `gunDamage`, `noHeadOnGunDeg`), so the only pre-match choice the game ships is measured as the game builds it. Spec `tools/BalanceHarness/sims/rate-radius-game.json`, report [sims/rate-radius-game.md](sims/rate-radius-game.md), campaign iteration 15. 2,000 fights a row, the same seeds in every row:
+
+| Row | Rate jet wins | Change from M |
+|---|---|---|
+| M: the game as shipped | 29% ±2 | |
+| M+: all three iteration 13 rules | 41% ±2 | +11.5 ±3.0 |
+| M-depart: departure below 1.4x stall, 5 s | 38% ±2 | +8.7 ±2.9 |
+| M-gun: gun damage 100 | 47% ±2 | +17.5 ±3.0 |
+| M-headon: no head-on gun shots inside 45° | 21% ±2 | -7.5 ±2.7 |
+| M-circle: bots pick their circle | 38% ±2 | +9.0 ±2.9 |
+
+Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By the bands fixed before the run (balanced 45-55%, tilted 55-65%, decided over 65%), the game as shipped is **decided for the radius jet** (71%, 69-73%). The single rule that moves it most is the one-burst gun, which alone brings the rate jet to 47%, on the line between balanced and tilted. No rule is adopted here: each changes how the game feels and is the owner's call (2026-12-12 above).
+
+**What it does not show.** People flying: a shipped 1v1 is a person against a bot, and the harness can only fly bots, so this says the airframes and the bots' way of flying them favour the radius jet, not that a person in the rate jet must lose. Team fights (#173). The pass start's numbers (iterations 13 and 14): those rows start at a pass with each jet at its own corner speed and no missiles, and are not comparable.
+
+**Harness choices.** A match row reads the plans as `OnlineHost.CreateMatch` draws them for a team with no people (same stream, `seed ^ 0x5bd1e995`), copied into `SimRun.GameStart` because the host always seats a person on team 0. `ownCircle` sets the created bot's style to the game's (`BotStyle.Full`) plus the circle pick. Pass rows are unchanged: their reports come out of this branch byte for byte as from `main`. The two committed pass reports are re-flown here, since `main` had stopped matching them after the mid-air hulls (#156; shares moved by at most a point).
+
+**Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
+
 ## 2026-12-12: The jets' look: detailed paint, real canopies, burner effects; Super Hornet reshaped; Mirage mock-up
 
 **Call.** Michael reviewed four looks rendered in-game (today's, detailed paint and lighting, cel-shaded, detailed plus effects) and picked the last, with two changes: fix the canopy, and make the radius jet's F/A-18 match a reference photo of an F/A-18F. It is now the default. The skin is one shader on the existing procedural meshes: two-tone grey camouflage (the F-16), lighter belly, anti-glare panel, made-up team roundels on the wings (no real national insignia), staggered panel lines and rivet rows that fade with distance, wear and exhaust soot. Canopies are lofted to each jet (raked windscreen, peak a third back, tail into the spine) with glass you see through, a sill, frame bows, seats and pilots; the F/A-18 is drawn two-seat like the photo. Wingtip missiles on the rails. The burner gets a turbulent flame and shock diamonds; hot air shimmers behind the nozzles when the burner is off (on, the screen copy would hide the flame). Lighting: AgX tone mapping and SSAO. The F/A-18 was reshaped to its real proportions (wing root 44% back, near-straight trailing edge, bigger LEX, deeper fuselage, shorter wider canted fins over the back of the wing). Then, seeing both, Michael preferred the Mirage 2000 mock-up to the F/A-18: the rate jet is now drawn as a Mirage 2000 and the radius jet as the F-16 (the flying stays with the role: rate jet 10.5 g and big engine, radius jet 6.5 g and big wing). The Super Hornet look stays in code, unused. `sim/flight/JetHull.cs` got a Mirage hull so mid-airs follow the new shape.

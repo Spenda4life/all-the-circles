@@ -165,14 +165,14 @@ Each row is 2,000 fights on seeds 10001-12000. Shares are of decided fights unle
 
 | Condition | rate jet wins | Draws | Kills by rate jet: gun / missile / ground | Kills by radius jet: gun / missile / ground | First shot: rate jet / radius jet / none | First to the six: rate jet / radius jet / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Two-circle, guns | **71%** ±2 | 0% | 1418 / 0 / 2 | 575 / 0 / 2 | 88% / 12% / 1 | 86% / 14% / 839 | 14% | 22 / 43 | 98% | 74% |
-| Control: Two-circle, guns (default jets, default plan; first slot's share) | **50%** ±2 | 0% | 1003 / 0 / 2 | 991 / 0 / 1 | 50% / 50% / 0 | 49% / 51% / 1161 | 21% | 57 / 66 | 98% | 66% |
-| One-circle, guns | **27%** ±2 | 0% | 527 / 0 / 6 | 1457 / 0 / 8 | 27% / 73% / 0 | 23% / 77% / 1123 | 23% | 56 / 70 | 44% | 62% |
-| Control: One-circle, guns (default jets, default plan; first slot's share) | **49%** ±2 | 0% | 982 / 0 / 1 | 1009 / 0 / 1 | 48% / 53% / 0 | 48% / 52% / 1135 | 20% | 35 / 47 | 35% | 54% |
-| Two-circle, full weapons | **79%** ±2 | 0% | 959 / 624 / 1 | 317 / 98 / 0 | 90% / 10% / 1 | 90% / 10% / 936 | 15% | 19 / 33 | 98% | 75% |
-| Control: Two-circle, full weapons (default jets, default plan; first slot's share) | **50%** ±2 | 0% | 606 / 390 / 0 | 581 / 420 / 0 | 49% / 51% / 0 | 51% / 49% / 1474 | 25% | 45 / 53 | 98% | 68% |
+| Two-circle, guns | **71%** ±2 | 0% | 1420 / 0 / 2 | 574 / 0 / 2 | 88% / 12% / 1 | 86% / 14% / 839 | 14% | 22 / 43 | 98% | 74% |
+| Control: Two-circle, guns (default jets, default plan; first slot's share) | **50%** ±2 | 0% | 1003 / 0 / 2 | 990 / 0 / 0 | 50% / 50% / 0 | 49% / 51% / 1162 | 21% | 57 / 66 | 98% | 66% |
+| One-circle, guns | **27%** ±2 | 0% | 525 / 0 / 9 | 1456 / 0 / 6 | 27% / 73% / 0 | 23% / 77% / 1124 | 23% | 56 / 70 | 44% | 62% |
+| Control: One-circle, guns (default jets, default plan; first slot's share) | **49%** ±2 | 0% | 979 / 0 / 1 | 1010 / 0 / 1 | 48% / 53% / 0 | 48% / 52% / 1135 | 20% | 35 / 47 | 35% | 54% |
+| Two-circle, full weapons | **79%** ±2 | 0% | 959 / 624 / 1 | 317 / 97 / 0 | 90% / 10% / 1 | 90% / 10% / 936 | 15% | 19 / 33 | 98% | 75% |
+| Control: Two-circle, full weapons (default jets, default plan; first slot's share) | **50%** ±2 | 0% | 605 / 390 / 0 | 580 / 420 / 0 | 49% / 51% / 0 | 51% / 49% / 1475 | 25% | 45 / 53 | 98% | 68% |
 | One-circle, full weapons | **21%** ±2 | 0% | 214 / 196 / 0 | 834 / 755 / 0 | 14% / 86% / 0 | 18% / 82% / 1528 | 24% | 30 / 42 | 44% | 60% |
-| Control: One-circle, full weapons (default jets, default plan; first slot's share) | **49%** ±2 | 0% | 516 / 469 / 1 | 558 / 450 / 1 | 48% / 52% / 0 | 50% / 50% / 1527 | 23% | 23 / 33 | 35% | 52% |
+| Control: One-circle, full weapons (default jets, default plan; first slot's share) | **49%** ±2 | 0% | 516 / 468 / 0 | 558 / 450 / 2 | 48% / 52% / 0 | 50% / 50% / 1527 | 23% | 23 / 33 | 35% | 52% |
 
 ## Pass marks
 
@@ -181,22 +181,22 @@ Each row is 2,000 fights on seeds 10001-12000. Shares are of decided fights unle
 
 ## Detail by row
 
-**Two-circle, guns**: rate jet 1420, radius jet 577, draws 3.
-- Kills: rate jet gun 1418, ground 2; radius jet gun 575, ground 2.
+**Two-circle, guns**: rate jet 1422, radius jet 576, draws 2.
+- Kills: rate jet gun 1420, ground 2; radius jet gun 574, ground 2.
 - First shot after a median 15 s; first to the six after a median 14 s. Match length median 22 s, mean 43 s.
-- Wins by the circle the first pass went into: two-circle 1953 decided fights, rate jet wins 71%; one-circle 38, radius jet wins 32%; no clear first turn 6.
+- Wins by the circle the first pass went into: two-circle 1954 decided fights, rate jet wins 71%; one-circle 38, radius jet wins 32%; no clear first turn 6.
 
 
-**One-circle, guns**: rate jet 533, radius jet 1465, draws 2.
-- Kills: rate jet gun 527, ground 6; radius jet gun 1457, ground 8.
+**One-circle, guns**: rate jet 534, radius jet 1462, draws 4.
+- Kills: rate jet gun 525, ground 9; radius jet gun 1456, ground 6.
 - First shot after a median 23 s; first to the six after a median 53 s. Match length median 56 s, mean 70 s.
-- Wins by the circle the first pass went into: two-circle 879 decided fights, rate jet wins 25%; one-circle 1119, radius jet wins 72%; no clear first turn 0.
+- Wins by the circle the first pass went into: two-circle 878 decided fights, rate jet wins 25%; one-circle 1118, radius jet wins 72%; no clear first turn 0.
 
 
-**Two-circle, full weapons**: rate jet 1584, radius jet 415, draws 1.
-- Kills: rate jet gun 959, missile 624, ground 1; radius jet gun 317, missile 98.
+**Two-circle, full weapons**: rate jet 1584, radius jet 414, draws 2.
+- Kills: rate jet gun 959, missile 624, ground 1; radius jet gun 317, missile 97.
 - First shot after a median 14 s; first to the six after a median 14 s. Match length median 19 s, mean 33 s.
-- Wins by the circle the first pass went into: two-circle 1955 decided fights, rate jet wins 79%; one-circle 38, radius jet wins 18%; no clear first turn 6.
+- Wins by the circle the first pass went into: two-circle 1954 decided fights, rate jet wins 79%; one-circle 38, radius jet wins 18%; no clear first turn 6.
 
 
 **One-circle, full weapons**: rate jet 410, radius jet 1589, draws 1.
