@@ -957,6 +957,14 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
 
+## 2026-12-12: Late inputs fly the jet and move its slots
+
+**Decision (agent, from the owner's play-test of v0.2.0).** When none of a friend's inputs make their slot any more, the host flies the newest one that arrives, and after 15 ticks of only late ones moves the input delay to where they arrive. The client accepts the host's acknowledgement going back, and keeps 2 s of its own inputs to replay from there.
+
+**Why.** The host dropped every input more than a tick too late, so that repeats and stragglers couldn't raise the delay. But the delay only rises from inputs that are taken, so a step of two ticks or more (a hitch on the friend's PC, which its clock never makes up, or a slower route) dropped every input after it for the rest of the match, and the jet held its last stick. The host's logs show it in all four matches of that evening with a friend in them: the friend heard all along, "inputs 0/s, stood in 60/s" to the end.
+
+**Alternatives.** Raising the delay at once to any late input: one burst after a stall would leave the delay high for minutes (it falls a tick every two seconds). Having the client's clock catch up after a hitch: covers hitches but not a slower route, and the host should not depend on it.
+
 ## 2026-12-13: Space is the burner, and keyboard controls are rebindable
 Michael's play-test notes asked for better defaults with Space as the afterburner. Space was the alpha limiter (PR 158), Shift the burner; they swap: Space = burner, Shift = limiter off, Ctrl stays pull-to-the-limit, so the pull escalates on the left pinky (W/S, then Ctrl, then Shift). Rather than argue every default, the keyboard and mouse actions are rebindable on Settings → Keybinds (`game/Keybinds.cs`, saved to user://keybinds.cfg, two slots each, a key sits on one action only). Kept fixed: Esc, Enter and F1 (a player must never be locked out of the menus), mouse look, the controller layout and the debrief's keys (a separate screen with its own help).
 
