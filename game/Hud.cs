@@ -605,7 +605,7 @@ namespace AllTheCircles.Game
             DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
             DrawGunPipper(w, me, mePos);
             DrawStores(me);
-            DrawScope(w, me);
+            DrawTsd(w, me);
             DrawWarnings(w, me);
             if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
             if (_showHelp) DrawHelp(me);
@@ -802,67 +802,6 @@ namespace AllTheCircles.Game
             Text(R(x + 10 * _scale, y + 74 * _scale, 60 * _scale, 20 * _scale), "HULL", _label);
             float hull = me.Health / me.Def.Health;
             Bar(R(x + 70 * _scale, y + 80 * _scale, bw - 84 * _scale, 10 * _scale), hull, hull < 0.35f ? Warn : HudGreen);
-        }
-
-        /// <summary>Own radar cone, nose up. Filled = we see it ourselves, outline = a teammate does.</summary>
-        private void DrawScope(World w, Aircraft me)
-        {
-            float sw = 310 * _scale, sh = 318 * _scale, radius = 142 * _scale;
-            var rect = R(W - sw - 20 * _scale, H - sh - 20 * _scale, sw, sh);
-            var line = new Color(0.4f, 1f, 0.5f, 0.4f);
-            Fill(rect, new Color(0, 0.08f, 0, 0.5f));
-            Box(rect, new Color(0.4f, 1f, 0.5f, 0.6f), 1);
-            var apex = new Vector2(rect.GetCenter().X, rect.Position.Y + 22 * _scale + radius);
-            float from = Mathf.DegToRad(-90f - SimConfig.RadarHalfAngle), to = Mathf.DegToRad(-90f + SimConfig.RadarHalfAngle);
-            for (int i = 1; i <= 3; i++) DrawArc(apex, radius * i / 3f, from, to, 32, line, 1f, true);
-            DrawArc(apex, radius, 0f, Mathf.Tau, 64, new Color(line, 0.2f), 1f, true); // behind us only missiles show
-            DrawLine(apex, apex + Vector2.FromAngle(from) * radius, line, 1f);
-            DrawLine(apex, apex + Vector2.FromAngle(to) * radius, line, 1f);
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"RADAR {SimConfig.RadarRange / Conv.NauticalMile:0} NM", _small);
-
-            foreach (var id in me.KnownContacts)
-            {
-                var a = w.Get(id);
-                if (a == null || !a.Alive) continue;
-                var rel = SimMath.Flat(a.Position - me.Position);
-                Relative(me, rel, out var fwd, out var right);
-                if (rel.Length() > SimConfig.RadarRange || Mathf.Abs(Mathf.Atan2(right, fwd)) > Mathf.DegToRad(SimConfig.RadarHalfAngle)) continue;
-                var p = apex + new Vector2(right, -fwd) / SimConfig.RadarRange * radius;
-                float s = 3 * _scale;
-                var dot = R(p.X - s, p.Y - s, s * 2, s * 2);
-                Color c = Visuals.TeamColor(a.Team);
-                if (me.OwnContacts.Contains(id)) Fill(dot, c);
-                else Box(dot, c, 1);
-                if (id == me.LockTargetId) Box(dot.Grow(3 * _scale), Colors.White, 1);
-                string alt = ((a.Position.Y - me.Position.Y) * Conv.Feet / 1000f).ToString("+0;-0;0"); // thousands of feet
-                Text(R(p.X + 8 * _scale, p.Y - 8 * _scale, 40 * _scale, 16 * _scale), alt, _small.With(c));
-            }
-
-            // Every missile in the air, all round: a dash pointing where it flies. Ones homing on us flash, with a line to us.
-            foreach (var m in w.Missiles)
-            {
-                if (!m.Alive || (m.Team != me.Team && !m.Detected)) continue; // an unseen shot stays unseen
-                bool onMe = m.Homing(me.Id);
-                Relative(me, SimMath.Flat(m.Position - me.Position), out var mf, out var mr);
-                var off = new Vector2(mr, -mf) / SimConfig.RadarRange * radius;
-                if (off.Length() > radius)
-                {
-                    if (!onMe) continue;
-                    off = off.Normalized() * radius; // too far to plot, but you need to know
-                }
-                Relative(me, SimMath.Flat(m.Direction), out var df, out var dr);
-                var dir = new Vector2(dr, -df);
-                dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
-                Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
-                if (!m.Tracking) c = new Color(c, 0.35f);
-                var at = apex + off;
-                if (onMe)
-                {
-                    DrawLine(apex, at, new Color(Warn, 0.35f), 1f);
-                    if (Mathf.PosMod(Now, 0.3f) < 0.2f) Circle(at, 7 * _scale, Warn, 2f);
-                }
-                DrawLine(at - dir * 5 * _scale, at + dir * 5 * _scale, c, 2.5f * _scale, true);
-            }
         }
 
         /// <summary>What to do about the incoming missile right now. The physics decides; this is the textbook answer.</summary>
