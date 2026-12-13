@@ -956,3 +956,12 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 **Harness choices.** A match row reads the plans as `OnlineHost.CreateMatch` draws them for a team with no people (same stream, `seed ^ 0x5bd1e995`), copied into `SimRun.GameStart` because the host always seats a person on team 0. `ownCircle` sets the created bot's style to the game's (`BotStyle.Full`) plus the circle pick. Pass rows are unchanged: their reports come out of this branch byte for byte as from `main`. The two committed pass reports are re-flown here, since `main` had stopped matching them after the mid-air hulls (#156; shares moved by at most a point).
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
+
+## 2026-12-13: The radar scope becomes a TSD; matches start flying
+
+**Decision (agent, on the owner's notes of 2026-12-13).** The owner asked for the radar panel to be a tactical situation display that replaces the map at the start of a match: friendlies with all their information, enemies the ground radar saw as a single fading ping, enemies our radar sees with all their information, own ship 80% of the way down. Built in `game/HudTsd.cs`; `StartMatch` no longer opens the map.
+
+**Calls made.** "Our radar" is read as the team's shared picture (`KnownContacts`), since the team already shares radar live, with filled against outline marking whether our own sensors hold the contact. The range is automatic (20/10/5/2.5 NM with hysteresis) rather than a fixed scale or a key: a fixed 10 NM missed the other team at the start (16 NM away), a fixed 20 NM crushed the merge into a few pixels, and keybinds are being reworked separately. An enemy we hold that is off the display is left to the HUD's edge arrows; a teammate off it, and a ground-radar ping off it, sit on the edge, since those are the ones that would otherwise vanish.
+
+**Alternatives.** A range key (could follow the keybind settings page); north-up (the map already is).
+
