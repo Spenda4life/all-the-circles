@@ -130,6 +130,8 @@ namespace AllTheCircles.Game
                     OrAct(Bind.Gun, a);
                     OrAct(Bind.Missile, b);
                     Or(GameKey.Space, x);
+                    OrAct(Bind.NextTarget, Down(JoyButton.RightShoulder));
+                    OrAct(Bind.LookAtTarget, Down(JoyButton.RightStick));
                     OrAct(Bind.Help, back);
                     Or(GameKey.Escape, start);
                     break;

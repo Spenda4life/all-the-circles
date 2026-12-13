@@ -957,6 +957,12 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
 
+## 2026-12-13: Target designation on the HUD; the map moves to M
+
+**Owner's ask (playtest notes, 2026-12-13).** Tab cycles a designated target; the designator box shows Mach on the left, altitude on top and distance on the right; a HUD arrow points to the designated enemy; a hotkey holds the view on it; the altitude reads MSL and AGL.
+
+**Calls.** Tab now designates, so the map toggle moves to M (controller: RB designates, Y stays the map, right stick click holds the view). Tab steps through the enemies the team sees, nearest first, and round again. The designation is the HUD's and camera's only: the missile seeker still picks its own target, so nothing changes in `sim/` or on the wire. Slaving the seeker to the designation is the obvious next step, but it changes the fight and needs a new input on the network, so it is left for its own issue. Other enemies keep the range + airspeed tag (owner's ask, 2026-12-12); only the designated one gets the full box, in white so it stands apart from the team colours and the seeker's amber. The arrow sits on a ring round the middle of the screen and shows when the enemy is off screen or more than 30° off the nose, with the angle and range. The held view swings the chase camera round to keep the enemy beyond your own jet, behind you included; it lets go when the designation drops (killed, or no longer seen). AGL is height above the ground or sea under the jet, red under 1,000 ft.
+
 ## 2026-12-12: Late inputs fly the jet and move its slots
 
 **Decision (agent, from the owner's play-test of v0.2.0).** When none of a friend's inputs make their slot any more, the host flies the newest one that arrives, and after 15 ticks of only late ones moves the input delay to where they arrive. The client accepts the host's acknowledgement going back, and keeps 2 s of its own inputs to replay from there.

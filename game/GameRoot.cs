@@ -41,6 +41,13 @@ namespace AllTheCircles.Game
         public readonly List<string> KillFeed = new List<string>();
         public Aircraft SpectateTarget;
         /// <summary>
+        /// The enemy the player has designated with Tab (-1: none). The HUD frames it and points to it; V holds the view on it.
+        /// Only the HUD and camera use it; the missile seeker still picks its own target, so nothing goes over the network.
+        /// </summary>
+        public int DesignatedId = -1;
+        /// <summary>The view is held on the designated target (V).</summary>
+        public bool Padlock;
+        /// <summary>
         /// Set when the match runs through the simulated network: <see cref="World"/> is then the client's picture
         /// (<see cref="NetSession.View"/>) and the authoritative world is <see cref="NetSession.Server"/>.
         /// </summary>
@@ -332,6 +339,8 @@ namespace AllTheCircles.Game
 
             TimeScale = 1f;
             SpectateTarget = null;
+            DesignatedId = -1;
+            Padlock = false;
             _following = null;
             _accumulator = 0f;
             Toast = null;
@@ -990,11 +999,55 @@ namespace AllTheCircles.Game
                 else if (InputReader.Pressed(GameKey.D) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
             if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Map)) SetMapOpen(!MapOpen);
+            KeepDesignation();
+            if (Phase == Phase.Playing && Player.Alive && !MapOpen)
+            {
+                if (InputReader.ActPressed(Bind.NextTarget)) CycleDesignation();
+                if (InputReader.ActPressed(Bind.LookAtTarget))
+                {
+                    if (DesignatedId < 0) CycleDesignation(); // nothing designated: take the nearest, then hold on it
+                    Padlock = !Padlock && DesignatedId >= 0;
+                    if (!Padlock) _chase.CentreLook();
+                }
+            }
             if (!Player.Alive && Phase == Phase.Playing)
             {
                 if (InputReader.ActPressed(Bind.TimeWarp) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
                 if ((!MapOpen && InputReader.ActPressed(Bind.NextJet)) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
             }
+        }
+
+        /// <summary>Enemies the player can see (own radar or a teammate's), nearest first.</summary>
+        private List<Aircraft> DesignationCandidates()
+        {
+            var list = new List<Aircraft>();
+            foreach (var id in Player.KnownContacts)
+            {
+                var a = World.Get(id);
+                if (a != null && a.Alive && a.Team != Player.Team) list.Add(a);
+            }
+            var at = Player.Position;
+            list.Sort((x, y) => System.Numerics.Vector3.DistanceSquared(x.Position, at).CompareTo(System.Numerics.Vector3.DistanceSquared(y.Position, at)));
+            return list;
+        }
+
+        /// <summary>Tab: the next enemy out by range after the designated one, round to the nearest again.</summary>
+        private void CycleDesignation()
+        {
+            var list = DesignationCandidates();
+            if (list.Count == 0) { DesignatedId = -1; ShowToast("NO TARGETS", Hud.Amber, 1f); return; }
+            int idx = list.FindIndex(a => a.Id == DesignatedId);
+            DesignatedId = list[(idx + 1) % list.Count].Id;
+        }
+
+        /// <summary>A designation lasts while the jet is alive and someone on the team still sees it.</summary>
+        private void KeepDesignation()
+        {
+            if (DesignatedId < 0) return;
+            var t = World?.Get(DesignatedId);
+            if (Player != null && Player.Alive && t != null && t.Alive && Player.KnownContacts.Contains(DesignatedId)) return;
+            DesignatedId = -1;
+            if (Padlock) { Padlock = false; _chase.CentreLook(); }
         }
 
         private void CycleSpectate()
@@ -1176,8 +1229,9 @@ namespace AllTheCircles.Game
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
             Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
+            var held = Padlock && follow == Player && !MapOpen ? World.Get(DesignatedId) : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
-                (x, z) => Terrain.Surface(x, -z));
+                (x, z) => Terrain.Surface(x, -z), lookAt: held != null ? InterpPosition(held) : (Vector3?)null);
             _scenery.Follow(Cam, follow.Velocity.G());
 
             _flightHud.Body = follow.Body;
@@ -1226,11 +1280,21 @@ namespace AllTheCircles.Game
                 case 1: if (_shotClock > 1.0) { Save("keybinds"); _hud.SettingsOpen = false; StartMatch(); } break;
                 case 2: if (_shotClock > 3.0) { Save("start"); TimeScale = 6f; } break;
                 case 3:
-                    if (NearestKnownRange() < 3000f || World.Time > 240f) { TimeScale = 1f; if (_shotClock > 1.5) Save("merge"); }
+                    if (NearestKnownRange() < 3000f || World.Time > 240f)
+                    {
+                        TimeScale = 1f;
+                        if (DesignatedId < 0 && Player.Alive) CycleDesignation(); // show the designator box and arrow
+                        if (_shotClock > 1.5) Save("merge");
+                    }
                     else _shotClock = 0;
                     break;
                 case 4:
                     if (World.Missiles.Count > 0 && _shotClock > 1.0 || _shotClock > 60.0) Save("fight");
+                    break;
+                case 5: // the view held on the designated jet
+                    if (DesignatedId < 0 && Player.Alive) CycleDesignation();
+                    Padlock = DesignatedId >= 0;
+                    if (_shotClock > 2.0) Save("padlock");
                     break;
                 default: GetTree().Quit(); break;
             }

@@ -4,7 +4,7 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>The keyboard and mouse actions a player can rebind on the Keybinds page. The controller layout is fixed.</summary>
-    public enum Bind { PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff, Gun, Missile, Map, Help, NextJet, TimeWarp }
+    public enum Bind { PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff, Gun, Missile, NextTarget, LookAtTarget, Map, Help, NextJet, TimeWarp }
 
     /// <summary>
     /// What each <see cref="Bind"/> is on: two slots, each a physical key (layout-proof, like the rest of the input) or a mouse
@@ -44,7 +44,9 @@ namespace AllTheCircles.Game
             Def(Bind.LimiterOff, new Binding(Key.Shift));
             Def(Bind.Gun, new Binding(MouseButton.Left));
             Def(Bind.Missile, new Binding(MouseButton.Right));
-            Def(Bind.Map, new Binding(Key.Tab));
+            Def(Bind.NextTarget, new Binding(Key.Tab));
+            Def(Bind.LookAtTarget, new Binding(Key.V));
+            Def(Bind.Map, new Binding(Key.M));
             Def(Bind.Help, new Binding(Key.H));
             Def(Bind.NextJet, new Binding(Key.F));
             Def(Bind.TimeWarp, new Binding(Key.T));
@@ -65,6 +67,8 @@ namespace AllTheCircles.Game
             Bind.LimiterOff => "Limiter off (cobra)",
             Bind.Gun => "Gun",
             Bind.Missile => "Missile",
+            Bind.NextTarget => "Designate the next target",
+            Bind.LookAtTarget => "Hold the view on the target",
             Bind.Map => "Map / fly",
             Bind.Help => "Tips on or off",
             Bind.NextJet => "Spectate: next jet",
@@ -188,6 +192,7 @@ namespace AllTheCircles.Game
             if (!FileAccess.FileExists(SavePath)) return d;
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f == null) return d;
+            var saved = new bool[Count];
             while (!f.EofReached())
             {
                 string line = f.GetLine().Trim();
@@ -195,6 +200,16 @@ namespace AllTheCircles.Game
                 if (eq < 0 || !Enum.TryParse(line[..eq], out Bind b)) continue; // unknown or renamed actions keep their defaults
                 string[] parts = line[(eq + 1)..].Split(',');
                 for (int s = 0; s < Slots && s < parts.Length; s++) d[(int)b, s] = Parse(parts[s]);
+                saved[(int)b] = true;
+            }
+            // An action newer than the file keeps its default only where no saved action already has that key
+            // (a file from before Tab designated targets still has the map on Tab).
+            for (int n = 0; n < Count; n++)
+            {
+                if (saved[n]) continue;
+                for (int s = 0; s < Slots; s++)
+                    for (int o = 0; o < Count; o++)
+                        if (saved[o] && !d[n, s].IsNone && (d[o, 0].Equals(d[n, s]) || d[o, 1].Equals(d[n, s]))) d[n, s] = default;
             }
             return d;
         }
