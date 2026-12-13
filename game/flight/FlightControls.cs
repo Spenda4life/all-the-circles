@@ -5,9 +5,9 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The flying controls, shared by the flight test and the match. As in MSFS and FlightGear: left stick pitch and roll,
-    /// right stick look, R2 power and then burner. No yaw: the flight computer coordinates every turn. Keyboard: WASD or
-    /// arrows (the pull stops at the buffet; Ctrl for the limit), Shift. Limiter off (pull past the limit into the stall):
-    /// Space or LB, held.
+    /// right stick look, R2 power and then burner. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
+    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull stops at the buffet; Ctrl for the limit), Space burner.
+    /// Limiter off (pull past the limit into the stall): Shift or LB, held.
     /// </summary>
     public sealed class FlightControls
     {
@@ -31,7 +31,7 @@ namespace AllTheCircles.Game
         public bool Button(JoyButton b) => Pad >= 0 && Input.IsJoyButtonPressed(Pad, b);
         public float Axis(JoyAxis a) => Pad >= 0 ? Input.GetJoyAxis(Pad, a) : 0f;
         public static bool Key(Key k) => Input.IsPhysicalKeyPressed(k);
-        private static float Pair(Key plus, Key minus) => (Key(plus) ? 1f : 0f) - (Key(minus) ? 1f : 0f);
+        private static float Pair(Bind plus, Bind minus) => (Keybinds.Held(plus) ? 1f : 0f) - (Keybinds.Held(minus) ? 1f : 0f);
 
         /// <summary>Round dead zone, rescaled so movement starts from zero at its edge.</summary>
         public static Vector2 DeadZone(Vector2 s, float zone)
@@ -46,22 +46,22 @@ namespace AllTheCircles.Game
         /// The pilot's stick. A key is all or nothing, so the keyboard's pull goes only as far as the buffet onset
         /// (<see cref="FlightBody.BuffetStick"/> of <paramref name="body"/>): the hardest turn that doesn't bleed the speed.
         /// With Ctrl held it goes to the limit, the over-pull that trades speed for turn (issue #116). The gamepad stick is as it was.
-        /// Space or LB held turns the alpha limiter off: the pull goes past the limit into the stall (a cobra when slow).
+        /// Limiter off (Shift) or LB held turns the alpha limiter off: the pull goes past the limit into the stall (a cobra when slow).
         /// </summary>
         public PilotInput Read(FlightBody body = null)
         {
             Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
-            float keys = Pair(Godot.Key.S, Godot.Key.W) + Pair(Godot.Key.Down, Godot.Key.Up);
+            float keys = Pair(Bind.PitchUp, Bind.PitchDown);
             bool pulling = InvertPitch ? keys < 0f : keys > 0f;
-            bool over = Key(Godot.Key.Space) || Button(JoyButton.LeftShoulder);
-            if (pulling && body != null && !Key(Godot.Key.Ctrl) && !over) keys = Mathf.Sign(keys) * body.BuffetStick();
+            bool over = Keybinds.Held(Bind.LimiterOff) || Button(JoyButton.LeftShoulder);
+            if (pulling && body != null && !Keybinds.Held(Bind.PullToLimit) && !over) keys = Mathf.Sign(keys) * body.BuffetStick();
             float pitch = stick.Y + keys;
-            float roll = stick.X + Pair(Godot.Key.D, Godot.Key.A) + Pair(Godot.Key.Right, Godot.Key.Left);
+            float roll = stick.X + Pair(Bind.RollRight, Bind.RollLeft);
             return new PilotInput
             {
                 Pitch = Mathf.Clamp(InvertPitch ? -pitch : pitch, -1f, 1f),
                 Roll = Mathf.Clamp(roll, -1f, 1f),
-                Throttle = Mathf.Max(Trigger(Axis(JoyAxis.TriggerRight)), Key(Godot.Key.Shift) ? 1f : 0f),
+                Throttle = Mathf.Max(Trigger(Axis(JoyAxis.TriggerRight)), Keybinds.Held(Bind.Burner) ? 1f : 0f),
                 OverPull = over,
             };
         }
