@@ -959,3 +959,12 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 ## 2026-12-13: Space is the burner, and keyboard controls are rebindable
 Michael's play-test notes asked for better defaults with Space as the afterburner. Space was the alpha limiter (PR 158), Shift the burner; they swap: Space = burner, Shift = limiter off, Ctrl stays pull-to-the-limit, so the pull escalates on the left pinky (W/S, then Ctrl, then Shift). Rather than argue every default, the keyboard and mouse actions are rebindable on Settings → Keybinds (`game/Keybinds.cs`, saved to user://keybinds.cfg, two slots each, a key sits on one action only). Kept fixed: Esc, Enter and F1 (a player must never be locked out of the menus), mouse look, the controller layout and the debrief's keys (a separate screen with its own help).
+
+## 2026-12-13: The radar scope becomes a TSD; matches start flying
+
+**Decision (agent, on the owner's notes of 2026-12-13).** The owner asked for the radar panel to be a tactical situation display that replaces the map at the start of a match: friendlies with all their information, enemies the ground radar saw as a single fading ping, enemies our radar sees with all their information, own ship 80% of the way down. Built in `game/HudTsd.cs`; `StartMatch` no longer opens the map.
+
+**Calls made.** "Our radar" is read as the team's shared picture (`KnownContacts`), since the team already shares radar live, with filled against outline marking whether our own sensors hold the contact. The range is automatic (20/10/5/2.5 NM with hysteresis) rather than a fixed scale or a key: a fixed 10 NM missed the other team at the start (16 NM away), a fixed 20 NM crushed the merge into a few pixels, and keybinds are being reworked separately. An enemy we hold that is off the display is left to the HUD's edge arrows; a teammate off it, and a ground-radar ping off it, sit on the edge, since those are the ones that would otherwise vanish.
+
+**Alternatives.** A range key (could follow the keybind settings page); north-up (the map already is).
+

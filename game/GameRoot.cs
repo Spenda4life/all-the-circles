@@ -336,7 +336,7 @@ namespace AllTheCircles.Game
             ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
             _chase.Reset(Player.Rotation.G());
             Phase = Phase.Playing;
-            SetMapOpen(_shotDir == null);
+            SetMapOpen(false); // the match starts flying: the TSD shows the picture the map used to (owner's ask, 2026-12-13)
         }
 
         /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
