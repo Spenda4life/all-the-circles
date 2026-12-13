@@ -209,7 +209,8 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
-            Add(jet, "Burner fuel flow (kg/s)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Burner fuel flow (kg/s at rated height)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
+            Add(jet, "Fuel flow rated at height (m)", 0, 12000, 250, () => f.FuelRatedAltitude, v => f.FuelRatedAltitude = v);
             Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
         }

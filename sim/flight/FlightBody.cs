@@ -138,7 +138,7 @@ namespace AllTheCircles.Sim.Flight
             const float dt = StepTime;
             Air air = Sample();
             FlightComputer(air, dt);
-            Engine(dt);
+            Engine(dt, air.Density);
             Forces(air, out Vector3 force, out Vector3 moment);
 
             // Rotation first, then translation (semi-implicit, stable at this rate).
@@ -261,13 +261,27 @@ namespace AllTheCircles.Sim.Flight
             // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
             float slow = 1f - SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
             slow *= slow;
-            float lapse = MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
+            float lapse = Lapse(density);
             float dry = Frame.DryThrust * Math.Min(Power, 1f) * (1f - (1f - Frame.StaticDryShare) * slow);
             float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow);
             return (dry + burner) * lapse;
         }
 
-        private void Engine(float dt)
+        /// <summary>How thrust, and with it fuel flow, falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
+        public static float Lapse(float density) => MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
+
+        /// <summary>
+        /// Kg/s at the present power and this air density. The rated flows hold at <see cref="Airframe.FuelRatedAltitude"/> and
+        /// scale with the same density lapse as thrust, so a jet that keeps its height burns less and a fight that sinks burns
+        /// more (#114). No ram factor: a slow jet on the burner pays full flow for less thrust (the over-pull cost, #116).
+        /// </summary>
+        public float FuelFlow(float density)
+        {
+            float rated = Frame.DryFuelFlow * Math.Min(Power, 1f) + (Frame.BurnerFuelFlow - Frame.DryFuelFlow) * SimMath.Clamp01(Power - 1f);
+            return rated * Lapse(density) / Lapse(Atmosphere.Density(Frame.FuelRatedAltitude));
+        }
+
+        private void Engine(float dt, float density)
         {
             // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
             // There is no speed brake: below 0 (only the autopilot asks for it) the engine winds back to idle.
@@ -275,8 +289,7 @@ namespace AllTheCircles.Sim.Flight
             float want = t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, 0.05f, -t)
                        : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
             Power += (want - Power) * (1f - MathF.Exp(-dt / Frame.SpoolTime * 2.2f));
-            float flow = Frame.DryFuelFlow * Math.Min(Power, 1f) + (Frame.BurnerFuelFlow - Frame.DryFuelFlow) * SimMath.Clamp01(Power - 1f);
-            Fuel = Math.Max(0f, Fuel - flow * dt);
+            Fuel = Math.Max(0f, Fuel - FuelFlow(density) * dt);
         }
 
         // ------------------------------------------------------------------ fly-by-wire

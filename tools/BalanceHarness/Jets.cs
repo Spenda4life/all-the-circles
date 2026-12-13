@@ -167,7 +167,7 @@ static class Jets
         b.Power = 2f;
         p.BurnerHeat = Heat.Of(a, a.Position - a.Forward * 1000f);
         p.SeekerRange = Heat.DetectRange(WeaponDefs.Missile, p.BurnerHeat);
-        p.BurnerSeconds = a.Fuel / b.Frame.BurnerFuelFlow;
+        p.BurnerSeconds = a.Fuel / b.FuelFlow(Atmosphere.Density(TestAltitude));
 
         // Top speed: level, full burner, until the speed stops changing. Fuel is topped up so the weight stays put.
         a = Jet(v, 250f);

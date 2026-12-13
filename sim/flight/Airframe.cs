@@ -49,7 +49,9 @@ namespace AllTheCircles.Sim.Flight
         /// jet on dry power keeps most of its own.
         /// </summary>
         public float StaticDryShare = 0.7f, StaticBurnerShare = 0f, RamMach = 0.75f;
-        public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner
+        public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner, at FuelRatedAltitude
+        /// <summary>Height (m) the fuel flows are rated at, the spawn height; flow scales with the thrust lapse away from it (#114).</summary>
+        public float FuelRatedAltitude = 4000f;
         /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
         public float BurnerHeat = 3f;
 
