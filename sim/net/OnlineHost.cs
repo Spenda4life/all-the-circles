@@ -86,6 +86,9 @@ namespace AllTheCircles.Sim.Net
         private ulong _replayHash;
         private int _replayMatch = -1, _replayTurn;
         private double _replayCredit, _replayClock = -1;
+        // The host's debrief, sent to everyone (DebriefSync): null until the host first opens one for the offered replay.
+        private DebriefSync _debrief;
+        private double _nextDebrief;
 
         /// <summary>Everyone in the lobby, the host first.</summary>
         public readonly List<LobbyPlayer> Players = new List<LobbyPlayer>();
@@ -233,6 +236,7 @@ namespace AllTheCircles.Sim.Net
                 if (now >= p.NextLobby) SendLobby(p);
 
             SendReplay(now);
+            SendDebrief(now);
 
             // Once the match is over the world stops ticking: keep repeating the last snapshot so the final events get through.
             if (_world != null && _world.State != MatchState.Running && _lastSnapshot != null && now >= _nextResend)
@@ -592,6 +596,7 @@ namespace AllTheCircles.Sim.Net
             _departed.Clear();
             _replayFile = null; // the last match's replay is no longer offered
             _replayMatch = -1;
+            _debrief = null;
             History = new PoseHistory(world);
             world.History = History;
             foreach (var p in _peers)
@@ -670,6 +675,32 @@ namespace AllTheCircles.Sim.Net
             _replayFile = file != null && file.Length > 0 && file.Length <= NetConfig.MaxReplayBytes ? file : null;
             _replayHash = _replayFile != null ? ReplayShare.Hash(_replayFile) : 0;
             foreach (var p in _peers) { p.ReplayQueue.Clear(); p.ReplaySentAt = null; }
+        }
+
+        /// <summary>
+        /// The host's debrief viewer now (null: closed). Everyone in the session is sent it ten times a second, from the
+        /// first call for the offered replay until the next match starts, so friends watch what the host shows (and a
+        /// friend whose packets were lost catches up within a tenth of a second). A debrief of another match than the
+        /// one on offer is the host's alone: nobody else has its replay.
+        /// </summary>
+        public void ShowDebrief(DebriefPlayer player)
+        {
+            if (_replayMatch < 0 || (_debrief == null && player == null)) return;
+            bool was = _debrief != null && _debrief.Open;
+            _debrief = DebriefSync.Of(_replayMatch, player);
+            if (was != _debrief.Open) _nextDebrief = _now; // opened or closed: say it now
+        }
+
+        /// <summary>Whether friends are being shown the host's debrief.</summary>
+        public bool ShowingDebrief => _debrief != null && _debrief.Open;
+
+        private void SendDebrief(double now)
+        {
+            if (_debrief == null || now < _nextDebrief) return;
+            _nextDebrief = now + 0.1;
+            _w.Reset();
+            _debrief.Write(_w);
+            foreach (var p in _peers) _transport.Send(p.PeerId, _w.Buffer, _w.Length);
         }
 
         /// <summary>

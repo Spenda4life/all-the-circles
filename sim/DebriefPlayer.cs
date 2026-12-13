@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using AllTheCircles.Sim.Net;
 
 namespace AllTheCircles.Sim
 {
-    /// <summary>The debrief viewer's three cameras (issue #137).</summary>
-    public enum DebriefCamera { Free, Follow, TopDown }
+    /// <summary>The debrief viewer's cameras: behind a jet, or straight down over them all (the free camera went, 2026-12-13).</summary>
+    public enum DebriefCamera { Follow, TopDown }
 
     /// <summary>
     /// The debrief viewer's state without the engine (issue #137, part 2 of #131): the playback clock (play, pause, the
@@ -29,10 +30,20 @@ namespace AllTheCircles.Sim
         public DebriefCamera Camera = DebriefCamera.Follow;
         /// <summary>The jet the follow camera looks at (its id).</summary>
         public int FollowJet { get; private set; }
-        /// <summary>A second jet whose energy the graph draws beside the followed jet's (issue #138), or -1.</summary>
-        public int CompareJet { get; private set; } = -1;
-        /// <summary>What is drawn over the playback (issue #138): all on by default.</summary>
-        public bool ShowMarkers = true, ShowGraphs = true, ShowLog = true, ShowEm = true;
+        /// <summary>
+        /// What is drawn over the playback: each jet's speed, height, g and energy beside it, the event log and the EM
+        /// diagram; all on by default. The timeline's markers always show.
+        /// </summary>
+        public bool ShowValues = true, ShowLog = true, ShowEm = true;
+
+        // The cameras' framing, here so a host's debrief can be sent whole to friends watching it (DebriefSync).
+        /// <summary>The follow camera's orbit around the jet (degrees) and distance behind it (metres).</summary>
+        public float OrbitYaw, OrbitPitch = 12f, FollowDistance = 70f;
+        /// <summary>
+        /// The top-down camera's pan from the frame that holds every jet (metres east and north) and its zoom (1: everyone
+        /// just fits; smaller is closer). <see cref="FitTopDown"/> puts both back.
+        /// </summary>
+        public float PanX, PanZ, TopZoom = 1f;
 
         private bool _endReached;
 
@@ -94,13 +105,30 @@ namespace AllTheCircles.Sim
         public void Faster() => SetSpeed(SpeedIndex + 1);
         public void Slower() => SetSpeed(SpeedIndex - 1);
 
-        private void SetFollow(int id)
+        private void SetFollow(int id) => FollowJet = id;
+
+        /// <summary>Follow, then top-down (which opens fitted to everyone), then follow again.</summary>
+        public void NextCamera()
         {
-            FollowJet = id;
-            if (CompareJet == id) CompareJet = -1;
+            Camera = Camera == DebriefCamera.Follow ? DebriefCamera.TopDown : DebriefCamera.Follow;
+            if (Camera == DebriefCamera.TopDown) FitTopDown();
         }
 
-        public void NextCamera() => Camera = (DebriefCamera)(((int)Camera + 1) % 3);
+        /// <summary>The top-down camera back on every jet: no pan, everyone in the frame.</summary>
+        public void FitTopDown()
+        {
+            PanX = PanZ = 0f;
+            TopZoom = 1f;
+        }
+
+        /// <summary>The top-down camera's zoom, kept from a close look at one fight to well wider than everyone.</summary>
+        public void ZoomTopDown(float factor)
+        {
+            if (float.IsNaN(factor) || factor <= 0f) return;
+            TopZoom = Math.Clamp(TopZoom * factor, MinTopZoom, MaxTopZoom);
+        }
+
+        public const float MinTopZoom = 0.05f, MaxTopZoom = 4f;
 
         /// <summary>
         /// The follow camera's next jet in id order (<paramref name="dir"/> +1) or the one before (-1), skipping jets already
@@ -121,25 +149,30 @@ namespace AllTheCircles.Sim
             SetFollow(((start + dir) % n + n) % n);
         }
 
-        /// <summary>Follows jet <paramref name="id"/> with the follow camera (a log entry's jet); a compared jet it becomes is dropped.</summary>
+        /// <summary>Follows jet <paramref name="id"/> with the follow camera (the jet list, a log entry's jet).</summary>
         public void Follow(int id)
         {
             if (id < 0 || id >= Debrief.Jets.Count) return;
             Camera = DebriefCamera.Follow;
             FollowJet = id;
-            if (CompareJet == id) CompareJet = -1;
         }
 
         /// <summary>
-        /// The jet compared with the followed one: the next in id order that is not the followed jet, and after the last,
-        /// none (-1). Jets already down count: their energy up to the end is what the graph shows.
+        /// Puts the viewer where a host's says it is (friends watching a host's debrief online). The clock is only moved
+        /// when it is more than <paramref name="slack"/> seconds off, so a friend's playback runs smoothly between packets;
+        /// paused, it goes exactly there.
         /// </summary>
-        public void CycleCompare()
+        public void Mirror(DebriefSync s, float slack = 0.25f)
         {
-            int n = Debrief.Jets.Count;
-            for (int i = CompareJet + 1; i < n; i++)
-                if (i != FollowJet) { CompareJet = i; return; }
-            CompareJet = -1;
+            SpeedIndex = Math.Clamp(s.SpeedIndex, 0, Speeds.Length - 1);
+            Camera = s.Camera;
+            if (s.FollowJet >= 0 && s.FollowJet < Debrief.Jets.Count) FollowJet = s.FollowJet;
+            ShowValues = s.ShowValues; ShowLog = s.ShowLog; ShowEm = s.ShowEm;
+            OrbitYaw = s.OrbitYaw; OrbitPitch = s.OrbitPitch; FollowDistance = s.FollowDistance;
+            PanX = s.PanX; PanZ = s.PanZ; TopZoom = s.TopZoom;
+            float t = Math.Clamp(s.Time, 0f, Duration);
+            if (!s.Playing || Math.Abs(Time - t) > slack) Time = t;
+            Playing = s.Playing && Time < Duration;
         }
 
         /// <summary>Whether jet <paramref name="id"/> is still flying at <paramref name="seconds"/>.</summary>

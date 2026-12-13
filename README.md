@@ -76,22 +76,24 @@ Flares are automatic: when a missile is close they drop by themselves until they
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 ### Debrief
-After a match, **D** (or the Debrief button) on the results screen plays it back (online, a friend's game fetches the host's recording first; the button shows the download); the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then shows every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain. Every event has a mark on the timeline (guns, missile launches, hits and misses, flares, kills, mid-airs, flameouts; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The followed jet's speed, height, g and energy height read out at the playhead beside graphs of the whole match; **T** puts a second jet's energy on the same graph, to see who bled it and when. Under the graphs, each of those jets has its EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) with a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Esc goes back to where you opened it.
+After a match, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then shows every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain. Under each jet's name are its speed (kt), height (ft), g and energy height (**1** or Values switches them off and on). Every event has a mark on the timeline, always shown (guns, missile launches, hits and misses, flares, kills, mid-airs, flameouts; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The list of jets on the left follows the one you click. Under it the followed jet's EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) has a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Esc goes back to where you opened it.
+
+**Online, the host drives the debrief and everyone watches.** A friend's game fetches the host's recording as soon as the match ends (the results screen shows the download). When the host opens the debrief, it opens for every friend who has the file, and they see what the host shows: the same moment, speed, camera, jet and switches. Friends have no controls; Esc stops watching (it opens again when the host next opens it), and when the host closes it, theirs closes too.
 
 | Keyboard and mouse | |
 |---|---|
 | Space | Play, pause (at the end it starts over) |
 | Left, Right | 5 s back, on; or click or drag the timeline |
 | [ and ] | Slower, faster: 0.25x to 8x |
-| C | Camera: free, follow a jet, top-down |
-| F, Shift+F | Follow the next, previous jet still flying |
-| Right mouse | Look (free camera), orbit (follow) |
-| Wheel | Zoom (follow, top-down); the free camera's speed |
-| W A S D, Q E, Shift | Move the free camera, down and up, faster |
-| T | Compare a second jet's energy with the followed jet's (again: the next, then none) |
-| 1, 2, 3, 4 | Markers and animations, graphs, event log, EM diagrams: on, off |
+| C | Camera: follow a jet, top-down |
+| F, Shift+F | Follow the next, previous jet still flying (or click a name in the jet list) |
+| Right mouse | Orbit (follow); pan (top-down) |
+| Left mouse drag | Pan (top-down) |
+| Wheel | Zoom (follow; top-down about the mouse) |
+| T | Top-down, fitted to everyone again (or the Fit button) |
+| 1 2 3 | Values by the jets, event log, EM diagram |
 
-Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back. Online friends can't open it yet (#139).
+Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back.
 
 In menus the left stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, and the jet (rate jet or radius jet) with its EM diagram (every jet carries two missiles and 300 gun rounds; the pylon picker is hidden for now), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
 

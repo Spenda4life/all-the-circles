@@ -11,6 +11,8 @@ namespace AllTheCircles.Game
     {
         public Terrain Terrain;
         public DirectionalLight3D Sun;
+        /// <summary>The sky, light and haze (the debrief's top-down view turns the haze off: it looks down through kilometres of it).</summary>
+        public Godot.Environment Env;
         public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground, _sea;
@@ -93,6 +95,7 @@ namespace AllTheCircles.Game
                 env.GlowIntensity = 0.7f;
                 env.GlowBloom = 0.04f;
             }
+            Env = env;
             AddChild(new WorldEnvironment { Name = "Env", Environment = env });
 
             Sun = new DirectionalLight3D

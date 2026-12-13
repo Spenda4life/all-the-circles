@@ -343,18 +343,10 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void ASecondJetIsComparedThenNone()
+        public void TheOverlaysAreAllOnByDefault()
         {
             var p = new DebriefPlayer(_debrief, 1);
-            Assert.That(p.CompareJet, Is.EqualTo(-1));
-            var seen = new List<int>();
-            for (int i = 0; i < _debrief.Jets.Count; i++) { p.CycleCompare(); seen.Add(p.CompareJet); }
-            Assert.That(seen, Is.EqualTo(new[] { 0, 2, 3, -1 }), "every jet but the followed one, then none");
-            p.CycleCompare();
-            Assert.That(p.CompareJet, Is.EqualTo(0));
-            p.Follow(0);
-            Assert.That(p.CompareJet, Is.EqualTo(-1), "a jet is not compared with itself");
-            Assert.That(p.ShowMarkers && p.ShowGraphs && p.ShowLog, Is.True, "all on by default");
+            Assert.That(p.ShowValues && p.ShowLog && p.ShowEm, Is.True, "all on by default");
         }
     }
 }

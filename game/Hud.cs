@@ -620,12 +620,15 @@ namespace AllTheCircles.Game
                   (Root.CanDebriefMatch ? " · D: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
             if (!Root.CanDebriefMatch) return;
-            // On a client the button shows the download of the host's replay (issue #139); the debrief opens when it is in.
-            if (Button(R(W / 2f - 160 * _scale, H * 0.3f + 180 * _scale, 320 * _scale, 40 * _scale), Root.DebriefButtonLabel, _buttonCenter))
+            // On a client the button shows the download of the host's replay (issue #139); the host's debrief opens for
+            // everyone once they have it, and the host drives it.
+            if (Button(R(W / 2f - 180 * _scale, H * 0.3f + 180 * _scale, 360 * _scale, 40 * _scale), Root.DebriefButtonLabel, _buttonCenter))
                 _pending = Root.OpenMatchDebrief;
             var d = Root.DebriefDownload;
-            if (d != null && d.State == ReplayDownload.Status.Failed)
-                Text(R(0, H * 0.3f + 226 * _scale, W, 30 * _scale), $"<color=#ffcc66>Couldn't get the replay: {d.Error}</color>", _labelCenter);
+            string note = d != null && d.State == ReplayDownload.Status.Failed ? $"<color=#ffcc66>Couldn't get the replay: {d.Error}</color>"
+                : Root.IsClient ? $"<color=#cccccc>When {Root.Client.HostName} opens the debrief it opens here too, and {Root.Client.HostName} drives it.</color>"
+                : Root.DebriefIsShared ? "<color=#cccccc>Everyone in the game watches the debrief with you: you drive it.</color>" : null;
+            if (note != null) Text(R(0, H * 0.3f + 226 * _scale, W, 30 * _scale), note, _labelCenter);
         }
 
         // ------------------------------------------------------------------ flight HUD

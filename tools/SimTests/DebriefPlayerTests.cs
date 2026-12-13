@@ -104,14 +104,113 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheCameraCyclesThroughAllThree()
+        public void TheCameraIsFollowOrTopDownAndTopDownOpensFittedToEveryone()
         {
             var p = new DebriefPlayer(_debrief);
             Assert.That(p.Camera, Is.EqualTo(DebriefCamera.Follow));
-            var seen = new HashSet<DebriefCamera>();
-            for (int i = 0; i < 3; i++) { seen.Add(p.Camera); p.NextCamera(); }
-            Assert.That(seen.Count, Is.EqualTo(3));
-            Assert.That(p.Camera, Is.EqualTo(DebriefCamera.Follow));
+            p.PanX = 500f; p.PanZ = -300f; p.ZoomTopDown(0.5f);
+            p.NextCamera();
+            Assert.That(p.Camera, Is.EqualTo(DebriefCamera.TopDown));
+            Assert.That((p.PanX, p.PanZ, p.TopZoom), Is.EqualTo((0f, 0f, 1f)), "top-down opens on everyone");
+            p.NextCamera();
+            Assert.That(p.Camera, Is.EqualTo(DebriefCamera.Follow), "two cameras: the free one is gone");
+            Assert.That(System.Enum.GetValues(typeof(DebriefCamera)).Length, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheTopDownZoomStaysInItsRangeAndFitPutsItBack()
+        {
+            var p = new DebriefPlayer(_debrief);
+            for (int i = 0; i < 100; i++) p.ZoomTopDown(0.5f);
+            Assert.That(p.TopZoom, Is.EqualTo(DebriefPlayer.MinTopZoom));
+            for (int i = 0; i < 100; i++) p.ZoomTopDown(2f);
+            Assert.That(p.TopZoom, Is.EqualTo(DebriefPlayer.MaxTopZoom));
+            p.ZoomTopDown(float.NaN);
+            p.ZoomTopDown(-1f);
+            Assert.That(p.TopZoom, Is.EqualTo(DebriefPlayer.MaxTopZoom), "nonsense is ignored");
+            p.PanX = 1234f;
+            p.FitTopDown();
+            Assert.That((p.PanX, p.PanZ, p.TopZoom), Is.EqualTo((0f, 0f, 1f)));
+        }
+
+        /// <summary>A friend's viewer takes the host's: the switches and framing at once, the clock only when it is off by more than the slack.</summary>
+        [Test]
+        public void AFriendsViewerMirrorsTheHosts()
+        {
+            var host = new DebriefPlayer(_debrief, 2);
+            host.SetSpeed(4f);
+            host.Seek(10f);
+            host.Play();
+            host.Camera = DebriefCamera.TopDown;
+            host.PanX = 800f; host.PanZ = -200f; host.ZoomTopDown(0.5f);
+            host.OrbitYaw = 30f; host.FollowDistance = 200f;
+            host.ShowValues = false; host.ShowEm = false;
+            var sync = DebriefSync.Of(7, host);
+            var friend = new DebriefPlayer(_debrief, 0);
+            friend.Mirror(sync);
+            Assert.That(friend.Time, Is.EqualTo(10f));
+            Assert.That(friend.Playing, Is.True);
+            Assert.That(friend.Speed, Is.EqualTo(4f));
+            Assert.That(friend.Camera, Is.EqualTo(DebriefCamera.TopDown));
+            Assert.That(friend.FollowJet, Is.EqualTo(2));
+            Assert.That((friend.PanX, friend.PanZ, friend.TopZoom), Is.EqualTo((800f, -200f, 0.5f)));
+            Assert.That((friend.OrbitYaw, friend.FollowDistance), Is.EqualTo((30f, 200f)));
+            Assert.That((friend.ShowValues, friend.ShowLog, friend.ShowEm), Is.EqualTo((false, true, false)));
+
+            // Playing, a small difference is left to run out (no jump); a large one is a seek.
+            friend.Advance(0.05f);
+            friend.Mirror(sync);
+            Assert.That(friend.Time, Is.EqualTo(10.2f).Within(1e-4f), "within the slack: the friend's own clock runs on");
+            host.Seek(30f);
+            friend.Mirror(DebriefSync.Of(7, host));
+            Assert.That(friend.Time, Is.EqualTo(30f), "the host seeked: so does the friend");
+            host.Pause();
+            host.Seek(30.1f);
+            friend.Mirror(DebriefSync.Of(7, host));
+            Assert.That((friend.Time, friend.Playing), Is.EqualTo((30.1f, false)), "paused: exactly where the host is");
+        }
+
+        /// <summary>The packet carries the viewer whole, and anything that can't be one is refused.</summary>
+        [Test]
+        public void TheDebriefPacketRoundTripsAndRefusesNonsense()
+        {
+            var host = new DebriefPlayer(_debrief, 3);
+            host.Seek(12.5f);
+            host.Camera = DebriefCamera.TopDown;
+            host.PanX = -50f; host.ZoomTopDown(0.25f);
+            host.ShowLog = false;
+            var w = new ByteWriter();
+            DebriefSync.Of(9, host).Write(w);
+            Assert.That(w.Length, Is.EqualTo(DebriefSync.Size));
+            var r = new ByteReader(w.Buffer, w.Length);
+            Assert.That((PacketType)r.U8(), Is.EqualTo(PacketType.DebriefSync));
+            var back = DebriefSync.Read(ref r);
+            Assert.That(back, Is.Not.Null);
+            Assert.That((back.MatchId, back.Open, back.Time, back.Camera, back.FollowJet, back.PanX, back.TopZoom, back.ShowLog),
+                Is.EqualTo((9, true, 12.5f, DebriefCamera.TopDown, 3, -50f, 0.25f, false)));
+            var closed = new ByteWriter();
+            DebriefSync.Of(9, null).Write(closed);
+            r = new ByteReader(closed.Buffer, closed.Length);
+            r.U8();
+            Assert.That(DebriefSync.Read(ref r).Open, Is.False);
+
+            byte[] Broken(System.Action<DebriefSync> spoil)
+            {
+                var s = DebriefSync.Of(9, host);
+                spoil(s);
+                var bw = new ByteWriter();
+                s.Write(bw);
+                return bw.Buffer.Take(bw.Length).ToArray();
+            }
+            DebriefSync Parse(byte[] b) { var br = new ByteReader(b, b.Length); br.U8(); return DebriefSync.Read(ref br); }
+            Assert.That(Parse(Broken(s => s.Time = float.NaN)), Is.Null);
+            Assert.That(Parse(Broken(s => s.TopZoom = 100f)), Is.Null);
+            Assert.That(Parse(Broken(s => s.SpeedIndex = 40)), Is.Null);
+            Assert.That(Parse(Broken(s => s.Camera = (DebriefCamera)5)), Is.Null);
+            Assert.That(Parse(Broken(s => s.FollowJet = 60)), Is.Null);
+            var full = Broken(_ => { });
+            Assert.That(Parse(full[..^1]), Is.Null, "short");
+            Assert.That(Parse(full.Concat(new byte[] { 0 }).ToArray()), Is.Null, "long");
         }
 
         [Test]
