@@ -89,10 +89,19 @@ namespace AllTheCircles.Game
         private float _quitAfter;
         private double _nextStats, _overSince;
         private bool _quitArmed; // --quit: a match has started, so leaving it (e.g. the host quit first) also quits
-        /// <summary>--fetchdebrief (a client): at the results screen fetch the host's replay, play its debrief at 8x, quit at the end.</summary>
+        /// <summary>--fetchdebrief (a client): watch the host's debrief, quit at its end.</summary>
         private bool _fetchDebrief;
-        /// <summary>The results screen's Debrief was picked on a client: the host's replay is downloading (issue #139).</summary>
-        private bool _fetchingDebrief;
+        /// <summary>--hostdebrief (the host): open the match's debrief at 8x a few seconds after it ends, quit after its end.</summary>
+        private bool _hostDebrief;
+        private double _hostDebriefEnd = -1;
+        /// <summary>A client is in the host's debrief, watching it (online, the host drives the debrief).</summary>
+        private bool _watching;
+        /// <summary>A client left the host's debrief (Esc): it doesn't open again until the host closes and reopens it.</summary>
+        private bool _stopWatching;
+        private int _mirrored = -1;
+        private bool _fetchReported;
+        /// <summary>The host's debrief of this match is shown to everyone in the session.</summary>
+        private bool _sharingDebrief;
         public bool DevOpen { get => _dev != null && _dev.Open; private set => _dev.Open = value; }
 
         // ---- HUD feedback (all based on World.Time)
@@ -229,6 +238,7 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--autostart=") && int.TryParse(v, out int n)) _autoLaunchPlayers = n;
                 else if (a.StartsWith("--quit=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q)) _quitAfter = q;
                 else if (a == "--fetchdebrief") _fetchDebrief = true;
+                else if (a == "--hostdebrief") _hostDebrief = true;
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
             }
             if (host) HostGame();
@@ -509,7 +519,6 @@ namespace AllTheCircles.Game
             Player = null;
             Pilot = null;
             SpectateTarget = null;
-            _fetchingDebrief = false;
             var to = Online ? Phase.Lobby : Phase.Menu;
             if (!KeepDebrief(to)) Phase = to;
             UpdateCursor();
@@ -581,7 +590,7 @@ namespace AllTheCircles.Game
                 // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
                 else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
             }
-            PollDebriefDownload();
+            FollowHostDebrief();
             _evidence.Poll(now);
             if (Server != null && !_evidence.LogsHost) Server.LogEvents.Clear(); // in the lobby nobody takes them
             var pm = PortMapStatus;
@@ -600,7 +609,7 @@ namespace AllTheCircles.Game
             if (_quitAfter > 0f && World != null) _quitArmed = true;
             // --quit 5 s after the match ends, but not while a friend is fetching the replay or ours is downloading.
             bool sharing = Server != null && now - Server.LastReplayAsk < 3.0;
-            if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !sharing && !_fetchingDebrief)))
+            if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !sharing && !_hostDebrief && (!IsClient || !_fetchDebrief))))
             { LeaveOnline(); GetTree().Quit(); }
         }
 
@@ -639,7 +648,6 @@ namespace AllTheCircles.Game
             Player = null;
             Pilot = null;
             SpectateTarget = null;
-            _fetchingDebrief = false;
             if (!KeepDebrief(Phase.Menu)) Phase = Phase.Menu;
             _lastReplayChecked = -10.0; // the match just left may have written one
             UpdateCursor();
@@ -648,24 +656,37 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ debrief (issue #137)
 
         /// <summary>
-        /// The results screen can open this match's debrief: offline or hosted here and recorded, or on a client by fetching
-        /// the host's replay (issue #139).
+        /// The results screen can open this match's debrief: offline or hosted here and recorded, or on a client the host's
+        /// (issue #139): a client fetches the host's replay as soon as the match ends, and watches the host's debrief.
         /// </summary>
         public bool CanDebriefMatch => Phase == Phase.Over && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
 
         /// <summary>On a client: the download of this match's replay from the host, once asked for (null otherwise).</summary>
         public ReplayDownload DebriefDownload => IsClient && Client.Replay != null && Client.Replay.MatchId == Client.LastMatchId ? Client.Replay : null;
 
-        /// <summary>The results screen's Debrief button: on a client it shows the download.</summary>
+        /// <summary>On a client: the host has this match's debrief open.</summary>
+        public bool HostDebriefOpen => IsClient && Client.HostDebrief != null && Client.HostDebrief.Open;
+
+        /// <summary>A client is watching the host's debrief (no controls).</summary>
+        public bool WatchingHostDebrief => _watching && Phase == Phase.Debrief;
+
+        /// <summary>The host's name, as a client knows it.</summary>
+        public string HostDisplayName => IsClient && !string.IsNullOrEmpty(Client.HostName) ? Client.HostName : "the host";
+
+        /// <summary>Online, the host's debrief is everyone's: the host's results screen says so.</summary>
+        public bool DebriefIsShared => Server != null && Server.RemoteCount > 0;
+
+        /// <summary>The results screen's Debrief button: on a client it shows the download and whether the host has it open.</summary>
         public string DebriefButtonLabel
         {
             get
             {
+                if (!IsClient) return "<b>Debrief (D)</b>";
                 var d = DebriefDownload;
-                if (d == null || d.State == ReplayDownload.Status.Done) return "<b>Debrief (D)</b>";
-                if (d.State == ReplayDownload.Status.Failed) return "<b>Debrief (D)</b>: try again";
-                if (d.State == ReplayDownload.Status.Fetching) return $"Debrief: downloading {d.Progress * 100f:0}%";
-                return d.HostNotReady ? "Debrief: the host is finishing" : "Debrief: asking the host";
+                if (d != null && d.State == ReplayDownload.Status.Failed) return "<b>Debrief (D)</b>: try again";
+                if (d != null && d.State == ReplayDownload.Status.Fetching) return $"Debrief: downloading {d.Progress * 100f:0}%";
+                if (d == null || d.State != ReplayDownload.Status.Done) return d != null && d.HostNotReady ? "Debrief: the host is finishing" : "Debrief: asking the host";
+                return HostDebriefOpen ? "<b>Watch the host's debrief (D)</b>" : "Debrief: waiting for the host";
             }
         }
 
@@ -685,30 +706,46 @@ namespace AllTheCircles.Game
         {
             if (Phase != Phase.Debrief) return;
             _debrief.Close(); // waits for a build under way, then puts the dev menu's values back
+            _watching = false;
             _worldRoot.Visible = true;
             Phase = _debriefFrom == Phase.Lobby && Online ? Phase.Lobby : Phase.Menu;
             UpdateCursor();
         }
 
-        /// <summary>A client's download of the host's replay, while the results screen waits for it: open the debrief when it is in.</summary>
-        private void PollDebriefDownload()
+        /// <summary>
+        /// Online, the host drives the debrief and everyone else watches (docs/network.md, "The debrief online"). A client
+        /// fetches the host's replay when the match ends; once it has it, its debrief opens when the host's does, follows
+        /// the host's playhead, camera and switches, and closes when the host's does. --hostdebrief and --fetchdebrief are
+        /// the smoke test's two sides of it.
+        /// </summary>
+        private void FollowHostDebrief()
         {
-            if (_fetchDebrief && IsClient && Phase == Phase.Over && !_fetchingDebrief && DebriefDownload == null) OpenMatchDebrief();
-            if (!_fetchingDebrief) return;
+            if (Server != null && _hostDebrief && Phase == Phase.Over && CanDebriefMatch && Now - _overSince > 4.0) OpenMatchDebrief();
+            if (!IsClient) return;
             var d = DebriefDownload;
-            if (d == null || Phase != Phase.Over) { _fetchingDebrief = false; return; }
-            if (d.State == ReplayDownload.Status.Failed)
+            if (Phase == Phase.Over && Client.LastMatchId >= 0 && d == null) { Client.FetchReplay(); d = DebriefDownload; }
+            if (_fetchDebrief && d != null && !_fetchReported && !d.Active)
             {
-                _fetchingDebrief = false;
-                if (_fetchDebrief) { GD.Print($"[debrief] could not fetch the host's replay: {d.Error}"); LeaveOnline(); GetTree().Quit(1); }
-                return;
-            }
-            if (d.State != ReplayDownload.Status.Done) return;
-            _fetchingDebrief = false;
-            if (_fetchDebrief)
+                _fetchReported = true;
+                if (d.State == ReplayDownload.Status.Failed) { GD.Print($"[debrief] could not fetch the host's replay: {d.Error}"); LeaveOnline(); GetTree().Quit(1); return; }
                 GD.Print($"[debrief] fetched the host's replay: {d.Size} bytes in {d.Finished - d.Started:0.0} s, {d.ChunkCount} chunks, " +
                          $"{d.Duplicates} repeats, {d.Restarts} restarts, hash ok");
-            BeginDebrief(d.Bytes, Player?.Id ?? -1, _fetchDebrief ? 8f : 0f);
+            }
+            var host = Client.HostDebrief;
+            bool open = host != null && host.Open;
+            if (!open) _stopWatching = false;
+            if (Phase == Phase.Over && open && !_stopWatching && d != null && d.State == ReplayDownload.Status.Done)
+            {
+                BeginDebrief(d.Bytes, host.FollowJet, 0f);
+                _watching = true;
+                _mirrored = -1;
+            }
+            else if (Phase == Phase.Debrief && _watching && !open && !_fetchDebrief) CloseDebrief();
+            if (Phase == Phase.Debrief && _watching && open && _debrief.State == DebriefScreen.Status.Ready && Client.HostDebriefCount != _mirrored)
+            {
+                _debrief.Player.Mirror(host);
+                _mirrored = Client.HostDebriefCount;
+            }
         }
 
         /// <summary>The newest replay on disk, for the menu's "Debrief last match" (looked up at most once a second), or null.</summary>
@@ -724,13 +761,22 @@ namespace AllTheCircles.Game
         /// <summary>The debrief viewer (the HUD draws its controls).</summary>
         public DebriefScreen DebriefView => _debrief;
 
-        /// <summary>The results screen's Debrief: this match, following our jet.</summary>
+        /// <summary>
+        /// The results screen's Debrief: this match, following our jet. On the host, everyone in the session watches it; on
+        /// a client it is the host's debrief (it opens when the host's is open and the replay is in), or a failed download
+        /// tried again.
+        /// </summary>
         public void OpenMatchDebrief()
         {
             if (!CanDebriefMatch) return;
-            if (!IsClient) { BeginDebrief(_evidence.LastBytes, Player?.Id ?? -1, 0f); return; }
-            // A client: fetch the host's replay; the debrief opens when it is in (PollDebriefDownload).
-            if (Client.FetchReplay()) _fetchingDebrief = true;
+            if (IsClient)
+            {
+                _stopWatching = false;
+                if (DebriefDownload?.State == ReplayDownload.Status.Failed) Client.FetchReplay();
+                return;
+            }
+            _sharingDebrief = Server != null;
+            BeginDebrief(_evidence.LastBytes, Player?.Id ?? -1, _hostDebrief ? 8f : 0f);
         }
 
         /// <summary>The menu's "Debrief last match": the newest file in user://replays/.</summary>
@@ -754,6 +800,7 @@ namespace AllTheCircles.Game
             MapOpen = false;
             Phase = Phase.Debrief;
             _debrief.Open(bytes, followJet, autoplay);
+            _debrief.Watching = false;
             _debriefSince = Now;
             UpdateCursor();
         }
@@ -762,6 +809,9 @@ namespace AllTheCircles.Game
         public void CloseDebrief()
         {
             if (Phase != Phase.Debrief || _debrief.State == DebriefScreen.Status.Preparing) return;
+            if (_watching && HostDebriefOpen) _stopWatching = true; // left the host's debrief: not reopened until the host's next
+            _watching = false;
+            ShareDebrief(false);
             _debrief.Close();
             _worldRoot.Visible = true;
             Phase = _debriefFrom == Phase.Over && World != null ? Phase.Over : _debriefFrom == Phase.Lobby && Online ? Phase.Lobby : Phase.Menu;
@@ -783,26 +833,43 @@ namespace AllTheCircles.Game
             BeginDebrief(bytes, -1, 8f);
         }
 
+        /// <summary>The host's debrief to everyone in the session, or that it closed.</summary>
+        private void ShareDebrief(bool open)
+        {
+            if (!_sharingDebrief || Server == null) return;
+            Server.ShowDebrief(open && _debrief.State == DebriefScreen.Status.Ready ? _debrief.Player : null);
+            if (!open) _sharingDebrief = false;
+        }
+
         /// <summary>A frame of the debrief.</summary>
         private void DebriefFrame(float dt)
         {
             _flightHud.Visible = false;
             if (InputReader.Pressed(GameKey.Escape)) { CloseDebrief(); return; }
+            _debrief.Watching = _watching;
             bool end = _debrief.Tick(dt);
-            if (_debriefArg == null && !_fetchDebrief) return;
-            // The headless run (--debrief=FILE): its lines are what the smoke test reads.
+            ShareDebrief(true);
+            if (_debriefArg == null && !_fetchDebrief && !_hostDebrief) return;
+            // The headless runs (--debrief=FILE, and online --hostdebrief and --fetchdebrief): their lines are what the smoke tests read.
             var p = _debrief.Player;
             if (_shotDir != null && p != null && DebriefShots(p, dt)) return;
+            if (_watching && p != null && p.AtEnd && _hostDebriefEnd < 0) end = true; // the host's playback took us there
             if (_debrief.State == DebriefScreen.Status.Failed) { GD.Print($"[debrief] could not open: {_debrief.Error}"); LeaveOnline(); GetTree().Quit(1); }
+            else if (_hostDebriefEnd >= 0)
+            {
+                // The host stays a moment past the end, so friends watching reach it too before the session closes.
+                if (Now - _hostDebriefEnd > 3.0) { LeaveOnline(); GetTree().Quit(0); }
+            }
             else if (end)
             {
                 var d = p.Debrief;
                 GD.Print($"[debrief] reached the end: {p.Time:0.0} of {d.Duration:0.0} s at {p.Speed:0.##}x, {d.Jets.Count} jets, " +
-                         $"{d.MissileTracks.Count} missiles, {d.Events.Count} events, held {(d.Held ? "yes" : "no")}, built in {_debrief.BuildSeconds:0.0} s");
+                         $"{d.MissileTracks.Count} missiles, {d.Events.Count} events, held {(d.Held ? "yes" : "no")}, built in {_debrief.BuildSeconds:0.0} s" +
+                         (_watching ? ", watching the host's" : _sharingDebrief ? ", shown to everyone" : ""));
                 var m = _debrief.Marks;
-                GD.Print($"[debrief] marked {m.Markers.Count} of {d.Events.Count} events; markers {(p.ShowMarkers ? "on" : "off")}, " +
-                         $"graphs {(p.ShowGraphs ? "on" : "off")} ({_debrief.Graphs[0].Count} columns, jet {p.FollowJet}), log {(p.ShowLog ? "on" : "off")} " +
-                         $"({m.Markers.Count} lines, last: {(m.Markers.Count > 0 ? m.LogLine(m.Markers[m.Markers.Count - 1]).ToString() : "none")})");
+                GD.Print($"[debrief] marked {m.Markers.Count} of {d.Events.Count} events; values {(p.ShowValues ? "on" : "off")} (jet {p.FollowJet}), " +
+                         $"log {(p.ShowLog ? "on" : "off")} ({m.Markers.Count} lines, last: {(m.Markers.Count > 0 ? m.LogLine(m.Markers[m.Markers.Count - 1]).ToString() : "none")})");
+                if (_hostDebrief && Server != null) { _hostDebriefEnd = Now; return; }
                 LeaveOnline();
                 GetTree().Quit(0);
             }
@@ -813,17 +880,17 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>--debrief with --shot: a third of the way in, pause and save the follow, top-down and free cameras, then play on.</summary>
+        /// <summary>--debrief with --shot: a third of the way in, pause and save the follow and top-down cameras, then play on.</summary>
         private bool DebriefShots(DebriefPlayer p, float dt)
         {
-            if (_shot >= 3 || p.Time < p.Duration / 3f) return false;
+            if (_shot >= 2 || p.Time < p.Duration / 3f) return false;
             p.Pause();
-            p.Camera = _shot == 0 ? DebriefCamera.Follow : _shot == 1 ? DebriefCamera.TopDown : DebriefCamera.Free;
+            if (_shotClock == 0.0) { p.Camera = _shot == 0 ? DebriefCamera.Follow : DebriefCamera.TopDown; if (_shot == 1) p.FitTopDown(); }
             _shotClock += dt;
             if (_shotClock > 2.0)
             {
-                Save(_shot == 0 ? "debrief-follow" : _shot == 1 ? "debrief-top" : "debrief-free");
-                if (_shot == 3) p.Play();
+                Save(_shot == 0 ? "debrief-follow" : "debrief-top");
+                if (_shot == 2) p.Play();
             }
             return true;
         }

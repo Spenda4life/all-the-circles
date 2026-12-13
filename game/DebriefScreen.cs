@@ -10,12 +10,13 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The debrief viewer (issues #137 and #138, parts 2 and 3 of #131): plays a match's <see cref="Debrief"/> back over the
-    /// terrain. Jets are the game's jet models in team colours with their names beside them, each leaving a fading flight
-    /// path; missiles are small marks with their tracks. Three cameras (free, follow a jet, top-down), play and pause, 0.25x
-    /// to 8x and seeking. The events play as small animations when the playhead passes them: a burst's tracers, flare puffs,
+    /// terrain. Jets are the game's jet models in team colours with their names beside them (and, switched on, their speed,
+    /// height, g and energy), each leaving a fading flight path; missiles are small marks with their tracks. Two cameras
+    /// (follow a jet; top-down, fitted to everyone, with pan and zoom), play and pause, 0.25x to 8x and seeking. Online a
+    /// friend only watches: <see cref="Watching"/> turns its input off and the host's viewer is mirrored into <see cref="Player"/>. The events play as small animations when the playhead passes them: a burst's tracers, flare puffs,
     /// a flash for a hit, a mid-air or a kill, and a kill's marker that stays. The clock, the camera choice and the geometry
     /// are <see cref="DebriefPlayer"/>, the events and graphs <see cref="DebriefMarks"/> (both engine-free, tested); this
-    /// node only reads input and draws (the HUD draws the timeline's markers, the graphs and the log). The debrief is built off the main thread from a replay's bytes while a "preparing" line shows.
+    /// node only reads input and draws (the HUD draws the timeline's markers, the jet list, the EM diagram and the log). The debrief is built off the main thread from a replay's bytes while a "preparing" line shows.
     /// </summary>
     public partial class DebriefScreen : Node3D
     {
@@ -36,18 +37,12 @@ namespace AllTheCircles.Game
         public DebriefPicture Picture { get; private set; }
         /// <summary>The markers, the log and the graphs' sums (State Ready).</summary>
         public DebriefMarks Marks { get; private set; }
-        /// <summary>The followed jet's speed, height, g and energy over the match, one value per graph column (by <see cref="DebriefQuantity"/>).</summary>
-        public readonly List<float>[] Graphs = { new List<float>(), new List<float>(), new List<float>(), new List<float>() };
-        /// <summary>The compared jet's energy over the match (empty when none is compared).</summary>
-        public readonly List<float> CompareEnergy = new List<float>();
-        /// <summary>The energy graph's scale, holding both jets.</summary>
-        public (float Min, float Max, float Step) EnergyRange { get; private set; }
-        /// <summary>The scales of the other three graphs (by <see cref="DebriefQuantity"/>; the energy entry unused).</summary>
-        public readonly (float Min, float Max, float Step)[] Ranges = new (float, float, float)[4];
         /// <summary>The HUD sets this while the mouse is over its event log, so the wheel scrolls the log, not the camera.</summary>
         public bool WheelTaken;
-        /// <summary>Columns each graph is sampled at.</summary>
-        public const int GraphColumns = 300;
+        /// <summary>The HUD sets this while the mouse is over any of its panels, so a drag there doesn't pan the top-down view.</summary>
+        public bool PointerTaken;
+        /// <summary>A friend watching the host's debrief online: no input, the host's viewer is mirrored in.</summary>
+        public bool Watching;
 
         private Task<(Debrief Debrief, string Error)> _building;
         private string _restoreTuning;
@@ -60,22 +55,20 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _jetViews = new List<Node3D>();
         private readonly List<Node3D> _jetModels = new List<Node3D>();
         private readonly List<Label3D> _labels = new List<Label3D>();
+        private readonly List<Label3D> _values = new List<Label3D>();
         private readonly Dictionary<MissileTrack, Node3D> _missiles = new Dictionary<MissileTrack, Node3D>();
         private ImmediateMesh _paths;
         private StandardMaterial3D _pathMaterial;
         private readonly List<(SVec3 Position, float Time)> _path = new List<(SVec3, float)>();
         private readonly List<DebriefEvent> _showing = new List<DebriefEvent>();
         private readonly Dictionary<DebriefEvent, Label3D> _killMarks = new Dictionary<DebriefEvent, Label3D>();
-        private int _graphFollow = -2, _graphCompare = -2;
 
         // cameras
-        private Vector3 _freePos;
-        private float _freeYaw, _freePitch = -20f, _freeSpeed = 300f;
-        private float _orbitYaw, _orbitPitch = 12f, _followDistance = 70f, _heading;
+        private float _heading;
         private bool _headingSet;
         private Vector3 _topCentre;
-        private float _topHeight = 6000f, _topZoom = 1f;
-        private bool _topSet;
+        private float _topHeight = 6000f;
+        private bool _topSet, _panning;
         private DebriefCamera _lastCamera;
         private int _lastFollow = -1;
 
@@ -119,10 +112,10 @@ namespace AllTheCircles.Game
             Finish();
             _building = null;
             ClearViews();
+            if (Scenery?.Env != null) Scenery.Env.FogEnabled = true;
             Player = null;
             Picture = null;
             Marks = null;
-            _graphFollow = _graphCompare = -2;
             State = Status.Closed;
         }
 
@@ -159,10 +152,9 @@ namespace AllTheCircles.Game
             }
             if (State != Status.Ready) { OrbitWhileWaiting(dt); return false; }
 
-            HandleKeys();
+            if (!Watching) HandleKeys();
             Player.Advance(dt);
             Picture = Player.Debrief.At(Player.Time, Picture);
-            UpdateGraphs();
             UpdateCamera(dt);
             Draw();
             return Player.TakeEndReached();
@@ -183,7 +175,6 @@ namespace AllTheCircles.Game
             Picture = debrief.At(0f);
             BuildViews(debrief);
             _headingSet = _topSet = false;
-            _freePos = Cam.GlobalPosition;
             _lastCamera = Player.Camera;
             _lastFollow = Player.FollowJet;
             State = Status.Ready;
@@ -202,121 +193,98 @@ namespace AllTheCircles.Game
             if (InputReader.Pressed(GameKey.C)) p.NextCamera();
             if (InputReader.Pressed(GameKey.F)) p.CycleJet(InputReader.Held(GameKey.Shift) ? -1 : 1);
             if (InputReader.DpadStep != 0) p.Step(InputReader.DpadStep * DebriefPlayer.StepSeconds);
-            if (InputReader.Pressed(GameKey.T)) p.CycleCompare();
-            if (InputReader.Pressed(GameKey.Alpha1)) p.ShowMarkers = !p.ShowMarkers;
-            if (InputReader.Pressed(GameKey.Alpha2)) p.ShowGraphs = !p.ShowGraphs;
-            if (InputReader.Pressed(GameKey.Alpha3)) p.ShowLog = !p.ShowLog;
-            if (InputReader.Pressed(GameKey.Alpha4)) p.ShowEm = !p.ShowEm;
-        }
-
-        /// <summary>The graphs' columns, again when the followed or the compared jet changes.</summary>
-        private void UpdateGraphs()
-        {
-            var p = Player;
-            if (p.FollowJet == _graphFollow && p.CompareJet == _graphCompare) return;
-            _graphFollow = p.FollowJet;
-            _graphCompare = p.CompareJet;
-            foreach (var g in Graphs) g.Clear();
-            CompareEnergy.Clear();
-            if (p.FollowJet < 0) return;
-            for (int q = 0; q < Graphs.Length; q++)
-            {
-                Marks.Graph(p.FollowJet, (DebriefQuantity)q, GraphColumns, Graphs[q]);
-                Ranges[q] = Marks.Range((DebriefQuantity)q, p.FollowJet);
-            }
-            if (p.CompareJet >= 0)
-            {
-                Marks.Graph(p.CompareJet, DebriefQuantity.Energy, GraphColumns, CompareEnergy);
-                EnergyRange = Marks.Range(DebriefQuantity.Energy, p.FollowJet, p.CompareJet);
-            }
-            else EnergyRange = Ranges[(int)DebriefQuantity.Energy];
+            if (InputReader.Pressed(GameKey.T)) { p.Camera = DebriefCamera.TopDown; p.FitTopDown(); }
+            if (InputReader.Pressed(GameKey.Alpha1)) p.ShowValues = !p.ShowValues;
+            if (InputReader.Pressed(GameKey.Alpha2)) p.ShowLog = !p.ShowLog;
+            if (InputReader.Pressed(GameKey.Alpha3)) p.ShowEm = !p.ShowEm;
         }
 
         // ------------------------------------------------------------------ cameras
 
         private void UpdateCamera(float dt)
         {
-            Vector2 look = InputReader.MouseHeld(1) ? InputReader.MouseDelta() * 0.15f : Vector2.Zero;
-            float scroll = WheelTaken ? 0f : InputReader.Scroll();
+            bool input = !Watching;
+            Vector2 look = input && InputReader.MouseHeld(1) ? InputReader.MouseDelta() * 0.15f : Vector2.Zero;
+            float scroll = input && !WheelTaken ? InputReader.Scroll() : 0f;
             if (Player.Camera != _lastCamera)
             {
-                // The free camera starts where the last one was, looking the same way.
-                if (Player.Camera == DebriefCamera.Free)
-                {
-                    _freePos = Cam.GlobalPosition;
-                    Vector3 view = Cam.GlobalBasis * Vector3.Forward;
-                    _freeYaw = Mathf.RadToDeg(Mathf.Atan2(-view.X, -view.Z));
-                    _freePitch = Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(view.Y, -1f, 1f)));
-                }
                 if (Player.Camera == DebriefCamera.TopDown) _topSet = false;
                 if (Player.Camera == DebriefCamera.Follow) _headingSet = false;
                 _lastCamera = Player.Camera;
             }
             if (Player.FollowJet != _lastFollow) { _headingSet = false; _lastFollow = Player.FollowJet; }
-            switch (Player.Camera)
-            {
-                case DebriefCamera.Free: FreeCamera(dt, look, scroll); break;
-                case DebriefCamera.Follow: FollowCamera(dt, look, scroll); break;
-                default: TopCamera(dt, scroll); break;
-            }
+            bool top = !(Player.Camera == DebriefCamera.Follow && Player.FollowJet >= 0);
+            if (top) TopCamera(dt, scroll, input);
+            else FollowCamera(dt, look, scroll);
+            // Looking straight down from kilometres up, the haze washes the ground and the labels out: off while top-down.
+            if (Scenery.Env != null) Scenery.Env.FogEnabled = !top;
             Vector3 c = Cam.GlobalPosition;
             float floor = Terrain.Surface(c.X, -c.Z) + 5f;
             if (c.Y < floor) Cam.GlobalPosition = new Vector3(c.X, floor, c.Z);
             Scenery.Follow(Cam, Vector3.Zero);
         }
 
-        /// <summary>WASD to move along the view, Q and E down and up, Shift four times faster, right mouse to look, wheel for speed.</summary>
-        private void FreeCamera(float dt, Vector2 look, float scroll)
-        {
-            _freeYaw -= look.X;
-            _freePitch = Mathf.Clamp(_freePitch - look.Y, -89f, 89f);
-            if (scroll != 0f) _freeSpeed = Mathf.Clamp(_freeSpeed * Mathf.Pow(1.25f, scroll), 20f, 5000f);
-            var rot = new Quaternion(Vector3.Up, Mathf.DegToRad(_freeYaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(_freePitch));
-            Vector3 move = Vector3.Zero;
-            if (InputReader.Held(GameKey.W)) move += Vector3.Forward;
-            if (InputReader.Held(GameKey.S)) move += Vector3.Back;
-            if (InputReader.Held(GameKey.A)) move += Vector3.Left;
-            if (InputReader.Held(GameKey.D)) move += Vector3.Right;
-            Vector3 world = rot * move;
-            if (InputReader.Held(GameKey.E)) world += Vector3.Up;
-            if (InputReader.Held(GameKey.Q)) world += Vector3.Down;
-            float speed = _freeSpeed * (InputReader.Held(GameKey.Shift) ? 4f : 1f);
-            _freePos += world.LengthSquared() > 0f ? world.Normalized() * speed * dt : Vector3.Zero;
-            Cam.GlobalPosition = _freePos;
-            Cam.Quaternion = rot.Normalized();
-            Cam.Fov = 62f;
-        }
-
         /// <summary>Behind the followed jet on its heading, level with the horizon; right mouse orbits, the wheel zooms.</summary>
         private void FollowCamera(float dt, Vector2 look, float scroll)
         {
-            if (Player.FollowJet < 0) { TopCamera(dt, scroll); return; }
-            var s = Picture.Jets[Player.FollowJet];
+            var p = Player;
+            var s = Picture.Jets[p.FollowJet];
             Vector3 pos = s.Position.G();
             Vector3 nose = s.Rotation.G() * Vector3.Forward;
             float want = new Vector2(nose.X, nose.Z).LengthSquared() > 1e-4f ? Mathf.Atan2(-nose.X, -nose.Z) : _heading;
             if (!_headingSet) { _heading = want; _headingSet = true; }
             _heading = Mathf.LerpAngle(_heading, want, 1f - Mathf.Exp(-3f * dt));
-            _orbitYaw -= look.X;
-            _orbitPitch = Mathf.Clamp(_orbitPitch + look.Y, -80f, 80f);
-            if (scroll != 0f) _followDistance = Mathf.Clamp(_followDistance * Mathf.Pow(0.85f, scroll), 20f, 5000f);
-            var rot = new Quaternion(Vector3.Up, _heading + Mathf.DegToRad(_orbitYaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-_orbitPitch));
-            Cam.GlobalPosition = pos + rot * new Vector3(0f, 0f, _followDistance);
+            p.OrbitYaw -= look.X;
+            p.OrbitPitch = Mathf.Clamp(p.OrbitPitch + look.Y, -80f, 80f);
+            if (scroll != 0f) p.FollowDistance = Mathf.Clamp(p.FollowDistance * Mathf.Pow(0.85f, scroll), 20f, 5000f);
+            var rot = new Quaternion(Vector3.Up, _heading + Mathf.DegToRad(p.OrbitYaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-p.OrbitPitch));
+            Cam.GlobalPosition = pos + rot * new Vector3(0f, 0f, p.FollowDistance);
             Cam.Quaternion = rot.Normalized();
             Cam.Fov = 62f;
         }
 
-        /// <summary>Straight down over the jets still flying, high enough to hold them all; the wheel zooms.</summary>
-        private void TopCamera(float dt, float scroll)
+        /// <summary>
+        /// Straight down, north up, framed on every jet still flying (it follows them as they move); dragging with either
+        /// mouse button pans from there, the wheel zooms about the point under the mouse, T or the Fit button go back.
+        /// </summary>
+        private void TopCamera(float dt, float scroll, bool input)
         {
+            var p = Player;
             DebriefPlayer.Framing(Picture, out var centre, out float radius);
-            if (scroll != 0f) _topZoom = Mathf.Clamp(_topZoom * Mathf.Pow(0.85f, scroll), 0.2f, 5f);
-            float half = Mathf.DegToRad(Cam.Fov * 0.5f);
+            float tan = Mathf.Tan(Mathf.DegToRad(Cam.Fov * 0.5f));
             // The HUD covers the top 4% and bottom 17% of the screen: fit the jets in what is left, and centre them on it.
-            float height = centre.Y + radius * 2.2f * _topZoom / Mathf.Tan(half);
-            Vector3 c = centre.G() + new Vector3(0f, 0f, 0.13f * (height - centre.Y) * Mathf.Tan(half));
+            float fitHeight = radius * 2.2f / tan;
+            float screenH = Mathf.Max(1f, GetViewport().GetVisibleRect().Size.Y);
+            if (input)
+            {
+                bool drag = InputReader.MouseHeld(0) || InputReader.MouseHeld(1);
+                if (!drag) _panning = false;
+                else if (!_panning && !PointerTaken) _panning = true;
+                if (_panning)
+                {
+                    // The ground under the mouse moves with it.
+                    float perPixel = 2f * fitHeight * p.TopZoom * tan / screenH;
+                    Vector2 d = InputReader.MouseDelta();
+                    p.PanX -= d.X * perPixel;
+                    p.PanZ -= d.Y * perPixel; // screen down is south, +Z in Godot
+                }
+                if (scroll != 0f)
+                {
+                    // Zoom about the point under the mouse, so it stays under the mouse.
+                    var vp = GetViewport();
+                    Vector2 off = vp.GetMousePosition() - vp.GetVisibleRect().Size / 2f;
+                    float before = 2f * fitHeight * p.TopZoom * tan / screenH;
+                    p.ZoomTopDown(Mathf.Pow(0.85f, scroll));
+                    float after = 2f * fitHeight * p.TopZoom * tan / screenH;
+                    p.PanX += off.X * (before - after);
+                    p.PanZ += off.Y * (before - after);
+                }
+            }
+            float height = centre.Y + fitHeight * p.TopZoom;
+            Vector3 c = centre.G() + new Vector3(p.PanX, 0f, p.PanZ + 0.13f * fitHeight * p.TopZoom * tan);
             if (!_topSet) { _topCentre = c; _topHeight = height; _topSet = true; }
-            float k = 1f - Mathf.Exp(-2f * dt);
+            // Pans and zooms land at once; the framing's own drift (the jets moving) is smoothed.
+            float k = _panning || scroll != 0f ? 1f : 1f - Mathf.Exp(-4f * dt);
             _topCentre = _topCentre.Lerp(c, k);
             _topHeight = Mathf.Lerp(_topHeight, height, k);
             Cam.GlobalPosition = new Vector3(_topCentre.X, _topHeight, _topCentre.Z);
@@ -353,6 +321,15 @@ namespace AllTheCircles.Game
                     VerticalAlignment = VerticalAlignment.Bottom,
                 };
                 view.AddChild(label);
+                // The values go under the jet, smaller, so a group of jets keeps its names readable above them.
+                var values = new Label3D
+                {
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0012f,
+                    FontSize = 17, OutlineSize = 6, NoDepthTest = true, Modulate = new Color(Visuals.TeamColor(j.Team).Lightened(0.6f), 0.9f),
+                    VerticalAlignment = VerticalAlignment.Top,
+                };
+                view.AddChild(values);
+                _values.Add(values);
                 _root.AddChild(view);
                 _jetViews.Add(view);
                 _jetModels.Add(model);
@@ -387,6 +364,7 @@ namespace AllTheCircles.Game
             _jetViews.Clear();
             _jetModels.Clear();
             _labels.Clear();
+            _values.Clear();
             _missiles.Clear();
             _killMarks.Clear();
         }
@@ -415,6 +393,12 @@ namespace AllTheCircles.Game
                 _jetModels[i].Quaternion = s.Rotation.G();
                 _jetModels[i].Scale = Vector3.One * scale;
                 _labels[i].Position = new Vector3(0f, 6f * scale, 0f);
+                _values[i].Visible = Player.ShowValues;
+                if (Player.ShowValues)
+                {
+                    _values[i].Position = new Vector3(0f, -4f * scale, 0f);
+                    _values[i].Text = Values(s);
+                }
 
                 Player.JetPath(i, now - DebriefPlayer.TrailSeconds, now, _path);
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
@@ -446,10 +430,12 @@ namespace AllTheCircles.Game
                 DebriefPlayer.MissilePath(m, now - DebriefPlayer.TrailSeconds, now, _path);
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, new Color(0.95f, 0.95f, 0.95f), camPos, 0.0015f, 1f); }
             }
-            if (Player.ShowMarkers) DrawEffects(now, camPos, Begin);
-            else foreach (var mark in _killMarks.Values) mark.Visible = false;
+            DrawEffects(now, camPos, Begin);
             if (begun) _paths.SurfaceEnd();
         }
+
+        /// <summary>A jet's speed, height, g and energy height, in the HUD's units (kt, ft).</summary>
+        public static string Values(JetSample s) => $"{s.Speed * Conv.Knots:0} kt  {Conv.Ft(s.Height)}\n{s.G:0.0} g  E {Conv.Ft(s.Energy)}";
 
         /// <summary>The events' animations at <paramref name="now"/> (issue #138): what <see cref="DebriefMarks.Showing(float, List{DebriefEvent})"/> lists.</summary>
         private void DrawEffects(float now, Vector3 camPos, Action begin)

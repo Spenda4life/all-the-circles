@@ -1004,3 +1004,10 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Cel-shaded with outlines (clearest at range, rejected for realism). Imported glTF models (licences, and the no-assets rule).
 
+## 2026-12-13: The host drives the online debrief; friends watch
+
+**Call (Michael's ask).** Online, the host controls the debrief and everyone else watches it. The host sends its whole viewer state ten times a second (`DebriefSync`), not commands: a lost packet is made good by the next, a friend who joins the debrief late lands where the host is, and there is no ordering to get right. Friends get no controls (Esc only stops watching); a friend's clock runs between packets and is corrected past 0.25 s, so playback doesn't stutter at 10 Hz. Friends fetch the replay as soon as the match ends, so it is in by the time the host opens the debrief. The fix for the failure itself is the client's keep-alive: a client in a match that the game isn't stepping resends its last input every 0.25 s, so the host never takes a friend in the debrief (or idling on the results screen) for gone.
+
+**Viewer changes (Michael's asks, same day).** The graphs panel and its compare-a-second-jet mode went, replaced by each jet's speed, height, g and energy under its name (one switch). Markers always show. The free camera went (two cameras). A jet list picks the jet to follow. Top-down fits everyone, and pan and zoom are offsets from that fit, so the view keeps following the fight while panned. The EM diagram stays (the followed jet's only): Michael's "aircraft plots" were read as the time-history graphs, which is where the values he wants by the jets were shown.
+
+**Alternatives.** Sending input commands (play, seek) and replaying them on each friend: any loss desyncs for good. Letting friends drive their own view with a "follow the host" toggle: not what was asked, and more UI. Fetching the replay on the friend's click (as before): the host would open the debrief before friends had the file.

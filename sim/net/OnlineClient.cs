@@ -78,6 +78,11 @@ namespace AllTheCircles.Sim.Net
         /// <summary>The id of the last match we had a seat in (-1: none yet): the one <see cref="FetchReplay"/> asks for.</summary>
         public int LastMatchId { get; private set; } = -1;
         private readonly List<int> _askBuf = new List<int>(NetConfig.ReplayWindow);
+        /// <summary>The host's debrief viewer for the last match we flew (DebriefSync), or null when the host hasn't opened one.</summary>
+        public DebriefSync HostDebrief { get; private set; }
+        /// <summary>Counts <see cref="HostDebrief"/> packets taken, so the game can tell a fresh one.</summary>
+        public int HostDebriefCount { get; private set; }
+        private double _lastSent = double.NegativeInfinity;
 
         // ---- stats for --netstats
         /// <summary>Seconds from a tick of stick to seeing the host's answer for it.</summary>
@@ -145,6 +150,9 @@ namespace AllTheCircles.Sim.Net
                 return;
             }
             if (State != Status.InMatch && now >= _nextHello) SendHello();
+            // In a match the inputs are what keeps our seat; once the game stops stepping us (the results screen and the
+            // debrief after it), keep sending the last of them, or the host drops us after NetConfig.Timeout.
+            else if (State == Status.InMatch && Match != null && now - _lastSent > NetConfig.KeepAlive) SendInput();
             if (Replay != null && Replay.Active)
             {
                 var due = Replay.Due(now);
@@ -206,6 +214,13 @@ namespace AllTheCircles.Sim.Net
                 case PacketType.Lobby: return OnLobby(ref r);
                 case PacketType.Snapshot: return OnSnapshot(ref r, length);
                 case PacketType.ReplayData: return OnReplayData(ref r);
+                case PacketType.DebriefSync:
+                {
+                    var d = DebriefSync.Read(ref r);
+                    if (d == null) return false;
+                    if (d.MatchId == LastMatchId) { HostDebrief = d; HostDebriefCount++; }
+                    return true;
+                }
                 case PacketType.Reject:
                     string why = r.Str();
                     if (!r.Ok) return false;
@@ -258,6 +273,7 @@ namespace AllTheCircles.Sim.Net
         {
             if (_w.Length > NetConfig.MaxDatagram) { Oversized++; return; }
             _transport.Send(0, _w.Buffer, _w.Length);
+            _lastSent = _now;
         }
 
         private bool OnLobby(ref ByteReader r)
@@ -352,7 +368,7 @@ namespace AllTheCircles.Sim.Net
             }
             Match = start;
             Jet = jet;
-            if (LastMatchId != start.MatchId) Replay = null; // a new match: the last one's download is moot
+            if (LastMatchId != start.MatchId) { Replay = null; HostDebrief = null; } // a new match: the last one's debrief is moot
             LastMatchId = start.MatchId;
             foreach (var a in view.Aircraft) a.Pilot = null; // the mirror is never ticked
             view.Events.Clear(); // events come from the host

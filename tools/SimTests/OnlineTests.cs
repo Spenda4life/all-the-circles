@@ -97,6 +97,9 @@ namespace AllTheCircles.Tests
             public ITransport ServerTransport;
             public readonly List<Meter> ClientTransports = new List<Meter>();
 
+            /// <summary>The clients' games stop stepping them, as on the results screen's way into the debrief: only polled.</summary>
+            public bool PollOnly;
+
             public void Frame()
             {
                 Now += SimConfig.Dt;
@@ -117,7 +120,7 @@ namespace AllTheCircles.Tests
                     if (Frozen.TryGetValue(i, out int left) && left > 0) { Frozen[i] = left - 1; continue; }
                     c.Poll(Now);
                     c.TakeMatch();
-                    c.Update(SimConfig.Dt);
+                    if (!PollOnly) c.Update(SimConfig.Dt);
                     if (c.World != null)
                     {
                         foreach (var e in c.World.Events) if (e.Type != SimEventType.Sweep) ClientEvents[i].Add(e);
@@ -2173,6 +2176,66 @@ namespace AllTheCircles.Tests
             Assert.That(s.MaxUp, Is.LessThanOrEqualTo(NetConfig.MaxDatagram));
             Assert.That(s.Server.Faults, Is.Zero);
             Assert.That(s.Server.ReplayChunksSent, Is.LessThan(2.6 * ReplayShare.ChunkCount(bytes.Length)), "lost chunks are resent, not everything");
+        }
+
+        /// <summary>
+        /// The host's debrief online (2026-12-13): friends whose games stop stepping them (in the debrief) keep their seats
+        /// well past the timeout, are sent the host's viewer whole and mirror it, see it close, and a new match forgets it.
+        /// Before the keep-alive the host dropped a friend 6 s into their debrief, which is what broke it in a real game.
+        /// </summary>
+        [Test]
+        public void FriendsWatchTheHostsDebriefAndKeepTheirSeats()
+        {
+            using var s = new Session(2, lag: 0.05f, loss: 0.05f);
+            s.Run(0.5f);
+            s.Launch(seed: 53, teamSize: 2, record: true);
+            s.Run(8f);
+            var bytes = EndAndShare(s);
+            foreach (var c in s.Clients) Assert.That(c.FetchReplay(), Is.True);
+            Assert.That(RunUntil(s, 20f, () => s.Clients.All(Fetched)), Is.True);
+            Assert.That(s.Clients.All(c => c.HostDebrief == null), Is.True, "nothing until the host opens it");
+
+            s.PollOnly = true; // the friends are in their debriefs now
+            Assert.That(Debrief.TryBuild(bytes, null, out var d, out string error), Is.True, error);
+            var host = new DebriefPlayer(d, 1);
+            host.SetSpeed(2f);
+            host.Seek(2f);
+            host.Camera = DebriefCamera.TopDown;
+            host.PanX = 300f;
+            host.ZoomTopDown(0.5f);
+            s.Server.ShowDebrief(host);
+            Assert.That(s.Server.ShowingDebrief, Is.True);
+            s.Run((float)NetConfig.Timeout * 2f);
+            Assert.That(s.Server.RemoteCount, Is.EqualTo(2), "nobody was dropped while watching");
+            foreach (var c in s.Clients)
+            {
+                Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch), "not reconnecting either");
+                Assert.That(c.HostDebrief, Is.Not.Null);
+                Assert.That(c.HostDebrief.Open, Is.True);
+                var mine = new DebriefPlayer(Debrief.Build(Replay.FromBytes(c.Replay.Bytes), null), 0);
+                mine.Mirror(c.HostDebrief);
+                Assert.That((mine.Time, mine.Speed, mine.Camera, mine.FollowJet, mine.PanX, mine.TopZoom),
+                    Is.EqualTo((2f, 2f, DebriefCamera.TopDown, 1, 300f, 0.5f)));
+            }
+
+            // The host moves on: the friends see it within a few frames.
+            host.Seek(5f);
+            host.Follow(3);
+            s.Server.ShowDebrief(host);
+            s.Run(0.5f);
+            Assert.That(s.Clients.All(c => c.HostDebrief.Time == 5f && c.HostDebrief.FollowJet == 3 && c.HostDebrief.Camera == DebriefCamera.Follow), Is.True);
+
+            s.Server.ShowDebrief(null);
+            s.Run(0.5f);
+            Assert.That(s.Clients.All(c => !c.HostDebrief.Open), Is.True, "closed for everyone");
+            Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults), Is.Zero);
+
+            s.PollOnly = false;
+            s.Server.EndMatch();
+            s.Run(1f);
+            s.Launch(seed: 59, teamSize: 2);
+            Assert.That(RunUntil(s, 3f, () => s.Clients.All(c => c.Running)), Is.True);
+            Assert.That(s.Clients.All(c => c.HostDebrief == null), Is.True, "a new match: the last debrief is gone");
         }
 
         /// <summary>A friend who dropped out and came back (from a new address) gets the replay of the match they rejoined.</summary>

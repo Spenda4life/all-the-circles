@@ -20,7 +20,7 @@ namespace AllTheCircles.Game
         private static readonly Color OverColour = new Color(1f, 0.75f, 0.3f);
         private readonly List<Vector2> _emLine = new List<Vector2>();
         private readonly EmDiagram _menuEm = new EmDiagram();
-        private readonly EmDiagram[] _debriefEm = { new EmDiagram(), new EmDiagram() };
+        private readonly EmDiagram[] _debriefEm = { new EmDiagram() };
         private readonly List<Vector2> _emTrail = new List<Vector2>();
         private Aircraft _menuJet;
 
@@ -54,40 +54,37 @@ namespace AllTheCircles.Game
             return y + diagramHeight + 10 * _scale;
         }
 
-        /// <summary>The followed jet's diagram, and the compared jet's beside it, each with where it is now and its last seconds.</summary>
-        private void DrawDebriefEm(DebriefScreen screen, DebriefPlayer p, Rect2 area)
+        /// <summary>The followed jet's diagram, with where it is now and its last seconds. Returns the box drawn (empty: none).</summary>
+        private Rect2 DrawDebriefEm(DebriefScreen screen, DebriefPlayer p, Rect2 area)
         {
-            if (p.FollowJet < 0 || screen.Picture == null) return;
+            if (p.FollowJet < 0 || screen.Picture == null) return new Rect2();
             var d = p.Debrief;
-            int count = p.CompareJet >= 0 ? 2 : 1;
-            float gap = 10 * _scale, pw = Mathf.Min((area.Size.X - gap * (count - 1)) / count, 380 * _scale), ph = Mathf.Min(area.Size.Y, 290 * _scale);
-            for (int k = 0; k < count; k++)
+            int jet = p.FollowJet;
+            var track = d.Jets[jet];
+            var now = screen.Picture.Jets[jet];
+            if (track.Frame == null) return new Rect2();
+            var em = track.EmAt(now, _debriefEm[0]);
+            var colour = HudGreen;
+            // The last 5 s behind the mark, on this moment's diagram.
+            var trail = new List<Vector2>();
+            double tick = p.Time * SimConfig.TickRate;
+            for (int i = 25; i >= 1; i--)
             {
-                int jet = k == 0 ? p.FollowJet : p.CompareJet;
-                var track = d.Jets[jet];
-                var now = screen.Picture.Jets[jet];
-                if (track.Frame == null) continue;
-                var em = track.EmAt(now, _debriefEm[k]);
-                var colour = k == 0 ? HudGreen : CompareColour;
-                // The last 5 s behind the mark, on this moment's diagram.
-                var trail = new List<Vector2>();
-                double tick = p.Time * SimConfig.TickRate;
-                for (int i = 25; i >= 1; i--)
-                {
-                    double t = tick - i * 0.2 * SimConfig.TickRate;
-                    if (t < 0) continue;
-                    var s = d.JetAt(jet, t);
-                    if (s.Alive) trail.Add(new Vector2(s.Speed, EmDiagram.TurnRate(s.G, s.Speed)));
-                }
-                var mark = new EmMark
-                {
-                    Speed = now.Speed, G = now.G, Rate = EmDiagram.TurnRate(now.G, now.Speed), Ps = em.ExcessPower(now.Speed, now.G),
-                    Colour = colour, Trail = trail,
-                };
-                string title = $"<color=#{colour.ToHtml(false)}>{track.Name}</color>{(now.Alive ? "" : " <color=#aaaaaa>(down)</color>")}";
-                var r = R(area.Position.X + k * (pw + gap), area.End.Y - ph, pw, ph);
-                DrawEmDiagram(r, em, title, now.Alive ? mark : (EmMark?)null);
+                double t = tick - i * 0.2 * SimConfig.TickRate;
+                if (t < 0) continue;
+                var s = d.JetAt(jet, t);
+                if (s.Alive) trail.Add(new Vector2(s.Speed, EmDiagram.TurnRate(s.G, s.Speed)));
             }
+            var mark = new EmMark
+            {
+                Speed = now.Speed, G = now.G, Rate = EmDiagram.TurnRate(now.G, now.Speed), Ps = em.ExcessPower(now.Speed, now.G),
+                Colour = colour, Trail = trail,
+            };
+            string title = $"<color=#{colour.ToHtml(false)}>{track.Name}</color>{(now.Alive ? "" : " <color=#aaaaaa>(down)</color>")}";
+            float pw = Mathf.Min(area.Size.X, 380 * _scale), ph = Mathf.Min(area.Size.Y, 290 * _scale);
+            var r = R(area.Position.X, area.End.Y - ph, pw, ph);
+            DrawEmDiagram(r, em, title, now.Alive ? mark : (EmMark?)null);
+            return r;
         }
 
         /// <summary>One diagram in <paramref name="r"/>: axes in knots and deg/s, the lines, the corner, and a mark if given.</summary>

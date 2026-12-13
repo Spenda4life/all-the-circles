@@ -7,8 +7,9 @@
 #
 # Runs (the join copy flies the radius jet in 1 and 2, the host the rate jet): 1 clean link; 2 --netlag=100 --netloss=5 on the join copy; 3 rejoin (kill -9 the join copy in the match, start it
 # again with the same --token, it must take its jet back); 4 the debrief online (issue #139): a short match (--tuning puts
-# the teams 4 km apart) that the host records, and the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
-# results screen (--fetchdebrief), opens its debrief headless and plays it to the end.
+# the teams 4 km apart) that the host records; the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
+# results screen, the host opens its debrief at 8x a few seconds later (--hostdebrief), and the join copy watches it
+# (--fetchdebrief): its debrief opens when the host's does, follows it to the end, and must still be in the game then.
 # Exit: 0 all pass; 1 a failure (both outputs printed); 2 could not run (names what is missing); 3 only known failures.
 set -u
 
@@ -147,14 +148,14 @@ rejoin() {
     RUNLOGS+=("$h" "$j1" "$j2")
 }
 
-# The debrief online: the host shares its replay when the match ends and waits (its --quit holds off while a friend is
-# fetching); the join copy fetches it, plays the debrief at 8x and quits at its end.
+# The debrief online: the host shares its replay when the match ends, opens its debrief at 8x 4 s later and stays 3 s past
+# its end; the join copy fetches the replay, watches the host's debrief to the end and quits.
 debrief() {
     local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp tune="$TMP/short-match.txt" m
     say "run 4: the debrief online"
     printf 'General.Team start distance (m) = 4000\n' >"$tune"
     command -v cygpath >/dev/null && tune="$(cygpath -m "$tune")" # Git Bash: Godot wants a Windows path
-    RECORD=1 start "$h" 300 --host --autostart=2 --quit=240 --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED
+    RECORD=1 start "$h" 300 --host --autostart=2 --quit=240 --hostdebrief --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED
     sleep 2
     start "$j" 300 --join=127.0.0.1 --quit=240 --fetchdebrief --netlag=50 --netloss=5 --token=5A0A0A0A0A0A0006; jp=$STARTED
     finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
@@ -163,6 +164,9 @@ debrief() {
     grep -q '^\[debrief\] fetched the host.s replay: .*hash ok' "$j" || fail "$run" "join never printed '[debrief] fetched the host's replay ... hash ok'"
     grep -q '^\[debrief\] reached the end: ' "$j" || fail "$run" "join's debrief never printed '[debrief] reached the end'"
     grep -q '^\[debrief\] reached the end: .*held yes' "$j" || fail "$run" "the host's replay did not hold on the join copy"
+    grep -q '^\[debrief\] reached the end: .*watching the host.s' "$j" || fail "$run" "the join copy did not watch the host's debrief"
+    grep -q '^\[debrief\] reached the end: .*shown to everyone' "$h" || fail "$run" "the host's debrief never reached the end shown to everyone"
+    grep -qE '^\[net\] host: 1 remote, .*phase Debrief' "$h" || fail "$run" "the host never printed '[net] host: 1 remote' with its debrief open"
     m="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events.*/\1 \2/p' "$j" | tail -n1)"
     if [ -z "$m" ]; then fail "$run" "join's debrief never printed '[debrief] marked N of N events'"
     else set -- $m; [ "$1" = "$2" ] || fail "$run" "join's debrief marked $1 of $2 events"; fi
