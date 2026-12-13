@@ -13,12 +13,13 @@ using AllTheCircles.Sim.Flight;
 /// every turn, the always-manage bot never does, the situational bot picks. In a sell-out situation the full pull should win;
 /// in a manage situation the jet that holds its energy should. Every jet has the full loadout and the same tactics otherwise.
 /// SITGUNS=1 takes the missiles off every jet (the gun fight alone); SITMIRROR=1 flies each rule against itself instead (the
-/// noise floor); SITTRACE=seeds prints those fights second by second.
+/// noise floor); SITTRACE=seeds prints those fights second by second; SITPROFILE=1 flies only Pull v Manage on the four
+/// starts and profiles them by speed band (#188, SitProfile.cs).
 /// One more start, Energy edge (#133), is flown apart from the rest: the row is always a fast jet against a slow always-pull
 /// jet, so it asks whether a jet that already has an energy edge can use it. It is not part of the mixed set.
 /// Last, the two-circle stalemate (#155, Stalemate.cs), also apart: does a tail chase lock up, and what does leaving it cost.
 /// </summary>
-static class Situations
+static partial class Situations
 {
     public sealed class Situation
     {
@@ -138,6 +139,9 @@ static class Situations
         public double[] RowEh = new double[3], ColEh = new double[3];
         public int ByRange;
         public double PassRange;
+        /// <summary>SITPROFILE (#188): the fight's profile, and every fight's in seed order once summed.</summary>
+        public Prof Profile;
+        public Prof[] Profiles;
     }
 
     static readonly float[] Margins = { 300f, 600f, 1000f };
@@ -157,7 +161,7 @@ static class Situations
         for (int k = 0; k < Margins.Length; k++) if (up >= Margins[k]) secs[k] += dt;
     }
 
-    static Score Play(int matches, Situation s, BotStyle row, BotStyle col, Terrain terrain, int first = 1)
+    static Score Play(int matches, Situation s, BotStyle row, BotStyle col, Terrain terrain, int first = 1, bool profile = false)
     {
         var res = new Score[matches];
         Parallel.For(0, matches, i =>
@@ -175,6 +179,7 @@ static class Situations
             {
                 var (p0, q0) = swap ? (w.Aircraft[1], w.Aircraft[0]) : (w.Aircraft[0], w.Aircraft[1]);
                 r.RowEh[0] = EnergyHeight(p0); r.ColEh[0] = EnergyHeight(q0);
+                if (profile) r.Profile = new Prof(p0, q0);
             }
             bool after = false;
             while (w.State == MatchState.Running)
@@ -206,6 +211,7 @@ static class Situations
                         r.RowEh[2] = EnergyHeight(p); r.ColEh[2] = EnergyHeight(q);
                         after = passAt >= 0f && w.Time >= passAt + 5f;
                     }
+                    r.Profile?.Sample(SimConfig.Dt, w.Time, passAt);
                 }
                 if (trace && w.Time >= next && w.Aircraft.All(a => a.Alive))
                 {
@@ -217,6 +223,7 @@ static class Situations
                 }
                 foreach (var e in w.Events)
                 {
+                    r.Profile?.Event(e, w.Time, passAt);
                     if (trace && (e.Type == SimEventType.Kill || e.Type == SimEventType.MissileLaunched)) lines.Add($"  t {w.Time,4:0} {e.Type} {e.Text}");
                     if (e.Type == SimEventType.Kill && e.ActorId >= 0)
                     {
@@ -236,6 +243,7 @@ static class Situations
             int winner = w.Winner;
             if (swap && winner >= 0) winner = 1 - winner;
             if (winner == 0) r.Wins++; else if (winner == 1) r.Losses++; else r.Draws++;
+            if (r.Profile != null) r.Profile.Winner = winner;
             if (w.Time >= w.TimeLimit - 0.01f) r.Timeouts++;
             r.Time = w.Time;
             for (int k = 0; k < Margins.Length; k++)
@@ -257,6 +265,7 @@ static class Situations
             RowEh = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.RowEh[k])).ToArray(),
             ColEh = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.ColEh[k])).ToArray(),
             ByRange = res.Sum(r => r.ByRange), PassRange = res.Sum(r => r.PassRange),
+            Profiles = profile ? res.Select(r => r.Profile).ToArray() : null,
         };
     }
 
@@ -269,6 +278,7 @@ static class Situations
     /// </summary>
     public static void Run(int matches, Terrain terrain, Func<int, World> neutral, Func<int, World> normal, Report report)
     {
+        if (ProfileOn) { ProfileRun(matches, terrain, report); return; }
         Console.WriteLine($"SITUATIONS, 1v1 ({matches} matches a pairing): row w/l/d (row's % of decided)\n");
         bool mirror = Environment.GetEnvironmentVariable("SITMIRROR") != null;
         var pairs = !mirror

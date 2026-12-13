@@ -1004,3 +1004,18 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Cel-shaded with outlines (clearest at range, rejected for realism). Imported glTF models (licences, and the no-assets rule).
 
+
+## 2026-12-13: Where the always-pull jet wins the tail: the speed-band profile (#188)
+
+**Decision (agent, #188, passed debate).** The harness's `situations` mode gets an opt-in profile (`SITPROFILE=1`, `tools/BalanceHarness/SitProfile.cs`): Pull v Manage only, on the four starts, each tick binned by speed over the jet's own 1 g stall speed at its height and weight (the `EmDiagram.StallSpeed` formula), with flown turn rate, energy-height rate and the share of `EmDiagram`'s lift-limit rate per bin, the first tail-first (inside 60°, and 45°, of the other's tail within 1,200 m, held 2 s; recorded when the hold completes) and the deciding shot (a gun kill at the kill, a missile kill at the killer's last launch). Off, the run is byte-identical to main (`situations 400`, console and `--json`). Nothing in the game changed. Per the reading rule fixed in #188 before the run, applied unedited:
+
+- **Deciding bin:** 1.75-2.00 x the stall speed (91 m/s at 1 km, 112 m/s at 5 km, 4,592 Pa at its centre, for the jet as it spawns): 359 tail-firsts by Pull in 9,872 s of Pull's time there, 3.64 per 100 s, over the three manage starts (1,198 decided of 1,200 fights, 400 a start). The next, 2.00-2.25, has 267 in 11,764 s (2.27).
+- **Gap:** over those 9,872 s Pull flew 17.7°/s and Manage 19.1°/s at the same moments: -1.4°/s. Manage was turning faster.
+- **Branch:** the gap is under 2°/s (the bin is below the corner, 3.00 x), so the tail is **not won by slow-end turn rate**. The lever is on the energy side. No airframe-or-bot test and no target, as the rule says.
+- **Early tail:** 56% of Pull's 858 tail-firsts (60°) came before first pass + 10 s: over half, so it is about the first turn. Tight pass 93% of 361, wide 49% of 290, slow wide 63% of 288, low wide 56% of 280. Manage got the tail first 142 times (80% of them early), and in 198 fights neither did.
+
+**The lever a sweep can set next:** `Turning drag` (`Airframe.InducedDrag`, F1 jet page): the drag of the lift Pull is spending. In the deciding bin Pull's energy height falls at 18.5 m/s in fights it won and 12.3 m/s in fights it lost; Manage, in its own time at that speed, loses 2.1 m/s when it wins and gains 20.0 when it loses. Pull pays that and still gets the tail at a lower flown rate than Manage at the same moments. So the selling-out pull is not yet costing enough in that first turn. Burner thrust is the other energy lever; drag is named because it hits the jet that pulls and spares the one that manages.
+
+**Also seen.** Manage spends 54 to 65% of its time at 3.00-3.25 x (its corner), while Pull spreads over 1.5-3.0 x. Pull's deciding shots are guns (976 of 1,016) at 328 m from 2.25-2.50 x, with Manage at its corner (742 of 1,016 targets in 3.00-3.25). Flown rate goes over 100% of the lift-limit rate under 1.5 x: that is the level-turn rate, and a jet turning in the vertical gets gravity's help.
+
+**Alternatives.** Binning by m/s (shifts with height, which is what killed #134 and #174); the per-tick diagram (slow; per 250 m band, missile count and tenth of fuel is the same to a few tenths of a degree a second).
