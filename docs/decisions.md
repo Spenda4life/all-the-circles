@@ -957,6 +957,9 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
 
+## 2026-12-13: Space is the burner, and keyboard controls are rebindable
+Michael's play-test notes asked for better defaults with Space as the afterburner. Space was the alpha limiter (PR 158), Shift the burner; they swap: Space = burner, Shift = limiter off, Ctrl stays pull-to-the-limit, so the pull escalates on the left pinky (W/S, then Ctrl, then Shift). Rather than argue every default, the keyboard and mouse actions are rebindable on Settings → Keybinds (`game/Keybinds.cs`, saved to user://keybinds.cfg, two slots each, a key sits on one action only). Kept fixed: Esc, Enter and F1 (a player must never be locked out of the menus), mouse look, the controller layout and the debrief's keys (a separate screen with its own help).
+
 ## 2026-12-13: The radar scope becomes a TSD; matches start flying
 
 **Decision (agent, on the owner's notes of 2026-12-13).** The owner asked for the radar panel to be a tactical situation display that replaces the map at the start of a match: friendlies with all their information, enemies the ground radar saw as a single fading ping, enemies our radar sees with all their information, own ship 80% of the way down. Built in `game/HudTsd.cs`; `StartMatch` no longer opens the map.

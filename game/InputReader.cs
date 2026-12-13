@@ -23,6 +23,8 @@ namespace AllTheCircles.Game
 
         private static readonly bool[] _held = new bool[Map.Length];
         private static readonly bool[] _prev = new bool[Map.Length];
+        private static readonly bool[] _actHeld = new bool[Keybinds.Count];
+        private static readonly bool[] _actPrev = new bool[Keybinds.Count];
         private static readonly bool[] _mouseHeld = new bool[3];
         private static readonly bool[] _mousePrev = new bool[3];
         private static Vector2 _mouseAcc, _mouseFrame;
@@ -53,6 +55,7 @@ namespace AllTheCircles.Game
 
         public static void Feed(InputEvent e)
         {
+            if (Keybinds.TryCapture(e)) return; // the Keybinds page took it
             if (e is InputEventMouseMotion motion)
             {
                 if (Time.GetTicksMsec() / 1000f - _warpedAt < 0.15f) return;
@@ -77,6 +80,11 @@ namespace AllTheCircles.Game
                 _held[i] = Input.IsPhysicalKeyPressed(Map[i]);
             }
             _held[(int)GameKey.Enter] |= Input.IsPhysicalKeyPressed(Key.KpEnter);
+            for (int i = 0; i < _actHeld.Length; i++)
+            {
+                _actPrev[i] = _actHeld[i];
+                _actHeld[i] = Keybinds.Held((Bind)i);
+            }
 
             for (int i = 0; i < 3; i++)
             {
@@ -115,19 +123,19 @@ namespace AllTheCircles.Game
             bool a = Down(JoyButton.A), b = Down(JoyButton.B), x = Down(JoyButton.X), start = Down(JoyButton.Start), back = Down(JoyButton.Back);
             Or(GameKey.Shift, Input.GetJoyAxis(_pad, JoyAxis.TriggerRight) > 0.35f);
             Or(GameKey.S, Input.GetJoyAxis(_pad, JoyAxis.TriggerLeft) > 0.35f);
-            Or(GameKey.Tab, Down(JoyButton.Y));
+            OrAct(Bind.Map, Down(JoyButton.Y));
             switch (mode)
             {
                 case PadMode.Fly:
-                    _mouseHeld[0] |= a;
-                    _mouseHeld[1] |= b;
+                    OrAct(Bind.Gun, a);
+                    OrAct(Bind.Missile, b);
                     Or(GameKey.Space, x);
-                    Or(GameKey.H, back);
+                    OrAct(Bind.Help, back);
                     Or(GameKey.Escape, start);
                     break;
                 case PadMode.Dead:
-                    Or(GameKey.F, a);
-                    Or(GameKey.T, x);
+                    OrAct(Bind.NextJet, a);
+                    OrAct(Bind.TimeWarp, x);
                     Or(GameKey.Escape, start);
                     break;
                 case PadMode.Map: // A clicks, B is Ctrl+click
@@ -158,6 +166,7 @@ namespace AllTheCircles.Game
 
         private static bool Down(JoyButton b) => Input.IsJoyButtonPressed(_pad, b) && !_stale[(int)b];
         private static void Or(GameKey k, bool down) => _held[(int)k] |= down;
+        private static void OrAct(Bind b, bool down) => _actHeld[(int)b] |= down;
 
         private static bool Touched(int id)
         {
@@ -168,6 +177,10 @@ namespace AllTheCircles.Game
 
         public static bool Held(GameKey k) => _held[(int)k];
         public static bool Pressed(GameKey k) => _held[(int)k] && !_prev[(int)k];
+
+        /// <summary>A rebindable action (<see cref="Keybinds"/>), with its controller button folded in.</summary>
+        public static bool ActHeld(Bind b) => _actHeld[(int)b];
+        public static bool ActPressed(Bind b) => _actHeld[(int)b] && !_actPrev[(int)b];
 
         /// <summary>0 = left, 1 = right, 2 = middle.</summary>
         public static bool MouseHeld(int button) => _mouseHeld[button];
