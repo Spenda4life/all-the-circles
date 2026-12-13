@@ -41,6 +41,7 @@ namespace AllTheCircles.Game
         {
             Engine.MaxFps = 0; // as fast as vsync allows: smoothness matters more here than a frame cap
             DevMenu.Load();
+            JetStyle.ReadArgs();
             GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
             _world = new FlightWorld { Terrain = Terrain };
             AddChild(_world);

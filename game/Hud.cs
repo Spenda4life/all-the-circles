@@ -21,6 +21,9 @@ namespace AllTheCircles.Game
         /// <summary>The menu shows its Settings page instead of the front page (a page of <see cref="Phase.Menu"/>, issue #154).</summary>
         public bool SettingsOpen;
 
+        /// <summary>Settings shows its Keybinds page instead.</summary>
+        public bool KeybindsOpen;
+
         public static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
         public static readonly Color Warn = new Color(1f, 0.35f, 0.25f);
         public static readonly Color Amber = new Color(1f, 0.8f, 0.3f);
@@ -82,12 +85,17 @@ namespace AllTheCircles.Game
             act?.Invoke();
 
             if (Root.Phase != Phase.Menu) SettingsOpen = false; // a return to the menu lands on the front page
+            if (!SettingsOpen) KeybindsOpen = false;
+            if (!KeybindsOpen) Keybinds.CancelCapture();
 
             if (Root.Phase == Phase.Menu && SettingsOpen)
             {
                 // Enter does nothing here. Escape (Esc, B, Start) goes back through _pending, so the Start press that
                 // leaves Settings is not also the one that launches a match from the front page.
-                if (InputReader.Pressed(GameKey.Escape)) _pending = () => SettingsOpen = false;
+                // Esc while a key is being bound only cancels that (Keybinds.Busy); on Keybinds it goes back to Settings.
+                if (Keybinds.Capturing != null && InputReader.Pressed(GameKey.Escape)) Keybinds.CancelCapture(); // the controller's B
+                else if (InputReader.Pressed(GameKey.Escape) && !Keybinds.Busy)
+                    _pending = KeybindsOpen ? () => KeybindsOpen = false : () => SettingsOpen = false;
             }
             else if (Root.Phase == Phase.Menu)
             {
@@ -102,7 +110,7 @@ namespace AllTheCircles.Game
             {
                 if (InputReader.Pressed(GameKey.Enter) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
             }
-            else if (InputReader.Pressed(GameKey.H)) _showHelp = !_showHelp;
+            else if (InputReader.ActPressed(Bind.Help)) _showHelp = !_showHelp;
 
             TickEdits();
             TickWidgets();
@@ -115,7 +123,7 @@ namespace AllTheCircles.Game
         private int _dumpFrame;
         private string _dumpFail;
 
-        private string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : SettingsOpen ? "settings" : "front";
+        private string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : KeybindsOpen ? "keybinds" : SettingsOpen ? "settings" : "front";
         private bool MatchStarted => Root.World != null || (Root.Phase != Phase.Menu);
 
         private static void InjectKey(Key key, bool pressed) =>
@@ -272,6 +280,7 @@ namespace AllTheCircles.Game
         /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
         private void DrawSettings()
         {
+            if (KeybindsOpen) { DrawKeybinds(); return; }
             Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
             float w = Mathf.Min(1100 * _scale, W - 40);
             float x = (W - w) / 2f;
@@ -290,7 +299,9 @@ namespace AllTheCircles.Game
                 "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
                     ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · Y: map · Start: pause\n"
-                    : "<color=white>Controls</color>  W/S: pitch · A/D: roll · Shift: power, burner · Space: limiter off (cobra) · mouse: look · LMB: gun · RMB: missile · Tab: map · H: help · Esc: pause\n") +
+                    : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · " +
+                      $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 
@@ -300,6 +311,8 @@ namespace AllTheCircles.Game
             ry += 34 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
                 Root.InvertStick = !Root.InvertStick;
+            ry += 48 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = () => KeybindsOpen = true;
             ry += 56 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
             ry += 48 * _scale;
@@ -310,6 +323,53 @@ namespace AllTheCircles.Game
             ry += 40 * _scale;
             if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter))
                 _pending = () => SettingsOpen = false;
+        }
+
+        private static string K(Bind b) => Keybinds.Label(b);
+
+        /// <summary>
+        /// Keybinds: each action's two slots. Click one, then press a key or mouse button (Esc cancels, Delete clears it).
+        /// A key moves off whatever else it was on. Saved at once.
+        /// </summary>
+        private void DrawKeybinds()
+        {
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
+            float w = Mathf.Min(820 * _scale, W - 40);
+            float x = (W - w) / 2f;
+            float y = 30 * _scale;
+            Text(R(x, y, w, 60 * _scale), "KEYBINDS", _title);
+            y += 70 * _scale;
+            Text(R(x, y, w, 40 * _scale),
+                "<color=#cccccc>Click a slot, then press a key or mouse button. Esc cancels, Delete clears the slot. Saved as you go.</color>", _desc);
+            y += 34 * _scale;
+
+            var cap = Keybinds.Capturing;
+            bool live = !Keybinds.Busy; // the click or key that ends a capture must not also press a button here
+            float nameW = w - 2 * 190 * _scale, slotW = 180 * _scale, rowH = 32 * _scale;
+            for (int i = 0; i < Keybinds.Count; i++)
+            {
+                var b = (Bind)i;
+                Text(R(x, y + 6 * _scale, nameW, rowH), $"<color=white>{Keybinds.Name(b)}</color>", _label);
+                for (int s = 0; s < Keybinds.Slots; s++)
+                {
+                    bool waiting = cap.HasValue && cap.Value.bind == b && cap.Value.slot == s;
+                    string text = waiting ? "<color=#ffcc66>press a key…</color>" : Keybinds.Label(Keybinds.Get(b, s));
+                    if (text == "") text = "<color=#777777>-</color>";
+                    var r = R(x + nameW + s * 190 * _scale, y, slotW, rowH - 4 * _scale);
+                    if (Button(r, text, _buttonCenter, waiting) && live) { int slot = s; _pending = () => Keybinds.BeginCapture(b, slot); }
+                }
+                y += rowH;
+            }
+            y += 8 * _scale;
+            if (Keybinds.LastNote != null) Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>{Keybinds.LastNote}</color>", _desc);
+            y += 30 * _scale;
+            Text(R(x, y, w, 40 * _scale),
+                "<color=#999999>Fixed: Esc pause, Enter menus, F1 dev mode, mouse look, and the controller layout (left stick, R2 burner, LB limiter off, A gun, B missile, Y map).</color>",
+                _desc);
+            y += 50 * _scale;
+            if (Button(R(x, y, 220 * _scale, 40 * _scale), "Reset to defaults", _buttonCenter) && live) _pending = Keybinds.ResetAll;
+            if (Button(R(x + w - 200 * _scale, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter) && live)
+                _pending = () => KeybindsOpen = false;
         }
 
         // ------------------------------------------------------------------ online screens
@@ -587,7 +647,7 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt("F", "A")}: next · {InputReader.Prompt("Tab", "Y")}: map · {InputReader.Prompt("T", "X")}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(K(Bind.NextJet), "A")}: next · {InputReader.Prompt(K(Bind.Map), "Y")}: map · {InputReader.Prompt(K(Bind.TimeWarp), "X")}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 DrawContactsFor(st ?? me);
                 return;
             }
@@ -857,7 +917,7 @@ namespace AllTheCircles.Game
             var style = _desc;
             style.Center = true;
             Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
-                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt("H", "Back")} hides this · {InputReader.Prompt("Tab", "Y")}: map)</size></color>", style);
+                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(K(Bind.Help), "Back")} hides this · {InputReader.Prompt(K(Bind.Map), "Y")}: map)</size></color>", style);
         }
 
         private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
