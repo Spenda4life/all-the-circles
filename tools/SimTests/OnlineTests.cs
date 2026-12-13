@@ -366,6 +366,15 @@ namespace AllTheCircles.Tests
         [Test]
         public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
         {
+            var fl = WeaponDefs.Flare;
+            bool auto = fl.Auto;
+            fl.Auto = false; // the button releases flares: the script's, and the bots' own
+            try { FlaresAreDrawnOnClients(seed: 1); }
+            finally { fl.Auto = auto; }
+        }
+
+        private static void FlaresAreDrawnOnClients(int seed)
+        {
             const float lag = 0.06f, jitter = lag * 0.3f;
             // Stated tolerance on top of the link and the interpolation delay: three lost snapshots in a row (5% loss each).
             const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
@@ -373,7 +382,19 @@ namespace AllTheCircles.Tests
 
             using var s = new Session(2, lag: lag, loss: 0.05f);
             s.Run(1f);
-            s.Launch(seed: 10, teamSize: 3); // a match with flares in it (seeds 3, 4, 2, then 18 as bot flying changed; 10 has 40 with two missiles a jet)
+            s.Launch(seed: seed, teamSize: 3);
+            // The host's jet and its bots press the flare button on a script (the friends' jets fly from their inputs).
+            int scripted = 0;
+            var teams = new HashSet<int>();
+            foreach (var a in s.World.Aircraft)
+            {
+                if (a.Pilot == null || a.Pilot is RemotePilot) continue;
+                a.Pilot = new ScriptedFlares(a.Pilot);
+                scripted++;
+                teams.Add(a.Team);
+            }
+            Assert.That(scripted, Is.GreaterThanOrEqualTo(3));
+            Assert.That(teams.Count, Is.EqualTo(2));
             var host = new FlareLog();
             var firstShown = new List<Dictionary<int, int>> { new Dictionary<int, int>(), new Dictionary<int, int>() };
             var drawn = new List<Dictionary<int, Flare>> { new Dictionary<int, Flare>(), new Dictionary<int, Flare>() };
@@ -409,8 +430,8 @@ namespace AllTheCircles.Tests
                 aheadChecked++;
                 worstMiss = MathF.Max(worstMiss, Vector3.Distance(pos, h.Position));
             }
-            TestContext.WriteLine($"state {s.World.State} at {overAt * SimConfig.Dt:0} s, host flares {host.Released.Count}, positions checked {checkedPositions} (+{aheadChecked} of our own drawn ahead of the host), worst miss {worstMiss:0.0000} m, worst late {worstLate * 1000:0} ms (bound {lateTicks * SimConfig.Dt * 1000:0} ms)");
-            Assert.That(host.Released.Count, Is.GreaterThan(20), "the match had flares in it");
+            TestContext.WriteLine($"seed {seed}: state {s.World.State} at {overAt * SimConfig.Dt:0} s, host flares {host.Released.Count} ({scripted} jets scripted), positions checked {checkedPositions} (+{aheadChecked} of our own drawn ahead of the host), worst miss {worstMiss:0.0000} m, worst late {worstLate * 1000:0} ms (bound {lateTicks * SimConfig.Dt * 1000:0} ms)");
+            Assert.That(host.Released.Count, Is.GreaterThanOrEqualTo(2 * ScriptedFlares.Pairs * scripted), "every scripted pair was released");
             Assert.That(worstMiss, Is.LessThan(0.01f), "the same ballistic steps from the same start");
             Assert.That(worstLate, Is.LessThanOrEqualTo(lateTicks * SimConfig.Dt + 1e-4f), "drawn no further behind the host than the link, the interpolation delay and the tolerance");
 
