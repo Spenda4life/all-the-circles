@@ -2,7 +2,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4 }
+    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4, M, V }
 
     /// <summary>What the controller's buttons mean right now.</summary>
     public enum PadMode { Fly, Dead, Map, Menu, Over }
@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         {
             Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
             Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.F1,
-            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4,
+            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4, Key.M, Key.V,
         };
 
         private static readonly bool[] _held = new bool[Map.Length];
@@ -115,13 +115,15 @@ namespace AllTheCircles.Game
             bool a = Down(JoyButton.A), b = Down(JoyButton.B), x = Down(JoyButton.X), start = Down(JoyButton.Start), back = Down(JoyButton.Back);
             Or(GameKey.Shift, Input.GetJoyAxis(_pad, JoyAxis.TriggerRight) > 0.35f);
             Or(GameKey.S, Input.GetJoyAxis(_pad, JoyAxis.TriggerLeft) > 0.35f);
-            Or(GameKey.Tab, Down(JoyButton.Y));
+            Or(GameKey.M, Down(JoyButton.Y)); // map
             switch (mode)
             {
                 case PadMode.Fly:
                     _mouseHeld[0] |= a;
                     _mouseHeld[1] |= b;
                     Or(GameKey.Space, x);
+                    Or(GameKey.Tab, Down(JoyButton.RightShoulder)); // next target
+                    Or(GameKey.V, Down(JoyButton.RightStick));      // look at the target
                     Or(GameKey.H, back);
                     Or(GameKey.Escape, start);
                     break;

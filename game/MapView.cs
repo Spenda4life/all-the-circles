@@ -194,7 +194,7 @@ namespace AllTheCircles.Game
             Text(R(12 * _s, _map.End.Y + 7 * _s, W, 20 * _s),
                 _note != null && Now < _noteUntil ? $"<color=#ffcc4d><b>{_note}</b></color>"
                 : InputReader.UsingPad ? "<b>Stick</b> cursor · <b>A</b> go there, or follow a teammate · <b>B</b> select jet (empty = you) · <b>D-pad up/down</b> altitude · <b>RB</b> zoom · <b>Y</b> fly"
-                : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>Tab</b> fly", _small);
+                : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>M</b> fly", _small);
         }
 
         private void DrawGrid()

@@ -60,7 +60,9 @@ The flying is the flight test's, plus weapons.
 | Mouse | Right stick | Look around |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
-| Tab | Y | Map / fly |
+| Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
+| V | Right stick click | Hold the view on the designated enemy (again: let go) |
+| M | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
