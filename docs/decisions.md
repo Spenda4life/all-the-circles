@@ -956,3 +956,18 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 **Harness choices.** A match row reads the plans as `OnlineHost.CreateMatch` draws them for a team with no people (same stream, `seed ^ 0x5bd1e995`), copied into `SimRun.GameStart` because the host always seats a person on team 0. `ownCircle` sets the created bot's style to the game's (`BotStyle.Full`) plus the circle pick. Pass rows are unchanged: their reports come out of this branch byte for byte as from `main`. The two committed pass reports are re-flown here, since `main` had stopped matching them after the mid-air hulls (#156; shares moved by at most a point).
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
+
+## 2026-12-13: Fuel flow follows the air like thrust, rated at the spawn height (#114)
+
+**Decision (agent, #114, passed debate).** Fuel flow is the throttle's rated flow times the same density lapse as thrust, `(density / sea level)^0.75`, divided by that lapse at `Airframe.FuelRatedAltitude` (4,000 m, the spawn height; on the dev menu). One helper, `FlightBody.Lapse`, serves both `Thrust` and `FuelFlow`. `DryFuelFlow` and `BurnerFuelFlow` keep their values and now mean kg/s at the rated height. Burner: 10.7 kg/s at 1,000 m, 8.5 at 4,000 m, 6.1 at 8,000 m.
+
+**Why.** The owner wants the most efficient flight to last longest (2026-12-10). Rating the flow at the spawn height keeps burn unchanged where matches start, so fuel is not cheaper overall; it is dearer for a fight that sinks and cheaper for a jet that keeps its height, which is an energy trade. Fuel per newton is now the same at every height above `RamMach`.
+
+**No ram factor in the burn.** Thrust grows with Mach up to `RamMach`; the burn does not. A slow jet on the burner keeps paying full flow for less thrust, the over-pull cost of #116. Burn that followed thrust made, ram included, would make slow flight cheaper and reward hanging at the stall edge.
+
+**No speed-holding cruise.** The roadmap item's second half, a released trigger that holds the best-endurance speed, is not built. Bots never fly the released trigger (`Autopilot.HoldSpeed` sets the throttle every tick), so the harness could not measure it; for a person it would change what the released trigger means and aim below the 220 m/s cruise, toward the slow end #134 fights; and cruise burn is small: 0.54 kg/s over a whole 480 s match is 259 kg of 1,500 (17%). The burner is the clock.
+
+**Measured** (`-- 20`, `plans 50`, `duel 400`, main against the branch, same seeds): match length 1v1 103 → 110 s, 2v2 100 → 96 s, 4v4 113 → 121 s; fuel left 79% → 75%, 85% → 88%, 87% → 85%; at 20 matches a size these are within noise. Duel Full v Classic 71% → 70% from the normal start, 81% → 79% from a neutral pass. Plans: Low at 4v4 46% → 41% and Bait at 2v2 62% → 56%, recorded as round 20 in strategy.md, not retuned.
+
+**Alternatives.** Rating at sea level (cheaper fuel everywhere above it, a weaker clock); a ram factor in the burn (rewards slow flight); a lapse exponent of its own for fuel (two numbers to keep in step for no gain).
+

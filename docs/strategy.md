@@ -626,6 +626,24 @@ Cells that moved more than the ±7 points of noise: Flank v Cap 65% → 47% (2v2
 
 Ring defaults tried (start, end, final radius; 20 matches each of Cap v Cap, Flank v Flank and Flank v Cap at 2v2, draws): 60/330/4 km 0, 2, 2; 0/300/4 km 0, 1, 0; 30/300/5 km 0, 0, 0; 90/320/4 km 0, 1, 1; 120/320/4 km 1, 1, 1. All end the stall; 60/330/4 km was kept as the slowest close inside the bounds (115 m/s, about half of cruise), so a player has the most time to read it.
 
+## Round 20: fuel burn follows the air (2026-12-13, #114)
+
+Fuel flow is rated at the 4,000 m spawn height and lapses with air density like thrust (design.md, The match; decisions.md). Nothing was retuned. Before is `origin/main` bc83623, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 45% → 45% | 55% → 52% |
+| Low | 45% → 48% | 46% → 41% |
+| Rush | 48% → 52% | 49% → 49% |
+| Bracket | 50% → 51% | 48% → 52% |
+| Bait | 62% → 56% | 61% → 63% |
+| Stack | 56% → 58% | 47% → 44% |
+| Flank | 46% → 46% | 50% → 51% |
+| Pincer | 50% → 50% | 43% → 41% |
+| Cap | 47% → 44% | 53% → 58% |
+
+Two plans moved more than 5 points: Low at 4v4 (46% → 41%), a plan that fights low where the burn is now dearer, and Bait at 2v2 (62% → 56%). The issue's rule was to record a low plan that moves, not to retune it. Single 50-match cells are noisy: mirror matches, which are 50% by construction, moved by up to 20 points (Bracket v Bracket at 4v4, 44% → 64%), so only the overall columns are read here. Match length and fuel left over all pairings barely moved: 154 → 154 s and 77.1% → 76.6% at 2v2, 160 → 158 s and 78.3% → 78.1% at 4v4. Low's own matches leave 1 to 2 points less fuel (81.6% → 79.7% at 2v2, 82.8% → 81.6% at 4v4). Empty-tank crashes 2 → 4 and flameouts 4 → 8 (2v2), 2 → 10 (4v4), all in matches that run long. Counter cycles (each step won 60%+): 2v2 4 → 6, 4v4 1 → 3 (High > Pincer > Rush > High, Low > Stack > Rush > Low, Rush > Bracket > Stack > Rush); at this cell noise a cycle that comes or goes is not a finding.
+
 ## Jets: does a triangle emerge? (2026-12-07, #21)
 
 GOALS item 4: measure whether different airframes beat each other in a circle, before any second jet goes in the game. Three harness-only variants, each the default airframe with a few physics numbers changed, buying one thing and paying for it in the same physics (`tools/BalanceHarness/Jets.cs`; nothing in the game or its menu):
