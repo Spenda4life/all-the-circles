@@ -64,6 +64,7 @@ using AllTheCircles.Sim.Flight;
 //   ... -- [mode args] --json out.json        also write every table's numbers to out.json (same seeds: same file)
 //   ... -- --compare before.json after.json   print what moved between two runs, as a Markdown table for a PR
 //   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
+//   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
 
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
@@ -91,7 +92,7 @@ bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
-    return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null);
+    return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null, determinism);
 }
 if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
