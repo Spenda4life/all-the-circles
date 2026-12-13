@@ -131,6 +131,8 @@ namespace AllTheCircles.Game
             Engine.MaxFps = 0; // as fast as vsync allows
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
+            JetStyle.ReadArgs();
+            if (System.Array.IndexOf(args, "--jetshow") >= 0) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
@@ -601,6 +603,14 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>The flight model on its own: one jet, no combat.</summary>
+        public void StartJetShow()
+        {
+            var show = new JetShow();
+            GetTree().Root.AddChild(show);
+            GetTree().CurrentScene = show;
+            QueueFree();
+        }
+
         public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
