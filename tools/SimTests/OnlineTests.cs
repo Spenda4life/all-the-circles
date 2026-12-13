@@ -898,6 +898,40 @@ namespace AllTheCircles.Tests
             finally { foreach (var (t, v) in saved) t.Apply(v); }
         }
 
+        /// <summary>
+        /// An input whose view lag is NaN or infinite is dropped whole by the host: it is not taken, so it cannot reach the
+        /// rewind (a NaN would get through a clamp), and nothing throws. The same input with a finite view lag is taken.
+        /// </summary>
+        [Test]
+        public void AnInputWithANonFiniteViewLagIsDropped()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 3, teamSize: 1);
+            s.Run(1f);
+            var c = s.Clients[0];
+            int matchId = s.Server.Match.MatchId;
+            s.Frozen[0] = 1000; // the friend's own game stays quiet; only these packets come from its address
+            s.Frame(); // its last input, already sent, arrives
+            var peers = new List<OnlineHost.PeerStatus>();
+            int Taken() { s.Server.PeerStatuses(peers); return peers.Single().InputsTaken; }
+
+            int taken = Taken(), tick = s.World.Ticks + 20;
+            foreach (float lag in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            {
+                var bad = InputPacket(matchId, new[] { new InputMessage { Tick = tick++, AircraftId = c.Jet.Id, ViewLag = lag } }, Array.Empty<NetOrder>());
+                s.Wires[0].Send(0, bad, bad.Length);
+                s.Frame();
+                Assert.That(Taken(), Is.EqualTo(taken), $"a view lag of {lag} is not taken");
+            }
+            var good = InputPacket(matchId, new[] { new InputMessage { Tick = tick, AircraftId = c.Jet.Id, ViewLag = -5f } }, Array.Empty<NetOrder>());
+            s.Wires[0].Send(0, good, good.Length);
+            s.Frame();
+            Assert.That(Taken(), Is.EqualTo(taken + 1), "the same input with a finite (negative) view lag is");
+            Assert.That(s.Server.Faults, Is.Zero, "nothing thrown");
+            Assert.That(float.IsFinite(s.World.Get(c.Jet.Id).ViewDelay), Is.True);
+        }
+
         /// <summary>An Input packet as a client writes it (OnlineClient.SendInput), with whatever it claims.</summary>
         private static byte[] InputPacket(int matchId, IEnumerable<InputMessage> inputs, IEnumerable<NetOrder> orders)
         {
@@ -1638,6 +1672,67 @@ namespace AllTheCircles.Tests
             Assert.That(longest, Is.LessThan(25), "only as long as the friend's game stood still (20 ticks at most)");
             Assert.That(pilot.StoodIn - stood, Is.LessThan(10), "each input flies its own slot again");
             Assert.That(after[after.Count / 2], Is.LessThan(1f), "and prediction agrees with the host again");
+        }
+
+        /// <summary>
+        /// After the friend's game hitches, its clock stays behind the host's, so the view lag its inputs carry goes negative.
+        /// The host must still rewind each round by the true age of the picture the pilot aimed at, not that age plus the lost
+        /// time (before #179 the host clamped the view lag at 0, and a friend who hitched once was rewound too far for the rest
+        /// of the match). The true age is measured on the test's own clocks: the host tick that flies an input, less the
+        /// client's render time when it made that input.
+        /// </summary>
+        [Test]
+        public void ANegativeViewLagRewindsByTheTrueAge()
+        {
+            using var s = new Session(1, lag: 0.04f, loss: 0.02f);
+            s.Run(1f);
+            s.Launch(seed: 3, teamSize: 1);
+            s.World.Get(0).Pilot = null; // the host's jet only flies straight, so the match lasts
+            s.Run(1f);
+            var c = s.Clients[0];
+            var jet = s.World.Get(c.Jet.Id);
+            var pilot = (RemotePilot)jet.Pilot;
+            // The client's tick is private; a rename makes this throw here rather than pass quietly.
+            var tickField = typeof(OnlineClient).GetField("_tick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.That(tickField, Is.Not.Null, "OnlineClient keeps its tick in _tick");
+            var renderAt = new Dictionary<int, float>(); // client tick -> its render time, s, as the input made on it was sent
+
+            var before = new List<float>();
+            var after = new List<float>();
+            var lastLags = new List<float>();
+            int lastApplied = pilot.AppliedTick, lastStood = pilot.StoodIn;
+            int beforeFrames = (int)(4 * SimConfig.TickRate), afterFrames = (int)(6 * SimConfig.TickRate), tail = (int)(2 * SimConfig.TickRate);
+            float worst = 0f;
+            for (int k = 0; k < beforeFrames + afterFrames; k++)
+            {
+                if (k == beforeFrames) s.Frozen[0] = 20;
+                int flown = s.World.Ticks; // the host tick this frame flies
+                s.Frame();
+                // Net.Step updates RenderTime and then sends the input with it, so after the frame it is the newest input's.
+                if (c.Net != null && c.Net.RenderTime >= 0f) renderAt[(int)tickField.GetValue(c)] = c.Net.RenderTime;
+                // Only a slot flown on its own input: the applied tick moved on, and nothing stood in.
+                bool own = pilot.AppliedTick > lastApplied && pilot.StoodIn == lastStood;
+                lastApplied = pilot.AppliedTick;
+                lastStood = pilot.StoodIn;
+                if (!own || !renderAt.TryGetValue(pilot.AppliedTick, out float render)) continue;
+                float trueAge = flown - render / SimConfig.Dt;   // ticks from the picture the pilot saw to the tick it flies on
+                float error = jet.ViewDelay / SimConfig.Dt - trueAge;
+                worst = Math.Max(worst, Math.Abs(error));
+                (k < beforeFrames ? before : after).Add(error);
+                if (k >= beforeFrames + afterFrames - tail) lastLags.Add(pilot.AppliedTick - render / SimConfig.Dt);
+            }
+
+            static float Median(List<float> v) { var o = v.OrderBy(x => x).ToList(); return o[o.Count / 2]; }
+            TestContext.WriteLine($"own-input slots: {before.Count} before the hitch, {after.Count} after; view lag over the last 2 s " +
+                                  $"{lastLags.Min():0.0}..{lastLags.Max():0.0} ticks; error median {Median(before):0.00} before, " +
+                                  $"{Median(after):0.00} after, worst {worst:0.00} ticks");
+            Assert.That(before.Count, Is.GreaterThan(2 * SimConfig.TickRate), "the client's own inputs fly the jet before the hitch");
+            Assert.That(after.Count, Is.GreaterThan(4 * SimConfig.TickRate), "and after it");
+            Assert.That(lastLags.Count, Is.GreaterThan(SimConfig.TickRate));
+            Assert.That(lastLags.Max(), Is.LessThan(0f), "the client stayed behind: its view lag is negative over the last 2 s");
+            Assert.That(Math.Abs(Median(before)), Is.LessThanOrEqualTo(1f), "the rewind is the true age before the hitch");
+            Assert.That(Math.Abs(Median(after)), Is.LessThanOrEqualTo(1f), "and after it, with the view lag below 0");
+            Assert.That(worst, Is.LessThanOrEqualTo(2f), "on every own-input slot");
         }
 
         /// <summary>Who gets a seat back, and who doesn't: newcomers, a full game, a dead jet, the next match, forged and duplicate tokens.</summary>

@@ -210,6 +210,19 @@ namespace AllTheCircles.Tests
             p.Offer(new InputMessage { Tick = 5, ViewLag = 1000f });
             Fly(10);
             Assert.That(me.ViewDelay, Is.EqualTo(SimConfig.MaxRewind), "a client cannot ask for more than the rewind limit");
+
+            // A client whose clock fell behind (a hitch) sends a negative view lag: the delay already counts the lost time.
+            p.Now = 31;
+            p.Offer(new InputMessage { Tick = 6, ViewLag = -15f });
+            Assert.That(p.Delay, Is.EqualTo(25), "the longest trip");
+            Fly(31);
+            Assert.That(p.AppliedTick, Is.EqualTo(6));
+            Assert.That(me.ViewDelay, Is.EqualTo(10 * SimConfig.Dt).Within(1e-6f), "25 ticks of delay less the 15 the client's clock lost");
+            p.Now = 32;
+            p.Offer(new InputMessage { Tick = 7, ViewLag = -40f });
+            Fly(32);
+            Assert.That(p.AppliedTick, Is.EqualTo(7));
+            Assert.That(me.ViewDelay, Is.EqualTo(0f), "a view lag below minus the delay rewinds nothing, never into the future");
         }
 
         [Test]
