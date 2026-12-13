@@ -957,6 +957,14 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
 
+## 2026-12-13: The radar scope becomes a TSD; matches start flying
+
+**Decision (agent, on the owner's notes of 2026-12-13).** The owner asked for the radar panel to be a tactical situation display that replaces the map at the start of a match: friendlies with all their information, enemies the ground radar saw as a single fading ping, enemies our radar sees with all their information, own ship 80% of the way down. Built in `game/HudTsd.cs`; `StartMatch` no longer opens the map.
+
+**Calls made.** "Our radar" is read as the team's shared picture (`KnownContacts`), since the team already shares radar live, with filled against outline marking whether our own sensors hold the contact. The range is automatic (20/10/5/2.5 NM with hysteresis) rather than a fixed scale or a key: a fixed 10 NM missed the other team at the start (16 NM away), a fixed 20 NM crushed the merge into a few pixels, and keybinds are being reworked separately. An enemy we hold that is off the display is left to the HUD's edge arrows; a teammate off it, and a ground-radar ping off it, sit on the edge, since those are the ones that would otherwise vanish.
+
+**Alternatives.** A range key (could follow the keybind settings page); north-up (the map already is).
+
 ## 2026-12-13: Fuel flow follows the air like thrust, rated at the spawn height (#114)
 
 **Decision (agent, #114, passed debate).** Fuel flow is the throttle's rated flow times the same density lapse as thrust, `(density / sea level)^0.75`, divided by that lapse at `Airframe.FuelRatedAltitude` (4,000 m, the spawn height; on the dev menu). One helper, `FlightBody.Lapse`, serves both `Thrust` and `FuelFlow`. `DryFuelFlow` and `BurnerFuelFlow` keep their values and now mean kg/s at the rated height. Burner: 10.7 kg/s at 1,000 m, 8.5 at 4,000 m, 6.1 at 8,000 m.
