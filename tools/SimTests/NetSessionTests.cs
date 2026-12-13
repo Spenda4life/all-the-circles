@@ -156,15 +156,28 @@ namespace AllTheCircles.Tests
         [Test]
         public void FlaresAreDrawnAndHeardOnTheClockTheirJetIsDrawnOn()
         {
+            var fl = WeaponDefs.Flare;
+            bool auto = fl.Auto;
+            fl.Auto = false; // the button releases flares: the script's, and the bots' own
+            try { FlaresAreDrawnAndHeard(seed: 1); }
+            finally { fl.Auto = auto; }
+        }
+
+        private static void FlaresAreDrawnAndHeard(int seed)
+        {
             const float lag = 0.08f, jitter = 0.02f, loss = 0.05f;
             // On top of the link and the interpolation delay: three lost snapshots in a row.
             const float tolerance = 3f * SimConfig.SnapshotInterval * SimConfig.Dt;
             int lateTicks = (int)MathF.Ceiling((lag + jitter + SimConfig.InterpolationDelay + tolerance) / SimConfig.Dt);
             var types = new[] { AircraftType.Base, AircraftType.Base, AircraftType.Base };
-            const int seed = 17; // 3v3 with flares, the player's among them (5 drew none of the player's own after #115; 17 checks about 1,800 own positions on main and with #116's over-pull bleed)
             var server = World.CreateMatch(types, types, seed);
             server.Aircraft[0].IsPlayer = true;
-            var n = new NetSession(server, World.CreateMatch(types, types, seed), server.Aircraft[0].Id, new BotBrain(1), lag, jitter, loss, seed);
+            // The player's flares go up the input link and are predicted; two server bots, one on each side, flare too.
+            var n = new NetSession(server, World.CreateMatch(types, types, seed), server.Aircraft[0].Id, new ScriptedFlares(new BotBrain(1)), lag, jitter, loss, seed);
+            var bots = server.Aircraft.Where(a => a.Id != n.PlayerId).GroupBy(a => a.Team).Select(g => g.First()).ToList();
+            foreach (var a in bots) a.Pilot = new ScriptedFlares(a.Pilot);
+            int scripted = 1 + bots.Count;
+            Assert.That(bots.Select(a => a.Team).Distinct().Count(), Is.EqualTo(2));
 
             var log = new FlareLog();
             var firstShown = new Dictionary<int, int>();
@@ -206,8 +219,8 @@ namespace AllTheCircles.Tests
                 if (log.Objects[id].OwnerId == n.PlayerId) checkedOwn++; else checkedOthers++;
                 worstMiss = MathF.Max(worstMiss, Vector3.Distance(pos, h.Position));
             }
-            TestContext.WriteLine($"over at {overAt * SimConfig.Dt:0} s, server flares {log.Released.Count}, positions checked {checkedOwn} own + {checkedOthers} others, worst miss {worstMiss:0.0000} m");
-            Assert.That(log.Released.Count, Is.GreaterThan(20), "the match had flares in it");
+            TestContext.WriteLine($"seed {seed}: over at {overAt * SimConfig.Dt:0} s, server flares {log.Released.Count}, positions checked {checkedOwn} own + {checkedOthers} others, worst miss {worstMiss:0.0000} m");
+            Assert.That(log.Released.Count, Is.GreaterThanOrEqualTo(2 * ScriptedFlares.Pairs * scripted), "every scripted pair was released");
             Assert.That(checkedOwn, Is.GreaterThan(0), "the player's own flares are drawn");
             Assert.That(checkedOthers, Is.GreaterThan(0), "other jets' flares are drawn");
             Assert.That(worstMiss, Is.LessThan(0.01f), "the same ballistic steps from the same start");

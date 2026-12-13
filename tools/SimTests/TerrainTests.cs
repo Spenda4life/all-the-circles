@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using AllTheCircles.Sim.Flight;
 using NUnit.Framework;
 
@@ -59,25 +60,75 @@ namespace AllTheCircles.Tests
                     Assert.Fail($"height {i} differs between a one-thread and a parallel build");
         }
 
-        // Guards the build's cost (it runs at every match start). Built on one thread so the
-        // number is the work itself: process CPU time over a parallel build also counts idle
-        // workers spinning, which grows with the core count (4 s on 2 cores, 15 s on 12 threads;
-        // issue 79). CPU time, not wall time, so other processes on a loaded machine don't
-        // stretch it. The one-thread build costs about 2.5 s of CPU.
+        // Guards the build's cost (it runs at every match start), as a ratio to a calibration loop of
+        // the same kind of work timed back to back in the same process (issue 129). CPU time was not
+        // enough: it stretches with SMT contention and clock throttling on a loaded machine (11.1 s
+        // against an 8 s limit on the owner's PC), and counts every thread in the process. A count of
+        // work would not see a slower noise function. The loop below is a lattice hash plus quintic
+        // gradient interpolation, as the terrain's Perlin noise is, so a busy or throttled core slows
+        // both alike and the ratio stays put. Each is timed twice, interleaved, and the better run kept.
+        // Measured on 2026-12-13 (2-core cloud VM, 27 runs, 20 of them with a Release BalanceHarness
+        // loading both cores): 10.8 to 15.5, about 13.5 typical. The bound, 20, is about 1.5x that,
+        // so a build twice as costly (about 27) fails.
         [Test]
         public void BuildsQuickly()
         {
-            var proc = Process.GetCurrentProcess();
-            var cpu0 = proc.TotalProcessorTime;
-            var sw = Stopwatch.StartNew();
-            new Terrain(3, 1);
-            sw.Stop();
-            proc.Refresh();
-            double cpuMs = (proc.TotalProcessorTime - cpu0).TotalMilliseconds;
-            TestContext.WriteLine($"REPORT terrain build on one thread: {cpuMs:F0} ms CPU, {sw.ElapsedMilliseconds} ms wall");
-            Assert.That(cpuMs, Is.LessThan(LimitMs));
+            double build = double.MaxValue, calibration = double.MaxValue;
+            for (int run = 0; run < 2; run++)
+            {
+                calibration = Math.Min(calibration, Time(() => Calibration(CalibrationPoints)));
+                build = Math.Min(build, Time(() => new Terrain(3, 1)));
+            }
+            double ratio = build / calibration;
+            TestContext.WriteLine($"REPORT terrain build on one thread: {build:F0} ms, calibration {calibration:F0} ms, ratio {ratio:F2} (bound {MaxRatio})");
+            Assert.That(ratio, Is.LessThan(MaxRatio));
         }
 
-        private const double LimitMs = 8000;
+        private const double MaxRatio = 20;
+        private const int CalibrationPoints = 10_000_000;
+
+        private static double Time(Action work)
+        {
+            var sw = Stopwatch.StartNew();
+            work();
+            return sw.Elapsed.TotalMilliseconds;
+        }
+
+        /// <summary>Gradient noise at <paramref name="points"/> points: written here, not taken from sim/, so it is a fixed yardstick.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)] // fully optimised from the first call, as the build is by its second
+        private static float Calibration(int points)
+        {
+            float sum = 0f;
+            for (int p = 0; p < points; p++)
+            {
+                float x = (p % 1024) * 0.0371f, y = (p / 1024) * 0.0293f;
+                int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
+                float fx = x - x0, fy = y - y0;
+                float u = fx * fx * fx * (fx * (fx * 6f - 15f) + 10f), v = fy * fy * fy * (fy * (fy * 6f - 15f) + 10f);
+                float g00 = Corner(x0, y0, fx, fy), g10 = Corner(x0 + 1, y0, fx - 1f, fy);
+                float g01 = Corner(x0, y0 + 1, fx, fy - 1f), g11 = Corner(x0 + 1, y0 + 1, fx - 1f, fy - 1f);
+                float a = g00 + (g10 - g00) * u, b = g01 + (g11 - g01) * u;
+                sum += a + (b - a) * v;
+            }
+            return sum;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static float Corner(int ix, int iy, float dx, float dy)
+        {
+            ix = ((ix % 4096) + 4096) % 4096;
+            iy = ((iy % 4096) + 4096) % 4096;
+            uint h = (uint)ix * 0x9e3779b1u ^ (uint)iy * 0x85ebca77u ^ 0x27d4eb2fu;
+            h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+            int k = (int)(h >> 28);
+            return CornerX[k] * dx + CornerY[k] * dy;
+        }
+
+        private static readonly float[] CornerX = new float[16], CornerY = new float[16];
+
+        static TerrainTests()
+        {
+            for (int k = 0; k < 16; k++) { CornerX[k] = MathF.Cos(k * MathF.PI / 8f); CornerY[k] = MathF.Sin(k * MathF.PI / 8f); }
+        }
     }
 }
