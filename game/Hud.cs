@@ -15,6 +15,7 @@ namespace AllTheCircles.Game
 
         private TextStyle _label, _labelCenter, _big, _small, _count, _title, _buttonText, _buttonCenter, _desc;
         private bool _showHelp = true;
+        public bool ShowHelp { set => _showHelp = value; }
         private float _scale = 1f;
         private Action _pending;
 
@@ -103,6 +104,7 @@ namespace AllTheCircles.Game
                 if (InputReader.Pressed(GameKey.Enter) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
             }
             else if (InputReader.Pressed(GameKey.H)) _showHelp = !_showHelp;
+            else if (InputReader.Pressed(GameKey.Alpha4)) Merge = (MergeCue)(((int)Merge + 1) % 4); // merge-cue experiment
 
             TickEdits();
             TickWidgets();
@@ -600,6 +602,7 @@ namespace AllTheCircles.Game
             if (noseOn && w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
 
             DrawContactsFor(me);
+            DrawMergeCues(w, me);
             DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
             DrawGunPipper(w, me, mePos);
             DrawStores(me);

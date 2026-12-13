@@ -169,6 +169,9 @@ namespace AllTheCircles.Game
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
             foreach (string a in args) if (a.StartsWith("--debrief=")) _debriefArg = a.Substring(10);
+            foreach (string a in args) if (a == "--mergeshots") { _mergeShots = true; TeamSize = 1; }
+            foreach (string a in args)
+                if (a.StartsWith("--merge=")) Hud.Merge = a.Substring(8) switch { "off" => MergeCue.Off, "b" => MergeCue.Panel, "c" => MergeCue.Callout, _ => MergeCue.OnJet };
             ReadNetArgs(args);
             StartUpdateCheck(System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
             if (_debriefArg != null) { OpenDebriefArg(); return; }
@@ -1206,9 +1209,44 @@ namespace AllTheCircles.Game
             }
         }
 
+        private bool _mergeShots;
+
+        /// <summary>
+        /// --shot with --mergeshots (merge-cue experiment): at three moments of the first merge, freeze the world and save the
+        /// view with each merge cue, then quit.
+        /// </summary>
+        private void RunMergeShots(float dt)
+        {
+            _shotClock += dt;
+            int moment = (_shot - 1) / 4, look = (_shot - 1) % 4;
+            if (_shot == 0) { if (_shotClock > 1.5) { Save("menu"); StartMatch(); TimeScale = 6f; _hud.ShowHelp = false; } return; }
+            if (moment >= 3 || !Player.Alive || World.Time > 300f) { GetTree().Quit(); return; }
+            if (look == 0)
+            {
+                // Wait for the bandit inside the cue range: the first moment as it starts, then 4 s and 9 s later.
+                float range = NearestKnownRange();
+                if (moment == 0 && range > 2.0f * 1852f) { TimeScale = 6f; _shotClock = 0; return; }
+                TimeScale = 1f;
+                if (_shotClock < (moment == 0 ? 1.0 : moment == 1 ? 4.0 : 5.0)) return;
+                TimeScale = 0f;
+                Hud.Merge = MergeCue.OnJet;
+                _shotClock = 0;
+                _shot++;
+                return;
+            }
+            if (_shotClock < 0.4) return;
+            string[] names = { "a-onjet", "b-panel", "c-callout" };
+            int seq = _shot;
+            Save($"m{moment + 1}-{names[look - 1]}");
+            _shot = seq + 1;
+            Hud.Merge = look == 1 ? MergeCue.Panel : look == 2 ? MergeCue.Callout : MergeCue.OnJet;
+            if (look == 3) TimeScale = 1f;
+        }
+
         private void RunShots(float dt)
         {
             if (Online) { RunNetShots(dt); return; }
+            if (_mergeShots) { RunMergeShots(dt); return; }
             _shotClock += dt;
             switch (_shot)
             {
