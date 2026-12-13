@@ -26,6 +26,7 @@ namespace AllTheCircles.Sim.Net
             public Aircraft Jet;
             public RemotePilot Pilot;
             public readonly List<InputMessage> Arrived = new List<InputMessage>();
+            public InputMessage? Late; // the newest since the last tick that missed its slot
             public readonly int[] Seen = new int[SeenRing];
             public uint AckEvent;
             public ushort OrderApplied;
@@ -43,6 +44,7 @@ namespace AllTheCircles.Sim.Net
                 Jet = null;
                 Pilot = null;
                 Arrived.Clear();
+                Late = null;
                 for (int i = 0; i < SeenRing; i++) Seen[i] = -1;
                 OrderApplied = 0;
             }
@@ -443,11 +445,17 @@ namespace AllTheCircles.Sim.Net
                 m.Input.Pitch = Math.Clamp(m.Input.Pitch, -1f, 1f);
                 m.Input.Roll = Math.Clamp(m.Input.Roll, -1f, 1f);
                 m.Input.Throttle = Math.Clamp(m.Input.Throttle, -1f, 1f);
-                m.ViewLag = Math.Clamp(m.ViewLag, 0f, SimConfig.MaxRewind / SimConfig.Dt);
+                // Below 0 when the client's clock has fallen behind ours: the pilot's delay then counts that time too.
+                m.ViewLag = Math.Clamp(m.ViewLag, -NetConfig.MaxInputLead, SimConfig.MaxRewind / SimConfig.Dt);
                 m.AircraftId = p.Jet.Id; // a client flies its own jet and no other
-                // A repeat of an input we have, or one too late for its slot, would only make the pilot think the link got slower.
+                // A repeat of an input we have, or a straggler, would only make the pilot think the link got slower. But when
+                // only late ones come, they are all there is to fly on: the pilot gets the newest (RemotePilot.OfferLate).
                 if (!p.FirstSight(m.Tick)) continue;
-                if (p.Pilot.Delay >= 0 && m.Tick < p.Pilot.AppliedTick) continue;
+                if (p.Pilot.Delay >= 0 && m.Tick < p.Pilot.AppliedTick)
+                {
+                    if (p.Late is not InputMessage late || m.Tick > late.Tick) p.Late = m;
+                    continue;
+                }
                 if (p.Arrived.Count >= NetConfig.MaxArrivedInputs) break;
                 p.Arrived.Add(m);
                 p.InputsTaken++;
@@ -623,6 +631,8 @@ namespace AllTheCircles.Sim.Net
                 p.Pilot.Now = _world.Ticks;
                 foreach (var m in p.Arrived) p.Pilot.Offer(m);
                 p.Arrived.Clear();
+                if (p.Late is InputMessage late) p.Pilot.OfferLate(late);
+                p.Late = null;
             }
         }
 

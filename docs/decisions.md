@@ -956,3 +956,11 @@ Team 0 wins 50% ±2 of row M whichever jet it flew, so the seats are fair. By th
 **Harness choices.** A match row reads the plans as `OnlineHost.CreateMatch` draws them for a team with no people (same stream, `seed ^ 0x5bd1e995`), copied into `SimRun.GameStart` because the host always seats a person on team 0. `ownCircle` sets the created bot's style to the game's (`BotStyle.Full`) plus the circle pick. Pass rows are unchanged: their reports come out of this branch byte for byte as from `main`. The two committed pass reports are re-flown here, since `main` had stopped matching them after the mid-air hulls (#156; shares moved by at most a point).
 
 **Alternatives.** Paired intervals for the changes (tighter, since the rows share seeds; the unpaired ones are what the issue asked and already clear of zero). Flying more rows (entry factor, guns only): out of scope, they answer no adoption call.
+
+## 2026-12-12: Late inputs fly the jet and move its slots
+
+**Decision (agent, from the owner's play-test of v0.2.0).** When none of a friend's inputs make their slot any more, the host flies the newest one that arrives, and after 15 ticks of only late ones moves the input delay to where they arrive. The client accepts the host's acknowledgement going back, and keeps 2 s of its own inputs to replay from there.
+
+**Why.** The host dropped every input more than a tick too late, so that repeats and stragglers couldn't raise the delay. But the delay only rises from inputs that are taken, so a step of two ticks or more (a hitch on the friend's PC, which its clock never makes up, or a slower route) dropped every input after it for the rest of the match, and the jet held its last stick. The host's logs show it in all four matches of that evening with a friend in them: the friend heard all along, "inputs 0/s, stood in 60/s" to the end.
+
+**Alternatives.** Raising the delay at once to any late input: one burst after a stall would leave the delay high for minutes (it falls a tick every two seconds). Having the client's clock catch up after a hitch: covers hitches but not a slower route, and the host should not depend on it.

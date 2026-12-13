@@ -10,7 +10,10 @@ namespace AllTheCircles.Sim.Net
     /// is flown once, on one server tick, and a client replaying its unacknowledged inputs one per tick lines up with the
     /// server. A slot whose input was lost is flown on the freshest input that has arrived instead (it stands in). The delay
     /// is the longest trip seen lately: it rises at once to an input that would have missed its slot (one slot is flown
-    /// twice), and falls a tick when a couple of seconds of inputs all came early (one slot is skipped). It also sets the
+    /// twice), and falls a tick when a couple of seconds of inputs all came early (one slot is skipped). When every input has
+    /// started to miss its slot by more than that (the client's clock lost time in a hitch, or the route got slower), the
+    /// newest still flies the jet, and after <see cref="Patience"/> ticks the delay moves to where they arrive
+    /// (<see cref="OfferLate"/>). It also sets the
     /// jet's <see cref="Aircraft.ViewDelay"/>: how far behind this server tick the pilot saw the other jets when making the
     /// input (the delay plus the client's view lag, at most <see cref="SimConfig.MaxRewind"/>), for lag compensation.
     /// </summary>
@@ -22,20 +25,25 @@ namespace AllTheCircles.Sim.Net
         public int Delay { get; private set; } = -1;
         /// <summary>Slots flown on a stand-in because their own input never came.</summary>
         public int StoodIn { get; private set; }
+        /// <summary>The client tick of the newest input that has arrived (-1: none yet).</summary>
+        public int FreshestTick => _have ? _freshest.Tick : -1;
         /// <summary>The server tick about to be flown. The server sets it before it offers inputs and ticks.</summary>
         public int Now;
 
         private const int Window = 120; // arrivals per look at whether the delay can come down
+        private const int Patience = 15; // ticks of nothing but late inputs before the delay moves to them
         private readonly Dictionary<int, InputMessage> _queue = new Dictionary<int, InputMessage>();
         private readonly List<int> _old = new List<int>();
         private InputMessage _freshest;
         private bool _have;
         private int _shotsFired, _windowMax, _windowCount;
+        private int _lateSince = -1, _lateMax; // the server tick the late inputs began on (-1: the last one was in time), their longest trip
 
         /// <summary>Hands the pilot an input that just arrived.</summary>
         public void Offer(InputMessage m)
         {
             int trip = Now - m.Tick;
+            _lateSince = -1;
             if (Delay < 0 || trip > Delay) Delay = trip;
             _windowMax = Math.Max(_windowMax, trip);
             if (++_windowCount >= Window)
@@ -45,6 +53,24 @@ namespace AllTheCircles.Sim.Net
             }
             if (!_have || m.Tick > _freshest.Tick) { _freshest = m; _have = true; }
             _queue[m.Tick] = m;
+        }
+
+        /// <summary>
+        /// The newest of this tick's inputs that missed their slots, when none came in time. One that a newer input has
+        /// overtaken is of no use. Otherwise it is the pilot's stick as of now, so it stands in from here on; and if that is
+        /// all that comes for <see cref="Patience"/> ticks, the slots are in the wrong place and move back to them.
+        /// </summary>
+        public void OfferLate(InputMessage m)
+        {
+            if (_have && m.Tick <= _freshest.Tick) return;
+            _freshest = m;
+            _have = true;
+            if (_lateSince < 0) { _lateSince = Now; _lateMax = 0; }
+            _lateMax = Math.Max(_lateMax, Now - m.Tick);
+            if (Now - _lateSince < Patience) return;
+            Delay = _lateMax;
+            _lateSince = -1;
+            _windowMax = _windowCount = 0;
         }
 
         public void Think(World w, Aircraft self, float dt, ref ControlInput input)
@@ -98,6 +124,7 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Metres the own jet moved when a snapshot corrected the prediction, one sample per snapshot applied.</summary>
         public readonly List<float> Corrections = new List<float>();
 
+        private const int KeepInputs = 120; // ticks of own inputs kept though acknowledged: the server's slots can move back
         private int _shots, _ack = -1;
         private bool _synced, _haveOffset;
         private float _offset; // s from the server's clock to ours: the shortest trip a snapshot has taken lately
@@ -208,10 +235,10 @@ namespace AllTheCircles.Sim.Net
                 SnapshotTime = newest.Time;
                 Snapshots++;
                 foreach (var a in newest.Aircraft)
-                    if (a.Id == AircraftId && a.AckInputTick > _ack)
+                    if (a.Id == AircraftId && a.AckInputTick >= 0)
                     {
-                        _ack = a.AckInputTick;
-                        RoundTrips.Add(now - _ack * dt);
+                        if (a.AckInputTick > _ack) RoundTrips.Add(now - a.AckInputTick * dt);
+                        _ack = a.AckInputTick; // goes back when the server moves its slots to inputs that come later
                     }
                 // The shortest trip lately: it falls at once to a faster snapshot and creeps up after slower ones, so jitter
                 // moves the clock little and a link that slows down is followed.
@@ -219,7 +246,7 @@ namespace AllTheCircles.Sim.Net
                 if (!_haveOffset || lag < _offset) _offset = lag;
                 else _offset += (lag - _offset) * 0.02f;
                 _haveOffset = true;
-                if (Predict && me != null && me.Alive && _ack >= 0) Reconcile(me, predicted, dt); // until an input is in, fly free
+                if (Predict && me != null && me.Alive && _ack >= 0) Reconcile(me, predicted, tick, dt); // until an input is in, fly free
             }
             else if (Predict) View.Time += dt;
 
@@ -245,12 +272,13 @@ namespace AllTheCircles.Sim.Net
         /// The snapshot has just put the own jet where the server had it after input <see cref="_ack"/>: fly the inputs made
         /// since then again, and note how far that moved it from where it was predicted to be.
         /// </summary>
-        private void Reconcile(Aircraft me, Vector3 predicted, float dt)
+        private void Reconcile(Aircraft me, Vector3 predicted, int tick, float dt)
         {
-            _pending.RemoveAll(p => p.Tick <= _ack);
+            _pending.RemoveAll(p => p.Tick <= _ack && p.Tick <= tick - KeepInputs);
             var held = me.Input;
-            foreach (var (_, input) in _pending)
+            foreach (var (made, input) in _pending)
             {
+                if (made <= _ack) continue;
                 me.Input = input;
                 me.Fly(dt);
             }
