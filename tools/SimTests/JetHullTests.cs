@@ -60,7 +60,8 @@ namespace AllTheCircles.Tests
 
         public static readonly Jet F16 = BuildF16();
         public static readonly Jet SuperHornet = BuildSuperHornet();
-        public static Jet Of(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : F16;
+        public static readonly Jet Mirage = BuildMirage();
+        public static Jet Of(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : look == JetLook.Mirage2000 ? Mirage : F16;
 
         private static Jet BuildF16()
         {
@@ -101,17 +102,17 @@ namespace AllTheCircles.Tests
             return j;
         }
 
-        private static Jet BuildSuperHornet()
+        private static Jet BuildMirage()
         {
             var j = new Jet();
             j.Lofts.Add(new Loft
             {
-                Name = "body", Z0 = -9.15f, Length = 17.4f,
+                Name = "body", Z0 = -7.2f, Length = 14.1f,
                 At = t =>
                 {
-                    float nose = Math.Clamp(t / 0.3f, 0f, 1f), ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
-                    return (0.6f * ns + Smooth(0.3f, 0.45f, t) * 0.38f - Smooth(0.6f, 1f, t) * 0.55f,
-                            0.6f * ns + Smooth(0.28f, 0.42f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.35f, -0.16f * (1f - nose) + 0.04f);
+                    float nose = Math.Clamp(t / 0.33f, 0f, 1f), ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.7f);
+                    return (0.56f * ns + Smooth(0.3f, 0.45f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.12f,
+                            0.62f * ns + Smooth(0.3f, 0.45f, t) * 0.08f - Smooth(0.75f, 1f, t) * 0.2f, -0.12f * (1f - ns));
                 },
             });
             foreach (int side in new[] { -1, 1 })
@@ -119,31 +120,74 @@ namespace AllTheCircles.Tests
                 string sd = side < 0 ? "left" : "right";
                 j.Lofts.Add(new Loft
                 {
-                    Name = $"{sd} nacelle", Z0 = -0.5f, Length = 9.2f, Cx = 0.6f * side,
-                    At = t => { float taper = Smooth(0.6f, 1f, t); return (0.62f - 0.14f * taper, 0.62f - 0.12f * taper, -0.05f); },
+                    Name = $"{sd} intake", Z0 = -2.3f, Length = 5.0f, Cx = 0.72f * side,
+                    At = t =>
+                    {
+                        float open = Smooth(0f, 0.04f, t), fair = Smooth(0.55f, 1f, t);
+                        return ((0.42f - 0.2f * fair) * open + 0.02f, (0.55f - 0.25f * fair) * open + 0.02f, -0.05f - 0.05f * fair);
+                    },
+                });
+                j.Wings.Add(new Wing { Name = $"{sd} strake", RootLE = M(new Vector3(1.05f, 0.25f, -1.9f), side), RootChord = 1.1f, TipLE = M(new Vector3(1.55f, 0.27f, -1.25f), side), TipChord = 0.35f, Thick = Vector3.UnitY, RootT = 0.02f, TipT = 0.01f });
+                Vector3 rootLE = new Vector3(0.7f, -0.22f, -1.4f), tipLE = new Vector3(4.45f, -0.22f, 4.6f);
+                j.Wings.Add(new Wing { Name = $"{sd} wing", RootLE = M(rootLE, side), RootChord = 7.6f, TipLE = M(tipLE, side), TipChord = 1.0f, Thick = Vector3.UnitY, RootT = 0.24f, TipT = 0.035f });
+                j.Rails.Add(Rail(side, tipLE + new Vector3(0.1f, 0f, 0f), 1.0f, 2.6f));
+            }
+            j.Wings.Add(new Wing { Name = "fin", RootLE = new Vector3(0f, 0.5f, 1.4f), RootChord = 4.6f, TipLE = new Vector3(0f, 3.25f, 5.0f), TipChord = 1.0f, Thick = Vector3.UnitX, RootT = 0.09f, TipT = 0.03f });
+            j.Lofts.Add(Spine(-2.2f, 7.4f, 0.42f, 0.36f, 0.3f));
+            j.Nozzles.Add((new Vector3(0f, 0f, 6.95f), 0.5f, 1.0f));
+            j.Canopies.Add((new Vector3(0f, 0.5f, -3.05f), new Vector3(0.42f, 0.54f, 1.35f)));
+            return j;
+        }
+
+        private static Jet BuildSuperHornet()
+        {
+            var j = new Jet();
+            j.Lofts.Add(new Loft
+            {
+                Name = "body", Z0 = -9.15f, Length = 17.5f,
+                At = t =>
+                {
+                    float nose = Math.Clamp(t / 0.3f, 0f, 1f), ns = MathF.Pow(MathF.Sin(nose * MathF.PI / 2f), 0.65f);
+                    return (0.56f * ns + Smooth(0.26f, 0.42f, t) * 0.36f - Smooth(0.62f, 1f, t) * 0.5f,
+                            0.62f * ns + Smooth(0.25f, 0.4f, t) * 0.3f - Smooth(0.6f, 1f, t) * 0.55f,
+                            -0.18f * (1f - ns) + 0.02f - Smooth(0.25f, 0.4f, t) * 0.08f);
+                },
+            });
+            foreach (int side in new[] { -1, 1 })
+            {
+                string sd = side < 0 ? "left" : "right";
+                j.Lofts.Add(new Loft
+                {
+                    Name = $"{sd} nacelle", Z0 = -2.2f, Length = 10.9f, Cx = 0.72f * side,
+                    At = t =>
+                    {
+                        float grow = Smooth(0f, 0.12f, t), taper = Smooth(0.62f, 1f, t);
+                        return (0.3f + 0.36f * grow - 0.2f * taper, 0.3f + 0.42f * grow - 0.22f * taper, -0.12f + 0.06f * taper);
+                    },
                 });
                 j.Lofts.Add(new Loft
                 {
-                    Name = $"{sd} intake", Z0 = -3.1f, Length = 5.2f, Cx = 1.08f * side,
+                    Name = $"{sd} intake", Z0 = -2.4f, Length = 4.2f, Cx = 1.18f * side,
                     At = t =>
                     {
-                        float open = Smooth(0f, 0.05f, t), fair = Smooth(0.55f, 1f, t);
-                        return ((0.4f - 0.15f * fair) * open + 0.02f, (0.52f - 0.1f * fair) * open + 0.02f, -0.3f);
+                        float open = Smooth(0f, 0.05f, t), fair = Smooth(0.45f, 1f, t);
+                        return ((0.36f - 0.1f * fair) * open + 0.02f, (0.48f - 0.12f * fair) * open + 0.02f, -0.34f + 0.12f * fair);
                     },
                 });
-                j.Wings.Add(new Wing { Name = $"{sd} LEX front", RootLE = M(new Vector3(0.5f, 0.2f, -6.4f), side), RootChord = 7.6f, TipLE = M(new Vector3(1.35f, 0.16f, -3.1f), side), TipChord = 4.3f, Thick = Vector3.UnitY, RootT = 0.03f, TipT = 0.04f });
-                j.Wings.Add(new Wing { Name = $"{sd} LEX back", RootLE = M(new Vector3(1.35f, 0.16f, -3.1f), side), RootChord = 4.3f, TipLE = M(new Vector3(2.45f, 0.04f, -0.52f), side), TipChord = 2.1f, Thick = Vector3.UnitY, RootT = 0.04f, TipT = 0.05f });
-                Vector3 rootLE = new Vector3(1.15f, 0f, -1.2f), tipLE = new Vector3(6.4f, 0f, 1.6f);
-                j.Wings.Add(new Wing { Name = $"{sd} wing", RootLE = M(rootLE, side), RootChord = 4.8f, TipLE = M(tipLE, side), TipChord = 1.7f, Thick = Vector3.UnitY, RootT = 0.11f, TipT = 0.04f });
-                j.Rails.Add(Rail(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.7f, 3f));
-                j.Wings.Add(new Wing { Name = $"{sd} stabilator", RootLE = M(new Vector3(1.2f, -0.12f, 5.75f), side), RootChord = 3.2f, TipLE = M(new Vector3(4.05f, -0.24f, 8.1f), side), TipChord = 1.25f, Thick = Vector3.UnitY, RootT = 0.06f, TipT = 0.03f });
+                j.Wings.Add(new Wing { Name = $"{sd} LEX front", RootLE = M(new Vector3(0.5f, 0.24f, -5.7f), side), RootChord = 6.3f, TipLE = M(new Vector3(1.05f, 0.2f, -3.3f), side), TipChord = 4.4f, Thick = Vector3.UnitY, RootT = 0.03f, TipT = 0.05f });
+                j.Wings.Add(new Wing { Name = $"{sd} LEX middle", RootLE = M(new Vector3(1.05f, 0.2f, -3.3f), side), RootChord = 4.4f, TipLE = M(new Vector3(1.7f, 0.14f, -1.6f), side), TipChord = 3.0f, Thick = Vector3.UnitY, RootT = 0.05f, TipT = 0.06f });
+                j.Wings.Add(new Wing { Name = $"{sd} LEX back", RootLE = M(new Vector3(1.7f, 0.14f, -1.6f), side), RootChord = 3.0f, TipLE = M(new Vector3(2.3f, 0.06f, -0.6f), side), TipChord = 2.4f, Thick = Vector3.UnitY, RootT = 0.06f, TipT = 0.07f });
+                Vector3 rootLE = new Vector3(1.25f, 0.02f, -1.15f), tipLE = new Vector3(6.4f, 0.02f, 1.59f);
+                j.Wings.Add(new Wing { Name = $"{sd} wing", RootLE = M(rootLE, side), RootChord = 4.9f, TipLE = M(tipLE, side), TipChord = 1.75f, Thick = Vector3.UnitY, RootT = 0.14f, TipT = 0.05f });
+                j.Rails.Add(Rail(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.75f, 3f));
+                j.Wings.Add(new Wing { Name = $"{sd} stabilator", RootLE = M(new Vector3(1.15f, -0.12f, 5.6f), side), RootChord = 3.0f, TipLE = M(new Vector3(3.75f, -0.28f, 8.0f), side), TipChord = 1.0f, Thick = Vector3.UnitY, RootT = 0.07f, TipT = 0.03f });
                 var cant = new Vector3(MathF.Sin(20f * MathF.PI / 180f) * side, MathF.Cos(20f * MathF.PI / 180f), 0f);
-                var finRoot = new Vector3(0.95f * side, 0.45f, 3.2f);
-                j.Wings.Add(new Wing { Name = $"{sd} fin", RootLE = finRoot, RootChord = 3.4f, TipLE = finRoot + cant * 3.05f + new Vector3(0f, 0f, 2.2f), TipChord = 1.35f, Thick = new Vector3(cant.Y * side, -cant.X * side, 0f), RootT = 0.07f, TipT = 0.035f });
-                j.Nozzles.Add((new Vector3(0.6f * side, -0.05f, 8.7f), 0.46f, 1f));
+                var finRoot = new Vector3(1.0f * side, 0.55f, 1.7f);
+                j.Wings.Add(new Wing { Name = $"{sd} fin", RootLE = finRoot, RootChord = 3.9f, TipLE = finRoot + cant * 2.65f + new Vector3(0f, 0f, 2.1f), TipChord = 1.5f, Thick = new Vector3(cant.Y * side, -cant.X * side, 0f), RootT = 0.08f, TipT = 0.035f });
+                j.Nozzles.Add((new Vector3(0.6f * side, -0.08f, 8.75f), 0.44f, 0.9f));
             }
-            j.Lofts.Add(Spine(-3.9f, 9.5f, 0.42f, 0.55f, 0.32f));
-            j.Canopies.Add((new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f)));
+            j.Lofts.Add(Spine(-2.4f, 8.8f, 0.55f, 0.66f, 0.38f));
+            j.Canopies.Add((new Vector3(0f, 0.6f, -3.55f), new Vector3(0.48f, 0.6f, 2.05f)));
             return j;
         }
 
@@ -354,7 +398,7 @@ namespace AllTheCircles.Tests
     public class JetHullTests
     {
         private static JetHull Hull(JetLook look) => JetHull.Drawn(look);
-        private static readonly JetLook[] Looks = { JetLook.F16, JetLook.SuperHornet };
+        private static readonly JetLook[] Looks = { JetLook.F16, JetLook.SuperHornet, JetLook.Mirage2000 };
 
         // ------------------------------------------------------------------ convex distance
 
@@ -436,6 +480,7 @@ namespace AllTheCircles.Tests
 
         [TestCase(JetLook.F16)]
         [TestCase(JetLook.SuperHornet)]
+        [TestCase(JetLook.Mirage2000)]
         public void EveryDrawnPointIsInsideTheHull(JetLook look)
         {
             var hull = Hull(look);
@@ -450,6 +495,7 @@ namespace AllTheCircles.Tests
         /// </summary>
         [TestCase(JetLook.F16)]
         [TestCase(JetLook.SuperHornet)]
+        [TestCase(JetLook.Mirage2000)]
         public void TheHullOverboundsTheDrawnJetByAtMostThirtyCentimetres(JetLook look)
         {
             var hull = Hull(look);
@@ -457,13 +503,14 @@ namespace AllTheCircles.Tests
             var cs = new[] { 0.2f, 0.4f, 0.6f, 0.8f };
             var checkedPoints = DrawnPoints(look, Grid, cs, 12).Select(p => (p.name, q: p.p + p.n * d))
                 .Where(p => Drawn.PointDistance(look, p.q) >= d - 0.005f).ToList();
-            Assert.That(checkedPoints.Count, Is.GreaterThan(200), "enough points clear of the jet to say something");
+            Assert.That(checkedPoints.Count, Is.GreaterThan(150), "enough points clear of the jet to say something (the Mirage, fewest parts, has ~180)");
             var inside = checkedPoints.Where(p => hull.SurfaceDistance(p.q) < -0.005f).Select(p => $"{p.name}: {-hull.SurfaceDistance(p.q):0.000} m in").ToList();
             Assert.That(inside, Is.Empty, string.Join("\n", inside));
         }
 
         [TestCase(JetLook.F16)]
         [TestCase(JetLook.SuperHornet)]
+        [TestCase(JetLook.Mirage2000)]
         public void PointsAMetreClearOfTheDrawnJetAreOutside(JetLook look)
         {
             var jet = Drawn.Of(look);
@@ -506,8 +553,8 @@ namespace AllTheCircles.Tests
         public void TheGameJetsAreDrawnAsTheF16AndTheSuperHornet()
         {
             // The pass table flies the two jets there are, each with the hull of its look.
-            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16));
-            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornet));
+            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.Mirage2000));
+            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.F16));
             Assert.That(AircraftDefs.Base.Look, Is.EqualTo(JetLook.F16));
         }
 
@@ -583,7 +630,7 @@ namespace AllTheCircles.Tests
             yield return Crossing("crossing 90°, b banked 90°, above", Vector3.UnitZ, o => new Vector3(0, o, 0));
             yield return Crossing("crossing 90°, level, b ahead", Vector3.UnitY, o => new Vector3(o, 0, o) / MathF.Sqrt(2f));
             yield return OneCircle();
-            // The two jets meet: a rate jet (F-16) and a radius jet (Super Hornet, 13.6 m span).
+            // The two jets meet: a rate jet (Mirage 2000, 9.1 m span) and a radius jet (F-16).
             var tips = HeadOn("rate v radius head-on, wingtip into wingtip", o => new Vector3(o, 0, 0));
             tips.B = AircraftDefs.RadiusJet;
             yield return tips;

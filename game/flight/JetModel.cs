@@ -7,7 +7,8 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// A jet, built from code at true size with the nose toward -Z: <see cref="JetLook.F16"/> (15 m long, 10 m span, one
-    /// engine, chin intake) or <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX).
+    /// engine, chin intake: the radius jet), <see cref="JetLook.Mirage2000"/> (14.4 m, 9.1 m, tailless delta: the rate jet) or
+    /// <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX; unused since 2026-12-12).
     /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
     /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.
     /// </summary>
@@ -37,13 +38,18 @@ namespace AllTheCircles.Game
             Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f), Inlet = new Color(0.08f, 0.08f, 0.09f);
         private static readonly Color HornetPaint = new Color(0.52f, 0.55f, 0.58f), HornetDark = new Color(0.38f, 0.41f, 0.44f);
 
-        private StandardMaterial3D _paint;
+        private Material _paint;
+        private readonly List<Node3D> _fxBurner = new List<Node3D>();
+        private ShaderMaterial _diamondMat, _hazeMat;
 
         public override void _Ready()
         {
-            _paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f };
+            _paint = !JetStyle.Detail
+                ? new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.5f, Metallic = 0.15f, MetallicSpecular = 0.55f }
+                : JetStyle.Skin(Look, Tint);
             float size;
             if (Look == JetLook.SuperHornet) { BuildSuperHornet(); size = 1.2f; }
+            else if (Look == JetLook.Mirage2000) { BuildMirage(); size = 1f; }
             else { BuildF16(); size = 1f; }
             BuildVapour(size);
         }
@@ -111,67 +117,129 @@ namespace AllTheCircles.Game
 
         private void BuildSuperHornet()
         {
-            // Fuselage: a long drooped nose, a wide middle over two engines, tapering between the nacelles.
+            // Proportions from the F/A-18F (18.3 m long, 13.6 m span): nose to z = -9.15, wing root leading edge 44% back,
+            // a near-straight trailing edge, twin canted fins over the back of the wing, big stabilators by the nozzles.
             var body = new MeshBuilder();
-            body.Loft(64, 28, t =>
+            body.Loft(72, 28, t =>
             {
-                float z = -9.15f + 17.4f * t;
+                float z = -9.15f + 17.5f * t;
                 float nose = Mathf.Clamp(t / 0.3f, 0f, 1f);
-                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.7f);
-                float rx = 0.6f * noseShape + Smooth(0.3f, 0.45f, t) * 0.38f - Smooth(0.6f, 1f, t) * 0.55f;
-                float ry = 0.6f * noseShape + Smooth(0.28f, 0.42f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.35f;
-                float cy = -0.16f * (1f - nose) + 0.04f;
-                Color c = t < 0.09f ? Radome : HornetPaint;
+                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.65f);
+                float rx = 0.56f * noseShape + Smooth(0.26f, 0.42f, t) * 0.36f - Smooth(0.62f, 1f, t) * 0.5f;
+                float ry = 0.62f * noseShape + Smooth(0.25f, 0.4f, t) * 0.3f - Smooth(0.6f, 1f, t) * 0.55f;
+                float cy = -0.18f * (1f - noseShape) + 0.02f - Smooth(0.25f, 0.4f, t) * 0.08f;
+                Color c = t < 0.1f ? Radome : HornetPaint;
                 return (z, rx, ry, cy, c);
             });
             AddMesh(body);
 
             foreach (int side in new[] { -1, 1 })
             {
-                // Engine nacelles side by side, out to two nozzles.
+                // Engine nacelles side by side under the wing, out to two nozzles close together.
                 var nacelle = new MeshBuilder();
-                nacelle.Loft(32, 20, t =>
+                nacelle.Loft(36, 20, t =>
                 {
-                    float taper = Smooth(0.6f, 1f, t);
-                    return (-0.5f + 9.2f * t, 0.62f - 0.14f * taper, 0.62f - 0.12f * taper, -0.05f, t > 0.95f ? Metal : HornetPaint);
-                }, 0.6f * side);
+                    float grow = Smooth(0f, 0.12f, t), taper = Smooth(0.62f, 1f, t);
+                    return (-2.2f + 10.9f * t, 0.3f + 0.36f * grow - 0.2f * taper, 0.3f + 0.42f * grow - 0.22f * taper, -0.12f + 0.06f * taper, t > 0.96f ? Metal : HornetPaint);
+                }, 0.72f * side);
                 AddMesh(nacelle);
 
-                // Intakes under the leading-edge extensions, one each side.
+                // D-shaped intakes under the LEX, set off the fuselage, fairing back into the nacelles.
                 var intake = new MeshBuilder();
                 intake.Loft(24, 16, t =>
                 {
-                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.55f, 1f, t);
-                    return (-3.1f + 5.2f * t, (0.4f - 0.15f * fair) * open + 0.02f, (0.52f - 0.1f * fair) * open + 0.02f, -0.3f, t < 0.05f ? Inlet : HornetPaint);
-                }, 1.08f * side);
+                    float open = Smooth(0f, 0.05f, t), fair = Smooth(0.45f, 1f, t);
+                    return (-2.4f + 4.2f * t, (0.36f - 0.1f * fair) * open + 0.02f, (0.48f - 0.12f * fair) * open + 0.02f, -0.34f + 0.12f * fair, t < 0.05f ? Inlet : HornetPaint);
+                }, 1.18f * side);
                 AddMesh(intake);
 
-                // The leading-edge extension: a long blade from the windscreen to the wing root, its edge curving out (two
-                // straight pieces: slow then fast).
+                // The leading-edge extension: from beside the windscreen, a slow curve out, then fast to the wing.
                 var lex = new MeshBuilder();
-                lex.Surface(M(new Vector3(0.5f, 0.2f, -6.4f), side), 7.6f, M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, Vector3.Up, 0.03f, 0.04f, 0f, 1f, HornetPaint);
-                lex.Surface(M(new Vector3(1.35f, 0.16f, -3.1f), side), 4.3f, M(new Vector3(2.45f, 0.04f, -0.52f), side), 2.1f, Vector3.Up, 0.04f, 0.05f, 0f, 1f, HornetPaint);
+                lex.Surface(M(new Vector3(0.5f, 0.24f, -5.7f), side), 6.3f, M(new Vector3(1.05f, 0.2f, -3.3f), side), 4.4f, Vector3.Up, 0.03f, 0.05f, 0f, 1f, HornetPaint);
+                lex.Surface(M(new Vector3(1.05f, 0.2f, -3.3f), side), 4.4f, M(new Vector3(1.7f, 0.14f, -1.6f), side), 3.0f, Vector3.Up, 0.05f, 0.06f, 0f, 1f, HornetPaint);
+                lex.Surface(M(new Vector3(1.7f, 0.14f, -1.6f), side), 3.0f, M(new Vector3(2.3f, 0.06f, -0.6f), side), 2.4f, Vector3.Up, 0.06f, 0.07f, 0f, 1f, HornetPaint);
                 AddMesh(lex);
 
-                // Wings: 28° leading edge, short taper, a hinged trailing edge on the back 25%.
-                Vector3 rootLE = new Vector3(1.15f, 0f, -1.2f), tipLE = new Vector3(6.4f, 0f, 1.6f);
-                AddWing(side, rootLE, 4.8f, tipLE, 1.7f, 0.11f, 0.04f, 0.75f, HornetPaint, HornetDark);
-                AddTip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.7f, 3f);
+                // Wings: 28 deg leading edge, 4.9 m root chord, 1.75 m tip; trailing edge nearly straight; flaps on the back 25%.
+                Vector3 rootLE = new Vector3(1.25f, 0.02f, -1.15f), tipLE = new Vector3(6.4f, 0.02f, 1.59f);
+                AddWing(side, rootLE, 4.9f, tipLE, 1.75f, 0.14f, 0.05f, 0.75f, HornetPaint, HornetDark);
+                AddTip(side, tipLE + new Vector3(0.12f, 0f, 0f), 1.75f, 3f);
 
-                // Big stabilators beside the nozzles, slight anhedral.
-                AddStab(side, new Vector3(1.2f, -0.12f, 5.75f), 3.2f, new Vector3(4.05f, -0.24f, 8.1f), 1.25f, 0.06f, 0.03f, HornetPaint);
+                // Stabilators beside the nozzles: 43 deg leading edge, slight anhedral.
+                AddStab(side, new Vector3(1.15f, -0.12f, 5.6f), 3.0f, new Vector3(3.75f, -0.28f, 8.0f), 1.0f, 0.07f, 0.03f, HornetPaint);
 
-                // Twin fins, canted out 20° and set well forward of the stabilators.
+                // Twin fins canted out 20 deg on top of the nacelles, from over the wing's trailing edge to the stabilators.
                 var cant = new Vector3(Mathf.Sin(Mathf.DegToRad(20f)) * side, Mathf.Cos(Mathf.DegToRad(20f)), 0f);
-                Vector3 finRoot = new Vector3(0.95f * side, 0.45f, 3.2f);
-                AddFin(finRoot, 3.4f, finRoot + cant * 3.05f + new Vector3(0f, 0f, 2.2f), 1.35f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.07f, 0.035f, 0.7f);
+                Vector3 finRoot = new Vector3(1.0f * side, 0.55f, 1.7f);
+                AddFin(finRoot, 3.9f, finRoot + cant * 2.65f + new Vector3(0f, 0f, 2.1f), 1.5f, new Vector3(cant.Y * side, -cant.X * side, 0f), 0.08f, 0.035f, 0.7f);
 
-                AddNozzle(new Vector3(0.6f * side, -0.05f, 8.7f), 0.46f, 1f);
+                AddNozzle(new Vector3(0.6f * side, -0.08f, 8.75f), 0.44f, 0.9f);
             }
 
-            // Dorsal hump behind the canopy, and the canopy.
-            AddSpine(-3.9f, 9.5f, 0.42f, 0.55f, 0.32f, HornetPaint);
+            // Spine from the back of the canopy, wide and flat, over the engines to between the fins.
+            AddSpine(-2.4f, 8.8f, 0.55f, 0.66f, 0.38f, HornetPaint);
             AddCanopy(new Vector3(0f, 0.6f, -5.6f), new Vector3(0.46f, 0.5f, 1.8f), new Color(0.08f, 0.1f, 0.12f));
+        }
+
+        // ------------------------------------------------------------------ Mirage 2000 (the rate jet)
+
+        private void BuildMirage()
+        {
+            // Mirage 2000: 14.4 m long, 9.1 m span. A tailless 58 deg delta, half-cone intakes with shock cones, one tall
+            // fin, a long nose with a pitot probe. Nose at z = -7.2.
+            var body = new MeshBuilder();
+            body.Loft(64, 28, t =>
+            {
+                float z = -7.2f + 14.1f * t;
+                float nose = Mathf.Clamp(t / 0.33f, 0f, 1f);
+                float noseShape = Mathf.Pow(Mathf.Sin(nose * Mathf.Pi / 2f), 0.7f);
+                float rx = 0.56f * noseShape + Smooth(0.3f, 0.45f, t) * 0.1f - Smooth(0.7f, 1f, t) * 0.12f;
+                float ry = 0.62f * noseShape + Smooth(0.3f, 0.45f, t) * 0.08f - Smooth(0.75f, 1f, t) * 0.2f;
+                float cy = -0.12f * (1f - noseShape);
+                Color c = t < 0.11f ? Radome : t > 0.97f ? Metal : Paint;
+                return (z, rx, ry, cy, c);
+            });
+            AddMesh(body);
+            AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.008f, BottomRadius = 0.02f, Height = 1.1f, RadialSegments = 8 },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = Metal, Metallic = 0.8f, Roughness = 0.3f },
+                Position = new Vector3(0f, 0f, -7.7f), RotationDegrees = new Vector3(-90f, 0f, 0f),
+            });
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                // Half-cone intakes either side of the cockpit, fairing into the wing roots.
+                var intake = new MeshBuilder();
+                intake.Loft(28, 18, t =>
+                {
+                    float open = Smooth(0f, 0.04f, t), fair = Smooth(0.55f, 1f, t);
+                    return (-2.3f + 5.0f * t, (0.42f - 0.2f * fair) * open + 0.02f, (0.55f - 0.25f * fair) * open + 0.02f, -0.05f - 0.05f * fair, t < 0.04f ? Inlet : Paint);
+                }, 0.72f * side);
+                AddMesh(intake);
+                AddChild(new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 0.01f, BottomRadius = 0.26f, Height = 0.7f, RadialSegments = 16 },
+                    MaterialOverride = _paint,
+                    Position = new Vector3(0.62f * side, -0.05f, -2.45f), RotationDegrees = new Vector3(-90f, 0f, 0f),
+                });
+
+                // Small fixed strakes on the intakes just ahead of the wing.
+                var strake = new MeshBuilder();
+                strake.Surface(M(new Vector3(1.05f, 0.25f, -1.9f), side), 1.1f, M(new Vector3(1.55f, 0.27f, -1.25f), side), 0.35f, Vector3.Up, 0.02f, 0.01f, 0f, 1f, Paint);
+                AddMesh(strake);
+
+                // The delta: 58 deg leading edge, 7.4 m root chord, elevons on the back 18%.
+                Vector3 rootLE = new Vector3(0.7f, -0.22f, -1.4f), tipLE = new Vector3(4.45f, -0.22f, 4.6f);
+                AddWing(side, rootLE, 7.6f, tipLE, 1.0f, 0.24f, 0.035f, 0.82f, Paint, PaintDark);
+                AddTip(side, tipLE + new Vector3(0.1f, 0f, 0f), 1.0f, 2.6f);
+            }
+
+            // One tall swept fin, rudder on the back 30%.
+            AddFin(new Vector3(0f, 0.5f, 1.4f), 4.6f, new Vector3(0f, 3.25f, 5.0f), 1.0f, Vector3.Right, 0.09f, 0.03f, 0.7f);
+            AddSpine(-2.2f, 7.4f, 0.42f, 0.36f, 0.3f, Paint);
+            AddNozzle(new Vector3(0f, 0f, 6.95f), 0.5f, 1.0f);
+            AddCanopy(new Vector3(0f, 0.6f, -3.0f), new Vector3(0.42f, 0.48f, 1.4f), new Color(0.3f, 0.25f, 0.12f));
         }
 
         // ------------------------------------------------------------------ parts
@@ -187,7 +255,16 @@ namespace AllTheCircles.Game
             AddMesh(spine);
         }
 
-        private void AddCanopy(Vector3 at, Vector3 scale, Color tint) => AddChild(new MeshInstance3D
+        private void AddCanopy(Vector3 at, Vector3 scale, Color tint)
+        {
+            if (JetStyle.Detail)
+            {
+                if (Look == JetLook.SuperHornet) JetStyle.Canopy(this, -5.6f, -1.5f, 0.5f, 1.2f, 0.48f, tint, new[] { 0.17f, 0.56f }, new[] { -4.35f, -3.0f }); // two-seat F
+                else if (Look == JetLook.Mirage2000) JetStyle.Canopy(this, -4.4f, -1.7f, 0.42f, 1.04f, 0.42f, tint, new[] { 0.2f }, new[] { -3.35f });
+                else JetStyle.Canopy(this, -6.0f, -2.1f, 0.4f, 1.12f, 0.44f, tint, new[] { 0.66f }, new[] { -4.45f });
+                return;
+            }
+            AddChild(new MeshInstance3D
         {
             Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 32, Rings = 16 },
             MaterialOverride = new StandardMaterial3D
@@ -198,6 +275,7 @@ namespace AllTheCircles.Game
             Position = at,
             Scale = scale,
         });
+        }
 
         /// <summary>One wing (right side coordinates, mirrored by <paramref name="side"/>), its trailing edge hinged from <paramref name="hinge"/> of the chord.</summary>
         private void AddWing(int side, Vector3 rootLE, float rootChord, Vector3 tipLE, float tipChord, float rootT, float tipT, float hinge, Color paint, Color dark)
@@ -260,6 +338,7 @@ namespace AllTheCircles.Game
                 },
                 Position = rail + new Vector3(0.04f * side, 0.05f, -railLength * 0.5f),
             });
+            if (JetStyle.Detail) JetStyle.Missile(this, rail, railLength * 0.95f);
             var trail = new VortexTrail { Position = rail + Vector3.Back * railLength * 0.5f };
             AddChild(trail);
             if (side < 0) _tipL = trail; else _tipR = trail;
@@ -271,7 +350,7 @@ namespace AllTheCircles.Game
             AddChild(new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius * 1.18f, Height = length, RadialSegments = 28, CapTop = false, CapBottom = false },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = Metal, Metallic = 0.8f, Roughness = 0.35f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
+                MaterialOverride = JetStyle.Nozzle(Metal),
                 Position = at,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
@@ -284,7 +363,17 @@ namespace AllTheCircles.Game
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
 
-            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = FlameShader } };
+            _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = JetStyle.Fx ? JetStyle.FxFlameShader : FlameShader } };
+            if (JetStyle.Fx)
+            {
+                var fx = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
+                AddChild(fx);
+                fx.AddChild(JetStyle.Diamonds(radius, out var dm));
+                fx.AddChild(JetStyle.Haze(radius, out var hm));
+                _diamondMat ??= dm; _hazeMat ??= hm;
+                foreach (var mi in fx.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).MaterialOverride = mi.GetParent() == fx ? _hazeMat : _diamondMat;
+                _fxBurner.Add(fx);
+            }
             var flame = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
             AddChild(flame);
             flame.AddChild(new MeshInstance3D
@@ -424,8 +513,11 @@ void fragment() {
             // Trailing edge down is positive about each hinge (see FlightBody for the signs of the commands).
             _aileronR.Quaternion = Hinge(_aileronAxisR, -b.Aileron);
             _aileronL.Quaternion = Hinge(_aileronAxisL, b.Aileron);
-            _stabR.Quaternion = new Quaternion(Vector3.Right, -b.Elevator - 0.35f * b.Aileron);
-            _stabL.Quaternion = new Quaternion(Vector3.Right, -b.Elevator + 0.35f * b.Aileron);
+            if (_stabR != null)
+            {
+                _stabR.Quaternion = new Quaternion(Vector3.Right, -b.Elevator - 0.35f * b.Aileron);
+                _stabL.Quaternion = new Quaternion(Vector3.Right, -b.Elevator + 0.35f * b.Aileron);
+            }
             foreach (var (pivot, axis) in _rudders) pivot.Quaternion = axis * new Quaternion(Vector3.Up, -b.Rudder) * axis.Inverse();
 
             float burner = Mathf.Clamp(b.Power - 1f, 0f, 1f) * (b.Fuel > 0f ? 1f : 0f);
@@ -439,6 +531,10 @@ void fragment() {
                 flame.Scale = new Vector3(0.9f + 0.15f * burner, 0.9f + 0.15f * burner, (2.5f + 6.5f * burner) * wobble);
             }
             _flameMat.SetShaderParameter("heat", Mathf.Clamp(burner * 1.4f, 0f, 1f));
+            if (_paint is ShaderMaterial sm) sm.SetShaderParameter("jet_inv", new Projection(GlobalTransform.AffineInverse()));
+            foreach (var fx in _fxBurner) fx.Visible = dry > 0.05f || _frames < 4;
+            _diamondMat?.SetShaderParameter("heat", Mathf.Clamp(burner * 1.3f, 0f, 1f) * wobble);
+            _hazeMat?.SetShaderParameter("amount", burner > 0.02f ? 0f : 0.4f + dry); // the screen copy would hide the flame
             _flameMat.SetShaderParameter("flicker", _flicker);
             _burnerLight.LightEnergy = burner * 2.5f * wobble;
             _nozzleGlow.AlbedoColor = new Color(0.06f, 0.05f, 0.05f).Lerp(new Color(2.2f, 0.9f, 0.3f), burner).Lerp(new Color(0.35f, 0.12f, 0.05f), (1f - burner) * dry * 0.5f);

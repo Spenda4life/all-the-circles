@@ -20,11 +20,13 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>How a jet is drawn: only the picture, never how it flies (that is the airframe). The rate jet is drawn as
-    /// an F-16, the radius jet as an F/A-18E Super Hornet.</summary>
+    /// a Mirage 2000, the radius jet as an F-16 (the Super Hornet look is kept but unused).</summary>
     public enum JetLook
     {
         F16 = 0,
         SuperHornet = 1,
+        /// <summary>The rate jet's look since 2026-12-12 (Michael's call).</summary>
+        Mirage2000 = 2,
     }
 
     /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>
@@ -250,14 +252,14 @@ namespace AllTheCircles.Sim
         // The standard sim spec's two jets (campaign iteration 13): change them there and here together.
         public static readonly AircraftDef RateJet = new AircraftDef
         {
-            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16,
+            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.Mirage2000,
             Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
             WingScale = 0.85f, ThrustScale = 1.4f, FuelFlowScale = 1.4f, ExtraG = 1.5f,
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
-            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornet,
+            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.F16,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
             WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f,
         };

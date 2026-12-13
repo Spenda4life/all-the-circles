@@ -138,6 +138,8 @@ namespace AllTheCircles.Game
             Engine.MaxFps = 0; // as fast as vsync allows
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
+            JetStyle.ReadArgs();
+            if (System.Array.IndexOf(args, "--jetshow") >= 0) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
@@ -610,6 +612,14 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>The flight model on its own: one jet, no combat.</summary>
+        public void StartJetShow()
+        {
+            var show = new JetShow();
+            GetTree().Root.AddChild(show);
+            GetTree().CurrentScene = show;
+            QueueFree();
+        }
+
         public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
@@ -988,12 +998,12 @@ namespace AllTheCircles.Game
                 else if (InputReader.Pressed(GameKey.Enter)) { ReturnToMenu(); return; }
                 else if (InputReader.Pressed(GameKey.D) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
-            if (Phase == Phase.Playing && InputReader.Pressed(GameKey.M)) SetMapOpen(!MapOpen);
+            if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Map)) SetMapOpen(!MapOpen);
             KeepDesignation();
             if (Phase == Phase.Playing && Player.Alive && !MapOpen)
             {
-                if (InputReader.Pressed(GameKey.Tab)) CycleDesignation();
-                if (InputReader.Pressed(GameKey.V))
+                if (InputReader.ActPressed(Bind.NextTarget)) CycleDesignation();
+                if (InputReader.ActPressed(Bind.LookAtTarget))
                 {
                     if (DesignatedId < 0) CycleDesignation(); // nothing designated: take the nearest, then hold on it
                     Padlock = !Padlock && DesignatedId >= 0;
@@ -1002,8 +1012,8 @@ namespace AllTheCircles.Game
             }
             if (!Player.Alive && Phase == Phase.Playing)
             {
-                if (InputReader.Pressed(GameKey.T) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
-                if ((!MapOpen && InputReader.Pressed(GameKey.F)) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
+                if (InputReader.ActPressed(Bind.TimeWarp) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
+                if ((!MapOpen && InputReader.ActPressed(Bind.NextJet)) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
             }
         }
 
@@ -1050,7 +1060,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// Stick and throttle go straight to the flight computer. Weapons: A or left mouse guns, B or right mouse missile,
+        /// Stick and throttle go straight to the flight computer. Weapons (rebindable, see Keybinds): A or left mouse guns, B or right mouse missile,
         /// Flares are automatic. While the map is open the autopilot flies.
         /// </summary>
         private void ReadPlayerInput()
@@ -1059,9 +1069,9 @@ namespace AllTheCircles.Game
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
-            if (!InputReader.MouseHeld(0)) _gunBlocked = false;
-            Pilot.GunHeld = InputReader.MouseHeld(0) && !_gunBlocked;
-            if (InputReader.MousePressed(1))
+            if (!InputReader.ActHeld(Bind.Gun)) _gunBlocked = false;
+            Pilot.GunHeld = InputReader.ActHeld(Bind.Gun) && !_gunBlocked;
+            if (InputReader.ActPressed(Bind.Missile))
             {
                 Pilot.FireMissilePressed = true;
                 if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + 0.6f;
@@ -1266,9 +1276,10 @@ namespace AllTheCircles.Game
             _shotClock += dt;
             switch (_shot)
             {
-                case 0: if (_shotClock > 1.5) { Save("menu"); StartMatch(); } break;
-                case 1: if (_shotClock > 3.0) { Save("start"); TimeScale = 6f; } break;
-                case 2:
+                case 0: if (_shotClock > 1.5) { Save("menu"); _hud.SettingsOpen = _hud.KeybindsOpen = true; } break;
+                case 1: if (_shotClock > 1.0) { Save("keybinds"); _hud.SettingsOpen = false; StartMatch(); } break;
+                case 2: if (_shotClock > 3.0) { Save("start"); TimeScale = 6f; } break;
+                case 3:
                     if (NearestKnownRange() < 3000f || World.Time > 240f)
                     {
                         TimeScale = 1f;
@@ -1277,10 +1288,10 @@ namespace AllTheCircles.Game
                     }
                     else _shotClock = 0;
                     break;
-                case 3:
+                case 4:
                     if (World.Missiles.Count > 0 && _shotClock > 1.0 || _shotClock > 60.0) Save("fight");
                     break;
-                case 4: // the view held on the designated jet
+                case 5: // the view held on the designated jet
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) Save("padlock");

@@ -194,7 +194,7 @@ namespace AllTheCircles.Game
             Text(R(12 * _s, _map.End.Y + 7 * _s, W, 20 * _s),
                 _note != null && Now < _noteUntil ? $"<color=#ffcc4d><b>{_note}</b></color>"
                 : InputReader.UsingPad ? "<b>Stick</b> cursor · <b>A</b> go there, or follow a teammate · <b>B</b> select jet (empty = you) · <b>D-pad up/down</b> altitude · <b>RB</b> zoom · <b>Y</b> fly"
-                : "<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>M</b> fly", _small);
+                : $"<b>Click</b> go there · <b>click teammate</b> follow · <b>Ctrl+click</b> select jet (empty = you) · <b>Wheel</b> altitude · <b>Middle</b> zoom · <b>{Keybinds.Label(Bind.Map)}</b> fly", _small);
         }
 
         private void DrawGrid()
@@ -368,12 +368,12 @@ namespace AllTheCircles.Game
             if (!Me.Alive) text = "YOU ARE DOWN: you can still command your team";
             else if (Me.Threat != null)
             {
-                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt("TAB", "Y")}: fly, beam it, burner off (flares are automatic)";
+                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt(Keybinds.Label(Bind.Map), "Y")}: fly, beam it, burner off (flares are automatic)";
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
             }
             else if (Me.OutOfBoundsTime > 0f) { text = $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - Me.OutOfBoundsTime:0}s"; bg = new Color(0.6f, 0.1f, 0f); }
-            else if (near < SimConfig.MergeRange) { text = $"MERGE {Conv.Nm(near)}   {InputReader.Prompt("TAB", "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
+            else if (near < SimConfig.MergeRange) { text = $"MERGE {Conv.Nm(near)}   {InputReader.Prompt(Keybinds.Label(Bind.Map), "Y")}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
             else if (Me.Fuel <= 0f) { text = "OUT OF FUEL"; bg = new Color(0.5f, 0.1f, 0f); }
             else if (Me.FuelFraction < SimConfig.BingoFraction) text = "BINGO FUEL";
             Fill(r, bg);

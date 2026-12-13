@@ -31,6 +31,8 @@ namespace AllTheCircles.Tests
             public HostNetLog Log;
             public readonly List<string> LogLines = new List<string>();
             private readonly float _lag, _loss, _duplicate, _reorder;
+            /// <summary>Frames client <paramref name="i"/>'s game stands still for (a hitch): no packets read or sent, and its clock loses them.</summary>
+            public readonly Dictionary<int, int> Frozen = new Dictionary<int, int>();
 
             /// <param name="duplicate">Chance each datagram is sent twice (each copy with its own delay).</param>
             /// <param name="reorder">Chance each datagram is held back by up to 0.15 s more, so later ones overtake it.</param>
@@ -112,6 +114,7 @@ namespace AllTheCircles.Tests
                 for (int i = 0; i < Clients.Count; i++)
                 {
                     var c = Clients[i];
+                    if (Frozen.TryGetValue(i, out int left) && left > 0) { Frozen[i] = left - 1; continue; }
                     c.Poll(Now);
                     c.TakeMatch();
                     c.Update(SimConfig.Dt);
@@ -154,6 +157,7 @@ namespace AllTheCircles.Tests
         private sealed class Meter : ITransport
         {
             private readonly ITransport _inner;
+            public ITransport Inner => _inner;
             public int Max, Count;
             public long Bytes;
             /// <summary>Per peer: datagrams sent to it, and the largest.</summary>
@@ -1567,6 +1571,52 @@ namespace AllTheCircles.Tests
             Assert.That(s.World.Get(jet).Pilot, Is.SameAs(pilot));
             Assert.That(s.World.Get(jet).IsPlayer, Is.True);
             Assert.That(s.Server.Notices, Has.None.Contains("is back"));
+        }
+
+        public enum Slip { Hitch, Hitches, SlowerRoute }
+
+        /// <summary>
+        /// Inputs that all start arriving later than they did must still fly the jet: after the friend's game hitches (its clock
+        /// loses the time), keeps hitching, or the route gets slower. The host once dropped every one of them as too late, for
+        /// good, and the jet held its last stick (play-test of v0.2.0).
+        /// </summary>
+        [TestCase(Slip.Hitch)]
+        [TestCase(Slip.Hitches)]
+        [TestCase(Slip.SlowerRoute)]
+        public void InputsThatStartComingLaterStillFlyTheJet(Slip slip)
+        {
+            using var s = new Session(1, lag: 0.04f, loss: 0.02f);
+            s.Run(1f);
+            s.Launch(seed: 3, teamSize: 1);
+            s.World.Get(0).Pilot = null; // the host's jet only flies straight, so the match lasts
+            s.Run(5f);
+            var c = s.Clients[0];
+            var jet = s.World.Get(c.Jet.Id);
+            var pilot = (RemotePilot)jet.Pilot;
+            int delay = pilot.Delay;
+
+            if (slip == Slip.SlowerRoute) ((LaggyTransport)s.ClientTransports[0].Inner).LagSeconds += 0.1f;
+            int longest = 0, run = 0, freshest = pilot.FreshestTick;
+            for (int k = 0; k < 6 * SimConfig.TickRate; k++)
+            {
+                if (slip == Slip.Hitch && k == 0) s.Frozen[0] = 20;
+                if (slip == Slip.Hitches && k % 30 == 0 && k < 240) s.Frozen[0] = 5;
+                s.Frame();
+                // The host keeps getting a newer stick to fly: it never holds an old one.
+                run = pilot.FreshestTick > freshest ? 0 : run + 1;
+                freshest = pilot.FreshestTick;
+                longest = Math.Max(longest, run);
+            }
+            int stood = pilot.StoodIn, corrections = c.Net.Corrections.Count;
+            s.Run(3f);
+            Assert.That(jet.Alive && c.Jet.Alive && s.World.State == MatchState.Running, Is.True, "still flying");
+            var after = c.Net.Corrections.Skip(corrections).OrderBy(x => x).ToList();
+            TestContext.WriteLine($"delay {delay} -> {pilot.Delay} ticks, {pilot.StoodIn - stood} stood in over the last 3 s, longest without a fresh stick {longest} ticks; " +
+                                  $"corrections after: median {after[after.Count / 2]:0.00} m, max {after[^1]:0.0} m");
+            Assert.That(pilot.Delay, Is.GreaterThan(delay), "the inputs do come later");
+            Assert.That(longest, Is.LessThan(25), "only as long as the friend's game stood still (20 ticks at most)");
+            Assert.That(pilot.StoodIn - stood, Is.LessThan(10), "each input flies its own slot again");
+            Assert.That(after[after.Count / 2], Is.LessThan(1f), "and prediction agrees with the host again");
         }
 
         /// <summary>Who gets a seat back, and who doesn't: newcomers, a full game, a dead jet, the next match, forged and duplicate tokens.</summary>
