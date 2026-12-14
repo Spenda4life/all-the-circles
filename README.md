@@ -59,11 +59,11 @@ The flying is the flight test's, plus weapons. These are the keyboard defaults: 
 | WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
 | Shift | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall, a cobra that swings the nose round and dumps speed. Stall horn, STALL on the HUD and a big wing vapour cloud |
 | Space | R2 | Power, then burner (the key is full burner) |
-| Mouse | Right stick | Look around |
+| Mouse | Right stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
-| V | Right stick click | Hold the view on the designated enemy (again: let go) |
+| V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Map / fly |
 | F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
