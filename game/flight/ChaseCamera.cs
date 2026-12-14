@@ -26,11 +26,16 @@ namespace AllTheCircles.Game
         /// <summary>Captured mouse movement, in screen pixels.</summary>
         public void AddMouse(Vector2 relative)
         {
-            _mouseLook += relative * 0.2f;
+            _mouseLook += Invert(relative) * 0.2f;
             _mouseIdle = 0;
         }
 
         public void CentreLook() => _mouseLook = Vector2.Zero;
+
+        /// <summary>Manual look (mouse and right stick) the other way round on each axis: inverted by default (owner's ask, 2026-12-14).</summary>
+        public static bool InvertLookX = true, InvertLookY = true;
+
+        private static Vector2 Invert(Vector2 v) => new Vector2(InvertLookX ? -v.X : v.X, InvertLookY ? -v.Y : v.Y);
 
         /// <param name="pos">The jet as drawn (interpolated).</param>
         /// <param name="lookStick">Right stick, from <see cref="FlightControls.Look"/>.</param>
@@ -48,6 +53,7 @@ namespace AllTheCircles.Game
             _rot = _rot.Slerp(want.Normalized(), 1f - Mathf.Exp(-CameraTuning.Follow * dt)).Normalized();
 
             // Look: the stick's position is the view direction. The mouse accumulates, then drifts home.
+            lookStick = Invert(lookStick);
             Vector2 lookWant = new Vector2(lookStick.X * 160f, lookStick.Y * 75f) + extraLook;
             if (!frozen)
             {
@@ -98,5 +104,6 @@ namespace AllTheCircles.Game
         public static float Follow = 7f;     // 1/s: how tightly the view follows the jet's turns
         public static float Look = 9f;       // 1/s
         public static float Distance = 24f;  // m
+        public static float LostHold = 6f;   // s: a designation (and the view locked on it) outlasts losing sight of the jet this long
     }
 }

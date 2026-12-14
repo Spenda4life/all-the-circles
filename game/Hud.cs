@@ -299,9 +299,9 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · RB: next target · R3: look at it · Y: map · Start: pause\n"
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · RB: next target · R3: lock view on it · Y: map · Start: pause\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
-                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: look at it · " +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
                       $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
@@ -312,6 +312,12 @@ namespace AllTheCircles.Game
             ry += 34 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
                 Root.InvertStick = !Root.InvertStick;
+            ry += 48 * _scale;
+            float hw = bw / 2f - 4 * _scale;
+            if (Button(R(rx, ry, hw, 40 * _scale), ChaseCamera.InvertLookY ? "Look up/down: inverted" : "Look up/down: normal", _buttonCenter, ChaseCamera.InvertLookY))
+                ChaseCamera.InvertLookY = !ChaseCamera.InvertLookY;
+            if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
+                ChaseCamera.InvertLookX = !ChaseCamera.InvertLookX;
             ry += 48 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = () => KeybindsOpen = true;
             ry += 56 * _scale;
@@ -749,20 +755,19 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawDesignationArrow(World w, Aircraft me, Vector3 mePos)
         {
-            var t = w.Get(Root.DesignatedId);
-            if (t == null || !t.Alive) return;
-            Vector3 p = Root.InterpPosition(t);
-            float off = Mathf.RadToDeg(SimMath.Angle(me.Forward, t.Position - me.Position));
+            if (Root.DesignatedPoint() is not { } p) return;
+            float off = Mathf.RadToDeg(SimMath.Angle(me.Forward, p.S() - me.Position));
             bool onScreen = Project(p, out _);
             var c = new Vector2(W / 2f, H / 2f);
             float r = 190 * _scale, size = 16 * _scale;
+            string lost = Root.DesignationLost ? " · LOST" : "";
             if (Root.Padlock && onScreen)
             {
                 // The view is on it, so an arrow from the middle means nothing: say how far the nose has to come round.
-                Text(R(c.X - 150 * _scale, c.Y + r, 300 * _scale, 22 * _scale), $"VIEW HELD · {off:0}° OFF THE NOSE", _small.With(Designator).Centered());
+                Text(R(c.X - 180 * _scale, c.Y + r, 360 * _scale, 22 * _scale), $"VIEW LOCKED · {off:0}° OFF THE NOSE{lost}", _small.With(Designator).Centered());
                 return;
             }
-            if (onScreen && off < ArrowFromDeg) return;
+            if (onScreen && off < ArrowFromDeg && !Root.DesignationLost) return;
             Vector3 local = Root.Cam.GlobalTransform.AffineInverse() * p;
             var dir = new Vector2(local.X, -local.Y);
             dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Down; // dead astern: point down, "pull"
@@ -773,7 +778,7 @@ namespace AllTheCircles.Game
             DrawLine(c + dir * (r - 28 * _scale), bas, new Color(Designator, 0.6f), 2f, true);
             var label = c + dir * (r + size + 22 * _scale);
             Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale),
-                $"{off:0}°  {Conv.Nm(p.DistanceTo(mePos))}", _small.With(Designator).Centered());
+                $"{off:0}°  {Conv.Nm(p.DistanceTo(mePos))}{lost}", _small.With(Designator).Centered());
         }
 
         private const float ArrowFromDeg = 30f;
@@ -983,7 +988,7 @@ namespace AllTheCircles.Game
             var style = _desc;
             style.Center = true;
             Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
-                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(K(Bind.Help), "Back")} hides this · {InputReader.Prompt(K(Bind.NextTarget), "RB")}: next target · {InputReader.Prompt(K(Bind.LookAtTarget), "R3")}: look at it · {InputReader.Prompt(K(Bind.Map), "Y")}: map)</size></color>", style);
+                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(K(Bind.Help), "Back")} hides this · {InputReader.Prompt(K(Bind.NextTarget), "RB")}: next target · {InputReader.Prompt(K(Bind.LookAtTarget), "R3")}: lock view on it · {InputReader.Prompt(K(Bind.Map), "Y")}: map)</size></color>", style);
         }
 
         private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";

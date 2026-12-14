@@ -45,8 +45,14 @@ namespace AllTheCircles.Game
         /// Only the HUD and camera use it; the missile seeker still picks its own target, so nothing goes over the network.
         /// </summary>
         public int DesignatedId = -1;
-        /// <summary>The view is held on the designated target (V).</summary>
+        /// <summary>The view is locked on the designated target (V): it stays there until V again, or the target is gone.</summary>
         public bool Padlock;
+        /// <summary>Where the designated jet was when the team last saw it (sim units, World.Time), so a blink out of sight
+        /// (the blind spot behind the tail, the edge of the radar cone) doesn't throw the designation and the view lock away.</summary>
+        private System.Numerics.Vector3 _desigSeenPos, _desigSeenVel;
+        private float _desigSeenAt;
+        /// <summary>The designated jet is out of sight right now and is being held on its last known track.</summary>
+        public bool DesignationLost { get; private set; }
         /// <summary>
         /// Set when the match runs through the simulated network: <see cref="World"/> is then the client's picture
         /// (<see cref="NetSession.View"/>) and the authoritative world is <see cref="NetSession.Server"/>.
@@ -350,6 +356,7 @@ namespace AllTheCircles.Game
             TimeScale = 1f;
             SpectateTarget = null;
             DesignatedId = -1;
+            DesignationLost = false;
             Padlock = false;
             _following = null;
             _accumulator = 0f;
@@ -1104,17 +1111,47 @@ namespace AllTheCircles.Game
             var list = DesignationCandidates();
             if (list.Count == 0) { DesignatedId = -1; ShowToast("NO TARGETS", Hud.Amber, 1f); return; }
             int idx = list.FindIndex(a => a.Id == DesignatedId);
-            DesignatedId = list[(idx + 1) % list.Count].Id;
+            Designate(list[(idx + 1) % list.Count]);
         }
 
-        /// <summary>A designation lasts while the jet is alive and someone on the team still sees it.</summary>
+        private void Designate(Aircraft t)
+        {
+            DesignatedId = t.Id;
+            _desigSeenPos = t.Position;
+            _desigSeenVel = t.Velocity;
+            _desigSeenAt = World.Time;
+            DesignationLost = false;
+        }
+
+        /// <summary>
+        /// A designation lasts while the jet is alive and the team sees it, or saw it within <see cref="CameraTuning.LostHold"/>
+        /// seconds: a bandit slipping into the blind spot behind the tail is exactly when the locked view matters most.
+        /// </summary>
         private void KeepDesignation()
         {
             if (DesignatedId < 0) return;
             var t = World?.Get(DesignatedId);
-            if (Player != null && Player.Alive && t != null && t.Alive && Player.KnownContacts.Contains(DesignatedId)) return;
+            if (Player != null && Player.Alive && t != null && t.Alive)
+            {
+                if (Player.KnownContacts.Contains(DesignatedId)) { Designate(t); return; }
+                DesignationLost = true;
+                if (World.Time - _desigSeenAt <= CameraTuning.LostHold) return;
+            }
             DesignatedId = -1;
+            DesignationLost = false;
             if (Padlock) { Padlock = false; _chase.CentreLook(); }
+        }
+
+        /// <summary>
+        /// Where the designated jet is as far as the player knows (Godot space): where it is drawn while seen, else its last
+        /// seen track run on, so the lock never shows what the team can't see. Null when nothing is designated.
+        /// </summary>
+        public Vector3? DesignatedPoint()
+        {
+            var t = DesignatedId >= 0 ? World?.Get(DesignatedId) : null;
+            if (t == null) return null;
+            if (!DesignationLost) return InterpPosition(t);
+            return (_desigSeenPos + _desigSeenVel * (World.Time - _desigSeenAt)).G();
         }
 
         private void CycleSpectate()
@@ -1296,9 +1333,9 @@ namespace AllTheCircles.Game
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
             Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
-            var held = Padlock && follow == Player && !MapOpen ? World.Get(DesignatedId) : null;
+            Vector3? held = Padlock && follow == Player && !MapOpen ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
-                (x, z) => Terrain.Surface(x, -z), lookAt: held != null ? InterpPosition(held) : (Vector3?)null);
+                (x, z) => Terrain.Surface(x, -z), lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
 
             _flightHud.Body = follow.Body;

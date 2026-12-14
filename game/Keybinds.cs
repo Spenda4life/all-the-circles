@@ -68,7 +68,7 @@ namespace AllTheCircles.Game
             Bind.Gun => "Gun",
             Bind.Missile => "Missile",
             Bind.NextTarget => "Designate the next target",
-            Bind.LookAtTarget => "Hold the view on the target",
+            Bind.LookAtTarget => "Lock the view on the target",
             Bind.Map => "Map / fly",
             Bind.Help => "Tips on or off",
             Bind.NextJet => "Spectate: next jet",
