@@ -297,11 +297,11 @@ namespace AllTheCircles.Game
                 $"Heat-seeking missiles, flares and a 30 mm gun. Pick a loadout: everything you carry is weight the wing has to lift.\n\n" +
                 "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
-                "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
+                $"Flares: hold {InputReader.Prompt(Keybinds.Label(Bind.Flares), "LT")} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · RB: next target · R3: lock view on it · Y: map · Start: pause\n"
+                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · LT: flares · RB: next target · R3: lock view on it · Y: map · Start: pause\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
-                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
                       $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · Esc: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
@@ -861,7 +861,7 @@ namespace AllTheCircles.Game
                 Text(R(x + i * col, y + 46 * _scale, col, 18 * _scale), label, _small.With(c).Centered());
             }
             Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
-            Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 6 ? Amber : HudGreen);
+            Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 20 ? Amber : HudGreen);
             Color gun = me.GunOverheated || me.Rounds == 0 ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
             string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
             Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
@@ -884,7 +884,8 @@ namespace AllTheCircles.Game
             if (t > WeaponDefs.Flare.AutoFirst) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
             if (me.Flares <= 0) return "NO FLARES: BREAK INTO IT";
             good = beam;
-            return beam ? "FLARES OUT · HOLD THE BEAM" : "FLARES OUT · BEAM IT";
+            string key = InputReader.Prompt(Keybinds.Label(Bind.Flares), "LT");
+            return beam ? $"FLARES NOW ({key}) · HOLD THE BEAM" : $"FLARES NOW ({key}) · BEAM IT";
         }
 
         private void DrawWarnings(World w, Aircraft me)

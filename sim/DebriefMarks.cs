@@ -288,8 +288,18 @@ namespace AllTheCircles.Sim
             float k = UnitOf(q).Factor;
             lo *= k; hi *= k;
             if (hi - lo < 1e-3f) { lo -= 0.5f; hi += 0.5f; }
-            float step = NiceStep(hi - lo);
-            return ((float)Math.Floor(lo / step) * step / k, (float)Math.Ceiling(hi / step) * step / k, step / k);
+            // Rounding out widens the span, and a wider span can call for a coarser step (8,000 ft on 2,000s rounds out to
+            // 10,000, which reads in 5,000s): take the coarser one until the scale and its step agree.
+            float step = NiceStep(hi - lo), bottom = lo, top = hi;
+            for (int i = 0; i < 4; i++)
+            {
+                bottom = (float)Math.Floor(lo / step) * step;
+                top = (float)Math.Ceiling(hi / step) * step;
+                float again = NiceStep((top - bottom) * 0.999f);
+                if (again <= step * 1.001f) break;
+                step = again;
+            }
+            return (bottom / k, top / k, step / k);
         }
 
         /// <summary>

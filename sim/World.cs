@@ -328,25 +328,33 @@ namespace AllTheCircles.Sim
             return new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, Late = late, SpreadX = spreadRight, SpreadY = spreadUp };
         }
 
-        /// <summary>A pair of flares, thrown down and out to either side.</summary>
+        /// <summary>
+        /// A pair of flares, one to each side. Held, the pairs sweep a fan: each goes out at the next of five angles, from
+        /// nearly straight down to out past the wing line and a little up, so a burst spreads like a peacock's tail.
+        /// The angle comes from the count left, so it needs no state of its own.
+        /// </summary>
         private void DropFlares(Aircraft a)
         {
             var f = WeaponDefs.Flare;
             a.FlareCooldown = f.Interval;
-            if (a.Flares <= 0) { Emit(SimEventType.FlaresEmpty, a.Id, -1, a.Position, null); return; }
+            if (a.Flares <= 0) { a.FlareCooldown = 1f; Emit(SimEventType.FlaresEmpty, a.Id, -1, a.Position, null); return; } // one dry click a second, held
             int n = Math.Min(2, a.Flares);
+            float fan = FanAngles[(a.Flares / 2) % FanAngles.Length];
             a.Flares -= n;
             a.UpdateStores();
             if (a.Flares == 0) Emit(SimEventType.FlaresEmpty, a.Id, -1, a.Position, null);
             for (int i = 0; i < n; i++)
             {
                 float side = i == 0 ? -1f : 1f;
-                Vector3 kick = (-a.Up * 0.8f + a.Right * side * 0.6f) * f.Eject;
+                Vector3 kick = (-a.Up * MathF.Cos(fan) + a.Right * side * MathF.Sin(fan) - a.Forward * 0.2f) * f.Eject;
                 var p = a.Position - a.Forward * 5f;
                 Flares.Add(new Flare { Id = _nextId++, OwnerId = a.Id, Position = p, PrevPosition = p, Velocity = a.Velocity + kick });
             }
             Emit(SimEventType.Flares, a.Id, -1, a.Position, null);
         }
+
+        /// <summary>Radians off straight down (toward the side) for successive pairs: down, out, past the wing, back in.</summary>
+        private static readonly float[] FanAngles = { 0.35f, 1.0f, 1.75f, 1.3f, 0.65f };
 
         private void StepFlares(float dt)
         {

@@ -28,7 +28,7 @@ namespace AllTheCircles.Tests
             Assert.That(m.Memory, Is.EqualTo(0.4f), "coasts 0.4 s on the last line of sight");
             Assert.That(m.TrackGate, Is.EqualTo(5f), "5° track gate");
             Assert.That(WeaponDefs.Flare.BurnTime, Is.EqualTo(3f), "flares burn out over 3 s");
-            Assert.That(WeaponDefs.Flare.Interval, Is.EqualTo(0.5f), "a pair every 0.5 s");
+            Assert.That(WeaponDefs.Flare.Interval, Is.EqualTo(0.1f), "a pair every 0.1 s while held");
             var g = WeaponDefs.Gun;
             Assert.That(g.RoundsPerSecond, Is.EqualTo(30f));
             Assert.That(g.MuzzleSpeed, Is.EqualTo(1000f));
