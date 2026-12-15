@@ -1046,3 +1046,18 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 Measured (`PointToFlyTests`, burner, 6,000 m, 230 m/s, aim held 90° off the path for 12 s): the rate turn 47° in 3 s, 1,357 m circle, 218 m/s at the end; the radius turn 62° in 3 s, 803 m circle, 113 m/s.
 
 **Why.** Keeping the sim keeps bots, netcode and the strategy harness, so whatever proves fun here can come back to main as a change to the presentation and controls, not a second game (unlike the retired arcade mode, whose rules were the problem).
+
+## 2026-12-14: Ambiguous-cartoon: auto-fly at the target, a toggle to spend energy, an energy bar
+
+**Decision (owner, after flying point to fly: "difficult to control").** Supersedes the point-to-fly control above, on the experiment branch only.
+
+- **Auto-fly** (`PlayerPilot.Auto`): the autopilot flies at the designated target on its own (`PlayerPilot.ChaseLine`: straight at it beyond 2.5 km, blending to the gun's lead by 1 km), with the **best turn** (no harder than the buffet onset, keeps its speed). The cartoon theme always has a target: no sensors, so any enemy can be designated (Tab or RB cycles), and the nearest is taken when the target dies.
+- **Ctrl or LB toggles the max turn**, the instantaneous turn to the limit: the deliberate choice to spend energy for position. It stays on until toggled back.
+- **The mouse, stick or WASD only nudge** the autopilot's line (up to about 100° sideways and 70° up or down), and the nudge eases back once let go: lag, lead, high or low, or extend away, without flying the jet.
+- **Camera** behind the aircraft on the line to its target, so both are always in view.
+- **Energy bars** replace speed and height: energy height (h + v²/2g) on one fixed scale (12,000 m), split into height (blue) and speed (orange). A green tick marks the best-turn speed (speed short of it is slow, past it fast), and chevrons show energy coming in or going out. The target's bar sits under yours on the same scale.
+
+Measured (`AutoFlyTests`): against a jet crossing 3 km off at 90°, auto-fly closed to 2.1 km and sat 0.6° off its nose after 25 s with no input; the best and max turns as before (48° against 62° in 3 s, 1,359 m against 801 m circle, 218 against 112 m/s after 12 s).
+
+**Why.** The owner wants the plan easy to fly and energy the decision: the pursuit itself is automatic, so the inputs left are the ones that matter (where to sit relative to the target, and when to spend).
+

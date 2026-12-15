@@ -374,6 +374,7 @@ namespace AllTheCircles.Game
             ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
             _chase.Reset(Player.Rotation.G());
             _aim.Reset(Player.Rotation.G() * Vector3.Forward);
+            if (Pilot != null) Pilot.SpendTurn = false;
             Phase = Phase.Playing;
             SetMapOpen(false); // the match starts flying: the TSD shows the picture the map used to (owner's ask, 2026-12-13)
         }
@@ -1108,11 +1109,8 @@ namespace AllTheCircles.Game
         private List<Aircraft> DesignationCandidates()
         {
             var list = new List<Aircraft>();
-            foreach (var id in Player.KnownContacts)
-            {
-                var a = World.Get(id);
-                if (a != null && a.Alive && a.Team != Player.Team) list.Add(a);
-            }
+            foreach (var a in World.Aircraft) // the cartoon theme has no sensors: every enemy is there to pick
+                if (a.Alive && a.Team != Player.Team && (GameTheme.Cartoon || Player.KnownContacts.Contains(a.Id))) list.Add(a);
             var at = Player.Position;
             list.Sort((x, y) => System.Numerics.Vector3.DistanceSquared(x.Position, at).CompareTo(System.Numerics.Vector3.DistanceSquared(y.Position, at)));
             return list;
@@ -1142,6 +1140,18 @@ namespace AllTheCircles.Game
         /// </summary>
         private void KeepDesignation()
         {
+            if (GameTheme.Cartoon)
+            {
+                // Auto-fly needs a target: keep this one while it lives, else take the nearest enemy.
+                var cur = DesignatedId >= 0 ? World?.Get(DesignatedId) : null;
+                if (cur == null || !cur.Alive) DesignatedId = -1;
+                if (DesignatedId < 0 && Player != null && Player.Alive)
+                {
+                    var list = DesignationCandidates();
+                    if (list.Count > 0) Designate(list[0]);
+                }
+                return;
+            }
             if (DesignatedId < 0) return;
             var t = World?.Get(DesignatedId);
             if (Player != null && Player.Alive && t != null && t.Alive)
@@ -1186,9 +1196,13 @@ namespace AllTheCircles.Game
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             if (GameTheme.Cartoon)
             {
-                // Point to fly: the aim is where to go, Ctrl or LB the radius turn; the autopilot does the stick (PlayerPilot.Aim).
-                Pilot.Aim = _aim.Aim.S();
-                Pilot.AimRadius = _controls.RadiusTurn();
+                // Auto-fly: the autopilot chases the designated jet with the best turn; Ctrl or LB toggles the instantaneous
+                // turn that spends energy, and the mouse or stick only nudges the line (PlayerPilot.Auto).
+                Pilot.Auto = true;
+                Pilot.ChaseId = DesignatedId;
+                Pilot.NudgeYaw = _aim.Nudge.X;
+                Pilot.NudgePitch = _aim.Nudge.Y;
+                if (InputReader.ActPressed(Bind.PullToLimit)) Pilot.SpendTurn = !Pilot.SpendTurn;
                 Pilot.Stick.OverPull = Keybinds.Held(Bind.LimiterOff);
             }
             if (MapOpen) { Pilot.GunHeld = false; return; }
@@ -1357,7 +1371,7 @@ namespace AllTheCircles.Game
             {
                 if (Pilot == null || follow.Pilot != Pilot) _aim.Reset(follow.Velocity.G()); // a bot in the seat: look where it flies
                 else if (Phase == Phase.Playing) _aim.AddRate(_controls.AimRate(), dt);
-                _aim.Update(Cam, InterpPosition(follow), follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
+                _aim.Update(Cam, InterpPosition(follow), DesignatedPoint(), follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
                 _scenery.Follow(Cam, follow.Velocity.G());
                 _flightHud.Visible = false;
                 return;

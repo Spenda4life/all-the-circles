@@ -310,13 +310,22 @@ namespace AllTheCircles.Sim
         public bool FireMissilePressed; // latched until the next tick reads it
 
         /// <summary>
-        /// Point to fly (the cartoon theme): when set, the autopilot turns toward this world direction instead of reading the
-        /// stick, keeping clear of the ground. The throttle and the limiter still come from <see cref="Stick"/>.
+        /// Auto-fly (the cartoon theme): the autopilot flies the stick, keeping clear of the ground, toward
+        /// <see cref="ChaseId"/> (see <see cref="ChaseLine"/>) or, with no target, on along the present heading, bent by the
+        /// player's <see cref="NudgeYaw"/> and <see cref="NudgePitch"/>. The throttle and the limiter still come from <see cref="Stick"/>.
         /// </summary>
-        public Vector3? Aim;
-        /// <summary>With <see cref="Aim"/>: the radius turn, pulled to the limit (smallest circle, bleeds speed). Otherwise the
-        /// rate turn, no harder than the buffet onset (the best turn that keeps its speed).</summary>
-        public bool AimRadius;
+        public bool Auto;
+        /// <summary>The jet to fly at; -1 for none.</summary>
+        public int ChaseId = -1;
+        /// <summary>Radians right of, and above, the auto line: the player's only steering.</summary>
+        public float NudgeYaw, NudgePitch;
+        /// <summary>
+        /// The instantaneous turn, pulled to the limit: the tightest, quickest turn there is, paid for in speed. Otherwise the
+        /// best turn, no harder than the buffet onset, the hardest turn that keeps its speed.
+        /// </summary>
+        public bool SpendTurn;
+        /// <summary>The direction auto-fly asked for on the last tick (before the ground's say), for the HUD.</summary>
+        public Vector3 Commanded { get; private set; }
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
@@ -328,10 +337,14 @@ namespace AllTheCircles.Sim
                 Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
             }
-            else if (Aim.HasValue)
+            else if (Auto)
             {
-                float maxG = AimRadius ? float.MaxValue : self.Body.BuffetG();
-                Vector3 dir = Autopilot.ApplySafety(world, self, Aim.Value, ref maxG);
+                var target = ChaseId >= 0 ? world.Get(ChaseId) : null;
+                Vector3 line = target != null && target.Alive && target != self ? ChaseLine(self, target)
+                    : SimMath.SafeNormalize(SimMath.Flat(self.Velocity), SimMath.Flat(self.Forward));
+                Commanded = Nudge(line, NudgeYaw, NudgePitch);
+                float maxG = SpendTurn ? float.MaxValue : self.Body.BuffetG();
+                Vector3 dir = Autopilot.ApplySafety(world, self, Commanded, ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 input.Throttle = Stick.Throttle;
                 input.OverPull = Stick.OverPull;
@@ -347,6 +360,30 @@ namespace AllTheCircles.Sim
             }
             input.FireMissile = FireMissilePressed;
             FireMissilePressed = false;
+        }
+
+        private const float LeadFrom = 2500f, LeadBy = 1000f; // m: pure pursuit beyond, gun lead inside
+
+        /// <summary>
+        /// Where auto-fly points at a target: straight at it far out, blending to the gun's lead close in, so the nose
+        /// cuts the corner for a shot as the range closes.
+        /// </summary>
+        public static Vector3 ChaseLine(Aircraft me, Aircraft t)
+        {
+            Vector3 to = t.Position - me.Position;
+            float d = to.Length();
+            Vector3 pure = SimMath.SafeNormalize(to, me.Forward);
+            if (d > LeadFrom) return pure;
+            Vector3 lead = Gunnery.Aim(me, t, out _);
+            return SimMath.SafeNormalize(Vector3.Lerp(pure, lead, SimMath.Clamp01((LeadFrom - d) / (LeadFrom - LeadBy))), pure);
+        }
+
+        /// <summary>The line turned <paramref name="yaw"/> right and <paramref name="pitch"/> up, never past 80° from level.</summary>
+        public static Vector3 Nudge(Vector3 line, float yaw, float pitch)
+        {
+            float heading = MathF.Atan2(line.X, line.Z) + yaw;
+            float el = SimMath.Clamp(MathF.Asin(SimMath.Clamp(line.Y, -1f, 1f)) + pitch, -1.4f, 1.4f);
+            return new Vector3(MathF.Cos(el) * MathF.Sin(heading), MathF.Sin(el), MathF.Cos(el) * MathF.Cos(heading));
         }
     }
 }
