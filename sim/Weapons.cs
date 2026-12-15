@@ -18,7 +18,7 @@ namespace AllTheCircles.Sim
         public static float Of(Aircraft t, Vector3 from, Vector3 position, Vector3 forward)
         {
             var b = t.Body;
-            float engine = b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f) : 0.08f;
+            float engine = Engine(b);
             // +1 seen from straight ahead, -1 from straight behind.
             float r = Vector3.Dot(forward, SimMath.SafeNormalize(from - position, forward));
             var m = WeaponDefs.Missile;
@@ -26,6 +26,10 @@ namespace AllTheCircles.Sim
             float heat = engine * aspect + m.SkinHeat * b.Mach * b.Mach; // the skin warms with speed
             return t.JammerPairs > 0 ? heat * MathF.Pow(WeaponDefs.Pods.JammerHeatMask, t.JammerPairs) : heat;
         }
+
+        /// <summary>The engine's heat at its power now: idle 0.45, full dry 1, more on the burner; a dead engine is cold.</summary>
+        public static float Engine(Flight.FlightBody b) =>
+            b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f) : 0.08f;
 
         /// <summary>How far away a source this hot can be picked up.</summary>
         public static float DetectRange(MissileDef d, float heat) => d.RangeAtUnitHeat * MathF.Sqrt(Math.Max(heat, 0f));

@@ -193,7 +193,7 @@ namespace AllTheCircles.Sim
             if (Time >= NextSweep) UpdateSweep();
 
             // 5. Seekers and sensors for next tick, then win check.
-            foreach (var a in Aircraft) UpdateLock(a, dt);
+            foreach (var a in Aircraft) { UpdateTemperature(a, dt); UpdateLock(a, dt); }
             Sensors.Update(this);
             CheckMatchOver();
         }
@@ -252,15 +252,26 @@ namespace AllTheCircles.Sim
                     if (bright > best) { best = bright; current = b; }
                 }
             }
-            if (current == null || current.Id != a.LockTargetId) { a.LockProgress = 0f; a.LockInRange = false; a.NextEnvelope = 0f; }
+            if (current == null || current.Id != a.LockTargetId) { a.LockProgress = 0f; a.LockInRange = false; a.NextEnvelope = 0f; a.LockCharge = 0f; }
             a.LockTargetId = current?.Id ?? -1;
             if (current == null) return;
             a.LockProgress = Math.Min(1f, a.LockProgress + dt / d.LockTime);
+            if (d.Grip && a.LockProgress >= 1f) // the cartoon theme: holding the tone powers the shot up, fastest on the tail
+                a.LockCharge = Math.Min(1f, a.LockCharge + dt / d.ChargeTime * ShotQuality.Aspect(current, a.Position));
             if (Time >= a.NextEnvelope)
             {
                 a.NextEnvelope = Time + 0.25f;
                 a.LockInRange = MissileFlight.InRange(d, a, current);
             }
+        }
+
+        /// <summary>The jet's temperature follows its engine's heat: quickly up on the burner, slowly back down.</summary>
+        private static void UpdateTemperature(Aircraft a, float dt)
+        {
+            var d = WeaponDefs.Missile;
+            float target = a.Alive ? Heat.Engine(a.Body) : 0f;
+            float tau = target > a.Temperature ? d.JetHeatUp : d.JetCoolDown;
+            a.Temperature += (target - a.Temperature) * (1f - MathF.Exp(-dt / tau));
         }
 
         private static bool RailSees(Aircraft a, Aircraft t)
@@ -294,6 +305,7 @@ namespace AllTheCircles.Sim
             };
             m.PrevPosition = m.Position;
             m.LastSeen = SimMath.SafeNormalize(target.Position - m.Position, a.Forward);
+            if (d.Grip) { m.Grip = ShotQuality.StartLock(a, target).Total; a.LockCharge = 0f; }
             Missiles.Add(m);
             Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
             return true;
@@ -346,12 +358,6 @@ namespace AllTheCircles.Sim
                 Flares.Add(new Flare { Id = _nextId++, OwnerId = a.Id, Position = p, PrevPosition = p, Velocity = a.Velocity + kick });
             }
             Emit(SimEventType.Flares, a.Id, -1, a.Position, null);
-            foreach (var m in Missiles) // the cartoon theme's defence: each pair takes a chunk of the grip
-            {
-                if (!m.Alive || !m.Def.Grip || !m.Homing(a.Id)) continue;
-                m.Grip -= ShotQuality.FlareDrain(m.Def, a, m.Position);
-                if (m.Grip <= 0f) ShakeOff(m);
-            }
         }
 
         private void StepFlares(float dt)
@@ -460,12 +466,13 @@ namespace AllTheCircles.Sim
             if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
         }
 
-        /// <summary>The cartoon theme's defence: pulling g drains the missile's grip on its target (<see cref="MissileDef.Grip"/>).</summary>
+        /// <summary>The cartoon theme's lock: its effects over time on the missile's lock points (<see cref="MissileDef.Grip"/>).</summary>
         private void Grip(Missile m)
         {
             var t = m.Track == TrackKind.Aircraft ? Get(m.TrackId) : null;
             if (t == null) return;
-            m.Grip -= ShotQuality.Drain(m.Def, t) * SimConfig.Dt / MissileSteps;
+            ShotQuality.Rates(this, m, t, out float dot, out float heal);
+            m.Grip = Math.Min(m.Def.GripMax, m.Grip + (dot - heal) * SimConfig.Dt / MissileSteps);
             if (m.Grip <= 0f) ShakeOff(m);
         }
 

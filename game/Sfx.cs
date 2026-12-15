@@ -95,6 +95,7 @@ namespace AllTheCircles.Game
         private World _seenWorld;
         private Aircraft _seenPlayer;
         private bool _wasHot, _wasBingo;
+        private int _chargeStep, _gripStep, _gripMissile = -1; // the cartoon lock's steps last heard
         private float _cueDuck, _dryClick, _lastChime = -1f;
 
         public override void _Ready()
@@ -198,6 +199,7 @@ namespace AllTheCircles.Game
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
                 msl = p.Threat != null;
                 _caution.On = msl;
+                if (GameTheme.Cartoon) LockSteps(p);
                 // Stall horn: past the alpha limit, which only the limiter-off pull reaches.
                 float past = p.Body.PastLimit;
                 _horn.Depth = past > 0f ? Mathf.Max(past, p.Body.Stall) : 0f;
@@ -471,6 +473,28 @@ namespace AllTheCircles.Game
                 _l[i] += v.SL * v.GL * g; _r[i] += v.SR * v.GR * g;
                 v.Pos++;
             }
+        }
+
+        /// <summary>
+        /// The cartoon lock game in sound: a rising blip at each third of a shot's charge (a chord when it is full), and on
+        /// the defence a falling tick each time your turning and flares take another quarter of the missile's starting lock.
+        /// </summary>
+        private void LockSteps(Aircraft p)
+        {
+            int charge = p.LockTargetId >= 0 && p.Missiles > 0 ? (int)(p.LockCharge * 3f + 1e-4f) : 0;
+            if (charge > _chargeStep)
+            {
+                if (charge >= 3) { Play(2, 0.16f, 0.09f, tone: 1f, f0: 1320f, f1: 1320f); Play(2, 0.16f, 0.16f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.08f); }
+                else Play(2, 0.12f, 0.07f, tone: 1f, f0: 880f + 220f * charge, f1: 990f + 220f * charge);
+            }
+            _chargeStep = charge;
+
+            var m = ShotQuality.MostUrgent(Root.World, p, out _);
+            if (m == null || !m.Def.Grip) { _gripMissile = -1; return; }
+            int step = (int)(m.Grip / 25f);
+            if (m.Id != _gripMissile) { _gripMissile = m.Id; _gripStep = step; return; }
+            if (step < _gripStep) Play(2, 0.14f, 0.08f, tone: 1f, f0: 660f + 60f * step, f1: 520f + 60f * step, harm: 0.3f);
+            _gripStep = step;
         }
 
         private void Play(int prio, float gain, float dur, float tone = 0f, float f0 = 440f, float f1 = 0f, float harm = 0f,

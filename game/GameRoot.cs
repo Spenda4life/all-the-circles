@@ -1467,9 +1467,27 @@ namespace AllTheCircles.Game
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) Save("padlock");
                     break;
-                case 6: // cartoon: a missile 3 km behind the player: the master caution, then the lock bar being drained
+                case 6: // cartoon: the player put 2 km behind a foe, holding the tone: the shot's lock charging
                     if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
                     Padlock = false;
+                    if (_shotClock < 0.5)
+                    {
+                        var foe = World.Get(DesignatedId) ?? World.Aircraft.Find(a => a.Alive && a.Team != Player.Team);
+                        if (foe != null && foe.Alive)
+                        {
+                            Player.Body.Position = foe.Position - foe.Forward * 2000f;
+                            Player.Body.Velocity = foe.Velocity;
+                            Player.Body.Rotation = foe.Rotation;
+                            Player.PrevPosition = Player.Position;
+                            Player.PrevRotation = Player.Rotation;
+                            DesignatedId = foe.Id;
+                        }
+                    }
+                    if (_shotClock > 3.2) Save("charging");
+                    break;
+                case 7: // cartoon: a missile 3 km behind the player: the master caution, then the lock bar being drained
+                    if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
+                    foreach (var other in World.Missiles) if (other.Id != 900000 && other.Homing(Player.Id)) other.Alive = false; // just the one
                     if (_shotClock < 0.5 && !World.Missiles.Exists(m => m.Alive && m.Homing(Player.Id))) // the frame after a save is slow
                     {
                         var foe = World.Aircraft.Find(a => a.Alive && a.Team != Player.Team);
@@ -1486,7 +1504,7 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 0.6) Save("caution");
                     break;
-                case 7:
+                case 8:
                     _shotDefend = true;
                     if (_shotClock > 1.2) Save("defending");
                     break;

@@ -128,18 +128,23 @@ namespace AllTheCircles.Sim
         public float Damage = 130f;
 
         /// <summary>
-        /// The cartoon theme's defence (<see cref="Missile.Grip"/>): the missile's hold on its target, full at launch, that
-        /// the target drains by turning (its turn rate) and by spending energy in the turn (the energy height it bleeds), so
-        /// the hardest turn, which bleeds, drains far more than the best turn, which keeps it; and by flares, a chunk a pair,
-        /// bigger the brighter a flare looks against the jet (on the beam, not on the burner). Empty: shaken off. Flares then
-        /// never steal the track on their own. Off: the seeker alone decides.
+        /// The cartoon theme's missile game (<see cref="Missile.Grip"/>), hit points and effects over time. A shot's lock
+        /// starts at base + rear aspect + charge (tone held, faster at a good aspect) + the target's heat (its temperature,
+        /// which the burner raises and which cools slowly). In flight the target's heat, as the missile sees it, feeds the
+        /// lock (damage over time); turning, spending energy in the turn, and burning flares drain it (healing over time).
+        /// Empty: shaken off; flares then never steal the track on their own. Off: the seeker alone decides.
         /// </summary>
         public bool Grip;
-        public float GripTurn = 0.08f;      // drained per second turning at GripTurnRate
+        public float GripMax = 150f;        // lock points
+        public float GripBase = 20f, GripAspect = 40f, GripCharge = 30f, GripHeat = 30f; // the starting lock's parts at most
+        public float ChargeTime = 3f;       // s of tone from dead astern to a full charge (slower off the tail, none head-on)
+        public float GripDot = 6f;          // lock a second per unit of heat seen (dry power from dead astern is 1)
+        public float GripTurn = 8f;         // lock a second turning at GripTurnRate
         public float GripTurnRate = 20f;    // °/s
-        public float GripSpend = 0.06f;     // drained per second bleeding GripSpendRate of energy height in a turn
+        public float GripSpend = 6f;        // lock a second bleeding GripSpendRate of energy height in a turn
         public float GripSpendRate = 100f;  // m/s
-        public float GripFlare = 0.1f;      // a pair whose flare looks twice as bright as the jet (more is no better)
+        public float GripFlare = 10f;       // lock a pair takes over its burn, at full effect (a flare twice as hot as the jet looks)
+        public float JetHeatUp = 1.5f, JetCoolDown = 6f; // s: a jet's temperature follows its engine, quickly up, slowly down
 
         /// <summary>A separate copy to change (the harness's jet variants); the shared missile stays as it is.</summary>
         public MissileDef Clone() => (MissileDef)MemberwiseClone();

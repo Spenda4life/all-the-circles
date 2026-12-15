@@ -97,6 +97,8 @@ namespace AllTheCircles.Sim
         /// <summary>Gun rounds left; -1 is unlimited (the harness and tests).</summary>
         public int Rounds = -1;
         public float GunHeat;         // 0..1
+        public float Temperature = 1f; // the engine's heat, lagging it (Heat.Engine units: dry 1, burner ~3.5); the cartoon lock reads it
+        public float LockCharge;      // 0..1: the cartoon theme's tone held on the lock target, powering up the shot
         public bool GunOverheated;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
@@ -216,7 +218,7 @@ namespace AllTheCircles.Sim
         public Vector3 LastSeen;   // line of sight when the seeker last had something
         public float Blind;        // seconds with nothing in view
         public float FlareThreshold = 1.5f; // a flare must be this many times brighter than the source to steal the track
-        public float Grip = 1f;    // the cartoon theme's hold on the target (MissileDef.Grip): 0 is shaken off
+        public float Grip = 100f;  // the cartoon theme's lock points on the target (MissileDef.Grip): 0 is shaken off
         public bool Detected;      // the target's team knows it is there
         public float LastG;        // lateral g it pulled last step
 
