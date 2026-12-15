@@ -1061,3 +1061,7 @@ Measured (`AutoFlyTests`): against a jet crossing 3 km off at 90°, auto-fly clo
 
 **Why.** The owner wants the plan easy to fly and energy the decision: the pursuit itself is automatic, so the inputs left are the ones that matter (where to sit relative to the target, and when to spend).
 
+## 2026-12-14: Ambiguous-cartoon: manual flying when no target is picked
+
+**Decision (owner: "manual flying should still be an option when no target is selected").** With no target the player flies the jet on the stick, as in the realistic theme, with the chase camera; with one, auto-fly takes over. Nothing is picked automatically any more: Tab or RB goes through the enemies nearest first and then back to none ("MANUAL"), and a target that dies leaves the player in manual. So the approach is flown by hand and the fight is picked deliberately.
+

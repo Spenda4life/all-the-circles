@@ -17,6 +17,8 @@ namespace AllTheCircles.Game
         public Color EndColor = new Color(1, 1, 1, 0);
         /// <summary>Stop adding points; the existing ribbon keeps fading.</summary>
         public bool Emitting = true;
+        /// <summary>Draw nothing and forget the ribbon (its mesh is top-level, so hiding this node does not hide it).</summary>
+        public bool Hidden;
 
         private struct Point { public Vector3 Pos; public double Time; }
 
@@ -47,6 +49,7 @@ namespace AllTheCircles.Game
 
         public override void _Process(double delta)
         {
+            if (Hidden) { _points.Clear(); _mesh.ClearSurfaces(); return; }
             double now = Time.GetTicksMsec() / 1000.0;
             while (_points.Count > 0 && now - _points[0].Time > Life) _points.RemoveAt(0);
 

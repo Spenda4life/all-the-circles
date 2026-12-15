@@ -76,10 +76,12 @@ namespace AllTheCircles.Game
         private void DrawCartoonHelp()
         {
             string Key(Bind b, string pad) => InputReader.Prompt(K(b), pad);
+            string fly = Root.AutoFly
+                ? $"Auto-fly chases the TARGET · mouse or stick: nudge · {Key(Bind.PullToLimit, "LB")}: max turn, spends energy"
+                : $"Manual: fly it yourself · {Key(Bind.PullToLimit, "full stick")}: pull past the buffet";
             Text(R(0, 52 * _scale, W, 20 * _scale),
-                $"<color=#ffffff>Auto-fly chases the TARGET · mouse or stick: nudge · {Key(Bind.PullToLimit, "LB")}: max turn, spends energy · " +
-                $"{Key(Bind.NextTarget, "RB")}: next target · {Key(Bind.Gun, "A")}: guns · {Key(Bind.Missile, "B")}: missile · {Key(Bind.Help, "Back")}: hide</color>",
-                _small.With(Ink).Centered());
+                $"<color=#ffffff>{fly} · {Key(Bind.NextTarget, "RB")}: pick a target (past the last: manual) · {Key(Bind.Gun, "A")}: guns · " +
+                $"{Key(Bind.Missile, "B")}: missile · {Key(Bind.Help, "Back")}: hide</color>", _small.With(Ink).Centered());
         }
 
         /// <summary>Energy height (m): the height the aircraft could reach by trading all its speed, h + v²/2g.</summary>
@@ -115,8 +117,10 @@ namespace AllTheCircles.Game
             bool spend = pilot != null && pilot.SpendTurn;
             // A dark panel behind the bars: the ground below is bright.
             Fill(R(x0 - 100 * _scale, y0 - 32 * _scale, bw + 160 * _scale, (target != null ? 76 : 52) * _scale), new Color(0.05f, 0.07f, 0.12f, 0.55f));
-            string mode = spend ? $"<color=#ffb050><b>MAX TURN</b>  spending energy</color>" : "<color=#73ff8c><b>BEST TURN</b>  keeping energy</color>";
-            Text(R(0, y0 - 26 * _scale, W, 20 * _scale), $"{mode}   <color=#aaaaaa>{InputReader.Prompt(K(Bind.PullToLimit), "LB")}: switch</color>", _small.With(Ink).Centered());
+            string mode = !Root.AutoFly ? $"<color=#ffffff><b>MANUAL</b></color>   <color=#aaaaaa>{InputReader.Prompt(K(Bind.NextTarget), "RB")}: pick a target to auto-fly</color>"
+                : spend ? $"<color=#ffb050><b>MAX TURN</b>  spending energy</color>   <color=#aaaaaa>{InputReader.Prompt(K(Bind.PullToLimit), "LB")}: switch</color>"
+                : $"<color=#73ff8c><b>BEST TURN</b>  keeping energy</color>   <color=#aaaaaa>{InputReader.Prompt(K(Bind.PullToLimit), "LB")}: switch</color>";
+            Text(R(0, y0 - 26 * _scale, W, 20 * _scale), mode, _small.With(Ink).Centered());
             EnergyBar(w, me, x0, y0, bw, 18 * _scale, 1f);
             Text(R(x0 - 90 * _scale, y0 + 1 * _scale, 84 * _scale, 18 * _scale), "you", _small.With(Ink));
             if (target != null)

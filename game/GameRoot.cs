@@ -140,6 +140,10 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, IJetView> _jets = new Dictionary<int, IJetView>();
         private readonly AimCamera _aim = new AimCamera();
         private TurnRings _rings;
+        private bool _aimCam;
+
+        /// <summary>The cartoon theme with a target picked: the autopilot flies at it (<see cref="PlayerPilot.Auto"/>). No target: manual.</summary>
+        public bool AutoFly => GameTheme.Cartoon && DesignatedId >= 0;
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
         private FxSystem _fx;
@@ -307,7 +311,7 @@ namespace AllTheCircles.Game
             InputReader.Feed(e);
             if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
             {
-                if (GameTheme.Cartoon) _aim.AddMouse(m.ScreenRelative * MouseSensitivity);
+                if (AutoFly) _aim.AddMouse(m.ScreenRelative * MouseSensitivity);
                 else _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
             }
         }
@@ -1123,6 +1127,7 @@ namespace AllTheCircles.Game
             var list = DesignationCandidates();
             if (list.Count == 0) { DesignatedId = -1; ShowToast("NO TARGETS", Hud.Amber, 1f); return; }
             int idx = list.FindIndex(a => a.Id == DesignatedId);
+            if (GameTheme.Cartoon && idx == list.Count - 1) { DesignatedId = -1; ShowToast("MANUAL", Hud.Amber, 1f); return; } // past the last: fly it yourself
             Designate(list[(idx + 1) % list.Count]);
         }
 
@@ -1143,14 +1148,9 @@ namespace AllTheCircles.Game
         {
             if (GameTheme.Cartoon)
             {
-                // Auto-fly needs a target: keep this one while it lives, else take the nearest enemy.
+                // No sensors: a target lasts while it lives. Then it is manual flying until the player picks another.
                 var cur = DesignatedId >= 0 ? World?.Get(DesignatedId) : null;
                 if (cur == null || !cur.Alive) DesignatedId = -1;
-                if (DesignatedId < 0 && Player != null && Player.Alive)
-                {
-                    var list = DesignationCandidates();
-                    if (list.Count > 0) Designate(list[0]);
-                }
                 return;
             }
             if (DesignatedId < 0) return;
@@ -1195,11 +1195,12 @@ namespace AllTheCircles.Game
         {
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
-            if (GameTheme.Cartoon)
+            Pilot.Auto = AutoFly;
+            if (AutoFly)
             {
                 // Auto-fly: the autopilot chases the designated jet with the best turn; Ctrl or LB toggles the instantaneous
-                // turn that spends energy, and the mouse or stick only nudges the line (PlayerPilot.Auto).
-                Pilot.Auto = true;
+                // turn that spends energy, and the mouse or stick only nudges the line (PlayerPilot.Auto). With no target the
+                // stick flies the jet as in the realistic theme.
                 Pilot.ChaseId = DesignatedId;
                 Pilot.NudgeYaw = _aim.Nudge.X;
                 Pilot.NudgePitch = _aim.Nudge.Y;
@@ -1369,9 +1370,16 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
-            if (GameTheme.Cartoon && !MapOpen)
+            bool aimCam = GameTheme.Cartoon && !MapOpen && (follow != Player || AutoFly);
+            if (aimCam != _aimCam) // switching between auto-fly and manual: each camera starts from where the jet is
             {
-                // Our seat: behind us on the line to the target. Spectating: behind the jet along its path.
+                _aimCam = aimCam;
+                _aim.Reset(InterpRotation(follow) * Vector3.Forward);
+                _chase.Reset(InterpRotation(follow));
+            }
+            if (aimCam)
+            {
+                // Auto-fly: behind us on the line to the target. Spectating: behind the jet along its path.
                 if (follow == Player && Pilot != null && follow.Pilot == Pilot && Phase == Phase.Playing) _aim.AddRate(_controls.AimRate(), dt);
                 _aim.Update(Cam, InterpPosition(follow), follow == Player ? DesignatedPoint() : null, follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
                 _scenery.Follow(Cam, follow.Velocity.G());
