@@ -899,12 +899,12 @@ namespace AllTheCircles.Game
         private void DrawWarnings(World w, Aircraft me)
         {
             float merge = Root.NearestKnownRange();
-            if (merge <= SimConfig.MergeRange)
+            if (merge <= SimConfig.MergeRange && !GameTheme.Cartoon)
                 Text(R(0, FlightHud.TapeBottom * _scale, W, 26 * _scale), $"MERGE {Conv.Nm(merge)}", _labelCenter.With(Amber));
 
             bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
             float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape and the merge line
-            if (me.Threat != null)
+            if (me.Threat != null && !GameTheme.Cartoon) // the cartoon theme draws its own (DrawThreat)
             {
                 float t = me.ThreatTime;
                 if (flash)

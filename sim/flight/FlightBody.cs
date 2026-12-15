@@ -432,6 +432,14 @@ namespace AllTheCircles.Sim.Flight
             return Math.Min(f.SuctionLossStart, Fbw.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
         }
 
+        /// <summary>The hardest pull here and now: the g at the flight computer's alpha limit, or the g limit if that comes first.</summary>
+        public float LimitG()
+        {
+            var f = Frame;
+            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
+            return Math.Min(Fbw.MaxG, Fbw.MaxAlpha * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G));
+        }
+
         /// <summary>
         /// The pull (stick 0 to 1) that takes the wing to where it starts losing its suction, here and now, and no harder than
         /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's pull key (issue #116).

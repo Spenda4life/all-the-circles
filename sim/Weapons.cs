@@ -12,12 +12,15 @@ namespace AllTheCircles.Sim
     public static class Heat
     {
         /// <summary>A jet's heat seen from <paramref name="from"/>. 1 = full dry power seen from dead astern.</summary>
-        public static float Of(Aircraft t, Vector3 from)
+        public static float Of(Aircraft t, Vector3 from) => Of(t, from, t.Position, t.Forward);
+
+        /// <summary>The same, as if the jet were at <paramref name="position"/> pointing along <paramref name="forward"/> (a prediction).</summary>
+        public static float Of(Aircraft t, Vector3 from, Vector3 position, Vector3 forward)
         {
             var b = t.Body;
             float engine = b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f) : 0.08f;
             // +1 seen from straight ahead, -1 from straight behind.
-            float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
+            float r = Vector3.Dot(forward, SimMath.SafeNormalize(from - position, forward));
             var m = WeaponDefs.Missile;
             float aspect = r < 0f ? SimMath.Lerp(0.5f, 1f, -r) : SimMath.Lerp(0.5f, m.NoseHeat, r);
             float heat = engine * aspect + m.SkinHeat * b.Mach * b.Mach; // the skin warms with speed

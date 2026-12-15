@@ -1065,3 +1065,13 @@ Measured (`AutoFlyTests`): against a jet crossing 3 km off at 90°, auto-fly clo
 
 **Decision (owner: "manual flying should still be an option when no target is selected").** With no target the player flies the jet on the stick, as in the realistic theme, with the chase camera; with one, auto-fly takes over. Nothing is picked automatically any more: Tab or RB goes through the enemies nearest first and then back to none ("MANUAL"), and a target that dies leaves the player in manual. So the approach is flown by hand and the fight is picked deliberately.
 
+## 2026-12-14: Ambiguous-cartoon: projected path, hold to cash in, honest shot and threat odds
+
+**Decision (owner's list).** On the cartoon branch:
+- **Projected path, the player's only.** Dashes ahead for 5 s along the turn being flown, and a faint orange ghost of the hardest turn: what cashing in would buy. Everyone's turn rings are gone: they made the sky unreadable.
+- **Always the sustained turn; hold to cash in.** Auto-fly turns no harder than the buffet onset. Holding Ctrl (or LB) pulls to the limit and spends speed for position; with a missile homing on you the same hold breaks from it instead (`PlayerPilot.SpendTurn`). One mechanic for attack and defence.
+- **Flares are a button** (E or LT; the automatic dispenser is off in this theme), so defending is a choice with a cost.
+- **Shot quality as a hit chance; threat as odds per effort.** `sim/ShotQuality.cs` flies the missile's own equations and seeker (heat against detection range, gimbal, memory, and the flares as the dispenser would drop them, inside the seeker's gate) against the target's answers. A shot reads as its chance against the target's best answer (hope and pray to no escape); a missile coming at you reads as the odds of living if you fly on, take the best turn or cash in, the cheapest safe one lit. Odds, not rules, so they are only as good as the model: `ShotQualityTests.TheOddsShownAreTheOddsPlayedOut` holds them within 0.3 of what 16 seekers play out.
+
+**Measured, and a question for the owner.** With today's missile (35 g, proportional navigation, a 5° flare gate), a hard break buys little against a missile from behind: the missile out-turns any jet, and the turn drags the jet out of its own flares. At 2.5 km from behind, flying on and flaring lived 38%, cashing in 25%; at 3.5 km 44% against 50%. So "spend energy to defend" is wired but the physics hardly rewards it. Making it pay is a change to the missile (less g at low speed or with the motor out, or a wider flare gate for a hard turn) and is left for the owner to call.
+

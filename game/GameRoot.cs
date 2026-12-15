@@ -139,7 +139,7 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, Node3D> _aircraftViews = new Dictionary<int, Node3D>();
         private readonly Dictionary<int, IJetView> _jets = new Dictionary<int, IJetView>();
         private readonly AimCamera _aim = new AimCamera();
-        private TurnRings _rings;
+        private ProjectedPath _path;
         private bool _aimCam;
 
         /// <summary>The cartoon theme with a target picked: the autopilot flies at it (<see cref="PlayerPilot.Auto"/>). No target: manual.</summary>
@@ -179,8 +179,8 @@ namespace AllTheCircles.Game
             _worldRoot = new Node3D { Name = "MatchObjects" };
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
-            _rings = new TurnRings { Name = "TurnRings" };
-            _worldRoot.AddChild(_rings);
+            _path = new ProjectedPath { Name = "ProjectedPath" };
+            _worldRoot.AddChild(_path);
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
@@ -985,7 +985,7 @@ namespace AllTheCircles.Game
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _aircraftViews.Clear();
             _jets.Clear();
-            _rings?.Clear();
+            _path?.Clear();
             _missileViews.Clear();
             _fx?.Clear();
         }
@@ -1196,15 +1196,19 @@ namespace AllTheCircles.Game
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             Pilot.Auto = AutoFly;
+            if (GameTheme.Cartoon)
+            {
+                // Hold to cash in energy: the max turn at the target, or with a missile coming, the break (PlayerPilot.SpendTurn).
+                Pilot.SpendTurn = InputReader.ActHeld(Bind.PullToLimit);
+                Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);
+            }
             if (AutoFly)
             {
-                // Auto-fly: the autopilot chases the designated jet with the best turn; Ctrl or LB toggles the instantaneous
-                // turn that spends energy, and the mouse or stick only nudges the line (PlayerPilot.Auto). With no target the
-                // stick flies the jet as in the realistic theme.
+                // Auto-fly: the autopilot chases the designated jet at the best sustained turn, the mouse or stick only nudges
+                // the line (PlayerPilot.Auto). With no target the stick flies the jet as in the realistic theme.
                 Pilot.ChaseId = DesignatedId;
                 Pilot.NudgeYaw = _aim.Nudge.X;
                 Pilot.NudgePitch = _aim.Nudge.Y;
-                if (InputReader.ActPressed(Bind.PullToLimit)) Pilot.SpendTurn = !Pilot.SpendTurn;
                 Pilot.Stick.OverPull = Keybinds.Held(Bind.LimiterOff);
             }
             if (MapOpen) { Pilot.GunHeld = false; return; }
@@ -1360,7 +1364,12 @@ namespace AllTheCircles.Game
                 GetTree().CreateTimer(8.0).Timeout += () => { if (IsInstanceValid(node)) node.QueueFree(); };
             }
 
-            if (GameTheme.Cartoon) _rings.Draw(World, InterpPosition, Cam, Player?.Id ?? -1, dt, frozen);
+            if (GameTheme.Cartoon)
+            {
+                bool own = Player != null && _following == Player && !MapOpen;
+                if (own) _path.Draw(Player, InterpPosition(Player), Cam, dt, frozen, Pilot != null && Pilot.SpendTurn);
+                else _path.Clear();
+            }
             _fx.SyncBullets(World.Bullets);
             _fx.SyncFlares(World.Flares, _alpha, frozen ? 0f : dt);
         }
@@ -1453,6 +1462,24 @@ namespace AllTheCircles.Game
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) Save("padlock");
+                    break;
+                case 6: // cartoon: a missile 3 km behind the player, for the threat ladder
+                    if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
+                    Padlock = false;
+                    if (_shotClock < 0.5 && !World.Missiles.Exists(m => m.Alive && m.Homing(Player.Id))) // the frame after a save is slow
+                    {
+                        var foe = World.Aircraft.Find(a => a.Alive && a.Team != Player.Team);
+                        var d = WeaponDefs.Missile;
+                        var back = SimMath.SafeNormalize(SimMath.Flat(Player.Velocity), SimMath.Forward); // level: behind a climb is underground
+                        var mis = new Missile
+                        {
+                            Id = 900000, Def = d, ShooterId = foe?.Id ?? -1, Team = foe?.Team ?? 1 - Player.Team, TargetId = Player.Id, TrackId = Player.Id,
+                            Position = Player.Position - back * 3000f, Velocity = back * (Player.Speed + 400f), Mass = d.LaunchMass - 10f, Age = 2f,
+                        };
+                        mis.PrevPosition = mis.Position;
+                        World.Missiles.Add(mis);
+                    }
+                    if (_shotClock > 1.5) Save("threat");
                     break;
                 default: GetTree().Quit(); break;
             }

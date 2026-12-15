@@ -131,7 +131,8 @@ namespace AllTheCircles.Game
                     OrAct(Bind.Missile, b);
                     Or(GameKey.Space, x);
                     OrAct(Bind.NextTarget, Down(JoyButton.RightShoulder));
-                    OrAct(Bind.PullToLimit, Down(JoyButton.LeftShoulder)); // the cartoon theme's turn toggle
+                    OrAct(Bind.PullToLimit, Down(JoyButton.LeftShoulder)); // the cartoon theme's cash-in hold
+                    OrAct(Bind.Flares, Input.GetJoyAxis(_pad, JoyAxis.TriggerLeft) > 0.35f);
                     OrAct(Bind.LookAtTarget, Down(JoyButton.RightStick));
                     OrAct(Bind.Help, back);
                     Or(GameKey.Escape, start);

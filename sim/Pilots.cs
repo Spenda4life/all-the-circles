@@ -320,22 +320,43 @@ namespace AllTheCircles.Sim
         /// <summary>Radians right of, and above, the auto line: the player's only steering.</summary>
         public float NudgeYaw, NudgePitch;
         /// <summary>
-        /// The instantaneous turn, pulled to the limit: the tightest, quickest turn there is, paid for in speed. Otherwise the
-        /// best turn, no harder than the buffet onset, the hardest turn that keeps its speed.
+        /// Cash in energy (held). With a missile homing on us: the autopilot breaks to its beam at the hardest turn, in any
+        /// mode. Otherwise, in auto-fly, the instantaneous turn at the target, pulled to the limit: the tightest, quickest turn
+        /// there is, paid for in speed. Not held, auto-fly turns no harder than the buffet onset (the best sustained turn).
         /// </summary>
         public bool SpendTurn;
+        /// <summary>Flares, held: a pair every dispenser interval (the cartoon theme turns the automatic dispenser off).</summary>
+        public bool FlaresHeld;
+        /// <summary>True on the last tick the hold was breaking from a missile, for the HUD.</summary>
+        public bool Defending { get; private set; }
+        private int _breakFrom = -1;
+        private float _breakSide;
         /// <summary>The direction auto-fly asked for on the last tick (before the ground's say), for the HUD.</summary>
         public Vector3 Commanded { get; private set; }
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = new ControlInput();
+            Defending = false;
             if (FollowOrder)
             {
                 float maxG = 4f;
                 Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed), ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
+            }
+            else if (SpendTurn && ShotQuality.MostUrgent(world, self, out float toGo) is Missile threat)
+            {
+                // Cash in energy to live: the break the threat cue rates (ShotQuality.DefendLine) at the hardest turn, to the
+                // beam that was nearer the nose when this missile was first broken from (turning, it must not swap sides).
+                if (threat.Id != _breakFrom) { _breakFrom = threat.Id; _breakSide = ShotQuality.BreakSide(self.Position, self.Forward, threat.Position); }
+                Commanded = ShotQuality.DefendLine(self.Position, threat.Position, toGo, _breakSide, self.Forward);
+                float maxG = float.MaxValue;
+                Vector3 dir = Autopilot.ApplySafety(world, self, Commanded, ref maxG);
+                Autopilot.Steer(self, dir, ref input, maxG);
+                input.Throttle = Stick.Throttle;
+                input.FireGun = GunHeld;
+                Defending = true;
             }
             else if (Auto)
             {
@@ -358,6 +379,7 @@ namespace AllTheCircles.Sim
                 input.OverPull = Stick.OverPull;
                 input.FireGun = GunHeld;
             }
+            input.Flares = FlaresHeld;
             input.FireMissile = FireMissilePressed;
             FireMissilePressed = false;
         }
