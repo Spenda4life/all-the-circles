@@ -12,7 +12,7 @@ namespace AllTheCircles.Game
     /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
     /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.
     /// </summary>
-    public partial class JetModel : Node3D
+    public partial class JetModel : Node3D, IJetView
     {
         private Node3D _aileronL, _aileronR, _stabL, _stabR;
         private Quaternion _aileronAxisL, _aileronAxisR;

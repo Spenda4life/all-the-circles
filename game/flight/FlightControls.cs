@@ -66,6 +66,20 @@ namespace AllTheCircles.Game
             };
         }
 
+        /// <summary>
+        /// Point to fly (cartoon theme): how fast to swing the aim, +X right, +Y up, from the left stick and the pitch and roll
+        /// keys. Pulling back swings it up, as pulling climbs (the mouse swings it directly, <see cref="AimCamera"/>).
+        /// </summary>
+        public Vector2 AimRate()
+        {
+            Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
+            float up = stick.Y + Pair(Bind.PitchUp, Bind.PitchDown);
+            return new Vector2(Mathf.Clamp(stick.X + Pair(Bind.RollRight, Bind.RollLeft), -1f, 1f), Mathf.Clamp(InvertPitch ? -up : up, -1f, 1f));
+        }
+
+        /// <summary>Point to fly: the radius turn (pull to the limit, bleeding speed) while Ctrl or LB is held; otherwise the rate turn.</summary>
+        public bool RadiusTurn() => Keybinds.Held(Bind.PullToLimit) || Button(JoyButton.LeftShoulder);
+
         /// <summary>Right stick, dead zone removed: +X right, +Y down.</summary>
         public Vector2 Look() => DeadZone(new Vector2(Axis(JoyAxis.RightX), Axis(JoyAxis.RightY)), 0.1f);
     }

@@ -424,6 +424,14 @@ namespace AllTheCircles.Sim.Flight
             return level * SimMath.Lerp(cosBank, 1f / Math.Max(cosBank, 0.35f), turnHelp);
         }
 
+        /// <summary>The g that puts the wing at the buffet onset here and now (the flight computer's own sum), before the g limit.</summary>
+        public float BuffetG()
+        {
+            var f = Frame;
+            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
+            return Math.Min(f.SuctionLossStart, Fbw.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
+        }
+
         /// <summary>
         /// The pull (stick 0 to 1) that takes the wing to where it starts losing its suction, here and now, and no harder than
         /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's pull key (issue #116).
@@ -431,10 +439,7 @@ namespace AllTheCircles.Sim.Flight
         public float BuffetStick()
         {
             var c = Fbw;
-            var f = Frame;
-            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
-            // The flight computer's own sum: the g whose alpha it would ask for is the onset.
-            float g = Math.Min(f.SuctionLossStart, c.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
+            float g = BuffetG();
             float hold = HoldG(), top = Math.Max(c.MaxG, hold);
             float shaped = top > hold ? SimMath.Clamp01((g - hold) / (top - hold)) : 1f;
             return MathF.Pow(shaped, 1f / Math.Max(c.StickExpo, 0.1f));

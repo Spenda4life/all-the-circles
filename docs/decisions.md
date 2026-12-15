@@ -1033,3 +1033,16 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Call (Michael's ask: "look lock on designated target", "manual look inverted").** V already held the view on the designated jet (PR 181), but the designation, and the lock with it, dropped the instant the team lost sight of the jet: in the blind spot behind the tail (past 800 m) or off the radar cone past visual range, which is exactly where a bandit goes in a turning fight. Now a designation lasts `CameraTuning.LostHold` (6 s) after the last sighting, and while unseen the lock and the arrow follow its last seen position run on at its last seen velocity (never its true position, so the lock shows nothing the team can't see), marked LOST. Manual look (mouse and right stick) is inverted on both axes by default, with a Settings button per axis.
 
 **Alternatives.** Following the true position while locked (free information); dropping the lock as before (useless in a fight); inverting only up/down (the ask said the look, so both, with each one switchable).
+
+## 2026-12-14: Experiment branch "ambiguous-cartoon": triangles, no instruments, point to fly
+
+**Decision (owner).** On the branch `experiment/ambiguous-cartoon` only, never merged as is: the same sim and match drawn as flying triangles in a cartoon world, without the jets, HUD instruments, TSD or sensor-gated markers, to find what is fun when realism is not the frame. The owner's aim: exaggerate rate against radius, make the plan easy to fly without being loaded with "flying", and let positioning, turning and energy be the star. `--realistic` on the command line brings the jets and HUD back to compare.
+
+- **Point to fly** (`PlayerPilot.Aim`): the mouse, left stick or pitch and roll keys swing an aim; the autopilot (`Autopilot.Steer`, with `ApplySafety` so the ground is never a surprise) flies the stick toward it. Two turns: the **rate turn** (default) pulls no harder than the buffet onset (`FlightBody.BuffetG`), so it keeps its speed; the **radius turn** (Ctrl or LB held) pulls to the limit, a tighter circle that bleeds speed. Burner on Space or R2 as before. Only the stick goes over the network, so online play is unchanged.
+- **Turn rings** (`game/flight/TurnRings.cs`): every aircraft's present turn circle drawn in the sky, from its path's curvature. Size is radius; the dashes run round at the aircraft's own turn rate. One circle or two reads at a glance.
+- **Energy gauge**: speed against the best-turn speed, the mode (RATE or RADIUS), the turn now as °/s and circle size. Enemies are marked always (no sensors), tagged slow, turning or fast.
+- **World**: brighter sky, ground in flat bands every 250 m like a contour map (height reads at a glance), cyan sea.
+
+Measured (`PointToFlyTests`, burner, 6,000 m, 230 m/s, aim held 90° off the path for 12 s): the rate turn 47° in 3 s, 1,357 m circle, 218 m/s at the end; the radius turn 62° in 3 s, 803 m circle, 113 m/s.
+
+**Why.** Keeping the sim keeps bots, netcode and the strategy harness, so whatever proves fun here can come back to main as a change to the presentation and controls, not a second game (unlike the retired arcade mode, whose rules were the problem).

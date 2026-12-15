@@ -309,6 +309,15 @@ namespace AllTheCircles.Sim
         public bool GunHeld;
         public bool FireMissilePressed; // latched until the next tick reads it
 
+        /// <summary>
+        /// Point to fly (the cartoon theme): when set, the autopilot turns toward this world direction instead of reading the
+        /// stick, keeping clear of the ground. The throttle and the limiter still come from <see cref="Stick"/>.
+        /// </summary>
+        public Vector3? Aim;
+        /// <summary>With <see cref="Aim"/>: the radius turn, pulled to the limit (smallest circle, bleeds speed). Otherwise the
+        /// rate turn, no harder than the buffet onset (the best turn that keeps its speed).</summary>
+        public bool AimRadius;
+
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = new ControlInput();
@@ -318,6 +327,15 @@ namespace AllTheCircles.Sim
                 Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed), ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
+            }
+            else if (Aim.HasValue)
+            {
+                float maxG = AimRadius ? float.MaxValue : self.Body.BuffetG();
+                Vector3 dir = Autopilot.ApplySafety(world, self, Aim.Value, ref maxG);
+                Autopilot.Steer(self, dir, ref input, maxG);
+                input.Throttle = Stick.Throttle;
+                input.OverPull = Stick.OverPull;
+                input.FireGun = GunHeld;
             }
             else
             {

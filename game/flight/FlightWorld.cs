@@ -95,6 +95,19 @@ namespace AllTheCircles.Game
                 env.GlowIntensity = 0.7f;
                 env.GlowBloom = 0.04f;
             }
+            if (GameTheme.Cartoon)
+            {
+                // Storybook sky: clean blue over a pale horizon, light haze, plain colours (no filmic roll-off).
+                sky.SkyTopColor = new Color(0.25f, 0.52f, 0.95f);
+                sky.SkyHorizonColor = sky.GroundHorizonColor = new Color(0.84f, 0.93f, 1f);
+                sky.GroundBottomColor = new Color(0.45f, 0.62f, 0.55f);
+                env.TonemapMode = Godot.Environment.ToneMapper.Linear;
+                env.FogLightColor = new Color(0.86f, 0.93f, 1f);
+                env.FogDensity = 0.00002f;
+                env.FogAerialPerspective = 0.3f;
+                env.AdjustmentSaturation = 1.2f;
+                env.SsaoEnabled = false;
+            }
             Env = env;
             AddChild(new WorldEnvironment { Name = "Env", Environment = env });
 
@@ -170,6 +183,7 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("tile", Terrain.Tile);
             mat.SetShaderParameter("cell", Terrain.Cell);
             mat.SetShaderParameter("detail", Noise(512, 0.012f, 3, false));
+            mat.SetShaderParameter("cartoon", GameTheme.Cartoon);
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
         }
@@ -188,6 +202,7 @@ uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile;
 uniform float cell;
+uniform bool cartoon;
 varying vec3 wpos;
 
 // Godot z is sim -z; the height grid is in sim x, z.
@@ -229,6 +244,16 @@ void fragment() {
     col = mix(col, vec3(0.78, 0.8, 0.84), snow);
     col *= mix(1.0, 0.82 + 0.36 * grain, exp(-dist / 2500.0));
 
+    if (cartoon) {
+        // Flat colour bands every 250 m, like a contour map: the height of the ground reads at a glance.
+        float band = floor(h / 250.0);
+        vec3 lo = mix(vec3(0.56, 0.84, 0.42), vec3(0.40, 0.70, 0.40), step(0.55, big * 0.7 + mid * 0.3));
+        col = lo * (mod(band, 2.0) < 1.0 ? 1.0 : 0.88);
+        col = mix(col, vec3(0.74, 0.62, 0.86), step(0.28, slope));             // lavender cliffs
+        col = mix(col, vec3(0.99, 0.91, 0.68), 1.0 - step(12.0, h));          // sand
+        col = mix(col, vec3(0.97, 0.98, 1.0), step(2250.0, h + (mid - 0.5) * 200.0)); // snow caps
+        snow = 0.0;
+    }
     ALBEDO = col;
     ROUGHNESS = mix(0.95, 0.55, snow);
     SPECULAR = 0.25;
@@ -242,6 +267,7 @@ void fragment() {
         {
             var mat = new ShaderMaterial { Shader = new Shader { Code = SeaShader } };
             mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
+            mat.SetShaderParameter("colour", GameTheme.Cartoon ? new Vector3(0.12f, 0.45f, 0.62f) : new Vector3(0.015f, 0.06f, 0.09f));
             _sea = new MeshInstance3D
             {
                 Name = "Sea",
@@ -256,6 +282,7 @@ void fragment() {
 shader_type spatial;
 render_mode cull_back;
 uniform sampler2D waves : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 colour;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -265,7 +292,7 @@ void fragment() {
     vec3 b = texture(waves, uv * 0.31 - TIME * vec2(0.002, 0.003)).rgb;
     NORMAL_MAP = normalize(mix(a, b, 0.5) * 2.0 - 1.0) * 0.5 + 0.5;
     NORMAL_MAP_DEPTH = mix(0.7, 0.15, smoothstep(2000.0, 20000.0, dist));
-    ALBEDO = vec3(0.015, 0.06, 0.09);
+    ALBEDO = colour;
     ROUGHNESS = mix(0.06, 0.2, smoothstep(2000.0, 25000.0, dist));
     SPECULAR = 0.6;
 }

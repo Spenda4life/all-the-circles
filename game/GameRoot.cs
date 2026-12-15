@@ -137,7 +137,9 @@ namespace AllTheCircles.Game
         private float _alpha;
         private int _seed;
         private readonly Dictionary<int, Node3D> _aircraftViews = new Dictionary<int, Node3D>();
-        private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
+        private readonly Dictionary<int, IJetView> _jets = new Dictionary<int, IJetView>();
+        private readonly AimCamera _aim = new AimCamera();
+        private TurnRings _rings;
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
         private FxSystem _fx;
@@ -154,6 +156,7 @@ namespace AllTheCircles.Game
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
             JetStyle.ReadArgs();
+            GameTheme.ReadArgs();
             if (System.Array.IndexOf(args, "--jetshow") >= 0) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
@@ -172,6 +175,8 @@ namespace AllTheCircles.Game
             _worldRoot = new Node3D { Name = "MatchObjects" };
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
+            _rings = new TurnRings { Name = "TurnRings" };
+            _worldRoot.AddChild(_rings);
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
@@ -300,7 +305,11 @@ namespace AllTheCircles.Game
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
-            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
+            {
+                if (GameTheme.Cartoon) _aim.AddMouse(m.ScreenRelative * MouseSensitivity);
+                else _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
+            }
         }
 
         // ------------------------------------------------------------------ match lifecycle
@@ -344,13 +353,14 @@ namespace AllTheCircles.Game
             foreach (var a in World.Aircraft)
             {
                 var view = new Node3D { Name = $"Jet {a.Id}" };
-                var jet = new JetModel { Tint = Visuals.TeamColor(a.Team), Look = a.Def.Look };
+                Node3D jet = GameTheme.Cartoon ? new TriangleModel { Tint = Visuals.TeamColor(a.Team) }
+                    : new JetModel { Tint = Visuals.TeamColor(a.Team), Look = a.Def.Look };
                 view.AddChild(jet);
                 _worldRoot.AddChild(view);
                 view.Position = a.Position.G();
                 view.Quaternion = a.Rotation.G();
                 _aircraftViews[a.Id] = view;
-                _jets[a.Id] = jet;
+                _jets[a.Id] = (IJetView)jet;
             }
 
             TimeScale = 1f;
@@ -363,6 +373,7 @@ namespace AllTheCircles.Game
             Toast = null;
             ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
             _chase.Reset(Player.Rotation.G());
+            _aim.Reset(Player.Rotation.G() * Vector3.Forward);
             Phase = Phase.Playing;
             SetMapOpen(false); // the match starts flying: the TSD shows the picture the map used to (owner's ask, 2026-12-13)
         }
@@ -936,6 +947,7 @@ namespace AllTheCircles.Game
                 Pilot.FireMissilePressed = false;
             }
             if (!open) _gunBlocked = true;
+            if (!open && Player != null) _aim.Reset(Player.Rotation.G() * Vector3.Forward); // fly on from where the jet points
             UpdateCursor();
         }
 
@@ -967,6 +979,7 @@ namespace AllTheCircles.Game
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _aircraftViews.Clear();
             _jets.Clear();
+            _rings?.Clear();
             _missileViews.Clear();
             _fx?.Clear();
         }
@@ -1171,6 +1184,13 @@ namespace AllTheCircles.Game
         {
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
+            if (GameTheme.Cartoon)
+            {
+                // Point to fly: the aim is where to go, Ctrl or LB the radius turn; the autopilot does the stick (PlayerPilot.Aim).
+                Pilot.Aim = _aim.Aim.S();
+                Pilot.AimRadius = _controls.RadiusTurn();
+                Pilot.Stick.OverPull = Keybinds.Held(Bind.LimiterOff);
+            }
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.ActHeld(Bind.Gun)) _gunBlocked = false;
@@ -1323,6 +1343,7 @@ namespace AllTheCircles.Game
                 GetTree().CreateTimer(8.0).Timeout += () => { if (IsInstanceValid(node)) node.QueueFree(); };
             }
 
+            if (GameTheme.Cartoon) _rings.Draw(World, InterpPosition, Cam, Player?.Id ?? -1, dt, frozen);
             _fx.SyncBullets(World.Bullets);
             _fx.SyncFlares(World.Flares, _alpha, frozen ? 0f : dt);
         }
@@ -1332,6 +1353,15 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
+            if (GameTheme.Cartoon && follow == Player && !MapOpen)
+            {
+                if (Pilot == null || follow.Pilot != Pilot) _aim.Reset(follow.Velocity.G()); // a bot in the seat: look where it flies
+                else if (Phase == Phase.Playing) _aim.AddRate(_controls.AimRate(), dt);
+                _aim.Update(Cam, InterpPosition(follow), follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
+                _scenery.Follow(Cam, follow.Velocity.G());
+                _flightHud.Visible = false;
+                return;
+            }
             Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player && !MapOpen ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
@@ -1339,7 +1369,7 @@ namespace AllTheCircles.Game
             _scenery.Follow(Cam, follow.Velocity.G());
 
             _flightHud.Body = follow.Body;
-            _flightHud.Visible = !MapOpen && Player.Alive && Phase != Phase.Menu;
+            _flightHud.Visible = !GameTheme.Cartoon && !MapOpen && Player.Alive && Phase != Phase.Menu;
             _flightHud.QueueRedraw();
         }
 

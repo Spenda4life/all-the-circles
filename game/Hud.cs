@@ -664,6 +664,14 @@ namespace AllTheCircles.Game
 
             Vector3 mePos = Root.InterpPosition(me);
             Quaternion meRot = Root.InterpRotation(me);
+            if (GameTheme.Cartoon)
+            {
+                DrawCartoonFlight(w, me, mePos);
+                DrawWarnings(w, me);
+                if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
+                if (_showHelp) DrawHelp(me);
+                return;
+            }
 
             Vector3 nose = mePos + meRot * Vector3.Forward * 3000f;
             bool noseOn = Project(nose, out var nosePt);
