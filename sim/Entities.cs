@@ -216,6 +216,7 @@ namespace AllTheCircles.Sim
         public Vector3 LastSeen;   // line of sight when the seeker last had something
         public float Blind;        // seconds with nothing in view
         public float FlareThreshold = 1.5f; // a flare must be this many times brighter than the source to steal the track
+        public float Grip = 1f;    // the cartoon theme's hold on the target (MissileDef.Grip): 0 is shaken off
         public bool Detected;      // the target's team knows it is there
         public float LastG;        // lateral g it pulled last step
 

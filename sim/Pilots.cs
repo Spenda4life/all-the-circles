@@ -364,7 +364,9 @@ namespace AllTheCircles.Sim
                 Vector3 line = target != null && target.Alive && target != self ? ChaseLine(self, target)
                     : SimMath.SafeNormalize(SimMath.Flat(self.Velocity), SimMath.Flat(self.Forward));
                 Commanded = Nudge(line, NudgeYaw, NudgePitch);
-                float maxG = SpendTurn ? float.MaxValue : self.Body.BuffetG();
+                // The sustained turn keeps the energy (owner: "always fly at sustained, hold to cash in"); at least a gentle
+                // turn when even that is beyond it (slow, power back).
+                float maxG = SpendTurn ? float.MaxValue : Math.Max(Flight.EmDiagram.SustainedG(self.Body, self.Speed), 1.5f);
                 Vector3 dir = Autopilot.ApplySafety(world, self, Commanded, ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 input.Throttle = Stick.Throttle;

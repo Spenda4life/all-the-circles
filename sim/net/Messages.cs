@@ -154,6 +154,7 @@ namespace AllTheCircles.Sim.Net
         public Vector3 Position, Velocity;
         public float Age;
         public bool Detected;
+        public float Grip; // the cartoon theme's lock bar; a byte on the wire
     }
 
     /// <summary>
@@ -187,7 +188,7 @@ namespace AllTheCircles.Sim.Net
         private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 4; // missiles, flares, kills, rounds
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1; // ... stores, rounds, lock
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
-        private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2;
+        private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1;
         private const int SpentBytes = 4;
         private const int RoundGroupBytes = 4, RoundBytes = 5;
         // Steps of the packed numbers. A packed jet is only drawn and interpolated; its errors are millimetres.
@@ -205,7 +206,7 @@ namespace AllTheCircles.Sim.Net
                 s.Missiles.Add(new MissileState
                 {
                     Id = m.Id, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId, Track = m.Track,
-                    Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected,
+                    Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected, Grip = m.Grip,
                 });
             }
             int since = tick - NetConfig.RoundRepeat * SimConfig.SnapshotInterval;
@@ -237,7 +238,7 @@ namespace AllTheCircles.Sim.Net
                 {
                     Id = s.Id, Def = WeaponDefs.Missile, ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
                     TrackId = s.TrackId, Track = s.Track, Position = s.Position, PrevPosition = s.Position, Velocity = s.Velocity,
-                    Age = s.Age, Detected = s.Detected,
+                    Age = s.Age, Detected = s.Detected, Grip = s.Grip,
                     LastSeen = SimMath.SafeNormalize(s.Velocity, SimMath.Forward),
                 });
             }
@@ -374,6 +375,7 @@ namespace AllTheCircles.Sim.Net
                 w.Vec3(m.Position);
                 w.Vec16(m.Velocity, FastVelUnit);
                 w.U16(Math.Clamp((int)MathF.Round(m.Age * 1000f), 0, 65535));
+                w.U8(Math.Clamp((int)MathF.Round(m.Grip * 255f), 0, 255));
             }
             // A group: the shooter, its first serial, the count; then per round the step from the previous serial, how many
             // ticks before this snapshot it was fired, how late in that tick, and its spread.
@@ -480,6 +482,7 @@ namespace AllTheCircles.Sim.Net
                 m.Position = r.Vec3();
                 m.Velocity = r.Vec16(FastVelUnit);
                 m.Age = r.U16() / 1000f;
+                m.Grip = r.U8() / 255f;
                 s.Missiles.Add(m);
             }
             int groups = r.U8();

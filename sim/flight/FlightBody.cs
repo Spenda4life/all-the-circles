@@ -425,18 +425,24 @@ namespace AllTheCircles.Sim.Flight
         }
 
         /// <summary>The g that puts the wing at the buffet onset here and now (the flight computer's own sum), before the g limit.</summary>
-        public float BuffetG()
+        public float BuffetG() => BuffetG(Velocity.Length());
+
+        /// <summary>The same at <paramref name="speed"/> m/s, at this height and weight.</summary>
+        public float BuffetG(float speed)
         {
             var f = Frame;
-            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
+            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * speed * speed, 60f);
             return Math.Min(f.SuctionLossStart, Fbw.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
         }
 
         /// <summary>The hardest pull here and now: the g at the flight computer's alpha limit, or the g limit if that comes first.</summary>
-        public float LimitG()
+        public float LimitG() => LimitG(Velocity.Length());
+
+        /// <summary>The same at <paramref name="speed"/> m/s, at this height and weight.</summary>
+        public float LimitG(float speed)
         {
             var f = Frame;
-            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
+            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * speed * speed, 60f);
             return Math.Min(Fbw.MaxG, Fbw.MaxAlpha * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G));
         }
 

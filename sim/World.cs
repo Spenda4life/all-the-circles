@@ -346,6 +346,12 @@ namespace AllTheCircles.Sim
                 Flares.Add(new Flare { Id = _nextId++, OwnerId = a.Id, Position = p, PrevPosition = p, Velocity = a.Velocity + kick });
             }
             Emit(SimEventType.Flares, a.Id, -1, a.Position, null);
+            foreach (var m in Missiles) // the cartoon theme's defence: each pair takes a chunk of the grip
+            {
+                if (!m.Alive || !m.Def.Grip || !m.Homing(a.Id)) continue;
+                m.Grip -= ShotQuality.FlareDrain(m.Def, a, m.Position);
+                if (m.Grip <= 0f) ShakeOff(m);
+            }
         }
 
         private void StepFlares(float dt)
@@ -429,6 +435,7 @@ namespace AllTheCircles.Sim
             {
                 m.Blind = 0f;
                 Vector3 los = tp - m.Position;
+                if (m.Def.Grip) { Grip(m); return; } // flares work through the grip instead
                 foreach (var f in Flares)
                 {
                     if (m.Track == TrackKind.Flare && f.Id == m.TrackId) continue;
@@ -451,6 +458,23 @@ namespace AllTheCircles.Sim
             bool hadTarget = m.Homing(m.TargetId);
             m.Track = TrackKind.None;
             if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
+        }
+
+        /// <summary>The cartoon theme's defence: pulling g drains the missile's grip on its target (<see cref="MissileDef.Grip"/>).</summary>
+        private void Grip(Missile m)
+        {
+            var t = m.Track == TrackKind.Aircraft ? Get(m.TrackId) : null;
+            if (t == null) return;
+            m.Grip -= ShotQuality.Drain(m.Def, t) * SimConfig.Dt / MissileSteps;
+            if (m.Grip <= 0f) ShakeOff(m);
+        }
+
+        private void ShakeOff(Missile m)
+        {
+            m.Grip = 0f;
+            bool hadTarget = m.Homing(m.TargetId);
+            m.Track = TrackKind.None;
+            if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "shaken off");
         }
 
         private void StepMissiles(float dt)

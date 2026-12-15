@@ -114,6 +114,8 @@ namespace AllTheCircles.Game
         public string Toast;
         public Color ToastColor;
         public float ToastUntil, DeniedUntil, HitMarkerUntil;
+        /// <summary>The cartoon theme's master caution: a missile was just fired at the player.</summary>
+        public float CautionUntil;
 
         private static bool _flightArgUsed;
         private MapView _map;
@@ -376,7 +378,7 @@ namespace AllTheCircles.Game
             _following = null;
             _accumulator = 0f;
             Toast = null;
-            ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
+            ToastUntil = DeniedUntil = HitMarkerUntil = CautionUntil = 0f;
             _chase.Reset(Player.Rotation.G());
             _aim.Reset(Player.Rotation.G() * Vector3.Forward);
             if (Pilot != null) Pilot.SpendTurn = false;
@@ -1199,8 +1201,8 @@ namespace AllTheCircles.Game
             if (GameTheme.Cartoon)
             {
                 // Hold to cash in energy: the max turn at the target, or with a missile coming, the break (PlayerPilot.SpendTurn).
-                Pilot.SpendTurn = InputReader.ActHeld(Bind.PullToLimit);
-                Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);
+                Pilot.SpendTurn = InputReader.ActHeld(Bind.PullToLimit) || _shotDefend;
+                Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares) || _shotDefend;
             }
             if (AutoFly)
             {
@@ -1279,11 +1281,12 @@ namespace AllTheCircles.Game
                         break;
                     case SimEventType.MissileLaunched:
                         if (actor == Player) AddFeed(e.Text);
+                        if (target == Player && GameTheme.Cartoon) CautionUntil = World.Time + 2.5f;
                         break;
                     case SimEventType.MissileDefeated:
                         if (target == Player)
                         {
-                            ShowToast("MISSILE DEFEATED", Hud.HudGreen);
+                            ShowToast(e.Text == "shaken off" ? "SHAKEN OFF!" : "MISSILE DEFEATED", Hud.HudGreen);
                             AddFeed($"Missile on you: {e.Text}");
                         }
                         else if (actor == Player) AddFeed($"Your missile: {e.Text}");
@@ -1413,6 +1416,7 @@ namespace AllTheCircles.Game
         private string _shotDir;
         private int _shot;
         private double _shotClock;
+        private bool _shotDefend; // the threat shots: the seat cashes in and pumps flares
 
         private void Save(string name)
         {
@@ -1463,7 +1467,7 @@ namespace AllTheCircles.Game
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) Save("padlock");
                     break;
-                case 6: // cartoon: a missile 3 km behind the player, for the threat ladder
+                case 6: // cartoon: a missile 3 km behind the player: the master caution, then the lock bar being drained
                     if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
                     Padlock = false;
                     if (_shotClock < 0.5 && !World.Missiles.Exists(m => m.Alive && m.Homing(Player.Id))) // the frame after a save is slow
@@ -1478,8 +1482,13 @@ namespace AllTheCircles.Game
                         };
                         mis.PrevPosition = mis.Position;
                         World.Missiles.Add(mis);
+                        CautionUntil = World.Time + 2.5f;
                     }
-                    if (_shotClock > 1.5) Save("threat");
+                    if (_shotClock > 0.6) Save("caution");
+                    break;
+                case 7:
+                    _shotDefend = true;
+                    if (_shotClock > 1.2) Save("defending");
                     break;
                 default: GetTree().Quit(); break;
             }

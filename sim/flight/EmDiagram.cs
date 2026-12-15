@@ -120,13 +120,38 @@ namespace AllTheCircles.Sim.Flight
         /// <paramref name="g"/> in this diagram's conditions: + climbs or speeds up, - bleeds. Pulled harder than the wing can
         /// lift, it is taken at the wing's best (the stall's drag).
         /// </summary>
-        public float ExcessPower(float speed, float g)
+        public float ExcessPower(float speed, float g) => _body == null ? 0f : ExcessPower(_body, Height, speed, g, _weight);
+
+        /// <summary>
+        /// The same for body <paramref name="b"/> at its own power setting, at <paramref name="height"/> m and
+        /// <paramref name="weight"/> N (the cartoon theme's defence prediction asks it of the jet as it is).
+        /// </summary>
+        public static float ExcessPower(FlightBody b, float height, float speed, float g, float weight) => ExcessPowerAt(b, height, speed, g, weight);
+
+        /// <summary>
+        /// The g <paramref name="b"/> can hold at <paramref name="speed"/> at its own power setting without losing energy (excess
+        /// power zero), up to its hardest pull; 1 if it cannot even hold level flight. The cartoon theme's auto-fly turn.
+        /// </summary>
+        public static float SustainedG(FlightBody b, float speed)
         {
-            var b = _body;
-            if (b == null || speed < 1f) return 0f;
-            float rho = Atmosphere.Density(Height), mach = speed / Atmosphere.SpeedOfSound(Height);
+            float h = b.Position.Y, w = b.Mass * SimMath.G, hi = b.LimitG(speed);
+            if (ExcessPowerAt(b, h, speed, hi, w) >= 0f) return hi;
+            float lo = 1f;
+            if (ExcessPowerAt(b, h, speed, lo, w) <= 0f) return lo;
+            for (int i = 0; i < 16; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                if (ExcessPowerAt(b, h, speed, mid, w) > 0f) lo = mid; else hi = mid;
+            }
+            return lo;
+        }
+
+        private static float ExcessPowerAt(FlightBody b, float height, float speed, float g, float weight)
+        {
+            if (speed < 1f) return 0f;
+            float rho = Atmosphere.Density(height), mach = speed / Atmosphere.SpeedOfSound(height);
             float qs = 0.5f * rho * speed * speed * b.Frame.WingArea;
-            float cl = Math.Abs(g) * _weight / qs;
+            float cl = Math.Abs(g) * weight / qs;
             // Invert the lift curve on its rising side (up to the stall), where it is monotonic.
             float lo = 0f, hi = b.Frame.StallAngle;
             if (b.LiftCoefficient(hi) <= cl) lo = hi;
@@ -137,7 +162,7 @@ namespace AllTheCircles.Sim.Flight
                     if (b.LiftCoefficient(mid) < cl) lo = mid; else hi = mid;
                 }
             float drag = qs * b.DragCoefficient(lo, 0f, mach, b.LiftCoefficient(lo));
-            return speed * (b.Thrust(rho, mach) - drag) / _weight;
+            return speed * (b.Thrust(rho, mach) - drag) / weight;
         }
 
         /// <summary>

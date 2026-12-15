@@ -127,6 +127,20 @@ namespace AllTheCircles.Sim
         public float BlastRadius = 22f;     // m: no damage beyond this
         public float Damage = 130f;
 
+        /// <summary>
+        /// The cartoon theme's defence (<see cref="Missile.Grip"/>): the missile's hold on its target, full at launch, that
+        /// the target drains by turning (its turn rate) and by spending energy in the turn (the energy height it bleeds), so
+        /// the hardest turn, which bleeds, drains far more than the best turn, which keeps it; and by flares, a chunk a pair,
+        /// bigger the brighter a flare looks against the jet (on the beam, not on the burner). Empty: shaken off. Flares then
+        /// never steal the track on their own. Off: the seeker alone decides.
+        /// </summary>
+        public bool Grip;
+        public float GripTurn = 0.08f;      // drained per second turning at GripTurnRate
+        public float GripTurnRate = 20f;    // °/s
+        public float GripSpend = 0.06f;     // drained per second bleeding GripSpendRate of energy height in a turn
+        public float GripSpendRate = 100f;  // m/s
+        public float GripFlare = 0.1f;      // a pair whose flare looks twice as bright as the jet (more is no better)
+
         /// <summary>A separate copy to change (the harness's jet variants); the shared missile stays as it is.</summary>
         public MissileDef Clone() => (MissileDef)MemberwiseClone();
     }

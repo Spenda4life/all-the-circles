@@ -293,6 +293,8 @@ namespace AllTheCircles.Game
                     Play(3, 0.22f, 0.30f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.15f);
                     break;
                 case SimEventType.MissileLaunched:
+                    if (onMe && GameTheme.Cartoon) // the master caution: three urgent beeps
+                        for (int i = 0; i < 3; i++) Play(3, 0.28f, 0.12f, tone: 1f, f0: 1150f, f1: 1150f, harm: 0.5f, delay: 0.17f * i);
                     if (_bank != null)
                     {
                         if (mine) Sample(Pick(_bank.Launch), 0.9f);

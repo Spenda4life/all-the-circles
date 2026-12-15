@@ -16,6 +16,8 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--realistic") >= 0) Cartoon = false;
             // Countermeasures are the player's: a button, and how much it takes to beat a missile on screen. Bots drop their own.
             Sim.WeaponDefs.Flare.Auto = !Cartoon;
+            // ...and beating a missile is draining its grip by turning and flares (MissileDef.Grip), shown as a bar.
+            Sim.WeaponDefs.Missile.Grip = Cartoon;
         }
     }
 
