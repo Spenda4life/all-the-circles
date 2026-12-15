@@ -8,8 +8,8 @@ namespace AllTheCircles.Tests
 {
     /// <summary>
     /// The limiter off (<see cref="PilotInput.OverPull"/>): past the flight computer's alpha limit into the stall. Below the
-    /// speed where the wing runs out before the g limit it points the nose far past the flight path and dumps energy; above
-    /// it nothing changes (the g limit stays); let go and the flight computer brings the wing back.
+    /// speed where the wing runs out before the g limit the wing stalls and the jet is out of control; above it nothing
+    /// changes (the g limit stays); let go and the jet flies out once the dive has given it speed.
     /// </summary>
     public class OverPullTests
     {
@@ -48,18 +48,17 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void SlowItPointsTheNoseFarPastThePathAndDumpsEnergy()
+        public void SlowItStallsTheWingAndLosesTheTurn()
         {
+            // Past the stall angle the flow goes and the flight computer with it (StallTests): no cobra, the jet is out of
+            // control, and the turn the limiter would have flown is lost.
             var on = Fly(Jet(110f, bank: 80f), 2f, true);
             var off = Fly(Jet(110f, bank: 80f), 2f, false);
             TestContext.WriteLine($"limiter off: nose {on.Nose:0}° path {on.Path:0}° alpha {on.Alpha * Deg:0}° lost {on.Energy:0} m, {on.Speed:0} m/s; " +
                                   $"on: nose {off.Nose:0}° path {off.Path:0}° lost {off.Energy:0} m, {off.Speed:0} m/s");
-            Assert.That(on.Alpha * Deg, Is.GreaterThan(60f), "deep past the stall");
-            Assert.That(on.Stall, Is.GreaterThan(0.9f));
+            Assert.That(on.Alpha * Deg, Is.GreaterThan(27f), "past the stall");
             Assert.That(on.PastLimit, Is.EqualTo(1f));
-            Assert.That(on.Nose, Is.GreaterThan(off.Nose + 25f), "the cobra: the nose comes around far faster");
-            Assert.That(on.Energy, Is.GreaterThan(2f * off.Energy), "and it costs energy, fast");
-            Assert.That(on.Speed, Is.LessThan(off.Speed - 15f));
+            Assert.That(on.Path, Is.LessThan(off.Path), "the stalled wing turns the path less");
             Assert.That(off.PastLimit, Is.EqualTo(0f), "with the limiter on the wing never passes it");
         }
 
@@ -75,16 +74,15 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void PushOutAndTheWingComesBack([Values(70f, 110f, 150f)] float speed, [Values(500f, 4000f, 9000f)] float alt,
-                                               [Values(0f, 80f)] float bank)
+        public void LetGoAndTheWingComesBack([Values(70f, 110f, 150f)] float speed, [Values(500f, 4000f, 9000f)] float alt,
+                                             [Values(0f, 80f)] float bank)
         {
             var b = Jet(speed, alt, bank);
             Fly(b, 2.5f, true);
-            // Past the stall it is a deep stall (DeepStallTests): the stick has to go forward and stay there until it lets go.
-            b.Input = new PilotInput { Pitch = -1f, Throttle = 1f };
-            for (int i = 0; i < 15 * FlightBody.StepRate && b.DeepStall; i++) b.Step();
-            Assert.That(b.DeepStall, Is.False, "the push gets it out");
+            // Past the stall the flow stays gone (StallTests) until the nose has fallen and the speed is back: let go and wait.
             b.Input = new PilotInput { Throttle = 1f };
+            for (int i = 0; i < 20 * FlightBody.StepRate && b.InStall; i++) b.Step();
+            Assert.That(b.InStall, Is.False, "it flies out on its own");
             float back = -1f, beta = 0f;
             for (int i = 0; i < 4 * FlightBody.StepRate; i++)
             {

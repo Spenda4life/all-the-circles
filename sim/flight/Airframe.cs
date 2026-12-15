@@ -30,18 +30,20 @@ namespace AllTheCircles.Sim.Flight
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
 
-        // Deep stall: once alpha passes StallAngle the jet latches into it (hysteresis). The tail sits in the wing's dead
-        // wake: the nose settles at DeepStallAlpha on its own, the elevator keeps only DeepStallElevator of its power and
-        // the ailerons DeepStallAileron of theirs, and the wing rocks. It only lets go once alpha has stayed under
-        // RecoverAlpha, far below the stall, for RecoverTime: the pilot has to push and wait.
-        public float DeepStallAlpha = 0.61f;    // rad (35°): where the nose sits with the stick centred
-        public float DeepStallStiffness = 0.12f; // pitch moment coefficient per sine of alpha away from DeepStallAlpha
-        public float DeepStallElevator = 0.15f, DeepStallAileron = 0.25f; // share of their power left
-        public float DeepStallLift = 0.5f;      // share of the flat plate's lift left: it falls rather than floats
-        public float WingRock = 0.05f;          // roll moment coefficient of the rocking
-        public float WingRockRate = 0.55f;      // rocks a second
-        public float RecoverAlpha = 0.21f;      // rad (12°)
-        public float RecoverTime = 4f;          // s
+        // The stall (hysteresis): past StallAngle the flow separates and stays separated until alpha is back under
+        // RecoverAlpha with the speed back over RecoverSpeed x the 1 g stall speed, and no sooner than StallMinTime (the
+        // flow takes a while to come back). Separated, the wing makes StallLift of
+        // a flat plate's lift, the tail and ailerons sit in its dead wake (StallElevator, StallAileron of their power), the
+        // centre of lift jumps aft (StallPitchBreak, nose down) and one wing lets go first (WingDrop, a roll). Nothing has
+        // to be done to get out: the nose falls, the jet dives, speed builds, the flow comes back.
+        public float StallLift = 0.7f;          // share of the flat plate's lift while separated
+        public float StallElevator = 0.45f, StallAileron = 0.3f; // share of their power left
+        public float StallPitchBreak = 0.1f;    // nose-down moment coefficient as the flow goes...
+        public float WingDrop = 0.02f;          // ...and roll moment coefficient of the wing that goes first...
+        public float WingDropTime = 1.5f;       // s: ...both dying away over about this long
+        public float RecoverAlpha = 0.21f;      // rad (12°): the flow comes back under this...
+        public float RecoverSpeed = 2.4f;       // ...once faster than this x the 1 g stall speed (about 0.8 x the corner speed)
+        public float StallMinTime = 2.5f;       // s: and never sooner than this
 
         // Stability and damping (moment coefficients)
         public float PitchStability = -0.25f, PitchDamping = -4.5f;

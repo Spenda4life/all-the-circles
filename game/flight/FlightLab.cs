@@ -192,23 +192,22 @@ namespace AllTheCircles.Game
             _shots[_shot].setup();
         }
 
-        // `godot --path . -- --flight --stallclip` flies a scripted deep stall and quits (with `--write-movie x.avi --fixed-fps 30`
-        // before the `--`, a video): banked pull on the limiter (horn), limiter off into the stall, stick centred (stays stuck),
-        // then the push and the wait.
-        private double _clip = -1.0, _clipOut = -1.0;
+        // `godot --path . -- --flight --stallclip` flies a scripted stall and quits (with `--write-movie x.avi --fixed-fps 30`
+        // before the `--`, a video): a banked pull on the limiter (the horn), limiter off into the stall and a second more,
+        // then hands off while the physics drops it into a dive and back to flying.
+        private double _clip = -1.0, _stalledAt = -1.0, _clipOut = -1.0;
         private void StallClip(float dt)
         {
             if (_clip == 0.0) { Place(new SVec3(0, 3500, 0), SimMath.Forward, 125f, 70f); _scriptLook = new Vector2(75f, -6f); }
             _clip += dt;
             double t = _clip;
-            if (Body.DeepStall == false && _clipOut < 0 && t > 11.0) _clipOut = t;
+            if (Body.InStall && _stalledAt < 0) _stalledAt = t;
+            if (_stalledAt > 0 && !Body.InStall && _clipOut < 0) _clipOut = t;
             _scriptInput = t < 1.5 ? new PilotInput { Throttle = 0.6f }
                 : t < 4.5 ? new PilotInput { Pitch = 1f, Throttle = 1f }
-                : t < 8.0 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
-                : t < 10.0 ? new PilotInput { Pitch = 0f, Throttle = 1f }
-                : _clipOut < 0 ? new PilotInput { Pitch = -1f, Throttle = 1f }
-                : new PilotInput { Pitch = 0.35f, Throttle = 1f };
-            if (t > 8.0 && t < 10.0) _scriptLook = new Vector2(Mathf.Lerp(75f, 20f, (float)(t - 8.0) / 2f), -6f);
+                : _stalledAt < 0 || t < _stalledAt + 1.0 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
+                : new PilotInput { Throttle = 1f };
+            if (_stalledAt > 0) _scriptLook = new Vector2(Mathf.Lerp(75f, 25f, Mathf.Clamp((float)(t - _stalledAt) / 3f, 0f, 1f)), -6f);
             if (_clipOut > 0 && t > _clipOut + 3.0) GetTree().Quit();
         }
 
