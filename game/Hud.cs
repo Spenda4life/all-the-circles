@@ -371,7 +371,7 @@ namespace AllTheCircles.Game
             if (Keybinds.LastNote != null) Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>{Keybinds.LastNote}</color>", _desc);
             y += 30 * _scale;
             Text(R(x, y, w, 40 * _scale),
-                "<color=#999999>Fixed: Esc pause, Enter menus, F1 dev mode, mouse look, and the controller layout (left stick, R2 burner, LB limiter off, A gun, B missile, Y map).</color>",
+                "<color=#999999>Fixed: Esc pause, Enter menus, F1 dev mode, mouse look, and the controller layout (left stick, R2 burner, LB limiter off, A gun, B missile, LT flares, Y map).</color>",
                 _desc);
             y += 50 * _scale;
             if (Button(R(x, y, 220 * _scale, 40 * _scale), "Reset to defaults", _buttonCenter) && live) _pending = Keybinds.ResetAll;
