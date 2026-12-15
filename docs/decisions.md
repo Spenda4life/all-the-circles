@@ -1033,3 +1033,13 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Call (Michael's ask: "look lock on designated target", "manual look inverted").** V already held the view on the designated jet (PR 181), but the designation, and the lock with it, dropped the instant the team lost sight of the jet: in the blind spot behind the tail (past 800 m) or off the radar cone past visual range, which is exactly where a bandit goes in a turning fight. Now a designation lasts `CameraTuning.LostHold` (6 s) after the last sighting, and while unseen the lock and the arrow follow its last seen position run on at its last seen velocity (never its true position, so the lock shows nothing the team can't see), marked LOST. Manual look (mouse and right stick) is inverted on both axes by default, with a Settings button per axis.
 
 **Alternatives.** Following the true position while locked (free information); dropping the lock as before (useless in a fight); inverting only up/down (the ask said the look, so both, with each one switchable).
+
+## 2026-12-15: Stalls warn early and punish hard (deep stall hysteresis)
+
+**Call (Michael's ask: "the stall horn should start warning very early and if the pilot doesn't back off and ends up stalling it should be a very exaggerated hysteresis / deep stall recovery").** The horn starts at 21° of alpha, before the 24° limit, and speeds up toward the stall. The stall itself is a latch, not a curve: in at 27°, out only from under 12° after 4 s there, with the flight computer out of the pitch loop and the elevator at 15% while latched, so recovering takes a held push. Where the nose sits in the stall comes from a pitch moment that trims at 35° with the stick centred, so letting go never recovers it; that is the exaggeration asked for, and the HUD says what to do.
+
+**Why a latch.** A real deep stall's hysteresis comes from the tail being in the wing's wake, which needs a model of the wake. A latch on alpha gives the same feel (in easily, out hard) with numbers that are each one knob on the F1 jet page, and it is deterministic and carried online (8 more bytes in the own jet's snapshot, protocol 12). To fit the new values in the lobby packet the dev values are now indexed by one byte instead of two (5 bytes each; it was full: one more value overflowed it).
+
+**Kept.** The limiter: with it on the jet still can't stall by alpha, so a normal fight is unchanged except for the horn. The cobra keeps its nose pointing, now at the price of a deep stall.
+
+**Alternatives.** A softer stall curve with an automatic recovery (not exaggerated); stalling with the limiter on below some speed (changes every slow fight, and the bots fly at the limit); a timer alone (no pilot skill in getting out).

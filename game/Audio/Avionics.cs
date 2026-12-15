@@ -166,17 +166,17 @@ namespace AllTheCircles.Game.Audio
         }
     }
     /// <summary>
-    /// Stall horn: a low, buzzy horn while the wing is past the flight computer's alpha limit (only possible with the
-    /// limiter off). It pulses at the limit and runs together into one steady blare as the wing goes deep into the stall,
-    /// so the ear knows how hard the pull is dumping energy without looking.
+    /// Stall horn: a low, buzzy horn from well short of the alpha limit (FlightBody.StallWarning). Slow pulses first,
+    /// faster toward the stall, and one steady blare once the jet is in the deep stall, so the ear knows to back off long
+    /// before it is too late, and knows it is too late when it is.
     /// </summary>
     public sealed class StallHorn
     {
-        /// <summary>0 off; above 0 sounding, 1 deep in the stall.</summary>
+        /// <summary>0 off; above 0 sounding, 0.85 at the stall angle, 1 in the deep stall.</summary>
         public float Depth;
         public float Level = 1f;
         public float F = 420f;                     // Hz: lower than the master caution, so the two never sound alike
-        public float SlowRate = 4f, FastRate = 9f; // pulses a second at the limit and near the stall
+        public float SlowRate = 2.5f, FastRate = 10f; // pulses a second at the first warning and at the stall
         public float Gain = 0.13f;
 
         private float _ph, _pulse, _env;
@@ -188,7 +188,7 @@ namespace AllTheCircles.Game.Audio
             if (Silent) { _ph = _pulse = 0f; return; }
             float d = Dsp.Clamp01(Depth);
             float rate = SlowRate + (FastRate - SlowRate) * d;
-            float duty = 0.55f + 0.45f * Dsp.Smooth((d - 0.6f) / 0.4f); // past 60%, the gaps close into one blare
+            float duty = 0.5f + 0.5f * Dsp.Smooth((d - 0.86f) / 0.12f); // only the deep stall closes the gaps into one blare
             float atk = Dsp.Follow(0.004f);
             for (int i = 0; i < n; i++)
             {

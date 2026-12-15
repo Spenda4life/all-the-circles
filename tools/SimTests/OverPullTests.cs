@@ -75,11 +75,15 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void LetGoAndTheWingComesBack([Values(70f, 110f, 150f)] float speed, [Values(500f, 4000f, 9000f)] float alt,
-                                             [Values(0f, 80f)] float bank)
+        public void PushOutAndTheWingComesBack([Values(70f, 110f, 150f)] float speed, [Values(500f, 4000f, 9000f)] float alt,
+                                               [Values(0f, 80f)] float bank)
         {
             var b = Jet(speed, alt, bank);
             Fly(b, 2.5f, true);
+            // Past the stall it is a deep stall (DeepStallTests): the stick has to go forward and stay there until it lets go.
+            b.Input = new PilotInput { Pitch = -1f, Throttle = 1f };
+            for (int i = 0; i < 15 * FlightBody.StepRate && b.DeepStall; i++) b.Step();
+            Assert.That(b.DeepStall, Is.False, "the push gets it out");
             b.Input = new PilotInput { Throttle = 1f };
             float back = -1f, beta = 0f;
             for (int i = 0; i < 4 * FlightBody.StepRate; i++)

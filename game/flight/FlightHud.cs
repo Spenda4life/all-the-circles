@@ -135,9 +135,16 @@ namespace AllTheCircles.Game
             float agl = b.Position.Y - Terrain.Shared.Surface(b.Position.X, b.Position.Z);
             Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
-            bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f;
+            bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f || b.DeepStall;
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
+            // Deep stall: the one thing to do, big under the nose, and how long is left of the wait once it is done.
+            if (b.DeepStall)
+            {
+                float wait = b.RecoveryProgress;
+                string say = wait > 0f ? $"DEEP STALL   HOLD IT DOWN {Mathf.CeilToInt((1f - wait) * b.Frame.RecoverTime)}" : "DEEP STALL   PUSH";
+                Text(R(0, cy + 90 * s, W, 30 * s), say, mid.With(Red));
+            }
 
 
             // Speed against the best turn speed: the mark sits in the gap in the middle when they match.

@@ -74,6 +74,8 @@ namespace AllTheCircles.Sim
             else
                 pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
             input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
+            // Deep stall: nothing else matters until it lets go. Wings as they are, stick full forward, and hold it.
+            if (b.DeepStall) { input.Pitch = -1f; input.Roll = 0f; }
         }
 
         /// <summary>Throttle for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>

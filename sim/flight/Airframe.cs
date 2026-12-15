@@ -30,6 +30,19 @@ namespace AllTheCircles.Sim.Flight
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
 
+        // Deep stall: once alpha passes StallAngle the jet latches into it (hysteresis). The tail sits in the wing's dead
+        // wake: the nose settles at DeepStallAlpha on its own, the elevator keeps only DeepStallElevator of its power and
+        // the ailerons DeepStallAileron of theirs, and the wing rocks. It only lets go once alpha has stayed under
+        // RecoverAlpha, far below the stall, for RecoverTime: the pilot has to push and wait.
+        public float DeepStallAlpha = 0.61f;    // rad (35°): where the nose sits with the stick centred
+        public float DeepStallStiffness = 0.12f; // pitch moment coefficient per sine of alpha away from DeepStallAlpha
+        public float DeepStallElevator = 0.15f, DeepStallAileron = 0.25f; // share of their power left
+        public float DeepStallLift = 0.5f;      // share of the flat plate's lift left: it falls rather than floats
+        public float WingRock = 0.05f;          // roll moment coefficient of the rocking
+        public float WingRockRate = 0.55f;      // rocks a second
+        public float RecoverAlpha = 0.21f;      // rad (12°)
+        public float RecoverTime = 4f;          // s
+
         // Stability and damping (moment coefficients)
         public float PitchStability = -0.25f, PitchDamping = -4.5f;
         public float YawStability = 0.14f, YawDamping = -1.0f;
@@ -71,6 +84,8 @@ namespace AllTheCircles.Sim.Flight
     {
         public float MaxG = 9f, MinG = -3f;
         public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>rad: the stall horn starts this early, well short of the alpha limit, and runs faster to the stall (21°).</summary>
+        public float StallWarnAlpha = 0.367f;
         /// <summary>rad: the alpha limit with the limiter off (<see cref="PilotInput.OverPull"/>), deep past the stall (70°).</summary>
         public float OverAlpha = 1.22f;
         public float RollRate = 4.9f;       // rad/s at full stick

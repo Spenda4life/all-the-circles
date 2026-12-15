@@ -43,7 +43,7 @@ namespace AllTheCircles.Sim
                 var b = a.Body;
                 h.Add(a.Id); h.Add(a.Team); h.Add(a.Alive);
                 h.Add(b.Position); h.Add(b.Velocity); h.Add(b.Rotation); h.Add(b.Rates);
-                h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Fuel);
+                h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Fuel); h.Add(b.Controls.StallTime); h.Add(b.Controls.Recovered);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);
                 h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares); h.Add(a.JammerPairs);
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);

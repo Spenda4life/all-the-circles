@@ -202,6 +202,15 @@ namespace AllTheCircles.Sim
             Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
             Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
             Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);
+            Add(jet, "Stall horn from alpha (deg)", 5, 45, 0.5f, () => FlightDefaults.Fbw.StallWarnAlpha * d, v => FlightDefaults.Fbw.StallWarnAlpha = v / d);
+            Add(jet, "Deep stall: nose sits at alpha (deg)", 20, 80, 1, () => f.DeepStallAlpha * d, v => f.DeepStallAlpha = v / d);
+            Add(jet, "Deep stall: nose stiffness", 0.02f, 1, 0.01f, () => f.DeepStallStiffness, v => f.DeepStallStiffness = v);
+            Add(jet, "Deep stall: elevator left (share)", 0.05f, 1, 0.05f, () => f.DeepStallElevator, v => f.DeepStallElevator = v);
+            Add(jet, "Deep stall: ailerons left (share)", 0, 1, 0.05f, () => f.DeepStallAileron, v => f.DeepStallAileron = v);
+            Add(jet, "Deep stall: lift left (share)", 0, 1, 0.05f, () => f.DeepStallLift, v => f.DeepStallLift = v);
+            Add(jet, "Deep stall: wing rock", 0, 0.2f, 0.005f, () => f.WingRock, v => f.WingRock = v);
+            Add(jet, "Deep stall: out below alpha (deg)", 2, 26, 0.5f, () => f.RecoverAlpha * d, v => f.RecoverAlpha = v / d);
+            Add(jet, "Deep stall: out after (s) below it", 0, 10, 0.1f, () => f.RecoverTime, v => f.RecoverTime = v);
             Add(jet, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
             Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);

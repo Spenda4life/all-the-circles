@@ -65,10 +65,12 @@ namespace AllTheCircles.Sim.Net
                 w.Str(h.Name);
                 w.U8(MatchSetup.Pack(h.Outer, h.Inner, h.Jet));
             }
-            // The host's dev-menu values as (index, value): 6 bytes each, so even all of them fit the lobby packet.
+            // The host's dev-menu values as (index, value): 5 bytes each, so even all of them fit the lobby packet. A byte
+            // indexes them while there are fewer than 255 shared values (151 at protocol 12); past that the rest are not sent.
             var pairs = Sim.Tuning.SharedPairs(Tuning);
+            pairs.RemoveAll(p => p.Index > 254);
             w.U8(Math.Min(pairs.Count, 255));
-            for (int i = 0; i < Math.Min(pairs.Count, 255); i++) { w.U16(pairs[i].Index); w.F32(pairs[i].Value); }
+            for (int i = 0; i < Math.Min(pairs.Count, 255); i++) { w.U8(pairs[i].Index); w.F32(pairs[i].Value); }
         }
 
         public static MatchStart Read(ref ByteReader r)
@@ -86,7 +88,7 @@ namespace AllTheCircles.Sim.Net
             }
             int nt = r.U8();
             var pairs = new List<(int, float)>(nt);
-            for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U16(), r.F32()));
+            for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U8(), r.F32()));
             s.Tuning = Sim.Tuning.SharedText(pairs);
             return s;
         }
