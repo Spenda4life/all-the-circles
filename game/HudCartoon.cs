@@ -34,6 +34,15 @@ namespace AllTheCircles.Game
             if (pilot != null && pilot.Auto && Project(mePos + pilot.Commanded.G() * 600f, out var cp))
                 Circle(cp, 7 * _scale, pilot.SpendTurn ? Spend : Sweet, 2f); // the line auto-fly is turning to
 
+            Aircraft target = DrawCartoonMarks(w, me, mePos);
+            DrawLockRing(w, me, new Vector2(W, H) / 2f);
+            DrawGunPipper(w, me, mePos);
+            DrawEnergy(w, me, target);
+        }
+
+        /// <summary>Every other aircraft, seen or not, from <paramref name="me"/>'s side; returns the player's target if drawn.</summary>
+        private Aircraft DrawCartoonMarks(World w, Aircraft me, Vector3 mePos)
+        {
             Aircraft target = null;
             foreach (var a in w.Aircraft)
             {
@@ -41,7 +50,7 @@ namespace AllTheCircles.Game
                 Vector3 p = Root.InterpPosition(a);
                 Color col = Visuals.TeamColor(a.Team);
                 float dist = p.DistanceTo(mePos);
-                bool friendly = a.Team == me.Team, chased = a.Id == Root.DesignatedId;
+                bool friendly = a.Team == me.Team, chased = me == Root.Player && a.Id == Root.DesignatedId;
                 if (chased) target = a;
                 if (Project(p, out var sp))
                 {
@@ -60,10 +69,17 @@ namespace AllTheCircles.Game
                     DrawColoredPolygon(new[] { ep + n, ep - n * 0.4f + t, ep - n * 0.4f - t }, chased ? Colors.White : col);
                 }
             }
+            return target;
+        }
 
-            DrawLockRing(w, me, new Vector2(W, H) / 2f);
-            DrawGunPipper(w, me, mePos);
-            DrawEnergy(w, me, target);
+        /// <summary>The controls, in one line under the score (the realistic help sits where the energy bars are).</summary>
+        private void DrawCartoonHelp()
+        {
+            string Key(Bind b, string pad) => InputReader.Prompt(K(b), pad);
+            Text(R(0, 52 * _scale, W, 20 * _scale),
+                $"<color=#ffffff>Auto-fly chases the TARGET · mouse or stick: nudge · {Key(Bind.PullToLimit, "LB")}: max turn, spends energy · " +
+                $"{Key(Bind.NextTarget, "RB")}: next target · {Key(Bind.Gun, "A")}: guns · {Key(Bind.Missile, "B")}: missile · {Key(Bind.Help, "Back")}: hide</color>",
+                _small.With(Ink).Centered());
         }
 
         /// <summary>Energy height (m): the height the aircraft could reach by trading all its speed, h + v²/2g.</summary>
@@ -97,6 +113,8 @@ namespace AllTheCircles.Game
             float y0 = H - (target != null ? 96 : 70) * _scale;
             var pilot = Root.Pilot;
             bool spend = pilot != null && pilot.SpendTurn;
+            // A dark panel behind the bars: the ground below is bright.
+            Fill(R(x0 - 100 * _scale, y0 - 32 * _scale, bw + 160 * _scale, (target != null ? 76 : 52) * _scale), new Color(0.05f, 0.07f, 0.12f, 0.55f));
             string mode = spend ? $"<color=#ffb050><b>MAX TURN</b>  spending energy</color>" : "<color=#73ff8c><b>BEST TURN</b>  keeping energy</color>";
             Text(R(0, y0 - 26 * _scale, W, 20 * _scale), $"{mode}   <color=#aaaaaa>{InputReader.Prompt(K(Bind.PullToLimit), "LB")}: switch</color>", _small.With(Ink).Centered());
             EnergyBar(w, me, x0, y0, bw, 18 * _scale, 1f);

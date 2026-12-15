@@ -11,6 +11,8 @@ namespace AllTheCircles.Game
     {
         /// <summary>Set before adding to the tree.</summary>
         public Color Tint = Colors.White;
+        /// <summary>The ribbon behind: off for the jet the camera rides behind, whose ribbon would run through the view.</summary>
+        public bool Ribbon { set { if (_trail != null) _trail.Visible = value; } }
 
         private const float Nose = 9f, Tip = 7f, Span = 7.5f, Notch = 3.5f, Ridge = 1.4f;
 

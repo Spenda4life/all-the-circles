@@ -249,7 +249,7 @@ void fragment() {
         float band = floor(h / 250.0);
         vec3 lo = mix(vec3(0.56, 0.84, 0.42), vec3(0.40, 0.70, 0.40), step(0.55, big * 0.7 + mid * 0.3));
         col = lo * (mod(band, 2.0) < 1.0 ? 1.0 : 0.88);
-        col = mix(col, vec3(0.74, 0.62, 0.86), step(0.28, slope));             // lavender cliffs
+        col = mix(col, vec3(0.80, 0.64, 0.50), step(0.28, slope));             // clay cliffs (blue read as water)
         col = mix(col, vec3(0.99, 0.91, 0.68), 1.0 - step(12.0, h));          // sand
         col = mix(col, vec3(0.97, 0.98, 1.0), step(2250.0, h + (mid - 0.5) * 200.0)); // snow caps
         snow = 0.0;

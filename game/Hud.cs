@@ -658,7 +658,8 @@ namespace AllTheCircles.Game
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
                     $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(K(Bind.NextJet), "A")}: next · {InputReader.Prompt(K(Bind.Map), "Y")}: map · {InputReader.Prompt(K(Bind.TimeWarp), "X")}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
-                DrawContactsFor(st ?? me);
+                if (GameTheme.Cartoon) DrawCartoonMarks(w, st ?? me, Root.InterpPosition(st ?? me));
+                else DrawContactsFor(st ?? me);
                 return;
             }
 
@@ -669,7 +670,7 @@ namespace AllTheCircles.Game
                 DrawCartoonFlight(w, me, mePos);
                 DrawWarnings(w, me);
                 if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
-                if (_showHelp) DrawHelp(me);
+                if (_showHelp) DrawCartoonHelp();
                 return;
             }
 

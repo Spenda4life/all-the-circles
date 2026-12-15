@@ -328,7 +328,8 @@ namespace AllTheCircles.Game
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
-            Player.Pilot = _shotDir != null || _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
+            // The screenshot run and --botseat let a bot fly; in the cartoon theme auto-fly flies the seat itself, so it shows.
+            Player.Pilot = (_shotDir != null && !GameTheme.Cartoon) || _botSeat ? new BotBrain(1) : (IPilot)Pilot;
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             EnemyPlan = Plans.All[start.Plan[1]];
@@ -1327,6 +1328,7 @@ namespace AllTheCircles.Game
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
                 _jets[a.Id].Show(a.Body, dt, frozen);
+                if (_jets[a.Id] is TriangleModel tri) tri.Ribbon = a != _following; // the camera's own jet: its ribbon would run through the view
             }
 
             var seen = new HashSet<int>();
@@ -1367,11 +1369,11 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
-            if (GameTheme.Cartoon && follow == Player && !MapOpen)
+            if (GameTheme.Cartoon && !MapOpen)
             {
-                if (Pilot == null || follow.Pilot != Pilot) _aim.Reset(follow.Velocity.G()); // a bot in the seat: look where it flies
-                else if (Phase == Phase.Playing) _aim.AddRate(_controls.AimRate(), dt);
-                _aim.Update(Cam, InterpPosition(follow), DesignatedPoint(), follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
+                // Our seat: behind us on the line to the target. Spectating: behind the jet along its path.
+                if (follow == Player && Pilot != null && follow.Pilot == Pilot && Phase == Phase.Playing) _aim.AddRate(_controls.AimRate(), dt);
+                _aim.Update(Cam, InterpPosition(follow), follow == Player ? DesignatedPoint() : null, follow.Body, dt, (x, z) => Terrain.Surface(x, -z));
                 _scenery.Follow(Cam, follow.Velocity.G());
                 _flightHud.Visible = false;
                 return;

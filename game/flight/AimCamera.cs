@@ -13,7 +13,7 @@ namespace AllTheCircles.Game
     public sealed class AimCamera
     {
         public const float MaxYaw = 1.75f, MaxPitch = 1.2f; // rad: about 100° and 70° off the line
-        public static float Distance = 38f;     // m behind
+        public static float Distance = 60f;     // m behind: far enough that the triangle never hides the fight
         public static float StickRate = 1.6f;   // rad/s at full stick
         public static float MouseRate = 0.003f; // rad per pixel
         public static float Return = 1.5f;      // 1/s: the nudge eases back once let go...
@@ -61,7 +61,7 @@ namespace AllTheCircles.Game
                 : body.Velocity.LengthSquared() > 25f ? body.Velocity.G().Normalized() : _dir;
             if (_dir.Dot(want) < -0.95f) _dir = (_dir + Vector3.Up * 0.3f).Normalized(); // no slerp between opposites
             _dir = _dir.Slerp(want, 1f - Mathf.Exp(-4f * dt)).Normalized();
-            Vector3 at = pos - _dir * Distance + Vector3.Up * (Distance * 0.3f);
+            Vector3 at = pos - _dir * Distance + Vector3.Up * (Distance * 0.25f);
             float floor = ground(at.X, at.Z) + 3f;
             if (at.Y < floor) at.Y = floor;
             cam.Position = at;
