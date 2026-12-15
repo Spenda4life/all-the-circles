@@ -36,8 +36,10 @@ namespace AllTheCircles.Game.Audio
         public float Progress;   // 0..1
         public bool Locked, Blocked;
         public float Level = 1f;
+        /// <summary>The cartoon theme: the lock tone climbs <see cref="Rise"/> octaves as <see cref="Strength"/> (the threat) goes 0..1.</summary>
+        public float Rise, Strength;
 
-        private float _g, _q, _lock, _block;
+        private float _g, _q, _lock, _block, _s;
         private float _ph, _ph2, _jit, _jit2, _rough, _ret, _stut, _vib;
         private Svf _formant, _hissBand;
         private readonly Rng _r = new Rng(0xA5A5_1234);
@@ -56,6 +58,7 @@ namespace AllTheCircles.Game.Audio
                 _q = Dsp.Toward(_q, Progress, cQ);
                 _lock = Dsp.Toward(_lock, Locked ? 1f : 0f, cLock);
                 _block = Dsp.Toward(_block, Blocked ? 1f : 0f, cBlock);
+                _s = Dsp.Toward(_s, Strength, cQ);
 
                 float wild = (1f - _q) * (1f - _lock);
                 _jit += (_r.Next() - _jit) * cJit;
@@ -65,7 +68,7 @@ namespace AllTheCircles.Game.Audio
                 // Pitch: a growl near 300 Hz that barely climbs as the seeker settles (the owner tuned the rise to 0.1 octave
                 // on the growl builder page, 2026-12-10), then jumps to the high lock tone.
                 float growlF = 300f * MathF.Pow(2f, 0.1f * _q);
-                float lockF = 1210f;
+                float lockF = Rise > 0f ? 1000f * MathF.Pow(2f, Rise * _s) : 1210f;
                 float f = growlF + (lockF - growlF) * _lock;
                 // Filtered noise is small; scale to roughly unit size (one-pole: sigma ~ sqrt(pi fc / Sr)).
                 float jit = Math.Clamp(_jit * 40f, -2.5f, 2.5f), jit2 = Math.Clamp(_jit2 * 16f, -2.5f, 2.5f);

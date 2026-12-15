@@ -95,7 +95,7 @@ namespace AllTheCircles.Game
         private World _seenWorld;
         private Aircraft _seenPlayer;
         private bool _wasHot, _wasBingo;
-        private int _chargeStep, _gripStep, _gripMissile = -1; // the cartoon lock's steps last heard
+        private int _gripStep, _gripMissile = -1; // the cartoon threat's steps last heard
         private float _cueDuck, _dryClick, _lastChime = -1f;
 
         public override void _Ready()
@@ -194,6 +194,14 @@ namespace AllTheCircles.Game
                     _seeker.Progress = q;
                     _seeker.Locked = full;
                     _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
+                    var lt = Root.World.Get(p.LockTargetId);
+                    if (GameTheme.Cartoon && lt != null) // the tone is the threat: it climbs as the threat builds
+                    {
+                        var md = p.MissileKind;
+                        _seeker.Strength = Mathf.Clamp(ShotQuality.StartLock(p, lt).Total / (md.ThreatMax + md.GripHeat), 0f, 1f);
+                        _seeker.Rise = 0.8f;
+                    }
+                    else _seeker.Rise = 0f;
                 }
                 // Master caution: an enemy heat-seeker we have seen is homing on us. The owner's call: one alarm, no
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
@@ -476,19 +484,11 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// The cartoon lock game in sound: a rising blip at each third of a shot's charge (a chord when it is full), and on
-        /// the defence a falling tick each time your turning and flares take another quarter of the missile's starting lock.
+        /// The cartoon threat in sound on the defence (the attack hears it in the seeker tone): a falling tick each time your
+        /// turning takes another 25 threat off the missile.
         /// </summary>
         private void LockSteps(Aircraft p)
         {
-            int charge = p.LockTargetId >= 0 && p.Missiles > 0 ? (int)(p.LockCharge * 3f + 1e-4f) : 0;
-            if (charge > _chargeStep)
-            {
-                if (charge >= 3) { Play(2, 0.16f, 0.09f, tone: 1f, f0: 1320f, f1: 1320f); Play(2, 0.16f, 0.16f, tone: 1f, f0: 1760f, f1: 1760f, delay: 0.08f); }
-                else Play(2, 0.12f, 0.07f, tone: 1f, f0: 880f + 220f * charge, f1: 990f + 220f * charge);
-            }
-            _chargeStep = charge;
-
             var m = ShotQuality.MostUrgent(Root.World, p, out _);
             if (m == null || !m.Def.Grip) { _gripMissile = -1; return; }
             int step = (int)(m.Grip / 25f);

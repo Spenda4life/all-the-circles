@@ -128,22 +128,29 @@ namespace AllTheCircles.Sim
         public float Damage = 130f;
 
         /// <summary>
-        /// The cartoon theme's missile game (<see cref="Missile.Grip"/>), hit points and effects over time. A shot's lock
-        /// starts at base + rear aspect + charge (tone held, faster at a good aspect) + the target's heat (its temperature,
-        /// which the burner raises and which cools slowly). In flight the target's heat, as the missile sees it, feeds the
-        /// lock (damage over time); turning, spending energy in the turn, and burning flares drain it (healing over time).
-        /// Empty: shaken off; flares then never steal the track on their own. Off: the seeker alone decides.
+        /// The cartoon theme's missile game (<see cref="Missile.Grip"/>), a threat meter. Each jet builds threat on each enemy
+        /// it holds in its boresight, by itself, faster the more of their tail it sees, and loses it when they leave; the
+        /// threat it fires with is that plus the target's heat (its temperature, which the burner raises and which cools
+        /// slowly), and the seeker's tone follows it. In flight the target's heat, as the missile sees it, adds threat and
+        /// turning and spending energy in the turn take it off; a flare whose threat beats the jet's by the pull margin
+        /// takes the missile, and with no threat left it is shaken off. Off: the seeker alone decides.
         /// </summary>
         public bool Grip;
-        public float GripMax = 150f;        // lock points
-        public float GripBase = 20f, GripAspect = 40f, GripCharge = 30f, GripHeat = 30f; // the starting lock's parts at most
-        public float ChargeTime = 3f;       // s of tone from dead astern to a full charge (slower off the tail, none head-on)
+        public float GripMax = 150f;        // threat points a missile's lock holds at most
+        public float BoresightHalfAngle = 12f; // degrees off the nose where threat builds
+        public float ThreatBuild = 20f;     // threat a second from dead astern
+        public float ThreatBuildNose = 0.1f; // the share of that head-on
+        public float ThreatDecay = 15f;     // threat a second lost out of the boresight
+        public float ThreatMax = 100f;      // the most a pair builds
+        public float GripHeat = 30f;        // threat from the target's heat at most (fresh off the burner)
+        public float FireThreat = 20f;      // the least threat the seeker will launch on: the solid tone
         public float GripDot = 6f;          // lock a second per unit of heat seen (dry power from dead astern is 1)
         public float GripTurn = 8f;         // lock a second turning at GripTurnRate
         public float GripTurnRate = 20f;    // °/s
         public float GripSpend = 6f;        // lock a second bleeding GripSpendRate of energy height in a turn
         public float GripSpendRate = 100f;  // m/s
-        public float GripFlare = 10f;       // lock a pair takes over its burn, at full effect (a flare twice as hot as the jet looks)
+        public float FlareThreat = 60f;     // a fresh flare's threat at full effect (twice as hot as the jet looks)
+        public float PullMargin = 1.1f;     // how far a flare's threat must beat the jet's to take the missile
         public float JetHeatUp = 1.5f, JetCoolDown = 6f; // s: a jet's temperature follows its engine, quickly up, slowly down
 
         /// <summary>A separate copy to change (the harness's jet variants); the shared missile stays as it is.</summary>

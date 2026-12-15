@@ -46,7 +46,8 @@ namespace AllTheCircles.Sim
                 h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Fuel);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);
                 h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares); h.Add(a.JammerPairs);
-                h.Add(a.Temperature); h.Add(a.LockCharge);
+                h.Add(a.Temperature); h.Add(a.LockThreat);
+                foreach (var o in w.Aircraft) if (a.Built.TryGetValue(o.Id, out float built)) h.Add(built);
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);
                 h.Add(a.LockTargetId); h.Add(a.LockProgress); h.Add(a.LockInRange); h.Add(a.OutOfBoundsTime); h.Add(a.Clearance);
                 h.Add(a.Input.Pitch); h.Add(a.Input.Roll); h.Add(a.Input.Throttle);

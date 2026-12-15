@@ -4,11 +4,11 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// The cartoon theme's missile cues (<see cref="ShotQuality"/>, <see cref="MissileDef.Grip"/>), read like hit points.
-    /// Attacking: the lock a shot would start with, built from its aspect, its charge and the target's heat, against a mark for
-    /// what their best defence takes off. Defending: a master caution at the launch, then the missile's lock on you as a bar
-    /// the target's heat feeds and your turning and flares drain, each rate shown, a mark where it will be when the missile
-    /// arrives, and which effort is enough.
+    /// The cartoon theme's missile cues (<see cref="ShotQuality"/>, <see cref="MissileDef.Grip"/>), read like a threat meter.
+    /// Attacking: your threat on the target (built in your boresight, plus their heat), the line where the seeker will
+    /// launch, and a mark for what their best defence takes off. Defending: the threat an enemy is building on you before
+    /// the launch; a master caution at it; then the missile's threat on you, your heat adding to it and your turn taking it
+    /// off, the line under which your flares pull it, where it will be when it arrives, and which effort is enough.
     /// </summary>
     public partial class Hud
     {
@@ -44,7 +44,7 @@ namespace AllTheCircles.Game
                 _rateAt = w.Time;
             }
             float work = _read.Work;
-            var parts = ShotQuality.StartLock(me, t); // live: the charge grows by the frame
+            var parts = ShotQuality.StartLock(me, t); // live: the threat builds by the frame
             if (_read.Reaches) work = _read.Best <= 0f ? 99f : parts.Total / _read.Best;
             bool locked = me.LockTargetId == t.Id;
             bool tone = locked && me.LockProgress >= 1f;
@@ -66,18 +66,18 @@ namespace AllTheCircles.Game
                 }
             }
 
-            // The lock it would start with, in its parts, on a scale of the most a lock can hold; the green mark is what their
-            // best defence takes off by impact: past it, no escape.
+            // Your threat on them, in its parts, on a scale of the most it can be; the white line is where the seeker will
+            // launch, the green mark what their best defence takes off by impact: past it, no escape.
             var d = me.MissileKind;
-            float bw = 200 * _scale, bh = 10 * _scale, by = p.Y + r + 8 * _scale, bx = p.X - bw / 2f, px = bw / d.GripMax;
+            float bw = 200 * _scale, bh = 10 * _scale, by = p.Y + r + 8 * _scale, bx = p.X - bw / 2f, px = bw / (d.ThreatMax + d.GripHeat);
             Fill(R(bx, by, bw, bh), new Color(0f, 0f, 0f, 0.45f));
             float x = bx;
             void Part(float v, Color col) { if (v <= 0f) return; Fill(R(x, by, v * px, bh), col); x += v * px; }
-            Part(parts.Base, new Color(0.6f, 0.65f, 0.75f));
-            Part(parts.Aspect, new Color(1f, 0.85f, 0.3f));
-            Part(parts.Charge, tone && me.LockCharge < 1f && Mathf.PosMod(Now, 0.3f) < 0.15f ? new Color(1f, 1f, 1f, 0.6f) : Colors.White);
+            bool building = parts.Built < d.ThreatMax && parts.Built > 0f;
+            Part(parts.Built, building && Mathf.PosMod(Now, 0.3f) < 0.15f ? new Color(1f, 0.92f, 0.6f) : new Color(1f, 0.85f, 0.3f));
             Part(parts.Heat, new Color(1f, 0.5f, 0.15f));
             Box(R(bx, by, bw, bh), new Color(1f, 1f, 1f, 0.5f), 1);
+            Fill(R(bx + d.FireThreat * px - 1f, by - 3 * _scale, 2f, bh + 6 * _scale), Colors.White);
             if (_read.Reaches && _read.Best > 0f)
             {
                 float mx = bx + Mathf.Min(_read.Best, d.GripMax) * px;
@@ -86,9 +86,9 @@ namespace AllTheCircles.Game
             string word = work <= 0f ? (range < 1200f ? "TOO CLOSE: GUNS" : "OUT OF REACH")
                 : work < 0.35f ? "HOPE AND PRAY" : work < 0.7f ? "A CHANCE" : work < 1f ? "GOOD SHOT" : "NO ESCAPE";
             Text(R(p.X - 200 * _scale, by + bh + 2 * _scale, 400 * _scale, 30 * _scale), word, (tone && work >= 1f ? _big : _labelCenter).With(c).Centered());
-            string why = work <= 0f ? "" : $"lock {parts.Total:0}  ·  aspect +{parts.Aspect:0}  charge +{parts.Charge:0}  heat +{parts.Heat:0}";
-            if (!tone) why += locked ? "  · tone..." : "  · no tone";
-            else if (me.LockCharge < 1f && work > 0f) why += "  · hold to charge";
+            string why = work <= 0f ? "" : $"threat {parts.Total:0}  ·  built +{parts.Built:0}  heat +{parts.Heat:0}";
+            if (!tone) why += parts.Built > 0f ? "  · building, keep them in your nose" : "  · no tone: put them in your nose";
+            else if (building) why += "  · building: the longer, the surer";
             Text(R(p.X - 200 * _scale, by + bh + 30 * _scale, 400 * _scale, 20 * _scale), why, _small.With(new Color(c, 0.8f)).Centered());
             if (denied && block != null && block != "LOCKING")
                 Text(R(p.X - 200 * _scale, by + bh + 52 * _scale, 400 * _scale, 36 * _scale), block, _big.With(Warn).Centered());
@@ -103,7 +103,7 @@ namespace AllTheCircles.Game
             bool caution = w.Time < Root.CautionUntil;
             bool flash = Mathf.PosMod(Now, 0.4f) < 0.22f;
             var m = ShotQuality.MostUrgent(w, me, out _);
-            if (m == null && !caution) { _gripId = -1; return; }
+            if (m == null && !caution) { _gripId = -1; DrawBuilding(w, me); return; }
 
             // The red edge: the whole screen says you are being shot at; thick and flashing at the launch.
             float edge = (caution ? 18f : 10f) * _scale;
@@ -130,8 +130,7 @@ namespace AllTheCircles.Game
 
             // Its effects now: the heat it sees feeds it, your turn and burning flares drain it. Like a hit-point bar, what you
             // have just taken off lingers in white before it falls away.
-            ShotQuality.Rates(w, m, me, out float dot, out float heal);
-            float turnHeal = ShotQuality.TurnHeal(m.Def, me), flareHeal = Mathf.Max(heal - turnHeal, 0f);
+            ShotQuality.Rates(m, me, out float dot, out float heal);
             if (m.Id != _gripId) { _gripId = m.Id; _trail = m.Grip; _trailAt = w.Time; }
             if (m.Grip >= _trail) { _trail = m.Grip; _trailAt = w.Time; }
             else if (w.Time - _trailAt > 0.5f) _trail = Mathf.Max(m.Grip, _trail - 60f * (float)GetProcessDeltaTime());
@@ -143,13 +142,21 @@ namespace AllTheCircles.Game
 
             // The lock bar: its points left, on a scale of the most a lock can hold. The tick is where it will be when the missile
             // arrives at today's rates: at the left end, you will shake it.
-            float max = m.Def.GripMax, net = heal - dot;
+            float max = m.Def.ThreatMax + m.Def.GripHeat, net = heal - dot;
             float bw = 460 * _scale, bh = 22 * _scale, bx = (W - bw) / 2f, by = y + 46 * _scale, px = bw / max;
             Fill(R(bx, by, bw, bh), new Color(0.05f, 0.07f, 0.12f, 0.75f));
-            Fill(R(bx, by, _trail * px, bh), Colors.White);
-            Fill(R(bx, by, m.Grip * px, bh), net < 0f && Mathf.PosMod(Now, 0.5f) < 0.25f ? new Color(1f, 0.55f, 0.2f) : Warn);
+            Fill(R(bx, by, Mathf.Min(_trail, max) * px, bh), Colors.White);
+            Fill(R(bx, by, Mathf.Min(m.Grip, max) * px, bh), net < 0f && Mathf.PosMod(Now, 0.5f) < 0.25f ? new Color(1f, 0.55f, 0.2f) : Warn);
             Box(R(bx, by, bw, bh), new Color(1f, 1f, 1f, 0.7f), 2);
-            Text(R(bx - 70 * _scale, by + 1 * _scale, 64 * _scale, 20 * _scale), "LOCK", _labelCenter.With(Warn));
+            Text(R(bx - 86 * _scale, by + 1 * _scale, 80 * _scale, 20 * _scale), "THREAT", _labelCenter.With(Warn));
+            // The pull line: under it, a fresh flare takes the missile. It moves with your aspect and your heat.
+            float pull = me.Flares > 0 ? ShotQuality.PullLine(m.Def, me, m.Position) : 0f;
+            if (pull > 0f)
+            {
+                float lx = bx + Mathf.Min(pull, max) * px;
+                Fill(R(lx - 1.5f * _scale, by - 10 * _scale, 3 * _scale, bh + 20 * _scale), Sweet);
+                Text(R(lx - 60 * _scale, by + bh + 1 * _scale, 120 * _scale, 14 * _scale), "flares pull", _small.With(Sweet).Centered());
+            }
             Text(R(bx + 6 * _scale, by + 1 * _scale, 80 * _scale, 20 * _scale), $"{m.Grip:0}", _small.With(Colors.White));
             float atImpact = m.Grip - net * Mathf.Min(plan.ToGo, 30f);
             bool winning = atImpact <= 0f;
@@ -158,8 +165,7 @@ namespace AllTheCircles.Game
             // Its effects, as a buff and a debuff would read: your heat feeding it, your turn and flares draining it.
             Fill(R(bx + bw + 4 * _scale, by - 9 * _scale, 250 * _scale, 40 * _scale), new Color(0.05f, 0.07f, 0.12f, 0.7f));
             Text(R(bx + bw + 8 * _scale, by - 8 * _scale, 240 * _scale, 18 * _scale), $"HEAT  +{dot:0}/s", _small.With(new Color(1f, 0.55f, 0.2f)));
-            Text(R(bx + bw + 8 * _scale, by + 10 * _scale, 240 * _scale, 18 * _scale),
-                $"TURN  -{turnHeal:0}/s{(flareHeal > 0.5f ? $"   FLARES  -{flareHeal:0}/s" : "")}", _small.With(Sweet));
+            Text(R(bx + bw + 8 * _scale, by + 10 * _scale, 240 * _scale, 18 * _scale), $"TURN  -{heal:0}/s", _small.With(Sweet));
 
             // What is enough: the cheapest effort that empties the bar before it arrives is lit.
             string Key(Bind b, string pad) => InputReader.Prompt(K(b), pad);
@@ -168,7 +174,7 @@ namespace AllTheCircles.Game
             int need = 0;
             while (need < drains.Length - 1 && !plan.Beats(drains[need])) need++;
             float cw = 200 * _scale, ch = 40 * _scale, cg = 10 * _scale;
-            float cx = (W - (3 * cw + 2 * cg)) / 2f, cy = by + bh + 14 * _scale;
+            float cx = (W - (3 * cw + 2 * cg)) / 2f, cy = by + bh + 20 * _scale;
             for (int i = 0; i < names.Length; i++)
             {
                 bool enough = plan.Beats(drains[i]), lit = i == need;
@@ -181,15 +187,47 @@ namespace AllTheCircles.Game
                 Text(R(rr.Position.X, rr.Position.Y + 3 * _scale, cw, 18 * _scale), names[i], _small.With(c).Centered());
                 Text(R(rr.Position.X, rr.Position.Y + 17 * _scale, cw, 18 * _scale), enough ? "enough" : "not enough", _small.With(c).Centered());
             }
-            string verdict = winning ? "keep it up: you will shake it"
+            bool underPull = pull > 0f && m.Grip <= pull;
+            string verdict = underPull ? $"under the line: FLARES NOW ({Key(Bind.Flares, "LT")})" : winning ? "keep it up: you will shake it"
                 : plan.Beats(drains[need]) ? (need == 0 ? "keep turning: it beats it and keeps your energy"
                     : need == 1 ? $"cash in: hold {Key(Bind.PullToLimit, "LB")}, it costs speed" : $"everything: hold {Key(Bind.PullToLimit, "LB")} and pump flares")
                 : "nothing is enough: everything you have, and pray";
-            Text(R(0, cy + ch + 6 * _scale, W, 22 * _scale), verdict, _labelCenter.With(winning || plan.Beats(drains[need]) ? Ink : Warn));
-            float chunk = ShotQuality.FlarePair(m.Def, me, m.Position);
+            Text(R(0, cy + ch + 6 * _scale, W, 22 * _scale), verdict, _labelCenter.With(underPull ? Sweet : winning || plan.Beats(drains[need]) ? Ink : Warn));
             string flares = me.Flares <= 0 ? "no flares left: only the turn"
-                : $"{me.Flares} flares · a pair takes {chunk:0}" + (me.Temperature > 1.3f ? " · you run hot: flares weak, and it feeds on you" : chunk >= m.Def.GripFlare * 0.95f ? " · on the beam: flares at their best" : " · turn to the beam: less heat, better flares");
+                : $"{me.Flares} flares · they pull it under {pull:0}" + (me.Temperature > 1.3f ? " · you run hot: the line is low, and it feeds on you" : " · turn to the beam: less heat, a higher line");
             Text(R(0, cy + ch + 28 * _scale, W, 22 * _scale), flares, _small.With(new Color(Ink, 0.85f)).Centered());
+        }
+
+        /// <summary>
+        /// Before any launch: the threat the enemy with the most on you is building, as they see it, against the line where
+        /// their seeker launches. Off their nose it stops building and fades; cooling down takes the heat part off.
+        /// </summary>
+        private void DrawBuilding(World w, Aircraft me)
+        {
+            Aircraft who = null;
+            float most = 0f;
+            foreach (var b in w.Aircraft)
+            {
+                if (!b.Alive || b.Team == me.Team || b.LockTargetId != me.Id || b.Missiles <= 0) continue;
+                float th = b.LockThreat + ShotQuality.HeatThreat(b.MissileKind, me);
+                if (th > most) { most = th; who = b; }
+            }
+            if (who == null) return;
+            var d = who.MissileKind;
+            float heat = ShotQuality.HeatThreat(d, me), max = d.ThreatMax + d.GripHeat;
+            bool armed = most >= d.FireThreat;
+            float bw = 300 * _scale, bh = 14 * _scale, bx = (W - bw) / 2f, by = 104 * _scale, px = bw / max;
+            Color c = armed ? Warn : new Color(1f, 0.85f, 0.3f);
+            Fill(R(bx - 110 * _scale, by - 8 * _scale, bw + 130 * _scale, bh + 34 * _scale), new Color(0.05f, 0.07f, 0.12f, 0.6f));
+            Fill(R(bx, by, bw, bh), new Color(0.05f, 0.07f, 0.12f, 0.75f));
+            Fill(R(bx, by, who.LockThreat * px, bh), c);
+            Fill(R(bx + who.LockThreat * px, by, heat * px, bh), new Color(1f, 0.5f, 0.15f));
+            Box(R(bx, by, bw, bh), new Color(1f, 1f, 1f, 0.6f), 1);
+            Fill(R(bx + d.FireThreat * px - 1f, by - 4 * _scale, 2f, bh + 8 * _scale), Colors.White);
+            Text(R(bx - 96 * _scale, by - 2 * _scale, 90 * _scale, 18 * _scale), "THREAT ON YOU", _small.With(c));
+            string what = armed ? $"{who.Name} can fire: {most:0}" : $"{who.Name} is building: {most:0}";
+            string tip = heat > 6f ? "  · get out of their nose, ease off the burner" : "  · get out of their nose";
+            Text(R(0, by + bh + 2 * _scale, W, 18 * _scale), what + tip, _small.With(c).Centered());
         }
     }
 }

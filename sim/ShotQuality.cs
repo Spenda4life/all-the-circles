@@ -5,10 +5,10 @@ using AllTheCircles.Sim.Flight;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// The cartoon theme's missile game (<see cref="MissileDef.Grip"/>) as hit points and effects over time. A shot's lock
-    /// starts at a pool built from its aspect, its charge and the target's heat; in flight the target's heat as the missile
-    /// sees it adds to it (damage over time) and turning, spending energy in the turn and burning flares take from it (healing
-    /// over time); empty, the missile is shaken off. The sim and both cues (the shooter's, the target's) use these numbers.
+    /// The cartoon theme's missile game (<see cref="MissileDef.Grip"/>) as a threat meter. A jet builds threat on each enemy
+    /// in its boresight (<see cref="World"/>); a shot leaves with that plus the target's heat. In flight the target's heat as
+    /// the missile sees it adds threat and turning and spending energy in the turn take it off; a flare whose threat beats
+    /// the jet's by the pull margin takes the missile; none left, it is shaken off. The sim and both cues use these numbers.
     /// </summary>
     public static class ShotQuality
     {
@@ -23,24 +23,22 @@ namespace AllTheCircles.Sim
         /// <summary>How hot <paramref name="t"/> runs for the lock: 0 cool (idle), about 0.2 at full dry, 1 hot off the burner.</summary>
         public static float HeatShare(Aircraft t) => SimMath.Clamp01((t.Temperature - 0.5f) / 2.5f);
 
-        /// <summary>The starting lock of a shot, in its parts.</summary>
+        /// <summary>The threat <paramref name="t"/>'s heat adds for any seeker: everyone's the same.</summary>
+        public static float HeatThreat(MissileDef d, Aircraft t) => d.GripHeat * HeatShare(t);
+
+        /// <summary>A shooter's threat on a target, in its parts: built in the boresight (theirs alone) and the target's heat.</summary>
         public struct Start
         {
-            public float Base, Aspect, Charge, Heat;
-            public float Total => Base + Aspect + Charge + Heat;
+            public float Built, Heat;
+            public float Total => Built + Heat;
         }
 
-        /// <summary>The lock a missile fired now from <paramref name="shooter"/> at <paramref name="target"/> would start with.</summary>
+        /// <summary>The threat a missile fired now from <paramref name="shooter"/> at <paramref name="target"/> would leave with.</summary>
         public static Start StartLock(Aircraft shooter, Aircraft target)
         {
             var d = shooter.MissileKind;
-            return new Start
-            {
-                Base = d.GripBase,
-                Aspect = d.GripAspect * Aspect(target, shooter.Position),
-                Charge = d.GripCharge * (shooter.LockTargetId == target.Id ? shooter.LockCharge : 0f),
-                Heat = d.GripHeat * HeatShare(target),
-            };
+            shooter.Built.TryGetValue(target.Id, out float built);
+            return new Start { Built = built, Heat = HeatThreat(d, target) };
         }
 
         /// <summary>Damage over time: lock a second that <paramref name="t"/>'s heat feeds a missile at <paramref name="from"/>.</summary>
@@ -76,23 +74,20 @@ namespace AllTheCircles.Sim
         private static float FlareEffect(Aircraft t, float aspect) =>
             SimMath.Clamp01(WeaponDefs.Flare.Heat / Math.Max(t.Temperature * (0.25f + 0.75f * aspect), 1e-3f) / 2f);
 
-        /// <summary>The lock a flare pair dropped now takes over its burn from a missile at <paramref name="from"/>.</summary>
-        public static float FlarePair(MissileDef d, Aircraft t, Vector3 from) => d.GripFlare * FlareEffect(t, Aspect(t, from));
+        /// <summary>The threat flare <paramref name="f"/> of <paramref name="t"/>'s holds for a missile at <paramref name="from"/>: it fades as it burns.</summary>
+        public static float FlareThreatOf(MissileDef d, Aircraft t, Vector3 from, Flare f) =>
+            d.FlareThreat * FlareEffect(t, Aspect(t, from)) * SimMath.Clamp01(1f - f.Age / WeaponDefs.Flare.BurnTime);
 
-        /// <summary>
-        /// Every effect on <paramref name="m"/>'s lock on <paramref name="t"/> now, a second: the heat it sees (damage) and
-        /// the turn plus every flare of <paramref name="t"/>'s still burning (healing; each flare's share fades as it burns).
-        /// </summary>
-        public static void Rates(World w, Missile m, Aircraft t, out float dot, out float heal)
+        /// <summary>The pull line: at or under this much threat, a fresh flare from <paramref name="t"/> takes a missile at <paramref name="from"/>.</summary>
+        public static float PullLine(MissileDef d, Aircraft t, Vector3 from) => PullAt(d, t, Aspect(t, from));
+
+        private static float PullAt(MissileDef d, Aircraft t, float aspect) => d.FlareThreat * FlareEffect(t, aspect) / d.PullMargin;
+
+        /// <summary>The effects on <paramref name="m"/>'s threat on <paramref name="t"/> now, a second: the heat it sees adds, the turn takes off.</summary>
+        public static void Rates(Missile m, Aircraft t, out float dot, out float heal)
         {
-            var d = m.Def;
-            var fl = WeaponDefs.Flare;
-            float aspect = Aspect(t, m.Position);
-            dot = DotAt(d, t, aspect);
-            heal = TurnHeal(d, t);
-            float perFlare = 0.5f * d.GripFlare * FlareEffect(t, aspect) / fl.BurnTime * 2f; // a pair's share, linear fade
-            foreach (var f in w.Flares)
-                if (f.OwnerId == t.Id && f.Age < fl.BurnTime) heal += perFlare * (1f - f.Age / fl.BurnTime);
+            dot = Dot(m.Def, t, m.Position);
+            heal = TurnHeal(m.Def, t);
         }
 
         private const float RollIn = 0.6f, PlanStep = 0.25f; // s to roll and load into a turn; the prediction's step
@@ -115,11 +110,14 @@ namespace AllTheCircles.Sim
             return healed;
         }
 
-        /// <summary>What each effort does to the lock by the time the missile arrives: healing less the heat it keeps feeding.</summary>
+        /// <summary>
+        /// What each effort does to the threat by the time the missile arrives: the turn's take less the heat it keeps adding,
+        /// and with flares the pull line too (the threat only has to fall that far for a flare to take it).
+        /// </summary>
         public struct Plan
         {
-            public float Grip, ToGo;
-            public float FlyOn, Sustained, MaxTurn, MaxTurnAndFlares; // net lock taken off by the time it arrives
+            public float Grip, ToGo, Pull;
+            public float FlyOn, Sustained, MaxTurn, MaxTurnAndFlares; // threat taken off by the time it arrives (with flares: and the line)
             public bool Beats(float net) => net >= Grip;
         }
 
@@ -141,11 +139,10 @@ namespace AllTheCircles.Sim
                 FlyOn = -dotNow * t,
                 Sustained = TurnHealOver(d, me, false, t) - dotTurning,
                 MaxTurn = max,
-                MaxTurnAndFlares = max + Pairs(me, t) * d.GripFlare * FlareEffect(me, Beam),
+                MaxTurnAndFlares = max + (me.Flares > 0 ? PullAt(d, me, Beam) : 0f),
+                Pull = me.Flares > 0 ? PullAt(d, me, Beam) : 0f,
             };
         }
-
-        private static int Pairs(Aircraft me, float seconds) => Math.Min((me.Flares + 1) / 2, (int)(seconds / WeaponDefs.Flare.Interval) + 1);
 
         /// <summary>A shot read before it is fired: its starting lock and what the target's best defence takes off by impact.</summary>
         public struct Read
@@ -159,8 +156,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// A missile fired now from <paramref name="shooter"/> at <paramref name="target"/>: whether it reaches them flying
-        /// straight on, its starting lock, and the net the target's best defence (the hardest turn to the beam and every flare
-        /// in the time there is, less the heat it keeps feeding) takes off by impact.
+        /// straight on, the threat it leaves with, and what the target's best defence (the hardest turn to the beam, less the heat
+        /// it keeps adding, down to their flares' pull line) takes off by impact.
         /// </summary>
         public static Read Shot(Aircraft shooter, Aircraft target)
         {
@@ -169,7 +166,7 @@ namespace AllTheCircles.Sim
             var r = new Read { Reaches = o.Reaches, Time = o.Time, Lock = StartLock(shooter, target) };
             if (!o.Reaches) return r;
             float t = o.Time;
-            r.Best = TurnHealOver(d, target, true, t) + Pairs(target, t) * d.GripFlare * FlareEffect(target, Beam)
+            r.Best = TurnHealOver(d, target, true, t) + (target.Flares > 0 ? PullAt(d, target, Beam) : 0f)
                    - Math.Min(t, RollIn) * Dot(d, target, shooter.Position) - Math.Max(0f, t - RollIn) * DotAt(d, target, Beam);
             return r;
         }

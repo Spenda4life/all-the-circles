@@ -76,8 +76,8 @@ namespace AllTheCircles.Sim.Net
         public int LockTargetId;
         public float LockProgress;
         public bool LockInRange;
-        /// <summary>The cartoon theme's lock game: the jet's heat and its shot's charge (<see cref="Aircraft.Temperature"/>).</summary>
-        public float Temperature, LockCharge;
+        /// <summary>The cartoon theme's threat meter: the jet's heat, and the threat it has built on its lock target.</summary>
+        public float Temperature, LockThreat;
         /// <summary>The newest input tick from this jet's remote pilot the server has applied (-1: none).</summary>
         public int AckInputTick;
 
@@ -93,7 +93,7 @@ namespace AllTheCircles.Sim.Net
                 GunOverheated = a.GunOverheated,
                 Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
                 LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
-                Temperature = a.Temperature, LockCharge = a.LockCharge,
+                Temperature = a.Temperature, LockThreat = a.LockThreat,
                 AckInputTick = ack,
             };
         }
@@ -126,7 +126,8 @@ namespace AllTheCircles.Sim.Net
             a.LockProgress = LockProgress;
             a.LockInRange = LockInRange;
             a.Temperature = Temperature;
-            a.LockCharge = LockCharge;
+            a.LockThreat = LockThreat;
+            if (LockTargetId >= 0 && LockThreat > 0f) a.Built[LockTargetId] = LockThreat; // the pair that matters; the rest the host keeps
         }
 
         /// <summary>Just where the jet is and how it moves (an interpolated jet gets only this each tick).</summary>
@@ -190,8 +191,8 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 8 + 4; // ... lock, temperature and charge, ack
-        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1 + 2; // ... stores, rounds, lock, temperature and charge
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 8 + 4; // ... lock, temperature and threat, ack
+        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1 + 2; // ... stores, rounds, lock, temperature and threat
         private const float GripUnit = 255f, TemperatureUnit = 5f; // a byte each: whole lock points; engine heat to 5
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1;
@@ -424,7 +425,7 @@ namespace AllTheCircles.Sim.Net
             w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
             w.I8(a.LockTargetId); w.F32(a.LockProgress);
-            w.F32(a.Temperature); w.F32(a.LockCharge);
+            w.F32(a.Temperature); w.F32(a.LockThreat);
             w.I32(a.AckInputTick);
         }
 
@@ -448,7 +449,7 @@ namespace AllTheCircles.Sim.Net
             w.I16(Math.Clamp(a.Rounds, -1, short.MaxValue)); // for a spectator's HUD
             w.I8(a.LockTargetId);
             w.Unit(a.LockProgress, 1f);
-            w.Unit(a.Temperature, TemperatureUnit); w.Unit(a.LockCharge, 1f);
+            w.Unit(a.Temperature, TemperatureUnit); w.Unit(a.LockThreat, GripUnit);
         }
 
         /// <summary>Reads <see cref="Write"/>'s bytes; null if they are broken.</summary>
@@ -525,7 +526,7 @@ namespace AllTheCircles.Sim.Net
             a.Power = r.F32(); a.Fuel = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
             a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();
             a.LockTargetId = r.I8(); a.LockProgress = r.F32();
-            a.Temperature = r.F32(); a.LockCharge = r.F32();
+            a.Temperature = r.F32(); a.LockThreat = r.F32();
             a.AckInputTick = r.I32();
         }
 
@@ -545,7 +546,7 @@ namespace AllTheCircles.Sim.Net
             a.Rounds = r.I16();
             a.LockTargetId = r.I8();
             a.LockProgress = r.Unit(1f);
-            a.Temperature = r.Unit(TemperatureUnit); a.LockCharge = r.Unit(1f);
+            a.Temperature = r.Unit(TemperatureUnit); a.LockThreat = r.Unit(GripUnit);
             a.AckInputTick = -1;
         }
     }

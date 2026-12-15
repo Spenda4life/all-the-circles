@@ -98,7 +98,9 @@ namespace AllTheCircles.Sim
         public int Rounds = -1;
         public float GunHeat;         // 0..1
         public float Temperature = 1f; // the engine's heat, lagging it (Heat.Engine units: dry 1, burner ~3.5); the cartoon lock reads it
-        public float LockCharge;      // 0..1: the cartoon theme's tone held on the lock target, powering up the shot
+        /// <summary>The cartoon theme's threat this jet has built on each enemy, by id (<see cref="MissileDef.Grip"/>).</summary>
+        public readonly System.Collections.Generic.Dictionary<int, float> Built = new System.Collections.Generic.Dictionary<int, float>();
+        public float LockThreat;      // the built threat on the lock target (the part of Built that goes over the network)
         public bool GunOverheated;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 

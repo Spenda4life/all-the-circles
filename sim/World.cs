@@ -239,7 +239,8 @@ namespace AllTheCircles.Sim
         private void UpdateLock(Aircraft a, float dt)
         {
             var d = a.MissileKind;
-            if (!a.Alive || a.Missiles <= 0) { a.LockTargetId = -1; a.LockProgress = 0f; a.LockInRange = false; return; }
+            if (!a.Alive || a.Missiles <= 0) { a.LockTargetId = -1; a.LockProgress = 0f; a.LockInRange = false; a.LockThreat = 0f; return; }
+            if (d.Grip) { UpdateThreat(a, dt); return; }
             var current = Get(a.LockTargetId);
             if (current != null && !RailSees(a, current)) current = null;
             if (current == null)
@@ -252,17 +253,58 @@ namespace AllTheCircles.Sim
                     if (bright > best) { best = bright; current = b; }
                 }
             }
-            if (current == null || current.Id != a.LockTargetId) { a.LockProgress = 0f; a.LockInRange = false; a.NextEnvelope = 0f; a.LockCharge = 0f; }
+            if (current == null || current.Id != a.LockTargetId) { a.LockProgress = 0f; a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = current?.Id ?? -1;
             if (current == null) return;
             a.LockProgress = Math.Min(1f, a.LockProgress + dt / d.LockTime);
-            if (d.Grip && a.LockProgress >= 1f) // the cartoon theme: holding the tone powers the shot up, fastest on the tail
-                a.LockCharge = Math.Min(1f, a.LockCharge + dt / d.ChargeTime * ShotQuality.Aspect(current, a.Position));
             if (Time >= a.NextEnvelope)
             {
                 a.NextEnvelope = Time + 0.25f;
                 a.LockInRange = MissileFlight.InRange(d, a, current);
             }
+        }
+
+        /// <summary>
+        /// The cartoon theme's seeker: threat builds on each enemy in the boresight, by itself, faster the more tail it sees,
+        /// and fades out of it. The seeker takes the enemy it has built the most threat on that it can still see; its tone is
+        /// that threat plus their heat, solid from <see cref="MissileDef.FireThreat"/>, when it will launch.
+        /// </summary>
+        private void UpdateThreat(Aircraft a, float dt)
+        {
+            var d = a.MissileKind;
+            Aircraft best = null;
+            float most = 0f, held = 0f;
+            foreach (var b in Aircraft)
+            {
+                if (b == a || b.Team == a.Team) continue;
+                a.Built.TryGetValue(b.Id, out float built);
+                if (!b.Alive) built = 0f;
+                else if (InBoresight(a, b))
+                    built = Math.Min(d.ThreatMax, built + dt * d.ThreatBuild * (d.ThreatBuildNose + (1f - d.ThreatBuildNose) * ShotQuality.Aspect(b, a.Position)));
+                else built = Math.Max(0f, built - dt * d.ThreatDecay);
+                if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
+                if (built <= held || !RailSees(a, b)) continue;
+                held = built; // the one it has held longest, not the hottest: heat adds to the threat, it does not pick
+                best = b;
+                most = built + ShotQuality.HeatThreat(d, b);
+            }
+            if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
+            a.LockTargetId = best?.Id ?? -1;
+            a.LockThreat = best != null ? a.Built[best.Id] : 0f;
+            a.LockProgress = SimMath.Clamp01(most / d.FireThreat);
+            if (best != null && Time >= a.NextEnvelope)
+            {
+                a.NextEnvelope = Time + 0.25f;
+                a.LockInRange = MissileFlight.InRange(d, a, best);
+            }
+        }
+
+        private static bool InBoresight(Aircraft a, Aircraft t)
+        {
+            var d = a.MissileKind;
+            Vector3 to = t.Position - a.Position;
+            return SimMath.Angle(a.Forward, to) <= d.BoresightHalfAngle * SimMath.Deg2Rad &&
+                   to.Length() <= Heat.DetectRange(d, Heat.Of(t, a.Position));
         }
 
         /// <summary>The jet's temperature follows its engine's heat: quickly up on the burner, slowly back down.</summary>
@@ -305,7 +347,7 @@ namespace AllTheCircles.Sim
             };
             m.PrevPosition = m.Position;
             m.LastSeen = SimMath.SafeNormalize(target.Position - m.Position, a.Forward);
-            if (d.Grip) { m.Grip = ShotQuality.StartLock(a, target).Total; a.LockCharge = 0f; }
+            if (d.Grip) { m.Grip = ShotQuality.StartLock(a, target).Total; a.Built.Remove(target.Id); a.LockThreat = 0f; } // the shot takes the threat
             Missiles.Add(m);
             Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
             return true;
@@ -441,7 +483,7 @@ namespace AllTheCircles.Sim
             {
                 m.Blind = 0f;
                 Vector3 los = tp - m.Position;
-                if (m.Def.Grip) { Grip(m); return; } // flares work through the grip instead
+                if (m.Def.Grip) { Grip(m); return; } // flares pull it through the threat instead
                 foreach (var f in Flares)
                 {
                     if (m.Track == TrackKind.Flare && f.Id == m.TrackId) continue;
@@ -466,14 +508,26 @@ namespace AllTheCircles.Sim
             if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
         }
 
-        /// <summary>The cartoon theme's lock: its effects over time on the missile's lock points (<see cref="MissileDef.Grip"/>).</summary>
+        /// <summary>The cartoon theme's threat in flight: its effects over time, and flares pulling it (<see cref="MissileDef.Grip"/>).</summary>
         private void Grip(Missile m)
         {
             var t = m.Track == TrackKind.Aircraft ? Get(m.TrackId) : null;
             if (t == null) return;
-            ShotQuality.Rates(this, m, t, out float dot, out float heal);
+            ShotQuality.Rates(m, t, out float dot, out float heal);
             m.Grip = Math.Min(m.Def.GripMax, m.Grip + (dot - heal) * SimConfig.Dt / MissileSteps);
-            if (m.Grip <= 0f) ShakeOff(m);
+            if (m.Grip <= 0f) { ShakeOff(m); return; }
+            // A flare in the seeker's gate whose threat beats the jet's by the margin pulls the missile onto itself.
+            float gate = m.Def.TrackGate * SimMath.Deg2Rad;
+            Vector3 los = t.Position - m.Position;
+            foreach (var f in Flares)
+            {
+                if (f.OwnerId != t.Id || SimMath.Angle(los, f.Position - m.Position) > gate) continue;
+                if (ShotQuality.FlareThreatOf(m.Def, t, m.Position, f) < m.Grip * m.Def.PullMargin) continue;
+                m.Track = TrackKind.Flare;
+                m.TrackId = f.Id;
+                Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "decoyed by a flare");
+                return;
+            }
         }
 
         private void ShakeOff(Missile m)

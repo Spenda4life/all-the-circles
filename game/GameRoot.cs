@@ -1467,7 +1467,7 @@ namespace AllTheCircles.Game
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) Save("padlock");
                     break;
-                case 6: // cartoon: the player put 2 km behind a foe, holding the tone: the shot's lock charging
+                case 6: // cartoon: the player put 2 km behind a foe: threat building in the boresight
                     if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
                     Padlock = false;
                     if (_shotClock < 0.5)
@@ -1483,9 +1483,26 @@ namespace AllTheCircles.Game
                             DesignatedId = foe.Id;
                         }
                     }
-                    if (_shotClock > 3.2) Save("charging");
+                    if (_shotClock > 1.6) Save("threat");
                     break;
-                case 7: // cartoon: a missile 3 km behind the player: the master caution, then the lock bar being drained
+                case 7: // cartoon: a foe put 2 km behind the player, its nose on us: threat building on you before any launch
+                    if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
+                    if (_shotClock < 0.5)
+                    {
+                        var foe = World.Aircraft.Find(a => a.Alive && a.Team != Player.Team && a.Missiles > 0 && a.Id != DesignatedId)
+                                  ?? World.Aircraft.Find(a => a.Alive && a.Team != Player.Team && a.Missiles > 0);
+                        if (foe != null)
+                        {
+                            foe.Body.Position = Player.Position - Player.Forward * 2000f + SimMath.Up * 120f;
+                            foe.Body.Velocity = Player.Velocity;
+                            foe.Body.Rotation = Player.Rotation;
+                            foe.PrevPosition = foe.Position;
+                            foe.PrevRotation = foe.Rotation;
+                        }
+                    }
+                    if (_shotClock > 1.0) Save("on-you");
+                    break;
+                case 8: // cartoon: a missile 3 km behind the player: the master caution, then the lock bar being drained
                     if (!GameTheme.Cartoon || !Player.Alive) { _shot++; break; }
                     foreach (var other in World.Missiles) if (other.Id != 900000 && other.Homing(Player.Id)) other.Alive = false; // just the one
                     if (_shotClock < 0.5 && !World.Missiles.Exists(m => m.Alive && m.Homing(Player.Id))) // the frame after a save is slow
@@ -1504,7 +1521,7 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 0.6) Save("caution");
                     break;
-                case 8:
+                case 9:
                     _shotDefend = true;
                     if (_shotClock > 1.2) Save("defending");
                     break;
