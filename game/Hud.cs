@@ -88,28 +88,30 @@ namespace AllTheCircles.Game
             if (Root.Phase != Phase.Menu) SettingsOpen = false; // a return to the menu lands on the front page
             if (!SettingsOpen) KeybindsOpen = false;
             if (!KeybindsOpen) Keybinds.CancelCapture();
+            Keybinds.Tick();
 
             if (Root.Phase == Phase.Menu && SettingsOpen)
             {
-                // Enter does nothing here. Escape (Esc, B, Start) goes back through _pending, so the Start press that
+                // Enter does nothing here. Back (Esc, B) or Pause (Start) goes back through _pending, so the Start press that
                 // leaves Settings is not also the one that launches a match from the front page.
-                // Esc while a key is being bound only cancels that (Keybinds.Busy); on Keybinds it goes back to Settings.
-                if (Keybinds.Capturing != null && InputReader.Pressed(GameKey.Escape)) Keybinds.CancelCapture(); // the controller's B
-                else if (InputReader.Pressed(GameKey.Escape) && !Keybinds.Busy)
+                // Back while a keyboard slot is being bound only cancels that (Keybinds.Busy); on Keybinds it goes back to Settings.
+                bool back = InputReader.ActPressed(Bind.Back) || InputReader.ActPressed(Bind.Pause);
+                if (Keybinds.Capturing is { slot: < Keybinds.PadSlot } && back) Keybinds.CancelCapture(); // the controller's B
+                else if (back && !Keybinds.Busy)
                     _pending = KeybindsOpen ? () => KeybindsOpen = false : () => SettingsOpen = false;
             }
             else if (Root.Phase == Phase.Menu)
             {
-                if (InputReader.Pressed(GameKey.Enter)) Root.StartMatch();
+                if (InputReader.ActPressed(Bind.Confirm)) Root.StartMatch();
             }
             else if (Root.Phase == Phase.Join)
             {
-                if (InputReader.Pressed(GameKey.Enter) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
-                else if (InputReader.Pressed(GameKey.Escape)) _pending = () => Root.LeaveOnline();
+                if (InputReader.ActPressed(Bind.Confirm) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
+                else if (InputReader.ActPressed(Bind.Back)) _pending = () => Root.LeaveOnline();
             }
             else if (Root.Phase == Phase.Lobby)
             {
-                if (InputReader.Pressed(GameKey.Enter) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
+                if (InputReader.ActPressed(Bind.Confirm) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
             }
             else if (InputReader.ActPressed(Bind.Help)) _showHelp = !_showHelp;
 
@@ -253,7 +255,7 @@ namespace AllTheCircles.Game
             DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
-            if (Button(R(rx, ry, bw, 56 * _scale), $"<b>FLY  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter))
+            if (Button(R(rx, ry, bw, 56 * _scale), $"<b>FLY  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter))
                 _pending = Root.StartMatch;
             ry += 68 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Host online game</b>", _buttonCenter)) _pending = Root.HostGame;
@@ -299,10 +301,10 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 "Flares drop by themselves when a missile is close, but only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? "<color=white>Controls</color>  Left stick: pitch and roll · R2: power, then burner · right stick: look · LB: limiter off (cobra) · A: gun · B: missile · RB: next target · R3: lock view on it · Y: map · Start: pause\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: map · {P(Bind.Pause)}: pause\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
-                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · mouse: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
-                      $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · Esc: pause\n") +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
+                      $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · {K(Bind.Pause)}: pause\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 
@@ -328,54 +330,101 @@ namespace AllTheCircles.Game
             ry += 56 * _scale;
             Text(R(rx, ry, bw, 20 * _scale), $"<color=#888888>Build {BuildInfo.Label}</color>", _small);
             ry += 40 * _scale;
-            if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter))
+            if (Button(R(rx, ry, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter))
                 _pending = () => SettingsOpen = false;
         }
 
         private static string K(Bind b) => Keybinds.Label(b);
+        private static string P(Bind b) => Keybinds.PadLabel(b);
 
         /// <summary>
-        /// Keybinds: each action's two slots. Click one, then press a key or mouse button (Esc cancels, Delete clears it).
-        /// A key moves off whatever else it was on. Saved at once.
+        /// Keybinds: every action, grouped by where it is used, with two keyboard/mouse slots and a controller slot each.
+        /// Click a slot, then press the input (Esc cancels, Delete clears it, a capture gives up after a few seconds).
+        /// An input moves off whatever else used it on the same screens. Above them: which stick flies, the throttle trigger,
+        /// mouse look. Saved at once.
         /// </summary>
         private void DrawKeybinds()
         {
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
-            float w = Mathf.Min(820 * _scale, W - 40);
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.7f));
+            float w = Mathf.Min(1840 * _scale, W - 30);
             float x = (W - w) / 2f;
-            float y = 30 * _scale;
-            Text(R(x, y, w, 60 * _scale), "KEYBINDS", _title);
-            y += 70 * _scale;
-            Text(R(x, y, w, 40 * _scale),
-                "<color=#cccccc>Click a slot, then press a key or mouse button. Esc cancels, Delete clears the slot. Saved as you go.</color>", _desc);
-            y += 34 * _scale;
-
+            float y = 14 * _scale;
+            Text(R(x, y, w, 50 * _scale), "KEYBINDS", _title);
+            y += 52 * _scale;
             var cap = Keybinds.Capturing;
             bool live = !Keybinds.Busy; // the click or key that ends a capture must not also press a button here
-            float nameW = w - 2 * 190 * _scale, slotW = 180 * _scale, rowH = 32 * _scale;
+            string help = cap == null
+                ? "Click a slot, then press a key, mouse button or controller button. Esc cancels, Delete clears the slot. Saved as you go."
+                : $"<color=#ffcc66>Press {(cap.Value.slot == Keybinds.PadSlot ? "a controller button" : "a key or mouse button")} for {Keybinds.Name(cap.Value.bind)} · Esc cancels · gives up in {Keybinds.CaptureLeft:0} s</color>";
+            Text(R(x, y, w, 24 * _scale), $"<color=#cccccc>{help}</color>", _desc);
+            y += 30 * _scale;
+
+            // The controller's sticks and throttle, and mouse look.
+            float tw = (w - 3 * 12 * _scale) / 4f, th = 36 * _scale;
+            if (Button(R(x, y, tw, th), $"Flying: <b>{Keybinds.FlyStickName}</b> · look: {Keybinds.LookStickName.ToLower()}", _buttonCenter) && live)
+                _pending = () => Keybinds.FlyRightStick = !Keybinds.FlyRightStick;
+            if (Button(R(x + (tw + 12 * _scale), y, tw, th), $"Power and burner: <b>{Keybinds.ThrottleName}</b>", _buttonCenter) && live)
+                _pending = () => Keybinds.ThrottleRight = !Keybinds.ThrottleRight;
+            if (Button(R(x + 2 * (tw + 12 * _scale), y, tw, th), Keybinds.MouseLook ? "Mouse look: <b>on</b>" : "Mouse look: <b>off</b>", _buttonCenter, !Keybinds.MouseLook) && live)
+                _pending = () => Keybinds.MouseLook = !Keybinds.MouseLook;
+            if (Button(R(x + 3 * (tw + 12 * _scale), y, tw, th), "Reset everything to defaults", _buttonCenter) && live) _pending = Keybinds.ResetAll;
+            y += th + 10 * _scale;
+
+            // Three columns of sections, each section kept whole.
+            const int cols = 3;
+            float gap = 24 * _scale, colW = (w - (cols - 1) * gap) / cols;
+            float rowH = 25 * _scale, headH = 30 * _scale;
+            float slotW = Mathf.Min(112 * _scale, colW * 0.19f), slotGap = 4 * _scale, nameW = colW - 3 * (slotW + slotGap);
+            float total = 0f;
+            string last = null;
+            for (int i = 0; i < Keybinds.Count; i++)
+            {
+                string sec = Keybinds.Section((Bind)i);
+                if (sec != last) { total += headH; last = sec; }
+                total += rowH;
+            }
+            float perCol = total / cols, top = y, cy = y, cx = x;
+            int col = 0;
+            last = null;
             for (int i = 0; i < Keybinds.Count; i++)
             {
                 var b = (Bind)i;
-                Text(R(x, y + 6 * _scale, nameW, rowH), $"<color=white>{Keybinds.Name(b)}</color>", _label);
+                string sec = Keybinds.Section(b);
+                if (sec != last)
+                {
+                    float secH = headH;
+                    for (int j = i; j < Keybinds.Count && Keybinds.Section((Bind)j) == sec; j++) secH += rowH;
+                    // Move on when this column is past its share, or the section would overflow it badly.
+                    if (last != null && col < cols - 1 && (cy - top >= perCol || cy - top + secH * 0.5f > perCol))
+                    {
+                        col++;
+                        cx = x + col * (colW + gap);
+                        cy = top;
+                    }
+                    Text(R(cx, cy + 6 * _scale, nameW, headH), $"<color=#88ccff><b>{sec.ToUpper()}</b></color>", _small);
+                    if (last == null || cy == top)
+                    {
+                        Text(R(cx + nameW, cy + 8 * _scale, 2 * (slotW + slotGap), headH), "<color=#888888>keyboard / mouse</color>", _small);
+                        Text(R(cx + nameW + 2 * (slotW + slotGap), cy + 8 * _scale, slotW, headH), "<color=#888888>controller</color>", _small);
+                    }
+                    cy += headH;
+                    last = sec;
+                }
+                Text(R(cx, cy + 3 * _scale, nameW - 6 * _scale, rowH), $"<color=white>{Keybinds.Name(b)}</color>", _small);
                 for (int s = 0; s < Keybinds.Slots; s++)
                 {
                     bool waiting = cap.HasValue && cap.Value.bind == b && cap.Value.slot == s;
-                    string text = waiting ? "<color=#ffcc66>press a key…</color>" : Keybinds.Label(Keybinds.Get(b, s));
-                    if (text == "") text = "<color=#777777>-</color>";
-                    var r = R(x + nameW + s * 190 * _scale, y, slotW, rowH - 4 * _scale);
-                    if (Button(r, text, _buttonCenter, waiting) && live) { int slot = s; _pending = () => Keybinds.BeginCapture(b, slot); }
+                    string text = waiting ? "<color=#ffcc66>press…</color>" : Keybinds.Label(Keybinds.Get(b, s));
+                    if (text == "") text = "<color=#666666>-</color>";
+                    var r = R(cx + nameW + s * (slotW + slotGap), cy, slotW, rowH - 3 * _scale);
+                    if (Button(r, $"<size={Px(12)}>{text}</size>", _buttonCenter, waiting) && live) { int slot = s; _pending = () => Keybinds.BeginCapture(b, slot); }
                 }
-                y += rowH;
+                cy += rowH;
             }
-            y += 8 * _scale;
-            if (Keybinds.LastNote != null) Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>{Keybinds.LastNote}</color>", _desc);
-            y += 30 * _scale;
-            Text(R(x, y, w, 40 * _scale),
-                "<color=#999999>Fixed: Esc pause, Enter menus, F1 dev mode, mouse look, and the controller layout (left stick, R2 burner, LB limiter off, A gun, B missile, Y map).</color>",
-                _desc);
-            y += 50 * _scale;
-            if (Button(R(x, y, 220 * _scale, 40 * _scale), "Reset to defaults", _buttonCenter) && live) _pending = Keybinds.ResetAll;
-            if (Button(R(x + w - 200 * _scale, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "B")})", _buttonCenter) && live)
+
+            y = H - 54 * _scale;
+            if (Keybinds.LastNote != null) Text(R(x, y + 8 * _scale, w - 230 * _scale, 24 * _scale), $"<color=#ffcc66>{Keybinds.LastNote}</color>", _desc);
+            if (Button(R(x + w - 200 * _scale, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter) && live)
                 _pending = () => KeybindsOpen = false;
         }
 
@@ -453,7 +502,7 @@ namespace AllTheCircles.Game
                 if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = GameRoot.OpenReleases;
                 y += 40 * _scale;
             }
-            if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = () => Root.LeaveOnline();
+            if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = () => Root.LeaveOnline();
         }
 
         private void DrawLobby()
@@ -525,7 +574,7 @@ namespace AllTheCircles.Game
                 for (int n = 1; n <= 4; n++)
                     if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
                 ry += 48 * _scale;
-                if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt("Enter", "Start")})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
+                if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
                 if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
                 ry += 64 * _scale;
                 string addrs = Root.HostAddresses.Count > 0 ? string.Join("   ", Root.HostAddresses) : "unknown";
@@ -606,7 +655,7 @@ namespace AllTheCircles.Game
             float cx = W / 2f, cy = H / 2f;
             Text(R(cx - 200, cy - 120 * _scale, 400, 50 * _scale), Root.Online ? "MENU" : "PAUSED", _big);
             if (Root.Online) Text(R(cx - 300 * _scale, cy - 76 * _scale, 600 * _scale, 30 * _scale), "<color=#cccccc>The match goes on: your jet flies its map order.</color>", _labelCenter);
-            if (Button(R(cx - 150 * _scale, cy - 40 * _scale, 300 * _scale, 44 * _scale), $"Resume ({InputReader.Prompt("Esc", "Start")})", _buttonCenter)) _pending = Root.Resume;
+            if (Button(R(cx - 150 * _scale, cy - 40 * _scale, 300 * _scale, 44 * _scale), $"Resume ({InputReader.Prompt(Bind.Pause)})", _buttonCenter)) _pending = Root.Resume;
             if (!Root.IsClient && Button(R(cx - 150 * _scale, cy + 14 * _scale, 300 * _scale, 44 * _scale), "Restart", _buttonCenter)) _pending = Root.Restart;
             string quit = Root.Server != null ? "End match, back to lobby" : Root.IsClient ? "Leave the game" : "Quit to menu";
             if (Button(R(cx - 150 * _scale, cy + 68 * _scale, 300 * _scale, 44 * _scale), quit, _buttonCenter)) _pending = Root.ReturnToMenu;
@@ -621,9 +670,9 @@ namespace AllTheCircles.Game
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
                 $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
-            string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt("Enter", "Back")}: leave the game"
-                : $"{InputReader.Prompt("R", "Start")}: fly again · {InputReader.Prompt("Enter", "Back")}: {(Root.Server != null ? "lobby" : "menu")}") +
-                  (Root.CanDebriefMatch ? " · D: debrief" : "");
+            string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt(Bind.ToMenu)}: leave the game"
+                : $"{InputReader.Prompt(Bind.Restart)}: fly again · {InputReader.Prompt(Bind.ToMenu)}: {(Root.Server != null ? "lobby" : "menu")}") +
+                  (Root.CanDebriefMatch ? $" · {InputReader.Prompt(Bind.OpenDebrief)}: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
             if (!Root.CanDebriefMatch) return;
             // On a client the button shows the download of the host's replay (issue #139); the host's debrief opens for
@@ -657,7 +706,7 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(K(Bind.NextJet), "A")}: next · {InputReader.Prompt(K(Bind.Map), "Y")}: map · {InputReader.Prompt(K(Bind.TimeWarp), "X")}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: map · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 DrawContactsFor(st ?? me);
                 return;
             }
@@ -988,7 +1037,7 @@ namespace AllTheCircles.Game
             var style = _desc;
             style.Center = true;
             Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
-                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(K(Bind.Help), "Back")} hides this · {InputReader.Prompt(K(Bind.NextTarget), "RB")}: next target · {InputReader.Prompt(K(Bind.LookAtTarget), "R3")}: lock view on it · {InputReader.Prompt(K(Bind.Map), "Y")}: map)</size></color>", style);
+                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(Bind.Help)} hides this · {InputReader.Prompt(Bind.NextTarget)}: next target · {InputReader.Prompt(Bind.LookAtTarget)}: lock view on it · {InputReader.Prompt(Bind.Map)}: map)</size></color>", style);
         }
 
         private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";

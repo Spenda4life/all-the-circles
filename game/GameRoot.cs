@@ -300,7 +300,7 @@ namespace AllTheCircles.Game
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
-            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && Keybinds.MouseLook) _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
         }
 
         // ------------------------------------------------------------------ match lifecycle
@@ -852,7 +852,7 @@ namespace AllTheCircles.Game
         private void DebriefFrame(float dt)
         {
             _flightHud.Visible = false;
-            if (InputReader.Pressed(GameKey.Escape)) { CloseDebrief(); return; }
+            if (InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
             _debrief.Watching = _watching;
             bool end = _debrief.Tick(dt);
             ShareDebrief(true);
@@ -987,8 +987,8 @@ namespace AllTheCircles.Game
             _controls.Refresh(GetWindow().HasFocus());
             MoveCursorWithStick(dt);
             bool dev = DevOpen;
-            if (InputReader.Pressed(GameKey.F1)) { if (DevOpen) CloseDev(); else OpenDev(); }
-            else if (DevOpen && InputReader.Pressed(GameKey.Escape)) CloseDev();
+            if (InputReader.ActPressed(Bind.DevMenu)) { if (DevOpen) CloseDev(); else OpenDev(); }
+            else if (DevOpen && (InputReader.ActPressed(Bind.Back) || InputReader.ActPressed(Bind.Pause))) CloseDev();
             _dev.Tick();
             if (dev || DevOpen) // modal: nothing underneath sees this frame's input
             {
@@ -1034,7 +1034,7 @@ namespace AllTheCircles.Game
             return Player.Alive ? PadMode.Fly : PadMode.Dead;
         }
 
-        /// <summary>In menus and on the map, the left stick drives the mouse cursor.</summary>
+        /// <summary>In menus and on the map, either stick drives the mouse cursor.</summary>
         private Vector2 _padCursor;
         private bool _padCursorActive;
 
@@ -1059,18 +1059,15 @@ namespace AllTheCircles.Game
 
         private void HandleGlobalKeys()
         {
-            if (InputReader.Pressed(GameKey.Escape))
-            {
-                if (Phase == Phase.Playing) Pause();
-                else if (Phase == Phase.Paused) Resume();
-            }
-            if (Phase == Phase.Over && IsClient && InputReader.Pressed(GameKey.Enter)) { LeaveOnline(); return; }
-            if (Phase == Phase.Over && IsClient && InputReader.Pressed(GameKey.D) && CanDebriefMatch) OpenMatchDebrief();
+            if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Pause)) Pause();
+            else if (Phase == Phase.Paused && (InputReader.ActPressed(Bind.Pause) || InputReader.ActPressed(Bind.Back))) Resume();
+            if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.ToMenu)) { LeaveOnline(); return; }
+            if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) OpenMatchDebrief();
             if (Phase == Phase.Over && !IsClient)
             {
-                if (InputReader.Pressed(GameKey.R)) Restart();
-                else if (InputReader.Pressed(GameKey.Enter)) { ReturnToMenu(); return; }
-                else if (InputReader.Pressed(GameKey.D) && CanDebriefMatch) { OpenMatchDebrief(); return; }
+                if (InputReader.ActPressed(Bind.Restart)) Restart();
+                else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
+                else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
             if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Map)) SetMapOpen(!MapOpen);
             KeepDesignation();

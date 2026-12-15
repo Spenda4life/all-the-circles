@@ -103,7 +103,7 @@ namespace AllTheCircles.Game
                 DisplayServer.ClipboardSet(Tuning.Export(withDefaults: true));
                 Note("Copied to the clipboard");
             }
-            if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt("Esc", "B")})</b>", btn)) OnClose?.Invoke();
+            if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
         }
     }
