@@ -100,9 +100,20 @@ namespace AllTheCircles.Sim
         public bool GunOverheated;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
-        // The missile seeker on the rail: which jet it hears, and how long it has held the tone (1 = may launch).
+        // Threat (WeaponDefs.Threat). The seeker on the rail works on the enemy this jet has built the most threat on.
         public int LockTargetId = -1;
+        /// <summary>The threat a shot fired now would carry: the lock target's base threat plus what we have built on it.</summary>
+        public float LockThreat;
+        /// <summary>LockThreat over the good-shot line, 0..1: 1 is the lock tone (and when bots fire).</summary>
         public float LockProgress;
+        /// <summary>This jet's own base threat, from its afterburner: every enemy sees the same.</summary>
+        public float BaseThreat;
+        /// <summary>The threat this jet has built on each enemy, by id (host only: a client gets LockThreat).</summary>
+        public readonly Dictionary<int, float> Built = new Dictionary<int, float>();
+        /// <summary>What this jet's flying took off each missile on it this tick, per second (turning plus energy bled).</summary>
+        public float DefendRate;
+        public Vector3 ThreatPrevVelocity;
+        public float ThreatPrevEnergy;
         /// <summary>Whether a missile fired now would reach the locked jet if it flew straight on.</summary>
         public bool LockInRange;
         public float NextEnvelope;
@@ -215,7 +226,11 @@ namespace AllTheCircles.Sim
         public int TrackId;        // aircraft or flare id
         public Vector3 LastSeen;   // line of sight when the seeker last had something
         public float Blind;        // seconds with nothing in view
-        public float FlareThreshold = 1.5f; // a flare must be this many times brighter than the source to steal the track
+        /// <summary>
+        /// The missile's threat: at 0 the lock breaks; any left at impact is a kill (WeaponDefs.Threat). A launch sets it; a
+        /// missile made any other way (tests, the harness) starts at a full built threat.
+        /// </summary>
+        public float Threat = 100f;
         public bool Detected;      // the target's team knows it is there
         public float LastG;        // lateral g it pulled last step
 

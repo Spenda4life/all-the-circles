@@ -221,7 +221,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                 case SimEventType.MissileLaunched: t.Shots++; break;
                 case SimEventType.MissileHit: t.Hits++; break;
                 case SimEventType.MissileDefeated:
-                    if (e.Text == "decoyed by a flare") t.Decoyed++;
+                    if (e.Text == "flared off" || e.Text == "shaken off") t.Decoyed++; // the threat taken to zero (the column keeps its name)
                     else if (e.Text == "lost the target") t.Lost++;
                     else t.Spent++;
                     break;

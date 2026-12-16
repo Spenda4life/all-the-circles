@@ -681,6 +681,7 @@ namespace AllTheCircles.Tests
                 s.Launch(seed: 7, teamSize: 4); // the start goes in the lobby packet, with the host's values
                 s.Run(1f);
                 TestContext.WriteLine($"{saved.Count} shared values changed: host sent at most {s.MaxDown} B");
+                Assert.That(saved.Count, Is.LessThan(256), "a shared value's index goes as a byte");
                 foreach (var c in s.Clients) Assert.That(c.State, Is.EqualTo(OnlineClient.Status.InMatch));
                 Assert.That(s.Server.Oversized, Is.Zero);
                 var export = Tuning.ExportShared();

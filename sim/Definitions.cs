@@ -110,16 +110,13 @@ namespace AllTheCircles.Sim
 
         // Seeker
         public float GimbalHalfAngle = 40f;   // degrees the seeker head can look off the missile's nose
-        public float TrackGate = 5f;          // degrees around the tracked source where a brighter one can steal the track
         public float RailHalfAngle = 25f;     // degrees off the jet's nose the seeker can lock before launch
-        public float LockTime = 0.6f;         // s of steady tone before it will launch
         public float RangeAtUnitHeat = 7000f; // m: a full-dry-power jet seen from behind is detected this far out
         // Rear-aspect seeker: it sees the hot tailpipe, barely the nose or the warm skin, so a missile shot has to be
         // earned behind the target and the head-on pass is a gun pass, not a lock (was 0.1 and 0.04: front locks to ~2 km).
         public float NoseHeat = 0.005f;       // heat seen from dead ahead, as a share of the tail's
         public float SkinHeat = 0.01f;        // skin heat at Mach 1 (grows with Mach squared)
         public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
-        public float FlareRejection = 4f;     // a flare must outshine the jet by 1 to 1 + this (each seeker differs) to decoy it
 
         // Warhead
         public float FuseRadius = 14f;      // m: bursts at closest approach inside this
@@ -167,6 +164,36 @@ namespace AllTheCircles.Sim
         /// </summary>
         public bool Auto = false;
         public float AutoFirst = 1.5f, AutoLast = 0.3f;
+    }
+
+    /// <summary>
+    /// The missile game as one number, threat (owner, 2026-12-16; docs/decisions.md). A jet builds threat on one enemy by
+    /// holding it in a cone off the nose from behind its beam; the enemy's own afterburner adds a base threat everyone sees.
+    /// A shot carries its threat, and the defender must take it to zero by turning hard, bleeding energy and flaring, or be hit.
+    /// </summary>
+    public sealed class ThreatDef
+    {
+        public float Cone = 12f;           // deg off the shooter's nose where threat builds
+        public float Range = 10000f;       // m: farther than this, nothing builds (a burner seen from behind is in reach to ~14 km)
+        public float BuildAstern = 20f;    // per s from dead astern, falling in a straight line to 0 on the beam (and ahead of it)
+        public float Drain = 15f;          // per s once the target is out of the cone
+        public float MaxBuilt = 100f;
+        public float MaxBase = 30f;        // base threat: the afterburner's, the same for every enemy
+        public float BaseRise = 1.5f;      // s of burner from 0 to full base threat
+        public float BaseFall = 6f;        // s from full to 0 off the burner
+        public float ShotLine = 35f;       // the growl turns to the lock tone here; bots fire from here
+        public float MaxMissile = 150f;    // a missile's threat never passes this
+
+        // In flight
+        public float BurnerFeed = 12f;     // per s added to each missile on you at full base threat
+        public float TurnDrain = 0.3f;     // per s for each degree a second of turn
+        public float EnergyDrain = 0.25f;  // per s for each m/s a second of energy bled (speed lost, climbs counted as speed)
+        public float FlareChunk = 1f;      // a flare pair's chunk before distance and stacking
+        public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
+        public float FlareClose = 3f;
+        public float FlareStack = 1.3f;    // each of your flare pairs still burning in the last StackWindow multiplies a new one's chunk by this
+        public float StackWindow = 1f;     // s
+        public float StackCap = 4f;
     }
 
     /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
@@ -245,6 +272,7 @@ namespace AllTheCircles.Sim
         public static readonly MissileDef Missile = new MissileDef();
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
+        public static readonly ThreatDef Threat = new ThreatDef();
     }
 
     public static class AircraftDefs

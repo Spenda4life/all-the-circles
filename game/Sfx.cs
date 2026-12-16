@@ -183,14 +183,16 @@ namespace AllTheCircles.Game
 
             if (running && Root.Phase == Phase.Playing && p != null && p.Alive)
             {
-                // Own lock
+                // Own threat: the growl up to the good-shot line, then the lock tone climbing with the threat past it.
                 float q = p.LockProgress;
                 locking = p.LockTargetId >= 0 && q > 0.01f && p.Missiles > 0;
                 if (locking)
                 {
                     bool full = q >= 1f;
+                    var th = WeaponDefs.Threat;
                     _seeker.Active = true;
                     _seeker.Progress = q;
+                    _seeker.Excess = Mathf.Clamp((p.LockThreat - th.ShotLine) / Mathf.Max(th.MaxBuilt + th.MaxBase - th.ShotLine, 1f), 0f, 1f);
                     _seeker.Locked = full;
                     _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
                 }
