@@ -74,7 +74,7 @@ namespace AllTheCircles.Sim.Net
         public bool GunOverheated;
         public int Missiles, Flares, Kills, Rounds;
         public int LockTargetId;
-        public float LockProgress;
+        public float LockThreat, BaseThreat;
         public bool LockInRange;
         /// <summary>The newest input tick from this jet's remote pilot the server has applied (-1: none).</summary>
         public int AckInputTick;
@@ -90,7 +90,7 @@ namespace AllTheCircles.Sim.Net
                 Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
                 GunOverheated = a.GunOverheated,
                 Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
-                LockTargetId = a.LockTargetId, LockProgress = a.LockProgress, LockInRange = a.LockInRange,
+                LockTargetId = a.LockTargetId, LockThreat = a.LockThreat, BaseThreat = a.BaseThreat, LockInRange = a.LockInRange,
                 AckInputTick = ack,
             };
         }
@@ -120,7 +120,9 @@ namespace AllTheCircles.Sim.Net
             a.UpdateStores();
             a.Kills = Kills;
             a.LockTargetId = LockTargetId;
-            a.LockProgress = LockProgress;
+            a.LockThreat = LockThreat;
+            a.LockProgress = SimMath.Clamp01(LockThreat / Math.Max(WeaponDefs.Threat.ShotLine, 1f));
+            a.BaseThreat = BaseThreat;
             a.LockInRange = LockInRange;
         }
 
@@ -152,7 +154,7 @@ namespace AllTheCircles.Sim.Net
         public int Id, ShooterId, Team, TargetId, TrackId;
         public TrackKind Track;
         public Vector3 Position, Velocity;
-        public float Age;
+        public float Age, Threat;
         public bool Detected;
     }
 
@@ -184,10 +186,10 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 4; // missiles, flares, kills, rounds
-        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1; // ... stores, rounds, lock
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 6 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // + lock and base threat // missiles, flares, kills, rounds
+        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, threat
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
-        private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2;
+        private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1; // + threat
         private const int SpentBytes = 4;
         private const int RoundGroupBytes = 4, RoundBytes = 5;
         // Steps of the packed numbers. A packed jet is only drawn and interpolated; its errors are millimetres.
@@ -205,7 +207,7 @@ namespace AllTheCircles.Sim.Net
                 s.Missiles.Add(new MissileState
                 {
                     Id = m.Id, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId, Track = m.Track,
-                    Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected,
+                    Position = m.Position, Velocity = m.Velocity, Age = m.Age, Detected = m.Detected, Threat = m.Threat,
                 });
             }
             int since = tick - NetConfig.RoundRepeat * SimConfig.SnapshotInterval;
@@ -237,7 +239,7 @@ namespace AllTheCircles.Sim.Net
                 {
                     Id = s.Id, Def = WeaponDefs.Missile, ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
                     TrackId = s.TrackId, Track = s.Track, Position = s.Position, PrevPosition = s.Position, Velocity = s.Velocity,
-                    Age = s.Age, Detected = s.Detected,
+                    Age = s.Age, Detected = s.Detected, Threat = s.Threat,
                     LastSeen = SimMath.SafeNormalize(s.Velocity, SimMath.Forward),
                 });
             }
@@ -374,6 +376,7 @@ namespace AllTheCircles.Sim.Net
                 w.Vec3(m.Position);
                 w.Vec16(m.Velocity, FastVelUnit);
                 w.U16(Math.Clamp((int)MathF.Round(m.Age * 1000f), 0, 65535));
+                w.U8(ThreatByte(m.Threat));
             }
             // A group: the shooter, its first serial, the count; then per round the step from the previous serial, how many
             // ticks before this snapshot it was fired, how late in that tick, and its spread.
@@ -415,7 +418,7 @@ namespace AllTheCircles.Sim.Net
             w.U8((int)a.Outer | (int)a.Inner << 4);
             w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
-            w.I8(a.LockTargetId); w.F32(a.LockProgress);
+            w.I8(a.LockTargetId); w.F32(a.LockThreat); w.F32(a.BaseThreat);
             w.I32(a.AckInputTick);
         }
 
@@ -438,8 +441,11 @@ namespace AllTheCircles.Sim.Net
             w.U8(Math.Clamp(a.Missiles, 0, 255)); w.U8(Math.Clamp(a.Flares, 0, 255)); w.U8(Math.Clamp(a.Kills, 0, 255));
             w.I16(Math.Clamp(a.Rounds, -1, short.MaxValue)); // for a spectator's HUD
             w.I8(a.LockTargetId);
-            w.Unit(a.LockProgress, 1f);
+            w.U8(ThreatByte(a.LockThreat)); w.U8(ThreatByte(a.BaseThreat));
         }
+
+        /// <summary>Threat on the wire: whole points, 0 to 255 (a missile's never passes WeaponDefs.Threat.MaxMissile).</summary>
+        private static int ThreatByte(float t) => Math.Clamp((int)MathF.Ceiling(t), 0, 255); // rounded up: a live threat never reads 0
 
         /// <summary>Reads <see cref="Write"/>'s bytes; null if they are broken.</summary>
         public static Snapshot FromBytes(byte[] data)
@@ -480,6 +486,7 @@ namespace AllTheCircles.Sim.Net
                 m.Position = r.Vec3();
                 m.Velocity = r.Vec16(FastVelUnit);
                 m.Age = r.U16() / 1000f;
+                m.Threat = r.U8();
                 s.Missiles.Add(m);
             }
             int groups = r.U8();
@@ -513,7 +520,7 @@ namespace AllTheCircles.Sim.Net
             a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
             a.Power = r.F32(); a.Fuel = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
             a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();
-            a.LockTargetId = r.I8(); a.LockProgress = r.F32();
+            a.LockTargetId = r.I8(); a.LockThreat = r.F32(); a.BaseThreat = r.F32();
             a.AckInputTick = r.I32();
         }
 
@@ -532,7 +539,7 @@ namespace AllTheCircles.Sim.Net
             a.Missiles = r.U8(); a.Flares = r.U8(); a.Kills = r.U8();
             a.Rounds = r.I16();
             a.LockTargetId = r.I8();
-            a.LockProgress = r.Unit(1f);
+            a.LockThreat = r.U8(); a.BaseThreat = r.U8();
             a.AckInputTick = -1;
         }
     }

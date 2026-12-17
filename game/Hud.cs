@@ -862,11 +862,30 @@ namespace AllTheCircles.Game
                     DrawLine(corner, corner + new Vector2(0, toward.Y * k), c, 2f, true);
                 }
             }
-            string text = block == null ? (me.LockInRange ? "SHOOT" : "TONE · OUT OF RANGE") : block == "LOCKING" ? "TONE" : block;
-            Color tc = block == null && me.LockInRange ? Warn : c;
+            string text = block != null ? block : !full ? "GROWL" : me.LockInRange ? "SHOOT" : "TONE · OUT OF RANGE";
+            Color tc = block == null && full && me.LockInRange ? Warn : c;
             Text(R(p.X - 200 * _scale, p.Y + r + 6, 400 * _scale, 36 * _scale), text, denied ? _big.With(Warn) : _labelCenter.With(tc));
-            if (t.Engine == EngineState.Burner)
-                Text(R(p.X - 200 * _scale, p.Y + r + 30 * _scale, 400 * _scale, 24 * _scale), "BURNER: HOT", _small.With(Amber).Centered());
+            DrawShotThreat(me, t, new Vector2(p.X, p.Y + r + 40 * _scale));
+        }
+
+        /// <summary>
+        /// The threat a shot fired now would carry: the target's own burner threat (red) and what we have built (amber, green
+        /// past the line), with a white mark at the good-shot line.
+        /// </summary>
+        private void DrawShotThreat(Aircraft me, Aircraft t, Vector2 at)
+        {
+            var th = WeaponDefs.Threat;
+            float full = th.MaxBuilt + th.MaxBase, bw = 120 * _scale, bh = 7 * _scale;
+            var bar = R(at.X - bw / 2f, at.Y, bw, bh);
+            Fill(bar, new Color(1, 1, 1, 0.15f));
+            float baseT = Mathf.Min(t.BaseThreat, me.LockThreat), built = me.LockThreat - baseT;
+            float x = bar.Position.X;
+            Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(baseT / full, 0f, 1f), bh), Warn);
+            x += bw * Mathf.Clamp(baseT / full, 0f, 1f);
+            Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(built / full, 0f, 1f - (x - bar.Position.X) / bw), bh), me.LockProgress >= 1f ? HudGreen : Amber);
+            Fill(R(bar.Position.X + bw * th.ShotLine / full - 1, bar.Position.Y - 3, 2, bh + 6), Colors.White);
+            string note = t.BaseThreat >= 1f ? $"THREAT {me.LockThreat:0} · BURNER +{t.BaseThreat:0}" : $"THREAT {me.LockThreat:0}";
+            Text(R(at.X - 200 * _scale, at.Y + bh + 2, 400 * _scale, 20 * _scale), note, _small.With(t.BaseThreat >= 1f ? Warn : Amber).Centered());
         }
 
         /// <summary>
@@ -921,20 +940,71 @@ namespace AllTheCircles.Game
             Bar(R(x + 70 * _scale, y + 80 * _scale, bw - 84 * _scale, 10 * _scale), hull, hull < 0.35f ? Warn : HudGreen);
         }
 
-        /// <summary>What to do about the incoming missile right now. The physics decides; this is the textbook answer.</summary>
+        /// <summary>What to do about the incoming missile right now: everything that takes threat off, the burner feeds it.</summary>
         private string MissileCue(Aircraft me, out bool good)
         {
             good = false;
-            float t = me.ThreatTime;
-            if (me.Engine == EngineState.Burner) return "BURNER OFF";
-            if (t < 1.3f) return "BREAK HARD";
-            var los = SimMath.SafeNormalize(me.Threat.Position - me.Position, SimMath.Forward);
-            bool beam = Mathf.Abs(SVec3.Dot(los, me.Forward)) < 0.45f;
-            if (t > WeaponDefs.Flare.AutoFirst) return beam ? "ON THE BEAM: GET READY" : "PUT IT ON YOUR BEAM";
-            if (me.Flares <= 0) return "NO FLARES: BREAK INTO IT";
-            good = beam;
+            if (me.Engine == EngineState.Burner) return "BURNER OFF: IT FEEDS THE MISSILE";
+            if (me.Flares <= 0) return "NO FLARES: BREAK HARD";
             string key = InputReader.Prompt(Bind.Flares);
-            return beam ? $"FLARES NOW ({key}) · HOLD THE BEAM" : $"FLARES NOW ({key}) · BEAM IT";
+            if (me.ThreatTime > WeaponDefs.Threat.FlareFar * 0.5f) return $"BREAK HARD · FLARES ({key}) HIT HARDER LATE";
+            good = true;
+            return $"FLARES ({key}) · KEEP PULLING";
+        }
+
+        /// <summary>What the bar of each missile on us last showed, and the chunks breaking off it (for the white blocks).</summary>
+        private sealed class MissileBarState
+        {
+            public float Last = -1f, Pending, Seen;
+            public readonly System.Collections.Generic.List<(float From, float To, float Born)> Chunks = new();
+        }
+        private readonly System.Collections.Generic.Dictionary<int, MissileBarState> _missileBars = new();
+
+        /// <summary>
+        /// One missile's threat bar: the fill is its threat now, each chunk taken off breaks away white with its size and
+        /// fades, the burner's feed shows as a red edge, and a marker runs from launch to impact with the seconds left.
+        /// </summary>
+        private void DrawMissileThreat(Missile m, Aircraft me, Rect2 bar)
+        {
+            var th = WeaponDefs.Threat;
+            float full = th.MaxBuilt + th.MaxBase, now = Now;
+            if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState();
+            st.Seen = now;
+            float cur = Mathf.Max(m.Threat, 0f);
+            if (st.Last >= 0f && cur < st.Last) st.Pending += st.Last - cur;
+            // A sudden drop (a flare pair) breaks off at once; a turn's steady drain breaks off every 5 points.
+            if (st.Pending >= 5f || (st.Last - cur >= 0.75f && st.Pending > 0f))
+            {
+                st.Chunks.Add((cur, cur + st.Pending, now));
+                st.Pending = 0f;
+            }
+            st.Last = cur;
+            st.Chunks.RemoveAll(c => now - c.Born > 1.2f);
+
+            float X(float v) => bar.Position.X + bar.Size.X * Mathf.Clamp(v / full, 0f, 1f);
+            Fill(bar, new Color(1, 1, 1, 0.15f));
+            Fill(R(bar.Position.X, bar.Position.Y, X(cur) - bar.Position.X, bar.Size.Y), Warn);
+            if (me.BaseThreat >= 1f)
+            {
+                float feed = th.BurnerFeed * me.BaseThreat / Mathf.Max(th.MaxBase, 1f); // a second's worth
+                Fill(R(X(cur), bar.Position.Y - 2, X(cur + feed) - X(cur), bar.Size.Y + 4), new Color(1f, 0.2f, 0.1f, 0.6f + 0.4f * Mathf.Sin(now * 12f)));
+            }
+            foreach (var c in st.Chunks)
+            {
+                float age = (now - c.Born) / 1.2f, a = 1f - age;
+                var r = R(X(c.From), bar.Position.Y - 4 * age * _scale, Mathf.Max(X(c.To) - X(c.From), 2f), bar.Size.Y);
+                Fill(r, new Color(1, 1, 1, 0.9f * a));
+                Text(R(r.Position.X, r.Position.Y - 16 * _scale, Mathf.Max(r.Size.X, 30 * _scale), 14 * _scale), $"-{c.To - c.From:0}", _small.With(new Color(1, 1, 1, a)));
+            }
+            // The clock: from launch at the left to impact at the right.
+            float tti = m.TimeToImpact(me);
+            if (tti < 99f)
+            {
+                float k = Mathf.Clamp(m.Age / Mathf.Max(m.Age + tti, 0.01f), 0f, 1f);
+                float mx = bar.Position.X + bar.Size.X * k;
+                Fill(R(mx - 1.5f, bar.Position.Y - 5 * _scale, 3, bar.Size.Y + 10 * _scale), Colors.White);
+                Text(R(mx - 20 * _scale, bar.End.Y + 4 * _scale, 40 * _scale, 16 * _scale), $"{Mathf.CeilToInt(tti)}", _small.With(Colors.White).Centered());
+            }
         }
 
         private void DrawWarnings(World w, Aircraft me)
@@ -944,6 +1014,12 @@ namespace AllTheCircles.Game
                 Text(R(0, FlightHud.TapeBottom * _scale, W, 26 * _scale), $"MERGE {Conv.Nm(merge)}", _labelCenter.With(Amber));
 
             bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
+            if (_missileBars.Count > 0)
+            {
+                var gone = new System.Collections.Generic.List<int>();
+                foreach (var kv in _missileBars) if (Now - kv.Value.Seen > 2f) gone.Add(kv.Key);
+                foreach (int id in gone) _missileBars.Remove(id);
+            }
             float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape and the merge line
             if (me.Threat != null)
             {
@@ -951,22 +1027,19 @@ namespace AllTheCircles.Game
                 if (flash)
                     Text(R(0, cy, W, 40 * _scale), $"MISSILE {ClockHour(me, me.ThreatDirection)} O'CLOCK{(t < 99f ? $"  {t:0.0}s" : "")}", _big.With(Warn));
                 Chevron(me.ThreatDirection, Warn, 26 * _scale);
-                // One bar per missile homing on us, most urgent on top. The tick is when flares start to work.
-                const int maxBars = 6;
-                float barY = cy + 46 * _scale;
+                // One threat bar per missile homing on us, most urgent on top: get it to zero before the marker reaches the end.
+                const int maxBars = 4;
+                float barY = cy + 62 * _scale;
                 for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
                 {
                     var m = me.Threats[i];
                     if (Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
-                    float mt = m.TimeToImpact(me);
-                    bool inWindow = mt <= 2.5f;
-                    var bar = R((W - 300 * _scale) / 2f, barY, 300 * _scale, 10 * _scale);
-                    Bar(bar, mt / 8f, inWindow ? Warn : Amber);
-                    Fill(R(bar.Position.X + bar.Size.X * Mathf.Min(1f, 2.5f / 8f) - 1, bar.Position.Y - 3, 2, bar.Size.Y + 6), Colors.White);
+                    var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
+                    DrawMissileThreat(m, me, bar);
                     var from = SimMath.SafeNormalize(m.Position - me.Position, SimMath.Forward);
-                    Text(R(bar.Position.X - 70 * _scale, barY - 5 * _scale, 64 * _scale, 20 * _scale), $"{ClockHour(me, from)} o'clock", _small.With(inWindow ? Warn : Amber));
-                    Text(R(bar.End.X + 8 * _scale, barY - 5 * _scale, 60 * _scale, 20 * _scale), mt < 99f ? $"{mt:0.0}s" : "-", _small.With(inWindow ? Warn : Amber));
-                    barY += 20 * _scale;
+                    Text(R(bar.Position.X - 70 * _scale, barY - 4 * _scale, 64 * _scale, 20 * _scale), $"{ClockHour(me, from)} o'clock", _small.With(Warn));
+                    Text(R(bar.End.X + 8 * _scale, barY - 4 * _scale, 70 * _scale, 20 * _scale), $"{Mathf.Max(m.Threat, 0f):0}", _small.With(Warn));
+                    barY += 46 * _scale;
                 }
                 if (me.Threats.Count > maxBars)
                 {

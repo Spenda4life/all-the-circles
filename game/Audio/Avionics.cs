@@ -24,20 +24,21 @@ namespace AllTheCircles.Game.Audio
     }
 
     /// <summary>
-    /// The missile's seeker tone (our own lock). While it hunts it growls: a low, rough, wandering buzz chopped by
-    /// the seeker's reticle and smeared by background noise. As it settles on the target the growl steadies
-    /// and brightens; on a solid lock it becomes a loud, clean, high tone. A shot that is blocked (a friend in the
-    /// way) stutters.
+    /// The missile's seeker tone, driven by the threat we have built. Below the good-shot line it growls: a low, rough,
+    /// wandering buzz chopped by the seeker's reticle and smeared by background noise, steadier and higher as threat
+    /// builds. At the line it becomes a loud, clean, high tone, which keeps climbing in pitch and loudness the better the
+    /// shot gets (owner, 2026-12-16). A shot that is blocked (a friend in the way) stutters.
     /// </summary>
     public sealed class SeekerTone
     {
         // Inputs, set each frame.
         public bool Active;
-        public float Progress;   // 0..1
+        public float Progress;   // 0..1: threat up to the good-shot line
+        public float Excess;     // 0..1: threat past the line, up to the most a shot can carry
         public bool Locked, Blocked;
         public float Level = 1f;
 
-        private float _g, _q, _lock, _block;
+        private float _g, _q, _x, _lock, _block;
         private float _ph, _ph2, _jit, _jit2, _rough, _ret, _stut, _vib;
         private Svf _formant, _hissBand;
         private readonly Rng _r = new Rng(0xA5A5_1234);
@@ -48,12 +49,13 @@ namespace AllTheCircles.Game.Audio
         {
             float cG = Dsp.Follow(0.012f), cQ = Dsp.Follow(0.08f), cLock = Dsp.Follow(0.025f), cBlock = Dsp.Follow(0.02f);
             float cJit = Dsp.OnePole(9f), cJit2 = Dsp.OnePole(55f), cRough = Dsp.OnePole(70f);
-            float target = Active ? Level * (Locked ? 0.075f : 0.11f + 0.06f * Progress) : 0f;
+            float target = Active ? Level * (Locked ? 0.075f * (1f + 0.6f * Excess) : 0.11f + 0.06f * Progress) : 0f;
             for (int i = 0; i < n; i++)
             {
                 _g += (target * duck - _g) * cG;
                 if (_g < 1e-5f && !Active) { _g = 0f; continue; }
                 _q = Dsp.Toward(_q, Progress, cQ);
+                _x = Dsp.Toward(_x, Excess, cQ);
                 _lock = Dsp.Toward(_lock, Locked ? 1f : 0f, cLock);
                 _block = Dsp.Toward(_block, Blocked ? 1f : 0f, cBlock);
 
@@ -62,10 +64,11 @@ namespace AllTheCircles.Game.Audio
                 _jit2 += (_r.Next() - _jit2) * cJit2;
                 _rough += (_r.Next() - _rough) * cRough;
 
-                // Pitch: a growl near 300 Hz that barely climbs as the seeker settles (the owner tuned the rise to 0.1 octave
-                // on the growl builder page, 2026-12-10), then jumps to the high lock tone.
-                float growlF = 300f * MathF.Pow(2f, 0.1f * _q);
-                float lockF = 1210f;
+                // Pitch: a growl near 300 Hz that climbs as threat builds (0.1 octave on the owner's growl builder page,
+                // 2026-12-10; now 0.3 so the threat can be heard rising), then jumps to the high lock tone, which climbs up
+                // to half an octave more with the threat past the line.
+                float growlF = 300f * MathF.Pow(2f, 0.3f * _q);
+                float lockF = 1210f * MathF.Pow(2f, 0.5f * _x);
                 float f = growlF + (lockF - growlF) * _lock;
                 // Filtered noise is small; scale to roughly unit size (one-pole: sigma ~ sqrt(pi fc / Sr)).
                 float jit = Math.Clamp(_jit * 40f, -2.5f, 2.5f), jit2 = Math.Clamp(_jit2 * 16f, -2.5f, 2.5f);
