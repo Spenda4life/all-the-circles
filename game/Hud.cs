@@ -735,6 +735,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawDesignatorBox(Aircraft a, Vector2 sp, float dist)
         {
+            if (SpeedDonut) { DrawSpeedDonut(a, sp, dist); return; }
             float s = (dist < 600f ? 32f : 20f) * _scale;
             var box = R(sp.X - s, sp.Y - s, s * 2, s * 2);
             Box(box.Grow(1), new Color(0, 0, 0, 0.5f), 4); // a dark rim keeps it readable against bright sky

@@ -1077,6 +1077,11 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Playing && Player.Alive && !MapOpen)
             {
                 if (InputReader.ActPressed(Bind.NextTarget)) CycleDesignation();
+                if (InputReader.Pressed(GameKey.Alpha4)) // experiment: swap the designator box and the speed donut
+                {
+                    Hud.SpeedDonut = !Hud.SpeedDonut;
+                    ShowToast(Hud.SpeedDonut ? "TARGET: SPEED DONUT" : "TARGET: BOX (MACH, ALT)", Hud.Designator, 1.2f);
+                }
                 if (InputReader.ActPressed(Bind.LookAtTarget))
                 {
                     if (DesignatedId < 0) CycleDesignation(); // nothing designated: take the nearest, then hold on it
@@ -1410,6 +1415,27 @@ namespace AllTheCircles.Game
             });
         }
 
+        private int _pairFrame = -1;
+
+        /// <summary>
+        /// Experiment: save the designated jet with the old box (name-box.png), then let the caller save the same moment
+        /// with the speed donut a few frames later. The viewport image is the frame already drawn, hence the waits.
+        /// </summary>
+        private bool PairShot(string name)
+        {
+            _pairFrame++;
+            if (_pairFrame == 0) { Hud.SpeedDonut = false; TimeScale = 0.05f; return false; }
+            if (_pairFrame == 3)
+            {
+                GetViewport().GetTexture().GetImage().SavePng($"{_shotDir}/{_shot}-{name}-box.png");
+                Hud.SpeedDonut = true;
+            }
+            if (_pairFrame < 6) return false;
+            _pairFrame = -1;
+            TimeScale = 1f;
+            return true;
+        }
+
         private void RunShots(float dt)
         {
             if (Online) { RunNetShots(dt); return; }
@@ -1435,7 +1461,7 @@ namespace AllTheCircles.Game
                     {
                         TimeScale = 1f;
                         if (DesignatedId < 0 && Player.Alive) CycleDesignation(); // show the designator box and arrow
-                        if (_shotClock > 1.5) Save("merge");
+                        if (_shotClock > 1.5 && PairShot("merge")) Save("merge");
                     }
                     else _shotClock = 0;
                     break;
@@ -1445,7 +1471,7 @@ namespace AllTheCircles.Game
                 case 6: // the view held on the designated jet
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
-                    if (_shotClock > 2.0) { Save("padlock"); Padlock = false; }
+                    if (_shotClock > 2.0 && PairShot("padlock")) { Save("padlock"); Padlock = false; }
                     break;
                 case 7: // a held flare button: the stream fanning out behind the jet
                     if (!Player.Alive) { _shot = 9; break; }
