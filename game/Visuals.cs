@@ -90,7 +90,6 @@ namespace AllTheCircles.Game
 
         private readonly List<Fx> _fx = new List<Fx>();
         private readonly List<Node3D> _bulletPool = new List<Node3D>();
-        private readonly List<Node3D> _flarePool = new List<Node3D>();
         private readonly Node3D _root;
         private readonly RandomNumberGenerator _rng = new RandomNumberGenerator();
 
@@ -157,23 +156,13 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Flares as hot white balls, shrinking as they burn out, each leaving a puff of smoke.</summary>
+        private FlareFx _flares;
+
+        /// <summary>Flares: a glowing core and a thick, curling smoke trail each (<see cref="FlareFx"/>).</summary>
         public void SyncFlares(List<Flare> flares, float alpha, float dt)
         {
-            var def = WeaponDefs.Flare;
-            while (_flarePool.Count < flares.Count)
-                _flarePool.Add(Visuals.Part(Shape.Sphere, _root, Vector3.Zero, Vector3.One, new Color(3f, 2.6f, 1.8f), default, unshaded: true));
-            for (int i = 0; i < _flarePool.Count; i++)
-            {
-                var node = _flarePool[i];
-                bool on = i < flares.Count;
-                node.Visible = on;
-                if (!on) continue;
-                var f = flares[i];
-                node.Position = f.PrevPosition.G().Lerp(f.Position.G(), alpha);
-                node.Scale = Vector3.One * (1.2f + 2.5f * f.Heat(def) / Mathf.Max(def.Heat, 0.01f));
-                if (_rng.Randf() < 8f * dt) Spawn(node.Position, Vector3.Zero, 2f, 9f, 2.5f, new Color(0.85f, 0.85f, 0.85f));
-            }
+            _flares ??= new FlareFx(_root);
+            _flares.Sync(flares, alpha, dt, _root.GetViewport()?.GetCamera3D());
         }
 
         public void Clear()
@@ -181,7 +170,7 @@ namespace AllTheCircles.Game
             foreach (var f in _fx) if (GodotObject.IsInstanceValid(f.Node)) f.Node.QueueFree();
             _fx.Clear();
             foreach (var n in _bulletPool) n.Visible = false;
-            foreach (var n in _flarePool) n.Visible = false;
+            _flares?.Clear();
         }
     }
 }

@@ -319,7 +319,7 @@ namespace AllTheCircles.Game
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
-            Player.Pilot = _shotDir != null || _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
+            Player.Pilot = _shotDir != null ? _shotPilot = new ShotPilot(new BotBrain(1)) : _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             EnemyPlan = Plans.All[start.Plan[1]];
@@ -919,7 +919,7 @@ namespace AllTheCircles.Game
         public void Pause()
         {
             Phase = Phase.Paused;
-            if (Online && Pilot != null) { Pilot.FollowOrder = true; Pilot.GunHeld = false; }
+            if (Online && Pilot != null) { Pilot.FollowOrder = true; Pilot.GunHeld = Pilot.FlaresHeld = false; }
             UpdateCursor();
         }
 
@@ -1165,12 +1165,13 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Stick and throttle go straight to the flight computer. Weapons (rebindable, see Keybinds): A or left mouse guns, B or right mouse missile,
-        /// Flares are automatic. While the map is open the autopilot flies.
+        /// LT or E (held) flares. While the map is open the autopilot flies, and the flare button still works.
         /// </summary>
         private void ReadPlayerInput()
         {
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
+            Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);
             if (MapOpen) { Pilot.GunHeld = false; return; }
 
             if (!InputReader.ActHeld(Bind.Gun)) _gunBlocked = false;
@@ -1335,7 +1336,7 @@ namespace AllTheCircles.Game
             Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player && !MapOpen ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
-                (x, z) => Terrain.Surface(x, -z), lookAt: held);
+                (x, z) => Terrain.Surface(x, -z), _shotLook, lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
 
             _flightHud.Body = follow.Body;
@@ -1346,8 +1347,10 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ screenshots
 
         // `godot --path . -- --shot=C:/somewhere` saves the menu, then starts a match with a bot in your seat and saves the start,
-        // the first merge and the first missile in the air, then quits. For checking the look without playing.
+        // the first merge and the first missile in the air, the view held on the target, a held flare button, then quits. For checking the look without playing.
         private string _shotDir;
+        private ShotPilot _shotPilot;
+        private Vector2 _shotLook; // the screenshot run's view off the nose, degrees
         private int _shot;
         private double _shotClock;
 
@@ -1371,6 +1374,19 @@ namespace AllTheCircles.Game
                 case 2: if (World != null && (NearestKnownRange() < 3000f || World.Time > 90f) && _shotClock > 1.0) Save("online-merge"); break;
                 case 3: if (World != null && (World.Missiles.Count > 0 || World.Bullets.Count > 0 || _shotClock > 30.0)) Save("online-fight"); break;
                 default: LeaveOnline(); GetTree().Quit(); break;
+            }
+        }
+
+        /// <summary>The screenshot run's bot, with a hand on the flare button.</summary>
+        private sealed class ShotPilot : IPilot
+        {
+            private readonly IPilot _bot;
+            public bool HoldFlares;
+            public ShotPilot(IPilot bot) { _bot = bot; }
+            public void Think(World world, Aircraft self, float dt, ref ControlInput input)
+            {
+                _bot.Think(world, self, dt, ref input);
+                input.Flares |= HoldFlares;
             }
         }
 
@@ -1398,7 +1414,17 @@ namespace AllTheCircles.Game
                 case 5: // the view held on the designated jet
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
-                    if (_shotClock > 2.0) Save("padlock");
+                    if (_shotClock > 2.0) { Save("padlock"); Padlock = false; }
+                    break;
+                case 6: // a held flare button: the stream fanning out behind the jet
+                    if (!Player.Alive) { _shot = 8; break; }
+                    _shotPilot.HoldFlares = true;
+                    _shotLook = new Vector2(150f, 25f); // round in front, looking back at the jet and the fan behind it
+                    if (_shotClock > 1.2) Save("flares");
+                    break;
+                case 7: // and a moment later, the smoke it leaves
+                    if (_shotClock > 0.6) _shotPilot.HoldFlares = false;
+                    if (_shotClock > 1.5) Save("flares-smoke");
                     break;
                 default: GetTree().Quit(); break;
             }

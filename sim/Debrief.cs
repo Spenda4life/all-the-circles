@@ -122,6 +122,8 @@ namespace AllTheCircles.Sim
         public const int SampleTicks = 6;
         /// <summary>Firing ticks this close together are one burst: a quarter of a second (docs/decisions.md).</summary>
         public const int BurstGapTicks = 15;
+        /// <summary>Flare pairs this close together are one stream (held, a pair goes every 0.1 s): half a second.</summary>
+        public const int FlareGapTicks = 30;
 
         public readonly List<JetTrack> Jets = new List<JetTrack>();
         public readonly List<MissileTrack> MissileTracks = new List<MissileTrack>();
@@ -197,6 +199,7 @@ namespace AllTheCircles.Sim
             private readonly Debrief _d = new Debrief { Held = true };
             private int[] _rounds;
             private DebriefEvent[] _burst;
+            private DebriefEvent[] _flareRun;
             private readonly Dictionary<int, (Missile Missile, MissileTrack Track)> _flying = new Dictionary<int, (Missile, MissileTrack)>();
             private readonly HashSet<int> _seen = new HashSet<int>();
             private readonly List<int> _ended = new List<int>();
@@ -221,6 +224,7 @@ namespace AllTheCircles.Sim
                 }
                 _rounds = new int[w.Aircraft.Count];
                 _burst = new DebriefEvent[w.Aircraft.Count];
+                _flareRun = new DebriefEvent[w.Aircraft.Count];
                 foreach (var a in w.Aircraft)
                 {
                     var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name, Type = a.Def.Type, Frame = a.Body.Frame.Clone(), Fbw = a.Body.Fbw.Clone() };
@@ -266,7 +270,7 @@ namespace AllTheCircles.Sim
                         case SimEventType.MissileLaunched: Add(DebriefEventKind.MissileLaunch, e, tick); break;
                         case SimEventType.MissileHit: Add(DebriefEventKind.MissileHit, e, tick); break;
                         case SimEventType.MissileDefeated: Add(DebriefEventKind.MissileDefeated, e, tick); break;
-                        case SimEventType.Flares: Add(DebriefEventKind.Flares, e, tick); break;
+                        case SimEventType.Flares: Flares(e, tick); break;
                         case SimEventType.FlaresEmpty: Add(DebriefEventKind.FlaresEmpty, e, tick); break;
                         case SimEventType.Flameout: Add(DebriefEventKind.Flameout, e, tick); break;
                         case SimEventType.MatchOver: Add(DebriefEventKind.MatchOver, e, tick); break;
@@ -400,6 +404,16 @@ namespace AllTheCircles.Sim
                 if (!_burstHits.TryGetValue(b, out var hits)) _burstHits[b] = hits = new Dictionary<int, int>();
                 hits.TryGetValue(e.TargetId, out int n);
                 hits[e.TargetId] = n + 1;
+            }
+
+            /// <summary>A held flare button is one mark: the first pair starts it, the rest stretch it.</summary>
+            private void Flares(SimEvent e, int tick)
+            {
+                bool ok = e.ActorId >= 0 && e.ActorId < _flareRun.Length;
+                var run = ok ? _flareRun[e.ActorId] : null;
+                if (run != null && tick - run.EndTick <= FlareGapTicks) { run.EndTick = tick; return; }
+                Add(DebriefEventKind.Flares, e, tick);
+                if (ok) _flareRun[e.ActorId] = _d.Events[_d.Events.Count - 1];
             }
 
             private void Add(DebriefEventKind kind, SimEvent e, int tick)

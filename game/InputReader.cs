@@ -129,6 +129,7 @@ namespace AllTheCircles.Game
                 case PadMode.Fly:
                     OrAct(Bind.Gun, a);
                     OrAct(Bind.Missile, b);
+                    OrAct(Bind.Flares, Input.GetJoyAxis(_pad, JoyAxis.TriggerLeft) > 0.35f);
                     Or(GameKey.Space, x);
                     OrAct(Bind.NextTarget, Down(JoyButton.RightShoulder));
                     OrAct(Bind.LookAtTarget, Down(JoyButton.RightStick));

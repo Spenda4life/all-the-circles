@@ -368,7 +368,7 @@ namespace AllTheCircles.Game
             if (!Me.Alive) text = "YOU ARE DOWN: you can still command your team";
             else if (Me.Threat != null)
             {
-                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt(Keybinds.Label(Bind.Map), "Y")}: fly, beam it, burner off (flares are automatic)";
+                text = $"MISSILE {Mathf.Min(Me.ThreatTime, 99f):0.0} s   {InputReader.Prompt(Keybinds.Label(Bind.Map), "Y")}: fly, beam it, burner off, hold {InputReader.Prompt(Keybinds.Label(Bind.Flares), "LT")} for flares";
                 bg = Flash ? new Color(0.85f, 0.08f, 0.05f) : new Color(0.4f, 0f, 0f);
                 Box(R(0, 0, W, H), bg, 10 * _s);
             }
