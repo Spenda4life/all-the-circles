@@ -191,7 +191,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A heat seeker is beaten late: the dispenser drops flares, and a hard break across its nose in the last moments makes it
+        /// A heat seeker is beaten late: a burst of flares, and a hard break across its nose in the last moments makes it
         /// overshoot. Until then the bot keeps fighting: defending early (beaming for seconds) halved its own shots and handed the
         /// shooter a gun kill, and didn't make the missile miss more. If an enemy is close, the break turns toward it, not away.
         /// </summary>
@@ -210,6 +210,10 @@ namespace AllTheCircles.Sim
                 if (near != null && Vector3.Distance(near.Position, me.Position) < 3000f)
                     _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
             }
+            // The flare button: held through a short window late in the shot, as the warning shows it (no reaction delay, since
+            // the HUD calls it), the way the old automatic dispenser did. The break still waits for the bot to look.
+            var fl = WeaponDefs.Flare;
+            input.Flares = me.ThreatTime < fl.AutoFirst && me.ThreatTime > fl.AutoLast && me.Flares > 0;
             float t = me.ThreatTime - _reaction;
             if (t > SimConfig.BotDefendTime) return false;
 
@@ -218,7 +222,6 @@ namespace AllTheCircles.Sim
             Vector3 beam = SimMath.Yaw(from, _breakSide * MathF.PI * 0.5f);
             Vector3 way = t < 1.3f ? SimMath.SafeNormalize(from * 0.7f + beam, beam) : beam; // at the end, break across its nose
             desired = SimMath.SafeNormalize(way + new Vector3(0, -0.12f, 0), me.Forward);
-            input.Flares = t < 2.5f && t > 0.3f && me.Flares > 0;
             if (Style.Guns) // a snap shot if the break swings the nose across someone
             {
                 var tg = PickTarget(w, me);

@@ -1034,6 +1034,13 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Following the true position while locked (free information); dropping the lock as before (useless in a fight); inverting only up/down (the ask said the look, so both, with each one switchable).
 
+## 2026-12-15: Flares are manual and rapid fire (supersedes automatic flares)
+
+**Decision (owner asked; numbers by the agent).** Flares are a held button again (Bind.Flares, E; LT on a controller), and a held button is a stream: a pair every 0.1 s (was 0.5 s) in a fan of five angles. The fuselage holds 60 (was 24), a countermeasure pod 30 (was 12), and a flare weighs 0.5 kg (was 1), so the stores weigh about the same. The automatic dispenser is off by default (dev menu can still turn it on). Bots hold the button from 1.5 to 0.3 s to impact (the window bots already defended in), about 24 flares a missile, using the true time to impact rather than their reaction delay, since the HUD warning calls it for a human too.
+
+**Why.** The owner wants flares to feel epic and be the pilot's call, like an air-show flare burst. 60 at 20 a second is about 3 s of holding, so a pilot who dumps them early runs dry after two or three missiles: the choice of when to press matters. BalanceHarness at 100 matches per size, main against this: Pk 1v1 34.6% to 37.3%, 2v2 28.5% to 28.0%, 4v4 19.8% to 21.0%; win shares unchanged. Flares work about as well per missile as the automatic dispenser did; a little worse in 1v1, where the shorter window counts more.
+
+
 ## 2026-12-15: Stalls warn early, then the physics flies the jet
 
 **Call (Michael's asks).** First: "the stall horn should start warning very early and if the pilot doesn't back off and ends up stalling it should be a very exaggerated hysteresis / deep stall recovery". Then, after a first version that latched the jet nose-high until the pilot pushed and held: "A stall should lose control not ask the user to push the nose over... the stall will cause pitch and/or roll and most likely result in a downward dive until airspeed is gained and controllability is regained." So the horn starts at 21°, short of the limit, and the stall is the wing's: past 27° the flow separates and stays separated (the hysteresis) until alpha is under 12° with the speed back to 2.4 times the stall speed, no sooner than 2.5 s. While separated, the flight computer is out, the surfaces are weak and moved straight by the stick, the nose breaks down and a wing drops. Getting out takes no technique, only letting go and the height to fall; holding the pull keeps it stalled.

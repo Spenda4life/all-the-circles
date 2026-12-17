@@ -4,7 +4,7 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>The keyboard and mouse actions a player can rebind on the Keybinds page. The controller layout is fixed.</summary>
-    public enum Bind { PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff, Gun, Missile, NextTarget, LookAtTarget, Map, Help, NextJet, TimeWarp }
+    public enum Bind { PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff, Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help, NextJet, TimeWarp }
 
     /// <summary>
     /// What each <see cref="Bind"/> is on: two slots, each a physical key (layout-proof, like the rest of the input) or a mouse
@@ -44,6 +44,7 @@ namespace AllTheCircles.Game
             Def(Bind.LimiterOff, new Binding(Key.Shift));
             Def(Bind.Gun, new Binding(MouseButton.Left));
             Def(Bind.Missile, new Binding(MouseButton.Right));
+            Def(Bind.Flares, new Binding(Key.E));
             Def(Bind.NextTarget, new Binding(Key.Tab));
             Def(Bind.LookAtTarget, new Binding(Key.V));
             Def(Bind.Map, new Binding(Key.M));
@@ -67,6 +68,7 @@ namespace AllTheCircles.Game
             Bind.LimiterOff => "Limiter off (cobra)",
             Bind.Gun => "Gun",
             Bind.Missile => "Missile",
+            Bind.Flares => "Flares (hold for a stream)",
             Bind.NextTarget => "Designate the next target",
             Bind.LookAtTarget => "Lock the view on the target",
             Bind.Map => "Map / fly",

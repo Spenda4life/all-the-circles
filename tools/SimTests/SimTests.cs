@@ -1037,7 +1037,7 @@ namespace AllTheCircles.Tests
             heavy.Apply(Loadouts.Of(Store.Jammer, Store.Jammer));
             light.Apply(Loadouts.Of(Store.Countermeasures, Store.Countermeasures));
             Assert.That(heavy.Missiles, Is.EqualTo(0));
-            Assert.That(light.Flares, Is.EqualTo(light.Def.Flares + 48));
+            Assert.That(light.Flares, Is.EqualTo(light.Def.Flares + 120));
             Assert.That(heavy.Body.Mass, Is.GreaterThan(light.Body.Mass + 200f), "four jammer pods weigh more than four flare pods");
             Assert.That(heavy.Body.StoresDrag, Is.GreaterThan(light.Body.StoresDrag));
             Assert.That(heavy.BestTurnSpeed, Is.GreaterThan(light.BestTurnSpeed), "a heavier jet needs more speed for its best turn");
