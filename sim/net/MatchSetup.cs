@@ -65,8 +65,8 @@ namespace AllTheCircles.Sim.Net
                 w.Str(h.Name);
                 w.U8(MatchSetup.Pack(h.Outer, h.Inner, h.Jet));
             }
-            // The host's dev-menu values as (index, value): 5 bytes each, so even all of them fit the lobby packet. A byte
-            // indexes them while there are fewer than 255 shared values (151 at protocol 12); past that the rest are not sent.
+            // The host's dev-menu values as (index, value): 5 bytes each, so even all of them fit the lobby packet. An index
+            // is a byte: OnlineTests holds the shared values under 256.
             var pairs = Sim.Tuning.SharedPairs(Tuning);
             pairs.RemoveAll(p => p.Index > 254);
             w.U8(Math.Min(pairs.Count, 255));

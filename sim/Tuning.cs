@@ -64,7 +64,6 @@ namespace AllTheCircles.Sim
             Add("Missile", "Guidance gain", 2, 6, 0.25f, () => m.NavConstant, v => m.NavConstant = v);
             Add("Missile", "Seeker gimbal (deg)", 10, 90, 1, () => m.GimbalHalfAngle, v => m.GimbalHalfAngle = v);
             Add("Missile", "Lock cone before launch (deg)", 5, 60, 1, () => m.RailHalfAngle, v => m.RailHalfAngle = v);
-            Add("Missile", "Tone before launch (s)", 0, 4, 0.1f, () => m.LockTime, v => m.LockTime = v);
             Add("Missile", "Seeker range, jet from behind (m)", 1000, 20000, 250, () => m.RangeAtUnitHeat, v => m.RangeAtUnitHeat = v);
             Add("Missile", "Seeker: nose heat (share of tail)", 0, 0.5f, 0.005f, () => m.NoseHeat, v => m.NoseHeat = v);
             Add("Missile", "Seeker: skin heat at Mach 1", 0, 0.2f, 0.005f, () => m.SkinHeat, v => m.SkinHeat = v);
@@ -72,6 +71,18 @@ namespace AllTheCircles.Sim
             Add("Missile", "Blast radius (m)", 5, 60, 1, () => m.BlastRadius, v => m.BlastRadius = v);
             Add("Missile", "Damage", 10, 300, 5, () => m.Damage, v => m.Damage = v);
             Add("Missile", "Time between shots (s)", 0.1f, 10, 0.1f, () => SimConfig.MissileLaunchCooldown, v => SimConfig.MissileLaunchCooldown = v);
+
+            // The threat's main levers only: every shared value costs 5 bytes of the lobby packet (OnlineTests).
+            var th = WeaponDefs.Threat;
+            Add("Threat", "Cone (deg)", 2, 40, 1, () => th.Cone, v => th.Cone = v);
+            Add("Threat", "Build astern (/s)", 1, 100, 1, () => th.BuildAstern, v => th.BuildAstern = v);
+            Add("Threat", "Shot line", 1, 150, 1, () => th.ShotLine, v => th.ShotLine = v);
+            Add("Threat", "Burner feed (/s)", 0, 60, 1, () => th.BurnerFeed, v => th.BurnerFeed = v);
+            Add("Threat", "Turn drain", 0, 2, 0.05f, () => th.TurnDrain, v => th.TurnDrain = v);
+            Add("Threat", "Energy drain", 0, 2, 0.05f, () => th.EnergyDrain, v => th.EnergyDrain = v);
+            Add("Threat", "Burner max", 0, 100, 1, () => th.MaxBase, v => th.MaxBase = v);
+            Add("Threat", "Flare stack", 1, 3, 0.05f, () => th.FlareStack, v => th.FlareStack = v);
+            Add("Threat", "Flare chunk", 0, 20, 0.25f, () => th.FlareChunk, v => th.FlareChunk = v);
 
             var fl = WeaponDefs.Flare;
             Add("Flares", "Heat (jet from behind = 1)", 0.2f, 8, 0.1f, () => fl.Heat, v => fl.Heat = v);
@@ -82,8 +93,6 @@ namespace AllTheCircles.Sim
             Add("Flares", "Automatic (1 = on)", 0, 1, 1, () => fl.Auto ? 1f : 0f, v => fl.Auto = v > 0.5f);
             Add("Flares", "Auto and bots: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.AutoFirst, v => fl.AutoFirst = v);
             Add("Flares", "Auto and bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.AutoLast, v => fl.AutoLast = v);
-            Add("Flares", "Seeker steal gate (deg)", 1, 20, 0.5f, () => m.TrackGate, v => m.TrackGate = v);
-            Add("Flares", "Seeker flare rejection", 0, 10, 0.25f, () => m.FlareRejection, v => m.FlareRejection = v);
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 1, () => g.Damage, v => g.Damage = v);

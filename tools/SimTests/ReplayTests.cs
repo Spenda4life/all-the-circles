@@ -260,9 +260,9 @@ namespace AllTheCircles.Tests
         [Test]
         public void AMatchRecordedWithTunedValuesPlaysAtDefaultsAfterImportingThem()
         {
-            var steps = Tuning.All.First(x => x.Key == "Missile.Tone before launch (s)");
+            var steps = Tuning.All.First(x => x.Key == "Threat.Turn drain");
             var big = Tuning.All.First(x => x.Key == "Missile.Max turn (g)");
-            Assert.That(steps.Step, Is.EqualTo(0.1f));
+            Assert.That(steps.Step, Is.EqualTo(0.05f));
             try
             {
                 for (int i = 0; i < 3; i++) steps.Set(steps.Get() + steps.Step); // three clicks on the dev menu

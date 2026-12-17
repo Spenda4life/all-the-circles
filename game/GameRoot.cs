@@ -1347,7 +1347,8 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ screenshots
 
         // `godot --path . -- --shot=C:/somewhere` saves the menu, then starts a match with a bot in your seat and saves the start,
-        // the first merge and the first missile in the air, the view held on the target, a held flare button, then quits. For checking the look without playing.
+        // a missile on us (its threat bar), the first merge and the first missile in the air, the view held on the target, a held
+        // flare button, then quits. For checking the look without playing.
         private string _shotDir;
         private ShotPilot _shotPilot;
         private Vector2 _shotLook; // the screenshot run's view off the nose, degrees
@@ -1390,6 +1391,25 @@ namespace AllTheCircles.Game
             }
         }
 
+        private bool _shotMissile;
+        private const int ShotMissileId = 60000;
+
+        /// <summary>The screenshot run's missile: an enemy's shot from 3 km behind the player, carrying a strong threat.</summary>
+        private void ShotMissileOnUs()
+        {
+            Aircraft from = null;
+            foreach (var a in World.Aircraft) if (a.Alive && a.Team != Player.Team) { from = a; break; }
+            if (from == null) return;
+            var d = WeaponDefs.Missile;
+            var pos = Player.Position - Player.Forward * 3000f;
+            World.Missiles.Add(new Missile
+            {
+                Id = ShotMissileId, Def = d, ShooterId = from.Id, Team = from.Team, TargetId = Player.Id, TrackId = Player.Id,
+                Position = pos, PrevPosition = pos, Velocity = Player.Velocity + Player.Forward * 450f, Mass = d.LaunchMass,
+                Age = 0.5f, Threat = 90f, LastSeen = Player.Forward,
+            });
+        }
+
         private void RunShots(float dt)
         {
             if (Online) { RunNetShots(dt); return; }
@@ -1398,8 +1418,19 @@ namespace AllTheCircles.Game
             {
                 case 0: if (_shotClock > 1.5) { Save("menu"); _hud.SettingsOpen = _hud.KeybindsOpen = true; } break;
                 case 1: if (_shotClock > 1.0) { Save("keybinds"); _hud.SettingsOpen = false; StartMatch(); } break;
-                case 2: if (_shotClock > 3.0) { Save("start"); TimeScale = 6f; } break;
-                case 3:
+                case 2: if (_shotClock > 3.0) Save("start"); break;
+                case 3: // a missile on us: its threat bar, the flare chunks breaking off it, and the clock to impact
+                    if (!_shotMissile) { _shotMissile = true; ShotMissileOnUs(); }
+                    _shotPilot.HoldFlares = _shotClock > 0.5;
+                    if (_shotClock > 0.9)
+                    {
+                        Save("threat");
+                        _shotPilot.HoldFlares = false;
+                        World.Missiles.RemoveAll(m => m.Id == ShotMissileId); // the run goes on to the merge
+                        TimeScale = 6f;
+                    }
+                    break;
+                case 4:
                     if (NearestKnownRange() < 3000f || World.Time > 240f)
                     {
                         TimeScale = 1f;
@@ -1408,21 +1439,21 @@ namespace AllTheCircles.Game
                     }
                     else _shotClock = 0;
                     break;
-                case 4:
+                case 5:
                     if (World.Missiles.Count > 0 && _shotClock > 1.0 || _shotClock > 60.0) Save("fight");
                     break;
-                case 5: // the view held on the designated jet
+                case 6: // the view held on the designated jet
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) { Save("padlock"); Padlock = false; }
                     break;
-                case 6: // a held flare button: the stream fanning out behind the jet
-                    if (!Player.Alive) { _shot = 8; break; }
+                case 7: // a held flare button: the stream fanning out behind the jet
+                    if (!Player.Alive) { _shot = 9; break; }
                     _shotPilot.HoldFlares = true;
                     _shotLook = new Vector2(150f, 25f); // round in front, looking back at the jet and the fan behind it
                     if (_shotClock > 1.2) Save("flares");
                     break;
-                case 7: // and a moment later, the smoke it leaves
+                case 8: // and a moment later, the smoke it leaves
                     if (_shotClock > 0.6) _shotPilot.HoldFlares = false;
                     if (_shotClock > 1.5) Save("flares-smoke");
                     break;
