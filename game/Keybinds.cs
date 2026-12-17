@@ -172,7 +172,6 @@ namespace AllTheCircles.Game
         public static string FlyStickName => FlyRightStick ? "Right stick" : "Left stick";
         public static string LookStickName => FlyRightStick ? "Left stick" : "Right stick";
         public static string ThrottleName => ThrottleRight ? "RT" : "LT";
-        public static PadButton ThrottleButton => ThrottleRight ? PadButton.RT : PadButton.LT;
 
         // ------------------------------------------------------------------ reading
 
@@ -201,7 +200,8 @@ namespace AllTheCircles.Game
         /// <summary>The controller slot is held on <paramref name="pad"/> (-1: no controller).</summary>
         public static bool PadHeld(Bind b, int pad) => PadDown(pad, PadOf(b));
 
-        public static bool PadDown(int pad, PadButton p) => pad >= 0 && p switch
+        /// <summary>The trigger set as the throttle is an axis, never a button, so it can't also fire what is bound to it.</summary>
+        public static bool PadDown(int pad, PadButton p) => pad >= 0 && p != (ThrottleRight ? PadButton.RT : PadButton.LT) && p switch
         {
             PadButton.None => false,
             PadButton.LT => Godot.Input.GetJoyAxis(pad, JoyAxis.TriggerLeft) > 0.35f,

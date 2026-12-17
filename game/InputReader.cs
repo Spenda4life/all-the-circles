@@ -141,9 +141,7 @@ namespace AllTheCircles.Game
             {
                 var b = (Bind)i;
                 bool read = (Keybinds.Screens(b) & on) != 0 || (b == Bind.Pause && mode == PadMode.Menu); // the pause screen resumes on it
-                var pad = Keybinds.PadOf(b);
-                if (on == Screen.Fly && pad == Keybinds.ThrottleButton) read = false; // the throttle trigger flies the jet (flares sit on the other one)
-                if (read) OrAct(b, Down(pad));
+                if (read) OrAct(b, Down(Keybinds.PadOf(b)));
             }
             if (mode is PadMode.Map or PadMode.Menu or PadMode.Over)
                 _mouseHeld[0] |= _actHeld[(int)Bind.Click] || (mode == PadMode.Map && Down(Keybinds.PadOf(Bind.MapSelect))); // select = a click with it held

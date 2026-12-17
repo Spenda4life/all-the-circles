@@ -1057,6 +1057,6 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Details.** Esc cancels a capture and Delete clears a slot, so Esc can only go back on Pause/Back through "Reset everything"; a capture gives up after 6 s so a controller-only player can't get stuck. On the controller, B still cancels a keyboard-slot capture. Menus and the map move the cursor with either stick. L3 now opens the dev menu in a match too (it already did in the flight test). The debrief gets X for play/pause on the controller (it had none).
 
-**Merged with manual flares (#196).** Flares are an ordinary bind too: E and LT by default. While the throttle is set to LT, LT is not read as a button in flight, so flares need another button then.
+**Merged with manual flares (#196).** Flares are an ordinary bind too: E and LT by default. The trigger set as the throttle is never read as a button, so with the throttle moved to LT flares need another button.
 
 **Alternatives.** A "swap sticks" toggle only, with the layout fixed (the ask said all binds); one global no-duplicates rule (would force different keys for the debrief and flight, which reuse Space, F, T and the arrows); Godot's InputMap (the game reads physical keys directly and keeps no scenes or project input actions).
