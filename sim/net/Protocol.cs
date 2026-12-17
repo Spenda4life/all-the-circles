@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 13; // 13: the stall latch in the own jet's state; 12: threat replaces the lock (jets' lock and base threat, each missile's threat)
+        public const ushort ProtocolVersion = 13; // 13: threat (jets' lock and base threat, each missile's threat) with the stall latch; 12: the stall latch in the own jet's state, dev values indexed by a byte, or threat replaces the lock; 11: the host's debrief is sent to everyone watching (DebriefSync)
         /// <summary>
         /// From this protocol on, the hello, the Reject and the LAN reply start with the same fields in every later version
         /// (docs/network.md, "Same build only"): the protocol number, then the sender's <see cref="BuildId"/>. So a build can

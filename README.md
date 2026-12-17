@@ -43,36 +43,37 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
-| Left stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
+| Right stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
 | LB | Shift | Limiter off, held: pull past the limit into the stall (a cobra when slow; stall horn) |
-| Right stick | Mouse | Look around (eases back) |
-| R2 | Space | Power, then burner (the key is full burner) |
+| Left stick | Mouse | Look around (eases back) |
+| RT | Space | Power, then burner (the key is full burner) |
 | Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
-| Left stick click | F1 | Sliders |
+| L3 (left stick click) | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
+| | V | Centre the view |
 
 ### Controls (match)
-The flying is the flight test's, plus weapons. These are the keyboard defaults: **Settings → Keybinds** rebinds them (two slots per action, keys or mouse buttons; Esc cancels, Delete clears a slot), saved to `keybinds.cfg` in the user folder. Esc, Enter, F1, mouse look, the controller layout and the debrief's keys are fixed.
+The flying is the flight test's, plus weapons. These are the defaults. **Settings → Keybinds** rebinds every one of them, grouped by screen (flying, looking, the fight, spectating, map, menus, match over, debrief, flight test): two keyboard/mouse slots and one controller slot per action. Click a slot and press the input; Esc cancels, Delete clears the slot, and a capture gives up after 6 s (so a controller alone can always get out). An input moves off any other action read on the same screen, so Space can still be burner in flight and play/pause in the debrief. The same page swaps which stick flies (right by default, look on the other), puts power and burner on RT or LT (that trigger then stops counting as a button: put flares on another button if you move the throttle to LT), turns mouse look off, and has keys for looking (unbound by default). All of it is saved to `keybinds.cfg` in the user folder.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Left stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
+| WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
 | Shift | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall, a cobra that swings the nose round and dumps speed. Stall horn, STALL on the HUD and a big wing vapour cloud |
-| Space | R2 | Power, then burner (the key is full burner) |
-| Mouse | Right stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
+| Space | RT | Power, then burner (the key is full burner) |
+| Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
 | Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Map / fly |
-| F1 | | Dev mode: sliders for missiles, flares, guns and more, and the network test |
+| F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the HUD says FLARES NOW), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
 
-**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, the left stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, either stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
@@ -94,9 +95,9 @@ After a match, **D** (or the Debrief button) on the results screen plays it back
 | T | Top-down, fitted to everyone again (or the Fit button) |
 | 1 2 3 | Values by the jets, event log, EM diagram |
 
-Every control is also a button on screen; with a controller the left stick moves the cursor, A clicks, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back.
+Every control is also a button on screen, and every key here can be rebound (Keybinds, Debrief section). With a controller either stick moves the cursor, A clicks, X plays and pauses, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back.
 
-In menus the left stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, and the jet (rate jet or radius jet) with its EM diagram (every jet carries two missiles and 300 gun rounds; the pylon picker is hidden for now), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
+In menus either stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, and the jet (rate jet or radius jet) with its EM diagram (every jet carries two missiles and 300 gun rounds; the pylon picker is hidden for now), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
 
 ## Repository layout
 

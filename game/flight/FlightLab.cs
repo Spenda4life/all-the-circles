@@ -72,7 +72,7 @@ namespace AllTheCircles.Game
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
-            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative);
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && Keybinds.MouseLook) _chase.AddMouse(m.ScreenRelative);
         }
 
         private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
@@ -116,26 +116,25 @@ namespace AllTheCircles.Game
             return down && !was;
         }
 
-        private bool Pad(JoyButton b) => _controls.Button(b);
-        private static bool Key(Key k) => FlightControls.Key(k);
+        private bool On(Bind b) => _controls.On(b);
 
         private void ReadButtons()
         {
             _controls.Refresh(GetWindow().HasFocus());
-            if (Edge(1, Key(Godot.Key.F1) || Pad(JoyButton.LeftStick))) { if (_dev.Open) CloseDev(); else OpenDev(); }
-            bool esc = Edge(2, Key(Godot.Key.Escape) || Pad(JoyButton.Start));
+            if (Edge(1, On(Bind.DevMenu))) { if (_dev.Open) CloseDev(); else OpenDev(); }
+            bool esc = Edge(2, On(Bind.Pause));
             if (esc) { if (_dev.Open) CloseDev(); else SetPaused(!Paused); }
-            bool quit = Edge(3, Key(Godot.Key.Enter) || Pad(JoyButton.B));
+            bool quit = Edge(3, On(Bind.TestQuit));
             if (quit && Paused && !_dev.Open) { Quit(); return; }
-            if (Edge(4, Key(Godot.Key.R) || Pad(JoyButton.Back))) ResetFlight();
-            if (Edge(5, Key(Godot.Key.H) || Pad(JoyButton.DpadUp))) ShowHelp = !ShowHelp;
-            if (Edge(6, Key(Godot.Key.F3) || Pad(JoyButton.DpadDown))) ShowData = !ShowData;
-            if (Edge(7, Key(Godot.Key.I) || Pad(JoyButton.DpadRight)))
+            if (Edge(4, On(Bind.TestReset))) ResetFlight();
+            if (Edge(5, On(Bind.TestHelp))) ShowHelp = !ShowHelp;
+            if (Edge(6, On(Bind.TestData))) ShowData = !ShowData;
+            if (Edge(7, On(Bind.TestInvert)))
             {
                 FlightControls.InvertPitch = !FlightControls.InvertPitch;
                 Say(FlightControls.InvertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
             }
-            if (Edge(8, Key(Godot.Key.V))) _chase.CentreLook();
+            if (Edge(8, On(Bind.TestCentre))) _chase.CentreLook();
         }
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }

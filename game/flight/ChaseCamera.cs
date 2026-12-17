@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// Chase camera. Eases after the jet, leads a little along the flight path so you see where you are going, and swings
-    /// round it with the right stick (or mouse), easing back when released. Shared by the flight test and the match.
+    /// round it with the look stick (or mouse), easing back when released. Shared by the flight test and the match.
     /// </summary>
     public sealed class ChaseCamera
     {
@@ -32,13 +32,13 @@ namespace AllTheCircles.Game
 
         public void CentreLook() => _mouseLook = Vector2.Zero;
 
-        /// <summary>Manual look (mouse and right stick) the other way round on each axis: inverted by default (owner's ask, 2026-12-14).</summary>
+        /// <summary>Manual look (mouse and look stick) the other way round on each axis: inverted by default (owner's ask, 2026-12-14).</summary>
         public static bool InvertLookX = true, InvertLookY = true;
 
         private static Vector2 Invert(Vector2 v) => new Vector2(InvertLookX ? -v.X : v.X, InvertLookY ? -v.Y : v.Y);
 
         /// <param name="pos">The jet as drawn (interpolated).</param>
-        /// <param name="lookStick">Right stick, from <see cref="FlightControls.Look"/>.</param>
+        /// <param name="lookStick">The look stick, from <see cref="FlightControls.Look"/>.</param>
         /// <param name="ground">Height of the ground under a Godot x, z; the camera never goes below it.</param>
         public void Update(Camera3D cam, Vector3 pos, Quaternion jet, FlightBody body, Vector2 lookStick, float dt, bool frozen,
             Func<float, float, float> ground, Vector2 extraLook = default, Vector3? lookAt = null)
