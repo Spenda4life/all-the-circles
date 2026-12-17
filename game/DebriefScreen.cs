@@ -185,18 +185,17 @@ namespace AllTheCircles.Game
         private void HandleKeys()
         {
             var p = Player;
-            if (InputReader.Pressed(GameKey.Space)) p.TogglePlay();
-            if (InputReader.Pressed(GameKey.Left)) p.Step(-DebriefPlayer.StepSeconds);
-            if (InputReader.Pressed(GameKey.Right)) p.Step(DebriefPlayer.StepSeconds);
-            if (InputReader.Pressed(GameKey.BracketLeft)) p.Slower();
-            if (InputReader.Pressed(GameKey.BracketRight)) p.Faster();
-            if (InputReader.Pressed(GameKey.C)) p.NextCamera();
-            if (InputReader.Pressed(GameKey.F)) p.CycleJet(InputReader.Held(GameKey.Shift) ? -1 : 1);
-            if (InputReader.DpadStep != 0) p.Step(InputReader.DpadStep * DebriefPlayer.StepSeconds);
-            if (InputReader.Pressed(GameKey.T)) { p.Camera = DebriefCamera.TopDown; p.FitTopDown(); }
-            if (InputReader.Pressed(GameKey.Alpha1)) p.ShowValues = !p.ShowValues;
-            if (InputReader.Pressed(GameKey.Alpha2)) p.ShowLog = !p.ShowLog;
-            if (InputReader.Pressed(GameKey.Alpha3)) p.ShowEm = !p.ShowEm;
+            if (InputReader.ActPressed(Bind.Play)) p.TogglePlay();
+            if (InputReader.ActPressed(Bind.StepBack)) p.Step(-DebriefPlayer.StepSeconds);
+            if (InputReader.ActPressed(Bind.StepForward)) p.Step(DebriefPlayer.StepSeconds);
+            if (InputReader.ActPressed(Bind.Slower)) p.Slower();
+            if (InputReader.ActPressed(Bind.Faster)) p.Faster();
+            if (InputReader.ActPressed(Bind.Camera)) p.NextCamera();
+            if (InputReader.ActPressed(Bind.ReplayJet)) p.CycleJet(InputReader.Held(GameKey.Shift) ? -1 : 1);
+            if (InputReader.ActPressed(Bind.TopDown)) { p.Camera = DebriefCamera.TopDown; p.FitTopDown(); }
+            if (InputReader.ActPressed(Bind.ShowValues)) p.ShowValues = !p.ShowValues;
+            if (InputReader.ActPressed(Bind.ShowLog)) p.ShowLog = !p.ShowLog;
+            if (InputReader.ActPressed(Bind.ShowEm)) p.ShowEm = !p.ShowEm;
         }
 
         // ------------------------------------------------------------------ cameras

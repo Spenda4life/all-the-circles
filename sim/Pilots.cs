@@ -74,6 +74,8 @@ namespace AllTheCircles.Sim
             else
                 pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
             input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
+            // Stalled: hands off, and let the nose fall and the speed come back. Pulling would only hold it in the stall.
+            if (b.InStall) { input.Pitch = 0f; input.Roll = 0f; }
         }
 
         /// <summary>Throttle for a speed. Without <paramref name="burner"/> it stops at full dry power.</summary>

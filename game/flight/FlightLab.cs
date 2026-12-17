@@ -65,13 +65,14 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--devmenu") >= 0) OpenDev();
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--shot=")) { _shotDir = a.Substring(7); ShowHelp = false; }
+                else if (a == "--stallclip") { _clip = 0.0; ShowHelp = false; }
                 else if (a.StartsWith("--hide=")) foreach (string n in a.Substring(7).Split(',')) _world.GetNodeOrNull<Node3D>(n)?.Hide();
         }
 
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
-            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _chase.AddMouse(m.ScreenRelative);
+            if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && Keybinds.MouseLook) _chase.AddMouse(m.ScreenRelative);
         }
 
         private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
@@ -115,26 +116,25 @@ namespace AllTheCircles.Game
             return down && !was;
         }
 
-        private bool Pad(JoyButton b) => _controls.Button(b);
-        private static bool Key(Key k) => FlightControls.Key(k);
+        private bool On(Bind b) => _controls.On(b);
 
         private void ReadButtons()
         {
             _controls.Refresh(GetWindow().HasFocus());
-            if (Edge(1, Key(Godot.Key.F1) || Pad(JoyButton.LeftStick))) { if (_dev.Open) CloseDev(); else OpenDev(); }
-            bool esc = Edge(2, Key(Godot.Key.Escape) || Pad(JoyButton.Start));
+            if (Edge(1, On(Bind.DevMenu))) { if (_dev.Open) CloseDev(); else OpenDev(); }
+            bool esc = Edge(2, On(Bind.Pause));
             if (esc) { if (_dev.Open) CloseDev(); else SetPaused(!Paused); }
-            bool quit = Edge(3, Key(Godot.Key.Enter) || Pad(JoyButton.B));
+            bool quit = Edge(3, On(Bind.TestQuit));
             if (quit && Paused && !_dev.Open) { Quit(); return; }
-            if (Edge(4, Key(Godot.Key.R) || Pad(JoyButton.Back))) ResetFlight();
-            if (Edge(5, Key(Godot.Key.H) || Pad(JoyButton.DpadUp))) ShowHelp = !ShowHelp;
-            if (Edge(6, Key(Godot.Key.F3) || Pad(JoyButton.DpadDown))) ShowData = !ShowData;
-            if (Edge(7, Key(Godot.Key.I) || Pad(JoyButton.DpadRight)))
+            if (Edge(4, On(Bind.TestReset))) ResetFlight();
+            if (Edge(5, On(Bind.TestHelp))) ShowHelp = !ShowHelp;
+            if (Edge(6, On(Bind.TestData))) ShowData = !ShowData;
+            if (Edge(7, On(Bind.TestInvert)))
             {
                 FlightControls.InvertPitch = !FlightControls.InvertPitch;
                 Say(FlightControls.InvertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
             }
-            if (Edge(8, Key(Godot.Key.V))) _chase.CentreLook();
+            if (Edge(8, On(Bind.TestCentre))) _chase.CentreLook();
         }
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
@@ -191,6 +191,25 @@ namespace AllTheCircles.Game
             _shots[_shot].setup();
         }
 
+        // `godot --path . -- --flight --stallclip` flies a scripted stall and quits (with `--write-movie x.avi --fixed-fps 30`
+        // before the `--`, a video): a banked pull on the limiter (the horn), limiter off into the stall and a second more,
+        // then hands off while the physics drops it into a dive and back to flying.
+        private double _clip = -1.0, _stalledAt = -1.0, _clipOut = -1.0;
+        private void StallClip(float dt)
+        {
+            if (_clip == 0.0) { Place(new SVec3(0, 3500, 0), SimMath.Forward, 125f, 70f); _scriptLook = new Vector2(75f, -6f); }
+            _clip += dt;
+            double t = _clip;
+            if (Body.InStall && _stalledAt < 0) _stalledAt = t;
+            if (_stalledAt > 0 && !Body.InStall && _clipOut < 0) _clipOut = t;
+            _scriptInput = t < 1.5 ? new PilotInput { Throttle = 0.6f }
+                : t < 4.5 ? new PilotInput { Pitch = 1f, Throttle = 1f }
+                : _stalledAt < 0 || t < _stalledAt + 1.0 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
+                : new PilotInput { Throttle = 1f };
+            if (_stalledAt > 0) _scriptLook = new Vector2(Mathf.Lerp(75f, 25f, Mathf.Clamp((float)(t - _stalledAt) / 3f, 0f, 1f)), -6f);
+            if (_clipOut > 0 && t > _clipOut + 3.0) GetTree().Quit();
+        }
+
         // ------------------------------------------------------------------ frame
 
         public override void _Process(double delta)
@@ -202,6 +221,7 @@ namespace AllTheCircles.Game
             _dev.Tick();
 
             if (_shotDir != null) RunShots(dt);
+            if (_clip >= 0.0) StallClip(dt);
             if (!Paused)
             {
                 Body.Input = _scriptInput ?? ReadPilot();
