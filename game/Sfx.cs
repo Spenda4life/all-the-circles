@@ -76,7 +76,7 @@ namespace AllTheCircles.Game
             public bool Mine;
         }
         private const int KindOther = 0, KindFlares = 1;
-        /// <summary>Own flare pairs allowed to sound at once. Held, the button drops a pair every 0.5 s.</summary>
+        /// <summary>Own flare pairs allowed to sound at once. Held, the button drops a pair every 0.1 s.</summary>
         private const int MaxOwnFlares = 2;
         private const int FadeLen = Sr / 50; // 20 ms
         private readonly SVoice[] _sv = new SVoice[MaxSamples];
@@ -258,7 +258,7 @@ namespace AllTheCircles.Game
             switch (e.Type)
             {
                 case SimEventType.Flares:
-                    // One pair per event, every 0.5 s while held: one short pair sound each, at most two of ours at once.
+                    // One pair per event, every 0.1 s while held: a rapid string of pops, at most two of ours at once.
                     if (!mine)
                     {
                         if (_bank != null) WorldSample(Pick(_bank.Pair), pos, 0.5f, 500f, kind: KindFlares);
@@ -272,7 +272,7 @@ namespace AllTheCircles.Game
                         Play(3, 0.30f, 0.08f, tone: 1f, f0: 220f, f1: 60f);
                         Play(3, 0.25f, 0.25f, noise: 1f, c0: 9000f, c1: 2500f);
                     }
-                    if (p.Flares <= 6) Remaining(p, 0.25f);
+                    if (p.Flares == 20 || p.Flares == 10 || (p.Flares > 0 && p.Flares <= 4)) Remaining(p, 0.25f); // marks on the way down, not every pair
                     break;
                 case SimEventType.FlaresEmpty:
                     if (!mine) break;

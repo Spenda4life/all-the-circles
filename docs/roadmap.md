@@ -50,6 +50,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Mid-airs on the drawn jet: wings, fin and fuselage collide when they touch, not only a centre through an ellipsoid (#156); play-test one-circle gun passes
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
+- [x] Manual rapid-fire flares (owner's ask, 2026-12-15): hold E or LT for a fan of 20 a second with thick smoke trails; 60 a jet; automatic dispenser off
 - [x] Low-and-fast flank and Pincer plans: Pincer is a top plan, first cycles at 2v2
 - [x] Radar gives you away: measured, didn't help silent plans, code on the `radar-rwr-experiment` branch ([strategy.md](strategy.md) round 3)
 - [x] Information and stealth, take two: a radar heard as a bearing, silent low roles on the datalink: helped the listener again (High +6 at 2v2, no cycle at 4v4), left in as a switch, off ([strategy.md](strategy.md) round 14)

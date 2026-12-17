@@ -307,6 +307,7 @@ namespace AllTheCircles.Sim
         public ControlInput Stick;
         public bool FollowOrder;
         public bool GunHeld;
+        public bool FlaresHeld; // held: a pair every FlareDef.Interval, map open or not
         public bool FireMissilePressed; // latched until the next tick reads it
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
@@ -328,6 +329,7 @@ namespace AllTheCircles.Sim
                 input.FireGun = GunHeld;
             }
             input.FireMissile = FireMissilePressed;
+            input.Flares = FlaresHeld;
             FireMissilePressed = false;
         }
     }

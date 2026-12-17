@@ -80,7 +80,7 @@ namespace AllTheCircles.Sim
             }
         }
 
-        public int Flares = 24;   // in the fuselage, dropped in pairs; countermeasure pods add more
+        public int Flares = 60;   // in the fuselage, dropped in pairs (a held button empties it in 3 s); countermeasure pods add more
         /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
         public float Fuel = 1500f;
         public float Health = 100f;
@@ -155,18 +155,18 @@ namespace AllTheCircles.Sim
     {
         public float Heat = 1.2f;     // a jet at full dry power seen from behind is 1, on full burner about 4
         public float BurnTime = 3f;   // s; heat falls to nothing over this
-        public float Eject = 25f;     // m/s, down and out of the jet
+        public float Eject = 30f;     // m/s, out of the jet in a fan (World.DropFlares)
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
-        public float Interval = 0.5f; // s between pairs
-        public float Mass = 1f;       // kg each, in the dispenser
+        public float Interval = 0.1f; // s between pairs while the button is held: a rapid stream, 20 flares a second
+        public float Mass = 0.5f;     // kg each, in the dispenser (60 weigh about what the old 24 did)
 
         /// <summary>
-        /// Automatic dispenser: the missile warning sensor drops a pair every Interval while a seen missile is between
-        /// AutoLast and AutoFirst seconds from impact. Flares only work late, so this is when a good pilot would press.
-        /// Off: flares are a button (ControlInput.Flares), kept for the balance harness.
+        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. On: the automatic dispenser drops a
+        /// pair every Interval while a seen missile is between AutoLast and AutoFirst seconds from impact (dev menu only).
+        /// The same window is when bots hold the button: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public bool Auto = true;
-        public float AutoFirst = 2.5f, AutoLast = 0.3f;
+        public bool Auto = false;
+        public float AutoFirst = 1.5f, AutoLast = 0.3f;
     }
 
     /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
@@ -178,7 +178,7 @@ namespace AllTheCircles.Sim
     /// </summary>
     public sealed class PodDef
     {
-        public int FlaresPerPod = 12;          // a countermeasure pod: a pair adds 24
+        public int FlaresPerPod = 30;          // a countermeasure pod: a pair adds 60
         public float CountermeasureMass = 40f; // kg each, empty
         public float CountermeasureDrag = 0.0003f;
         public float JammerMass = 110f;        // kg each
@@ -339,7 +339,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting and the dispenser does the flares
+        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.AutoFirst)
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)

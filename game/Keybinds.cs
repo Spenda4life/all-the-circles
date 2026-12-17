@@ -10,7 +10,7 @@ namespace AllTheCircles.Game
         PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff,
         LookUp, LookDown, LookLeft, LookRight,
         // the fight
-        Gun, Missile, NextTarget, LookAtTarget, Map, Help, Pause,
+        Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help, Pause,
         // spectating
         NextJet, TimeWarp,
         // the map
@@ -103,6 +103,7 @@ namespace AllTheCircles.Game
             Def(Bind.LookRight, look, "Look right", flying, no, no);
             Def(Bind.Gun, fight, "Gun", Screen.Fly, M(MouseButton.Left), no, PadButton.A);
             Def(Bind.Missile, fight, "Missile", Screen.Fly, M(MouseButton.Right), no, PadButton.B);
+            Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly, K(Key.E), no, PadButton.LT);
             Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly, K(Key.Tab), no, PadButton.RB);
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);
             Def(Bind.Map, fight, "Map / fly", Screen.Fly | Screen.Dead | Screen.Map, K(Key.M), no, PadButton.Y);
@@ -199,7 +200,8 @@ namespace AllTheCircles.Game
         /// <summary>The controller slot is held on <paramref name="pad"/> (-1: no controller).</summary>
         public static bool PadHeld(Bind b, int pad) => PadDown(pad, PadOf(b));
 
-        public static bool PadDown(int pad, PadButton p) => pad >= 0 && p switch
+        /// <summary>The trigger set as the throttle is an axis, never a button, so it can't also fire what is bound to it.</summary>
+        public static bool PadDown(int pad, PadButton p) => pad >= 0 && p != (ThrottleRight ? PadButton.RT : PadButton.LT) && p switch
         {
             PadButton.None => false,
             PadButton.LT => Godot.Input.GetJoyAxis(pad, JoyAxis.TriggerLeft) > 0.35f,
