@@ -76,6 +76,7 @@ namespace AllTheCircles.Tests
             var t = w.Spawn(AircraftType.Base, 1, new Vector3(0f, 4000f, 3000f), SimMath.Forward, 250f, null);
             Get("Striker").Apply(a);
             a.LockTargetId = t.Id;
+            a.LockThreat = 50f;
             a.LockProgress = 1f;
             Assert.That(w.TryFireMissile(a), Is.True);
             Assert.That(w.Missiles.Single().Def, Is.SameAs(a.MissileKind));

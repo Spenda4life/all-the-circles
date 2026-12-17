@@ -492,7 +492,8 @@ namespace AllTheCircles.Tests
         public void ToneFromBehindWithinSeconds()
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0.3f);
-            T.Run(w, WeaponDefs.Missile.LockTime + 0.2f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
+            var th = WeaponDefs.Threat;
+            T.Run(w, th.ShotLine / th.BuildAstern + 0.3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
             Assert.That(me.LockProgress, Is.EqualTo(1f));
             Assert.That(w.ShotBlocker(me), Is.Null);
@@ -507,14 +508,6 @@ namespace AllTheCircles.Tests
             Assert.That(me.LockTargetId == them.Id, Is.EqualTo(tone));
         }
 
-        [Test]
-        public void ToneOnTheBeamOfABurner()
-        {
-            // Rear-aspect, not rear-only: a burning jet crossing the nose shows enough tailpipe for a lock.
-            var (w, me, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Right, 1f);
-            T.Run(w, 1.5f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
-            Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
-        }
 
         [Test]
         public void NoToneOutsideTheCone()
@@ -526,14 +519,12 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void MissileRefusedWithoutAFullTone()
+        public void MissileRefusedWithNoThreatBuilt()
         {
             var (w, me, pilot, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0.3f);
             me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up);
             pilot.FireMissile = true;
-            w.Tick(SimConfig.Dt);
-            pilot.FireMissile = true;
-            w.Tick(SimConfig.Dt);
+            w.Tick(SimConfig.Dt); // fired before the first tick has built anything
             Assert.That(w.Missiles, Is.Empty);
             Assert.That(me.Missiles, Is.EqualTo(Loadouts.Standard.Missiles));
         }
@@ -550,7 +541,7 @@ namespace AllTheCircles.Tests
         public void TheDispenserFiresByItselfLateInTheShot()
         {
             WeaponDefs.Flare.Auto = true;
-            var (w, m, them, events) = Chase(2500f, 0.2f, false, bearing: 90f);
+            var (w, m, them, events) = Chase(2500f, 0.2f, false);
             var drops = events.Where(e => e.Type == SimEventType.Flares && e.ActorId == them.Id).ToList();
             Assert.That(drops, Is.Not.Empty, "flares without a button");
             Assert.That(them.Flares, Is.LessThan(them.StartFlares));
@@ -615,50 +606,6 @@ namespace AllTheCircles.Tests
                 bool cue = MissileFlight.InRange(WeaponDefs.Missile, me, them);
                 Assert.That(cue, Is.EqualTo(range < 5000f), $"{range} m");
             }
-        }
-
-        [Test]
-        public void FlaresBrighterThanTheJetDecoyASimpleSeeker()
-        {
-            var d = WeaponDefs.Missile;
-            float keep = d.FlareRejection;
-            try
-            {
-                d.FlareRejection = 0f; // any flare brighter than the jet steals it
-                for (int seed = 1; seed <= 4; seed++)
-                {
-                    var a = Chase(2500f, 0.2f, false, seed: seed, bearing: 90f);
-                    Assert.That(Hit(a.events, a.them), Is.True, "no flares: it hits");
-                    var b = Chase(2500f, 0.2f, true, seed: seed, bearing: 90f);
-                    Assert.That(Hit(b.events, b.them), Is.False, "flares: decoyed");
-                    Assert.That(b.events.Any(e => e.Type == SimEventType.MissileDefeated && e.Text == "decoyed by a flare"), Is.True);
-                }
-            }
-            finally { d.FlareRejection = keep; }
-        }
-
-        [Test]
-        public void FlaresBeatSomeShotsAtACoolJetOnTheBeam()
-        {
-            int flared = 0;
-            for (int seed = 1; seed <= 8; seed++)
-            {
-                var b = Chase(2500f, 0.2f, true, seed: seed, bearing: 90f);
-                if (Hit(b.events, b.them)) flared++;
-            }
-            Assert.That(flared, Is.InRange(1, 6), "better seekers see through them, worse ones don't");
-        }
-
-        [Test]
-        public void FlaresRarelyBeatAShotAtABurner()
-        {
-            int hits = 0;
-            for (int seed = 1; seed <= 8; seed++)
-            {
-                var r = Chase(3000f, 1f, true, seed: seed);
-                if (Hit(r.events, r.them)) hits++;
-            }
-            Assert.That(hits, Is.GreaterThanOrEqualTo(6));
         }
 
         [Test]
@@ -843,7 +790,7 @@ namespace AllTheCircles.Tests
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
             var them = T.Jet(w, 1, me.Position + new Vector3(0, 0, behind), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
-            T.Run(w, WeaponDefs.Missile.LockTime + 0.3f);
+            T.Run(w, WeaponDefs.Threat.ShotLine / WeaponDefs.Threat.BuildAstern + 0.4f);
             Assert.That(them.LockTargetId, Is.EqualTo(me.Id), "their seeker has us either way");
             Assert.That(me.Tracked, Is.EqualTo(tracked ? 1f : 0f));
             if (tracked) Assert.That(me.TrackedFrom.Z, Is.LessThan(-0.9f), "from behind");

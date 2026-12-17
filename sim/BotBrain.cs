@@ -273,7 +273,7 @@ namespace AllTheCircles.Sim
             // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
             // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
-            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange)
+            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f)
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f); _fireAt = w.Time + (edge.Ripple ? 0f : think); }
                 if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (edge.Ripple ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
