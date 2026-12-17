@@ -211,6 +211,15 @@ namespace AllTheCircles.Sim
             Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
             Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
             Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);
+            Add(jet, "Stall horn from alpha (deg)", 5, 45, 0.5f, () => FlightDefaults.Fbw.StallWarnAlpha * d, v => FlightDefaults.Fbw.StallWarnAlpha = v / d);
+            Add(jet, "Stall: lift left (share of flat plate)", 0, 1, 0.05f, () => f.StallLift, v => f.StallLift = v);
+            Add(jet, "Stall: elevator left (share)", 0.05f, 1, 0.05f, () => f.StallElevator, v => f.StallElevator = v);
+            Add(jet, "Stall: ailerons left (share)", 0, 1, 0.05f, () => f.StallAileron, v => f.StallAileron = v);
+            Add(jet, "Stall: nose-down break", 0, 0.5f, 0.01f, () => f.StallPitchBreak, v => f.StallPitchBreak = v);
+            Add(jet, "Stall: wing drop (roll)", 0, 0.2f, 0.005f, () => f.WingDrop, v => f.WingDrop = v);
+            Add(jet, "Stall: flow back below alpha (deg)", 2, 26, 0.5f, () => f.RecoverAlpha * d, v => f.RecoverAlpha = v / d);
+            Add(jet, "Stall: flow back above x stall speed", 0.8f, 4, 0.05f, () => f.RecoverSpeed, v => f.RecoverSpeed = v);
+            Add(jet, "Stall: flow back no sooner than (s)", 0, 10, 0.1f, () => f.StallMinTime, v => f.StallMinTime = v);
             Add(jet, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
             Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);

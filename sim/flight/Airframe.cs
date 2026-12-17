@@ -30,6 +30,21 @@ namespace AllTheCircles.Sim.Flight
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
 
+        // The stall (hysteresis): past StallAngle the flow separates and stays separated until alpha is back under
+        // RecoverAlpha with the speed back over RecoverSpeed x the 1 g stall speed, and no sooner than StallMinTime (the
+        // flow takes a while to come back). Separated, the wing makes StallLift of
+        // a flat plate's lift, the tail and ailerons sit in its dead wake (StallElevator, StallAileron of their power), the
+        // centre of lift jumps aft (StallPitchBreak, nose down) and one wing lets go first (WingDrop, a roll). Nothing has
+        // to be done to get out: the nose falls, the jet dives, speed builds, the flow comes back.
+        public float StallLift = 0.7f;          // share of the flat plate's lift while separated
+        public float StallElevator = 0.45f, StallAileron = 0.3f; // share of their power left
+        public float StallPitchBreak = 0.1f;    // nose-down moment coefficient as the flow goes...
+        public float WingDrop = 0.02f;          // ...and roll moment coefficient of the wing that goes first...
+        public float WingDropTime = 1.5f;       // s: ...both dying away over about this long
+        public float RecoverAlpha = 0.21f;      // rad (12°): the flow comes back under this...
+        public float RecoverSpeed = 2.4f;       // ...once faster than this x the 1 g stall speed (about 0.8 x the corner speed)
+        public float StallMinTime = 2.5f;       // s: and never sooner than this
+
         // Stability and damping (moment coefficients)
         public float PitchStability = -0.25f, PitchDamping = -4.5f;
         public float YawStability = 0.14f, YawDamping = -1.0f;
@@ -71,6 +86,8 @@ namespace AllTheCircles.Sim.Flight
     {
         public float MaxG = 9f, MinG = -3f;
         public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>rad: the stall horn starts this early, well short of the alpha limit, and runs faster to the stall (21°).</summary>
+        public float StallWarnAlpha = 0.367f;
         /// <summary>rad: the alpha limit with the limiter off (<see cref="PilotInput.OverPull"/>), deep past the stall (70°).</summary>
         public float OverAlpha = 1.22f;
         public float RollRate = 4.9f;       // rad/s at full stick
