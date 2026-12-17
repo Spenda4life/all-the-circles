@@ -184,16 +184,19 @@ namespace AllTheCircles.Game
             }
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
-                    "<b>Left stick</b> fly · <b>Right stick</b> look · <b>R2</b> power, then burner · <b>Back</b> restart · <b>Start</b> pause\n" +
-                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {Keybinds.Label(Bind.PitchDown)}{Keybinds.Label(Bind.RollLeft)}{Keybinds.Label(Bind.PitchUp)}{Keybinds.Label(Bind.RollRight)} or arrows ({Keybinds.Label(Bind.PullToLimit)}: pull past the buffet; {Keybinds.Label(Bind.LimiterOff)} or LB: limiter off), {Keybinds.Label(Bind.Burner)} burner, mouse look · H or D-pad up hides this · D-pad right inverts pitch · F1 or left-stick click: sliders · F3: data</color></size>", small.Centered());
+                    $"<b>{Keybinds.FlyStickName}</b> fly · <b>{Keybinds.LookStickName}</b> look · <b>{Keybinds.ThrottleName}</b> power, then burner · <b>{P(Bind.TestReset)}</b> restart · <b>{P(Bind.Pause)}</b> pause\n" +
+                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {K(Bind.PitchDown)}{K(Bind.RollLeft)}{K(Bind.PitchUp)}{K(Bind.RollRight)} ({K(Bind.PullToLimit)}: pull past the buffet; {K(Bind.LimiterOff)} or {P(Bind.LimiterOff)}: limiter off), {K(Bind.Burner)} burner{(Keybinds.MouseLook ? ", mouse look" : "")} · {K(Bind.TestHelp)} or {P(Bind.TestHelp)} hides this · {K(Bind.TestInvert)} or {P(Bind.TestInvert)} inverts pitch · {K(Bind.DevMenu)} or {P(Bind.DevMenu)}: sliders · {K(Bind.TestData)}: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
             if (Lab.Paused)
             {
                 Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.45f));
                 Text(R(0, H * 0.42f, W, 40 * s), "PAUSED", mid);
-                Text(R(0, H * 0.42f + 44 * s, W, 30 * s), "Esc / Start: keep flying · Enter / B: main menu · R / Back: restart · F1 / left-stick click: sliders", small.Centered());
+                Text(R(0, H * 0.42f + 44 * s, W, 30 * s), $"{K(Bind.Pause)} / {P(Bind.Pause)}: keep flying · {K(Bind.TestQuit)} / {P(Bind.TestQuit)}: main menu · {K(Bind.TestReset)} / {P(Bind.TestReset)}: restart · {K(Bind.DevMenu)} / {P(Bind.DevMenu)}: sliders", small.Centered());
             }
         }
+
+        private static string K(Bind b) => Keybinds.Label(b);
+        private static string P(Bind b) => Keybinds.PadLabel(b);
     }
 }

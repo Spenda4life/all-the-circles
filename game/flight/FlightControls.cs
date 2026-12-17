@@ -4,8 +4,8 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// The flying controls, shared by the flight test and the match. As in MSFS and FlightGear: left stick pitch and roll,
-    /// right stick look, R2 power and then burner. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
+    /// The flying controls, shared by the flight test and the match. Controller (owner's ask, 2026-12-15): right stick pitch and roll,
+    /// left stick look, RT power and then burner; both swappable on the Keybinds page, as is every button. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
     /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull stops at the buffet; Ctrl for the limit), Space burner.
     /// Limiter off (pull past the limit into the stall): Shift or LB, held.
     /// </summary>
@@ -16,7 +16,7 @@ namespace AllTheCircles.Game
 
         public int Pad { get; private set; } = -1;
 
-        /// <summary>Picks the controller to read: the first connected, or one whose left stick is moving.</summary>
+        /// <summary>Picks the controller to read: the first connected, or one whose flying stick is moving.</summary>
         public void Refresh(bool focused)
         {
             Pad = -1;
@@ -24,14 +24,16 @@ namespace AllTheCircles.Game
             foreach (int id in Input.GetConnectedJoypads())
             {
                 Pad = id;
-                if (Input.GetJoyAxis(id, JoyAxis.LeftX) != 0f || Input.GetJoyAxis(id, JoyAxis.LeftY) != 0f) break; // prefer a live one
+                if (Input.GetJoyAxis(id, Keybinds.FlyX) != 0f || Input.GetJoyAxis(id, Keybinds.FlyY) != 0f) break; // prefer a live one
             }
         }
 
         public bool Button(JoyButton b) => Pad >= 0 && Input.IsJoyButtonPressed(Pad, b);
         public float Axis(JoyAxis a) => Pad >= 0 ? Input.GetJoyAxis(Pad, a) : 0f;
         public static bool Key(Key k) => Input.IsPhysicalKeyPressed(k);
-        private static float Pair(Bind plus, Bind minus) => (Keybinds.Held(plus) ? 1f : 0f) - (Keybinds.Held(minus) ? 1f : 0f);
+        /// <summary>The action's keys, or its controller button.</summary>
+        public bool On(Bind b) => Keybinds.Held(b) || Keybinds.PadHeld(b, Pad);
+        private float Pair(Bind plus, Bind minus) => (On(plus) ? 1f : 0f) - (On(minus) ? 1f : 0f);
 
         /// <summary>Round dead zone, rescaled so movement starts from zero at its edge.</summary>
         public static Vector2 DeadZone(Vector2 s, float zone)
@@ -50,23 +52,30 @@ namespace AllTheCircles.Game
         /// </summary>
         public PilotInput Read(FlightBody body = null)
         {
-            Vector2 stick = DeadZone(new Vector2(Axis(JoyAxis.LeftX), Axis(JoyAxis.LeftY)), 0.08f);
+            Vector2 stick = DeadZone(new Vector2(Axis(Keybinds.FlyX), Axis(Keybinds.FlyY)), 0.08f);
             float keys = Pair(Bind.PitchUp, Bind.PitchDown);
             bool pulling = InvertPitch ? keys < 0f : keys > 0f;
-            bool over = Keybinds.Held(Bind.LimiterOff) || Button(JoyButton.LeftShoulder);
-            if (pulling && body != null && !Keybinds.Held(Bind.PullToLimit) && !over) keys = Mathf.Sign(keys) * body.BuffetStick();
+            bool over = On(Bind.LimiterOff);
+            if (pulling && body != null && !On(Bind.PullToLimit) && !over) keys = Mathf.Sign(keys) * body.BuffetStick();
             float pitch = stick.Y + keys;
             float roll = stick.X + Pair(Bind.RollRight, Bind.RollLeft);
             return new PilotInput
             {
                 Pitch = Mathf.Clamp(InvertPitch ? -pitch : pitch, -1f, 1f),
                 Roll = Mathf.Clamp(roll, -1f, 1f),
-                Throttle = Mathf.Max(Trigger(Axis(JoyAxis.TriggerRight)), Keybinds.Held(Bind.Burner) ? 1f : 0f),
+                Throttle = Mathf.Max(Trigger(Axis(Keybinds.Throttle)), On(Bind.Burner) ? 1f : 0f),
                 OverPull = over,
             };
         }
 
-        /// <summary>Right stick, dead zone removed: +X right, +Y down.</summary>
-        public Vector2 Look() => DeadZone(new Vector2(Axis(JoyAxis.RightX), Axis(JoyAxis.RightY)), 0.1f);
+        /// <summary>The look stick (left by default), dead zone removed, plus any look keys: +X right, +Y down.</summary>
+        public Vector2 Look()
+        {
+            // The keys say where to look, so they skip the stick's invert (ChaseCamera inverts what it is given).
+            var keys = new Vector2(Pair(Bind.LookRight, Bind.LookLeft) * (ChaseCamera.InvertLookX ? -1f : 1f),
+                Pair(Bind.LookDown, Bind.LookUp) * (ChaseCamera.InvertLookY ? -1f : 1f));
+            Vector2 v = DeadZone(new Vector2(Axis(Keybinds.LookX), Axis(Keybinds.LookY)), 0.1f) + keys;
+            return v.LengthSquared() > 1f ? v.Normalized() : v;
+        }
     }
 }

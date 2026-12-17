@@ -33,7 +33,7 @@ namespace AllTheCircles.Game
                 Fill(R(0, cy - 90 * _scale, W, 180 * _scale), new Color(0, 0, 0, 0.6f));
                 Text(R(0, cy - 80 * _scale, W, 44 * _scale), "DEBRIEF", _big);
                 Text(R(cx - 400 * _scale, cy - 30 * _scale, 800 * _scale, 60 * _scale), $"<color=#ffcc66>Couldn't open it: {screen.Error}</color>", _desc);
-                if (Button(R(cx - 100 * _scale, cy + 40 * _scale, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = Root.CloseDebrief;
+                if (Button(R(cx - 100 * _scale, cy + 40 * _scale, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = Root.CloseDebrief;
                 return;
             }
             var p = screen.Player;
@@ -122,7 +122,7 @@ namespace AllTheCircles.Game
                 Text(R(x, by + 6 * _scale, w - 200 * _scale, 26 * _scale),
                     $"<color=white>Watching {Root.HostDisplayName}'s debrief</color>  <color=#cccccc>· {(p.Playing ? "playing at " + speed : "paused")} · the host has the controls</color>", _label);
                 bx = W - 20 * _scale - 200 * _scale;
-                if (Button(R(bx, by, 200 * _scale, bh), $"Stop watching ({InputReader.Prompt("Esc", "Back")})", _buttonCenter)) _pending = Root.CloseDebrief;
+                if (Button(R(bx, by, 200 * _scale, bh), $"Stop watching ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = Root.CloseDebrief;
                 Text(R(x, top + 112 * _scale, w, 50 * _scale), "<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · Esc: stop watching (it opens again when the host next opens it)</color>", _desc);
                 return;
             }
@@ -138,7 +138,7 @@ namespace AllTheCircles.Game
                 if (Btn(110, CameraNames[i], (int)p.Camera == i)) { if ((DebriefCamera)i != p.Camera) p.NextCamera(); }
             if (p.Camera == DebriefCamera.TopDown && Btn(70, "Fit (T)")) p.FitTopDown();
             bx = Mathf.Max(bx + 16 * _scale, W - 20 * _scale - 160 * _scale);
-            if (Btn(160, $"Back ({InputReader.Prompt("Esc", "Back")})")) _pending = Root.CloseDebrief;
+            if (Btn(160, $"Back ({InputReader.Prompt(Bind.Back)})")) _pending = Root.CloseDebrief;
 
             string shared = Root.DebriefIsShared ? " · everyone in the game watches what you show" : "";
             Text(R(x, top + 112 * _scale, w, 50 * _scale),
