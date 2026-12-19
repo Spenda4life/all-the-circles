@@ -746,23 +746,15 @@ namespace AllTheCircles.Game
                 bool onScreen = Project(p, out var sp);
                 Color col = Visuals.TeamColor(a.Team);
 
-                if (a.Id == designated)
-                {
-                    if (onScreen) DrawDesignatorBox(a, sp, dist);
-                    continue; // off screen, the arrow round the nose points to it (DrawDesignationArrow)
-                }
+                if (a.Id == designated && !onScreen) continue; // the arrow round the nose points to it (DrawDesignationArrow)
                 if (onScreen)
                 {
-                    // An enemy reads only range and airspeed: kept simple to read at a glance (owner's ask, 2026-12-12).
-                    string tag = friendly ? a.Name : $"{Conv.Nm(dist)}  {a.Speed * Conv.Knots:0} kt";
-                    float s = 14 * _scale;
-                    if (friendly) Diamond(sp, 7 * _scale, col);
-                    else
+                    if (friendly)
                     {
-                        if (dist < 600f) s = Mathf.Max(s, 30f * _scale); // close in, frame the jet itself
-                        Box(R(sp.X - s, sp.Y - s, s * 2, s * 2), col, 1);
+                        Diamond(sp, 7 * _scale, col);
+                        Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{a.Name}</b>" : a.Name, _small.With(col));
                     }
-                    Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{tag}</b>" : tag, _small.With(col));
+                    else DrawSpeedDonut(a, sp, dist, a.Id == designated, locked, col); // speed as a ring, range beside it (owner's pick, 2026-12-19)
                 }
                 else if (!friendly)
                 {
@@ -776,24 +768,6 @@ namespace AllTheCircles.Game
                     Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), Conv.Nm(dist), _small.With(col).Centered());
                 }
             }
-        }
-
-        /// <summary>
-        /// The target designator box on the designated enemy: Mach on the left, altitude on top, range on the right
-        /// (owner's layout, 2026-12-13). Brighter and heavier than the other contacts' boxes, so it is the one you track.
-        /// </summary>
-        private void DrawDesignatorBox(Aircraft a, Vector2 sp, float dist)
-        {
-            if (SpeedDonut) { DrawSpeedDonut(a, sp, dist); return; }
-            float s = (dist < 600f ? 32f : 20f) * _scale;
-            var box = R(sp.X - s, sp.Y - s, s * 2, s * 2);
-            Box(box.Grow(1), new Color(0, 0, 0, 0.5f), 4); // a dark rim keeps it readable against bright sky
-            Box(box, Designator, 2);
-            float mach = a.Speed / Atmosphere.SpeedOfSound(a.Position.Y);
-            var st = _label.With(Designator);
-            Text(R(sp.X - s - 108 * _scale, sp.Y - 12 * _scale, 100 * _scale, 24 * _scale), $"M {mach:0.00}", st with { Center = false });
-            Text(R(sp.X - 100 * _scale, sp.Y - s - 28 * _scale, 200 * _scale, 24 * _scale), Conv.Ft(a.Position.Y), st.Centered());
-            Text(R(sp.X + s + 8 * _scale, sp.Y - 12 * _scale, 120 * _scale, 24 * _scale), Conv.Nm(dist), st);
         }
 
         /// <summary>The designation's colour: white, apart from the team colours and the seeker's amber.</summary>
