@@ -55,16 +55,25 @@ namespace AllTheCircles.Sim
         private static bool Matches(string path, UpdateOffer offer)
         {
             using var f = File.OpenRead(path);
+            return Matches(f, offer);
+        }
+
+        private static bool Matches(FileStream f, UpdateOffer offer)
+        {
             return f.Length == offer.Size && Convert.ToHexString(SHA256.HashData(f)).Equals(offer.Sha256, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
         /// Starts the installer over this copy. True once it is past Windows' permission prompt and about to replace files:
         /// the game must now quit, and the installer opens the new one. False when it ended before that (the player said
-        /// no, or it couldn't run): nothing has changed and the game carries on.
+        /// no, or it couldn't run): nothing has changed and the game carries on. Throws when the file is no longer the release.
         /// </summary>
-        public static async Task<bool> Run(string setup)
+        public static async Task<bool> Run(string setup, UpdateOffer offer)
         {
+            // It may have waited a whole match in a folder any program can write to, and is about to run as administrator:
+            // check it again, and hold it open so nothing can change it (on Windows) until the installer is running.
+            using var file = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (!Matches(file, offer)) throw new InvalidDataException("the installer changed after it was downloaded");
             string ready = setup + ".ready";
             File.Delete(ready);
             // Held to the end of the process on success, so the installer sees the game go.

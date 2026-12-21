@@ -115,11 +115,12 @@ namespace AllTheCircles.Game
         {
             _step = Step.Installing;
             string setup = _setup;
+            var offer = _offer;
             Task.Run(async () =>
             {
                 try
                 {
-                    bool quit = await UpdateInstall.Run(setup);
+                    bool quit = await UpdateInstall.Run(setup, offer);
                     OnMain(() => { if (quit) ((SceneTree)Engine.GetMainLoop()).Quit(); else Fail("the installer was cancelled"); });
                 }
                 catch (Exception e) { OnMain(() => Fail(e.Message)); }

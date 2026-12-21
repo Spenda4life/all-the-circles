@@ -182,5 +182,34 @@ namespace AllTheCircles.Tests
             Assert.That((await Fetch(release, () => new MemoryStream(release), HttpStatusCode.NotFound)).error, Is.InstanceOf<HttpRequestException>());
             Assert.That((await Fetch(release, () => new Silent())).error, Is.InstanceOf<OperationCanceledException>(), "a dead connection gives up");
         }
+
+        [Test]
+        public async Task AnInstallerChangedAfterTheDownloadIsNotRun()
+        {
+            if (OperatingSystem.IsWindows()) { Assert.Ignore("the stand-in installer is a shell script"); return; }
+            string dir = Directory.CreateTempSubdirectory("atc-update-").FullName;
+            string setup = Path.Combine(dir, "setup.sh"), ran = Path.Combine(dir, "ran");
+            try
+            {
+                // Like the real one: it says it is ready through the file named in /UPDATE, its third argument.
+                byte[] script = Encoding.ASCII.GetBytes($"#!/bin/sh\ntouch '{ran}'\ntouch \"${{3#/UPDATE=}}\"\n");
+                File.WriteAllBytes(setup, script);
+                File.SetUnixFileMode(setup, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                var offer = new UpdateOffer { Version = "0.4.0", Size = script.Length, Sha256 = Convert.ToHexString(SHA256.HashData(script)) };
+
+                File.AppendAllText(setup, "#");
+                Assert.ThrowsAsync<InvalidDataException>(() => UpdateInstall.Run(setup, offer), "longer");
+                script[^2] ^= 1;
+                File.WriteAllBytes(setup, script);
+                Assert.ThrowsAsync<InvalidDataException>(() => UpdateInstall.Run(setup, offer), "same size, other bytes");
+                Assert.That(File.Exists(ran), Is.False, "nothing started");
+
+                script[^2] ^= 1;
+                File.WriteAllBytes(setup, script);
+                Assert.That(await UpdateInstall.Run(setup, offer), Is.True, "the release itself runs");
+                Assert.That(File.Exists(ran), Is.True);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
     }
 }
