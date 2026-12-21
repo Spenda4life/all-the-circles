@@ -219,9 +219,14 @@ namespace AllTheCircles.Game
                 Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
             {
-                // A newer release is out (issue #127): beside the build label, a click opens the releases page.
-                if (GameRoot.UpdateLine != null && Button(R(W - 470 * _scale, H - 56 * _scale, 460 * _scale, 26 * _scale), $"<color=#ffcc66>{GameRoot.UpdateLine}</color>", _small, padded: false))
-                    _pending = GameRoot.OpenReleases;
+                // A newer release is out: beside the build label, a click installs it (Updater).
+                if (Updater.Line != null)
+                {
+                    var r = R(W - 470 * _scale, H - 66 * _scale, 460 * _scale, 36 * _scale);
+                    string line = $"<color=#ffcc66><b>{Updater.Line}</b></color>";
+                    if (Updater.Busy) { Fill(r, new Color(0, 0, 0, 0.5f)); Text(R(r.Position.X, r.Position.Y + 8 * _scale, r.Size.X, 24 * _scale), line, _buttonCenter); }
+                    else if (Button(r, line, _buttonCenter)) _pending = Updater.Click;
+                }
             }
         }
 
@@ -276,7 +281,7 @@ namespace AllTheCircles.Game
             {
                 Text(R(rx, ry, bw, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
                 if (Root.NetOfferUpdate && Button(R(rx, ry + 64 * _scale, bw, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
-                    _pending = GameRoot.OpenReleases;
+                    _pending = Updater.Click;
             }
         }
 
@@ -462,7 +467,7 @@ namespace AllTheCircles.Game
                         Text(R(x, y + 10 * _scale, w, 24 * _scale), $"<color=#aaaaaa><b>{g.HostName}</b></color>   <color=#ffcc66>{why}</color>", _buttonCenter);
                         y += 46 * _scale;
                         if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0 && Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
-                            _pending = GameRoot.OpenReleases;
+                            _pending = Updater.Click;
                         if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
                         continue;
                     }
@@ -499,7 +504,7 @@ namespace AllTheCircles.Game
             if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 64 * _scale; }
             if (Root.NetOfferUpdate && !string.IsNullOrEmpty(Root.NetMessage))
             {
-                if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = GameRoot.OpenReleases;
+                if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = Updater.Click;
                 y += 40 * _scale;
             }
             if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = () => Root.LeaveOnline();
@@ -595,7 +600,7 @@ namespace AllTheCircles.Game
             // A friend was refused for being on a newer build: the host is the one behind (issue #128).
             if (server?.NewerBuildSeen != null && Button(R(x, ny - 40 * _scale, 560 * _scale, 32 * _scale),
                     $"<b>A friend is on a newer build ({server.NewerBuildSeen}): get the latest release</b>", _buttonCenter))
-                _pending = GameRoot.OpenReleases;
+                _pending = Updater.Click;
             foreach (var n in Root.NetNotes)
             {
                 Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);

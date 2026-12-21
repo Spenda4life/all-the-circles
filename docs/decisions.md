@@ -1088,6 +1088,20 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Helper text, second pass (owner's picks, 2026-12-21).** Cut: the clock label and threat number beside each missile threat bar (the seconds to impact stay), GROWL and SHOOT under the seeker box (the tones say it; the owner: "the sound should be enough"), the THREAT n · BURNER +n line under the shot bar (the bar stays), the gun pip's range, the degrees on the designation arrow (its range and LOST stay), VIEW LOCKED · n° OFF THE NOSE, the advice after LOW SPEED, and the HIT and NO TARGETS pop-ups. Kept because they were not on the list he saw: TONE · OUT OF RANGE, NO TONE and NO MISSILES under the seeker box. A missile hit that doesn't kill now flashes the gun's hit circle at the nose instead of HIT, so it still shows.
 
+## 2026-12-21: The installed game updates itself to the latest release
+
+**Decision (owner).** Releases stay manual (`tools\Release.ps1`); the installed game pulls the latest one. An automatic build on every merge was offered and turned down.
+
+**How (agent).** The start-up check (#127) now also reads the installer's size and SHA-256 from GitHub's answer. One click on the menu downloads it from a URL built here from the version, checks both (again just before it runs, holding the file open), and runs it with `/SILENT /UPDATE="<file>"`. The game stays open until the installer writes that file, which it does only once Windows' permission prompt has been answered with yes; then the game quits, the installer waits for its mutex to go, replaces the files and opens the new version as the player, not as administrator. Saying no, a broken download or no network leaves the running game as it was.
+
+- **A click, not silent.** The game sits in Program Files (hosting needs the firewall rule), so Windows asks for permission on every update; a prompt nobody asked for at start would be worse than a button.
+- **Only a copy the installer put there** (its uninstaller is beside the game) replaces itself. An export folder gets the link; a dev build never asks.
+- **Never over a match.** A download that ends during a match waits for a click on the menu.
+
+**Limits.** The checksum catches a broken download, not a hijacked GitHub account: the installer is not code-signed. Copies up to 0.3.0 have no updater and need one install by hand.
+
+**Alternatives.** Installing per user without the prompt (loses the firewall rule, and moves everyone's install); an updater library such as Velopack (a dependency and a new package format for what the Inno installer already does); a separate launcher.
+
 ## 2026-12-21: Fuel is cut; the HUD shows your own threat
 
 **Decision (owner).** "Let's just cut it. If using burner already increases your threat, then we can take fuel out. We can visually see afterburner kicking in. So we don't really need any help or text about being in burner. We probably just need some way to visually see what our threat is." Supersedes "fuel is the clock" (2026-12-10) and the fuel-burn entry (2026-12-13, #114).
