@@ -17,13 +17,15 @@ namespace AllTheCircles.Game
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
         private static readonly Color Green = new Color(0.4f, 1f, 0.5f), Red = new Color(1f, 0.35f, 0.3f);
-        private float _fps = 60f, _turn, _heading;
+        private float _fps = 60f, _heading;
 
         /// <summary>
         /// Where the heading tape sits at 1080p (scaled with the screen): under the match's score line. The match's
         /// warnings start below <see cref="TapeBottom"/>.
         /// </summary>
         public const float TapeTop = 40f, TapeBottom = 108f;
+        /// <summary>The AGL readout shows below this height above the ground or sea: 1,000 ft.</summary>
+        private const float AglShowBelow = 1000f / Conv.Feet;
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
@@ -66,9 +68,9 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Heading tape across the top: 50° of compass (north is +Z, east +X, as on the map), numbers every 10°, and the
-        /// nose's heading in a box under the caret. Pointing straight up or down it keeps the last heading.
+        /// caret under the nose's heading (no boxed number: owner's ask, 2026-12-21). Pointing straight up or down it keeps the last heading.
         /// </summary>
-        private void HeadingTape(System.Numerics.Vector3 forward, float top, float s, TextStyle label, TextStyle readout)
+        private void HeadingTape(System.Numerics.Vector3 forward, float top, float s, TextStyle label)
         {
             if (forward.X * forward.X + forward.Z * forward.Z > 1e-4f)
                 _heading = Mathf.PosMod(Mathf.RadToDeg(Mathf.Atan2(forward.X, forward.Z)), 360f);
@@ -85,10 +87,6 @@ namespace AllTheCircles.Game
             }
             float caretY = tickY + 11 * s;
             DrawPolyline(new[] { new Vector2(cx - 6 * s, caretY + 7 * s), new Vector2(cx, caretY), new Vector2(cx + 6 * s, caretY + 7 * s) }, Ink, 2f, true);
-            var box = R(cx - 30 * s, caretY + 9 * s, 60 * s, 24 * s);
-            DrawRect(box, new Color(0, 0, 0, 0.35f), true);
-            DrawRect(box, Ink, false, 1.5f);
-            Text(box, $"{Mathf.RoundToInt(_heading) % 360:000}", readout);
         }
 
         protected override void DrawUi()
@@ -121,19 +119,20 @@ namespace AllTheCircles.Game
             float elevation = Mathf.Asin(Mathf.Clamp(b.Forward.Y, -1f, 1f));
             PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
             bool helpUp = Lab != null && Lab.ShowHelp && !Lab.Paused; // the flight test's help line has the top
-            HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered(), new TextStyle { Size = px(18), Color = Ink, Bold = true }.Centered());
+            HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered());
 
             // Numbers. The speed turns green when it is right for the tightest, fastest turn.
             float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
             bool sweet = ratio > 0.9f && ratio < 1.12f;
             float cy = H * 0.5f;
             Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
-            Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), $"kt   M {b.Mach:0.00}", small);
+            Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), "kt", small); // no Mach, no climb rate, no turn rate: cut as clutter (owner's ask, 2026-12-21)
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
-            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), $"ft MSL   {Mathf.Round(b.Velocity.Y * Conv.Feet * 60f / 100f) * 100f:+#,0;-#,0;0} ft/min", small);
+            Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), "ft MSL", small);
             // Height above what is under the jet, ground or sea: what matters low down, where the MSL number can mislead.
             float agl = b.Position.Y - Terrain.Shared.Surface(b.Position.X, b.Position.Z);
-            Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
+            if (agl < AglShowBelow) // only when low (owner's ask, 2026-12-21)
+                Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
             bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f || b.InStall;
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
@@ -149,12 +148,6 @@ namespace AllTheCircles.Game
             DrawRect(R(tx - 4 * s, cy - 9 * s, 8 * s, 18 * s), sweet ? Green : Faint, false, 1.5f);
             float my = cy - Mathf.Clamp((ratio - 1f) / 0.9f, -1f, 1f) * half;
             DrawLine(new Vector2(tx - 14 * s, my), new Vector2(tx - 2 * s, my), sweet ? Green : Ink, 3f, true);
-
-            // Turn rate and radius, only while turning.
-            _turn = Mathf.Lerp(_turn, b.TurnRate, 0.15f);
-            if (_turn > 0.06f)
-                Text(R(W * 0.5f - 330 * s, cy + 72 * s, 220 * s, 24 * s),
-                    $"{Mathf.RadToDeg(_turn):0}°/s   {Conv.Nm(Mathf.Min(b.Speed / _turn, 9999f))}", sweet ? small.With(Green) : small);
 
             // Power and fuel.
             float w = 220 * s, x = (W - w) / 2f, y = H - 46 * s;

@@ -46,10 +46,7 @@ namespace AllTheCircles.Game
             _tsdPpm = _tsdPlot.Size.Y * 0.8f / ahead;
             _tsdTags.Clear();
 
-            var f = SimMath.Flat(me.Forward);
-            float hdg = Mathf.PosMod(Mathf.RadToDeg(Mathf.Atan2(f.X, f.Z)), 360f);
             Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM", _small);
-            Text(R(rect.Position.X, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"HDG {Mathf.RoundToInt(hdg) % 360:000}", _small.Centered());
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
 
@@ -115,6 +112,11 @@ namespace AllTheCircles.Game
                 DrawLine(p + dir * s, p + dir * (s + 14 * _scale), c, 2f, true);
                 if (a.Id == me.LockTargetId) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
 
+                // Text only on the designated enemy (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
+                // missile on him still flashes MSL.
+                bool designated = a.Id == Root.DesignatedId;
+                bool msl = friend && a.Threat != null;
+                if (!designated && !msl) continue;
                 string alt = $"{a.Altitude * Conv.Feet / 1000f:0.0}k";
                 string first = friend ? a.Name : a.Def.Name;
                 if (friend && a.Threat != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
@@ -130,7 +132,7 @@ namespace AllTheCircles.Game
                 _tsdTags.Add(tag);
                 var st = _small.With(c);
                 Text(tag, first, st);
-                Text(R(tag.Position.X, tag.Position.Y + 13 * _scale, tag.Size.X, 14 * _scale), $"{alt}  {a.Speed * Conv.Knots:0}", st);
+                if (designated) Text(R(tag.Position.X, tag.Position.Y + 13 * _scale, tag.Size.X, 14 * _scale), $"{alt}  {a.Speed * Conv.Knots:0}", st);
             }
 
             // Missiles: a dash pointing where it flies. One homing on us flashes, with a line to us; off the display it sits on the edge.
