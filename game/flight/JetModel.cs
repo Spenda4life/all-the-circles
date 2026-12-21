@@ -531,7 +531,12 @@ void fragment() {
                 flame.Scale = new Vector3(0.9f + 0.15f * burner, 0.9f + 0.15f * burner, (2.5f + 6.5f * burner) * wobble);
             }
             _flameMat.SetShaderParameter("heat", Mathf.Clamp(burner * 1.4f, 0f, 1f));
-            if (_paint is ShaderMaterial sm) sm.SetShaderParameter("jet_inv", new Projection(GlobalTransform.AffineInverse()));
+            if (_paint is ShaderMaterial sm)
+            {
+                // Freed here, not by the garbage collector: one left at exit logs "Pages in use exist at exit".
+                using Variant inv = new Projection(GlobalTransform.AffineInverse());
+                sm.SetShaderParameter("jet_inv", inv);
+            }
             foreach (var fx in _fxBurner) fx.Visible = dry > 0.05f || _frames < 4;
             _diamondMat?.SetShaderParameter("heat", Mathf.Clamp(burner * 1.3f, 0f, 1f) * wobble);
             _hazeMat?.SetShaderParameter("amount", burner > 0.02f ? 0f : 0.4f + dry); // the screen copy would hide the flame

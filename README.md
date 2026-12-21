@@ -62,16 +62,16 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Space | RT | Power, then burner (the key is full burner) |
 | Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Left mouse | A | Gun (put the nose on the lead pip) |
-| Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
+| Right mouse | B | Missile (wait for the box to go solid and the lock tone; TONE · OUT OF RANGE under it means too far) |
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
-| Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
+| Tab | RB | Designate the next enemy out by range (white speed ring inside corner brackets, its range beside it; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Map / fly |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
-Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the HUD says FLARES NOW), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
+Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, either stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 

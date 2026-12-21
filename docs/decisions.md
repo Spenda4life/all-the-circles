@@ -1080,6 +1080,14 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Calls.** Stall and top speed are each jet's own, from its energy-maneuverability diagram at its present height, weight and stores, so a full ring means "flat out for him, here", and the same ring reads the same on either jet type. They change slowly, so each jet's pair is recomputed every 0.5 s, not every frame. Range in NM stays as the only number; airspeed and Mach go, since the ring carries speed. The designation cue is a white, thicker ring inside four corner brackets (the old box with its sides cut away), so it stands apart from the red rings and from the seeker's amber. Friendlies keep their diamond and name. The TSD is unchanged.
 
+## HUD declutter (2026-12-21)
+
+**Owner's ask.** Going through a proposed cut list, the owner agreed to cut the hint text over the jet (start hidden, H still shows it), the MERGE line, Mach, the turn rate and radius, the climb rate, the TSD's HDG, and the TSD's type/height/speed text except on the designated target. He kept the pitch ladder and the heading tape but dropped the tape's boxed number, wanted AGL only below 1,000 ft, the hull bar removed altogether, and the BREAK HARD text removed altogether.
+
+**Calls.** "BREAK HARD" was one of four messages on the same cue line under the missile threat bars (BURNER OFF: IT FEEDS THE MISSILE, NO FLARES: BREAK HARD, BREAK HARD · FLARES HIT HARDER LATE, FLARES · KEEP PULLING); the whole line goes, since the bars already say whether the missile is losing threat. The big flashing MISSILE n O'CLOCK line and the bars' own labels stay. A teammate's flashing MSL on the TSD stays, since without the tags it is the only sign on the TSD that a friend is defending. Hull damage is no longer shown anywhere on the HUD.
+
+**Helper text, second pass (owner's picks, 2026-12-21).** Cut: the clock label and threat number beside each missile threat bar (the seconds to impact stay), GROWL and SHOOT under the seeker box (the tones say it; the owner: "the sound should be enough"), the THREAT n · BURNER +n line under the shot bar (the bar stays), the gun pip's range, the degrees on the designation arrow (its range and LOST stay), VIEW LOCKED · n° OFF THE NOSE, the advice after LOW SPEED, and the HIT and NO TARGETS pop-ups. Kept because they were not on the list he saw: TONE · OUT OF RANGE, NO TONE and NO MISSILES under the seeker box. A missile hit that doesn't kill now flashes the gun's hit circle at the nose instead of HIT, so it still shows.
+
 ## 2026-12-21: The installed game updates itself to the latest release
 
 **Decision (owner).** Releases stay manual (`tools\Release.ps1`); the installed game pulls the latest one. An automatic build on every merge was offered and turned down.
