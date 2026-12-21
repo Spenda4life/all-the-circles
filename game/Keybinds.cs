@@ -13,8 +13,8 @@ namespace AllTheCircles.Game
         Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
         // spectating
         NextJet, TimeWarp,
-        // the map
-        MapSelect, MapZoom, ZoomIn, ZoomOut,
+        // the large TSD
+        ZoomIn, ZoomOut,
         // menus
         Pause, Click, Confirm, Back, DevMenu,
         // match over
@@ -27,7 +27,7 @@ namespace AllTheCircles.Game
 
     /// <summary>Where an action is read. Two actions may share an input only where they are never read on the same screen.</summary>
     [Flags]
-    public enum Screen { Fly = 1, Dead = 2, Map = 4, Menu = 8, Over = 16, Debrief = 32, Test = 64, All = 127 }
+    public enum Screen { Fly = 1, Dead = 2, Tsd = 4, Menu = 8, Over = 16, Debrief = 32, Test = 64, All = 127 }
 
     /// <summary>
     /// A controller button: Godot's <see cref="JoyButton"/> number plus one (so a default <see cref="Keybinds.Binding"/> is None);
@@ -87,8 +87,8 @@ namespace AllTheCircles.Game
             Binding no = default;
             void Def(Bind b, string section, string name, Screen s, Binding k1, Binding k2, PadButton pad = PadButton.None) =>
                 d[(int)b] = new Info(section, name, s, k1, k2, pad);
-            const Screen flying = Screen.Fly | Screen.Test;
-            const string fly = "Flying", look = "Looking", fight = "The fight", spec = "Spectating", map = "Map",
+            const Screen flying = Screen.Fly | Screen.Tsd | Screen.Test;
+            const string fly = "Flying", look = "Looking", fight = "The fight", spec = "Spectating", tsd = "Large TSD",
                 menu = "Menus", over = "Match over", deb = "Debrief", test = "Flight test";
             Def(Bind.PitchUp, fly, "Pitch up (pull)", flying, K(Key.S), K(Key.Down));
             Def(Bind.PitchDown, fly, "Pitch down (push)", flying, K(Key.W), K(Key.Up));
@@ -101,21 +101,19 @@ namespace AllTheCircles.Game
             Def(Bind.LookDown, look, "Look down", flying, no, no);
             Def(Bind.LookLeft, look, "Look left", flying, no, no);
             Def(Bind.LookRight, look, "Look right", flying, no, no);
-            Def(Bind.Gun, fight, "Gun", Screen.Fly, M(MouseButton.Left), no, PadButton.A);
-            Def(Bind.Missile, fight, "Missile", Screen.Fly, M(MouseButton.Right), no, PadButton.B);
-            Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly, K(Key.E), no, PadButton.LT);
-            Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly, K(Key.Tab), no, PadButton.RB);
+            Def(Bind.Gun, fight, "Gun (designates on the large TSD)", Screen.Fly | Screen.Tsd, M(MouseButton.Left), no, PadButton.A);
+            Def(Bind.Missile, fight, "Missile", Screen.Fly | Screen.Tsd, M(MouseButton.Right), no, PadButton.B);
+            Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly | Screen.Tsd, K(Key.E), no, PadButton.LT);
+            Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly | Screen.Tsd, K(Key.Tab), no, PadButton.RB);
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);
-            Def(Bind.Map, fight, "Map / fly", Screen.Fly | Screen.Dead | Screen.Map, K(Key.M), no, PadButton.Y);
+            Def(Bind.Map, fight, "Enlarge the TSD / shrink it", Screen.Fly | Screen.Tsd, /* named Map in saved keybinds */ K(Key.M), no, PadButton.Y);
             Def(Bind.Help, fight, "Tips on or off", Screen.Fly, K(Key.H), no, PadButton.Back);
             Def(Bind.Pause, menu, "Esc menu (every screen)", Screen.All, K(Key.Escape), no, PadButton.Start);
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
-            Def(Bind.MapSelect, map, "Select a jet (hold and click)", Screen.Map, K(Key.Ctrl), no, PadButton.B);
-            Def(Bind.MapZoom, map, "Zoom the map", Screen.Map, M(MouseButton.Middle), no, PadButton.RB);
-            Def(Bind.ZoomIn, map, "Altitude up / debrief zoom in", Screen.Map | Screen.Debrief, no, no, PadButton.DpadUp);
-            Def(Bind.ZoomOut, map, "Altitude down / debrief zoom out", Screen.Map | Screen.Debrief, no, no, PadButton.DpadDown);
-            Def(Bind.Click, menu, "Click (controller cursor)", Screen.Map | Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
+            Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadUp);
+            Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadDown);
+            Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
             Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
             Def(Bind.DevMenu, menu, "Dev menu", Screen.All, K(Key.F1), no, PadButton.L3);

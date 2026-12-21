@@ -244,7 +244,7 @@ namespace AllTheCircles.Game
             float cue = _cueDuck > 0f ? 0.4f : 1f;
             _duckCaution = cue;
             _duckSeeker = cue * (msl ? 0.55f : 1f);
-            _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : locking ? 0.75f : 1f) * (Root.MapOpen ? 0.35f : 1f);
+            _bed.Target = (cue < 1f ? 0.5f : 1f) * (msl ? 0.55f : locking ? 0.75f : 1f);
         }
 
         // ------------------------------------------------------------ events
@@ -325,7 +325,7 @@ namespace AllTheCircles.Game
                     Play(2, 0.25f, 0.5f, noise: 1f, c0: 900f, c1: 100f);
                     break;
                 case SimEventType.Sweep:
-                    if (Root.MapOpen && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
+                    if (Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
                     break;
             }
         }
@@ -370,7 +370,7 @@ namespace AllTheCircles.Game
         private float PanOf(Vector3 dir)
         {
             var c = Cam();
-            return c == null || Root.MapOpen ? 0f : Mathf.Clamp(dir.Dot(c.GlobalBasis.X), -1f, 1f) * 0.6f;
+            return c == null ? 0f : Mathf.Clamp(dir.Dot(c.GlobalBasis.X), -1f, 1f) * 0.6f;
         }
 
         private Buf Pick(Buf[] set)

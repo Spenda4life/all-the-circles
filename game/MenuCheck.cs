@@ -63,7 +63,7 @@ namespace AllTheCircles.Game
         private async Task Screen(string name, params string[] lines)
         {
             string page = _hud.MenuPageName;
-            bool map = Game.MapOpen;
+            bool large = Game.TsdLarge;
             await Press(Key.Escape);
             Need(Game.MenuOpen && Menu.Visible, $"Esc on {name} did not open the menu");
             string on = string.Join(" | ", Menu.Items.Select(i => i.Label));
@@ -72,7 +72,7 @@ namespace AllTheCircles.Game
             Save(name);
             await Press(Key.Escape);
             Need(!Game.MenuOpen && !Menu.Visible, $"Esc did not close the menu over {name}");
-            Need(_hud.MenuPageName == page && Game.MapOpen == map, $"the menu over {name} left it on {_hud.MenuPageName}");
+            Need(_hud.MenuPageName == page && Game.TsdLarge == large, $"the menu over {name} left it on {_hud.MenuPageName}");
         }
 
         /// <summary>Opens the menu and picks the line starting with <paramref name="label"/>, by Down and Enter.</summary>
@@ -148,12 +148,15 @@ namespace AllTheCircles.Game
             var before = Game.World;
             await Pick("Restart match");
             Need(Game.Phase == Phase.Playing && Game.World != before, "Restart did not start a new match");
-            Game.SetMapOpen(true);
-            await Screen("map", "Restart match");
-            Game.SetMapOpen(false);
+            Game.SetTsdLarge(true);
+            await Screen("large-tsd", "Restart match");
+            Game.SetTsdLarge(false);
             Game.Player.Alive = false;
             await Frames(4);
             await Screen("spectating", "Restart match", "Main menu");
+            await Pick("Restart match");
+            Need(Game.Phase == Phase.Playing && Game.Player.Alive, "Restart did not put a dead player back in a match");
+            await Until(() => Game.World.Time > 3f, "the next match to run");
 
             Game.World.TimeLimit = Game.World.Time;
             await Until(() => Game.Phase == Phase.Over, "the match to end");

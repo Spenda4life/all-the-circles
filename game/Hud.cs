@@ -126,6 +126,7 @@ namespace AllTheCircles.Game
             }
             else if (InputReader.ActPressed(Bind.Help)) _showHelp = !_showHelp;
 
+            TickTsd();
             TickEdits();
             TickWidgets();
         }
@@ -165,7 +166,7 @@ namespace AllTheCircles.Game
                 case Phase.Debrief: DrawDebrief(); break;
                 default:
                     if (Root.World == null) return;
-                    if (!Root.MapOpen) DrawFlightHud();
+                    DrawFlightHud();
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
@@ -262,10 +263,10 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 $"Flares: hold {InputReader.Prompt(Bind.Flares)} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: map · {P(Bind.Pause)}: menu\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
                       $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
-                      $"{K(Bind.Map)}: map · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
+                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 
@@ -654,7 +655,7 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: map · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 DrawContactsFor(st ?? me);
                 return;
             }
@@ -664,12 +665,15 @@ namespace AllTheCircles.Game
 
             Vector3 nose = mePos + meRot * Vector3.Forward * 3000f;
             bool noseOn = Project(nose, out var nosePt);
-            if (noseOn && w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
+            if (noseOn && !Root.TsdLarge && w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
 
-            DrawContactsFor(me);
-            DrawDesignationArrow(w, me, mePos);
-            DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
-            DrawGunPipper(w, me, mePos);
+            if (!Root.TsdLarge) // enlarged, the TSD covers where these are drawn
+            {
+                DrawContactsFor(me);
+                DrawDesignationArrow(w, me, mePos);
+                DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
+                DrawGunPipper(w, me, mePos);
+            }
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
@@ -933,7 +937,7 @@ namespace AllTheCircles.Game
                 for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
                 {
                     var m = me.Threats[i];
-                    if (Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
+                    if (!Root.TsdLarge && Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
                     var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
                     DrawMissileThreat(m, me, bar);
                     // No clock label or threat number beside the bar (owner's ask, 2026-12-21): the seconds under the marker stay.
@@ -1007,7 +1011,7 @@ namespace AllTheCircles.Game
             var style = _desc;
             style.Center = true;
             Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
-                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(Bind.Help)} hides this · {InputReader.Prompt(Bind.NextTarget)}: next target · {InputReader.Prompt(Bind.LookAtTarget)}: lock view on it · {InputReader.Prompt(Bind.Map)}: map)</size></color>", style);
+                $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(Bind.Help)} hides this · {InputReader.Prompt(Bind.NextTarget)}: next target · {InputReader.Prompt(Bind.LookAtTarget)}: lock view on it · {InputReader.Prompt(Bind.Map)}: large TSD)</size></color>", style);
         }
 
         private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";

@@ -11,7 +11,7 @@ namespace AllTheCircles.Sim
     public sealed class Role
     {
         public string Name = "";
-        public float Altitude = SimConfig.AltMid; // m, approach altitude
+        public float Altitude = 4000f; // m, approach altitude
         public float Lateral;                      // m to the right of the team's line to the enemy (left if negative)
         public float Trail;                        // m to stay behind the team's front jet
         public float Speed = SimConfig.CruiseSpeed;
@@ -50,7 +50,7 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// The team plans. Each is a real choice a squad could make on the map before the merge, with a cost:
+    /// The team plans. Each is a real choice a squad could make before the merge, with a cost:
     /// height costs time, low costs sight and energy, the burner costs fuel and heat, splitting costs mutual support.
     /// </summary>
     public static class Plans

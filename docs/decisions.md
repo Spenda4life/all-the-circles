@@ -1102,6 +1102,19 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Installing per user without the prompt (loses the firewall rule, and moves everyone's install); an updater library such as Velopack (a dependency and a new package format for what the Inno installer already does); a separate launcher.
 
+## Large TSD instead of the map (2026-12-21)
+
+**Owner's ask.** Cut the "starting screen" radar (the full-screen map) completely; its hotkey enlarges the TSD to most of the screen, where bandits can be designated. Remove sending teammates to positions and the high/mid/low logic.
+
+**Calls.**
+- The player keeps flying while the TSD is large. The map had an autopilot flying the order; with no orders there is nothing for it to fly.
+- The gun button picks the bandit. It is the button under the finger on both mouse and controller, and the gun is off there, so picking never fires. The look stick is the cursor, since the other stick is flying.
+- Bot wingmen keep flying formation on the person leading them, as they did by default, and break off to fight as before. It is a fixed `LeaderId` now, not an order.
+- "High/mid/low" is the player's altitude choice. The enemy bots' team plans, some of which come in high or low, stay: they are how bots vary their approach, and the strategy matrix is measured on them.
+- Protocol 14: orders left the client's packets and the snapshot envelope. Everyone in a game needs the same build.
+
+**Alternatives.** Holding course while the TSD is large (safer, but it hands the jet over in the middle of a fight); snapping the cursor from bandit to bandit on the controller (Tab/RB already does that).
+
 ## 2026-12-21: Esc opens one menu on every screen, and the debrief opens clean
 
 **Decision (owner).** "Esc should pull up a master menu from every screen (so we can restart or quit game)." "Debrief should start with all screens deactivated by default."

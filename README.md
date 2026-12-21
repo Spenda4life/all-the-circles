@@ -1,6 +1,6 @@
 # All the Circles *(codename)*
 
-Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
+Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close, then fight the merge. Fuel is the clock.
 
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
@@ -53,7 +53,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | | V | Centre the view |
 
 ### Controls (match)
-The flying is the flight test's, plus weapons. These are the defaults. **Settings → Keybinds** rebinds every one of them, grouped by screen (flying, looking, the fight, spectating, map, menus, match over, debrief, flight test): two keyboard/mouse slots and one controller slot per action. Click a slot and press the input; Esc cancels, Delete clears the slot, and a capture gives up after 6 s (so a controller alone can always get out). An input moves off any other action read on the same screen, so Space can still be burner in flight and play/pause in the debrief. The same page swaps which stick flies (right by default, look on the other), puts power and burner on RT or LT (that trigger then stops counting as a button: put flares on another button if you move the throttle to LT), turns mouse look off, and has keys for looking (unbound by default). All of it is saved to `keybinds.cfg` in the user folder.
+The flying is the flight test's, plus weapons. These are the defaults. **Settings → Keybinds** rebinds every one of them, grouped by screen (flying, looking, the fight, spectating, large TSD, menus, match over, debrief, flight test): two keyboard/mouse slots and one controller slot per action. Click a slot and press the input; Esc cancels, Delete clears the slot, and a capture gives up after 6 s (so a controller alone can always get out). An input moves off any other action read on the same screen, so Space can still be burner in flight and play/pause in the debrief. The same page swaps which stick flies (right by default, look on the other), puts power and burner on RT or LT (that trigger then stops counting as a button: put flares on another button if you move the throttle to LT), turns mouse look off, and has keys for looking (unbound by default). All of it is saved to `keybinds.cfg` in the user folder.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
@@ -66,15 +66,15 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
 | Tab | RB | Designate the next enemy out by range (white speed ring inside corner brackets, its range beside it; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
-| M | Y | Map / fly |
+| M | Y | Enlarge the TSD over most of the screen, or shrink it back |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
 | H | Back | Tips |
-| Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet flies its map order) |
+| Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet holds its course) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
 
-**On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, either stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
+**On the large TSD** you keep flying. Point at a bandit with the mouse (or the look stick) and press the gun button (left mouse, A) to designate it; Tab or RB still steps through them. The wheel or D-pad up/down zooms. The gun is off while it is open; missiles and flares work.
 
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
@@ -107,11 +107,11 @@ In menus either stick moves the cursor and A clicks. The front page has only wha
 ```
 sim/      Pure C# simulation, no engine types (only System.*).
           Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
-          Sensors, Pilots (autopilot), Orders, BotBrain, Definitions (all stats), Replay (recordings), BuildInfo (the commit built from).
+          Sensors, Pilots (autopilot), Formation (bot wingmen), BotBrain, Definitions (all stats), Replay (recordings), BuildInfo (the commit built from).
           net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients;
           online play over plain UDP: host, client, lobby, LAN search; net log lines).
 game/     Godot layer: GameRoot (sim loop, chase camera, controls), flight/ (jet model, world, flight HUD, flight test),
-          effects and trails, immediate-mode HUD, menu and map, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input,
+          effects and trails, immediate-mode HUD and menu, sound (Sfx, and Audio/: generated one-shots and cockpit tones, engine-free), input,
           PlaytestRecorder (writes replays and net logs). Conv.cs maps sim axes (+Z forward) to Godot's (-Z forward).
 project.godot, AllTheCircles.csproj   Godot project. Directory.Build.targets stamps the git commit, and a release tag's version, into every build. export_presets.cfg: the Windows export.
 tools/
