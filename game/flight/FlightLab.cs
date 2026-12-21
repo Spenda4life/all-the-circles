@@ -27,6 +27,7 @@ namespace AllTheCircles.Game
         private FlightWorld _world;
         private FlightHud _hud;
         private DevMenu _dev;
+        private MasterMenu _menu;
         private float _accumulator, _alpha;
         private SVec3 _prevPos;
         private SQuat _prevRot;
@@ -57,6 +58,8 @@ namespace AllTheCircles.Game
             AddChild(layer);
             _hud = new FlightHud { Lab = this, Body = Body, Cam = Cam };
             layer.AddChild(_hud);
+            _menu = new MasterMenu { Visible = false, Content = MenuContent };
+            layer.AddChild(_menu);
             _dev = new DevMenu { Visible = false, OnClose = CloseDev };
             layer.AddChild(_dev);
 
@@ -101,6 +104,18 @@ namespace AllTheCircles.Game
         private void OpenDev() { SetPaused(true); _dev.Open = true; }
         private void CloseDev() { _dev.Open = false; _dev.Save(); SetPaused(false); }
 
+        /// <summary>The Esc menu is up (it pauses the flight).</summary>
+        public bool MenuOpen => Paused && !_dev.Open;
+
+        private (string, string, List<MenuItem>) MenuContent() => ("PAUSED", null, new List<MenuItem>
+        {
+            new MenuItem($"Resume ({InputReader.Prompt(Bind.Pause)})", () => SetPaused(false)),
+            new MenuItem($"Restart the flight ({InputReader.Prompt(Bind.TestReset)})", ResetFlight),
+            new MenuItem("Main menu", Quit),
+            new MenuItem($"Sliders ({InputReader.Prompt(Bind.DevMenu)})", OpenDev),
+            new MenuItem("Quit game", () => GetTree().Quit()),
+        });
+
         private void Quit()
         {
             Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -123,10 +138,10 @@ namespace AllTheCircles.Game
             _controls.Refresh(GetWindow().HasFocus());
             if (Edge(1, On(Bind.DevMenu))) { if (_dev.Open) CloseDev(); else OpenDev(); }
             bool esc = Edge(2, On(Bind.Pause));
-            if (esc) { if (_dev.Open) CloseDev(); else SetPaused(!Paused); }
-            bool quit = Edge(3, On(Bind.TestQuit));
-            if (quit && Paused && !_dev.Open) { Quit(); return; }
+            if (esc) { if (_dev.Open) { CloseDev(); SetPaused(true); } else SetPaused(!Paused); } // from the sliders too, to the menu
+            else if (_dev.Open && InputReader.ActPressed(Bind.Back)) CloseDev();
             if (Edge(4, On(Bind.TestReset))) ResetFlight();
+            if (Paused) return; // the D-pad moves through the menu
             if (Edge(5, On(Bind.TestHelp))) ShowHelp = !ShowHelp;
             if (Edge(6, On(Bind.TestData))) ShowData = !ShowData;
             if (Edge(7, On(Bind.TestInvert)))
@@ -217,6 +232,7 @@ namespace AllTheCircles.Game
             float dt = Mathf.Min((float)delta, 0.1f);
             InputReader.Poll(PadMode.Menu, GetWindow().HasFocus()); // only the dev menu's mouse uses this here
             ReadButtons();
+            _menu.Tick(MenuOpen);
             if (!IsInsideTree() || GetTree() == null) return;
             _dev.Tick();
 

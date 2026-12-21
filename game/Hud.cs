@@ -76,11 +76,23 @@ namespace AllTheCircles.Game
             e.AddThemeFontSizeOverride("font_size", Px(15));
         }
 
+        /// <summary>A name or address is being typed.</summary>
+        public bool Typing => (_nameEdit?.HasFocus() ?? false) || (_addressEdit?.HasFocus() ?? false);
+
+        /// <summary>In place of <see cref="Tick"/> while the Esc menu is over this screen: it is still drawn, but reads nothing.</summary>
+        public void TickCovered()
+        {
+            Muted = true;
+            _nameRect = _addressRect = null; // the text boxes would draw over the menu and take its keys
+            TickEdits();
+            QueueRedraw();
+        }
+
         /// <summary>Called by <see cref="GameRoot"/> every frame after input is polled.</summary>
         public void Tick()
         {
             if (Root == null) return;
-            if (MenuDump) StepMenuDump();
+            Muted = false;
             var act = _pending;
             _pending = null;
             act?.Invoke();
@@ -92,11 +104,10 @@ namespace AllTheCircles.Game
 
             if (Root.Phase == Phase.Menu && SettingsOpen)
             {
-                // Enter does nothing here. Back (Esc, B) or Pause (Start) goes back through _pending, so the Start press that
-                // leaves Settings is not also the one that launches a match from the front page.
+                // Enter does nothing here. Back (Backspace, B) goes back; Esc and Start open the menu (GameRoot.OpenMenu).
                 // Back while a keyboard slot is being bound only cancels that (Keybinds.Busy); on Keybinds it goes back to Settings.
-                bool back = InputReader.ActPressed(Bind.Back) || InputReader.ActPressed(Bind.Pause);
-                if (Keybinds.Capturing is { slot: < Keybinds.PadSlot } && back) Keybinds.CancelCapture(); // the controller's B
+                bool back = InputReader.ActPressed(Bind.Back);
+                if (Keybinds.Capturing is { slot: < Keybinds.PadSlot } && (back || InputReader.ActPressed(Bind.Pause))) Keybinds.CancelCapture(); // the controller's B or Start
                 else if (back && !Keybinds.Busy)
                     _pending = KeybindsOpen ? () => KeybindsOpen = false : () => SettingsOpen = false;
             }
@@ -107,7 +118,7 @@ namespace AllTheCircles.Game
             else if (Root.Phase == Phase.Join)
             {
                 if (InputReader.ActPressed(Bind.Confirm) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
-                else if (InputReader.ActPressed(Bind.Back)) _pending = () => Root.LeaveOnline();
+                else if (InputReader.ActPressed(Bind.Back) && (!Typing || InputReader.UsingPad)) _pending = () => Root.LeaveOnline();
             }
             else if (Root.Phase == Phase.Lobby)
             {
@@ -120,65 +131,11 @@ namespace AllTheCircles.Game
             TickWidgets();
         }
 
-        // ------------------------------------------------------------------ --menu-dump (issue #154)
+        /// <summary>What the front menu is showing, for the --menu-dump check.</summary>
+        public string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : KeybindsOpen ? "keybinds" : SettingsOpen ? "settings" : "front";
 
-        /// <summary>--menu-dump: print the buttons on the front page and Settings, check Enter and Escape on Settings, quit.</summary>
-        public bool MenuDump;
-        private int _dumpFrame;
-        private string _dumpFail;
-
-        private string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : KeybindsOpen ? "keybinds" : SettingsOpen ? "settings" : "front";
-        private bool MatchStarted => Root.World != null || (Root.Phase != Phase.Menu);
-
-        private static void InjectKey(Key key, bool pressed) =>
-            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
-
-        /// <summary>
-        /// One step a frame, before this frame's input is acted on. Each page is drawn a few frames before its buttons are read
-        /// (drawing runs after the frame's update), and an injected key reaches <see cref="InputReader"/> on a later frame.
-        /// </summary>
-        private void StepMenuDump()
-        {
-            int f = _dumpFrame++;
-            if (f == 0) { SettingsOpen = false; ButtonLog = new System.Collections.Generic.List<string>(); }
-            else if (f == 6)
-            {
-                GD.Print($"[menu] front: {string.Join(" | ", ButtonLog)}");
-                if (ButtonLog.Count == 0) _dumpFail = "nothing drawn on the front page";
-                SettingsOpen = true;
-            }
-            else if (f == 12)
-            {
-                GD.Print($"[menu] settings: {string.Join(" | ", ButtonLog)}");
-                if (ButtonLog.Count == 0) _dumpFail ??= "nothing drawn on Settings";
-                InjectKey(Key.Enter, true);
-            }
-            else if (f == 15)
-            {
-                bool seen = InputReader.Held(GameKey.Enter);
-                GD.Print($"[menu] enter on settings -> {MenuPageName}{(seen ? "" : " (the injected Enter was not seen)")}");
-                if (!seen) _dumpFail ??= "the injected Enter never reached the input";
-                if (MenuPageName != "settings") _dumpFail ??= "Enter on Settings left it";
-                InjectKey(Key.Enter, false);
-            }
-            else if (f == 16) InjectKey(Key.Escape, true);
-            else if (f == 20)
-            {
-                bool seen = InputReader.Held(GameKey.Escape);
-                GD.Print($"[menu] escape on settings -> {MenuPageName}{(seen ? "" : " (the injected Escape was not seen)")}");
-                if (!seen) _dumpFail ??= "the injected Escape never reached the input";
-                if (MenuPageName != "front") _dumpFail ??= "Escape on Settings did not go back to the front page";
-                InjectKey(Key.Escape, false);
-            }
-            else if (f == 24)
-            {
-                if (MatchStarted) _dumpFail ??= "a match started";
-                MenuDump = false;
-                ButtonLog = null;
-                if (_dumpFail != null) { GD.Print($"[menu] FAIL: {_dumpFail}"); Root.GetTree().Quit(1); }
-                else { GD.Print("[menu] ok"); Root.GetTree().Quit(); }
-            }
-        }
+        /// <summary>The buttons of the last frame drawn (the --menu-dump check).</summary>
+        public System.Collections.Generic.List<string> ButtonsDrawn => ButtonLog ??= new System.Collections.Generic.List<string>();
 
         private int Px(float size) => Mathf.RoundToInt(size * _scale);
 
@@ -210,7 +167,6 @@ namespace AllTheCircles.Game
                 default:
                     if (Root.World == null) return;
                     DrawFlightHud();
-                    if (Root.Phase == Phase.Paused) DrawPause();
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
@@ -307,10 +263,10 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 $"Flares: hold {InputReader.Prompt(Bind.Flares)} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: pause\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
                       $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
-                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: pause\n") +
+                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 
@@ -653,19 +609,6 @@ namespace AllTheCircles.Game
             int a = 0, b = 0;
             foreach (var p in players) if (p.Team == 0) a++; else b++;
             return Math.Max(a, b);
-        }
-
-        private void DrawPause()
-        {
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.5f));
-            float cx = W / 2f, cy = H / 2f;
-            Text(R(cx - 200, cy - 120 * _scale, 400, 50 * _scale), Root.Online ? "MENU" : "PAUSED", _big);
-            if (Root.Online) Text(R(cx - 300 * _scale, cy - 76 * _scale, 600 * _scale, 30 * _scale), "<color=#cccccc>The match goes on: your jet holds its course.</color>", _labelCenter);
-            if (Button(R(cx - 150 * _scale, cy - 40 * _scale, 300 * _scale, 44 * _scale), $"Resume ({InputReader.Prompt(Bind.Pause)})", _buttonCenter)) _pending = Root.Resume;
-            if (!Root.IsClient && Button(R(cx - 150 * _scale, cy + 14 * _scale, 300 * _scale, 44 * _scale), "Restart", _buttonCenter)) _pending = Root.Restart;
-            string quit = Root.Server != null ? "End match, back to lobby" : Root.IsClient ? "Leave the game" : "Quit to menu";
-            if (Button(R(cx - 150 * _scale, cy + 68 * _scale, 300 * _scale, 44 * _scale), quit, _buttonCenter)) _pending = Root.ReturnToMenu;
-            if (Button(R(cx - 150 * _scale, cy + 122 * _scale, 300 * _scale, 44 * _scale), "Dev mode (F1)", _buttonCenter)) _pending = Root.OpenDev;
         }
 
         private void DrawOver()

@@ -16,7 +16,7 @@ namespace AllTheCircles.Sim.Net
     public sealed class DebriefSync
     {
         public int MatchId;
-        public bool Open, Playing, ShowValues = true, ShowLog = true, ShowEm = true;
+        public bool Open, Playing, ShowValues, ShowLog, ShowEm;
         public int SpeedIndex, FollowJet;
         public DebriefCamera Camera;
         public float Time, OrbitYaw, OrbitPitch, FollowDistance = 70f, PanX, PanZ, TopZoom = 1f;

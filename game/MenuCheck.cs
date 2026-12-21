@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AllTheCircles.Sim;
+using Godot;
+
+namespace AllTheCircles.Game
+{
+    /// <summary>
+    /// --menu-dump[=DIR]: a scripted walk over every screen with injected keys (tools/smoke-menu.sh). On each, Esc must open
+    /// the menu, with Quit game on it, and Esc again must close it with the screen as it was. It also uses the menu to
+    /// restart, to leave and, last, to quit. Prints what each page offers, saves a picture of each menu to DIR (not with
+    /// --headless), and exits 1 on the first thing wrong. It sits beside the game's scene, as the flight test replaces that.
+    /// </summary>
+    public partial class MenuCheck : Node
+    {
+        public static bool Ran;
+        public GameRoot Game;
+        public string Dir;
+        private Hud _hud;
+        private int _shot;
+
+        private sealed class Failed : Exception { public Failed(string m) : base(m) { } }
+
+        public override async void _Ready()
+        {
+            Ran = true;
+            try { await Walk(); }
+            catch (Exception e) { GD.Print($"[menu] FAIL: {(e is Failed ? e.Message : e.ToString())}"); GetTree().Quit(1); }
+        }
+
+        private static void Need(bool ok, string what) { if (!ok) throw new Failed(what); }
+
+        private async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+
+        private async Task Press(Key key)
+        {
+            foreach (bool down in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down });
+                await Frames(4);
+            }
+        }
+
+        private async Task Until(Func<bool> ready, string what, double seconds = 30)
+        {
+            double end = Time.GetTicksMsec() / 1000.0 + seconds;
+            while (!ready()) { Need(Time.GetTicksMsec() / 1000.0 < end, $"timed out: {what}"); await Frames(1); }
+        }
+
+        private void Save(string name)
+        {
+            if (string.IsNullOrEmpty(Dir)) return;
+            DirAccess.MakeDirRecursiveAbsolute(Dir);
+            GetViewport().GetTexture().GetImage().SavePng($"{Dir}/{_shot++:00}-{name}.png");
+        }
+
+        private static MasterMenu MenuOf(Node scene) => scene.FindChildren("*", "", true, false).OfType<MasterMenu>().First();
+        private MasterMenu Menu => MenuOf(Game);
+
+        /// <summary>Esc opens the menu on this screen and closes it again, leaving the screen as it was.</summary>
+        private async Task Screen(string name, params string[] lines)
+        {
+            string page = _hud.MenuPageName;
+            bool large = Game.TsdLarge;
+            await Press(Key.Escape);
+            Need(Game.MenuOpen && Menu.Visible, $"Esc on {name} did not open the menu");
+            string on = string.Join(" | ", Menu.Items.Select(i => i.Label));
+            GD.Print($"[menu] Esc on {name}: {on}");
+            foreach (string l in lines.Append("Quit game")) Need(on.Contains(l), $"no '{l}' on the menu over {name}");
+            Save(name);
+            await Press(Key.Escape);
+            Need(!Game.MenuOpen && !Menu.Visible, $"Esc did not close the menu over {name}");
+            Need(_hud.MenuPageName == page && Game.TsdLarge == large, $"the menu over {name} left it on {_hud.MenuPageName}");
+        }
+
+        /// <summary>Opens the menu and picks the line starting with <paramref name="label"/>, by Down and Enter.</summary>
+        private async Task Pick(string label)
+        {
+            await Press(Key.Escape);
+            int at = Menu.Items.ToList().FindIndex(i => i.Label.StartsWith(label));
+            Need(at >= 0, $"no '{label}' to pick on {_hud.MenuPageName}");
+            for (int i = 0; i < at; i++) await Press(Key.Down);
+            await Press(Key.Enter);
+        }
+
+        private void Buttons(string page)
+        {
+            GD.Print($"[menu] {page}: {string.Join(" | ", _hud.ButtonsDrawn)}");
+            Need(_hud.ButtonsDrawn.Count > 0, $"nothing drawn on {page}");
+        }
+
+        private async Task Walk()
+        {
+            _hud = Game.FindChildren("*", "", true, false).OfType<Hud>().First();
+            _ = _hud.ButtonsDrawn;
+            await Frames(10);
+
+            Buttons("front");
+            await Screen("front");
+            _hud.SettingsOpen = true;
+            await Frames(4);
+            Buttons("settings");
+            await Press(Key.Enter);
+            Need(_hud.MenuPageName == "settings", "Enter on Settings left it");
+            await Screen("settings", "Main menu");
+            _hud.KeybindsOpen = true;
+            await Screen("keybinds", "Main menu");
+            Keybinds.BeginCapture(Bind.Gun, 1);
+            await Press(Key.Escape);
+            Need(Keybinds.Capturing == null && !Game.MenuOpen, "Esc while binding a key must only cancel that");
+            await Press(Key.Backspace);
+            Need(_hud.MenuPageName == "settings", "Backspace on Keybinds did not go back to Settings");
+            await Press(Key.Backspace);
+            Need(_hud.MenuPageName == "front", "Backspace on Settings did not go back to the front page");
+            Need(Game.World == null, "a match started");
+
+            Game.OpenJoin();
+            await Screen("join", "Main menu");
+            Game.HostGame();
+            Need(Game.Phase == Phase.Lobby, $"could not host: {Game.NetMessage}");
+            await Screen("lobby", "Stop hosting");
+            Game.LaunchOnline();
+            await Frames(10);
+            await Press(Key.Escape);
+            float t = Game.World.Time;
+            await Until(() => Game.World.Time > t, "a hosted match must go on under the menu");
+            Save("hosting");
+            await Press(Key.Escape);
+            await Pick("End match");
+            Need(Game.Phase == Phase.Lobby, "End match did not go back to the lobby");
+            await Pick("Stop hosting");
+            Need(Game.Phase == Phase.Menu && !Game.Online, "Stop hosting did not go back to the menu");
+
+            Game.StartMatch();
+            await Until(() => Game.World.Time > 1f, "the match to run");
+            await Screen("flying", "Resume", "Restart match", "Main menu");
+            await Press(Key.Escape);
+            t = Game.World.Time;
+            await Frames(10);
+            Need(Game.World.Time == t, "the match did not stop under the menu");
+            await Press(Key.F1);
+            Need(Game.DevOpen, "F1 did not open the sliders from the menu");
+            await Press(Key.Escape);
+            Need(!Game.DevOpen && Game.MenuOpen, "Esc on the sliders did not lead to the menu");
+            await Press(Key.Escape);
+            var before = Game.World;
+            await Pick("Restart match");
+            Need(Game.Phase == Phase.Playing && Game.World != before, "Restart did not start a new match");
+            Game.SetTsdLarge(true);
+            await Screen("large-tsd", "Restart match");
+            Game.SetTsdLarge(false);
+            Game.Player.Alive = false;
+            await Frames(4);
+            await Screen("spectating", "Restart match", "Main menu");
+            await Pick("Restart match");
+            Need(Game.Phase == Phase.Playing && Game.Player.Alive, "Restart did not put a dead player back in a match");
+            await Until(() => Game.World.Time > 3f, "the next match to run");
+
+            Game.World.TimeLimit = Game.World.Time;
+            await Until(() => Game.Phase == Phase.Over, "the match to end");
+            await Screen("results", "Restart match", "Main menu");
+            Game.OpenMatchDebrief();
+            await Until(() => Game.DebriefView.State == DebriefScreen.Status.Ready, "the debrief");
+            await Frames(10);
+            var p = Game.DebriefView.Player;
+            Need(!p.ShowValues && !p.ShowLog && !p.ShowEm, "the debrief must open with its panels off");
+            Save("debrief-opens");
+            p.Seek(0f);
+            p.Play();
+            await Screen("debrief", "Restart match", "Leave the debrief", "Main menu");
+            Need(p.Playing || p.AtEnd, "the debrief did not play on after the menu");
+            await Press(Key.Backspace);
+            Need(Game.Phase == Phase.Over, "Backspace did not leave the debrief");
+            Game.OpenMatchDebrief();
+            await Until(() => Game.DebriefView.State == DebriefScreen.Status.Ready, "the debrief again");
+            await Pick("Restart match");
+            Need(Game.Phase == Phase.Playing && Game.Player.Alive, "Restart from the debrief did not start a match");
+            await Pick("Main menu");
+            Need(Game.Phase == Phase.Menu && Game.World == null, "Main menu did not leave the match");
+
+            Game.StartFlightTest();
+            await Until(() => GetTree().CurrentScene is FlightLab { Body: not null }, "the flight test");
+            await Frames(10);
+            var lab = (FlightLab)GetTree().CurrentScene;
+            await Press(Key.Escape);
+            Need(lab.MenuOpen, "Esc in the flight test did not open the menu");
+            GD.Print($"[menu] Esc in the flight test: {string.Join(" | ", MenuOf(lab).Items.Select(i => i.Label))}");
+            Save("flight-test");
+            await Press(Key.Escape);
+            Need(!lab.MenuOpen, "Esc did not close the menu in the flight test");
+            await Press(Key.Escape);
+            GD.Print("[menu] ok: quitting from the menu");
+            await Press(Key.Up); // round to the last line
+            await Press(Key.Enter);
+            await Frames(30);
+            throw new Failed("Quit game did not quit");
+        }
+    }
+}
