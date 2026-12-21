@@ -42,16 +42,16 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>The scale that holds every enemy we hold on the large display; steps in only when they fit with room to spare.</summary>
-        private int TsdFitAll(World w, Aircraft me, float down)
+        private int TsdFitAll(World w, Aircraft me, HashSet<int> known, float down)
         {
             for (int i = 0; i < TsdRanges.Length; i++)
             {
                 float ppm = _tsdPlot.Size.Y * down / TsdRanges[i], room = i < _tsdRange ? 0.75f : 0.95f;
                 bool any = false, fits = true;
-                foreach (var id in me.KnownContacts)
+                foreach (var id in known)
                 {
                     var e = w.Get(id);
-                    if (e == null || !e.Alive) continue;
+                    if (e == null || !e.Alive || e == me) continue;
                     any = true;
                     Relative(me, SimMath.Flat(e.Position - me.Position), out var fwd, out var right);
                     fits &= Mathf.Abs(right) * ppm < _tsdPlot.Size.X * 0.5f * room
@@ -62,8 +62,17 @@ namespace AllTheCircles.Game
             return TsdRanges.Length - 1;
         }
 
+        private static readonly HashSet<int> NoContacts = new HashSet<int>();
+
+        /// <summary>
+        /// Centred on <paramref name="me"/>: the player's jet, or for a spectator the one being watched. What it shows is
+        /// always what the player's own team knows, also round an enemy, so someone shot down can't pass on more than that.
+        /// </summary>
         private void DrawTsd(World w, Aircraft me)
         {
+            bool flying = me == Root.Player, ours = me.Team == Root.Player.Team;
+            int team = Root.Player.Team;
+            var known = ours ? me.KnownContacts : w.Aircraft.Find(a => a.Alive && a.Team == team)?.KnownContacts ?? NoContacts; // one picture a team
             bool large = Root.TsdLarge;
             // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
@@ -77,12 +86,12 @@ namespace AllTheCircles.Game
             _tsdPlot = R(rect.Position.X + 2, rect.Position.Y + head, sw - 4, sh - head - 2);
             _tsdOwn = new Vector2(_tsdPlot.GetCenter().X, _tsdPlot.Position.Y + _tsdPlot.Size.Y * down);
             float near = float.MaxValue;
-            foreach (var id in me.KnownContacts)
+            foreach (var id in known)
             {
                 var e = w.Get(id);
-                if (e != null && e.Alive) near = Mathf.Min(near, SimMath.Flat(e.Position - me.Position).Length());
+                if (e != null && e.Alive && e != me) near = Mathf.Min(near, SimMath.Flat(e.Position - me.Position).Length());
             }
-            if (large) _tsdRange = _tsdZoom >= 0 ? _tsdZoom : TsdFitAll(w, me, down);
+            if (large) _tsdRange = _tsdZoom >= 0 ? _tsdZoom : TsdFitAll(w, me, known, down);
             // Hysteresis, so it doesn't flick between scales at a boundary: out at 85% of the range, in at 60% of the smaller one.
             while (!large && _tsdRange < TsdRanges.Length - 1 && near > TsdRanges[_tsdRange] * 0.85f) _tsdRange++;
             while (!large && _tsdRange > 0 && near < TsdRanges[_tsdRange - 1] * 0.6f) _tsdRange--;
@@ -92,10 +101,14 @@ namespace AllTheCircles.Game
             _tsdPicks.Clear();
 
             Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM", _small);
-            if (!me.RadarOn && SimConfig.RadarWarning)
+            if (ours && !me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
 
-            if (large) // along the bottom: the warnings come down over the top
+            if (large && !flying)
+                Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
+                    ? $"{Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
+                    : $"Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
+            else if (large) // along the bottom: the warnings come down over the top
                 Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
                     ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
@@ -117,7 +130,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < 32; i++) _tsdLine.Add(_tsdOwn + left * reach * i / 32f);
             for (int i = 0; i <= 32; i++) _tsdLine.Add(_tsdOwn + Vector2.FromAngle(-Mathf.Pi / 2f - half + 2f * half * i / 32) * reach);
             for (int i = 31; i >= 0; i--) _tsdLine.Add(_tsdOwn + rightEdge * reach * i / 32f);
-            TsdPolyline(radar, 1f);
+            if (ours) TsdPolyline(radar, 1f);
 
             // The arena edge (the SAM ring as it closes).
             TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
@@ -125,8 +138,8 @@ namespace AllTheCircles.Game
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
             foreach (var e in w.Aircraft)
             {
-                if (!e.Alive || e.Team == me.Team || me.KnownContacts.Contains(e.Id)) continue;
-                if (!w.Sweep[me.Team].TryGetValue(e.Id, out var b)) continue;
+                if (!e.Alive || e == me || e.Team == team || known.Contains(e.Id)) continue;
+                if (!w.Sweep[team].TryGetValue(e.Id, out var b)) continue;
                 float age = Mathf.Clamp((w.Time - b.Time) / SimConfig.SweepMemory, 0f, 1f);
                 var c = new Color(TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
                 if (!TsdPoint(me, b.Position, out var p)) { Circle(p, 4 * z * _scale, c, 1.5f); continue; } // off the display: on its edge
@@ -140,9 +153,9 @@ namespace AllTheCircles.Game
             foreach (var a in w.Aircraft)
             {
                 if (!a.Alive || a == me) continue;
-                bool friend = a.Team == me.Team;
+                bool friend = a.Team == team;
                 if (friend != (pass == 1)) continue;
-                if (!friend && !me.KnownContacts.Contains(a.Id)) continue;
+                if (!friend && !known.Contains(a.Id)) continue;
                 bool inside = TsdPoint(me, a.Position, out var p);
                 if (!inside && !friend && !large) continue; // an enemy off the display: the HUD's edge arrows have it
                 if (!friend && large) _tsdPicks.Add((a.Id, p));
@@ -159,10 +172,10 @@ namespace AllTheCircles.Game
                 dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
                 float s = 5 * z * _scale;
                 if (friend) Circle(p, s, c, 2f);
-                else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
+                else if (ours && me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
                 else TsdHostile(p, s, c, false);
                 DrawLine(p + dir * s, p + dir * (s + 14 * z * _scale), c, 2f, true);
-                if (a.Id == me.LockTargetId) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
+                if (ours && a.Id == me.LockTargetId) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
@@ -191,13 +204,13 @@ namespace AllTheCircles.Game
             // Missiles: a dash pointing where it flies. One homing on us flashes, with a line to us; off the display it sits on the edge.
             foreach (var m in w.Missiles)
             {
-                if (!m.Alive || (m.Team != me.Team && !m.Detected)) continue; // an unseen shot stays unseen
-                bool onMe = m.Homing(me.Id);
+                if (!m.Alive || (m.Team != team && !m.Detected)) continue; // an unseen shot stays unseen
+                bool onMe = ours && m.Homing(me.Id);
                 if (!TsdPoint(me, m.Position, out var at) && !onMe) continue;
                 Relative(me, SimMath.Flat(m.Direction), out var df, out var dr);
                 var dir = new Vector2(dr, -df);
                 dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
-                Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
+                Color c = onMe ? Warn : m.Team == team ? Colors.White : Amber;
                 if (!m.Tracking) c = new Color(c, 0.35f);
                 if (onMe)
                 {
@@ -209,10 +222,10 @@ namespace AllTheCircles.Game
 
             // Own ship last, on top.
             float o = 7 * z * _scale;
-            DrawColoredPolygon(new[] { _tsdOwn + new Vector2(0, -o * 1.4f), _tsdOwn + new Vector2(o, o), _tsdOwn + new Vector2(0, o * 0.4f), _tsdOwn + new Vector2(-o, o) }, HudGreen);
+            DrawColoredPolygon(new[] { _tsdOwn + new Vector2(0, -o * 1.4f), _tsdOwn + new Vector2(o, o), _tsdOwn + new Vector2(0, o * 0.4f), _tsdOwn + new Vector2(-o, o) }, ours ? HudGreen : TsdEnemy);
 
             _tsdHover = -1;
-            if (!large || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
+            if (!large || !flying || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
             float best = TsdPickRadius * _scale;
             foreach (var (id, at) in _tsdPicks)
                 if (at.DistanceTo(mouse) is var d && d < best) { best = d; _tsdHover = id; }

@@ -655,8 +655,9 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
-                DrawContactsFor(st ?? me);
+                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                if (Root.TsdLarge && st != null) DrawTsd(w, st);
+                else DrawContactsFor(st ?? me);
                 return;
             }
 
