@@ -64,6 +64,30 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#AppName}"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=UDP profile=any enable=yes"; Flags: runhidden; Check: IsAdminInstallMode; StatusMsg: "Letting the game through the firewall..."
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; The game updating itself: open the new version again, as the player and not as administrator.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser skipifnotsilent; Check: IsSelfUpdate
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden; RunOnceId: "DelFirewallRule"; Check: IsAdminInstallMode
+
+[Code]
+// The game updates itself by running this with /SILENT /UPDATE="<file>" (sim/UpdateInstall.cs). The file tells it that
+// Windows' permission prompt was answered with yes; the game then quits, and its mutex goes with it.
+function IsSelfUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|}') <> '';
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  if not IsSelfUpdate then Exit;
+  SaveStringToFile(ExpandConstant('{param:UPDATE|}'), 'ready', False);
+  for I := 1 to 150 do // 15 s; past that CloseApplications closes it
+  begin
+    if not CheckForMutexes('AllTheCircles.Update') then Break;
+    Sleep(100);
+  end;
+end;
