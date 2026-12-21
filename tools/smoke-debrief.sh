@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test of the debrief viewer in the real game (issues #137, #138): a headless offline match with a bot in the player's
 # seat writes a replay, then a headless copy opens it with --debrief, plays it at 8x and must reach the end, with a marker
-# for every event of the model (the markers always show) and the values and the log on.
+# for every event of the model (the markers always show) and the values and the log off, as it opens.
 #
 #   tools/smoke-debrief.sh          # Linux; downloads the matching Godot .NET build once into the user cache
 #   GODOT=/path/to/godot tools/smoke-debrief.sh   # any OS, e.g. Git Bash on Windows with the owner's editor
@@ -60,9 +60,9 @@ rc=$?
 clean "$TMP/debrief.log" debrief
 grep -q '^\[debrief\] reached the end: ' "$TMP/debrief.log" || fail "the debrief never printed '[debrief] reached the end'"
 grep -q 'held yes' "$TMP/debrief.log" || fail "the replay did not hold (its playback left the match)"
-# Issue #138: every event of the model has a marker (always shown), with the values by the jets and the log on.
-MARKED="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events; values on .*log on.*/\1 \2/p' "$TMP/debrief.log" | tail -n1)"
-if [ -z "$MARKED" ]; then fail "the debrief never printed '[debrief] marked N of N events' with the values and log on"
+# Issue #138: every event of the model has a marker (always shown); the values by the jets and the log start off.
+MARKED="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events; values off .*log off.*/\1 \2/p' "$TMP/debrief.log" | tail -n1)"
+if [ -z "$MARKED" ]; then fail "the debrief never printed '[debrief] marked N of N events' with the values and log off"
 else
     set -- $MARKED
     [ "$1" = "$2" ] || fail "marked $1 events of the model's $2"

@@ -2,7 +2,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4 }
+    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4, Up, Down }
 
     /// <summary>What the controller's buttons mean right now.</summary>
     public enum PadMode { Fly, Dead, Tsd, Menu, Over }
@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         {
             Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
             Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.F1,
-            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4,
+            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4, Key.Up, Key.Down,
         };
 
         private static readonly bool[] _held = new bool[Map.Length];
@@ -36,7 +36,7 @@ namespace AllTheCircles.Game
         private static int _pad = -1;
         private static PadMode _mode;
         private static readonly bool[] _stale = new bool[(int)PadButton.RT + 1]; // held since before the mode changed
-        private static bool _dpadLeftPrev, _dpadRightPrev;
+        private static bool _dpadLeftPrev, _dpadRightPrev, _dpadUpPrev, _dpadDownPrev;
 
         /// <summary>True when the last thing touched was the controller. Decides how to steer and which prompts to show.</summary>
         public static bool UsingPad { get; private set; }
@@ -46,6 +46,9 @@ namespace AllTheCircles.Game
 
         /// <summary>D-pad left (-1) or right (+1), on the frame it is pressed (the dev menu's pages).</summary>
         public static int DpadStep { get; private set; }
+
+        /// <summary>Up (-1) or down (+1) a list, on the frame the arrow key or D-pad is pressed (the Esc menu).</summary>
+        public static int MenuStep { get; private set; }
 
         /// <summary>The prompt for a control: the controller's when that is in use, otherwise the keyboard's.</summary>
         public static string Prompt(string keyboard, string pad) => UsingPad ? pad : keyboard;
@@ -95,6 +98,7 @@ namespace AllTheCircles.Game
                 _mouseHeld[i] = Input.IsMouseButtonPressed(i == 0 ? MouseButton.Left : i == 1 ? MouseButton.Right : MouseButton.Middle);
             }
 
+            MenuStep = (Pressed(GameKey.Down) ? 1 : 0) - (Pressed(GameKey.Up) ? 1 : 0);
             PollPad(mode, focused);
             if (ActPressed(Bind.ZoomIn)) _scrollAcc += 2f; // large TSD range, debrief zoom
             if (ActPressed(Bind.ZoomOut)) _scrollAcc -= 2f;
@@ -142,8 +146,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < Keybinds.Count; i++)
             {
                 var b = (Bind)i;
-                bool read = (Keybinds.Screens(b) & on) != 0 || (b == Bind.Pause && mode == PadMode.Menu); // the pause screen resumes on it
-                if (read) OrAct(b, Down(Keybinds.PadOf(b)));
+                if ((Keybinds.Screens(b) & on) != 0) OrAct(b, Down(Keybinds.PadOf(b)));
             }
             if (mode is PadMode.Menu or PadMode.Over)
                 _mouseHeld[0] |= _actHeld[(int)Bind.Click];
@@ -152,6 +155,10 @@ namespace AllTheCircles.Game
             if (dl && !_dpadLeftPrev) DpadStep = -1; // dev menu pages
             if (dr && !_dpadRightPrev) DpadStep = 1;
             _dpadLeftPrev = dl; _dpadRightPrev = dr;
+            bool du = Down(PadButton.DpadUp), dd = Down(PadButton.DpadDown);
+            if (du && !_dpadUpPrev) MenuStep = -1;
+            if (dd && !_dpadDownPrev) MenuStep = 1;
+            _dpadUpPrev = du; _dpadDownPrev = dd;
         }
 
         private static bool Down(PadButton b) => b != PadButton.None && Keybinds.PadDown(_pad, b) && !_stale[(int)b];

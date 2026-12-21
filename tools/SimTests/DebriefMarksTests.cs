@@ -343,10 +343,13 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheOverlaysAreAllOnByDefault()
+        public void TheOverlaysAreAllOffByDefault()
         {
             var p = new DebriefPlayer(_debrief, 1);
-            Assert.That(p.ShowValues && p.ShowLog && p.ShowEm, Is.True, "all on by default");
+            Assert.That(p.ShowValues || p.ShowLog || p.ShowEm, Is.False, "all off by default");
+            var friend = new DebriefPlayer(_debrief, 0);
+            friend.Mirror(DebriefSync.Of(1, p));
+            Assert.That(friend.ShowValues || friend.ShowLog || friend.ShowEm, Is.False, "and for a friend watching");
         }
     }
 }

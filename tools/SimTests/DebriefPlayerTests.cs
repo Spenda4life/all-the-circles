@@ -144,7 +144,7 @@ namespace AllTheCircles.Tests
             host.Camera = DebriefCamera.TopDown;
             host.PanX = 800f; host.PanZ = -200f; host.ZoomTopDown(0.5f);
             host.OrbitYaw = 30f; host.FollowDistance = 200f;
-            host.ShowValues = false; host.ShowEm = false;
+            host.ShowLog = true;
             var sync = DebriefSync.Of(7, host);
             var friend = new DebriefPlayer(_debrief, 0);
             friend.Mirror(sync);
@@ -178,7 +178,7 @@ namespace AllTheCircles.Tests
             host.Seek(12.5f);
             host.Camera = DebriefCamera.TopDown;
             host.PanX = -50f; host.ZoomTopDown(0.25f);
-            host.ShowLog = false;
+            host.ShowEm = true;
             var w = new ByteWriter();
             DebriefSync.Of(9, host).Write(w);
             Assert.That(w.Length, Is.EqualTo(DebriefSync.Size));
@@ -186,8 +186,8 @@ namespace AllTheCircles.Tests
             Assert.That((PacketType)r.U8(), Is.EqualTo(PacketType.DebriefSync));
             var back = DebriefSync.Read(ref r);
             Assert.That(back, Is.Not.Null);
-            Assert.That((back.MatchId, back.Open, back.Time, back.Camera, back.FollowJet, back.PanX, back.TopZoom, back.ShowLog),
-                Is.EqualTo((9, true, 12.5f, DebriefCamera.TopDown, 3, -50f, 0.25f, false)));
+            Assert.That((back.MatchId, back.Open, back.Time, back.Camera, back.FollowJet, back.PanX, back.TopZoom, back.ShowEm),
+                Is.EqualTo((9, true, 12.5f, DebriefCamera.TopDown, 3, -50f, 0.25f, true)));
             var closed = new ByteWriter();
             DebriefSync.Of(9, null).Write(closed);
             r = new ByteReader(closed.Buffer, closed.Length);
