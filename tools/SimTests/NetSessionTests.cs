@@ -100,19 +100,6 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void MapOrdersOnTheClientReachTheServer()
-        {
-            var types = new[] { AircraftType.Base, AircraftType.Base };
-            var server = World.CreateMatch(types, types, 5);
-            server.Aircraft[0].IsPlayer = true;
-            var n = new NetSession(server, World.CreateMatch(types, types, 5), 0, new BotBrain(1), 0.05f, 0f, 0f, 5);
-            var wing = n.View.Aircraft.First(a => a.Team == 0 && !a.IsPlayer);
-            wing.Order = Order.MoveTo(new Vector3(1000f, 3000f, 2000f), 3000f);
-            n.Step();
-            Assert.That(n.Server.Get(wing.Id).Order.Kind, Is.EqualTo(OrderKind.MoveTo));
-        }
-
-        [Test]
         public void TheSlidersChangeBothLinks()
         {
             var n = Make(0.1f);

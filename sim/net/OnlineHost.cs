@@ -6,7 +6,7 @@ namespace AllTheCircles.Sim.Net
     /// <summary>
     /// The host's side of online play (docs/network.md). It keeps the lobby; during a match each remote player's jet is flown
     /// by a <see cref="RemotePilot"/> fed with the inputs that arrive, and every client gets a <see cref="Snapshot"/> each
-    /// <see cref="SimConfig.SnapshotInterval"/> ticks, wrapped with the events and orders it hasn't confirmed. The match itself
+    /// <see cref="SimConfig.SnapshotInterval"/> ticks, wrapped with the events it hasn't confirmed. The match itself
     /// is the ordinary <see cref="World"/>, ticked by the game as offline, with a <see cref="PoseHistory"/> so gun rounds are
     /// hit-tested where their shooter saw the target. Engine-free: a headless server could run this as is.
     /// </summary>
@@ -29,7 +29,6 @@ namespace AllTheCircles.Sim.Net
             public InputMessage? Late; // the newest since the last tick that missed its slot
             public readonly int[] Seen = new int[SeenRing];
             public uint AckEvent;
-            public ushort OrderApplied;
             // for the net log (issue #94): this session's counts and sizes
             public int InputsTaken, LastSnapshotBytes, MaxSnapshotBytes, LeftOut;
             // the replay (issue #139): chunks asked for and not yet sent, a status owed, this peer's share of the rate
@@ -46,7 +45,6 @@ namespace AllTheCircles.Sim.Net
                 Arrived.Clear();
                 Late = null;
                 for (int i = 0; i < SeenRing; i++) Seen[i] = -1;
-                OrderApplied = 0;
             }
 
             /// <summary>True the first time a tick's input turns up (each packet repeats a couple of older ones).</summary>
@@ -72,7 +70,6 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Departed> _departed = new List<Departed>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
         private readonly List<InputMessage> _inputs = new List<InputMessage>(NetConfig.MaxInputsPerPacket);
-        private readonly List<NetOrder> _orders = new List<NetOrder>(NetConfig.MaxOrdersPerPacket);
         private uint _nextEventSeq = 1;
         private double _now, _nextResend;
         private int _matchCounter;
@@ -114,8 +111,6 @@ namespace AllTheCircles.Sim.Net
         public int Dropped { get; private set; }
         /// <summary>Datagrams whose handling threw (a bug: the tests require none). The packet is dropped and the host goes on.</summary>
         public int Faults { get; private set; }
-        /// <summary>Map orders taken from clients (each once, whatever the network repeats).</summary>
-        public int OrdersTaken { get; private set; }
         /// <summary>Replay chunks sent to clients this session, and their bytes (issue #139).</summary>
         public int ReplayChunksSent { get; private set; }
         public long ReplayBytesSent { get; private set; }
@@ -397,8 +392,8 @@ namespace AllTheCircles.Sim.Net
         }
 
         /// <summary>
-        /// A joined player's inputs, event ack and map orders. The whole packet is read and checked before any of it is used:
-        /// a broken one changes nothing. Everything in it is for the sender's own jet or its own team's bots.
+        /// A joined player's inputs and event ack. The whole packet is read and checked before any of it is used:
+        /// a broken one changes nothing. Everything in it is for the sender's own jet.
         /// </summary>
         private bool OnInput(Peer p, ref ByteReader r)
         {
@@ -414,10 +409,6 @@ namespace AllTheCircles.Sim.Net
                 if (!r.Ok || len != InputMessage.Size) return false;
                 _inputs.Add(InputMessage.FromBytes(bytes));
             }
-            int orders = r.U8();
-            if (!r.Ok || orders > NetConfig.MaxOrdersPerPacket) return false;
-            _orders.Clear();
-            for (int i = 0; i < orders; i++) _orders.Add(NetOrder.Read(ref r));
             if (!r.Ok || r.Remaining != 0) return false;
 
             p.LastHeard = _now;
@@ -465,29 +456,7 @@ namespace AllTheCircles.Sim.Net
                 p.InputsTaken++;
             }
 
-            foreach (var o in _orders)
-            {
-                if (!Seq.Newer(o.Seq, p.OrderApplied)) continue;
-                p.OrderApplied = o.Seq;
-                OrdersTaken++;
-                ApplyOrder(p, o);
-            }
             return true;
-        }
-
-        private void ApplyOrder(Peer p, NetOrder o)
-        {
-            if (_world == null) return;
-            var a = _world.Get(o.AircraftId);
-            var me = p.Jet;
-            if (a == null || me == null || !a.Alive || a.Team != me.Team || (a != me && a.IsPlayer)) return;
-            if (o.Order.Kind == OrderKind.MoveTo) a.Order = Order.MoveTo(o.Order.Point, o.Order.Point.Y);
-            else if (o.Order.Kind == OrderKind.Follow)
-            {
-                var l = _world.Get(o.Order.LeaderId);
-                if (l != null && l.Team == a.Team && l != a && !OrderPilot.WouldCycle(_world, a, l.Id, out _)) a.Order = Order.Follow(l.Id);
-            }
-            else a.Order = default;
         }
 
         private void Remove(Peer p, string why)
@@ -812,8 +781,7 @@ namespace AllTheCircles.Sim.Net
         }
 
         /// <summary>
-        /// The snapshot made for this client, with what it leaves out: each jet's order (its own team's only) and whether a
-        /// person flies it, and the events this client hasn't confirmed (repeated until it does, so none are lost). A
+        /// The snapshot made for this client, with what it leaves out: whether a person flies each jet, and the events this client hasn't confirmed (repeated until it does, so none are lost). A
         /// flare-pair event carries the pair, so the client can draw it: flares never go in the snapshot itself. The whole
         /// envelope fits <see cref="NetConfig.MaxDatagram"/>: the header, the jets and the radar always; then the events, up to
         /// <see cref="NetConfig.EventBytes"/> (the rest wait for the next envelope); then missiles and rounds as
@@ -826,14 +794,12 @@ namespace AllTheCircles.Sim.Net
             _w.Reset();
             _w.U8((int)PacketType.Snapshot);
             _w.U8(Match.MatchId);
-            _w.U16(p.OrderApplied);
 
             _w.U8(w.Aircraft.Count);
             foreach (var a in w.Aircraft)
             {
                 _w.U8(a.Id);
                 _w.Bool(a.IsPlayer);
-                NetOrder.WriteOrder(_w, a.Team == team ? a.Order : default);
             }
 
             int mandatory = snapshot.MandatoryBytes(p.Jet.Id, team);

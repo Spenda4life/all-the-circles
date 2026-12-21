@@ -137,7 +137,7 @@ namespace AllTheCircles.Sim.Net
                 if (a == null) continue;
                 a.IsPlayer = true;
                 a.Name = h.Name;
-                a.Pilot = new PlayerPilot { FollowOrder = true };
+                a.Pilot = new PlayerPilot { HoldCourse = true };
                 a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Game);
             }
             // Match rules while the jet is the only choice: two missiles and a drum of rounds each, bots too. Spent is spent.
@@ -153,7 +153,7 @@ namespace AllTheCircles.Sim.Net
                 foreach (var a in w.Aircraft) if (a.Team == t && a.IsPlayer && (lead == null || a.Id < lead.Id)) lead = a;
                 if (lead != null)
                 {
-                    foreach (var a in w.Aircraft) if (a.Team == t && !a.IsPlayer) a.Order = Order.Follow(lead.Id);
+                    foreach (var a in w.Aircraft) if (a.Team == t && !a.IsPlayer) a.LeaderId = lead.Id;
                 }
                 else if (s.Plan[t] >= 0 && s.Plan[t] < Plans.All.Count) Plans.All[s.Plan[t]].Assign(w, t);
             }
