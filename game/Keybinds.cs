@@ -10,19 +10,19 @@ namespace AllTheCircles.Game
         PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff,
         LookUp, LookDown, LookLeft, LookRight,
         // the fight
-        Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help, Pause,
+        Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
         // spectating
         NextJet, TimeWarp,
         // the map
         MapSelect, MapZoom, ZoomIn, ZoomOut,
         // menus
-        Click, Confirm, Back, DevMenu,
+        Pause, Click, Confirm, Back, DevMenu,
         // match over
         Restart, ToMenu, OpenDebrief,
         // debrief
         Play, StepBack, StepForward, Slower, Faster, Camera, ReplayJet, TopDown, ShowValues, ShowLog, ShowEm,
         // flight test
-        TestReset, TestHelp, TestData, TestInvert, TestCentre, TestQuit,
+        TestReset, TestHelp, TestData, TestInvert, TestCentre,
     }
 
     /// <summary>Where an action is read. Two actions may share an input only where they are never read on the same screen.</summary>
@@ -108,7 +108,7 @@ namespace AllTheCircles.Game
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);
             Def(Bind.Map, fight, "Map / fly", Screen.Fly | Screen.Dead | Screen.Map, K(Key.M), no, PadButton.Y);
             Def(Bind.Help, fight, "Tips on or off", Screen.Fly, K(Key.H), no, PadButton.Back);
-            Def(Bind.Pause, fight, "Pause / resume", Screen.Fly | Screen.Dead | Screen.Map | Screen.Test, K(Key.Escape), no, PadButton.Start);
+            Def(Bind.Pause, menu, "Esc menu (every screen)", Screen.All, K(Key.Escape), no, PadButton.Start);
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
             Def(Bind.MapSelect, map, "Select a jet (hold and click)", Screen.Map, K(Key.Ctrl), no, PadButton.B);
@@ -116,10 +116,10 @@ namespace AllTheCircles.Game
             Def(Bind.ZoomIn, map, "Altitude up / debrief zoom in", Screen.Map | Screen.Debrief, no, no, PadButton.DpadUp);
             Def(Bind.ZoomOut, map, "Altitude down / debrief zoom out", Screen.Map | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Click, menu, "Click (controller cursor)", Screen.Map | Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
-            Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.Start);
-            Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Escape), no, PadButton.B);
+            Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
+            Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
             Def(Bind.DevMenu, menu, "Dev menu", Screen.All, K(Key.F1), no, PadButton.L3);
-            Def(Bind.Restart, over, "Fly again", Screen.Over, K(Key.R), no, PadButton.Start);
+            Def(Bind.Restart, over, "Fly again", Screen.Over, K(Key.R), no, PadButton.X);
             Def(Bind.ToMenu, over, "Back to the menu / lobby", Screen.Over, K(Key.Enter), K(Key.KpEnter), PadButton.Back);
             Def(Bind.OpenDebrief, over, "Debrief the match", Screen.Over, K(Key.D), no);
             Def(Bind.Play, deb, "Play / pause", Screen.Debrief, K(Key.Space), no, PadButton.X);
@@ -138,7 +138,6 @@ namespace AllTheCircles.Game
             Def(Bind.TestData, test, "Data on or off", Screen.Test, K(Key.F3), no, PadButton.DpadDown);
             Def(Bind.TestInvert, test, "Invert pitch", Screen.Test, K(Key.I), no, PadButton.DpadRight);
             Def(Bind.TestCentre, test, "Centre the view", Screen.Test, K(Key.V), no);
-            Def(Bind.TestQuit, test, "Quit (when paused)", Screen.Test, K(Key.Enter), K(Key.KpEnter), PadButton.B);
             return d;
         }
 
@@ -374,6 +373,18 @@ namespace AllTheCircles.Game
                 if (parts.Length <= PadSlot) d[(int)b, PadSlot] = new Binding(Infos[(int)b].Pad);
                 saved[(int)b] = true;
             }
+            // The Esc menu opens on every screen. A file from before that has Back on Esc, and Fly and Fly again on Start:
+            // those move to their new defaults, or to nothing where the player already uses that for something else there.
+            var fresh = Defaults();
+            bool Has(int b, Binding i) { for (int s = 0; s < Slots; s++) if (d[b, s].Equals(i)) return true; return false; }
+            for (int o = 0; o < Count; o++)
+                for (int s = 0; s < Slots; s++)
+                {
+                    if (o == (int)Bind.Pause || d[o, s].IsNone || !Has((int)Bind.Pause, d[o, s])) continue;
+                    var to = fresh[o, s];
+                    for (int p = 0; p < Count && !to.IsNone; p++) if (Shared(p, o) && Has(p, to)) to = default;
+                    d[o, s] = to;
+                }
             // An action newer than the file keeps its default only where no saved action on the same screens already has it
             // (a file from before Tab designated targets still has the map on Tab).
             for (int n = 0; n < Count; n++)

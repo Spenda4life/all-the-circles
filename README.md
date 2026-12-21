@@ -47,7 +47,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | LB | Shift | Limiter off, held: pull past the limit into the stall (a cobra when slow; stall horn) |
 | Left stick | Mouse | Look around (eases back) |
 | RT | Space | Power, then burner (the key is full burner) |
-| Back, Start | R, Esc | Restart, pause (then Enter or B for the menu) |
+| Back, Start | R, Esc | Restart, menu (pauses) |
 | L3 (left stick click) | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
 | | V | Centre the view |
@@ -68,7 +68,8 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Map / fly |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
-| H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
+| H | Back | Tips |
+| Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
@@ -78,9 +79,9 @@ Flares are yours to fire: hold the flare button late in the shot, when the missi
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 ### Debrief
-After a match, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then shows every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain. Under each jet's name are its speed (kt), height (ft), g and energy height (**1** or Values switches them off and on). Every event has a mark on the timeline, always shown (guns, missile launches, hits and misses, flares, kills, mid-airs, flameouts; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The list of jets on the left follows the one you click. Under it the followed jet's EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) has a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Esc goes back to where you opened it.
+After a match, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then shows every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain. Under each jet's name are its speed (kt), height (ft), g and energy height (**1** or Values switches them off and on). Every event has a mark on the timeline, always shown (guns, missile launches, hits and misses, flares, kills, mid-airs, flameouts; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The list of jets on the left follows the one you click. Under it the followed jet's EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) has a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Backspace or B goes back to where you opened it. It opens with the values, the log and the EM diagram off (1, 2 and 3 switch them on).
 
-**Online, the host drives the debrief and everyone watches.** A friend's game fetches the host's recording as soon as the match ends (the results screen shows the download). When the host opens the debrief, it opens for every friend who has the file, and they see what the host shows: the same moment, speed, camera, jet and switches. Friends have no controls; Esc stops watching (it opens again when the host next opens it), and when the host closes it, theirs closes too.
+**Online, the host drives the debrief and everyone watches.** A friend's game fetches the host's recording as soon as the match ends (the results screen shows the download). When the host opens the debrief, it opens for every friend who has the file, and they see what the host shows: the same moment, speed, camera, jet and switches. Friends have no controls; Backspace stops watching (it opens again when the host next opens it), and when the host closes it, theirs closes too.
 
 | Keyboard and mouse | |
 |---|---|
@@ -97,7 +98,9 @@ After a match, **D** (or the Debrief button) on the results screen plays it back
 
 Every control is also a button on screen, and every key here can be rebound (Keybinds, Debrief section). With a controller either stick moves the cursor, A clicks, X plays and pauses, the D-pad jumps 5 s (left, right) and zooms (up, down), and B goes back.
 
-In menus either stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or Start: against bots) with the match size, and the jet (rate jet or radius jet) with its EM diagram (every jet carries two missiles and 300 gun rounds; the pylon picker is hidden for now), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Esc, B or Start goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before. `--menu-dump` (with `--headless`) prints both pages' buttons, checks Enter and Escape on Settings and quits, non-zero if a match started.
+In menus either stick moves the cursor and A clicks. The front page has only what starts or joins a match: **Fly** (Enter or X: against bots) with the match size, and the jet (rate jet or radius jet) with its EM diagram (every jet carries two missiles and 300 gun rounds; the pylon picker is hidden for now), **Host online game**, **Join online game**, **Debrief last match** (once a match is recorded), **Settings** and **Quit**. **Settings** holds mouse-look sensitivity, pitch invert, the flight test, Dev mode (F1), the build and how to play with the controls; Backspace or B goes back to the front page (Enter does nothing there). F1 opens the dev menu from anywhere, as before.
+
+**The Esc menu.** Esc (Start on a controller) opens the same menu over every screen: back, restart the match (when there is one; online only the host can, for everyone), the way out of this screen, and quit the game. Pick with the mouse, the arrows and Enter, or the D-pad or stick and A; Esc, B or Start closes it. Offline it pauses the match, and it holds a debrief you are driving. `tools/smoke-menu.sh` (`--menu-dump`) opens it on every screen and uses it; `--menu-dump=DIR` without `--headless` also saves pictures.
 
 ## Repository layout
 
