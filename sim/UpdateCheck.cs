@@ -1,12 +1,13 @@
 using System;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace AllTheCircles.Sim
 {
     /// <summary>
     /// Whether a newer release is out (issue #127): the game asks GitHub's "latest release" once at start and the menu says
     /// so. The decisions are here, engine-free and tested; the one request is in the game (GameRoot). Nothing from the
-    /// answer reaches the screen but three parsed integers, and the link is always <see cref="ReleasesUrl"/>.
+    /// answer reaches the screen but three parsed integers, and every link is built here from them and constants.
     /// </summary>
     public static class UpdateCheck
     {
@@ -24,26 +25,46 @@ namespace AllTheCircles.Sim
             !headless && !quitRun && !optOut && TryParse(version, out _);
 
         /// <summary>
-        /// The menu's line when the release in <paramref name="json"/> (GitHub's answer) is strictly newer than
+        /// The release in <paramref name="json"/> (GitHub's answer) when it is strictly newer than
         /// <paramref name="currentVersion"/>; null for anything else: broken JSON, no tag, a tag that isn't exactly vX.Y.Z,
-        /// an equal or older release, or a current version that isn't X.Y.Z.
+        /// an equal or older release, or a current version that isn't X.Y.Z. Its installer counts only with a sane size and
+        /// a SHA-256 to check the download against; without them there is still a line to show, but nothing to install.
         /// </summary>
-        public static string NewerLine(string currentVersion, string json)
+        public static UpdateOffer Newer(string currentVersion, string json)
         {
             if (!TryParse(currentVersion, out var current) || json == null) return null;
-            string tag;
             try
             {
                 using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
-                if (!doc.RootElement.TryGetProperty("tag_name", out var t) || t.ValueKind != JsonValueKind.String) return null;
-                tag = t.GetString();
+                var root = doc.RootElement;
+                string tag = Str(root, "tag_name");
+                if (tag == null || tag.Length < 2 || tag[0] != 'v' || !TryParse(tag.Substring(1), out var latest)) return null;
+                if (Compare(latest, current) <= 0) return null;
+                var offer = new UpdateOffer { Version = $"{latest.Major}.{latest.Minor}.{latest.Patch}" };
+                if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                    foreach (var a in assets.EnumerateArray())
+                    {
+                        if (Str(a, "name") != offer.FileName) continue;
+                        string digest = Str(a, "digest");
+                        if (digest == null || !Sha256Digest.IsMatch(digest)) continue;
+                        if (!a.TryGetProperty("size", out var n) || n.ValueKind != JsonValueKind.Number || !n.TryGetInt64(out long size)) continue;
+                        if (size <= 0 || size > MaxInstallerBytes) continue;
+                        offer.Size = size;
+                        offer.Sha256 = digest.Substring(7).ToLowerInvariant();
+                    }
+                return offer;
             }
             catch (JsonException) { return null; }
-            if (tag == null || tag.Length < 2 || tag[0] != 'v' || !TryParse(tag.Substring(1), out var latest)) return null;
-            if (Compare(latest, current) <= 0) return null;
-            return $"Version {latest.Major}.{latest.Minor}.{latest.Patch} is out: {ReleasesUrl}";
         }
+
+        /// <summary>The menu's line for <see cref="Newer"/> when this copy can't install it by itself; null when there is none.</summary>
+        public static string NewerLine(string currentVersion, string json) => Newer(currentVersion, json)?.Line;
+
+        private const long MaxInstallerBytes = 500_000_000; // about ten times today's: anything past it is not our installer
+        private static readonly Regex Sha256Digest = new Regex(@"\Asha256:[0-9a-fA-F]{64}\z");
+
+        private static string Str(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
         /// <summary>
         /// Compares two X.Y.Z versions (<paramref name="cmp"/>: +1 when <paramref name="a"/> is newer, -1 older, 0 equal);
@@ -80,5 +101,20 @@ namespace AllTheCircles.Sim
             v = new Ver(n[0], n[1], n[2]);
             return true;
         }
+    }
+
+    /// <summary>A newer release, and its installer when GitHub's answer says enough to check the download.</summary>
+    public sealed class UpdateOffer
+    {
+        public string Version;
+        public long Size;
+        /// <summary>Lowercase hex; null when the installer can't be checked, so it isn't installed from the game.</summary>
+        public string Sha256;
+
+        public bool HasInstaller => Sha256 != null;
+        /// <summary>The name tools/Release.ps1 gives the installer.</summary>
+        public string FileName => $"AllTheCircles-Setup-{Version}.exe";
+        public string Url => $"https://github.com/Spenda4life/all-the-circles/releases/download/v{Version}/{FileName}";
+        public string Line => $"Version {Version} is out: {UpdateCheck.ReleasesUrl}";
     }
 }

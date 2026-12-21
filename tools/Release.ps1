@@ -112,6 +112,8 @@ try {
     $notes = @"
 **Install:** download ``AllTheCircles-Setup-$Version.exe`` below and run it. Windows SmartScreen may say it protects your PC: choose **More info > Run anyway** (the installer is not code-signed). It adds Start menu and desktop shortcuts, lets the game through the Windows firewall for hosting, and installs over an older version.
 
+**Already have it?** Versions after 0.3.0 update themselves: start the game and click **Update to version $Version** on the menu.
+
 **Play together:** everyone installs the same version (the menu shows it in the corner). One player picks **Host online game**, the others **Join online game**. Over the internet the host forwards UDP port 47800 on their router.
 
 Build ``$commit``.
