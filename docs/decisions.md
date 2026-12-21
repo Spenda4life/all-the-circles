@@ -1073,3 +1073,9 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Kept.** The limiter: with it on the jet can't reach the stall angle, so a normal fight changes only by the horn. Lost: the limiter-off cobra (past 27° the jet is now out of control, not pointing).
 
 **Alternatives.** The first version's nose-high deep stall that needed a held push (Michael: a stall should lose control, not ask for a push); a softer stall curve with no latch (recovers at once, nothing dramatic); stalling with the limiter on below some speed (changes every slow fight, and the bots fly at the limit).
+
+## Speed donut on every enemy (2026-12-19)
+
+**Owner's ask.** After a brainstorm of energy cues (small marks, no big bars), the owner picked the plain donut showing speed only, with no altitude or kinetic/potential split: empty is stall, full is max speed. First on the designated target in place of Mach and altitude (2026-12-17, branch experiment/speed-donut), then on every enemy indicator, with a visual cue for the designated one (2026-12-19).
+
+**Calls.** Stall and top speed are each jet's own, from its energy-maneuverability diagram at its present height, weight and stores, so a full ring means "flat out for him, here", and the same ring reads the same on either jet type. They change slowly, so each jet's pair is recomputed every 0.5 s, not every frame. Range in NM stays as the only number; airspeed and Mach go, since the ring carries speed. The designation cue is a white, thicker ring inside four corner brackets (the old box with its sides cut away), so it stands apart from the red rings and from the seeker's amber. Friendlies keep their diamond and name. The TSD is unchanged.
