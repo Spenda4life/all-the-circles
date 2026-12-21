@@ -800,15 +800,16 @@ namespace AllTheCircles.Game
             DrawColoredPolygon(new[] { tip, bas + n * size * 0.7f, bas - n * size * 0.7f }, Designator);
             DrawLine(c + dir * (r - 28 * _scale), bas, new Color(Designator, 0.6f), 2f, true);
             var label = c + dir * (r + size + 22 * _scale);
-            if (Root.DesignationLost) // the arrow alone, no degrees or range (owner's ask, 2026-12-21)
-                Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
+            // Its range, and LOST once contact is gone; no degrees off the nose (owner's ask, 2026-12-21).
+            Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale),
+                $"{Conv.Nm(p.DistanceTo(mePos))}{(Root.DesignationLost ? " · LOST" : "")}", _small.With(Designator).Centered());
         }
 
         private const float ArrowFromDeg = 30f;
 
         /// <summary>
-        /// The seeker's tone: a box that closes on the jet it hears, solid once locked. Under it: SHOOT, how far it is
-        /// from a good shot, or what's stopping it.
+        /// The seeker's tone: a box that closes on the jet it hears, solid once locked. Under it only TONE · OUT OF RANGE
+        /// or what stops a shot; no GROWL or SHOOT, the tones carry those.
         /// </summary>
         private void DrawLockRing(World w, Aircraft me, Vector2 nosePt)
         {
@@ -971,7 +972,7 @@ namespace AllTheCircles.Game
                 foreach (var kv in _missileBars) if (Now - kv.Value.Seen > 2f) gone.Add(kv.Key);
                 foreach (int id in gone) _missileBars.Remove(id);
             }
-            float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape and the merge line
+            float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape
             if (me.Threat != null)
             {
                 float t = me.ThreatTime;

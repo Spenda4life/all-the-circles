@@ -71,7 +71,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | H, Esc | Back, Start | Tips, pause (online the match goes on and your jet flies its map order) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
-Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the HUD says FLARES NOW), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
+Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
 
 **On the map:** click to fly there, click a teammate to follow, Ctrl+click to select a bot teammate, wheel or buttons for altitude, middle mouse to zoom. With a controller, either stick moves the cursor, A clicks, B selects, D-pad up/down sets altitude and RB zooms.
 
