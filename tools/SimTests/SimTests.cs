@@ -284,7 +284,7 @@ namespace AllTheCircles.Tests
         /// Issue 60: a slow jet in a rolling fight at a few hundred metres, pulling over the top on its back, kept curving
         /// into a steeper dive while the pull-out margin read the path it was on, not the one it was turning into; the
         /// safety pulled too late and the jet bottomed out at the alpha limit, nose up, into the ground (the "mushing" crash
-        /// lines of the plan matrix). A slow, fuelled jet, low, nose up and inverted, comes out of it alive.
+        /// lines of the plan matrix). A slow jet, low, nose up and inverted, comes out of it alive.
         /// </summary>
         [TestCase(700f)]
         [TestCase(900f)]
@@ -299,7 +299,6 @@ namespace AllTheCircles.Tests
             float lowest = float.MaxValue;
             T.Run(w, 30f, () => lowest = Math.Min(lowest, me.Clearance));
             Assert.That(me.Alive, Is.True, me.DeathCause);
-            Assert.That(me.Fuel, Is.GreaterThan(0f), "a fuelled jet");
             Assert.That(lowest, Is.GreaterThan(50f), "pulls out with room to spare");
         }
 
@@ -332,7 +331,6 @@ namespace AllTheCircles.Tests
             var vel = new Vector3(vx, vy, vz);
             var me = T.Jet(w, 0, new Vector3(px, py, pz), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
             me.Rotation = new Quaternion(qx, qy, qz, qw);
-            me.Fuel = 750f;
             Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
             Assume.That(me.Clearance, Is.LessThan(700f), "low");
             float lowest = float.MaxValue;
@@ -372,14 +370,14 @@ namespace AllTheCircles.Tests
         /// seed, variants and sides as the harness (normal start). In each a jet under bingo (dry power only) at 0.3 to 0.55 of its best turn speed fought
         /// or ran out a few hundred metres over a slope that kept rising; the ground check pulled it up at the alpha limit
         /// time and again, each zoom bled the speed it had, and it mushed into the hillside nose high. Now it turns for
-        /// lower ground, and the match ends with no fuelled jet in the ground.
+        /// lower ground, and the match ends with no jet in the ground.
         /// </summary>
         [TestCase("Burner", "Turner", 139, 1)]
         [TestCase("Carrier", "Delta", 164, 1)]
         [TestCase("Standard", "Turner", 93, 1)]
         [TestCase("Delta", "Delta6g", 10, 1)]
         [TestCase("Burner", "DeltaRoll", 24, 2)]
-        public void NoFuelledJetMushesIntoAHillside(string row, string col, int seed, int size)
+        public void NoJetMushesIntoAHillside(string row, string col, int seed, int size)
         {
             var team = Enumerable.Repeat(AircraftType.Base, size).ToArray();
             var w = World.CreateMatch(team, team, seed * 7919, Terrain.Shared);
@@ -390,8 +388,8 @@ namespace AllTheCircles.Tests
             {
                 w.Tick(SimConfig.Dt);
                 foreach (var e in w.Events)
-                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && w.Get(e.TargetId).Fuel > 0f)
-                        crashed.Add($"{e.Text} at {w.Time:0} s, {w.Get(e.TargetId).FuelFraction:P0} fuel");
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0)
+                        crashed.Add($"{e.Text} at {w.Time:0} s");
                 w.Events.Clear();
             }
             Assert.That(crashed, Is.Empty);
@@ -447,18 +445,6 @@ namespace AllTheCircles.Tests
             Assert.That(Autopilot.PulloutMargin(w, inverted), Is.LessThan(s), "rolling upright first costs height");
         }
 
-        [Test]
-        public void FlameoutLeavesNoThrust()
-        {
-            var w = new World(1);
-            T.Park(w, 1);
-            var a = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 220f, new FixedPilot { Input = new ControlInput { Throttle = 1f } });
-            a.Fuel = 1f;
-            var events = T.Record(w, 3);
-            Assert.That(a.Fuel, Is.EqualTo(0f));
-            Assert.That(a.Engine, Is.Not.EqualTo(EngineState.Burner));
-            Assert.That(events.Any(e => e.Type == SimEventType.Flameout), Is.True);
-        }
     }
 
     public class SeekerTests
@@ -783,17 +769,19 @@ namespace AllTheCircles.Tests
             Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
         }
 
-        [TestCase(-700f, true, TestName = "TrackedByASeenJetOnOurTail")]
-        [TestCase(-2500f, false, TestName = "NotTrackedByAJetInTheBlindSpot")]
-        public void TrackedOnlyByJetsWeCanSee(float behind, bool tracked)
+        [TestCase(-700f, true, TestName = "ThreatFromASeenJetOnOurTail")]
+        [TestCase(-2500f, false, TestName = "NoThreatShownFromAJetInTheBlindSpot")]
+        public void ThreatOnMeCountsOnlyJetsWeCanSee(float behind, bool seen)
         {
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
             var them = T.Jet(w, 1, me.Position + new Vector3(0, 0, behind), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
             T.Run(w, WeaponDefs.Threat.ShotLine / WeaponDefs.Threat.BuildAstern + 0.4f);
             Assert.That(them.LockTargetId, Is.EqualTo(me.Id), "their seeker has us either way");
-            Assert.That(me.Tracked, Is.EqualTo(tracked ? 1f : 0f));
-            if (tracked) Assert.That(me.TrackedFrom.Z, Is.LessThan(-0.9f), "from behind");
+            Assert.That(me.ThreatOnMe, Is.EqualTo(seen ? them.LockThreat : 0f));
+            me.BaseThreat = 20f;
+            Sensors.Update(w);
+            Assert.That(me.ThreatOnMe, seen ? Is.GreaterThan(20f) : Is.EqualTo(20f), "our own burner's threat always shows");
         }
 
         [Test]

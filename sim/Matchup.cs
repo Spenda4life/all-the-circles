@@ -4,9 +4,9 @@ namespace AllTheCircles.Sim
 {
     /// <summary>
     /// How a bot means to fight one enemy, read from the two airframes as built (issue #52): which jet turns better, which
-    /// is faster, and who carries more missiles. A pilot knows the other jet's type, not its fuel state, so the edges come
-    /// from the design numbers (empty mass, wing, engine, drag) with the same fuel in both, never from what has been burnt
-    /// or fired: two jets of one type always read exactly even and fight as they always have.
+    /// is faster, and who carries more missiles. A pilot knows the other jet's type, not what it has left, so the edges come
+    /// from the design numbers (mass, wing, engine, drag), never
+    /// from what has been fired: two jets of one type always read exactly even and fight as they always have.
     /// </summary>
     public readonly struct Matchup
     {
@@ -38,12 +38,12 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// The best turn rate goes as one over the best turn speed, which goes as the square root of this: weight times the
-        /// g limit over the lift the wing makes at the flight computer's alpha limit. Weight is the empty jet and its start fuel.
+        /// g limit over the lift the wing makes at the flight computer's alpha limit. Weight is the jet without weapons.
         /// </summary>
         public static float TurnLoading(Aircraft a)
         {
             var b = a.Body;
-            return (b.Frame.EmptyMass + a.StartFuel) * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.Fbw.MaxAlpha), 0.01f);
+            return b.Frame.EmptyMass * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.Fbw.MaxAlpha), 0.01f);
         }
 
         /// <summary>

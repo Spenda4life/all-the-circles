@@ -15,7 +15,7 @@
 
 Strategic depth comes from three places, each tested in simulation before it ships:
 1. **Team plans and roles:** stacking high and low, bracketing, baiting, splitting, when to commit.
-2. **Pre-match loadout:** four pylons filled with missiles, flare pods or jammer pods, where the weight changes how the jet flies. Fuel is fixed: nobody wants to carry more.
+2. **Pre-match loadout:** four pylons filled with missiles, flare pods or jammer pods, where the weight changes how the jet flies.
 3. **Information and stealth:** what you can see, what gives you away, where you can hide.
 
 ## The two bars
@@ -25,7 +25,7 @@ The game works if it clears both. Every feature is judged against them.
 ### 1. Look and feel
 Smooth, good-looking and fun just to fly around, with nobody to shoot. This is the entry bar: if flying isn't a joy on its own, nothing else matters.
 
-- Real physics, simple controls. The jet is a true flight model (lift, drag, stall, energy, fuel), but the player never fights it. A flight computer turns the stick into "pull this hard, roll this fast" and keeps the jet out of trouble.
+- Real physics, simple controls. The jet is a true flight model (lift, drag, stall, energy), but the player never fights it. A flight computer turns the stick into "pull this hard, roll this fast" and keeps the jet out of trouble.
 - Clean, readable visuals: a horizon you can trust, speed you can feel, a HUD that shows only what matters (speed in knots and Mach).
 - Controls feel like a modern flight game on a controller (MSFS/FlightGear layout), with keyboard and mouse as equals.
 
@@ -42,8 +42,8 @@ Questions to ask of any mechanic:
 
 1. **Simple for the player, complex behind the scenes.** "Arcade" means easy to use, never fake physics. Fewer buttons is better: if the game plays the same with an input automated (like flares), automate it.
 2. **Outcomes come out of the simulation, not rules.** Whether a missile reaches you or a flare fools it follows from heat, energy, geometry and drag. No dice rolls, no hit chances, no scripted counters. If a rock-paper-scissors exists, it should come out of the physics.
-3. **Every advantage has a price.** Speed costs heat and fuel. Altitude costs time. Shooting early costs a missile. Hiding low costs energy and sight.
-4. **Fuel is the clock.** Time pressure is physical, not a timer, and sized for a 5 to 8 minute match.
+3. **Every advantage has a price.** Speed on the burner costs threat: you become an easier missile target. Altitude costs time. Shooting early costs a missile. Hiding low costs energy and sight.
+4. **The SAM ring is the clock.** Time pressure is physical, not a timer: the arena closes in (fuel did this job until 2026-12-21). It is sized for a 5 to 8 minute match.
 5. **Teamwork over heroics.** Mechanics should reward coordination: shared sensors, mutual support, roles that need each other.
 6. **Bots play by the player's rules.** Same physics, same stick, same sensors. No cheating AI.
 7. **The sim is engine-free.** Pure C#, deterministic and testable from the command line, so it can become a server-authoritative online game.
@@ -62,4 +62,4 @@ The project has changed direction several times in a short time. That is fine wh
 
 ## Where it stands
 
-Bar 1 (look and feel) is largely met for flying; the full match still needs play-testing. Bar 2 (strategy you can simulate) is the open question: the positioning phase, fuel, heat and sensors give real decisions, but nobody has yet checked whether they add up to strategies that counter each other. That is the next phase on the [roadmap](roadmap.md).
+Bar 1 (look and feel) is largely met for flying; the full match still needs play-testing. Bar 2 (strategy you can simulate) is the open question: the positioning phase, threat, heat and sensors give real decisions, but nobody has yet checked whether they add up to strategies that counter each other. That is the next phase on the [roadmap](roadmap.md).

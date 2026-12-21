@@ -65,7 +65,7 @@ namespace AllTheCircles.Game
         private void DrawTsd(World w, Aircraft me)
         {
             bool large = Root.TsdLarge;
-            // Large: under the heading tape and own numbers, above the weapon counts and the power bar. Marks grow with it; own ship sits higher, so
+            // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
             float z = large ? 1.6f : 1f, down = large ? 0.7f : 0.8f;
             var text = large ? _label : _small;

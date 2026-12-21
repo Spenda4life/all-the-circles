@@ -43,7 +43,6 @@ namespace AllTheCircles.Sim
                 string p = "Loadout";
                 var d = AircraftDefs.RateJet;
                 Add(p, "Flares in the fuselage", 0, 120, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
-                Add(p, "Fuel at start (kg)", 100, 8000, 50, () => d.Fuel, v => { foreach (var j in Jets()) j.Fuel = v; });
                 Add(p, "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
             }
 
@@ -200,8 +199,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
 
             var f = FlightDefaults.Frame;
-            Add(jet, "Empty mass (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
-            Add(jet, "Fuel (kg)", 200, 8000, 100, () => f.MaxFuel, v => f.MaxFuel = v);
+            Add(jet, "Mass without weapons (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
             Add(jet, "Wing area (m2)", 15, 120, 1, () => f.WingArea, v => f.WingArea = v);
             Add(jet, "Length (m), for gun hits", 5, 30, 0.5f, () => f.Length, v => f.Length = v);
             Add(jet, "Height (m), for gun hits", 1, 8, 0.25f, () => f.Height, v => f.Height = v);
@@ -227,8 +225,6 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
-            Add(jet, "Burner fuel flow (kg/s at rated height)", 0.5f, 30, 0.5f, () => f.BurnerFuelFlow, v => f.BurnerFuelFlow = v);
-            Add(jet, "Fuel flow rated at height (m)", 0, 12000, 250, () => f.FuelRatedAltitude, v => f.FuelRatedAltitude = v);
             Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
         }

@@ -143,7 +143,6 @@ namespace AllTheCircles.Game
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 
-
             // Speed against the best turn speed: the mark sits in the gap in the middle when they match.
             float tx = W * 0.5f - 345 * s, half = 60 * s;
             DrawLine(new Vector2(tx, cy - half), new Vector2(tx, cy - 9 * s), Faint, 1.5f, true);
@@ -151,14 +150,6 @@ namespace AllTheCircles.Game
             DrawRect(R(tx - 4 * s, cy - 9 * s, 8 * s, 18 * s), sweet ? Green : Faint, false, 1.5f);
             float my = cy - Mathf.Clamp((ratio - 1f) / 0.9f, -1f, 1f) * half;
             DrawLine(new Vector2(tx - 14 * s, my), new Vector2(tx - 2 * s, my), sweet ? Green : Ink, 3f, true);
-
-            // Power and fuel.
-            float w = 220 * s, x = (W - w) / 2f, y = H - 46 * s;
-            Fill(R(x, y, w, 5 * s), new Color(1, 1, 1, 0.15f));
-            Fill(R(x, y, w * 0.6f * Mathf.Min(b.Power, 1f), 5 * s), Ink);
-            if (b.Power > 1f) Fill(R(x + w * 0.6f, y, w * 0.4f * Mathf.Min(b.Power - 1f, 1f), 5 * s), Amber);
-            Text(R(x, y + 8 * s, w, 20 * s), b.Fuel <= 0 ? "NO FUEL" : $"{(b.Burner ? "BURNER" : "POWER")}   fuel {100f * b.Fuel / b.Frame.MaxFuel:0}%",
-                (b.Burner ? small.With(Amber) : small).Centered());
 
             // Sideslip: a small ball that shows any the flight computer has not yet taken out. Hidden when centred.
             float slip = b.Beta * Mathf.RadToDeg(1f);

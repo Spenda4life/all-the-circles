@@ -66,8 +66,6 @@ static class SimRun
         public float Wing = 1f;
         /// <summary>x the default dry and burner thrust.</summary>
         public float Thrust = 1f;
-        /// <summary>x the default dry and burner fuel flow.</summary>
-        public float FuelFlow = 1f;
         /// <summary>x the default induced drag factor.</summary>
         public float InducedDrag = 1f;
         /// <summary>kg on top of the default empty mass.</summary>
@@ -239,10 +237,10 @@ static class SimRun
         if (spec.Notes != "") { md.AppendLine(spec.Notes); md.AppendLine(); }
         WriteSpec(md, spec);
 
-        md.AppendLine("## Jets as flown (4,000 m, start fuel, full burner)");
+        md.AppendLine("## Jets as flown (4,000 m, full burner)");
         md.AppendLine();
         md.AppendLine("| Jet | Mass kg | Wing loading kg/m2 | g limit | Corner m/s | Best turn deg/s | Sustained deg/s at m/s | Top speed m/s |");
-        md.AppendLine("|---|---|---|---|---|---|---|---|");
+        md.AppendLine("|---|---|---|---|---|---|---|");
         var perf = new Dictionary<string, Jets.Performance>();
         foreach (var (v, js) in jets.Zip(spec.Aircraft.Jets))
         {
@@ -371,7 +369,7 @@ static class SimRun
         Change = f =>
         {
             f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; f.EmptyMass += j.ExtraMass;
-            f.DryThrust *= j.Thrust; f.BurnerThrust *= j.Thrust; f.DryFuelFlow *= j.FuelFlow; f.BurnerFuelFlow *= j.FuelFlow;
+            f.DryThrust *= j.Thrust; f.BurnerThrust *= j.Thrust;
             return f;
         },
         ChangeFbw = c => { c.MaxG = j.MaxG.Value; return c; },
@@ -419,7 +417,7 @@ static class SimRun
                 jet[i] = a;
                 ((BotBrain)a.Pilot).Style = styles[i];
                 jets[i].Apply(a);
-                if (rs.EntryCornerFactor > 0f) { a.Body.Reset(a.Position, a.Forward, rs.EntryCornerFactor * a.Body.BestTurnSpeed); a.Body.Fuel = a.StartFuel; }
+                if (rs.EntryCornerFactor > 0f) a.Body.Reset(a.Position, a.Forward, rs.EntryCornerFactor * a.Body.BestTurnSpeed);
             }
             Sensors.Update(w);
             res[k] = Watch(w, jet, missiles, swap, rs.SixHoldS);
@@ -588,9 +586,9 @@ static class SimRun
         md.AppendLine();
         md.AppendLine("### Aircraft");
         md.AppendLine();
-        md.AppendLine("| Jet | Wing area | Thrust | Fuel flow | Induced drag | Extra mass kg | g limit | Missiles |");
-        md.AppendLine("|---|---|---|---|---|---|---|---|");
-        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.FuelFlow:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.MaxG:0.#} | {j.Missiles} |");
+        md.AppendLine("| Jet | Wing area | Thrust | Induced drag | Extra mass kg | g limit | Missiles |");
+        md.AppendLine("|---|---|---|---|---|---|---|");
+        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.MaxG:0.#} | {j.Missiles} |");
         var fr = spec.Aircraft.Common;
         md.AppendLine();
         md.AppendLine($"Both jets: departure {(fr.DepartBelowStall > 0f ? $"below {fr.DepartBelowStall:0.##} x the 1 g stall speed, {fr.DepartSeconds:0.#} s" : "off")}; slow-flight alpha cut {(fr.SlowAlphaFromPa > 0f ? $"from {fr.SlowAlphaFromPa:0} Pa to {fr.SlowAlphaShare:0.##} of the limit at {fr.SlowAlphaToPa:0} Pa" : "off")}.");

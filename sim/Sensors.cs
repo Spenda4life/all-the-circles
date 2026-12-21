@@ -64,14 +64,13 @@ namespace AllTheCircles.Sim
                 a.Threat = null;
                 a.Threats.Clear();
                 a.ThreatTime = float.MaxValue;
-                a.Tracked = 0f;
+                a.ThreatOnMe = a.Alive ? a.BaseThreat : 0f;
                 if (!a.Alive) continue;
                 foreach (var b in all)
                 {
-                    if (!b.Alive || b.Team == a.Team || b.LockTargetId != a.Id || b.LockProgress <= a.Tracked) continue;
+                    if (!b.Alive || b.Team == a.Team || b.LockTargetId != a.Id || b.LockThreat <= a.ThreatOnMe) continue;
                     if (!a.KnownContacts.Contains(b.Id)) continue; // an unseen jet's seeker gives nothing away
-                    a.Tracked = b.LockProgress;
-                    a.TrackedFrom = SimMath.SafeNormalize(b.Position - a.Position, SimMath.Forward);
+                    a.ThreatOnMe = b.LockThreat;
                 }
                 foreach (var m in w.Missiles)
                 {

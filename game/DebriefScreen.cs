@@ -482,14 +482,6 @@ namespace AllTheCircles.Game
                         }
                         break;
                     }
-                    case DebriefEventKind.Flameout:
-                    {
-                        if (e.TargetId < 0 && e.ActorId < 0) break;
-                        int j = e.ActorId >= 0 ? e.ActorId : e.TargetId;
-                        if (j >= Picture.Jets.Length) break;
-                        begin(); Disc(Picture.Jets[j].Position.G(), 6f + 10f * age, new Color(0.45f, 0.45f, 0.45f, 0.7f * (1f - age)), camPos, camBasis, 0.006f);
-                        break;
-                    }
                     case DebriefEventKind.Kill:
                         if (age < 1f) { begin(); Disc(at, Mathf.Lerp(10f, 70f, age), new Color(KillColour, 0.9f * (1f - age)), camPos, camBasis, 0.018f); }
                         if (_killMarks.TryGetValue(e, out var mark)) mark.Visible = true;

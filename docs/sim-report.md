@@ -21,7 +21,6 @@ A misspelt key is an error, not a silent default. Anything left out takes the de
 | `name` | | What the report calls it (e.g. `rate jet`) |
 | `wing` | 1 | x wing area |
 | `thrust` | 1 | x dry and burner thrust |
-| `fuelFlow` | 1 | x dry and burner fuel flow |
 | `inducedDrag` | 1 | x induced drag factor |
 | `extraMass` | 0 | kg on the empty mass |
 | `maxG` | 9 | flight computer g limit |
