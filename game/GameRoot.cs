@@ -1097,7 +1097,7 @@ namespace AllTheCircles.Game
         private void CycleDesignation()
         {
             var list = DesignationCandidates();
-            if (list.Count == 0) { DesignatedId = -1; ShowToast("NO TARGETS", Hud.Amber, 1f); return; }
+            if (list.Count == 0) { DesignatedId = -1; return; }
             int idx = list.FindIndex(a => a.Id == DesignatedId);
             Designate(list[(idx + 1) % list.Count]);
         }
@@ -1224,7 +1224,7 @@ namespace AllTheCircles.Game
                         break;
                     case SimEventType.MissileHit:
                         _fx.Explosion(pos, 25f);
-                        if (actor == Player && target != null && target.Alive) ShowToast("HIT", Hud.HudGreen);
+                        if (actor == Player && target != null && target.Alive) HitMarkerUntil = World.Time + 0.2f; // the hit circle, no HIT text (owner's ask, 2026-12-21)
                         break;
                     case SimEventType.GunHit:
                         _fx.Spark(pos);

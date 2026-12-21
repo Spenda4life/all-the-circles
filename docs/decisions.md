@@ -1086,6 +1086,8 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Calls.** "BREAK HARD" was one of four messages on the same cue line under the missile threat bars (BURNER OFF: IT FEEDS THE MISSILE, NO FLARES: BREAK HARD, BREAK HARD · FLARES HIT HARDER LATE, FLARES · KEEP PULLING); the whole line goes, since the bars already say whether the missile is losing threat. The big flashing MISSILE n O'CLOCK line and the bars' own labels stay. A teammate's flashing MSL on the TSD stays, since without the tags it is the only sign on the TSD that a friend is defending. Hull damage is no longer shown anywhere on the HUD.
 
+**Helper text, second pass (owner's picks, 2026-12-21).** Cut: the clock label and threat number beside each missile threat bar (the seconds to impact stay), GROWL and SHOOT under the seeker box (the tones say it; the owner: "the sound should be enough"), the THREAT n · BURNER +n line under the shot bar (the bar stays), the gun pip's range, the degrees on the designation arrow (its range and LOST stay), VIEW LOCKED · n° OFF THE NOSE, the advice after LOW SPEED, and the HIT and NO TARGETS pop-ups. Kept because they were not on the list he saw: TONE · OUT OF RANGE, NO TONE and NO MISSILES under the seeker box. A missile hit that doesn't kill now flashes the gun's hit circle at the nose instead of HIT, so it still shows.
+
 ## Large TSD instead of the map (2026-12-21)
 
 **Owner's ask.** Cut the "starting screen" radar (the full-screen map) completely; its hotkey enlarges the TSD to most of the screen, where bandits can be designated. Remove sending teammates to positions and the high/mid/low logic.
