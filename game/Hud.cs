@@ -784,11 +784,10 @@ namespace AllTheCircles.Game
             bool onScreen = Project(p, out _);
             var c = new Vector2(W / 2f, H / 2f);
             float r = 190 * _scale, size = 16 * _scale;
-            string lost = Root.DesignationLost ? " · LOST" : "";
             if (Root.Padlock && onScreen)
             {
                 // The view is on it, so an arrow from the middle means nothing: say how far the nose has to come round.
-                Text(R(c.X - 180 * _scale, c.Y + r, 360 * _scale, 22 * _scale), $"VIEW LOCKED · {off:0}° OFF THE NOSE{lost}", _small.With(Designator).Centered());
+                if (Root.DesignationLost) Text(R(c.X - 180 * _scale, c.Y + r, 360 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
                 return;
             }
             if (onScreen && off < ArrowFromDeg && !Root.DesignationLost) return;
@@ -801,8 +800,8 @@ namespace AllTheCircles.Game
             DrawColoredPolygon(new[] { tip, bas + n * size * 0.7f, bas - n * size * 0.7f }, Designator);
             DrawLine(c + dir * (r - 28 * _scale), bas, new Color(Designator, 0.6f), 2f, true);
             var label = c + dir * (r + size + 22 * _scale);
-            Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale),
-                $"{off:0}°  {Conv.Nm(p.DistanceTo(mePos))}{lost}", _small.With(Designator).Centered());
+            if (Root.DesignationLost) // the arrow alone, no degrees or range (owner's ask, 2026-12-21)
+                Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
         }
 
         private const float ArrowFromDeg = 30f;
@@ -837,9 +836,9 @@ namespace AllTheCircles.Game
                     DrawLine(corner, corner + new Vector2(0, toward.Y * k), c, 2f, true);
                 }
             }
-            string text = block != null ? block : !full ? "GROWL" : me.LockInRange ? "SHOOT" : "TONE · OUT OF RANGE";
-            Color tc = block == null && full && me.LockInRange ? Warn : c;
-            Text(R(p.X - 200 * _scale, p.Y + r + 6, 400 * _scale, 36 * _scale), text, denied ? _big.With(Warn) : _labelCenter.With(tc));
+            // No GROWL or SHOOT (owner's ask, 2026-12-21): the box and the tones say it. What stops a shot still shows.
+            string text = block != null ? block : full && !me.LockInRange ? "TONE · OUT OF RANGE" : null;
+            if (text != null) Text(R(p.X - 200 * _scale, p.Y + r + 6, 400 * _scale, 36 * _scale), text, denied ? _big.With(Warn) : _labelCenter.With(c));
             DrawShotThreat(me, t, new Vector2(p.X, p.Y + r + 40 * _scale));
         }
 
@@ -859,8 +858,6 @@ namespace AllTheCircles.Game
             x += bw * Mathf.Clamp(baseT / full, 0f, 1f);
             Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(built / full, 0f, 1f - (x - bar.Position.X) / bw), bh), me.LockProgress >= 1f ? HudGreen : Amber);
             Fill(R(bar.Position.X + bw * th.ShotLine / full - 1, bar.Position.Y - 3, 2, bh + 6), Colors.White);
-            string note = t.BaseThreat >= 1f ? $"THREAT {me.LockThreat:0} · BURNER +{t.BaseThreat:0}" : $"THREAT {me.LockThreat:0}";
-            Text(R(at.X - 200 * _scale, at.Y + bh + 2, 400 * _scale, 20 * _scale), note, _small.With(t.BaseThreat >= 1f ? Warn : Amber).Centered());
         }
 
         /// <summary>
@@ -888,7 +885,6 @@ namespace AllTheCircles.Game
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
-                Text(R(pp.X + 14 * _scale, pp.Y - 8 * _scale, 80 * _scale, 18 * _scale), Conv.Nm(best), _small.With(c));
             }
         }
 
@@ -991,9 +987,7 @@ namespace AllTheCircles.Game
                     if (Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
                     var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
                     DrawMissileThreat(m, me, bar);
-                    var from = SimMath.SafeNormalize(m.Position - me.Position, SimMath.Forward);
-                    Text(R(bar.Position.X - 70 * _scale, barY - 4 * _scale, 64 * _scale, 20 * _scale), $"{ClockHour(me, from)} o'clock", _small.With(Warn));
-                    Text(R(bar.End.X + 8 * _scale, barY - 4 * _scale, 70 * _scale, 20 * _scale), $"{Mathf.Max(m.Threat, 0f):0}", _small.With(Warn));
+                    // No clock label or threat number beside the bar (owner's ask, 2026-12-21): the seconds under the marker stay.
                     barY += 46 * _scale;
                 }
                 if (me.Threats.Count > maxBars)
@@ -1021,7 +1015,7 @@ namespace AllTheCircles.Game
             }
             if (me.Speed < 85f)
             {
-                Text(R(0, cy, W, 40 * _scale), "LOW SPEED: nose down, power up", _big.With(Amber));
+                Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
             if (me.OutOfBoundsTime > 0)
@@ -1058,7 +1052,7 @@ namespace AllTheCircles.Game
 
         private void DrawHelp(Aircraft me)
         {
-            string role = me.Missiles > 0 ? "Get behind them for a hot shot: wait for SHOOT. Close in, put the nose on the pip and gun them."
+            string role = me.Missiles > 0 ? "Get behind them for a hot shot: wait for the lock tone. Close in, put the nose on the pip and gun them."
                                           : "Out of missiles: close in and gun them. Keep your speed near the green mark.";
             float w = 520 * _scale;
             var style = _desc;
