@@ -5,7 +5,7 @@ namespace AllTheCircles.Game
     public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4 }
 
     /// <summary>What the controller's buttons mean right now.</summary>
-    public enum PadMode { Fly, Dead, Map, Menu, Over }
+    public enum PadMode { Fly, Dead, Tsd, Menu, Over }
 
     /// <summary>
     /// Polled input with "pressed this frame" edges, so game code reads like a per-frame update.
@@ -41,7 +41,7 @@ namespace AllTheCircles.Game
         /// <summary>True when the last thing touched was the controller. Decides how to steer and which prompts to show.</summary>
         public static bool UsingPad { get; private set; }
 
-        /// <summary>The cursor stick (either), +X right and +Y up, with the dead zone removed (length 0 to 1).</summary>
+        /// <summary>The cursor stick, +X right and +Y up, with the dead zone removed (length 0 to 1).</summary>
         public static Vector2 Stick { get; private set; }
 
         /// <summary>D-pad left (-1) or right (+1), on the frame it is pressed (the dev menu's pages).</summary>
@@ -96,7 +96,7 @@ namespace AllTheCircles.Game
             }
 
             PollPad(mode, focused);
-            if (ActPressed(Bind.ZoomIn)) _scrollAcc += 2f; // map altitude, debrief zoom
+            if (ActPressed(Bind.ZoomIn)) _scrollAcc += 2f; // large TSD range, debrief zoom
             if (ActPressed(Bind.ZoomOut)) _scrollAcc -= 2f;
 
             _mouseFrame = _mouseAcc;
@@ -115,10 +115,10 @@ namespace AllTheCircles.Game
             if (!pads.Contains(_pad)) _pad = pads[0];
             foreach (int id in pads) if (Touched(id)) { _pad = id; UsingPad = true; break; } // whichever pad is in use
 
-            // The cursor (menus, map): either stick, whichever is pushed further, so it follows the flying stick or the look stick.
+            // The cursor: in menus either stick, whichever is pushed further; on the large TSD the look stick, as the other one is flying.
             var left = new Vector2(Input.GetJoyAxis(_pad, JoyAxis.LeftX), -Input.GetJoyAxis(_pad, JoyAxis.LeftY));
             var right = new Vector2(Input.GetJoyAxis(_pad, JoyAxis.RightX), -Input.GetJoyAxis(_pad, JoyAxis.RightY));
-            var raw = right.Length() > left.Length() ? right : left;
+            var raw = mode == PadMode.Tsd ? (Keybinds.FlyRightStick ? left : right) : right.Length() > left.Length() ? right : left;
             float len = raw.Length();
             if (len > DeadZone) Stick = raw / len * Mathf.Min(1f, (len - DeadZone) / (0.95f - DeadZone));
 
@@ -133,7 +133,7 @@ namespace AllTheCircles.Game
             {
                 PadMode.Fly => Screen.Fly,
                 PadMode.Dead => Screen.Dead,
-                PadMode.Map => Screen.Map,
+                PadMode.Tsd => Screen.Tsd,
                 PadMode.Over => Screen.Over,
                 _ => Screen.Menu | Screen.Debrief,
             };
@@ -143,8 +143,8 @@ namespace AllTheCircles.Game
                 bool read = (Keybinds.Screens(b) & on) != 0 || (b == Bind.Pause && mode == PadMode.Menu); // the pause screen resumes on it
                 if (read) OrAct(b, Down(Keybinds.PadOf(b)));
             }
-            if (mode is PadMode.Map or PadMode.Menu or PadMode.Over)
-                _mouseHeld[0] |= _actHeld[(int)Bind.Click] || (mode == PadMode.Map && Down(Keybinds.PadOf(Bind.MapSelect))); // select = a click with it held
+            if (mode is PadMode.Tsd or PadMode.Menu or PadMode.Over)
+                _mouseHeld[0] |= _actHeld[(int)Bind.Click];
 
             bool dl = Down(PadButton.DpadLeft), dr = Down(PadButton.DpadRight);
             if (dl && !_dpadLeftPrev) DpadStep = -1; // dev menu pages

@@ -19,6 +19,9 @@ namespace AllTheCircles.Game
         private static readonly Color Green = new Color(0.4f, 1f, 0.5f), Red = new Color(1f, 0.35f, 0.3f);
         private float _fps = 60f, _heading;
 
+        /// <summary>The TSD is enlarged over the middle: speed, g and height move up beside the heading tape, and the marks out in the world go.</summary>
+        public bool UnderTsd;
+
         /// <summary>
         /// Where the heading tape sits at 1080p (scaled with the screen): under the match's score line. The match's
         /// warnings start below <see cref="TapeBottom"/>.
@@ -102,13 +105,13 @@ namespace AllTheCircles.Game
 
             // Nose and flight path.
             Vector3 pos = b.Position.G();
-            if (Project(pos + b.Forward.G() * 3000f, out var nose))
+            if (!UnderTsd && Project(pos + b.Forward.G() * 3000f, out var nose))
             {
                 DrawLine(nose + new Vector2(-12, 0) * s, nose + new Vector2(-5, 0) * s, Ink, 2f, true);
                 DrawLine(nose + new Vector2(5, 0) * s, nose + new Vector2(12, 0) * s, Ink, 2f, true);
                 DrawLine(nose + new Vector2(0, -8) * s, nose + new Vector2(0, -3) * s, Ink, 2f, true);
             }
-            if (b.Speed > 10f && Project(pos + b.Velocity.G().Normalized() * 3000f, out var path))
+            if (!UnderTsd && b.Speed > 10f && Project(pos + b.Velocity.G().Normalized() * 3000f, out var path))
             {
                 DrawArc(path, 8 * s, 0, Mathf.Tau, 24, Ink, 1.6f, true);
                 DrawLine(path + new Vector2(8, 0) * s, path + new Vector2(16, 0) * s, Ink, 1.6f, true);
@@ -117,14 +120,14 @@ namespace AllTheCircles.Game
             }
 
             float elevation = Mathf.Asin(Mathf.Clamp(b.Forward.Y, -1f, 1f));
-            PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
+            if (!UnderTsd) PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
             bool helpUp = Lab != null && Lab.ShowHelp && !Lab.Paused; // the flight test's help line has the top
             HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered());
 
             // Numbers. The speed turns green when it is right for the tightest, fastest turn.
             float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
             bool sweet = ratio > 0.9f && ratio < 1.12f;
-            float cy = H * 0.5f;
+            float cy = UnderTsd ? 66 * s : H * 0.5f;
             Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
             Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), "kt", small); // no Mach, no climb rate, no turn rate: cut as clutter (owner's ask, 2026-12-21)
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
