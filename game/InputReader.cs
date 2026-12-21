@@ -124,8 +124,10 @@ namespace AllTheCircles.Game
 
             // A button held through a mode change must be released before it means something else
             // (so the press that ends one screen never acts on the next).
+            // Held flares stream on through the TSD growing or shrinking.
+            bool flying = (mode is PadMode.Fly or PadMode.Tsd) && (_mode is PadMode.Fly or PadMode.Tsd);
             for (int i = 0; i < _stale.Length; i++)
-                _stale[i] = Keybinds.PadDown(_pad, (PadButton)i) && (_stale[i] || mode != _mode);
+                _stale[i] = Keybinds.PadDown(_pad, (PadButton)i) && (_stale[i] || (mode != _mode && !(flying && (PadButton)i == Keybinds.PadOf(Bind.Flares))));
             _mode = mode;
 
             // Each action's controller button counts on the screens it is read on (Keybinds.Screens).
@@ -143,7 +145,7 @@ namespace AllTheCircles.Game
                 bool read = (Keybinds.Screens(b) & on) != 0 || (b == Bind.Pause && mode == PadMode.Menu); // the pause screen resumes on it
                 if (read) OrAct(b, Down(Keybinds.PadOf(b)));
             }
-            if (mode is PadMode.Tsd or PadMode.Menu or PadMode.Over)
+            if (mode is PadMode.Menu or PadMode.Over)
                 _mouseHeld[0] |= _actHeld[(int)Bind.Click];
 
             bool dl = Down(PadButton.DpadLeft), dr = Down(PadButton.DpadRight);

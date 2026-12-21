@@ -65,7 +65,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 
 **Bar 1, the match plays well**
-- [ ] Match approved by play-testing: controls, lock, flares, guns, map orders
+- [ ] Match approved by play-testing: controls, lock, flares, guns, the large TSD
 - [x] Generated sound on the flight sim: missiles, flare pairs, explosions, seeker tone, missile warning
 - [x] Master caution replaces the "tracked" buzz and the missile warble (owner, 2026-12-10)
 - [x] Seeker growl tuned by the owner: it barely climbs while the seeker settles (2026-12-10)
@@ -89,6 +89,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
+- [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone
 - [ ] Rethink energy management on the HUD (owner, 2026-12-12)
 - [ ] Bots that manage energy, and the right energy strategy winning its situation (owner, #125). Built: the harness's `situations` mode (scripted BFM starts, each saying which strategy should win and why) and the pull rules (`PullRule`: always pull, always manage, situational). Measured: the full pull wins 84 to 95% of decided fights in every situation, the manage ones included, under every bot and physics lever tried; bots still pull to the limit. Measured too (#133): a jet handed 1,800-2,800 m of energy height spends it before the first pass (fast always-pull 57%, situational 26%); a zoom when the edge is there gained 5 to 9 points and was not kept. And (#145): an oblique, climbing entry on the burner carries the whole edge to the first pass, and the fast jet still wins at most 33%; not kept, the first-pass measurement is. Measured too (#188, `SITPROFILE=1`): Pull wins the tail at 1.75-2.00 x its stall speed while turning 1.4°/s slower than Manage, and 56% of those tails come in the first turn: it is energy (the drag of the full pull), not slow-end turn rate. Next: why a slow jet at the alpha limit out-turns the managed one and a fast one alike, and what a jet does with an edge after the first pass (see decisions.md, 2026-12-10 and 2026-12-11)
 - [x] Debrief, part 1 of 4 (#136): `sim/Debrief.cs` builds every jet's and missile's track (10 samples a second: speed, height, g, energy) and the event list, gun fire grouped into bursts, from a replay, with the picture at any time for seeking; `BalanceHarness -- replay <file> --debrief` prints it

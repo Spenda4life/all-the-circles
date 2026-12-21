@@ -10,7 +10,7 @@ namespace AllTheCircles.Game
     /// down so it shows far ahead and only a little behind. Friendlies: everything. Enemies a teammate's or our own sensors
     /// hold: everything (filled = we hold them ourselves, outline = a teammate does). Enemies only the ground radar saw: a
     /// single ping that fades. Missiles as on the old scope. The map key enlarges it over most of the screen (owner's ask,
-    /// 2026-12-21; it replaced the full-screen map): the player keeps flying, and a click on a bandit designates it.
+    /// 2026-12-21; it replaced the full-screen map): the player keeps flying, and the gun button on a bandit designates it.
     /// </summary>
     public partial class Hud
     {
@@ -29,13 +29,15 @@ namespace AllTheCircles.Game
         private const float TsdPickRadius = 45f; // px at 1080p from the cursor to a bandit: generous, for the controller's cursor
         private int _tsdZoom = -1;               // the scale the wheel picked, or -1: the tightest that holds every enemy we hold
         private int _tsdHover = -1;              // the bandit under the cursor
+        private bool _tsdClick;                  // the gun button (free here: the gun is off) was pressed
         private readonly List<(int Id, Vector2 At)> _tsdPicks = new List<(int, Vector2)>();
 
         /// <summary>The wheel or D-pad steps the large TSD's range. Closing it goes back to the automatic one.</summary>
         private void TickTsd()
         {
-            if (!Root.TsdLarge) { _tsdZoom = _tsdHover = -1; return; }
+            if (!Root.TsdLarge) { _tsdZoom = _tsdHover = -1; _tsdClick = false; return; }
             float wheel = Root.Phase == Phase.Playing ? InputReader.Scroll() : 0f;
+            _tsdClick = Root.Phase == Phase.Playing && InputReader.ActPressed(Bind.Gun);
             if (wheel != 0f) _tsdZoom = Mathf.Clamp(_tsdRange - Mathf.Sign(wheel), 0, TsdRanges.Length - 1);
         }
 
@@ -63,11 +65,11 @@ namespace AllTheCircles.Game
         private void DrawTsd(World w, Aircraft me)
         {
             bool large = Root.TsdLarge;
-            // Large: under the heading tape and own numbers, above the power bar. Marks grow with it; own ship sits higher, so
+            // Large: under the heading tape and own numbers, above the weapon counts and the power bar. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
             float z = large ? 1.6f : 1f, down = large ? 0.7f : 0.8f;
             var text = large ? _label : _small;
-            float sw = large ? W * 0.8f : 340 * _scale, sh = large ? H - 204 * _scale : 430 * _scale, head = 22 * _scale;
+            float sw = large ? W * 0.8f : 340 * _scale, sh = large ? H - 240 * _scale : 430 * _scale, head = 22 * _scale;
             var rect = large ? R((W - sw) / 2f, 142 * _scale, sw, sh) : R(W - sw - 20 * _scale, H - sh - 20 * _scale, sw, sh);
             var line = new Color(0.4f, 1f, 0.5f, 0.4f);
             Fill(rect, new Color(0, 0.06f, 0.02f, large ? 0.72f : 0.6f)); // the horizon still shows through
@@ -95,8 +97,8 @@ namespace AllTheCircles.Game
 
             if (large)
                 Text(R(rect.Position.X, rect.Position.Y + 3 * _scale, sw, 18 * _scale), InputReader.UsingPad
-                    ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Click)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
-                    : $"Click: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
+                    ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
+                    : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
 
             // Range rings round own ship, labelled ahead; the radar's cone and reach.
             for (int i = 1; i <= 4; i++)
@@ -214,7 +216,8 @@ namespace AllTheCircles.Game
             float best = TsdPickRadius * _scale;
             foreach (var (id, at) in _tsdPicks)
                 if (at.DistanceTo(mouse) is var d && d < best) { best = d; _tsdHover = id; }
-            if (_tsdHover >= 0 && Clicked(rect, out _)) Root.PickTarget(_tsdHover);
+            if (_tsdHover >= 0 && _tsdClick) Root.PickTarget(_tsdHover);
+            _tsdClick = false;
         }
 
         /// <summary>Corner brackets, the designation's mark (as round its ring on the HUD).</summary>

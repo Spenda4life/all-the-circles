@@ -13,7 +13,7 @@ namespace AllTheCircles.Game
         Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help, Pause,
         // spectating
         NextJet, TimeWarp,
-        // the map
+        // the large TSD
         ZoomIn, ZoomOut,
         // menus
         Click, Confirm, Back, DevMenu,
@@ -87,7 +87,7 @@ namespace AllTheCircles.Game
             Binding no = default;
             void Def(Bind b, string section, string name, Screen s, Binding k1, Binding k2, PadButton pad = PadButton.None) =>
                 d[(int)b] = new Info(section, name, s, k1, k2, pad);
-            const Screen flying = Screen.Fly | Screen.Test;
+            const Screen flying = Screen.Fly | Screen.Tsd | Screen.Test;
             const string fly = "Flying", look = "Looking", fight = "The fight", spec = "Spectating", tsd = "Large TSD",
                 menu = "Menus", over = "Match over", deb = "Debrief", test = "Flight test";
             Def(Bind.PitchUp, fly, "Pitch up (pull)", flying, K(Key.S), K(Key.Down));
@@ -101,7 +101,7 @@ namespace AllTheCircles.Game
             Def(Bind.LookDown, look, "Look down", flying, no, no);
             Def(Bind.LookLeft, look, "Look left", flying, no, no);
             Def(Bind.LookRight, look, "Look right", flying, no, no);
-            Def(Bind.Gun, fight, "Gun", Screen.Fly, M(MouseButton.Left), no, PadButton.A);
+            Def(Bind.Gun, fight, "Gun (designates on the large TSD)", Screen.Fly | Screen.Tsd, M(MouseButton.Left), no, PadButton.A);
             Def(Bind.Missile, fight, "Missile", Screen.Fly | Screen.Tsd, M(MouseButton.Right), no, PadButton.B);
             Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly | Screen.Tsd, K(Key.E), no, PadButton.LT);
             Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly | Screen.Tsd, K(Key.Tab), no, PadButton.RB);
@@ -113,7 +113,7 @@ namespace AllTheCircles.Game
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
             Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadUp);
             Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadDown);
-            Def(Bind.Click, menu, "Click (controller cursor)", Screen.Tsd | Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
+            Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
             Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.Start);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Escape), no, PadButton.B);
             Def(Bind.DevMenu, menu, "Dev menu", Screen.All, K(Key.F1), no, PadButton.L3);

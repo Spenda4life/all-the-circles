@@ -314,7 +314,7 @@ namespace AllTheCircles.Sim
         public const float Dt = 1f / TickRate;
 
         // Match
-        public const float ArenaRadius = 35000f;     // m: the ring's radius until RingStart (the map's scale stays on it)
+        public const float ArenaRadius = 35000f;     // m: the ring's radius until RingStart
         public const float OutOfBoundsKillTime = 15f; // s outside the ring before the SAMs get you
         // SAM ring (#113): the arena edge closes in a straight line from ArenaRadius at RingStart to RingEndRadius at RingEnd,
         // so two teams that both wait at home are pushed into each other's commit range with time left to fight. Outside it
@@ -423,7 +423,7 @@ namespace AllTheCircles.Sim
         public static float VisualRange = 3000f;
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
-        public static float SweepPeriod = 45f;      // ground radar refresh on the map
+        public static float SweepPeriod = 45f;      // ground radar refresh on the TSD
         public static float SweepFloor = 1000f;    // jets below this don't show up on it
         public static float SweepMemory = 60f;     // an old blip fades after this
 

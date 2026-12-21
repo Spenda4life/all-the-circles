@@ -1085,3 +1085,16 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Owner's ask.** Going through a proposed cut list, the owner agreed to cut the hint text over the jet (start hidden, H still shows it), the MERGE line, Mach, the turn rate and radius, the climb rate, the TSD's HDG, and the TSD's type/height/speed text except on the designated target. He kept the pitch ladder and the heading tape but dropped the tape's boxed number, wanted AGL only below 1,000 ft, the hull bar removed altogether, and the BREAK HARD text removed altogether.
 
 **Calls.** "BREAK HARD" was one of four messages on the same cue line under the missile threat bars (BURNER OFF: IT FEEDS THE MISSILE, NO FLARES: BREAK HARD, BREAK HARD · FLARES HIT HARDER LATE, FLARES · KEEP PULLING); the whole line goes, since the bars already say whether the missile is losing threat. The big flashing MISSILE n O'CLOCK line and the bars' own labels stay. A teammate's flashing MSL on the TSD stays, since without the tags it is the only sign on the TSD that a friend is defending. Hull damage is no longer shown anywhere on the HUD.
+
+## Large TSD instead of the map (2026-12-21)
+
+**Owner's ask.** Cut the "starting screen" radar (the full-screen map) completely; its hotkey enlarges the TSD to most of the screen, where bandits can be designated. Remove sending teammates to positions and the high/mid/low logic.
+
+**Calls.**
+- The player keeps flying while the TSD is large. The map had an autopilot flying the order; with no orders there is nothing for it to fly.
+- The gun button picks the bandit. It is the button under the finger on both mouse and controller, and the gun is off there, so picking never fires. The look stick is the cursor, since the other stick is flying.
+- Bot wingmen keep flying formation on the person leading them, as they did by default, and break off to fight as before. It is a fixed `LeaderId` now, not an order.
+- "High/mid/low" is the player's altitude choice. The enemy bots' team plans, some of which come in high or low, stay: they are how bots vary their approach, and the strategy matrix is measured on them.
+- Protocol 14: orders left the client's packets and the snapshot envelope. Everyone in a game needs the same build.
+
+**Alternatives.** Holding course while the TSD is large (safer, but it hands the jet over in the middle of a fight); snapping the cursor from bandit to bandit on the controller (Tab/RB already does that).

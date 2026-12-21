@@ -1248,7 +1248,7 @@ namespace AllTheCircles.Tests
         private const float MarkPitch = 0.123456f, MarkRoll = -0.654321f;
 
         /// <summary>
-        /// A packet claiming to be another player's input, order or leave, sent from a different address (one that joined,
+        /// A packet claiming to be another player's input or leave, sent from a different address (one that joined,
         /// one that never did), changes nothing of that player's: the host decides whose a packet is by where it came from.
         /// </summary>
         [Test]

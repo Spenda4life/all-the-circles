@@ -70,7 +70,7 @@ namespace AllTheCircles.Game
         private static string Compass(int deg) => deg switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{deg:000}" };
 
         /// <summary>
-        /// Heading tape across the top: 50° of compass (north is +Z, east +X, as on the map), numbers every 10°, and the
+        /// Heading tape across the top: 50° of compass (north is +Z, east +X), numbers every 10°, and the
         /// caret under the nose's heading (no boxed number: owner's ask, 2026-12-21). Pointing straight up or down it keeps the last heading.
         /// </summary>
         private void HeadingTape(System.Numerics.Vector3 forward, float top, float s, TextStyle label)
@@ -141,7 +141,7 @@ namespace AllTheCircles.Game
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
             // Stalled: say so, big under the nose, until the flow is back.
-            if (b.InStall) Text(R(0, cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
+            if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 
 
             // Speed against the best turn speed: the mark sits in the gap in the middle when they match.

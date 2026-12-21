@@ -992,7 +992,7 @@ namespace AllTheCircles.Game
                 for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
                 {
                     var m = me.Threats[i];
-                    if (Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
+                    if (!Root.TsdLarge && Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
                     var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
                     DrawMissileThreat(m, me, bar);
                     var from = SimMath.SafeNormalize(m.Position - me.Position, SimMath.Forward);
