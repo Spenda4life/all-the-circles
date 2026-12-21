@@ -1,5 +1,12 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using AllTheCircles.Sim;
 using NUnit.Framework;
 
@@ -85,6 +92,95 @@ namespace AllTheCircles.Tests
             Assert.That(UpdateCheck.ShouldCheck("0.1.0", false, false, true), Is.False, "--noupdatecheck");
             Assert.That(UpdateCheck.ShouldCheck("", false, false, false), Is.False);
             Assert.That(UpdateCheck.ShouldCheck(null, false, false, false), Is.False);
+        }
+
+        // ---- the installer
+
+        private const string Hash = "0123456789abcdef0123456789abcdef0123456789ABCDEF0123456789ABCDEF";
+
+        private static string WithAsset(string name, string digest, string size) =>
+            "{\"tag_name\":\"v0.4.0\",\"assets\":[{\"name\":\"notes.txt\"},{\"name\":\"" + name + "\",\"digest\":" + digest + ",\"size\":" + size +
+            ",\"browser_download_url\":\"https://evil.example/x.exe\"}]}";
+
+        [Test]
+        public void TheInstallerComesFromTheConstantUrl()
+        {
+            var o = UpdateCheck.Newer("0.3.0", WithAsset("AllTheCircles-Setup-0.4.0.exe", "\"sha256:" + Hash + "\"", "53138795"));
+            Assert.That(o.HasInstaller, Is.True);
+            Assert.That(o.Size, Is.EqualTo(53138795));
+            Assert.That(o.Sha256, Is.EqualTo(Hash.ToLowerInvariant()));
+            Assert.That(o.Url, Is.EqualTo("https://github.com/Spenda4life/all-the-circles/releases/download/v0.4.0/AllTheCircles-Setup-0.4.0.exe"));
+        }
+
+        [TestCase("AllTheCircles-Setup-0.3.0.exe", "\"sha256:" + Hash + "\"", "100", Description = "another version's installer")]
+        [TestCase("AllTheCircles-Setup-0.4.0.exe", "null", "100", Description = "no digest")]
+        [TestCase("AllTheCircles-Setup-0.4.0.exe", "\"sha256:abc\"", "100", Description = "short digest")]
+        [TestCase("AllTheCircles-Setup-0.4.0.exe", "\"sha256:" + Hash + "\"", "0", Description = "empty")]
+        [TestCase("AllTheCircles-Setup-0.4.0.exe", "\"sha256:" + Hash + "\"", "9000000000", Description = "absurdly large")]
+        [TestCase("AllTheCircles-Setup-0.4.0.exe", "\"sha256:" + Hash + "\"", "\"100\"", Description = "size not a number")]
+        public void WithoutACheckableInstallerThereIsOnlyTheLine(string name, string digest, string size)
+        {
+            var o = UpdateCheck.Newer("0.3.0", WithAsset(name, digest, size));
+            Assert.That(o.HasInstaller, Is.False);
+            Assert.That(o.Line, Is.EqualTo("Version 0.4.0 is out: " + UpdateCheck.ReleasesUrl));
+        }
+
+        private sealed class Reply : HttpMessageHandler
+        {
+            public Func<Stream> Body;
+            public HttpStatusCode Status = HttpStatusCode.OK;
+            public int Asked;
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
+            {
+                Asked++;
+                return Task.FromResult(new HttpResponseMessage(Status) { Content = new StreamContent(Body()) });
+            }
+        }
+
+        /// <summary>A connection that goes quiet without closing.</summary>
+        private sealed class Silent : MemoryStream
+        {
+            public override async ValueTask<int> ReadAsync(Memory<byte> b, CancellationToken c = default) { await Task.Delay(Timeout.Infinite, c); return 0; }
+        }
+
+        private static async Task<(string path, Exception error, string[] files, int asked)> Fetch(byte[] release, Func<Stream> body, HttpStatusCode status = HttpStatusCode.OK, int times = 1)
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "atc-update-" + Guid.NewGuid().ToString("N"));
+            var offer = new UpdateOffer { Version = "0.4.0", Size = release.Length, Sha256 = Convert.ToHexString(SHA256.HashData(release)).ToLowerInvariant() };
+            var reply = new Reply { Body = body, Status = status };
+            using var http = new HttpClient(reply);
+            string path = null;
+            Exception error = null;
+            try
+            {
+                for (int i = 0; i < times; i++) path = await UpdateInstall.Download(http, offer, dir, null, TimeSpan.FromSeconds(0.5));
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(release));
+            }
+            catch (Exception e) when (e is not AssertionException) { error = e; }
+            var files = Directory.GetFiles(dir, "*.exe");
+            Directory.Delete(dir, true);
+            return (path, error, files, reply.Asked);
+        }
+
+        [Test]
+        public async Task ADownloadIsKeptOnlyWhenItIsTheRelease()
+        {
+            var release = new byte[200_000];
+            new Random(1).NextBytes(release);
+            var changed = (byte[])release.Clone();
+            changed[1000] ^= 1;
+
+            var good = await Fetch(release, () => new MemoryStream(release), times: 2);
+            Assert.That(good.error, Is.Null);
+            Assert.That(good.asked, Is.EqualTo(1), "a second try uses the installer already there");
+            foreach (var (what, body) in new (string, byte[])[] { ("changed", changed), ("cut short", release[..1000]), ("longer", [.. release, 1]) })
+            {
+                var bad = await Fetch(release, () => new MemoryStream(body));
+                Assert.That(bad.error, Is.InstanceOf<InvalidDataException>(), what);
+                Assert.That(bad.files, Is.Empty, what);
+            }
+            Assert.That((await Fetch(release, () => new MemoryStream(release), HttpStatusCode.NotFound)).error, Is.InstanceOf<HttpRequestException>());
+            Assert.That((await Fetch(release, () => new Silent())).error, Is.InstanceOf<OperationCanceledException>(), "a dead connection gives up");
         }
     }
 }
