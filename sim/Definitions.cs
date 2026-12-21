@@ -357,8 +357,9 @@ namespace AllTheCircles.Sim
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
         // Autopilot
-        public static float CruiseSpeed = 220f;     // m/s the map orders and bots travel at
+        public static float CruiseSpeed = 220f;     // m/s the autopilot and bots travel at
         public const float MinClearance = 350f;     // m: the autopilot keeps this much ground under it
+        public const float HoldCourseFloor = 800f; // m: the lowest height it holds for a player who isn't at the stick
         public static float SlowUnloadShare = 0.6f;   // x best turn speed: slower than this and low, the autopilot unloads to get speed back (#60)...
         public static float SlowUnloadHeight = 1500f; // ...under this height over the ground...
         public static float SlowUnloadAlpha = 0.5f;   // ...pulling no more than the lift of the alpha limit, down to this share of it at 3/4 of that speed
@@ -455,7 +456,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public const float MaxRewind = 0.7f;
 
-        // Map altitude presets
-        public const float AltLow = 800f, AltMid = 4000f, AltHigh = 9000f;
+        /// <summary>m: the heights a bot with no plan picks from to close on the enemy.</summary>
+        public const float BotAdvanceLow = 1500f, BotAdvanceMid = 4000f, BotAdvanceHigh = 9000f;
     }
 }

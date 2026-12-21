@@ -30,8 +30,7 @@ namespace AllTheCircles.Sim.Net
     /// launches) are not in snapshots; they reach the client with the first snapshot at or after their tick, as a reliable
     /// channel would deliver them. A flare-pair event carries its pair, as online: the client flies it on the clock the
     /// dropping jet is drawn on and draws it in the view's Flares, and the event (the sound) lands in the view's Events on
-    /// the tick the pair is first drawn (<see cref="NetClient.AddFlares"/>). Map orders the player gives on the client go to
-    /// the server at once: they are slow commands and this is a test of flying feel, not of order latency.
+    /// the tick the pair is first drawn (<see cref="NetClient.AddFlares"/>).
     /// </summary>
     public sealed class NetSession
     {
@@ -68,7 +67,6 @@ namespace AllTheCircles.Sim.Net
                 if (s.Id != v.Id) throw new ArgumentException("the client world's aircraft ids differ from the server's");
                 v.Name = s.Name;
                 v.IsPlayer = s.IsPlayer;
-                v.Order = s.Order;
                 if (s.Loadout != null) v.Apply(s.Loadout);
             }
             var me = server.Get(playerId) ?? throw new ArgumentException($"no aircraft {playerId} on the server");
@@ -106,12 +104,6 @@ namespace AllTheCircles.Sim.Net
             int start = Tick;
             float now = start * dt;
             bool running = Server.State == MatchState.Running;
-
-            foreach (var v in View.Aircraft) // orders given on the client's map
-            {
-                var s = Server.Get(v.Id);
-                if (s != null && !v.IsPlayer) s.Order = v.Order;
-            }
 
             Remote.Now = start;
             _inbox.Clear();

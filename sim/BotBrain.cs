@@ -62,7 +62,7 @@ namespace AllTheCircles.Sim
     /// Fighter AI on the real flight model. It flies with the same stick and throttle as a player. Priority each tick:
     ///   1. Survive: the ground, the arena edge, missiles (cut the burner, put the missile on the wing, flares, break late).
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
-    ///   3. Otherwise fly the standing order, or advance on the last map contact.
+    ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
     public sealed class BotBrain : IPilot
     {
@@ -111,7 +111,7 @@ namespace AllTheCircles.Sim
             _rng = new SimRandom(seed);
             _skill = _rng.Value();
             float r = _rng.Value();
-            _tacticAlt = r < 0.2f ? SimConfig.AltLow + 700f : r < 0.7f ? SimConfig.AltMid : SimConfig.AltHigh;
+            _tacticAlt = r < 0.2f ? SimConfig.BotAdvanceLow : r < 0.7f ? SimConfig.BotAdvanceMid : SimConfig.BotAdvanceHigh;
             _tacticOffset = _rng.Range(-6000f, 6000f);
             _patience = _rng.Range(SimConfig.BotPatience * 0.7f, SimConfig.BotPatience * 1.3f);
         }
@@ -125,7 +125,7 @@ namespace AllTheCircles.Sim
             bool burner = false;
             var target = PickTarget(w, me) ?? Tally(w);
 
-            bool planned = Role != null && me.Order.Kind == OrderKind.None;
+            bool planned = Role != null && me.LeaderId < 0;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
             // A silent role flies with its radar off, on eyes and the team's datalink, until it is near where the enemy should be.
             if (SimConfig.RadarWarning)
@@ -139,10 +139,10 @@ namespace AllTheCircles.Sim
             {
                 _lastChance = -1f; _extendUntil = 0f;
                 maxG = 4f;
-                if (me.Order.Kind != OrderKind.None) desired = OrderPilot.Fly(w, me, out speed);
+                if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
                 else desired = Advance(w, me, target);
-                if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
+                if (me.LeaderId >= 0) burner = me.FuelFraction > 0.4f;
             }
 
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
@@ -694,7 +694,7 @@ namespace AllTheCircles.Sim
                 float k = off.Length() / 4000f;
                 float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);
                 Vector3 orbit = SimMath.Yaw(SimMath.SafeNormalize(off, ahead), angle * SimMath.Deg2Rad);
-                return OrderPilot.HoldAltitude(w, me, orbit, r.Altitude);
+                return Autopilot.HoldAltitude(w, me, orbit, r.Altitude);
             }
 
             Vector3 goal = EnemyGuess(w, me, target);
@@ -722,7 +722,7 @@ namespace AllTheCircles.Sim
                     else if (gap > r.Trail + 1500f) speed *= 1.15f;
                 }
             }
-            return OrderPilot.HoldAltitude(w, me, heading, r.Altitude);
+            return Autopilot.HoldAltitude(w, me, heading, r.Altitude);
         }
 
         /// <summary>
@@ -751,12 +751,12 @@ namespace AllTheCircles.Sim
             }
             if (!anyMate) return false;
             Vector3 toTeam = SimMath.Flat(TeamCentre(w, me, false) - me.Position);
-            desired = OrderPilot.HoldAltitude(w, me, SimMath.SafeNormalize(toTeam, me.Forward), Role.Altitude);
+            desired = Autopilot.HoldAltitude(w, me, SimMath.SafeNormalize(toTeam, me.Forward), Role.Altitude);
             speed = 300f; // all the dry power there is
             return true;
         }
 
-        /// <summary>No order: close on the nearest known enemy or map blip, each bot by its own route until it's near.</summary>
+        /// <summary>No leader or plan: close on the nearest known enemy or map blip, each bot by its own route until it's near.</summary>
         private Vector3 Advance(World w, Aircraft me, Aircraft target)
         {
             Vector3 goal = Vector3.Zero;
@@ -782,7 +782,7 @@ namespace AllTheCircles.Sim
             }
             if (target == null && HeardBearing(me, out var heard)) heading = heard; // face a radar we hear
             float alt = target != null && best < 10000f ? target.Altitude : _tacticAlt;
-            return OrderPilot.HoldAltitude(w, me, heading, alt);
+            return Autopilot.HoldAltitude(w, me, heading, alt);
         }
     }
 }
