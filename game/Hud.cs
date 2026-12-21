@@ -15,7 +15,7 @@ namespace AllTheCircles.Game
         public GameRoot Root;
 
         private TextStyle _label, _labelCenter, _big, _small, _count, _title, _buttonText, _buttonCenter, _desc;
-        private bool _showHelp = true;
+        private bool _showHelp; // off by default (owner's ask, 2026-12-21); the Help key brings it up
         private float _scale = 1f;
         private Action _pending;
 
@@ -892,11 +892,11 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Bottom left: weapons, flares, hull.</summary>
+        /// <summary>Bottom left: missiles, flares, gun. No hull bar (owner's ask, 2026-12-21).</summary>
         private void DrawStores(Aircraft me)
         {
-            float bw = 330 * _scale, x = 20 * _scale, y = H - 128 * _scale, col = bw / 3f;
-            Fill(R(x, y, bw, 108 * _scale), new Color(0, 0, 0, 0.35f));
+            float bw = 330 * _scale, x = 20 * _scale, y = H - 92 * _scale, col = bw / 3f;
+            Fill(R(x, y, bw, 72 * _scale), new Color(0, 0, 0, 0.35f));
 
             void Count(int i, int n, string label, Color c)
             {
@@ -909,22 +909,6 @@ namespace AllTheCircles.Game
             string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
             Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
             Bar(R(x + 2 * col + 12 * _scale, y + 48 * _scale, col - 24 * _scale, 10 * _scale), me.GunHeat, gun);
-
-            Text(R(x + 10 * _scale, y + 74 * _scale, 60 * _scale, 20 * _scale), "HULL", _label);
-            float hull = me.Health / me.Def.Health;
-            Bar(R(x + 70 * _scale, y + 80 * _scale, bw - 84 * _scale, 10 * _scale), hull, hull < 0.35f ? Warn : HudGreen);
-        }
-
-        /// <summary>What to do about the incoming missile right now: everything that takes threat off, the burner feeds it.</summary>
-        private string MissileCue(Aircraft me, out bool good)
-        {
-            good = false;
-            if (me.Engine == EngineState.Burner) return "BURNER OFF: IT FEEDS THE MISSILE";
-            if (me.Flares <= 0) return "NO FLARES: BREAK HARD";
-            string key = InputReader.Prompt(Bind.Flares);
-            if (me.ThreatTime > WeaponDefs.Threat.FlareFar * 0.5f) return $"BREAK HARD · FLARES ({key}) HIT HARDER LATE";
-            good = true;
-            return $"FLARES ({key}) · KEEP PULLING";
         }
 
         /// <summary>What the bar of each missile on us last showed, and the chunks breaking off it (for the white blocks).</summary>
@@ -984,10 +968,6 @@ namespace AllTheCircles.Game
 
         private void DrawWarnings(World w, Aircraft me)
         {
-            float merge = Root.NearestKnownRange();
-            if (merge <= SimConfig.MergeRange)
-                Text(R(0, FlightHud.TapeBottom * _scale, W, 26 * _scale), $"MERGE {Conv.Nm(merge)}", _labelCenter.With(Amber));
-
             bool flash = Mathf.PosMod(Now, 0.5f) < 0.3f;
             if (_missileBars.Count > 0)
             {
@@ -1021,9 +1001,7 @@ namespace AllTheCircles.Game
                     Text(R(0, barY - 4 * _scale, W, 20 * _scale), $"+{me.Threats.Count - maxBars} more", _labelCenter.With(Warn));
                     barY += 20 * _scale;
                 }
-                string cue = MissileCue(me, out bool good);
-                Text(R(0, barY, W, 40 * _scale), cue, _big.With(good ? HudGreen : Amber));
-                cy = barY + 44 * _scale;
+                cy = barY + 4 * _scale; // no "break hard / flares" line under the bars (owner's ask, 2026-12-21): the bars say it
             }
             if (me.Fuel <= 0f)
             {

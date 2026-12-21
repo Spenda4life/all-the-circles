@@ -64,7 +64,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Left mouse | A | Gun (put the nose on the lead pip) |
 | Right mouse | B | Missile (wait for the box to go solid; SHOOT means in range) |
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
-| Tab | RB | Designate the next enemy out by range (white box: Mach left, altitude top, range right; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
+| Tab | RB | Designate the next enemy out by range (white speed ring inside corner brackets, its range beside it; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Map / fly |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
