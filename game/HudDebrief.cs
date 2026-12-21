@@ -123,7 +123,7 @@ namespace AllTheCircles.Game
                     $"<color=white>Watching {Root.HostDisplayName}'s debrief</color>  <color=#cccccc>· {(p.Playing ? "playing at " + speed : "paused")} · the host has the controls</color>", _label);
                 bx = W - 20 * _scale - 200 * _scale;
                 if (Button(R(bx, by, 200 * _scale, bh), $"Stop watching ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = Root.CloseDebrief;
-                Text(R(x, top + 112 * _scale, w, 50 * _scale), "<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · Esc: stop watching (it opens again when the host next opens it)</color>", _desc);
+                Text(R(x, top + 112 * _scale, w, 50 * _scale), $"<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · {InputReader.Prompt(Bind.Back)}: stop watching (it opens again when the host next opens it) · {InputReader.Prompt(Bind.Pause)}: menu</color>", _desc);
                 return;
             }
             if (Btn(56, "|<")) p.Seek(0f);
@@ -144,7 +144,7 @@ namespace AllTheCircles.Game
             Text(R(x, top + 112 * _scale, w, 50 * _scale),
                 "<color=#cccccc>Space: play, pause · Left, Right: 5 s back, on · [ ]: slower, faster · C: follow or top-down · F, Shift+F or a name on the left: follow a jet · " +
                 "1 2 3: values by the jets, log, EM diagram · click a marker or a log line to go there · follow: right mouse orbits, wheel zooms · " +
-                $"top-down: drag to pan, wheel to zoom, T to fit everyone · Esc: back{shared}</color>", _desc);
+                $"top-down: drag to pan, wheel to zoom, T to fit everyone · {InputReader.Prompt(Bind.Back)}: back · {InputReader.Prompt(Bind.Pause)}: menu{shared}</color>", _desc);
         }
 
         /// <summary>The jets by team, each a button that follows it (dimmed once down); the followed one lit. Returns the list's box.</summary>

@@ -118,6 +118,7 @@ namespace AllTheCircles.Game
 
         private static bool _flightArgUsed;
         private DevMenu _dev;
+        private MasterMenu _menu;
         private Sfx _sfx;
         private FlightWorld _scenery;
         private FlightHud _flightHud;
@@ -179,6 +180,8 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_flightHud);
             _hud = new Hud { Name = "Hud", Root = this };
             hudLayer.AddChild(_hud);
+            _menu = new MasterMenu { Name = "EscMenu", Content = MenuContent, Visible = false };
+            hudLayer.AddChild(_menu);
             _dev = new DevMenu { Name = "Dev", OnClose = CloseDev, Visible = false };
             hudLayer.AddChild(_dev);
             _sfx = new Sfx { Name = "Sfx", Root = this };
@@ -194,8 +197,10 @@ namespace AllTheCircles.Game
             ReadNetArgs(args);
             Updater.Check(_quitAfter > 0f || _shotDir != null, System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
             if (_debriefArg != null) { OpenDebriefArg(); return; }
-            // --menu-dump (issue #154): list the front page's and Settings' buttons, check Enter and Escape on Settings, quit.
-            if (System.Array.IndexOf(args, "--menu-dump") >= 0 && !Online) { _hud.MenuDump = true; return; }
+            // --menu-dump[=DIR]: open and close the Esc menu on every screen, list the buttons, save pictures to DIR, quit (MenuCheck).
+            foreach (string a in args)
+                if ((a == "--menu-dump" || a.StartsWith("--menu-dump=")) && !Online && !MenuCheck.Ran)
+                { GetTree().Root.CallDeferred(Node.MethodName.AddChild, new MenuCheck { Game = this, Dir = a.Contains('=') ? a[12..] : null }); return; }
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
@@ -670,6 +675,8 @@ namespace AllTheCircles.Game
             _watching = false;
             _worldRoot.Visible = true;
             Phase = _debriefFrom == Phase.Lobby && Online ? Phase.Lobby : Phase.Menu;
+            Cam.Position = new Vector3(0, 6000, 14000);
+            Cam.RotationDegrees = new Vector3(-10f, 0f, 0f);
             UpdateCursor();
         }
 
@@ -802,12 +809,12 @@ namespace AllTheCircles.Game
             if (!open) _sharingDebrief = false;
         }
 
-        /// <summary>A frame of the debrief.</summary>
-        private void DebriefFrame(float dt)
+        /// <summary>A frame of the debrief; with the Esc menu over it (<paramref name="covered"/>) it reads no input.</summary>
+        private void DebriefFrame(float dt, bool covered)
         {
             _flightHud.Visible = false;
-            if (InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
-            _debrief.Watching = _watching;
+            if (!covered && InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
+            _debrief.Watching = _watching || covered;
             bool end = _debrief.Tick(dt);
             ShareDebrief(true);
             if (_debriefArg == null && !_fetchDebrief && !_hostDebrief) return;
@@ -867,6 +874,73 @@ namespace AllTheCircles.Game
         {
             DevOpen = false;
             _dev.Save();
+        }
+
+        // ------------------------------------------------------------------ the Esc menu
+
+        private bool _menuOpen;      // over a screen other than flying (that is Phase.Paused)
+        private Phase _menuAt;       // the screen it was opened on: when that goes (the host launches), so does the menu
+        private bool _menuHeldReplay; // it paused the debrief's playback
+
+        /// <summary>The Esc menu is up: nothing underneath reads input.</summary>
+        public bool MenuOpen => Phase == Phase.Paused || (_menuOpen && Phase == _menuAt);
+
+        public void OpenMenu()
+        {
+            if (MenuOpen) return;
+            if (Phase == Phase.Playing) { Pause(); return; }
+            _menuOpen = true;
+            _menuAt = Phase;
+            _menuHeldReplay = Phase == Phase.Debrief && !_watching && _debrief.Player is { Playing: true };
+            if (_menuHeldReplay) _debrief.Player.Pause();
+        }
+
+        public void CloseMenu()
+        {
+            if (Phase == Phase.Paused) { Resume(); return; }
+            if (MenuOpen && _menuHeldReplay) _debrief.Player?.Play();
+            _menuOpen = _menuHeldReplay = false;
+        }
+
+        /// <summary>What the Esc menu offers on this screen: always back and quit; restart and leave where there is a match.</summary>
+        private (string, string, List<MenuItem>) MenuContent()
+        {
+            bool flying = Phase == Phase.Paused;
+            var items = new List<MenuItem> { new MenuItem($"{(flying ? "Resume" : "Back")} ({InputReader.Prompt(Bind.Pause)})", CloseMenu) };
+            void Add(string label, System.Action act) => items.Add(new MenuItem(label, () => { _menuOpen = _menuHeldReplay = false; act(); }));
+            if (World != null && !IsClient) Add(Server != null ? "Restart match for everyone" : "Restart match", RestartMatch);
+            if (Phase == Phase.Debrief) Add("Leave the debrief", CloseDebrief);
+            if (Phase == Phase.Menu && _hud.SettingsOpen) Add("Main menu", () => _hud.SettingsOpen = false);
+            if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
+            if (Phase == Phase.Lobby) Add(Server != null ? "Stop hosting" : "Leave the lobby", () => LeaveOnline());
+            if (World != null) Add(Server != null ? "End match, back to lobby" : IsClient ? "Leave the game" : "Main menu", LeaveMatch);
+            if (flying) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
+            Add("Quit game", () => { LeaveOnline(); GetTree().Quit(); });
+            string note = null;
+            if (flying && Online) note = "The match goes on: your jet holds its course.";
+            if (World != null && IsClient) note = (note == null ? "" : note + " ") + $"Only {HostDisplayName} can restart.";
+            return (flying && !Online ? "PAUSED" : "MENU", note, items);
+        }
+
+        private void RestartMatch()
+        {
+            EndDebrief();
+            Restart();
+        }
+
+        private void LeaveMatch()
+        {
+            if (EndDebrief()) Phase = Phase.Over; // ReturnToMenu then leaves the match under it
+            ReturnToMenu();
+        }
+
+        /// <summary>Closes an open debrief at once, for friends watching it too.</summary>
+        private bool EndDebrief()
+        {
+            if (Phase != Phase.Debrief) return false;
+            ShareDebrief(false);
+            ForceCloseDebrief();
+            return true;
         }
 
         /// <summary>Offline the match stops. Online it can't: the jet holds its course while the menu is up.</summary>
@@ -942,16 +1016,26 @@ namespace AllTheCircles.Game
             MoveCursorWithStick(dt);
             bool dev = DevOpen;
             if (InputReader.ActPressed(Bind.DevMenu)) { if (DevOpen) CloseDev(); else OpenDev(); }
-            else if (DevOpen && (InputReader.ActPressed(Bind.Back) || InputReader.ActPressed(Bind.Pause))) CloseDev();
+            else if (DevOpen && InputReader.ActPressed(Bind.Back)) CloseDev();
+            else if (DevOpen && InputReader.ActPressed(Bind.Pause)) { CloseDev(); OpenMenu(); }
             _dev.Tick();
             if (dev || DevOpen) // modal: nothing underneath sees this frame's input
             {
                 _hud.Visible = _flightHud.Visible = false;
+                _menu.Tick(false);
                 return;
             }
             _hud.Visible = true;
-            _hud.Tick();
-            if (Phase == Phase.Debrief) { DebriefFrame(dt); return; }
+            bool covered = MenuOpen; // this frame's input is the menu's
+            if (!covered) _menuOpen = false;
+            // While a name or address is being typed only Esc itself opens it, not a letter it may be bound to.
+            bool toggle = InputReader.ActPressed(Bind.Pause) && !Keybinds.Busy && (!_hud.Typing || InputReader.UsingPad || InputReader.Held(GameKey.Escape));
+            if (toggle && covered) CloseMenu();
+            else if (toggle) { OpenMenu(); covered = true; }
+            _menu.Tick(MenuOpen);
+            if (covered) _hud.TickCovered();
+            else _hud.Tick();
+            if (Phase == Phase.Debrief) { DebriefFrame(dt, covered); return; }
 
             if (Phase == Phase.Menu || World == null)
             {
@@ -965,7 +1049,7 @@ namespace AllTheCircles.Game
                 return;
             }
 
-            HandleGlobalKeys();
+            HandleGlobalKeys(covered);
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
             {
@@ -981,6 +1065,7 @@ namespace AllTheCircles.Game
 
         private PadMode CurrentPadMode()
         {
+            if (MenuOpen) return PadMode.Menu;
             if (Phase == Phase.Over) return PadMode.Over;
             if (Phase != Phase.Playing || Player == null) return PadMode.Menu;
             if (!Player.Alive) return PadMode.Dead;
@@ -1010,10 +1095,9 @@ namespace AllTheCircles.Game
             vp.WarpMouse(_padCursor);
         }
 
-        private void HandleGlobalKeys()
+        private void HandleGlobalKeys(bool covered)
         {
-            if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Pause)) Pause();
-            else if (Phase == Phase.Paused && (InputReader.ActPressed(Bind.Pause) || InputReader.ActPressed(Bind.Back))) Resume();
+            if (covered) { KeepDesignation(); return; }
             if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.ToMenu)) { LeaveOnline(); return; }
             if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) OpenMatchDebrief();
             if (Phase == Phase.Over && !IsClient)

@@ -1130,3 +1130,15 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **What it costs.** Flying efficiently no longer buys flight time; its reward now is speed, height and a low threat. The ring alone ends hiding, and it does between bots (strategy.md round 21: timeouts under 1%). A lone pair that can't finish each other now runs to the 8-minute backstop, where a dry tank used to end it: 1v1 bot draws 2% → 4%.
 
 **Alternatives.** Base threat alone (says nothing the flame doesn't); every enemy's built threat, seen or not (gives away a jet sneaking up); a bar or a number (the owner cut those the same day).
+
+## 2026-12-21: Esc opens one menu on every screen, and the debrief opens clean
+
+**Decision (owner).** "Esc should pull up a master menu from every screen (so we can restart or quit game)." "Debrief should start with all screens deactivated by default."
+
+**Calls (agent).**
+- **Every screen means every screen**, Settings and Keybinds included, so Esc no longer goes back. Back is Backspace, B or the button on screen; the menu also has the way out. Esc still only cancels while a key is being bound, and on the dev sliders it closes them and shows the menu.
+- **Controller: Start everywhere.** It was Fly on the front page and Fly again on the results; both move to X, so Start never launches a match on one screen and opens the menu on another. A saved `keybinds.cfg` from before is moved over the same way on load.
+- **Online the match goes on** under the menu, as it did under the pause screen. Only the host can restart, and it restarts for everyone; a friend's menu says so.
+- **Quit game asks nothing further.** It is last in the list and the first line (back) is lit when the menu opens.
+- **The debrief's switches** (values by the jets, event log, EM diagram) start off, for a friend watching too, since the host's switches are mirrored. The jet list and the timeline stay: they are the controls, not overlays.
+- The flight test's "quit when paused" key is gone; its menu has Main menu.

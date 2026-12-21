@@ -34,7 +34,7 @@ namespace AllTheCircles.Sim
         /// What is drawn over the playback: each jet's speed, height, g and energy beside it, the event log and the EM
         /// diagram; all on by default. The timeline's markers always show.
         /// </summary>
-        public bool ShowValues = true, ShowLog = true, ShowEm = true;
+        public bool ShowValues, ShowLog, ShowEm;
 
         // The cameras' framing, here so a host's debrief can be sent whole to friends watching it (DebriefSync).
         /// <summary>The follow camera's orbit around the jet (degrees) and distance behind it (metres).</summary>

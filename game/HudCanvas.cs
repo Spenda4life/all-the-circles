@@ -32,6 +32,14 @@ namespace AllTheCircles.Game
         private string _dragging;
         private readonly Dictionary<string, float> _sliderValues = new Dictionary<string, float>();
 
+        private bool _muted;
+        /// <summary>Drawn under a menu: nothing on it lights up, scrolls or drags.</summary>
+        protected bool Muted
+        {
+            get => _muted;
+            set { _muted = value; if (value) { _click = null; _dragging = null; } }
+        }
+
         protected float W => Size.X;
         protected float H => Size.Y;
 
@@ -103,7 +111,7 @@ namespace AllTheCircles.Game
         protected bool Button(Rect2 r, string text, TextStyle style, bool selected = false, bool padded = false)
         {
             ButtonLog?.Add(Plain(text));
-            bool hover = Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(GetLocalMousePosition());
+            bool hover = !Muted && Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(GetLocalMousePosition());
             Color bg = selected ? new Color(0.30f, 0.55f, 0.38f, 0.95f) : hover ? new Color(0.30f, 0.30f, 0.34f, 0.92f) : new Color(0.18f, 0.18f, 0.21f, 0.88f);
             Fill(r, bg);
             Box(r, selected ? new Color(0.6f, 1f, 0.7f, 0.9f) : new Color(1f, 1f, 1f, 0.25f), selected ? 2f : 1f);
@@ -116,7 +124,7 @@ namespace AllTheCircles.Game
         protected bool Hover(Rect2 r, out Vector2 at)
         {
             at = GetLocalMousePosition();
-            return Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(at);
+            return !Muted && Input.MouseMode == Input.MouseModeEnum.Visible && r.HasPoint(at);
         }
 
         /// <summary>Where this frame's click landed in <paramref name="r"/>, if it did.</summary>
