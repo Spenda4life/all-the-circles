@@ -1142,3 +1142,11 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **What it costs.** Flying efficiently no longer buys flight time; its reward now is speed, height and a low threat. The ring alone ends hiding, and it does between bots (strategy.md round 21: timeouts under 1%). A lone pair that can't finish each other now runs to the 8-minute backstop, where a dry tank used to end it: 1v1 bot draws 2% → 4%.
 
 **Alternatives.** Base threat alone (says nothing the flame doesn't); every enemy's built threat, seen or not (gives away a jet sneaking up); a bar or a number (the owner cut those the same day).
+
+## Large TSD while spectating (2026-12-21)
+
+**Owner's ask.** With the map gone a shot-down player had no overhead view; he wants to open the TSD while spectating.
+
+**Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture, also round an enemy: a dead player online can talk to his team, so the display must not add to what they know. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
+
+**Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).

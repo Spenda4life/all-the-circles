@@ -74,7 +74,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 
 Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
 
-**On the large TSD** you keep flying. Point at a bandit with the mouse (or the look stick) and press the gun button (left mouse, A) to designate it; Tab or RB still steps through them. The wheel or D-pad up/down zooms. The gun is off while it is open; missiles and flares work.
+**On the large TSD** you keep flying. Point at a bandit with the mouse (or the look stick) and press the gun button (left mouse, A) to designate it; Tab or RB still steps through them. The wheel or D-pad up/down zooms. The gun is off while it is open; missiles and flares work. Shot down, M or Y opens it round the jet you are watching.
 
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
