@@ -95,8 +95,8 @@ namespace AllTheCircles.Game
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
 
-            if (large)
-                Text(R(rect.Position.X, rect.Position.Y + 3 * _scale, sw, 18 * _scale), InputReader.UsingPad
+            if (large) // along the bottom: the warnings come down over the top
+                Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
                     ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
 
