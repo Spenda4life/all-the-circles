@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>The engine (spool, thrust lapse, fuel burn) and the fly-by-wire's g and alpha limits, against Airframe and FlyByWire.</summary>
+    /// <summary>The engine (spool, thrust lapse) and the fly-by-wire's g and alpha limits, against Airframe and FlyByWire.</summary>
     public class EngineAndLimitTests
     {
         private static FlightBody Jet(float speed = 200f, float alt = 2000f)
@@ -41,9 +41,6 @@ namespace AllTheCircles.Tests
             float high = b.Thrust(Atmosphere.Density(8000f), 1f);
             Assert.That(high, Is.EqualTo(f.DryThrust * MathF.Pow(ratio, 0.75f)).Within(1f), "density ratio to the 0.75");
             Assert.That(high / f.DryThrust, Is.InRange(0.50f, 0.56f), "about half the thrust at 8 km");
-
-            b.Fuel = 0f;
-            Assert.That(b.Thrust(Atmosphere.SeaLevelDensity, 1f), Is.EqualTo(0f), "no fuel, no thrust");
         }
 
         /// <summary>Less thrust slow (no ram recovery), mostly the burner's, rising to all of it at RamMach and staying there (issue #116).</summary>
@@ -97,113 +94,6 @@ namespace AllTheCircles.Tests
             Fly(b, 5f, new PilotInput { Throttle = throttle });
             Assert.That(b.Power, Is.EqualTo(power).Within(0.01f));
             Assert.That(b.Burner, Is.EqualTo(power > 1.02f));
-        }
-
-        // ------------------------------------------------------------------ fuel
-
-        private static float Burnt(float throttle, float seconds, float alt = 4000f)
-        {
-            var b = Jet(alt: alt);
-            Fly(b, 3f, new PilotInput { Throttle = throttle }); // spool first
-            float before = b.Fuel;
-            Fly(b, seconds, new PilotInput { Throttle = throttle });
-            return before - b.Fuel;
-        }
-
-        [Test]
-        public void FuelBurnsAtTheRatedFlowAndTheBurnerBurnsFaster()
-        {
-            var f = new Airframe();
-            Assume.That(f.FuelRatedAltitude, Is.EqualTo(4000f), "Burnt flies at the rated height");
-            float dry = Burnt(0.6f, 10f), burner = Burnt(1f, 10f), cruise = Burnt(0f, 10f);
-            Assert.That(dry, Is.EqualTo(f.DryFuelFlow * 10f).Within(f.DryFuelFlow * 10f * 0.02f), "kg/s at full dry");
-            Assert.That(burner, Is.EqualTo(f.BurnerFuelFlow * 10f).Within(f.BurnerFuelFlow * 10f * 0.02f), "kg/s at full burner");
-            Assert.That(burner / dry, Is.GreaterThan(5f), "the burner drinks over five times as fast");
-            Assert.That(cruise, Is.EqualTo(new FlyByWire().CruiseThrottle * f.DryFuelFlow * 10f).Within(0.3f), "cruise burns its share of dry");
-        }
-
-        /// <summary>Away from the rated height the flow is the rated flow times the density ratio to the 0.75, as thrust lapses (#114).</summary>
-        [TestCase(8000f)]
-        [TestCase(0f)]
-        public void FuelFlowLapsesWithAirDensityLikeThrust(float alt)
-        {
-            var f = new Airframe();
-            float ratio = MathF.Pow(Atmosphere.Density(alt) / Atmosphere.Density(f.FuelRatedAltitude), 0.75f);
-            var b = Jet(alt: alt);
-            foreach (float power in new[] { 0.36f, 1f, 2f })
-            {
-                b.Power = power;
-                float rated = f.DryFuelFlow * Math.Min(power, 1f) + (f.BurnerFuelFlow - f.DryFuelFlow) * Math.Clamp(power - 1f, 0f, 1f);
-                Assert.That(b.FuelFlow(Atmosphere.Density(alt)), Is.EqualTo(rated * ratio).Within(rated * ratio * 1e-4f), $"power {power}");
-            }
-            // And flown, not only computed: 10 s on the burner.
-            float burner = Burnt(1f, 10f, alt);
-            Assert.That(burner, Is.EqualTo(f.BurnerFuelFlow * ratio * 10f).Within(f.BurnerFuelFlow * ratio * 10f * 0.03f), "flown burner flow");
-        }
-
-        /// <summary>Above RamMach fuel per newton is the same at every height: height changes how much is burnt, not how well.</summary>
-        [Test]
-        public void FuelPerNewtonIsTheSameAtEveryHeightAboveRamMach()
-        {
-            var b = Jet();
-            float mach = b.Frame.RamMach + 0.1f;
-            foreach (float power in new[] { 0.36f, 1f, 2f })
-            {
-                b.Power = power;
-                float Per(float alt) { float rho = Atmosphere.Density(alt); return b.FuelFlow(rho) / b.Thrust(rho, mach); }
-                float rated = Per(4000f);
-                foreach (float alt in new[] { 0f, 1000f, 8000f, 12000f })
-                    Assert.That(Per(alt), Is.EqualTo(rated).Within(rated * 1e-4f), $"power {power} at {alt} m");
-            }
-        }
-
-        /// <summary>The trace: a jet held level at 220 m/s for 300 s at 8,000 m has more fuel left than one at 1,000 m.</summary>
-        [Test]
-        public void HoldingSpeedHighBurnsLessThanLow()
-        {
-            float Left(float alt)
-            {
-                var b = Jet(220f, alt);
-                int n = (int)MathF.Round(300f * FlightBody.StepRate);
-                for (int i = 0; i < n; i++)
-                {
-                    // The harness's level hold (Jets.Step) and the autopilot's speed hold (Autopilot.HoldSpeed), no burner.
-                    float climb = b.Velocity.Y, high = b.Position.Y - alt;
-                    b.Input = new PilotInput
-                    {
-                        Pitch = SimMath.Clamp(-0.02f * climb - 0.002f * high, -0.5f, 0.5f),
-                        Throttle = SimMath.Clamp(0.25f + (220f - b.Speed) * 0.025f, -1f, 0.6f),
-                    };
-                    b.Step();
-                }
-                Assert.That(b.Position.Y, Is.EqualTo(alt).Within(150f), $"held {alt} m");
-                Assert.That(b.Speed, Is.EqualTo(220f).Within(10f), $"held 220 m/s at {alt} m");
-                return b.Fuel;
-            }
-            float high = Left(8000f), low = Left(1000f);
-            TestContext.WriteLine($"fuel left after 300 s at 220 m/s: 8,000 m {high:0} kg, 1,000 m {low:0} kg");
-            Assert.That(high, Is.GreaterThan(low));
-        }
-
-        [Test]
-        public void BurningFuelMakesTheJetLighter()
-        {
-            var b = Jet();
-            b.Fuel = 1500f;
-            float mass = b.Mass, bestTurn = b.BestTurnSpeed;
-            Fly(b, 20f, new PilotInput { Throttle = 1f });
-            float used = 1500f - b.Fuel;
-            Assert.That(used, Is.GreaterThan(100f));
-            Assert.That(mass - b.Mass, Is.EqualTo(used).Within(0.01f), "every kilogram burnt comes off the mass");
-            Assert.That(b.Mass, Is.EqualTo(b.Frame.EmptyMass + b.Fuel + b.StoresMass).Within(0.01f));
-
-            var heavy = Jet(); heavy.Fuel = heavy.Frame.MaxFuel;
-            var light = Jet(); light.Fuel = 200f;
-            Assert.That(light.BestTurnSpeed, Is.LessThan(heavy.BestTurnSpeed), "lighter turns best slower");
-            Assert.That(light.BestTurnSpeed / heavy.BestTurnSpeed, Is.EqualTo(MathF.Sqrt(light.Mass / heavy.Mass)).Within(1e-3f));
-            Fly(heavy, 5f, new PilotInput { Throttle = 1f });
-            Fly(light, 5f, new PilotInput { Throttle = 1f });
-            Assert.That(light.Speed, Is.GreaterThan(heavy.Speed + 2f), "and accelerates harder on the same thrust");
         }
 
         // ------------------------------------------------------------------ fly-by-wire limits

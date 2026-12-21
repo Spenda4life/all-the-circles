@@ -14,7 +14,7 @@ namespace AllTheCircles.Game
     {
         private readonly EmDiagram _donutEm = new EmDiagram();
         private readonly Dictionary<int, (double At, float Stall, float Top)> _donutSpan = new Dictionary<int, (double, float, float)>();
-        private const double DonutSpanEvery = 0.5; // s: stall and top speed change slowly (height, fuel), the diagram is not free
+        private const double DonutSpanEvery = 0.5; // s: stall and top speed change slowly (height, weapons), the diagram is not free
 
         /// <summary>Fill of the ring, 0 at the jet's stall speed to 1 at its top speed.</summary>
         private float SpeedFraction(Aircraft a)

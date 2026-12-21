@@ -1249,10 +1249,6 @@ namespace AllTheCircles.Game
                     case SimEventType.FlaresEmpty:
                         if (actor == Player) ShowToast("NO FLARES LEFT", Hud.Warn);
                         break;
-                    case SimEventType.Flameout:
-                        AddFeed(e.Text);
-                        if (actor == Player) ShowToast("FLAMEOUT", Hud.Warn, 3f);
-                        break;
                     case SimEventType.MatchOver:
                         if (!IsClient && Net == null)
                         {

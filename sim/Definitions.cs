@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim
         public JetLook Look = JetLook.F16;
 
         // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
-        public float WingScale = 1f, ThrustScale = 1f, FuelFlowScale = 1f, InducedDragScale = 1f;
+        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f;
         public float ExtraMass = 0f;   // kg on the empty jet
         /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
         public float ExtraG = 0f;
@@ -63,7 +63,6 @@ namespace AllTheCircles.Sim
                 var f = Flight.FlightDefaults.Frame.Clone();
                 f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
                 f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale;
-                f.DryFuelFlow *= FuelFlowScale; f.BurnerFuelFlow *= FuelFlowScale;
                 return f;
             }
         }
@@ -81,8 +80,6 @@ namespace AllTheCircles.Sim
         }
 
         public int Flares = 60;   // in the fuselage, dropped in pairs (a held button empties it in 3 s); countermeasure pods add more
-        /// <summary>kg on board at the start. The tank holds more (Airframe.MaxFuel); jets arrive on station part full, so fuel is the match clock.</summary>
-        public float Fuel = 1500f;
         public float Health = 100f;
     }
 
@@ -282,7 +279,7 @@ namespace AllTheCircles.Sim
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.Mirage2000,
             Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
-            WingScale = 0.85f, ThrustScale = 1.4f, FuelFlowScale = 1.4f, ExtraG = 1.5f,
+            WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
@@ -343,12 +340,11 @@ namespace AllTheCircles.Sim
             return RingStart + (ArenaRadius - radius) / (ArenaRadius - RingEndRadius) * (RingEnd - RingStart);
         }
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 480f;  // backstop; fuel should end most matches sooner
+        public const float TimeLimit = 480f;  // backstop; the SAM ring should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 4000f;
         public static float SpawnSpeed = 220f;
         public static float MergeRange = 8000f;
-        public const float BingoFraction = 0.25f;
         public const float CrashClearance = 2f;     // m above the ground or sea
         // Mid-air: two jets collide when their hulls touch (Flight.JetHull: the drawn jet, wings, fin and all), each scaled
         // by this. 1 is the jet as drawn; 0 turns mid-airs off.

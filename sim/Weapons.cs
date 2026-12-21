@@ -15,7 +15,7 @@ namespace AllTheCircles.Sim
         public static float Of(Aircraft t, Vector3 from)
         {
             var b = t.Body;
-            float engine = b.Fuel > 0f ? 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f) : 0.08f;
+            float engine = 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f);
             // +1 seen from straight ahead, -1 from straight behind.
             float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
             var m = WeaponDefs.Missile;

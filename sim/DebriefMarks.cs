@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AllTheCircles.Sim
 {
     /// <summary>How an event's mark looks on the debrief's timeline: one shape per kind (issue #138).</summary>
-    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flame, Flag, Break, HollowDiamond, Plus, Arrow }
+    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow }
 
     /// <summary>What the debrief's graphs plot for a jet.</summary>
     public enum DebriefQuantity { Speed, Height, G, Energy }
@@ -56,7 +56,6 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => MarkShape.Square,
             DebriefEventKind.Kill => MarkShape.Cross,
             DebriefEventKind.Collision => MarkShape.Star,
-            DebriefEventKind.Flameout => MarkShape.Flame,
             DebriefEventKind.Dropped => MarkShape.Break,
             DebriefEventKind.BotTakeover => MarkShape.HollowDiamond,
             DebriefEventKind.Rejoined => MarkShape.Plus,
@@ -75,7 +74,6 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => "out of flares",
             DebriefEventKind.Kill => "kill",
             DebriefEventKind.Collision => "mid-air",
-            DebriefEventKind.Flameout => "flameout",
             DebriefEventKind.Dropped => "dropped out",
             DebriefEventKind.BotTakeover => "bot flies",
             DebriefEventKind.Rejoined => "back",
@@ -192,7 +190,6 @@ namespace AllTheCircles.Sim
             DebriefEventKind.Flares => 3f,
             DebriefEventKind.Kill => float.PositiveInfinity,
             DebriefEventKind.Collision => 2f,
-            DebriefEventKind.Flameout => 3f,
             _ => 0f,
         };
 

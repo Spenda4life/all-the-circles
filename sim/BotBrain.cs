@@ -142,18 +142,18 @@ namespace AllTheCircles.Sim
                 if (me.Order.Kind != OrderKind.None) desired = OrderPilot.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
                 else desired = Advance(w, me, target);
-                if (me.Order.Kind == OrderKind.Follow) burner = me.FuelFraction > 0.4f;
+                if (me.Order.Kind == OrderKind.Follow) burner = true;
             }
 
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
-            // At the SAM ring's edge, or outside it, run for home on the burner whatever the fuel state: a slow jet after a
+            // At the SAM ring's edge, or outside it, run for home on the burner: a slow jet after a
             // fight is caught by a ring closing faster than it flies (#113).
             if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
-                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, me.Fuel > 0f);
+                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, true);
             else
-                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && me.FuelFraction > SimConfig.BingoFraction);
+                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner);
         }
 
         // ---------------------------------------------------------------- survival
@@ -288,8 +288,8 @@ namespace AllTheCircles.Sim
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
             // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge. With tactics
-            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when a tank runs
-            // dry), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
+            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when the SAM ring
+            // closes), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
             bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad

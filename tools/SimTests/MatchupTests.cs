@@ -27,12 +27,12 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TwoJetsOfOneTypeReadEvenWhateverTheyHaveBurntOrFired()
+        public void TwoJetsOfOneTypeReadEvenWhateverTheyHaveFired()
         {
             var w = new World(1);
             var a = Jet(w, 0, "Standard", new Vector3(0, 6000, 0), SimMath.Forward);
             var b = Jet(w, 1, "Standard", new Vector3(0, 6000, 3000), -SimMath.Forward);
-            b.Missiles = 1; b.Fuel *= 0.3f; b.UpdateStores();
+            b.Missiles = 1; b.UpdateStores();
             foreach (var m in new[] { Matchup.Of(a, b), Matchup.Of(b, a) })
             {
                 Assert.That(m.Turn, Is.EqualTo(1f));

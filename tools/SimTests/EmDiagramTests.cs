@@ -10,7 +10,7 @@ namespace AllTheCircles.Tests
     /// <summary>
     /// The EM diagram (jet select and the debrief) is worked out from the flight model's numbers rather than flown, so it
     /// must agree with what the flown jet does: the harness's measured best turn and best sustained turn for the default jet
-    /// at 4,000 m, start fuel, standard loadout, full burner (<see cref="TurnPerformanceTests"/> holds those).
+    /// at 4,000 m, standard loadout, full burner (<see cref="TurnPerformanceTests"/> holds those).
     /// </summary>
     public class EmDiagramTests
     {
@@ -18,7 +18,6 @@ namespace AllTheCircles.Tests
         {
             var w = new World(1);
             var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, height, 0f), SimMath.Forward, 250f, null);
-            a.Body.Fuel = a.StartFuel;
             return a;
         }
 
@@ -79,16 +78,6 @@ namespace AllTheCircles.Tests
             Assert.That(high.SustainedRate, Is.LessThan(light.SustainedRate));
         }
 
-        [Test]
-        public void OutOfFuelThereIsNoSustainedTurn()
-        {
-            var a = StandardJet();
-            a.Body.Fuel = 0f;
-            var d = EmDiagram.For(a.Body);
-            Assert.That(d.SustainedRate, Is.EqualTo(0f));
-            Assert.That(d.Points.All(p => float.IsNaN(p.Sustained)));
-        }
-
         /// <summary>Ps is zero on the sustained line, positive inside it and negative outside it.</summary>
         [Test]
         public void ExcessPowerIsZeroOnTheSustainedLine()
@@ -119,8 +108,8 @@ namespace AllTheCircles.Tests
             frame.WingArea *= 1.3f;
             var fbw = def.Fbw.Clone();
             fbw.MaxG = 6.5f;
-            var std = EmDiagram.For(def.Frame, def.Fbw, 4000f, def.Fuel, 0f, 0f);
-            var radius = EmDiagram.For(frame, fbw, 4000f, def.Fuel, 0f, 0f);
+            var std = EmDiagram.For(def.Frame, def.Fbw, 4000f, 0f, 0f);
+            var radius = EmDiagram.For(frame, fbw, 4000f, 0f, 0f);
             Assert.That(radius.CornerSpeed, Is.LessThan(std.CornerSpeed));
             Assert.That(radius.MaxG, Is.EqualTo(6.5f));
         }

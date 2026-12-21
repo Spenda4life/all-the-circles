@@ -49,7 +49,6 @@ namespace AllTheCircles.Sim.Flight
         public Vector3 Rates;                   // body axes, rad/s (x = -pitch up, y = yaw right, z = -roll right)
         public float Elevator, Aileron, Rudder; // surface deflections, rad: + = nose up, roll right, nose right
         public float Power;                     // engine, 0..2: 0-1 dry, 1-2 burner
-        public float Fuel;
         public PilotInput Input;
 
         // Filtered requests
@@ -122,16 +121,14 @@ namespace AllTheCircles.Sim.Flight
         public float StoresMass;
         /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
         public float StoresDrag;
-        public float Mass => Frame.EmptyMass + Fuel + StoresMass;
+        public float Mass => Frame.EmptyMass + StoresMass;
         public Vector3 Forward => Vector3.Transform(SimMath.Forward, Rotation);
         public Vector3 Up => Vector3.Transform(SimMath.Up, Rotation);
         public Vector3 Right => Vector3.Transform(SimMath.Right, Rotation);
         public float PitchRate => -Rates.X;
         public float YawRate => Rates.Y;
         public float RollRate => -Rates.Z;
-        public bool Burner => Power > 1.02f && Fuel > 0f;
-
-        public FlightBody() { Fuel = Frame.MaxFuel; }
+        public bool Burner => Power > 1.02f;
 
         public void Reset(Vector3 position, Vector3 forward, float speed)
         {
@@ -143,7 +140,6 @@ namespace AllTheCircles.Sim.Flight
             _stallTime = _stallSide = 0f;
             StallWarning = 0f;
             Power = Fbw.CruiseThrottle;
-            Fuel = Frame.MaxFuel;
             // Start trimmed: nose up just enough to carry the weight.
             float q = 0.5f * Atmosphere.Density(position.Y) * speed * speed;
             float alpha = SimMath.Clamp(Mass * SimMath.G / Math.Max(q * Frame.WingArea * Frame.LiftSlope, 1f), 0f, Fbw.MaxAlpha);
@@ -157,7 +153,7 @@ namespace AllTheCircles.Sim.Flight
             Air air = Sample();
             StallLatch(air, dt);
             FlightComputer(air, dt);
-            Engine(dt, air.Density);
+            Engine(dt);
             Forces(air, out Vector3 force, out Vector3 moment);
 
             // Rotation first, then translation (semi-implicit, stable at this rate).
@@ -312,7 +308,6 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>Newtons at this air density and Mach number: less in thin air, and less slow (no ram recovery), mostly the burner's.</summary>
         public float Thrust(float density, float mach)
         {
-            if (Fuel <= 0f) return 0f;
             // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
             float slow = 1f - SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
             slow *= slow;
@@ -322,21 +317,10 @@ namespace AllTheCircles.Sim.Flight
             return (dry + burner) * lapse;
         }
 
-        /// <summary>How thrust, and with it fuel flow, falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
+        /// <summary>How thrust falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
         public static float Lapse(float density) => MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
 
-        /// <summary>
-        /// Kg/s at the present power and this air density. The rated flows hold at <see cref="Airframe.FuelRatedAltitude"/> and
-        /// scale with the same density lapse as thrust, so a jet that keeps its height burns less and a fight that sinks burns
-        /// more (#114). No ram factor: a slow jet on the burner pays full flow for less thrust (the over-pull cost, #116).
-        /// </summary>
-        public float FuelFlow(float density)
-        {
-            float rated = Frame.DryFuelFlow * Math.Min(Power, 1f) + (Frame.BurnerFuelFlow - Frame.DryFuelFlow) * SimMath.Clamp01(Power - 1f);
-            return rated * Lapse(density) / Lapse(Atmosphere.Density(Frame.FuelRatedAltitude));
-        }
-
-        private void Engine(float dt, float density)
+        private void Engine(float dt)
         {
             // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
             // There is no speed brake: below 0 (only the autopilot asks for it) the engine winds back to idle.
@@ -344,7 +328,6 @@ namespace AllTheCircles.Sim.Flight
             float want = t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, 0.05f, -t)
                        : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
             Power += (want - Power) * (1f - MathF.Exp(-dt / Frame.SpoolTime * 2.2f));
-            Fuel = Math.Max(0f, Fuel - FuelFlow(density) * dt);
         }
 
         // ------------------------------------------------------------------ fly-by-wire

@@ -17,7 +17,7 @@ namespace AllTheCircles.Tests
 
         private static FlightBody Jet(float speed, float alt = 4000f, float bank = 0f)
         {
-            var b = new FlightBody();
+            var b = new FlightBody { StoresMass = 900f }; // 10 t in all, the weight the stall was tuned at
             b.Reset(new Vector3(0, alt, 0), SimMath.Forward, speed);
             b.Rotation = SimMath.RotateLocal(b.Rotation, Quaternion.CreateFromAxisAngle(SimMath.Forward, -bank / Deg));
             return b;
@@ -99,7 +99,7 @@ namespace AllTheCircles.Tests
         {
             var b = Stalled();
             Fly(b, 1f, new PilotInput());
-            var c = new FlightBody { Position = b.Position, Velocity = b.Velocity, Rotation = b.Rotation, Rates = b.Rates, Power = b.Power, Fuel = b.Fuel, Controls = b.Controls };
+            var c = new FlightBody { StoresMass = b.StoresMass, Position = b.Position, Velocity = b.Velocity, Rotation = b.Rotation, Rates = b.Rates, Power = b.Power, Controls = b.Controls };
             var input = new PilotInput { Pitch = 0.3f };
             Fly(b, 3f, input);
             Fly(c, 3f, input);

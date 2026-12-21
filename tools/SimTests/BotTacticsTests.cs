@@ -358,24 +358,22 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void GunsOnlyTurningFightsEndInAKillNotAnEmptyTank()
+        public void GunsOnlyTurningFightsEndInAKill()
         {
-            // Before tactics, two guns-only bots circled at the terrain floor until a tank ran dry (over 400 s).
+            // Before tactics, two guns-only bots circled at the terrain floor for over 400 s.
             const int n = 12;
             var lengths = new float[n];
-            var fuelLeft = new bool[n];
             Parallel.For(0, n, i =>
             {
                 var w = Run(NeutralPass(i + 1, BotStyle.GunsOnly, BotStyle.GunsOnly));
                 lengths[i] = w.Time;
-                foreach (var a in w.Aircraft) if (a.Alive) fuelLeft[i] = a.Fuel > 0f;
             });
             // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104). Since
-            // over-pulling bleeds the speed (#116) one of these 12 (seed 9) circles to 411 s and a tank runs dry: one is allowed.
+            // over-pulling bleeds the speed (#116) one of these 12 (seed 9) circled to 411 s: one is allowed.
             var dragged = new System.Collections.Generic.List<int>();
             for (int i = 0; i < n; i++)
-                if (lengths[i] >= 400f || !fuelLeft[i]) dragged.Add(i + 1);
-            Assert.That(dragged.Count, Is.LessThanOrEqualTo(1), $"seeds that circled to an empty tank: {string.Join(", ", dragged)}");
+                if (lengths[i] >= 400f) dragged.Add(i + 1);
+            Assert.That(dragged.Count, Is.LessThanOrEqualTo(1), $"seeds that circled past 400 s: {string.Join(", ", dragged)}");
         }
     }
 }

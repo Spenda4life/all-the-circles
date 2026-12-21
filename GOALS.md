@@ -4,7 +4,7 @@ The owner sets direction here and in issues. Agents read this as commander's int
 
 ## North star
 
-Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. Fuel is the clock.
+Online dogfighting on real flight physics, 1v1 to 4v4, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close on the map, then fight the merge. The closing SAM ring is the clock.
 
 The game stands on three pillars, the three decisions of a match, in order (owner, 2026-12-11). Do all three well and you win; the game is balanced so that skill at these three is what decides a match, and nothing else does.
 
@@ -29,7 +29,7 @@ Online play with friends is done (owner, 2026-12-10). "Find the game" resumes as
 7. **Head-on collisions.** One-circle gun passes should not end with jets flying through each other.
 8. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
 
-New ideas that serve energy-management play (for example SAM sites closing in, #113, and fuel burn following thrust, #114) are in scope for debate again.
+New ideas that serve energy-management play (for example SAM sites closing in, #113) are in scope for debate again.
 
 Play-testing items (feel, visuals, match, sound, menus) are the owner's; agents ship changes that can be play-tested and label them `needs-playtest`.
 

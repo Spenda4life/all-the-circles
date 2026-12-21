@@ -213,7 +213,7 @@ namespace AllTheCircles.Game.Audio
 
         /// <summary>
         /// A warhead or a jet blowing up: a sharp crack, a driven low boom, a burst of hot gas that darkens, a long
-        /// rumble and some debris. big = the jet's fuel going too.
+        /// rumble and some debris. big = the whole jet going up.
         /// </summary>
         public static Buf Explosion(uint seed, bool big)
         {

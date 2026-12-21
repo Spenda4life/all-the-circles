@@ -35,7 +35,7 @@ static partial class Situations
     }
 
     // Joint sums over the row's (Pull's) ticks in its bin: what the column (Manage) was doing at the same moments.
-    const int JRowRate = 0, JRowH = 1, JRowFuel = 2, JRowStM = 3, JRowStD = 4, JColRate = 5, JColV = 6, JColH = 7, JColFuel = 8, JColStM = 9, JColStD = 10, JN = 11;
+    const int JRowRate = 0, JRowH = 1, JRowStM = 2, JRowStD = 3, JColRate = 4, JColV = 5, JColH = 6, JColStM = 7, JColStD = 8, JN = 9;
 
     struct TailEvent { public int Who, WhoBin, OtherBin; public float SincePass; }
     struct ShotEvent { public int Shooter, ShooterBin, TargetBin; public float Range, SincePass; public bool Missile; }
@@ -53,7 +53,7 @@ static partial class Situations
         readonly float[] _cl = new float[2], _prevEh = { float.NaN, float.NaN };
         readonly float[,] _hold = new float[TailCones.Length, 2];
         readonly ShotEvent?[] _launch = new ShotEvent?[2];
-        readonly Dictionary<(int, int, int), EmDiagram>[] _em = { new Dictionary<(int, int, int), EmDiagram>(), new Dictionary<(int, int, int), EmDiagram>() };
+        readonly Dictionary<(int, int), EmDiagram>[] _em = { new Dictionary<(int, int), EmDiagram>(), new Dictionary<(int, int), EmDiagram>() };
 
         public Prof(Aircraft row, Aircraft col)
         {
@@ -68,13 +68,13 @@ static partial class Situations
         float Stall(int s) => StallSpeed(_jets[s].Body, _jets[s].Altitude, _cl[s]);
         int BinNow(int s) => BinOf(_jets[s].Speed / Stall(s));
 
-        /// <summary>The lift-limit rate (rad/s) at the jet's speed, from a diagram per 250 m band, missile count and tenth of fuel.</summary>
+        /// <summary>The lift-limit rate (rad/s) at the jet's speed, from a diagram per 250 m band and missile count.</summary>
         float Envelope(int s)
         {
             var a = _jets[s];
-            var key = ((int)MathF.Floor(a.Altitude / BandHeight), a.Missiles, (int)(10f * a.Fuel / Math.Max(a.Body.Frame.MaxFuel, 1f)));
+            var key = ((int)MathF.Floor(a.Altitude / BandHeight), a.Missiles);
             if (!_em[s].TryGetValue(key, out var d))
-                _em[s][key] = d = EmDiagram.For(a.Body.Frame, a.Body.Fbw, (key.Item1 + 0.5f) * BandHeight, a.Fuel, a.Body.StoresMass, a.Body.StoresDrag);
+                _em[s][key] = d = EmDiagram.For(a.Body.Frame, a.Body.Fbw, (key.Item1 + 0.5f) * BandHeight, a.Body.StoresMass, a.Body.StoresDrag);
             return EnvelopeAt(d, a.Speed);
         }
 
@@ -97,10 +97,10 @@ static partial class Situations
             var (p, q) = (_jets[0], _jets[1]);
             var j = bins[0];
             Joint[j, JRowRate] += p.TurnRate * SimMath.Rad2Deg * dt;
-            Joint[j, JRowH] += p.Altitude * dt; Joint[j, JRowFuel] += p.Fuel * dt;
+            Joint[j, JRowH] += p.Altitude * dt;
             Joint[j, JRowStM] += p.Body.StoresMass * dt; Joint[j, JRowStD] += p.Body.StoresDrag * dt;
             Joint[j, JColRate] += q.TurnRate * SimMath.Rad2Deg * dt; Joint[j, JColV] += q.Speed * dt;
-            Joint[j, JColH] += q.Altitude * dt; Joint[j, JColFuel] += q.Fuel * dt;
+            Joint[j, JColH] += q.Altitude * dt;
             Joint[j, JColStM] += q.Body.StoresMass * dt; Joint[j, JColStD] += q.Body.StoresDrag * dt;
 
             // Tail-first: one jet inside the cone off the other's tail and inside 1,200 m, held 2 s. Recorded when the hold completes.
@@ -201,10 +201,10 @@ static partial class Situations
     static void ProfileRun(int matches, Terrain terrain, Report report)
     {
         Console.WriteLine($"SITUATIONS PROFILE (#188), Pull v Manage, {matches} fights a start: speed as a multiple of each jet's own 1 g stall speed at its height\n");
-        // The reference jet for the bins' m/s and Pa: a Base jet as it spawns (full fuel, full loadout).
+        // The reference jet for the bins' m/s and Pa: a Base jet as it spawns (full loadout).
         var refBody = All[0].Create(1, terrain).Aircraft[0].Body;
         float cl = refBody.LiftCoefficient(refBody.Fbw.MaxAlpha);
-        var refEm = EmDiagram.For(refBody.Frame, refBody.Fbw, 1000f, refBody.Fuel, refBody.StoresMass, refBody.StoresDrag);
+        var refEm = EmDiagram.For(refBody.Frame, refBody.Fbw, 1000f, refBody.StoresMass, refBody.StoresDrag);
         float corner = refEm.CornerSpeed / refEm.StallSpeed;
         float wingLoad = refBody.Mass * SimMath.G / (refBody.Frame.WingArea * cl); // q at 1.0 x the stall speed, any height
         float Vs(float h) => StallSpeed(refBody, h, cl);
@@ -339,7 +339,7 @@ static partial class Situations
         double pullRate = J(JRowRate), mngRate = J(JColRate), gap = pullRate - mngRate;
         int events = pullTails.Count(e => e.WhoBin == best);
         float c = BinCentre(best);
-        var pullBody = new FlightBody { Frame = refBody.Frame, Fbw = refBody.Fbw, Fuel = (float)J(JRowFuel), StoresMass = (float)J(JRowStM), StoresDrag = (float)J(JRowStD) };
+        var pullBody = new FlightBody { Frame = refBody.Frame, Fbw = refBody.Fbw, StoresMass = (float)J(JRowStM), StoresDrag = (float)J(JRowStD) };
         float vsPull = StallSpeed(pullBody, (float)J(JRowH), cl);
         float vs1 = StallSpeed(refBody, 1000f, cl), vs5 = StallSpeed(refBody, 5000f, cl);
         Console.WriteLine($"Deciding bin: {BinName(best)} x the stall speed ({c * vs1:0} m/s at 1 km, {c * vs5:0} m/s at 5 km, {c * c * wingLoad:0} Pa at its centre): "
@@ -355,7 +355,7 @@ static partial class Situations
         }
         else
         {
-            var mngEm = EmDiagram.For(refBody.Frame, refBody.Fbw, (float)J(JColH), (float)J(JColFuel), (float)J(JColStM), (float)J(JColStD));
+            var mngEm = EmDiagram.For(refBody.Frame, refBody.Fbw, (float)J(JColH), (float)J(JColStM), (float)J(JColStD));
             float sus = SustainedAt(mngEm, (float)J(JColV)) * SimMath.Rad2Deg;
             m["manageSpeed"] = J(JColV); m["manageHeight"] = J(JColH); m["manageSustained"] = float.IsNaN(sus) ? -1 : sus;
             Console.WriteLine($"Manage there: {J(JColV):0} m/s at {J(JColH):0} m, sustained rate {(float.IsNaN(sus) ? "none (cannot hold level)" : $"{sus:0.0} deg/s")}, flown {mngRate:0.0} deg/s.");
@@ -367,7 +367,7 @@ static partial class Situations
             else
             {
                 branch = "target";
-                var pullEm = EmDiagram.For(refBody.Frame, refBody.Fbw, (float)J(JRowH), pullBody.Fuel, pullBody.StoresMass, pullBody.StoresDrag);
+                var pullEm = EmDiagram.For(refBody.Frame, refBody.Fbw, (float)J(JRowH), pullBody.StoresMass, pullBody.StoresDrag);
                 float env = EnvelopeAt(pullEm, c * vsPull) * SimMath.Rad2Deg;
                 double target = env - mngRate;
                 m["pullEnvelope"] = env; m["target"] = target;

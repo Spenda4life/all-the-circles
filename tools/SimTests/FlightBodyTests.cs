@@ -47,7 +47,7 @@ namespace AllTheCircles.Tests
         public void AGlideNeverGainsEnergy()
         {
             var b = Jet(220f, 5000f);
-            b.Fuel = 0f;
+            b.Frame.DryThrust = b.Frame.BurnerThrust = 0f; // engine out
             float last = Energy(b);
             var rng = new Random(4);
             for (int s = 0; s < 20; s++)
@@ -259,15 +259,14 @@ namespace AllTheCircles.Tests
             foreach (float alt in new[] { 1000f, 4000f, 8000f })
             {
                 var top = Jet(250f, alt);
-                Fly(top, 120f, new PilotInput { Throttle = 1f }, () => top.Fuel = 1200f);
+                Fly(top, 120f, new PilotInput { Throttle = 1f });
                 var cruise = Jet(180f, alt);
-                Fly(cruise, 120f, default, () => cruise.Fuel = 1200f);
+                Fly(cruise, 120f, default);
                 TestContext.WriteLine($"REPORT alt {alt}: burner top {top.Speed:0} m/s (M{top.Mach:0.00}), cruise {cruise.Speed:0} m/s");
                 float best = 0f, atV = 0f;
                 for (float v = 90f; v <= 300f; v += 10f)
                 {
                     var b = Jet(v, alt);
-                    b.Fuel = 1200f;
                     SetBank(b, 80f);
                     Fly(b, 0.8f, new PilotInput { Pitch = 1f });
                     Vector3 d0 = b.Velocity;

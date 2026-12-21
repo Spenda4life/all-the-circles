@@ -722,6 +722,7 @@ namespace AllTheCircles.Game
             DrawDesignationArrow(w, me, mePos);
             DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
             DrawGunPipper(w, me, mePos);
+            DrawThreatArc(me);
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
@@ -997,16 +998,6 @@ namespace AllTheCircles.Game
                     barY += 20 * _scale;
                 }
                 cy = barY + 4 * _scale; // no "break hard / flares" line under the bars (owner's ask, 2026-12-21): the bars say it
-            }
-            if (me.Fuel <= 0f)
-            {
-                Text(R(0, cy, W, 40 * _scale), "FLAMEOUT: GLIDE", _big.With(Warn));
-                cy += 44 * _scale;
-            }
-            else if (me.FuelFraction < SimConfig.BingoFraction)
-            {
-                if (flash) Text(R(0, cy, W, 40 * _scale), "BINGO FUEL", _big.With(Amber));
-                cy += 44 * _scale;
             }
             float vy = me.Velocity.Y;
             if (me.Clearance < 300f && vy < 0 || (vy < -1f && me.Clearance / -vy < 6f))

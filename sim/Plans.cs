@@ -51,7 +51,7 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The team plans. Each is a real choice a squad could make on the map before the merge, with a cost:
-    /// height costs time, low costs sight and energy, the burner costs fuel and heat, splitting costs mutual support.
+    /// height costs time, low costs sight and energy, the burner costs heat and threat, splitting costs mutual support.
     /// </summary>
     public static class Plans
     {

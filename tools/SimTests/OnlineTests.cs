@@ -570,7 +570,7 @@ namespace AllTheCircles.Tests
                         }
                     // A backlog of long events: a burst at the start, then one a tick.
                     int burst = !backlog ? 0 : k == 60 ? 80 : 1;
-                    for (int i = 0; i < burst; i++) s.World.Events.Add(new SimEvent { Type = SimEventType.Flameout, Time = s.World.Time, ActorId = i % 8, TargetId = -1, Text = text });
+                    for (int i = 0; i < burst; i++) s.World.Events.Add(new SimEvent { Type = SimEventType.FlaresEmpty, Time = s.World.Time, ActorId = i % 8, TargetId = -1, Text = text });
 
                     s.Frame();
                     history.Record();

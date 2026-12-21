@@ -271,7 +271,7 @@ namespace AllTheCircles.Game
             if (_selected.Contains(a)) Circle(p, 15 * _s, Colors.White, 2f);
             string warn = "";
             if (a.Threat != null) { Circle(p, 21 * _s, Enemy, Flash ? 4f : 2f); warn = $" <color=#ff5540><b>MISSILE {Mathf.Min(a.ThreatTime, 99f):0}s</b></color>"; }
-            Tag(p, $"{(a == Me ? "YOU" : a.Name)} {Conv.Ft(a.Altitude)} F{a.FuelFraction * 100f:0}%{warn}", c);
+            Tag(p, $"{(a == Me ? "YOU" : a.Name)} {Conv.Ft(a.Altitude)}{warn}", c);
         }
 
         private void DrawEnemies()
@@ -351,9 +351,8 @@ namespace AllTheCircles.Game
                 string who = a == Me ? "YOU" : a.Name;
                 var t = R(r.Position.X + 8 * _s, r.Position.Y + 5 * _s, r.Size.X, r.Size.Y);
                 if (!a.Alive) { Text(t, $"{who}  DOWN", _label.With(Grey)); continue; }
-                string fuel = a.FuelFraction < SimConfig.BingoFraction ? "#ff5540" : "#ffffff";
                 string hidden = a.Altitude < SimConfig.SweepFloor ? " <color=#73ff8c>hidden</color>" : "";
-                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{Conv.Ft(a.Altitude)} · {a.Speed * Conv.Knots:0} kt · <color={fuel}>fuel {a.FuelFraction * 100f:0}%</color>{hidden}\nmissiles {a.Missiles} · flares {a.Flares}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
+                Text(t, $"<color=#{ColorOf(a).ToHtml(false)}><b>{who}</b></color>\n{Conv.Ft(a.Altitude)} · {a.Speed * Conv.Knots:0} kt{hidden}\nmissiles {a.Missiles} · flares {a.Flares}\n<color=#ffcc4d>{OrderText(a)}</color>", _small);
             }
         }
 
@@ -374,8 +373,6 @@ namespace AllTheCircles.Game
             }
             else if (Me.OutOfBoundsTime > 0f) { text = $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - Me.OutOfBoundsTime:0}s"; bg = new Color(0.6f, 0.1f, 0f); }
             else if (near < SimConfig.MergeRange) { text = $"MERGE {Conv.Nm(near)}   {InputReader.Prompt(Bind.Map)}: fly"; bg = new Color(0.45f, 0.35f, 0f); }
-            else if (Me.Fuel <= 0f) { text = "OUT OF FUEL"; bg = new Color(0.5f, 0.1f, 0f); }
-            else if (Me.FuelFraction < SimConfig.BingoFraction) text = "BINGO FUEL";
             Fill(r, bg);
             Text(r, text, _big);
         }

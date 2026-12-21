@@ -232,7 +232,6 @@ namespace AllTheCircles.Game
                     DrawLine(c + new Vector2(-s, s), c + new Vector2(s, -s), col, t * 1.5f);
                     DrawLine(c + new Vector2(0, -s * 1.3f), c + new Vector2(0, s * 1.3f), col, t * 1.5f);
                     break;
-                case MarkShape.Flame: DrawPolyline(new[] { c + new Vector2(-s, s), c + new Vector2(0, -s), c + new Vector2(s, s) }, col, t, true); break;
                 case MarkShape.Break: // a gap in the line: the player is out of the seat
                     DrawLine(c + new Vector2(-s * 0.45f, -s), c + new Vector2(-s * 0.45f, s), col, t);
                     DrawLine(c + new Vector2(s * 0.45f, -s), c + new Vector2(s * 0.45f, s), col, t);
