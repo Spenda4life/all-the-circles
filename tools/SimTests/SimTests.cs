@@ -849,25 +849,8 @@ namespace AllTheCircles.Tests
         // A guns-only bot extends too now (BotStyle.Tactics): see BotTacticsTests.
     }
 
-    public class OrderTests
+    public class FormationTests
     {
-        [TestCase(6000f)]
-        [TestCase(1500f)]
-        public void MoveToReachesThePointAndAltitude(float altitude)
-        {
-            var w = new World(3);
-            T.Park(w, 1);
-            var a = T.Jet(w, 0, new Vector3(0, 4000, 0), SimMath.Forward, 220f, new BotBrain(1));
-            var point = new Vector3(8000, 0, 10000);
-            a.Order = Order.MoveTo(point, altitude);
-            float closest = float.MaxValue;
-            T.Run(w, 150, () => closest = Math.Min(closest, SimMath.Flat(a.Position - point).Length()));
-            Assert.That(a.Alive, Is.True, a.DeathCause);
-            Assert.That(closest, Is.LessThan(3000f), "gets to the point");
-            Assert.That(a.Altitude, Is.EqualTo(altitude).Within(300f), "and to the altitude");
-            Assert.That(SimMath.Flat(a.Position - point).Length(), Is.LessThan(6000f), "then stays around it");
-        }
-
         [Test]
         public void FollowEndsUpNearTheLeader()
         {
@@ -875,11 +858,11 @@ namespace AllTheCircles.Tests
             T.Park(w, 1);
             var leader = T.Jet(w, 0, new Vector3(0, 6000, -20000), SimMath.Forward, 220f, new CruisePilot { Speed = 210f });
             var follower = T.Jet(w, 0, new Vector3(-2000, 6000, -23000), SimMath.Forward, 220f, new BotBrain(2));
-            follower.Order = Order.Follow(leader.Id);
+            follower.LeaderId = leader.Id;
             T.Run(w, 120);
             Assert.That(follower.Alive && leader.Alive, Is.True);
             Assert.That(Vector3.Distance(follower.Position, leader.Position), Is.LessThan(1000f));
-            Assert.That(follower.Order.Kind, Is.EqualTo(OrderKind.Follow));
+            Assert.That(follower.LeaderId, Is.EqualTo(leader.Id));
         }
 
         [Test]
@@ -889,12 +872,12 @@ namespace AllTheCircles.Tests
             T.Park(w, 1);
             var leader = T.Jet(w, 0, new Vector3(0, 6000, -20000), SimMath.Forward);
             var follower = T.Jet(w, 0, new Vector3(0, 6000, -21000), SimMath.Forward, 220f, new BotBrain(2));
-            follower.Order = Order.Follow(leader.Id);
+            follower.LeaderId = leader.Id;
             T.Run(w, 1);
-            Assert.That(follower.Order.Kind, Is.EqualTo(OrderKind.Follow));
+            Assert.That(follower.LeaderId, Is.EqualTo(leader.Id));
             leader.Alive = false;
             T.Run(w, 0.1f);
-            Assert.That(follower.Order.Kind, Is.EqualTo(OrderKind.None));
+            Assert.That(follower.LeaderId, Is.EqualTo(-1), "free to hunt");
         }
 
         [Test]
@@ -902,14 +885,16 @@ namespace AllTheCircles.Tests
         {
             var w = new World(3);
             T.Park(w, 1);
-            var leader = T.Jet(w, 0, new Vector3(0, 6000, 5000), SimMath.Forward, 260f, new CruisePilot { Speed = 300f });
-            var pilot = new PlayerPilot { FollowOrder = true };
-            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, pilot);
+            var pilot = new PlayerPilot { HoldCourse = true };
+            var me = T.Jet(w, 0, new Vector3(0, 500, 0), SimMath.Forward, 160f, pilot); // slow and under the floor: it wants speed and height
             me.IsPlayer = true;
-            me.Order = Order.Follow(leader.Id);
-            T.Run(w, 20, () => Assert.That(me.Engine, Is.Not.EqualTo(EngineState.Burner)));
+            T.Run(w, 45, () => Assert.That(me.Engine, Is.Not.EqualTo(EngineState.Burner)));
 
-            pilot.FollowOrder = false;
+            Assert.That(me.Alive, Is.True, me.DeathCause);
+            Assert.That(me.Altitude, Is.GreaterThan(SimConfig.HoldCourseFloor - 100f), "climbs to the lowest height it holds");
+            Assert.That(Math.Abs(me.Position.X), Is.LessThan(200f), "straight on");
+
+            pilot.HoldCourse = false;
             pilot.Stick.Throttle = 1f;
             T.Run(w, 3);
             Assert.That(me.Engine, Is.EqualTo(EngineState.Burner), "the player can still light it by hand");

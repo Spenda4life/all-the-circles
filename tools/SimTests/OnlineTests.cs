@@ -282,7 +282,7 @@ namespace AllTheCircles.Tests
             TestContext.WriteLine($"max correction {c.MaxCorrection:0.000} m, snapshot {c.LastSnapshotBytes} B, delay {c.RoundTrip * 1000:0} ms");
             Assert.That(c.MaxCorrection, Is.LessThan(0.5f), "same code, same stick: the replay lands where the prediction did");
 
-            // The host's jet for this player has flown the client's stick (it is not flying its map order).
+            // The host's jet for this player has flown the client's stick (the autopilot is not holding its course).
             var hostJet = s.World.Get(c.Jet.Id);
             Assert.That(Vector3.Distance(hostJet.Position, c.Jet.Position), Is.LessThan(c.Jet.Speed * 0.2f + 5f));
         }
@@ -692,29 +692,22 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void MapOrdersGoToTheHostAndOnlyForYourSide()
+        public void BotWingmenFlyOnTheirLeaderUntilTheLeaderIsDown()
         {
             using var s = new Session(1);
             s.Run(0.5f);
             s.Launch(teamSize: 3);
             s.Run(1f);
-            var c = s.Clients[0];
-            var me = c.Jet;
-            Aircraft mate = null, enemy = null;
-            foreach (var a in c.World.Aircraft)
+            foreach (int team in new[] { 0, 1 })
             {
-                if (a.Team == me.Team && !a.IsPlayer && mate == null) mate = a;
-                if (a.Team != me.Team && enemy == null) enemy = a;
+                var lead = s.World.Aircraft.Find(a => a.Team == team && a.IsPlayer);
+                var bots = s.World.Aircraft.FindAll(a => a.Team == team && !a.IsPlayer);
+                Assert.That(bots.Count, Is.EqualTo(2));
+                Assert.That(bots.TrueForAll(b => b.LeaderId == lead.Id), Is.True, "each side's bots follow the person on it");
+                lead.Alive = false;
+                s.Run(0.2f);
+                Assert.That(bots.TrueForAll(b => b.LeaderId == -1), Is.True, "nobody left to follow: they hunt");
             }
-            Assert.That(mate, Is.Not.Null);
-            c.SendOrder(mate, Order.MoveTo(new Vector3(5000, 0, 2000), 7000f));
-            c.SendOrder(enemy, Order.MoveTo(new Vector3(-5000, 0, 0), 600f));
-            s.Run(0.5f);
-            var hostMate = s.World.Get(mate.Id);
-            Assert.That(hostMate.Order.Kind, Is.EqualTo(OrderKind.MoveTo));
-            Assert.That(hostMate.Order.Point.Y, Is.EqualTo(7000f));
-            Assert.That(s.World.Get(enemy.Id).Order.Point.Y, Is.Not.EqualTo(600f), "no orders to the other team");
-            Assert.That(mate.Order.Point.Y, Is.EqualTo(7000f), "the client's map shows the order the host took");
         }
 
         [Test]
@@ -923,12 +916,12 @@ namespace AllTheCircles.Tests
             int taken = Taken(), tick = s.World.Ticks + 20;
             foreach (float lag in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
             {
-                var bad = InputPacket(matchId, new[] { new InputMessage { Tick = tick++, AircraftId = c.Jet.Id, ViewLag = lag } }, Array.Empty<NetOrder>());
+                var bad = InputPacket(matchId, new[] { new InputMessage { Tick = tick++, AircraftId = c.Jet.Id, ViewLag = lag } });
                 s.Wires[0].Send(0, bad, bad.Length);
                 s.Frame();
                 Assert.That(Taken(), Is.EqualTo(taken), $"a view lag of {lag} is not taken");
             }
-            var good = InputPacket(matchId, new[] { new InputMessage { Tick = tick, AircraftId = c.Jet.Id, ViewLag = -5f } }, Array.Empty<NetOrder>());
+            var good = InputPacket(matchId, new[] { new InputMessage { Tick = tick, AircraftId = c.Jet.Id, ViewLag = -5f } });
             s.Wires[0].Send(0, good, good.Length);
             s.Frame();
             Assert.That(Taken(), Is.EqualTo(taken + 1), "the same input with a finite (negative) view lag is");
@@ -937,7 +930,7 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>An Input packet as a client writes it (OnlineClient.SendInput), with whatever it claims.</summary>
-        private static byte[] InputPacket(int matchId, IEnumerable<InputMessage> inputs, IEnumerable<NetOrder> orders)
+        private static byte[] InputPacket(int matchId, IEnumerable<InputMessage> inputs)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.Input);
@@ -946,9 +939,6 @@ namespace AllTheCircles.Tests
             var list = inputs.ToList();
             w.U8(list.Count);
             foreach (var m in list) { var b = m.ToBytes(); w.U8(b.Length); w.Raw(b); }
-            var ol = orders.ToList();
-            w.U8(ol.Count);
-            foreach (var o in ol) o.Write(w);
             return w.Buffer.AsSpan(0, w.Length).ToArray();
         }
 
@@ -1258,7 +1248,7 @@ namespace AllTheCircles.Tests
         private const float MarkPitch = 0.123456f, MarkRoll = -0.654321f;
 
         /// <summary>
-        /// A packet claiming to be another player's input, order or leave, sent from a different address (one that joined,
+        /// A packet claiming to be another player's input or leave, sent from a different address (one that joined,
         /// one that never did), changes nothing of that player's: the host decides whose a packet is by where it came from.
         /// </summary>
         [Test]
@@ -1289,26 +1279,16 @@ namespace AllTheCircles.Tests
             s.Run(2f);
             var victimJet = s.World.Get(victim.Jet.Id);
             var attackerJet = s.World.Get(attacker.Jet.Id);
-            var victimMate = s.World.Aircraft.Find(a => a.Team == victimJet.Team && !a.IsPlayer);
-            var attackerMate = s.World.Aircraft.Find(a => a.Team == attackerJet.Team && !a.IsPlayer);
-            Assert.That(victimMate, Is.Not.Null);
-            Assert.That(attackerMate, Is.Not.Null);
             int matchId = s.Server.Match.MatchId;
             bool victimMarked = false, attackerMarked = false, anyMarked = false;
-            ushort seq = 0;
             for (int k = 0; k < 4 * SimConfig.TickRate; k++)
             {
-                // Inputs for the victim's jet, a little ahead of the host (so they're the first for their ticks), and orders for
-                // the victim's jet and its team's bot: from the attacker's address, and from the stranger's.
+                // Inputs for the victim's jet, a little ahead of the host (so they're the first for their ticks):
+                // from the attacker's address, and from the stranger's.
                 int tick = s.World.Ticks + 20;
                 var inputs = new[] { new InputMessage { Tick = tick, AircraftId = victimJet.Id, Input = new ControlInput { Pitch = MarkPitch, Roll = MarkRoll, Throttle = 1f }, MissileShots = 1000 } };
-                var orders = new[]
-                {
-                    new NetOrder { Seq = ++seq, AircraftId = victimJet.Id, Order = Order.MoveTo(new Vector3(1000, 0, 1000), 4321f) },
-                    new NetOrder { Seq = ++seq, AircraftId = victimMate.Id, Order = Order.MoveTo(new Vector3(1000, 0, 1000), 4321f) },
-                };
-                var forged = InputPacket(matchId, inputs, orders);
-                var fromStranger = InputPacket(matchId, new[] { inputs[0] with { Tick = tick + 1 } }, orders);
+                var forged = InputPacket(matchId, inputs);
+                var fromStranger = InputPacket(matchId, new[] { inputs[0] with { Tick = tick + 1 } });
                 s.Wires[1].Send(0, forged, forged.Length);
                 s.Net.Host.Inject(stranger, fromStranger, fromStranger.Length);
                 var bye = new[] { (byte)PacketType.Bye };
@@ -1322,18 +1302,10 @@ namespace AllTheCircles.Tests
                     if (a == attackerJet) attackerMarked |= marked;
                 }
             }
-            // The control: the attacker's order for its own team's bot is taken (so the packets above did arrive and parse).
-            var own = InputPacket(matchId, Array.Empty<InputMessage>(), new[] { new NetOrder { Seq = ++seq, AircraftId = attackerMate.Id, Order = Order.MoveTo(new Vector3(-1000, 0, 1000), 4567f) } });
-            s.Wires[1].Send(0, own, own.Length);
-            s.Run(0.5f);
-
             Assert.That(victimMarked, Is.False, "the victim's jet never flew a forged input");
             Assert.That(anyMarked, Is.False, "nor did anyone else's but the attacker's own");
             Assert.That(attackerMarked, Is.True, "the attacker's packets were taken, as the attacker's own stick");
             Assert.That(victimJet.Pilot, Is.InstanceOf<RemotePilot>());
-            Assert.That(victimJet.Order.Point.Y, Is.Not.EqualTo(4321f), "no orders to another person's jet");
-            Assert.That(victimMate.Order.Point.Y, Is.Not.EqualTo(4321f), "nor to the other team's bots");
-            Assert.That(attackerMate.Order.Point.Y, Is.EqualTo(4567f), "orders to your own team's bots are taken");
             Assert.That(s.Server.Players.Exists(p => p.Id == victim.MyId), Is.True, "a leave from another address doesn't remove the victim");
             Assert.That(victim.State, Is.EqualTo(OnlineClient.Status.InMatch));
             Assert.That(s.Server.Faults, Is.Zero);
@@ -1361,7 +1333,7 @@ namespace AllTheCircles.Tests
             var rng = new Random(5);
             var discover = new byte[] { (byte)PacketType.Discover, NetConfig.ProtocolVersion & 0xFF, NetConfig.ProtocolVersion >> 8 };
             var hello = HelloPacket("Stranger", 0);
-            var input = InputPacket(1, new[] { new InputMessage { Tick = 1 } }, Array.Empty<NetOrder>());
+            var input = InputPacket(1, new[] { new InputMessage { Tick = 1 } });
             int asked = 0;
             void Strangers(int frames)
             {
@@ -1396,39 +1368,26 @@ namespace AllTheCircles.Tests
 
         /// <summary>
         /// One in five datagrams arrives twice and nearly a third are held back up to 150 ms more (on top of 40 ms of lag, its
-        /// jitter and 5% loss), both ways: every event still arrives once, every map order is applied once and the last one
-        /// stands, and prediction stays within a stated tolerance.
+        /// jitter and 5% loss), both ways: every event still arrives once, every input is taken once, and prediction stays within a stated tolerance.
         /// </summary>
         [Test]
         public void DuplicatedAndReorderedPacketsChangeNothing()
         {
             using var s = new Session(2, lag: 0.04f, loss: 0.05f, duplicate: 0.2f, reorder: 0.3f);
             s.Run(1f);
-            s.Launch(seed: 3, teamSize: 3); // a bot on each side to give orders to
+            s.Launch(seed: 3, teamSize: 3);
             var c = s.Clients[0];
-            int sent = 0;
-            Aircraft mate = null;
-            Order last = default;
-            for (int k = 0; k < 200 * SimConfig.TickRate; k++)
-            {
-                s.Frame();
-                if (k % 120 != 60 || c.World == null || !c.Running) continue;
-                mate ??= c.World.Aircraft.Find(a => a.Team == c.Jet.Team && !a.IsPlayer);
-                if (mate == null || !mate.Alive || s.World.State != MatchState.Running) continue;
-                last = Order.MoveTo(new Vector3(sent % 7 * 1000f - 3000f, 0, 2000f), 1000f + sent * 100f);
-                c.SendOrder(mate, last);
-                sent++;
-            }
+            for (int k = 0; k < 200 * SimConfig.TickRate; k++) s.Frame();
+            var peers = new List<OnlineHost.PeerStatus>();
+            s.Server.PeerStatuses(peers);
             s.Run(3f);
-            TestContext.WriteLine($"match {s.World.State} at {s.World.Time:0} s, mate {mate?.Id}, my jet {c.Jet?.Id} team {c.Jet?.Team}, alive {c.Jet?.Alive}");
+            TestContext.WriteLine($"match {s.World.State} at {s.World.Time:0} s, my jet {c.Jet?.Id} team {c.Jet?.Team}, alive {c.Jet?.Alive}");
             var corr = new List<float>(c.Net.Corrections);
             corr.Sort();
             float median = corr[corr.Count / 2], p95 = corr[(int)(corr.Count * 0.95f)];
-            TestContext.WriteLine($"orders sent {sent}, taken {s.Server.OrdersTaken}; corrections median {median:0.00} m, 95% {p95:0.00} m, max {c.MaxCorrection:0.0} m; {c.Net.StaleSnapshots} stale snapshots");
+            TestContext.WriteLine($"inputs taken {string.Join(", ", peers.Select(p => p.InputsTaken))} in {s.World.Ticks} ticks; corrections median {median:0.00} m, 95% {p95:0.00} m, max {c.MaxCorrection:0.0} m; {c.Net.StaleSnapshots} stale snapshots");
             AssertEveryEventOnce(s);
-            Assert.That(sent, Is.GreaterThan(10));
-            Assert.That(s.Server.OrdersTaken, Is.EqualTo(sent), "each order applied once");
-            if (s.World.Get(mate.Id).Alive) Assert.That(s.World.Get(mate.Id).Order.Point, Is.EqualTo(last.Point), "the last order stands");
+            foreach (var p in peers) Assert.That(p.InputsTaken, Is.InRange(1000, s.World.Ticks + NetConfig.MaxInputLead), "each input taken once, though it came several times");
             Assert.That(c.Net.StaleSnapshots, Is.GreaterThan(100), "the network did repeat and reorder");
             // Stated tolerance: as with lag and loss alone (PredictionStaysCloseWithLagAndLoss).
             Assert.That(median, Is.LessThan(1f));

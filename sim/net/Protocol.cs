@@ -9,7 +9,7 @@ namespace AllTheCircles.Sim.Net
     public static class NetConfig
     {
         /// <summary>Bump whenever a packet changes shape or the sim changes in a way that breaks prediction.</summary>
-        public const ushort ProtocolVersion = 15; // 15: no fuel in a jet's state (14 is the large-tsd branch's); 13: threat (jets' lock and base threat, each missile's threat) with the stall latch; 12: the stall latch in the own jet's state, dev values indexed by a byte, or threat replaces the lock; 11: the host's debrief is sent to everyone watching (DebriefSync)
+        public const ushort ProtocolVersion = 15; // 15: no fuel in a jet's state; 14: no map orders in inputs or snapshots; 13: threat (jets' lock and base threat, each missile's threat) with the stall latch; 12: the stall latch in the own jet's state, dev values indexed by a byte, or threat replaces the lock; 11: the host's debrief is sent to everyone watching (DebriefSync)
         /// <summary>
         /// From this protocol on, the hello, the Reject and the LAN reply start with the same fields in every later version
         /// (docs/network.md, "Same build only"): the protocol number, then the sender's <see cref="BuildId"/>. So a build can
@@ -52,8 +52,6 @@ namespace AllTheCircles.Sim.Net
         // Limits on what the host takes from the network (docs/network.md, "Packets the host doesn't trust"; docs/decisions.md).
         /// <summary>Inputs one packet may carry: the newest and the <see cref="InputRedundancy"/> before it. More: the packet is dropped.</summary>
         public const int MaxInputsPerPacket = InputRedundancy + 1;
-        /// <summary>Unconfirmed map orders a client keeps and sends (the oldest goes first). More in a packet: it is dropped.</summary>
-        public const int MaxOrdersPerPacket = 32;
         /// <summary>Inputs a peer may have waiting for the next tick; the rest of a burst is dropped.</summary>
         public const int MaxArrivedInputs = 64;
         /// <summary>Ticks ahead of the host an input may claim (10 s). Further ahead it could never be flown, so it is dropped.</summary>
@@ -98,13 +96,13 @@ namespace AllTheCircles.Sim.Net
     {
         // client -> host
         Hello = 1,      // join, the player's lobby choices and seat token; repeated while in the lobby or reconnecting
-        Input = 2,      // the latest ticks of stick (InputMessage), acks, map orders
+        Input = 2,      // the latest ticks of stick (InputMessage), event ack
         Bye = 3,
         Discover = 4,   // broadcast on the LAN: is anyone hosting?
         ReplayAsk = 5,  // chunks of the host's replay of the last match (issue #139)
         // host -> client
         Lobby = 10,
-        Snapshot = 11,  // events, order ack, then a Snapshot
+        Snapshot = 11,  // who is a person, events, then a Snapshot
         Reject = 12,
         Closed = 13,    // the host stopped hosting
         DiscoverReply = 14,
@@ -278,44 +276,5 @@ namespace AllTheCircles.Sim.Net
             _pos += n;
             return s;
         }
-    }
-
-    /// <summary>A map order from a client, numbered so the host applies each one once.</summary>
-    public struct NetOrder
-    {
-        public ushort Seq;
-        public int AircraftId;
-        public Order Order;
-
-        public void Write(ByteWriter w)
-        {
-            w.U16(Seq);
-            w.U8(AircraftId);
-            WriteOrder(w, Order);
-        }
-
-        public static NetOrder Read(ref ByteReader r) => new NetOrder { Seq = (ushort)r.U16(), AircraftId = r.U8(), Order = ReadOrder(ref r) };
-
-        public static void WriteOrder(ByteWriter w, in Order o)
-        {
-            w.U8((int)o.Kind);
-            if (o.Kind == OrderKind.MoveTo) w.Vec3(o.Point);
-            else if (o.Kind == OrderKind.Follow) w.U8(o.LeaderId);
-        }
-
-        public static Order ReadOrder(ref ByteReader r)
-        {
-            var o = new Order { Kind = (OrderKind)r.U8() };
-            if (o.Kind == OrderKind.MoveTo) o.Point = r.Vec3();
-            else if (o.Kind == OrderKind.Follow) o.LeaderId = r.U8();
-            else o.Kind = OrderKind.None;
-            return o;
-        }
-    }
-
-    /// <summary>Sequence numbers that wrap: is a newer than b?</summary>
-    public static class Seq
-    {
-        public static bool Newer(ushort a, ushort b) => (short)(a - b) > 0;
     }
 }

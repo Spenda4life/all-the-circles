@@ -10,6 +10,28 @@ namespace AllTheCircles.Sim
     /// </summary>
     public static class Autopilot
     {
+        /// <summary>
+        /// Straight on, at this height or the lowest it may hold, for a player who isn't at the stick. A little under cruise
+        /// when wingmen follow, so the formation can catch up.
+        /// </summary>
+        public static Vector3 HoldCourse(World w, Aircraft a, out float speed)
+        {
+            speed = SimConfig.CruiseSpeed * (Formation.HasFollowers(w, a) ? 0.93f : 1f);
+            Vector3 ahead = SimMath.SafeNormalize(SimMath.Flat(a.Forward), SimMath.Forward);
+            return HoldAltitude(w, a, ahead, Math.Max(a.Altitude, SimConfig.HoldCourseFloor));
+        }
+
+        /// <summary>Climb or descend toward an altitude, never lower than the ground ahead allows.</summary>
+        public static Vector3 HoldAltitude(World w, Aircraft a, Vector3 heading, float altitude)
+        {
+            Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
+            float ground = 0f;
+            for (float d = 0f; d <= 6000f; d += 1500f) ground = Math.Max(ground, w.Surface(a.Position + flat * d));
+            altitude = Math.Max(altitude, ground + SimConfig.MinClearance + 150f);
+            float climb = SimMath.Clamp((altitude - a.Altitude) / 2500f, -0.3f, 0.3f);
+            return Vector3.Normalize(new Vector3(flat.X, climb, flat.Z));
+        }
+
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
@@ -302,23 +324,23 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The local player's pilot. The Godot layer writes the stick and buttons here and the sim reads them on the next tick.
-    /// While the map is open it flies the standing order instead, never on the burner.
+    /// While <see cref="HoldCourse"/> is set (nobody at the stick) the autopilot flies straight on instead, never on the burner.
     /// </summary>
     public sealed class PlayerPilot : IPilot
     {
         public ControlInput Stick;
-        public bool FollowOrder;
+        public bool HoldCourse;
         public bool GunHeld;
-        public bool FlaresHeld; // held: a pair every FlareDef.Interval, map open or not
+        public bool FlaresHeld; // held: a pair every FlareDef.Interval, at the stick or not
         public bool FireMissilePressed; // latched until the next tick reads it
 
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = new ControlInput();
-            if (FollowOrder)
+            if (HoldCourse)
             {
                 float maxG = 4f;
-                Vector3 dir = Autopilot.ApplySafety(world, self, OrderPilot.Fly(world, self, out float speed), ref maxG);
+                Vector3 dir = Autopilot.ApplySafety(world, self, Autopilot.HoldCourse(world, self, out float speed), ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
             }

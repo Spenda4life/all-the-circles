@@ -59,7 +59,8 @@ namespace AllTheCircles.Game
         /// </summary>
         public NetSession Net;
 
-        public bool MapOpen;
+        /// <summary>The TSD is enlarged over most of the screen. The player keeps flying; the cursor (mouse, or the look stick) picks bandits on it.</summary>
+        public bool TsdLarge { get; private set; }
 
         // ---- online play
         public OnlineHost Server;
@@ -116,7 +117,6 @@ namespace AllTheCircles.Game
         public float ToastUntil, DeniedUntil, HitMarkerUntil;
 
         private static bool _flightArgUsed;
-        private MapView _map;
         private DevMenu _dev;
         private Sfx _sfx;
         private FlightWorld _scenery;
@@ -177,8 +177,6 @@ namespace AllTheCircles.Game
             AddChild(hudLayer);
             _flightHud = new FlightHud { Name = "Instruments", Cam = Cam, Visible = false };
             hudLayer.AddChild(_flightHud);
-            _map = new MapView { Name = "Map", Root = this }; // below the HUD's overlays
-            hudLayer.AddChild(_map);
             _hud = new Hud { Name = "Hud", Root = this };
             hudLayer.AddChild(_hud);
             _dev = new DevMenu { Name = "Dev", OnClose = CloseDev, Visible = false };
@@ -275,7 +273,7 @@ namespace AllTheCircles.Game
             _seed++;
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
-            // following it, the enemy on a plan.
+            // in formation on it, the enemy on a plan.
             var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, Tuning = Tuning.ExportShared() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner, Jet = PlayerJet });
             start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
@@ -327,7 +325,7 @@ namespace AllTheCircles.Game
             ToastUntil = DeniedUntil = HitMarkerUntil = 0f;
             _chase.Reset(Player.Rotation.G());
             Phase = Phase.Playing;
-            SetMapOpen(false); // the match starts flying: the TSD shows the picture the map used to (owner's ask, 2026-12-13)
+            SetTsdLarge(false);
         }
 
         /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
@@ -484,7 +482,7 @@ namespace AllTheCircles.Game
             _evidence.EndMatch();
             if (Server != null) Server.EndMatch();
             ClearViews();
-            MapOpen = false;
+            TsdLarge = false;
             World = null;
             Player = null;
             Pilot = null;
@@ -511,13 +509,6 @@ namespace AllTheCircles.Game
             PortMapAsk = false;
             if (message != null) { NetMessage = message; NetOfferUpdate = offerUpdate; }
             if (was) ReturnToMenu();
-        }
-
-        /// <summary>A map order: set at once offline or on the host, sent to the host from a client.</summary>
-        public void GiveOrder(Aircraft a, Order o)
-        {
-            if (IsClient) Client.SendOrder(a, o);
-            else a.Order = o;
         }
 
         private void PollNetwork()
@@ -612,7 +603,7 @@ namespace AllTheCircles.Game
             }
             _evidence.EndMatch();
             ClearViews();
-            MapOpen = false;
+            TsdLarge = false;
             World = null;
             Net = null;
             Player = null;
@@ -767,7 +758,7 @@ namespace AllTheCircles.Game
             NetMessage = null;
             _worldRoot.Visible = false;
             _flightHud.Visible = false;
-            MapOpen = false;
+            TsdLarge = false;
             Phase = Phase.Debrief;
             _debrief.Open(bytes, followJet, autoplay);
             _debrief.Watching = false;
@@ -878,33 +869,33 @@ namespace AllTheCircles.Game
             _dev.Save();
         }
 
-        /// <summary>Offline the match stops. Online it can't: the jet flies its map order while the menu is up.</summary>
+        /// <summary>Offline the match stops. Online it can't: the jet holds its course while the menu is up.</summary>
         public void Pause()
         {
             Phase = Phase.Paused;
-            if (Online && Pilot != null) { Pilot.FollowOrder = true; Pilot.GunHeld = Pilot.FlaresHeld = false; }
+            if (Online && Pilot != null) { Pilot.HoldCourse = true; Pilot.GunHeld = Pilot.FlaresHeld = false; }
             UpdateCursor();
         }
 
-        public void Resume() { Phase = Phase.Playing; _gunBlocked = true; SetMapOpen(MapOpen); UpdateCursor(); }
+        public void Resume() { Phase = Phase.Playing; _gunBlocked = true; SetTsdLarge(TsdLarge); }
 
-        /// <summary>Switch between flying and the command map. The jet flies its standing order while the map is open.</summary>
-        public void SetMapOpen(bool open)
+        /// <summary>Enlarge the TSD or shrink it back to its corner. The player flies either way.</summary>
+        public void SetTsdLarge(bool large)
         {
-            MapOpen = open;
+            TsdLarge = large;
             if (Pilot != null)
             {
-                Pilot.FollowOrder = open;
+                Pilot.HoldCourse = false;
                 Pilot.GunHeld = false;
                 Pilot.FireMissilePressed = false;
             }
-            if (!open) _gunBlocked = true;
+            if (!large) _gunBlocked = true; // the click that picked a bandit must not fire
             UpdateCursor();
         }
 
         private void UpdateCursor()
         {
-            bool capture = Phase == Phase.Playing && !MapOpen && _shotDir == null;
+            bool capture = Phase == Phase.Playing && !TsdLarge && _shotDir == null;
             Input.MouseMode = capture ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
             if (capture) InputReader.FlushMouse();
         }
@@ -960,7 +951,6 @@ namespace AllTheCircles.Game
             }
             _hud.Visible = true;
             _hud.Tick();
-            _map.Tick();
             if (Phase == Phase.Debrief) { DebriefFrame(dt); return; }
 
             if (Phase == Phase.Menu || World == null)
@@ -993,11 +983,11 @@ namespace AllTheCircles.Game
         {
             if (Phase == Phase.Over) return PadMode.Over;
             if (Phase != Phase.Playing || Player == null) return PadMode.Menu;
-            if (MapOpen) return PadMode.Map;
-            return Player.Alive ? PadMode.Fly : PadMode.Dead;
+            if (!Player.Alive) return PadMode.Dead;
+            return TsdLarge ? PadMode.Tsd : PadMode.Fly;
         }
 
-        /// <summary>In menus and on the map, either stick drives the mouse cursor.</summary>
+        /// <summary>In menus either stick drives the mouse cursor; on the large TSD only the look stick, as the other one flies.</summary>
         private Vector2 _padCursor;
         private bool _padCursorActive;
 
@@ -1032,12 +1022,13 @@ namespace AllTheCircles.Game
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
-            if (Phase == Phase.Playing && InputReader.ActPressed(Bind.Map)) SetMapOpen(!MapOpen);
+            if (Phase == Phase.Playing && Player.Alive && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
+            if (TsdLarge && !Player.Alive) SetTsdLarge(false);
             KeepDesignation();
-            if (Phase == Phase.Playing && Player.Alive && !MapOpen)
+            if (Phase == Phase.Playing && Player.Alive)
             {
                 if (InputReader.ActPressed(Bind.NextTarget)) CycleDesignation();
-                if (InputReader.ActPressed(Bind.LookAtTarget))
+                if (!TsdLarge && InputReader.ActPressed(Bind.LookAtTarget))
                 {
                     if (DesignatedId < 0) CycleDesignation(); // nothing designated: take the nearest, then hold on it
                     Padlock = !Padlock && DesignatedId >= 0;
@@ -1047,7 +1038,7 @@ namespace AllTheCircles.Game
             if (!Player.Alive && Phase == Phase.Playing)
             {
                 if (InputReader.ActPressed(Bind.TimeWarp) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
-                if ((!MapOpen && InputReader.ActPressed(Bind.NextJet)) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
+                if (InputReader.ActPressed(Bind.NextJet) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
             }
         }
 
@@ -1072,6 +1063,13 @@ namespace AllTheCircles.Game
             if (list.Count == 0) { DesignatedId = -1; return; }
             int idx = list.FindIndex(a => a.Id == DesignatedId);
             Designate(list[(idx + 1) % list.Count]);
+        }
+
+        /// <summary>A bandit picked on the large TSD. Only one the player can see can be designated.</summary>
+        public void PickTarget(int id)
+        {
+            var t = World?.Get(id);
+            if (t != null && t.Alive && t.Team != Player.Team && Player.KnownContacts.Contains(id)) Designate(t);
         }
 
         private void Designate(Aircraft t)
@@ -1125,17 +1123,15 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Stick and throttle go straight to the flight computer. Weapons (rebindable, see Keybinds): A or left mouse guns, B or right mouse missile,
-        /// LT or E (held) flares. While the map is open the autopilot flies, and the flare button still works.
+        /// LT or E (held) flares. On the large TSD the gun is off, as its button picks bandits there; the rest works.
         /// </summary>
         private void ReadPlayerInput()
         {
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);
-            if (MapOpen) { Pilot.GunHeld = false; return; }
-
             if (!InputReader.ActHeld(Bind.Gun)) _gunBlocked = false;
-            Pilot.GunHeld = InputReader.ActHeld(Bind.Gun) && !_gunBlocked;
+            Pilot.GunHeld = InputReader.ActHeld(Bind.Gun) && !_gunBlocked && !TsdLarge;
             if (InputReader.ActPressed(Bind.Missile))
             {
                 Pilot.FireMissilePressed = true;
@@ -1186,7 +1182,7 @@ namespace AllTheCircles.Game
                     case SimEventType.Kill:
                         _fx.Explosion(pos, 40f);
                         AddFeed(e.Text);
-                        if (target == Player) SetMapOpen(false);
+                        if (target == Player) SetTsdLarge(false);
                         else if (actor == Player) ShowToast("KILL", Hud.HudGreen);
                         break;
                     case SimEventType.MissileHit:
@@ -1220,6 +1216,7 @@ namespace AllTheCircles.Game
                             if (Server?.Match != null) Server.ShareReplay(Server.Match.MatchId, _evidence.LastBytes);
                         }
                         AddFeed(e.Text);
+                        if (TsdLarge) SetTsdLarge(false);
                         Phase = Phase.Over;
                         UpdateCursor();
                         break;
@@ -1289,21 +1286,22 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
-            Vector2 look = MapOpen ? Vector2.Zero : _controls.Look();
-            Vector3? held = Padlock && follow == Player && !MapOpen ? DesignatedPoint() : null;
+            Vector2 look = TsdLarge ? Vector2.Zero : _controls.Look();
+            Vector3? held = Padlock && follow == Player ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
                 (x, z) => Terrain.Surface(x, -z), _shotLook, lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
 
             _flightHud.Body = follow.Body;
-            _flightHud.Visible = !MapOpen && Player.Alive && Phase != Phase.Menu;
+            _flightHud.UnderTsd = TsdLarge;
+            _flightHud.Visible = Player.Alive && Phase != Phase.Menu;
             _flightHud.QueueRedraw();
         }
 
         // ------------------------------------------------------------------ screenshots
 
         // `godot --path . -- --shot=C:/somewhere` saves the menu, then starts a match with a bot in your seat and saves the start,
-        // a missile on us (its threat bar), the first merge and the first missile in the air, the view held on the target, a held
+        // a missile on us (its threat bar), the first merge, the enlarged TSD and the first missile in the air, the view held on the target, a held
         // flare button, then quits. For checking the look without playing.
         private string _shotDir;
         private ShotPilot _shotPilot;
@@ -1395,21 +1393,25 @@ namespace AllTheCircles.Game
                     }
                     else _shotClock = 0;
                     break;
-                case 5:
+                case 5: // the enlarged TSD
+                    if (!TsdLarge) SetTsdLarge(true);
+                    if (_shotClock > 1.0) { Save("tsd-large"); SetTsdLarge(false); }
+                    break;
+                case 6:
                     if (World.Missiles.Count > 0 && _shotClock > 1.0 || _shotClock > 60.0) Save("fight");
                     break;
-                case 6: // the view held on the designated jet
+                case 7: // the view held on the designated jet
                     if (DesignatedId < 0 && Player.Alive) CycleDesignation();
                     Padlock = DesignatedId >= 0;
                     if (_shotClock > 2.0) { Save("padlock"); Padlock = false; }
                     break;
-                case 7: // a held flare button: the stream fanning out behind the jet
-                    if (!Player.Alive) { _shot = 9; break; }
+                case 8: // a held flare button: the stream fanning out behind the jet
+                    if (!Player.Alive) { _shot = 10; break; }
                     _shotPilot.HoldFlares = true;
                     _shotLook = new Vector2(150f, 25f); // round in front, looking back at the jet and the fan behind it
                     if (_shotClock > 1.2) Save("flares");
                     break;
-                case 8: // and a moment later, the smoke it leaves
+                case 9: // and a moment later, the smoke it leaves
                     if (_shotClock > 0.6) _shotPilot.HoldFlares = false;
                     if (_shotClock > 1.5) Save("flares-smoke");
                     break;

@@ -7,7 +7,7 @@ namespace AllTheCircles.Sim.Net
     /// <summary>
     /// A friend's side of online play (docs/network.md): the lobby, then the match. The match is a <see cref="NetClient"/>
     /// (the same prediction and smoothing the simulated-link play-test uses) fed by real packets: snapshots arrive inside an
-    /// envelope that also carries what snapshots leave out (orders, who is a person, events), and the inputs it sends go
+    /// envelope that also carries what snapshots leave out (who is a person, events), and the inputs it sends go
     /// out a few to a packet, so a lost one is usually covered by the next. Engine-free.
     /// </summary>
     public sealed class OnlineClient : IDisposable
@@ -64,7 +64,7 @@ namespace AllTheCircles.Sim.Net
         public Aircraft Jet { get; private set; }
         public NetClient Net { get; private set; }
         /// <summary>The game writes the stick here every frame, exactly as it would offline.</summary>
-        public readonly PlayerPilot Pilot = new PlayerPilot { FollowOrder = true };
+        public readonly PlayerPilot Pilot = new PlayerPilot { HoldCourse = true };
         /// <summary>Let a bot fly our jet (testing without hands).</summary>
         public bool BotSeat;
         /// <summary>0..1: how far drawing is between the last two ticks.</summary>
@@ -109,8 +109,6 @@ namespace AllTheCircles.Sim.Net
         private float _accumulator;
         private bool _ticking, _eventsFresh;
         private uint _eventSeq;
-        private ushort _orderSeq;
-        private readonly List<NetOrder> _orders = new List<NetOrder>();
         private int _corrections;
 
         public OnlineClient(ITransport transport, string name, Terrain terrain, ulong token = 0)
@@ -268,7 +266,7 @@ namespace AllTheCircles.Sim.Net
             Send();
         }
 
-        /// <summary>Sends what <see cref="_w"/> holds, unless it is over the budget (it never is: at most 3 inputs and 32 orders).</summary>
+        /// <summary>Sends what <see cref="_w"/> holds, unless it is over the budget (it never is: at most 3 inputs).</summary>
         private void Send()
         {
             if (_w.Length > NetConfig.MaxDatagram) { Oversized++; return; }
@@ -374,7 +372,7 @@ namespace AllTheCircles.Sim.Net
             view.Events.Clear(); // events come from the host
             IPilot pilot = BotSeat ? new BotBrain(MyId * 31 + Match.Seed) : Pilot;
             Jet.Pilot = pilot;
-            Pilot.FollowOrder = true;
+            Pilot.HoldCourse = true;
             _down.Queue.Clear();
             _up.Queue.Clear();
             Net = new NetClient(view, slot, pilot, _down, _up);
@@ -385,7 +383,6 @@ namespace AllTheCircles.Sim.Net
             _ticking = false;
             _eventsFresh = true;
             _eventSeq = 0;
-            _orders.Clear();
             _corrections = 0;
             MaxCorrection = 0f;
             State = Status.InMatch;
@@ -409,7 +406,7 @@ namespace AllTheCircles.Sim.Net
             for (; _corrections < Net.Corrections.Count; _corrections++) MaxCorrection = Math.Max(MaxCorrection, Net.Corrections[_corrections]);
         }
 
-        /// <summary>The newest input with the couple before it, the events we have, and the orders the host hasn't confirmed.</summary>
+        /// <summary>The newest input with the couple before it, and the events we have.</summary>
         private void SendInput()
         {
             foreach (var m in _up.Queue) _recent.Add(m);
@@ -421,18 +418,7 @@ namespace AllTheCircles.Sim.Net
             _w.U32(_eventSeq);
             _w.U8(_recent.Count);
             foreach (var m in _recent) { _w.U8(m.Length); _w.Raw(m); }
-            _w.U8(_orders.Count);
-            foreach (var o in _orders) o.Write(_w);
             Send();
-        }
-
-        /// <summary>A map order. Shown at once; the host has the last word.</summary>
-        public void SendOrder(Aircraft a, Order o)
-        {
-            if (World == null || a == null) return;
-            if (_orders.Count >= 32) _orders.RemoveAt(0);
-            _orders.Add(new NetOrder { Seq = ++_orderSeq, AircraftId = a.Id, Order = o });
-            a.Order = o;
         }
 
         /// <summary>Leave the game: tell the host, close the socket.</summary>
@@ -470,7 +456,7 @@ namespace AllTheCircles.Sim.Net
             return (tick, flares);
         }
 
-        private struct Status8 { public int Id; public bool Person; public Order Order; }
+        private struct Status8 { public int Id; public bool Person; }
 
         private bool OnSnapshot(ref ByteReader r, int length)
         {
@@ -478,10 +464,9 @@ namespace AllTheCircles.Sim.Net
             if (!r.Ok) return false;
             // Snapshots of a match we aren't flying (the last one's, or one we haven't started yet) are ignored, not broken.
             if (State != Status.InMatch || Net == null || matchId != Match.MatchId) return true;
-            ushort orderApplied = (ushort)r.U16();
             int jets = r.U8();
             var status = new Status8[jets];
-            for (int i = 0; i < jets && r.Ok; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool(), Order = NetOrder.ReadOrder(ref r) };
+            for (int i = 0; i < jets && r.Ok; i++) status[i] = new Status8 { Id = r.U8(), Person = r.Bool() };
             uint firstSeq = r.U32();
             int ne = r.U8();
             if (ne > NetConfig.MaxEventsPerSnapshot) return false;
@@ -525,8 +510,6 @@ namespace AllTheCircles.Sim.Net
                 }
             }
 
-            // Orders the host has confirmed stop being resent; until then ours stand over what it says.
-            while (_orders.Count > 0 && !Seq.Newer(_orders[0].Seq, orderApplied)) _orders.RemoveAt(0);
             if (tick > _envelopeTick)
             {
                 bool first = _envelopeTick < 0; // the set-up's flags aren't news
@@ -538,7 +521,6 @@ namespace AllTheCircles.Sim.Net
                     // A seat changing hands between a person and a bot is a friend dropping out or coming back.
                     if (!first && a != Jet && a.IsPlayer != s.Person && Notices.Count < 16) Notices.Add(s.Person ? $"{a.Name} is back" : $"{a.Name} lost connection");
                     a.IsPlayer = s.Person;
-                    if (!_orders.Exists(o => o.AircraftId == s.Id)) a.Order = s.Order;
                 }
             }
 

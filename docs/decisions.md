@@ -1102,6 +1102,19 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Installing per user without the prompt (loses the firewall rule, and moves everyone's install); an updater library such as Velopack (a dependency and a new package format for what the Inno installer already does); a separate launcher.
 
+## Large TSD instead of the map (2026-12-21)
+
+**Owner's ask.** Cut the "starting screen" radar (the full-screen map) completely; its hotkey enlarges the TSD to most of the screen, where bandits can be designated. Remove sending teammates to positions and the high/mid/low logic.
+
+**Calls.**
+- The player keeps flying while the TSD is large. The map had an autopilot flying the order; with no orders there is nothing for it to fly.
+- The gun button picks the bandit. It is the button under the finger on both mouse and controller, and the gun is off there, so picking never fires. The look stick is the cursor, since the other stick is flying.
+- Bot wingmen keep flying formation on the person leading them, as they did by default, and break off to fight as before. It is a fixed `LeaderId` now, not an order.
+- "High/mid/low" is the player's altitude choice. The enemy bots' team plans, some of which come in high or low, stay: they are how bots vary their approach, and the strategy matrix is measured on them.
+- Protocol 14: orders left the client's packets and the snapshot envelope. Everyone in a game needs the same build.
+
+**Alternatives.** Holding course while the TSD is large (safer, but it hands the jet over in the middle of a fight); snapping the cursor from bandit to bandit on the controller (Tab/RB already does that).
+
 ## 2026-12-21: Fuel is cut; the HUD shows your own threat
 
 **Decision (owner).** "Let's just cut it. If using burner already increases your threat, then we can take fuel out. We can visually see afterburner kicking in. So we don't really need any help or text about being in burner. We probably just need some way to visually see what our threat is." Supersedes "fuel is the clock" (2026-12-10) and the fuel-burn entry (2026-12-13, #114).
@@ -1112,7 +1125,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - *Weight.* The 1,500 kg a jet started with is folded into its mass (`Airframe.EmptyMass` 7,600 → 9,100 kg), so both jets, their EM diagrams and the balance measured on them stay what they were at the start of a match. Jets no longer get lighter late in a fight. The dev menu's value has a new name, so a saved override of the old one is not applied to the new meaning.
 - *What "my threat" is.* The most threat a missile fired at you this moment would carry (`Aircraft.ThreatOnMe`): your base threat, plus what an armed enemy with its seeker on you has built. It counts only enemies your team can see. Heat-seekers give no warning, and the threat design turned down a warning of an unseen enemy building threat, so sneaking up still works. A client works it out from what the snapshot already carries.
 - *How it looks.* A thin arc under the jet's tail, no number and no label, nothing at 0; amber, then red past the good-shot line, on the same scale as the shot bar. It fills from the left because a first version that grew from the middle hid behind the burner's flame.
-- *Protocol 15.* A jet's state changed shape; 14 is the large-TSD branch's.
+- *Protocol 15.* A jet's state changed shape; 14 is the large TSD's.
 
 **What it costs.** Flying efficiently no longer buys flight time; its reward now is speed, height and a low threat. The ring alone ends hiding, and it does between bots (strategy.md round 21: timeouts under 1%). A lone pair that can't finish each other now runs to the 8-minute backstop, where a dry tank used to end it: 1v1 bot draws 2% → 4%.
 

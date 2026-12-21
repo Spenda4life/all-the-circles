@@ -21,8 +21,9 @@ namespace AllTheCircles.Game
 
             var th = WeaponDefs.Threat;
             float full = Mathf.Max(th.MaxBuilt + th.MaxBase, 1f);
-            var centre = new Vector2(W / 2f, H / 2f + 160 * _scale);
             float r = 215 * _scale, half = Mathf.DegToRad(30f), t = 5 * _scale;
+            // With the TSD enlarged over the jet, the arc moves into the gap below it.
+            var centre = new Vector2(W / 2f, Root.TsdLarge ? H - 40 * _scale - r : H / 2f + 160 * _scale);
             const float down = Mathf.Pi / 2f;
             float left = down + half; // screen y is down, so angles run right to left along the bottom
             float fill = 2f * half * Mathf.Clamp(_threatShown / full, 0f, 1f), line = 2f * half * th.ShotLine / full;
