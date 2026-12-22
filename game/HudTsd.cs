@@ -19,10 +19,7 @@ namespace AllTheCircles.Game
         private static readonly float[] TsdRanges = { 2.5f * Conv.NauticalMile, 5f * Conv.NauticalMile, 10f * Conv.NauticalMile, 20f * Conv.NauticalMile };
         // Range rings on each scale: whole or half miles, few enough to read at a glance (owner's ask, 2026-12-22: range is read here, not on the HUD).
         private static readonly float[] TsdRings = { 0.5f * Conv.NauticalMile, 1f * Conv.NauticalMile, 2f * Conv.NauticalMile, 5f * Conv.NauticalMile };
-        private const float TsdRingLabelDeg = -24f; // off the nose, to the left: clear of the jet ahead, and of the tags, which sit right of their marks
         private int _tsdRange = 3;
-        private int _tsdRangeShown = -1;
-        private float _tsdRescaled = -10f; // when the scale last changed: the ring labels light up for a moment
         private readonly List<Rect2> _tsdTags = new List<Rect2>();
         private readonly List<(Vector2 At, float Range, bool Designated, Color C)> _tsdOff = new List<(Vector2, float, bool, Color)>(); // enemies off the display
         private static readonly Color TsdFriend = new Color(0.45f, 0.8f, 1f), TsdEnemy = new Color(1f, 0.4f, 0.3f);
@@ -110,12 +107,11 @@ namespace AllTheCircles.Game
             while (!large && _tsdRange > 0 && near < TsdRanges[_tsdRange - 1] * 0.6f) _tsdRange--;
             float ahead = TsdRanges[_tsdRange], ring = TsdRings[_tsdRange];
             _tsdPpm = _tsdPlot.Size.Y * down / ahead;
-            if (_tsdRange != _tsdRangeShown) { _tsdRangeShown = _tsdRange; _tsdRescaled = Now; }
             _tsdTags.Clear();
             _tsdPicks.Clear();
             _tsdOff.Clear();
 
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), flying ? "TSD" : $"TSD  ·  {me.Name}", _small);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM{(flying ? "" : $"  ·  {me.Name}")}", _small);
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
             DrawSweepLine(w, me, large ? R(rect.End.X - 310 * _scale, rect.Position.Y + 3 * _scale, 300 * _scale, 18 * _scale) // clear of the warnings down the middle
@@ -130,19 +126,15 @@ namespace AllTheCircles.Game
                     ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
 
-            // Range rings round own ship, each with its distance; the outermost says the unit. Then the radar's cone and reach.
-            bool rescaled = Now - _tsdRescaled < 1.5f;
-            var ringText = text.With(rescaled ? Colors.White : new Color(HudGreen, 0.85f)).Centered();
-            int rings = Mathf.CeilToInt(ahead / ring - 0.01f) - 1; // the one at the top edge has no room for a label
+            // Range rings round own ship, each labelled ahead in the plain style the owner asked to keep (2026-12-22); the corner
+            // gives the unit. Then the radar's cone and reach.
+            int rings = Mathf.CeilToInt(ahead / ring - 0.01f) - 1; // not one on the top edge: no room for its label
             for (int i = 1; i <= rings; i++)
             {
                 float r = ring * i;
                 TsdCircle(me, me.Position, r, new Color(line, 0.3f));
-                var at = _tsdOwn + Vector2.FromAngle(Mathf.DegToRad(TsdRingLabelDeg - 90f)) * r * _tsdPpm;
-                bool unit = i == rings;
-                var box = R(at.X - (unit ? 20 : 11) * z * _scale, at.Y - 7 * z * _scale, (unit ? 40 : 22) * z * _scale, 14 * z * _scale);
-                Fill(box, new Color(0, 0.06f, 0.02f, 0.5f)); // breaks the ring, so the line doesn't run through the number
-                Text(box, $"{r / Conv.NauticalMile:0.#}{(unit ? " NM" : "")}", ringText);
+                var at = _tsdOwn + new Vector2(0, -r * _tsdPpm);
+                Text(R(at.X + 3 * _scale, at.Y - 15 * _scale, 60 * _scale, 14 * _scale), $"{r / Conv.NauticalMile:0.#}", text.With(new Color(HudGreen, 0.6f)));
             }
             float half = Mathf.DegToRad(SimConfig.RadarHalfAngle), reach = SimConfig.RadarRange * _tsdPpm;
             var radar = me.RadarOn || !SimConfig.RadarWarning ? line : new Color(line, 0.12f);
