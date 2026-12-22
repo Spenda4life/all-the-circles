@@ -108,8 +108,8 @@ static class SimRun
         public string Weapons = "guns";
         /// <summary>free (bots fly their own plan), two-circle or one-circle (both bots pick that circle at every pass).</summary>
         public string Circle = "free";
-        /// <summary>Damage per gun hit (health 100; the game's is 25, four hits).</summary>
-        public float GunDamage = 25f;
+        /// <summary>Damage per gun hit (health 100; the game's is 12.5, eight hits).</summary>
+        public float GunDamage = 12.5f;
         /// <summary>No gun shot while the target's nose is within this many degrees of the shooter (0: head-on shots allowed).</summary>
         public float NoHeadOnGunDeg = 0f;
         public int Fights = 2000;
@@ -606,10 +606,10 @@ static class SimRun
         string Own(Condition c) => c.OwnCircle != null ? ", own circle " + string.Join(", ", c.OwnCircle.Select(kv => $"{kv.Key} {kv.Value}")) : "";
         string Rules(Condition c) => (c.DepartBelowStall.HasValue ? $", departure {(c.DepartBelowStall.Value > 0f ? $"below {c.DepartBelowStall.Value:0.##} x stall" : "off")}" : "")
             + (c.DepartSeconds.HasValue ? $", departed {c.DepartSeconds.Value:0.#} s" : "")
-            + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0}" : "")
+            + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0.#}" : "")
             + (c.NoHeadOnGunDeg.HasValue ? $", head-on gun shots {(c.NoHeadOnGunDeg.Value > 0f ? $"not taken inside {c.NoHeadOnGunDeg.Value:0} deg" : "allowed")}" : "");
         md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
-        md.AppendLine($"- Gun damage {rs.GunDamage:0} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
+        md.AppendLine($"- Gun damage {rs.GunDamage:0.#} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");
         if (spec.Conditions.Any(IsMatch))

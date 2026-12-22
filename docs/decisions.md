@@ -1164,3 +1164,13 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
+
+## 2026-12-22: Guns hit half as hard, and damage shows as smoke
+
+**Decision (owner).** A kill should take about twice as many gun hits as before, with everything else about the guns the same, from every side (he considered softer hits from the front and dropped it). Every hit makes the jet smoke a little more.
+
+**Calls (agent).** `GunDef.Damage` 25 → 12.5: eight hits. Damage rather than more health, so a missile near miss hurts as much as it did. The F1 Gun page's "Damage per hit" now steps by 0.5. The smoke is drawn from health rather than counted hits, so a missile's near miss smokes too, and since every snapshot already carries every jet's health the network protocol stays at 15 (a build only plays with its own build anyway). Older replays refuse to play, as after any change of a default.
+
+**Measured** ([strategy.md](strategy.md), round 22). In the game's own 1v1 the jets' balance is unchanged, head-on gun kills halve as a share (29% → 14%), the median match goes 153 → 199 s and draws 4% → 7%.
+
+**Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).
