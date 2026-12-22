@@ -116,6 +116,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief: the follow view is the followed player's own HUD, top-down has no clouds (owner's asks, 2026-12-22): `sim/DebriefWorld.cs`, `PilotView` in the replay (format 7) and in online inputs (protocol 17)
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
 - [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves, last one flying wins; offline and online ([design.md](design.md#free-for-all))
+- [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
@@ -133,7 +134,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
 - [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
-- [ ] Bots that burn in bursts: they hold the burner as long as before, so they carry a deadly threat most of a match (2026-12-22)
+- [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, threat to cost more in a turning fight, or bots that keep their speed
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

@@ -183,7 +183,7 @@ namespace AllTheCircles.Game
                 using var json = System.Text.Json.JsonDocument.Parse(got);
                 string text = json.RootElement.GetProperty("note").GetString(), details = json.RootElement.GetProperty("details").GetString();
                 Need(text.Replace("\n", "") == note.Replace("\n", "") && text.Contains('\n'), $"the note arrived as '{text}'");
-                Need(details.Contains("flying") && details.Contains("4v4"), $"the details were '{details}'");
+                Need(details.Contains("flying") && details.Contains("4v4, 7 medium bots"), $"the details were '{details}'");
                 GD.Print($"[menu] feedback arrived: {details}");
             }
             await Until(() => !FeedbackBox.Sending, "the note to be sent");

@@ -1426,9 +1426,54 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, same seeds, before → after): rate jet 51% → 54% overall, 64% → 66% ±2 of two-circle, radius jet 62% → 59% ±2 of one-circle; nothing set 48% → 48%. Missile kills with nothing set 1,023 → 1,330 of 3,000 fights, draws 8% → 4%. Turning (4,000 m, default jet): full stick still bleeds 41 kt/s through the corner and settles at 12.3°/s; the best sustained turn is 18.3°/s at 205 m/s (17.9 at 180). No bot or jet number was retuned for it.
 
-**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. A bot that burns in bursts is the next step.
+**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. Burning in bursts was the obvious next step; it was tried and loses (next entry).
 
 **Alternatives.** More burner thrust at every speed (raises top speed, and makes hard turns free again); taking away the slow-speed loss (`StaticBurnerShare` 1: only 6 to 11% more climb at 300 kt, and it lets a jet hang on its burner).
+
+## 2026-12-22: Bots keep holding the burner in a turning fight
+
+**Decision (agent).** No burst rule for bots. The burner entry above named it as the next step; measured, it makes them worse.
+
+**Why they burn.** In 300 bot 1v1s they are on the burner 7% of the time before the first contact, and 94% of it inside 1.1 km, where they spend half the match at about 0.7 times their best turning speed. They pull themselves slow and need the engine to keep turning. Threat reaches about 130 there, but a missile also needs the shooter behind them, so the speed is worth more than the risk.
+
+**Tried** (against bots without the rule, same matches, sides swapped; 400 to 600 1v1s each, ±5; the bot comes off the burner at a threat limit and cools to a share of it):
+
+| Rule | Wins | Time at 35 threat or more |
+|---|---|---|
+| No rule, both sides | 50% | 56% |
+| Limit 20 to 80, whatever the speed | 33 to 43% | 4 to 53% |
+| The same, but the burner is allowed below 0.5 to 0.6 of the best turning speed | 35 to 43% | 43 to 54% |
+| The same, below 0.8 of it | 48% | 51% |
+| Limit 30, burner allowed below 0.9 of it | 49% (1,500), 50% at 2v2, 52% at 4v4 | 52%; 37 → 29% at 2v2, 36 → 27% at 4v4 |
+
+Cooling only with an armed enemy behind gave 37% without a speed exception and 48 to 53% with one, again with no less threat. The harmless rules hardly change anything, so none was kept.
+
+**What it means for the game.** Between bots the burner in a slow turning fight is still close to free. Making it a gamble there takes a change to the numbers (faster build, a bigger feed, less thrust when slow) or bots that keep their speed; that waits for the owner's playtest of the new burner.
+
+## 2026-12-22: Bot difficulty: Easy, Medium, Hard
+
+**Owner's ask.** "Add a bot difficulty setting. Just easy medium hard."
+
+**Calls (agent).**
+- **One choice for every bot in the match,** wingmen included, where the match size is picked. The host's pick is everyone's. It is kept between launches (`settings.cfg`) and starts at Medium.
+- **Only flying and shooting differ** (`BotLevels` in sim/Definitions.cs). Jets, weapons, damage and rules are the same at every level.
+- **Medium is the bot from before,** unchanged, and is what every harness mode flies, so the jet balance numbers stand.
+- **Hard** opens fire at up to three times the lead error, aims 0.54 s ahead rather than 0.9, and in a head-on pass shoots it out when its own gun is within 15 degrees instead of breaking off. It is always the steadiest and most watchful pilot.
+- **Easy** pulls at most 4.5 g (all it has near the ground or to miss a jet), wanders three times as much in its aim, fires only once the gun has borne for 0.3 s, takes four times as long over a missile shot, notices missiles late twice as often, forgets its flares 4 times in 10 and never takes the g limiter off.
+
+**Measured** (`BalanceHarness -- levels`, the game's own matches, each seed from both sides; 600 a pairing at 1v1, 200 at 2v2 and 4v4; share of decided matches):
+
+| | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Hard beats Medium | 83% ±3 | 84% ±5 | 87% ±5 |
+| Medium beats Easy | 84% ±3 | 77% ±6 | 78% ±6 |
+| Hard beats Easy | 95% ±2 | 91% ±4 | 88% ±5 |
+
+With the new burner in. Easy bots hit the ground in 8 of 600 1v1s against Medium (Medium: 4). How the levels feel against a person is for a play-test.
+
+**Tried** (1v1, 400 matches each against Medium, before the new burner): quicker missile shots, quicker reactions, perfect aim steadiness and never missing a missile each changed nothing (49 to 52%), and the best pilot of the old random draw won 44%. The gun decides these fights: a wider firing cone alone gave 62%, not jinking 63%, aiming less far ahead 60%, all three 86%. Without the wider cone and the jink rule the bots had no better pilot in them. A bot that never jinks scored the same as the 15 degree rule, which keeps the jink for when its own gun is no use.
+
+**Alternatives.** Making Hard the default bot (it would undo the balance work: the jets were tuned with Medium). A level per team or per bot (the ask was one simple choice).
 
 ## 2026-12-22: Send feedback from the game
 
@@ -1438,7 +1483,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **A Cloudflare Worker holds the GitHub key** ([tools/feedback-relay](../tools/feedback-relay/README.md)). A key in the game could be read out of the download. The Worker is one file with no packages, on the free plan.
 - **It is on the Esc menu,** so on every screen, and offline the match waits while you type. It isn't shown until the relay's address is set (`Feedback.RelayUrl`).
 - **While the box is open the keyboard only types** (`Keybinds.Typing`, checked where every bind is read), except Esc, which goes back to the menu. A controller gets five ready-made notes, as it can't type.
-- **What goes with a note is shown before it is sent:** build, screen, match size, bots, jet, time and frame rate. No name, address or file path.
+- **What goes with a note is shown before it is sent:** build, screen, match size, bots and their level, jet, time and frame rate. No name, address or file path.
 - **A note is never lost:** a failure says so and keeps it, also after quitting. Sending the same note again makes no second issue.
 - **Feedback is an outsider's text.** GitHub shows it as the owner's, as his key posts it, and agents act on what the owner writes. So each issue says who wrote it, has its own label and title, and CLAUDE.md has the rule. A separate private repository is the default.
 - **The hourly and daily limits are counted from the issues,** so they need no storage and hold for everyone together. Someone could use up a day's 60 and block the rest; that is better than thousands of issues.

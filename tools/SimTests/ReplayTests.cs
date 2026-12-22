@@ -177,8 +177,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(8));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 7: before free-for-all sizes
+            Assert.That(Replay.Version, Is.EqualTo(9));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 8: before bot levels
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

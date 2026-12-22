@@ -26,6 +26,8 @@ namespace AllTheCircles.Game
         public readonly Loadout PlayerLoadout = Loadouts.Game;
         /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
+        /// <summary>How good the bots are (index in <see cref="BotLevels.All"/>): offline, and for everyone when hosting.</summary>
+        public int BotLevel { get => PlayerSettings.BotLevel; set => PlayerSettings.BotLevel = value; }
         public float MouseSensitivity { get => PlayerSettings.MouseSensitivity; set => PlayerSettings.MouseSensitivity = value; }
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
@@ -139,6 +141,7 @@ namespace AllTheCircles.Game
         private float _accumulator;
         private float _alpha;
         private int _seed;
+        private int _matchLevel; // this match's bots (BotLevels.All): online, the host's pick
         private readonly Dictionary<int, Node3D> _aircraftViews = new Dictionary<int, Node3D>();
         private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
@@ -290,7 +293,7 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner, Jet = PlayerJet });
             if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
@@ -317,6 +320,7 @@ namespace AllTheCircles.Game
         /// <summary>Builds the views for <see cref="World"/> and starts flying: shared by offline, host and client.</summary>
         private void BeginMatchViews(MatchStart start)
         {
+            _matchLevel = start.Level;
             _scenery.Show(World.Terrain);
             foreach (var a in World.Aircraft)
             {
@@ -363,7 +367,7 @@ namespace AllTheCircles.Game
             LeaveOnline();
             try
             {
-                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll };
+                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel };
             }
             catch (System.Exception e)
             {
@@ -469,6 +473,7 @@ namespace AllTheCircles.Game
             KillFeed.Clear();
             Server.TeamSize = TeamSize;
             Server.FreeForAll = FreeForAll;
+            Server.Level = BotLevel;
             var s = Server.CreateMatch(++_seed);
             World = MatchSetup.Create(s, Terrain);
             Player = World.Get(s.SlotOf(0));
@@ -539,7 +544,7 @@ namespace AllTheCircles.Game
                 Server.HostPlayer.Outer = PlayerLoadout.Outer;
                 Server.HostPlayer.Inner = PlayerLoadout.Inner;
                 Server.HostPlayer.Jet = PlayerJet;
-                if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; }
+                if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; Server.Level = BotLevel; }
                 Server.Poll(now);
                 foreach (var n in Server.Notices) Note(n);
                 Server.Notices.Clear();
@@ -988,7 +993,7 @@ namespace AllTheCircles.Game
             {
                 int jets = World.Aircraft.Count, bots = World.Aircraft.FindAll(a => !a.IsPlayer).Count;
                 s.Add(World.FreeForAll ? $"free-for-all of {jets}" : $"{jets / 2}v{jets / 2}");
-                s.Add($"{bots} bots");
+                s.Add(bots == 0 ? "no bots" : $"{bots} {BotLevels.All[_matchLevel].Name.ToLowerInvariant()} bots");
                 s.Add(Player.Def.Name.ToLowerInvariant());
                 s.Add($"{(int)World.Time / 60}:{(int)World.Time % 60:00} into the match");
             }
