@@ -22,6 +22,9 @@ namespace AllTheCircles.Game
         /// <summary>m: how thick a round is drawn close up (the match's tracers are made for a shooter's seat).</summary>
         private const float KillCamTracer = 0.2f;
 
+        /// <summary>The group of missiles that are gone but whose smoke still hangs in the air.</summary>
+        private const string SpentMissiles = "spent-missiles";
+
         private enum KillCamState { None, Waiting, Playing }
         private KillCamState _killCam;
         private float _killCamClock;
@@ -170,6 +173,7 @@ namespace AllTheCircles.Game
         {
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _missileViews.Clear();
+            foreach (var spent in GetTree().GetNodesInGroup(SpentMissiles)) spent.QueueFree(); // the smoke of the ones that are gone
             foreach (var j in _jets.Values) j.ClearTrails();
             _fx.Clear();
             _blast?.Clear();

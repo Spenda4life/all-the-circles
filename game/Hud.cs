@@ -275,14 +275,19 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 $"Flares: hold {InputReader.Prompt(Bind.Flares)} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
-                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · wheel: zoom · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
                       $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
+            Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Camera distance {CameraTuning.Distance:0} m</color>", _small);
+            float metres = Slider("camera", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), CameraTuning.Distance, CameraTuning.MinDistance, CameraTuning.MaxDistance, out bool zooming);
+            if (zooming) CameraTuning.SetDistance(metres);
+            Text(R(rx + 412 * _scale, ry, bw - 412 * _scale, 24 * _scale), "<color=#cccccc>wheel, in flight</color>", _small);
+            ry += 34 * _scale;
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
             Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
             ry += 34 * _scale;
@@ -686,7 +691,7 @@ namespace AllTheCircles.Game
             Vector3 mePos = Root.InterpPosition(me);
             Quaternion meRot = Root.InterpRotation(me);
 
-            Vector3 nose = mePos + meRot * Vector3.Forward * 3000f;
+            Vector3 nose = mePos + meRot * Vector3.Forward * Root.AimRange;
             bool noseOn = Project(nose, out var nosePt);
             if (noseOn && !Root.TsdLarge && w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
 
@@ -843,20 +848,10 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
-            Aircraft t = null;
-            float best = 1800f;
-            foreach (var id in me.KnownContacts)
-            {
-                var a = w.Get(id);
-                if (a == null || !a.Alive) continue;
-                float d = SVec3.Distance(me.Position, a.Position);
-                if (d > best || SimMath.Angle(me.Forward, a.Position - me.Position) > Mathf.DegToRad(40f)) continue;
-                best = d;
-                t = a;
-            }
+            Aircraft t = Root.GunTarget(out float best);
             if (t == null) return;
             var aim = Gunnery.Aim(me, t, out _);
-            if (Project(mePos + aim.G() * 3000f, out var pp))
+            if (Project(mePos + aim.G() * Root.AimRange, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < Mathf.DegToRad(0.6f) && best < 1200f;
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;

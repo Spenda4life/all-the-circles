@@ -1,0 +1,75 @@
+using Godot;
+
+namespace AllTheCircles.Game
+{
+    /// <summary>
+    /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity, and
+    /// the pitch and look inverts. (Keybinds saves its own page.)
+    /// </summary>
+    public static class PlayerSettings
+    {
+        private const string SavePath = "user://settings.cfg", Section = "settings";
+        public static float MouseSensitivity = 1f; // mouse look
+
+        private static bool _loaded;
+        private static (float, float, bool, bool, bool) _saved, _last;
+        private static float _still;
+
+        private static (float, float, bool, bool, bool) Now =>
+            (CameraTuning.Distance, MouseSensitivity, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY);
+
+        /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
+        public static void Load()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            var f = new ConfigFile();
+            if (f.Load(SavePath) == Error.Ok)
+            {
+                CameraTuning.SetDistance(Number(f, "camera_distance", CameraTuning.Distance));
+                MouseSensitivity = Mathf.Clamp(Number(f, "mouse_sensitivity", MouseSensitivity), 0.2f, 3f);
+                FlightControls.InvertPitch = Flag(f, "invert_pitch", FlightControls.InvertPitch);
+                ChaseCamera.InvertLookX = Flag(f, "invert_look_x", ChaseCamera.InvertLookX);
+                ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
+            }
+            _saved = _last = Now;
+        }
+
+        // A hand-edited or damaged value falls back to the default.
+        private static float Number(ConfigFile f, string key, float def)
+        {
+            var v = f.GetValue(Section, key, def);
+            return v.VariantType is Variant.Type.Float or Variant.Type.Int && float.IsFinite(v.AsSingle()) ? v.AsSingle() : def;
+        }
+
+        private static bool Flag(ConfigFile f, string key, bool def)
+        {
+            var v = f.GetValue(Section, key, def);
+            return v.VariantType == Variant.Type.Bool ? v.AsBool() : def;
+        }
+
+        /// <summary>Every frame: saves a change once it has stood for half a second, so a dragged slider or a spun wheel writes once.</summary>
+        public static void Tick(float dt)
+        {
+            var now = Now;
+            _still = now.Equals(_last) ? _still + dt : 0f;
+            _last = now;
+            if (_still > 0.5f) Save();
+        }
+
+        /// <summary>Writes the file if anything changed since it was last written (also when a scene closes).</summary>
+        public static void Save()
+        {
+            if (!_loaded || Now.Equals(_saved)) return;
+            _saved = Now; // also when it fails, so a read-only folder doesn't warn every frame
+            var f = new ConfigFile();
+            f.SetValue(Section, "camera_distance", CameraTuning.Distance);
+            f.SetValue(Section, "mouse_sensitivity", MouseSensitivity);
+            f.SetValue(Section, "invert_pitch", FlightControls.InvertPitch);
+            f.SetValue(Section, "invert_look_x", ChaseCamera.InvertLookX);
+            f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);
+            var err = f.Save(SavePath);
+            if (err != Error.Ok) GD.PushWarning($"Could not save {SavePath}: {err}");
+        }
+    }
+}

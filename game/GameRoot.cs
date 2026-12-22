@@ -24,7 +24,7 @@ namespace AllTheCircles.Game
         public readonly Loadout PlayerLoadout = Loadouts.Game;
         /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
-        public float MouseSensitivity = 1f; // mouse look
+        public float MouseSensitivity { get => PlayerSettings.MouseSensitivity; set => PlayerSettings.MouseSensitivity = value; }
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
         public static readonly LinkSettings NetPlaytest = new LinkSettings();
@@ -190,6 +190,7 @@ namespace AllTheCircles.Game
             AddChild(_debrief);
 
             DevMenu.Load();
+            PlayerSettings.Load();
             _seed = System.Environment.TickCount;
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
@@ -258,6 +259,7 @@ namespace AllTheCircles.Game
         /// <summary>Closing the game writes the match being recorded and the net logs (issue #94).</summary>
         public override void _ExitTree()
         {
+            PlayerSettings.Save();
             _evidence.EndMatch();
             _evidence.EndClient();
             // Close the router's port before the process goes: at most a second, and only when one is held.
@@ -1010,6 +1012,7 @@ namespace AllTheCircles.Game
             float dt = Mathf.Min((float)(delta / Engine.TimeScale), 0.1f); // real time: only the final kill's replay slows the engine
             Frame(dt);
             if (_killShotDir != null) RunKillShots();
+            PlayerSettings.Tick(dt);
             _sfx.Tick(dt);
         }
 
@@ -1117,6 +1120,7 @@ namespace AllTheCircles.Game
             bool watching = !Player.Alive && SpectateTarget != null;
             if (TsdLarge && !Player.Alive && !watching) SetTsdLarge(false); // just shot down
             else if (Phase == Phase.Playing && (Player.Alive || watching) && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
+            if (Phase == Phase.Playing && !TsdLarge) CameraTuning.Zoom(InputReader.Scroll()); // enlarged, the TSD takes the wheel
             KeepDesignation();
             if (Phase == Phase.Playing && Player.Alive)
             {
@@ -1371,6 +1375,7 @@ namespace AllTheCircles.Game
                 node.GetNodeOrNull<Node3D>("Body")?.QueueFree();
                 var trail = node.GetNodeOrNull<Trail>("Trail");
                 if (trail != null) trail.Emitting = false;
+                node.AddToGroup(SpentMissiles);
                 GetTree().CreateTimer(8.0).Timeout += () => { if (IsInstanceValid(node)) node.QueueFree(); };
             }
 
@@ -1379,8 +1384,35 @@ namespace AllTheCircles.Game
             _fx.DamageSmoke.Age(frozen ? 0f : dt);
         }
 
+        /// <summary>The enemy the gun pip is worked out for: the nearest one seen within 1,800 m and 40° of the nose.</summary>
+        public Aircraft GunTarget(out float range)
+        {
+            Aircraft t = null;
+            range = 1800f;
+            foreach (var id in Player.KnownContacts)
+            {
+                var a = World.Get(id);
+                if (a == null || !a.Alive) continue;
+                float d = System.Numerics.Vector3.Distance(Player.Position, a.Position);
+                if (d > range || SimMath.Angle(Player.Forward, a.Position - Player.Position) > Mathf.DegToRad(40f)) continue;
+                range = d;
+                t = a;
+            }
+            return t;
+        }
+
+        /// <summary>
+        /// How far out the nose mark, flight path mark and gun pip are drawn: at the gun target's range, so the pip and the target
+        /// line up on screen however far back the camera is; well out with none. Eased, so the marks don't jump.
+        /// </summary>
+        public float AimRange { get; private set; } = FarMark;
+        public const float FarMark = 3000f; // m
+
         private void UpdateCamera(float dt)
         {
+            float mark = Player.Alive && GunTarget(out float range) != null ? Mathf.Max(range, 100f) : FarMark;
+            AimRange *= Mathf.Pow(mark / AimRange, 1f - Mathf.Exp(-6f * dt));
+            _flightHud.MarkRange = AimRange;
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
