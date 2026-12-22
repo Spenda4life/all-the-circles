@@ -137,7 +137,7 @@ namespace AllTheCircles.Game
             if (agl < AglShowBelow) // only when low (owner's ask, 2026-12-21)
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
-            bool limit = b.Buffet > 0.6f, stall = b.PastLimit > 0f || b.InStall;
+            bool limit = b.Buffet > 0.6f, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
             // Stalled: say so, big under the nose, until the flow is back.
