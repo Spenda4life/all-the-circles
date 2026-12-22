@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace AllTheCircles.Tests
 {
     /// <summary>
-    /// Over-pulling bleeds speed (issue #116): the done criteria's bands for the default jet at 4,000 m, start fuel, full
+    /// Over-pulling bleeds speed (issue #116): the done criteria's bands for the default jet at 4,000 m, full
     /// burner, measured by the harness's turn section (tools/BalanceHarness/Jets.cs, <see cref="Jets.MeasureTurns"/>).
     /// "Before" is the jet without suction loss and with Mach-independent thrust: 29.7 deg/s best turn, 405 / 313 m/s top
     /// speed on burner / dry, 195 m/s cruise.

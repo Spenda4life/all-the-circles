@@ -29,13 +29,12 @@ static class Jets
         /// <summary>This variant's flight computer: the shared one, or a copy with its changes.</summary>
         public FlyByWire Fbw() => ChangeFbw == null ? FlightDefaults.Fbw : ChangeFbw(FlightDefaults.Fbw.Clone());
 
-        /// <summary>Fly this jet: before the match starts, after the world has armed and fuelled it.</summary>
+        /// <summary>Fly this jet: before the match starts, after the world has armed it.</summary>
         public void Apply(Aircraft a)
         {
             a.Body.Frame = Frame();
             // Copied at apply time, so a tuning file moves it too; the standard jets keep the shared reference.
             a.Body.Fbw = Fbw();
-            a.Fuel = a.StartFuel = Math.Min(a.Def.Fuel, a.Body.Frame.MaxFuel);
             a.Missiles = Missiles;
             // Copied from the shared missile at apply time, so a tuning file moves it too.
             a.MissileKind = ChangeMissile == null ? WeaponDefs.Missile : ChangeMissile(WeaponDefs.Missile.Clone());
@@ -48,9 +47,9 @@ static class Jets
         new Variant { Name = "Standard", Buys = "-", Pays = "-" },
         new Variant
         {
-            // Same specific fuel use: a quarter more burner thrust burns a quarter more fuel. The bigger plume is hotter.
-            Name = "Burner", Buys = "+25% burner thrust", Pays = "+300 kg engine, +25% burner fuel flow, burner heat 3 -> 4.5",
-            Change = f => { f.BurnerThrust *= 1.25f; f.BurnerFuelFlow *= 1.25f; f.BurnerHeat = 4.5f; f.EmptyMass += 300f; return f; },
+            // The bigger plume is hotter.
+            Name = "Burner", Buys = "+25% burner thrust", Pays = "+300 kg engine, burner heat 3 -> 4.5",
+            Change = f => { f.BurnerThrust *= 1.25f; f.BurnerHeat = 4.5f; f.EmptyMass += 300f; return f; },
         },
         new Variant
         {
@@ -68,9 +67,9 @@ static class Jets
         new Variant
         {
             // Speed without the plume: a bigger core engine, so it is fast on dry power, which a seeker hears four times less.
-            // Same fuel per newton dry; the burner's total thrust is the standard one's, so it adds less on top.
-            Name = "Cruiser", Buys = "+40% dry thrust (burner total unchanged)", Pays = "+300 kg engine, +40% dry fuel flow",
-            Change = f => { f.DryThrust *= 1.4f; f.DryFuelFlow *= 1.4f; f.EmptyMass += 300f; return f; },
+            // The burner's total thrust is the standard one's, so it adds less on top.
+            Name = "Cruiser", Buys = "+40% dry thrust (burner total unchanged)", Pays = "+300 kg engine",
+            Change = f => { f.DryThrust *= 1.4f; f.EmptyMass += 300f; return f; },
         },
         new Variant
         {
@@ -78,12 +77,6 @@ static class Jets
             // drag goes as one over aspect ratio. The Turner as it stands gets its area at no induced-drag cost (a longer span).
             Name = "Delta", Buys = "+25% wing area", Pays = "+300 kg wing, drag scales with the area, induced drag x1.25 (same span)",
             Change = DeltaWing,
-        },
-        new Variant
-        {
-            // The Turner whose bigger wing root takes the tank volume: it starts with 900 kg of fuel, not 1,500.
-            Name = "Dry", Buys = "+25% wing area", Pays = "+300 kg wing, drag scales with the area, 900 kg of fuel (from 1,500)",
-            Change = f => { f.WingArea *= 1.25f; f.EmptyMass += 300f; f.MaxFuel = 900f; return f; },
         },
         new Variant
         {
@@ -145,10 +138,10 @@ static class Jets
         return m;
     }
 
-    /// <summary>What the physics makes of a variant, at 4,000 m with the start fuel, full burner.</summary>
+    /// <summary>What the physics makes of a variant, at 4,000 m, full burner.</summary>
     public struct Performance
     {
-        public float Mass, WingLoading, TopSpeed, DryTopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, RollRate, BurnerHeat, SeekerRange, BurnerSeconds;
+        public float Mass, WingLoading, TopSpeed, DryTopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, RollRate, BurnerHeat, SeekerRange;
     }
 
     public const float TestAltitude = 4000f;
@@ -167,9 +160,8 @@ static class Jets
         b.Power = 2f;
         p.BurnerHeat = Heat.Of(a, a.Position - a.Forward * 1000f);
         p.SeekerRange = Heat.DetectRange(WeaponDefs.Missile, p.BurnerHeat);
-        p.BurnerSeconds = a.Fuel / b.FuelFlow(Atmosphere.Density(TestAltitude));
 
-        // Top speed: level, full burner, until the speed stops changing. Fuel is topped up so the weight stays put.
+        // Top speed: level, full burner, until the speed stops changing.
         a = Jet(v, 250f);
         Fly(a, 240f, hard: false);
         p.TopSpeed = a.Speed;
@@ -213,7 +205,6 @@ static class Jets
         var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, TestAltitude, 0f), SimMath.Forward, speed, null);
         v.Apply(a);
         a.Body.Reset(a.Position, SimMath.Forward, speed);
-        a.Body.Fuel = a.StartFuel;
         return a;
     }
 
@@ -240,14 +231,13 @@ static class Jets
         }
         else input.Pitch = SimMath.Clamp(-0.02f * climb - 0.002f * high, -0.5f, 0.5f);
         b.Input = input;
-        b.Fuel = a.StartFuel;
         b.Step();
     }
 
     // ------------------------------------------------------------------ turn performance (issue #116)
 
     /// <summary>
-    /// What full stick costs against a pilot who manages the energy, at <see cref="TestAltitude"/>, start fuel, full burner,
+    /// What full stick costs against a pilot who manages the energy, at <see cref="TestAltitude"/>, full burner,
     /// both holding the height by the bank. Speeds in m/s, rates in deg/s, the bleed in knots a second.
     /// </summary>
     public struct Turns
@@ -362,7 +352,7 @@ static class Jets
     /// <summary>Prints the turn-performance table (issue #116) and adds it to the JSON report.</summary>
     public static void PrintTurns(Report report, IReadOnlyList<Variant> jets)
     {
-        Console.WriteLine($"TURNS: full stick against holding the speed, {TestAltitude:0} m, start fuel, full burner, holding the height (issue #116)");
+        Console.WriteLine($"TURNS: full stick against holding the speed, {TestAltitude:0} m, full burner, holding the height (issue #116)");
         Console.WriteLine($"  bleed: kt/s lost on full stick through the corner; limit: deg/s 20 s after reaching the alpha limit on full stick (and the most after);");
         Console.WriteLine($"  race: degrees turned at {string.Join("/", RaceTimes)} s from {RaceAbove:0} m/s above the corner, full stick | holding the best sustained speed\n");
         Console.WriteLine($"{"jet",-9} {"corner",7} {"peak deg/s",11} {"bleed kt/s",11} {"limit deg/s",12} {"after",6} {"at m/s",7} {"sust deg/s",11} {"at m/s",7} {"race full",14} {"race hold",14} {"cruise",7}");
@@ -386,18 +376,18 @@ static class Jets
     /// <summary>Prints the performance table and adds it to the JSON report.</summary>
     public static void PrintPerformance(Report report, IReadOnlyList<Variant> jets)
     {
-        Console.WriteLine($"JETS: what the physics makes of each variant at {TestAltitude:0} m, start fuel, its missiles and 24 flares, full burner\n");
-        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"dry m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"roll deg/s",11} {"heat",5} {"seeker m",9} {"burner s",9}");
+        Console.WriteLine($"JETS: what the physics makes of each variant at {TestAltitude:0} m, its missiles and 24 flares, full burner\n");
+        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"dry m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"roll deg/s",11} {"heat",5} {"seeker m",9}");
         foreach (var v in jets)
         {
             var p = Measure(v);
-            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.DryTopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.RollRate,11:0} {p.BurnerHeat,5:0.0} {p.SeekerRange,9:0} {p.BurnerSeconds,9:0}");
+            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.DryTopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.RollRate,11:0} {p.BurnerHeat,5:0.0} {p.SeekerRange,9:0}");
             report.Add("jets performance", v.Name, "", new Dictionary<string, double>
             {
                 ["massKg"] = p.Mass, ["wingLoading"] = p.WingLoading, ["topSpeed"] = p.TopSpeed, ["dryTopSpeed"] = p.DryTopSpeed,
                 ["sustainedTurnDeg"] = p.SustainedTurn, ["sustainedSpeed"] = p.SustainedSpeed,
                 ["bestTurnDeg"] = p.BestTurn, ["bestTurnSpeed"] = p.BestTurnSpeed, ["rollRateDeg"] = p.RollRate,
-                ["burnerHeat"] = p.BurnerHeat, ["seekerRange"] = p.SeekerRange, ["burnerSeconds"] = p.BurnerSeconds,
+                ["burnerHeat"] = p.BurnerHeat, ["seekerRange"] = p.SeekerRange,
             });
         }
         Console.WriteLine();

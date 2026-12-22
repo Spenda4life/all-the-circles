@@ -570,7 +570,7 @@ namespace AllTheCircles.Tests
                         }
                     // A backlog of long events: a burst at the start, then one a tick.
                     int burst = !backlog ? 0 : k == 60 ? 80 : 1;
-                    for (int i = 0; i < burst; i++) s.World.Events.Add(new SimEvent { Type = SimEventType.Flameout, Time = s.World.Time, ActorId = i % 8, TargetId = -1, Text = text });
+                    for (int i = 0; i < burst; i++) s.World.Events.Add(new SimEvent { Type = SimEventType.FlaresEmpty, Time = s.World.Time, ActorId = i % 8, TargetId = -1, Text = text });
 
                     s.Frame();
                     history.Record();
@@ -850,6 +850,7 @@ namespace AllTheCircles.Tests
                         var b = Mutate(rng, Pick(rng, down));
                         // The host may turn a client away or close; a fake one needs a forged address (docs/network.md).
                         if (b.Length > 0 && (b[0] == (byte)PacketType.Reject || b[0] == (byte)PacketType.Closed)) b[0] = 0;
+                        if (b.Length > 5 && b[0] == (byte)PacketType.Lobby && b[5] == 0) b[5] = 1; // nor may a forged lobby say the match is over
                         attackerWire.Inject(0, b, b.Length);
                         sentToClient++;
                     }

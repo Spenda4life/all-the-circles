@@ -520,8 +520,8 @@ void fragment() {
             }
             foreach (var (pivot, axis) in _rudders) pivot.Quaternion = axis * new Quaternion(Vector3.Up, -b.Rudder) * axis.Inverse();
 
-            float burner = Mathf.Clamp(b.Power - 1f, 0f, 1f) * (b.Fuel > 0f ? 1f : 0f);
-            float dry = Mathf.Clamp(b.Power, 0f, 1f) * (b.Fuel > 0f ? 1f : 0f);
+            float burner = Mathf.Clamp(b.Power - 1f, 0f, 1f);
+            float dry = Mathf.Clamp(b.Power, 0f, 1f);
             if (!frozen) _flicker += dt * 30f;
             float wobble = 1f + 0.06f * Mathf.Sin(_flicker * 1.7f) + 0.04f * Mathf.Sin(_flicker * 3.1f);
             _frames++;

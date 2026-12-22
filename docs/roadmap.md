@@ -48,7 +48,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Decide what forces a team to commit: fuel for now; later SAM sites closing in from the edges (owner, 2026-12-10, [decisions.md](decisions.md))
 - [x] SAM sites move in from the map's edges and shrink the arena: the SAM ring closes from 35 km to 4 km between 1:00 and 5:30; Cap v Cap no longer draws (#113, [strategy.md](strategy.md) round 19)
 - [x] Fuel burn follows the air like thrust: rated at the 4,000 m spawn height, less high up, more low down, no ram factor (#114, [decisions.md](decisions.md))
-- [ ] A cruise that holds the best-endurance speed: not built, see [decisions.md](decisions.md) (2026-12-13, #114)
+- [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Mid-airs on the drawn jet: wings, fin and fuselage collide when they touch, not only a centre through an ellipsoid (#156); play-test one-circle gun passes
 - [x] Automatic flares: one less button, same results ([strategy.md](strategy.md))
@@ -62,7 +62,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
 - [x] Speed brake removed: one less control; bots idle the engine to slow down
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
-- [ ] Rush needs a new edge now fuel isn't a loadout choice (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
+- [ ] Rush needs a new edge (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
 - [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes
 - [ ] Try strategic mechanics that would create a counter cycle; keep the ones the matrix shows working
 

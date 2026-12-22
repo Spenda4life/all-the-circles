@@ -70,7 +70,7 @@ namespace AllTheCircles.Sim.Net
         public Flight.FlightBody.ControlState Controls;
         /// <summary>The pylons, so the client's jet has the server's weight and drag (and jammers).</summary>
         public Store Outer, Inner;
-        public float Power, Fuel, Health, GunHeat;
+        public float Power, Health, GunHeat;
         public bool GunOverheated;
         public int Missiles, Flares, Kills, Rounds;
         public int LockTargetId;
@@ -87,7 +87,7 @@ namespace AllTheCircles.Sim.Net
                 Id = a.Id, Alive = a.Alive,
                 Position = a.Position, Velocity = a.Velocity, Acceleration = a.Acceleration, Rates = a.Body.Rates,
                 Rotation = a.Rotation, Controls = a.Body.Controls, Outer = l.Outer, Inner = l.Inner,
-                Power = a.Body.Power, Fuel = a.Fuel, Health = a.Health, GunHeat = a.GunHeat,
+                Power = a.Body.Power, Health = a.Health, GunHeat = a.GunHeat,
                 GunOverheated = a.GunOverheated,
                 Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
                 LockTargetId = a.LockTargetId, LockThreat = a.LockThreat, BaseThreat = a.BaseThreat, LockInRange = a.LockInRange,
@@ -102,7 +102,6 @@ namespace AllTheCircles.Sim.Net
             ApplyPose(a, w);
             a.Body.Controls = Controls;
             a.Body.Power = Power;
-            a.Body.Fuel = Fuel;
             a.PrevPosition = Position;
             a.PrevRotation = Rotation;
             if (a.Loadout == null || a.Loadout.Outer != Outer || a.Loadout.Inner != Inner)
@@ -186,8 +185,8 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 8 * 4 + 1 + 4 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 8 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and base threat
-        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, threat
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 8 * 4 + 1 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 8 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and base threat
+        private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 1 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, threat
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1; // + threat
         private const int SpentBytes = 4;
@@ -417,7 +416,7 @@ namespace AllTheCircles.Sim.Net
             w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.RollCmd);
             w.F32(c.StallTime); w.F32(c.StallSide);
             w.U8((int)a.Outer | (int)a.Inner << 4);
-            w.F32(a.Power); w.F32(a.Fuel); w.F32(a.Health); w.F32(a.GunHeat);
+            w.F32(a.Power); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
             w.I8(a.LockTargetId); w.F32(a.LockThreat); w.F32(a.BaseThreat);
             w.I32(a.AckInputTick);
@@ -436,7 +435,6 @@ namespace AllTheCircles.Sim.Net
             w.Small(c.Elevator, 1f); w.Small(c.Aileron, 1f); w.Small(c.Rudder, 1f);
             w.U8((int)a.Outer | (int)a.Inner << 4);
             w.Unit(a.Power, 2f);
-            w.U16(Math.Clamp((int)MathF.Ceiling(a.Fuel), 0, 65535)); // rounded up: a jet with fuel never reads empty
             w.U16(Math.Clamp((int)MathF.Ceiling(a.Health * 10f), 0, 65535));
             w.Unit(a.GunHeat, 1f);
             w.U8(Math.Clamp(a.Missiles, 0, 255)); w.U8(Math.Clamp(a.Flares, 0, 255)); w.U8(Math.Clamp(a.Kills, 0, 255));
@@ -520,7 +518,7 @@ namespace AllTheCircles.Sim.Net
             };
             int pylons = r.U8();
             a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
-            a.Power = r.F32(); a.Fuel = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
+            a.Power = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
             a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();
             a.LockTargetId = r.I8(); a.LockThreat = r.F32(); a.BaseThreat = r.F32();
             a.AckInputTick = r.I32();
@@ -535,7 +533,6 @@ namespace AllTheCircles.Sim.Net
             int pylons = r.U8();
             a.Outer = MatchSetup.StoreOf(pylons & 0xF); a.Inner = MatchSetup.StoreOf(pylons >> 4);
             a.Power = r.Unit(2f);
-            a.Fuel = r.U16();
             a.Health = r.U16() / 10f;
             a.GunHeat = r.Unit(1f);
             a.Missiles = r.U8(); a.Flares = r.U8(); a.Kills = r.U8();

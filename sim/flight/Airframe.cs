@@ -10,7 +10,8 @@ namespace AllTheCircles.Sim.Flight
         public string Name = "Light fighter";
 
         // Mass and size
-        public float EmptyMass = 7600f, MaxFuel = 2400f; // kg
+        /// <summary>kg without weapons. There is no fuel in the game (owner, 2026-12-21): this is the old empty jet plus the 1,500 kg it used to start a match with.</summary>
+        public float EmptyMass = 9100f;
         public float WingArea = 52f, Span = 11.5f, Chord = 5.2f;
         public float Length = 15f, Height = 3f; // m: with Span, the shape a gun round has to pass through (World.StepBullets)
         public float RollInertia = 14000f, PitchInertia = 75000f, YawInertia = 86000f; // kg m²
@@ -64,9 +65,6 @@ namespace AllTheCircles.Sim.Flight
         /// jet on dry power keeps most of its own.
         /// </summary>
         public float StaticDryShare = 0.7f, StaticBurnerShare = 0f, RamMach = 0.75f;
-        public float DryFuelFlow = 1.5f, BurnerFuelFlow = 8.5f;   // kg/s at full dry and full burner, at FuelRatedAltitude
-        /// <summary>Height (m) the fuel flows are rated at, the spawn height; flow scales with the thrust lapse away from it (#114).</summary>
-        public float FuelRatedAltitude = 4000f;
         /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
         public float BurnerHeat = 3f;
 

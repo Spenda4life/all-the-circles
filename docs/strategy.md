@@ -906,3 +906,23 @@ The cycle check finds none at either size or start. Fights run 109 to 115 s (1v1
 ## Open questions for the vision
 
 1. **What forces a team to commit?** *Answered by the owner, 2026-12-10 ([decisions.md](decisions.md)).* For now fuel is the clock: a team that hides runs dry. Later, SAM sites move in from the map's edges and shrink the arena until the teams have to fight (after the online play-tests). And the jet that flies its most fuel-efficient condition should stay up longest; today the burn depends only on the throttle, not on speed or height, so it doesn't yet.
+
+## Round 21: fuel cut (2026-12-21)
+
+Fuel is gone (decisions.md): jets keep the weight they started a match with, the burner never runs out, and the SAM ring is the only thing that ends hiding. No plan changed. Before is `origin/main` 7c5a3a3, after the branch, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 46% → 51% | 44% → 53% |
+| Low | 40% → 36% | 33% → 36% |
+| Rush | 47% → 45% | 43% → 39% |
+| Bracket | 48% → 48% | 48% → 49% |
+| Bait | 62% → 58% | 63% → 63% |
+| Stack | 64% → 65% | 54% → 49% |
+| Flank | 52% → 51% | 49% → 47% |
+| Pincer | 58% → 61% | 64% → 62% |
+| Cap | 33% → 34% | 52% → 51% |
+
+**The ring does the job alone.** Timeouts over all pairings go 11 → 18 of 2,250 at 2v2 and 5 → 8 at 4v4, still under 1%, mostly Flank's long way round (Flank v Pincer 1 → 3 and 1 → 4). Cap v Cap, the two teams that wait, times out 3 of 50 at 2v2 before and after, and never at 4v4. A plan's average match length moves by 7 s at most and nobody is killed by the ring. Flameouts (23 at 2v2, 18 at 4v4) are gone, and so are crashes: 12 and 9 before, all but a few from an empty tank, none after.
+
+**1v1 draws rise a little.** In the game's own 1v1 (rate jet against radius jet, `rate-radius-game` row M cut to 1,000 fights) draws go 2% → 4% and the rate jet's wins 25% → 28% (each ±3). A lone pair that can't finish each other used to be ended by a dry tank and now runs to the 8-minute backstop.

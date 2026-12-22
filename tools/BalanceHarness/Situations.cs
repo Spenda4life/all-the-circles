@@ -120,7 +120,7 @@ static partial class Situations
 
     sealed class Score
     {
-        public int Wins, Losses, Draws, Timeouts, Fuelled;
+        public int Wins, Losses, Draws, Timeouts, Crashes;
         public float Time;
         /// <summary>Kills by the victim's nose off the killer: facing them (a head-on pass), beam, tail (the killer behind).</summary>
         public int Facing, Beam, Tail;
@@ -231,7 +231,7 @@ static partial class Situations
                         float off = SimMath.Angle(v.Forward, k.Position - v.Position) * SimMath.Rad2Deg;
                         if (off < 60f) r.Facing++; else if (off < 120f) r.Beam++; else r.Tail++;
                     }
-                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with") && w.Get(e.TargetId).Fuel > 0f) r.Fuelled++;
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with")) r.Crashes++;
                 }
                 w.Events.Clear();
             }
@@ -256,7 +256,7 @@ static partial class Situations
         return new Score
         {
             Wins = res.Sum(r => r.Wins), Losses = res.Sum(r => r.Losses), Draws = res.Sum(r => r.Draws),
-            Timeouts = res.Sum(r => r.Timeouts), Fuelled = res.Sum(r => r.Fuelled), Time = res.Average(r => r.Time),
+            Timeouts = res.Sum(r => r.Timeouts), Crashes = res.Sum(r => r.Crashes), Time = res.Average(r => r.Time),
             Facing = res.Sum(r => r.Facing), Beam = res.Sum(r => r.Beam), Tail = res.Sum(r => r.Tail),
             RowFights = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.RowFights[k])).ToArray(),
             ColFights = Enumerable.Range(0, 3).Select(k => res.Sum(r => r.ColFights[k])).ToArray(),
@@ -289,42 +289,42 @@ static partial class Situations
             .Append(("Neutral pass", "-", (Func<int, Terrain, World>)((seed, _) => neutral(seed))))
             .Append(("Normal start", "-", (Func<int, Terrain, World>)((seed, _) => normal(seed))));
         var windows = new List<(string Start, string Pair, Score Score, bool Row)>();
-        Console.WriteLine($"{"situation",-16} {"BFM says",8}{string.Concat(pairs.Select(p => $"  {p.Item1.Name + " v " + p.Item2.Name,22}"))}  {"secs",5}  {"timeout",7}  {"fuelled crash",13}  {"kills facing/beam/tail",22}");
+        Console.WriteLine($"{"situation",-16} {"BFM says",8}{string.Concat(pairs.Select(p => $"  {p.Item1.Name + " v " + p.Item2.Name,22}"))}  {"secs",5}  {"timeout",7}  {"crashes",13}  {"kills facing/beam/tail",22}");
         foreach (var (name, should, create) in sets)
         {
             var s = new Situation { Name = name, Create = create };
             Console.Write($"{name,-16} {should,8}");
-            float secs = 0f; int timeouts = 0, fuelled = 0;
+            float secs = 0f; int timeouts = 0, crashes = 0;
             var aspect = new int[3];
             foreach (var (r, c) in pairs)
             {
                 var t = Play(matches, s, r, c, terrain);
-                secs += t.Time / pairs.Length; timeouts += t.Timeouts; fuelled += t.Fuelled;
+                secs += t.Time / pairs.Length; timeouts += t.Timeouts; crashes += t.Crashes;
                 aspect[0] += t.Facing; aspect[1] += t.Beam; aspect[2] += t.Tail;
                 Console.Write($"  {$"{t.Wins}/{t.Losses}/{t.Draws} ({Rate(t):0}%)",22}");
                 report.Add("situations", $"{name}: {r.Name} v {c.Name}", $"1-{matches}", new Dictionary<string, double>
                 {
                     ["wins"] = t.Wins, ["losses"] = t.Losses, ["draws"] = t.Draws, ["winPct"] = Rate(t),
-                    ["timeouts"] = t.Timeouts, ["fuelledCrashes"] = t.Fuelled, ["secs"] = t.Time,
+                    ["timeouts"] = t.Timeouts, ["crashes"] = t.Crashes, ["secs"] = t.Time,
                     ["facingKills"] = t.Facing, ["beamKills"] = t.Beam, ["tailKills"] = t.Tail,
                 });
                 if (should == "manage" && !mirror && r == Pull && c == Manage) windows.Add((name, "Manage v Pull", t, false));
                 if (should == "manage" && !mirror && r == Situational && c == Pull) windows.Add((name, "Situational v Pull", t, true));
                 if (mixed.TryGetValue(c.Name, out var m) && r == Situational)
                 {
-                    m.Wins += t.Wins; m.Losses += t.Losses; m.Draws += t.Draws; m.Timeouts += t.Timeouts; m.Fuelled += t.Fuelled;
+                    m.Wins += t.Wins; m.Losses += t.Losses; m.Draws += t.Draws; m.Timeouts += t.Timeouts; m.Crashes += t.Crashes;
                 }
             }
-            Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {fuelled,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
+            Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {crashes,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
         }
         Console.WriteLine();
         EnergyEdgeRun(matches, terrain, mirror, windows, report);
         foreach (var (opp, m) in mixed)
         {
-            Console.WriteLine($"mixed set, Situational v {opp}: {m.Wins}/{m.Losses}/{m.Draws} ({Rate(m):0}% of decided), {m.Timeouts} timeouts, {m.Fuelled} fuelled crashes");
+            Console.WriteLine($"mixed set, Situational v {opp}: {m.Wins}/{m.Losses}/{m.Draws} ({Rate(m):0}% of decided), {m.Timeouts} timeouts, {m.Crashes} crashes");
             report.Add("situations", $"mixed: Situational v {opp}", "all", new Dictionary<string, double>
             {
-                ["wins"] = m.Wins, ["losses"] = m.Losses, ["draws"] = m.Draws, ["winPct"] = Rate(m), ["timeouts"] = m.Timeouts, ["fuelledCrashes"] = m.Fuelled,
+                ["wins"] = m.Wins, ["losses"] = m.Losses, ["draws"] = m.Draws, ["winPct"] = Rate(m), ["timeouts"] = m.Timeouts, ["crashes"] = m.Crashes,
             });
         }
         Console.WriteLine("\nWhat BFM says, and why:");
@@ -344,27 +344,27 @@ static partial class Situations
         var runs = !mirror
             ? new[] { (Pull, 1), (Manage, 1), (Situational, 1) }
             : new[] { (Pull, 1), (Pull, matches + 1) };
-        Console.WriteLine($"{"Energy edge",-16} {EnergyEdge.Should,8}{string.Concat(runs.Select(x => $"  {"fast " + x.Item1.Name + " v slow Pull" + (x.Item2 > 1 ? " (seeds 2)" : ""),30}"))}  {"secs",5}  {"timeout",7}  {"fuelled crash",13}  {"kills facing/beam/tail",22}");
+        Console.WriteLine($"{"Energy edge",-16} {EnergyEdge.Should,8}{string.Concat(runs.Select(x => $"  {"fast " + x.Item1.Name + " v slow Pull" + (x.Item2 > 1 ? " (seeds 2)" : ""),30}"))}  {"secs",5}  {"timeout",7}  {"crashes",13}  {"kills facing/beam/tail",22}");
         Console.Write($"{"",-16} {"",8}");
-        float secs = 0f; int timeouts = 0, fuelled = 0;
+        float secs = 0f; int timeouts = 0, crashes = 0;
         var aspect = new int[3];
         var edge = new List<(BotStyle, int, Score)>();
         foreach (var (row, first) in runs)
         {
             var t = Play(matches, EnergyEdge, row, slow, terrain, first);
             edge.Add((row, first, t));
-            secs += t.Time / runs.Length; timeouts += t.Timeouts; fuelled += t.Fuelled;
+            secs += t.Time / runs.Length; timeouts += t.Timeouts; crashes += t.Crashes;
             aspect[0] += t.Facing; aspect[1] += t.Beam; aspect[2] += t.Tail;
             Console.Write($"  {$"{t.Wins}/{t.Losses}/{t.Draws} ({Rate(t):0}%)",30}");
             report.Add("situations-edge", $"Energy edge: fast {row.Name} v slow Pull", $"{first}-{first + matches - 1}", new Dictionary<string, double>
             {
                 ["wins"] = t.Wins, ["losses"] = t.Losses, ["draws"] = t.Draws, ["winPct"] = Rate(t),
-                ["timeouts"] = t.Timeouts, ["fuelledCrashes"] = t.Fuelled, ["secs"] = t.Time,
+                ["timeouts"] = t.Timeouts, ["crashes"] = t.Crashes, ["secs"] = t.Time,
                 ["facingKills"] = t.Facing, ["beamKills"] = t.Beam, ["tailKills"] = t.Tail,
             });
             if (!mirror) windows.Add(("Energy edge", $"fast {row.Name} v slow Pull", t, true));
         }
-        Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {fuelled,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
+        Console.WriteLine($"  {secs,5:0}  {timeouts,7}  {crashes,13}  {$"{aspect[0]}/{aspect[1]}/{aspect[2]}",22}");
 
         // The first pass (#145): does the fast jet arrive with its edge?
         Console.WriteLine($"\nEnergy edge, the first pass (#145): mean energy height (m) of the fast jet / the slow jet / the difference, at the start,");

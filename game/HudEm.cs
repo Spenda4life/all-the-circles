@@ -44,10 +44,9 @@ namespace AllTheCircles.Game
             }
             y += 40 * _scale;
             var picked = AircraftDefs.Get(Root.PlayerJet);
-            // A scratch jet with the loadout on, at the start height with the start fuel: what the match starts with.
+            // A scratch jet with the loadout on, at the start height so it is what the match starts with.
             if (_menuJet == null || _menuJet.Def != picked) _menuJet = new Aircraft(0, 0, picked);
             _menuJet.Apply(Root.PlayerLoadout);
-            _menuJet.Fuel = Math.Min(picked.Fuel, picked.Frame.MaxFuel);
             _menuJet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
             EmDiagram.For(_menuJet.Body, _menuEm);
             DrawEmDiagram(R(x, y, w, diagramHeight), _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);

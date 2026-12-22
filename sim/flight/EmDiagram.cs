@@ -57,22 +57,22 @@ namespace AllTheCircles.Sim.Flight
             return rate > 1e-6f ? speed / rate : float.PositiveInfinity;
         }
 
-        /// <summary>The diagram of a jet as it is now: its airframe, flight computer, height, fuel and stores.</summary>
+        /// <summary>The diagram of a jet as it is now: its airframe, flight computer, height and stores.</summary>
         public static EmDiagram For(FlightBody body, EmDiagram into = null) =>
-            For(body.Frame, body.Fbw, body.Position.Y, body.Fuel, body.StoresMass, body.StoresDrag, into);
+            For(body.Frame, body.Fbw, body.Position.Y, body.StoresMass, body.StoresDrag, into);
 
         /// <summary>
         /// The diagram of <paramref name="frame"/> flown by <paramref name="fbw"/> at <paramref name="height"/> m with
-        /// <paramref name="fuel"/> kg of fuel and the stores' mass and drag, from 0 to <paramref name="maxSpeed"/> m/s.
+        /// the stores' mass and drag, from 0 to <paramref name="maxSpeed"/> m/s.
         /// <paramref name="into"/> is reused when given (the HUD redraws it every frame).
         /// </summary>
-        public static EmDiagram For(Airframe frame, FlyByWire fbw, float height, float fuel, float storesMass, float storesDrag,
+        public static EmDiagram For(Airframe frame, FlyByWire fbw, float height, float storesMass, float storesDrag,
                                     EmDiagram into = null, float maxSpeed = DefaultMaxSpeed, float step = DefaultStep)
         {
             var d = into ?? new EmDiagram();
             d.Points.Clear();
             // A scratch body for the flight model's own coefficients and engine: full burner, at this height and weight.
-            var b = new FlightBody { Frame = frame, Fbw = fbw, Fuel = fuel, StoresMass = storesMass, StoresDrag = storesDrag, Power = 2f };
+            var b = new FlightBody { Frame = frame, Fbw = fbw, StoresMass = storesMass, StoresDrag = storesDrag, Power = 2f };
             b.Position.Y = height;
             float weight = b.Mass * SimMath.G, rho = Atmosphere.Density(height), sound = Atmosphere.SpeedOfSound(height);
             d.Height = height;

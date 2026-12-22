@@ -16,7 +16,6 @@ namespace AllTheCircles.Tests
         {
             var w = new World(1);
             var a = w.Spawn(t, 0, new Vector3(0f, Jets.TestAltitude, 0f), SimMath.Forward, 250f, null);
-            a.Body.Fuel = a.StartFuel;
             return a;
         }
 
@@ -27,7 +26,6 @@ namespace AllTheCircles.Tests
             float g = FlightDefaults.Fbw.MaxG;
             Assert.That(r.WingArea, Is.EqualTo(b.WingArea * 0.85f).Within(1e-3f));
             Assert.That(r.BurnerThrust, Is.EqualTo(b.BurnerThrust * 1.4f).Within(1f));
-            Assert.That(r.DryFuelFlow, Is.EqualTo(b.DryFuelFlow * 1.4f).Within(1e-4f));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(g + 1.5f));
             Assert.That(d.WingArea, Is.EqualTo(b.WingArea * 1.3f).Within(1e-3f));
             Assert.That(d.InducedDrag, Is.EqualTo(b.InducedDrag * 1.3f).Within(1e-5f));

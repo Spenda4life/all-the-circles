@@ -113,7 +113,6 @@ namespace AllTheCircles.Tests
 
             Assert.That(burner.TopSpeed, Is.GreaterThan(std.TopSpeed + 30f), "burner: faster");
             Assert.That(burner.BurnerHeat, Is.GreaterThan(std.BurnerHeat), "burner: hotter");
-            Assert.That(burner.BurnerSeconds, Is.LessThan(std.BurnerSeconds), "burner: thirstier");
 
             Assert.That(turner.BestTurn, Is.GreaterThan(std.BestTurn + 2f), "turner: tighter");
             Assert.That(turner.BestTurnSpeed, Is.LessThan(std.BestTurnSpeed), "turner: turns best slower");
@@ -129,9 +128,6 @@ namespace AllTheCircles.Tests
             var delta = Jets.Measure(Get("Delta"));
             Assert.That(delta.BestTurn, Is.EqualTo(turner.BestTurn).Within(0.1f), "delta: the turner's wing at its g limit");
             Assert.That(delta.SustainedTurn, Is.LessThan(turner.SustainedTurn), "delta: bleeds more in a sustained turn");
-
-            var dry = Jets.Measure(Get("Dry"));
-            Assert.That(dry.BurnerSeconds, Is.LessThan(0.7f * turner.BurnerSeconds), "dry: less fuel");
 
             var g8 = Jets.Measure(Get("Delta8g"));
             var g75 = Jets.Measure(Get("Delta7.5g"));

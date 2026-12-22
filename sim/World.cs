@@ -74,7 +74,6 @@ namespace AllTheCircles.Sim
         {
             var a = new Aircraft(_nextId++, team, AircraftDefs.Get(type)) { Pilot = pilot };
             a.Body.Reset(position, forward, speed);
-            a.Fuel = a.StartFuel = Math.Min(a.Def.Fuel, a.Body.Frame.MaxFuel);
             a.Apply(Loadouts.Standard);
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
@@ -161,11 +160,9 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
-                bool hadFuel = a.Fuel > 0f;
                 a.ThreatPrevVelocity = a.Velocity;
                 a.ThreatPrevEnergy = SpecificEnergy(a);
                 a.Fly(dt);
-                if (hadFuel && a.Fuel <= 0f) Emit(SimEventType.Flameout, a.Id, -1, a.Position, a.Name + " is out of fuel");
             }
 
             // 3. Everything else that flies. Threat first: what each jet's flying took off the missiles on it.

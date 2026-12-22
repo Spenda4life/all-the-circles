@@ -85,7 +85,6 @@ namespace AllTheCircles.Tests
                 Assert.That(c.Rotation, Is.EqualTo(s.Rotation));
                 Assert.That(c.Body.Rates, Is.EqualTo(s.Body.Rates));
                 Assert.That(c.Body.Controls, Is.EqualTo(s.Body.Controls), "the flight computer's memory, for prediction");
-                Assert.That(c.Fuel, Is.EqualTo(s.Fuel));
                 Assert.That(c.Health, Is.EqualTo(s.Health));
                 Assert.That(c.Missiles, Is.EqualTo(s.Missiles));
                 Assert.That(c.LockTargetId, Is.EqualTo(s.LockTargetId));
@@ -107,7 +106,6 @@ namespace AllTheCircles.Tests
             Assert.That(Quaternion.Dot(other.Rotation, truth.Rotation), Is.GreaterThan(0.99999f).Or.LessThan(-0.99999f));
             Assert.That(other.Health, Is.EqualTo(37f).Within(0.1f));
             Assert.That(other.Missiles, Is.EqualTo(2));
-            Assert.That(other.Fuel, Is.GreaterThanOrEqualTo(truth.Fuel).And.LessThan(truth.Fuel + 1f));
             Assert.That(other.AckInputTick, Is.EqualTo(-1));
             Assert.That(mine.Sweep.All(b => b.Team == shooter.Team), Is.True);
 

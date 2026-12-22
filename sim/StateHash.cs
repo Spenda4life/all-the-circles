@@ -43,14 +43,14 @@ namespace AllTheCircles.Sim
                 var b = a.Body;
                 h.Add(a.Id); h.Add(a.Team); h.Add(a.Alive);
                 h.Add(b.Position); h.Add(b.Velocity); h.Add(b.Rotation); h.Add(b.Rates);
-                h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Fuel); h.Add(b.Controls.StallTime); h.Add(b.Controls.StallSide);
+                h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Controls.StallTime); h.Add(b.Controls.StallSide);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);
                 h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares); h.Add(a.JammerPairs);
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);
                 h.Add(a.LockTargetId); h.Add(a.LockProgress); h.Add(a.LockThreat); h.Add(a.BaseThreat); h.Add(a.DefendRate); h.Add(a.LockInRange); h.Add(a.OutOfBoundsTime); h.Add(a.Clearance);
                 h.Add(a.Input.Pitch); h.Add(a.Input.Roll); h.Add(a.Input.Throttle);
                 h.Add(a.Input.FireGun); h.Add(a.Input.FireMissile); h.Add(a.Input.Flares); h.Add(a.Input.OverPull);
-                h.Add(a.Threat?.Id ?? -1); h.Add(a.ThreatTime); h.Add(a.Tracked);
+                h.Add(a.Threat?.Id ?? -1); h.Add(a.ThreatTime); h.Add(a.ThreatOnMe);
                 // Iteration order too: bots walk these sets, so their order is part of what must repeat.
                 foreach (int id in a.KnownContacts) h.Add(id);
                 h.Add(-1);

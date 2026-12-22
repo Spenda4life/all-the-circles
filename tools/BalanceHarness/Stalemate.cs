@@ -16,7 +16,7 @@ using AllTheCircles.Sim.Flight;
 /// </summary>
 static class Stalemate
 {
-    /// <summary>The circle both jets start on: the best sustained level turn at <see cref="Jets.TestAltitude"/>, start fuel, full burner.</summary>
+    /// <summary>The circle both jets start on: the best sustained level turn at <see cref="Jets.TestAltitude"/>, full burner.</summary>
     public sealed class Circle
     {
         /// <summary>m/s, deg/s, m, g, and the bank (deg) that carries the weight at that g.</summary>
@@ -105,7 +105,7 @@ static class Stalemate
     {
         /// <summary>When the lock broke: the first near shot (<see cref="SimConfig.BotNearShot"/>, the bot's own test) or kill; infinity if never.</summary>
         public float Broke = float.PositiveInfinity, End;
-        public bool Timeout, Fuelled;
+        public bool Timeout, Crashed;
         public int Winner; // 0 the row (the leaver), 1 the column, -1 none
         /// <summary>Summed over the full turns the row's jet flew with both alive: the angle either jet gained in each (deg, unsigned), and how many.</summary>
         public float Gained;
@@ -191,7 +191,7 @@ static class Stalemate
                     if (float.IsPositiveInfinity(f.Broke)) f.Broke = w.Time;
                     if (e.TargetId == p.Id && inWindow && f.Left) f.RunKilled = true;
                     var v = w.Get(e.TargetId);
-                    if (e.ActorId < 0 && !e.Text.Contains("collided with") && v.Fuel > 0f) f.Fuelled = true;
+                    if (e.ActorId < 0 && !e.Text.Contains("collided with")) f.Crashed = true;
                 }
                 if (e.Type == SimEventType.MissileLaunched && e.ActorId == q.Id && inWindow && f.Left) f.RunMissiles++;
             }
@@ -286,7 +286,7 @@ static class Stalemate
         Console.WriteLine($"\nThe cost of leaving: the leaver's patience {LeaverPatience:0} s, the stayer's infinite. Left: fights it ran out in; at: mean time of its first run");
         Console.WriteLine($"and the stayer's nose off it then; missiles: fired at it during its runs and the {Window:0} s after (total); killed: share of the fights it left");
         Console.WriteLine($"in which it died in that window; decided: fights with a winner; leaver: its share of them.");
-        Console.WriteLine($"{"setting",-38} {"weapons",-10} {"left",5} {"at s",6} {"nose",5} {"missiles",9} {"killed",12} {"decided",8} {"leaver",7} {"timeouts",9} {"fuelled",8}");
+        Console.WriteLine($"{"setting",-38} {"weapons",-10} {"left",5} {"at s",6} {"nose",5} {"missiles",9} {"killed",12} {"decided",8} {"leaver",7} {"timeouts",9} {"crashed",8}");
         foreach (var s in Settings)
             foreach (bool missiles in new[] { true, false })
             {
@@ -296,13 +296,13 @@ static class Stalemate
                 int killed = left.Count(f => f.RunKilled), wins = fights.Count(f => f.Winner == 0), losses = fights.Count(f => f.Winner == 1);
                 int missilesAt = left.Sum(f => f.RunMissiles);
                 float at = left.Length > 0 ? left.Average(f => f.LeftAt) : 0f, nose = left.Length > 0 ? left.Average(f => f.LeftNose) : 0f;
-                Console.WriteLine($"{s.Name,-38} {wpn,-10} {left.Length,5} {at,6:0.0} {nose,5:0} {missilesAt,9} {$"{killed} ({Pct(killed, left.Length)})",12} {wins + losses,8} {Pct(wins, wins + losses),7} {fights.Count(f => f.Timeout),9} {fights.Count(f => f.Fuelled),8}");
+                Console.WriteLine($"{s.Name,-38} {wpn,-10} {left.Length,5} {at,6:0.0} {nose,5:0} {missilesAt,9} {$"{killed} ({Pct(killed, left.Length)})",12} {wins + losses,8} {Pct(wins, wins + losses),7} {fights.Count(f => f.Timeout),9} {fights.Count(f => f.Crashed),8}");
                 report.Add("situations-stalemate", $"leaving: {s.Name}, {wpn}", $"1-{matches}", new Dictionary<string, double>
                 {
                     ["left"] = left.Length, ["leftAt"] = at, ["noseOff"] = nose, ["departures"] = fights.Sum(f => f.Departures),
                     ["runMissiles"] = missilesAt, ["runKilled"] = killed, ["runKilledPct"] = left.Length > 0 ? 100.0 * killed / left.Length : 0,
                     ["decided"] = wins + losses, ["leaverWinPct"] = wins + losses > 0 ? 100.0 * wins / (wins + losses) : 50,
-                    ["timeouts"] = fights.Count(f => f.Timeout), ["fuelledCrashes"] = fights.Count(f => f.Fuelled),
+                    ["timeouts"] = fights.Count(f => f.Timeout), ["crashes"] = fights.Count(f => f.Crashed),
                 });
             }
         Console.WriteLine();

@@ -65,7 +65,6 @@ namespace AllTheCircles.Sim
         public Quaternion Rotation { get => Body.Rotation; set => Body.Rotation = value; }
         public Vector3 Velocity => Body.Velocity;
         public float Speed => Body.Speed;
-        public float Fuel { get => Body.Fuel; set => Body.Fuel = value; }
         public float LoadFactor => Body.G;
         public float TurnRate => Body.TurnRate;
         public Vector3 PrevPosition;
@@ -81,7 +80,7 @@ namespace AllTheCircles.Sim
         /// <summary>Height above the ground or sea under the jet.</summary>
         public float Clearance;
 
-        public EngineState Engine => Body.Fuel > 0f && Body.Burner ? EngineState.Burner : EngineState.Cruise;
+        public EngineState Engine => Body.Burner ? EngineState.Burner : EngineState.Cruise;
 
         // Status
         public float Health;
@@ -134,12 +133,12 @@ namespace AllTheCircles.Sim
         public Vector3 ThreatDirection;
         public readonly List<Missile> Threats = new List<Missile>(); // every one we know of, most urgent first
         /// <summary>
-        /// 0..1: the strongest tone any enemy jet that our team can see holds on us with its missile seeker (its LockProgress).
-        /// Heat seekers give no warning, so this is not a sensor in the jet: it stands for the pilot seeing a jet in a
-        /// firing position. Only the game's "tracked" tone uses it; bots do not.
+        /// How easy a missile target this jet is right now: the most threat a missile fired at it this moment would carry.
+        /// Its own base threat always, plus what an armed enemy that has its seeker on it has built, but only an enemy our
+        /// team can see: heat seekers give no warning, so a jet sneaking up is not given away. The HUD's threat arc shows it;
+        /// bots do not use it.
         /// </summary>
-        public float Tracked;
-        public Vector3 TrackedFrom;   // unit vector toward that jet
+        public float ThreatOnMe;
 
         public ControlInput Input;
 
@@ -148,10 +147,6 @@ namespace AllTheCircles.Sim
         public Vector3 Up => Body.Up;
         public Vector3 Right => Body.Right;
         public float Altitude => Position.Y;
-        /// <summary>kg on board at the start of the match.</summary>
-        public float StartFuel;
-        /// <summary>Fuel left, as a fraction of what the jet started the match with.</summary>
-        public float FuelFraction => StartFuel > 0 ? Fuel / StartFuel : 0f;
         /// <summary>The speed of the best turn here and now (see <see cref="FlightBody.BestTurnSpeed"/>).</summary>
         public float BestTurnSpeed => Body.BestTurnSpeed;
 
@@ -194,7 +189,7 @@ namespace AllTheCircles.Sim
             Acceleration = (Velocity - v0) / dt;
         }
 
-        /// <summary>Arm and fuel the jet for the match. Only before it starts: fuel and weapons are reset.</summary>
+        /// <summary>Arm the jet for the match. Only before it starts: weapons are reset.</summary>
         public void Apply(Loadout l)
         {
             Loadout = l;
@@ -303,7 +298,6 @@ namespace AllTheCircles.Sim
         Kill,
         Flares,           // a pair dropped
         FlaresEmpty,
-        Flameout,
         Sweep,
         MatchOver,
     }

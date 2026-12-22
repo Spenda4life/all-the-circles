@@ -94,7 +94,7 @@ namespace AllTheCircles.Game
 
         private World _seenWorld;
         private Aircraft _seenPlayer;
-        private bool _wasHot, _wasBingo;
+        private bool _wasHot;
         private float _cueDuck, _dryClick, _lastChime = -1f;
 
         public override void _Ready()
@@ -172,7 +172,7 @@ namespace AllTheCircles.Game
             if (Root.World != _seenWorld || p != _seenPlayer)
             {
                 _seenWorld = Root.World; _seenPlayer = p;
-                _wasHot = _wasBingo = false; _lastChime = -1f; _cueDuck = 0f;
+                _wasHot = false; _lastChime = -1f; _cueDuck = 0f;
             }
 
             _seeker.Active = false;
@@ -204,10 +204,9 @@ namespace AllTheCircles.Game
                 _horn.Depth = p.Body.StallWarning;
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
-                bool fuel = p.Fuel > 0f;
-                _engG.Target = fuel ? (0.05f + 0.03f * s) : 0f;
+                _engG.Target = 0.05f + 0.03f * s;
                 _engF.Target = 55f + 50f * s;
-                _burnG.Target = fuel && p.Engine == EngineState.Burner ? 0.22f : 0f;
+                _burnG.Target = p.Engine == EngineState.Burner ? 0.22f : 0f;
                 _windG.Target = 0.05f * s * s;
 
                 bool firing = p.Input.FireGun && !p.GunOverheated && p.Rounds != 0;
@@ -229,14 +228,6 @@ namespace AllTheCircles.Game
                     _dryClick = 0.25f;
                     Play(1, 0.10f, 0.03f, noise: 1f, c0: 3000f, c1: 800f);
                 }
-                bool bingo = p.FuelFraction < SimConfig.BingoFraction;
-                if (bingo && !_wasBingo && fuel)
-                    for (int i = 0; i < 2; i++)
-                    {
-                        Play(2, 0.18f, 0.18f, tone: 1f, f0: 740f, f1: 740f, delay: i * 0.5f, flat: true);
-                        Play(2, 0.18f, 0.28f, tone: 1f, f0: 494f, f1: 494f, delay: i * 0.5f + 0.2f, flat: true);
-                    }
-                _wasBingo = bingo;
             }
 
             // Mix priorities
@@ -318,11 +309,6 @@ namespace AllTheCircles.Game
                 case SimEventType.GunHit:
                     if (mine) Play(1, 0.15f, 0.04f, tone: 1f, f0: 2100f, f1: 1200f);
                     else if (onMe) Play(2, 0.35f, 0.09f, noise: 1f, c0: 1800f, c1: 300f);
-                    break;
-                case SimEventType.Flameout:
-                    if (!mine) break;
-                    Play(2, 0.25f, 1.4f, tone: 1f, f0: 300f, f1: 35f, harm: 0.4f);
-                    Play(2, 0.25f, 0.5f, noise: 1f, c0: 900f, c1: 100f);
                     break;
                 case SimEventType.Sweep:
                     if (Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);

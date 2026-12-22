@@ -209,8 +209,8 @@ namespace AllTheCircles.Tests
             Assert.That(over.ToString(), Does.StartWith(over.Time));
 
             // A line with no text says what kind it was.
-            var bare = new DebriefEvent { Kind = DebriefEventKind.Flameout, Tick = 60, ActorId = -1, TargetId = -1 };
-            Assert.That(_marks.LogLine(bare).What, Is.EqualTo("flameout"));
+            var bare = new DebriefEvent { Kind = DebriefEventKind.BotTakeover, Tick = 60, ActorId = -1, TargetId = -1 };
+            Assert.That(_marks.LogLine(bare).What, Is.EqualTo("bot flies"));
         }
 
         [Test]
