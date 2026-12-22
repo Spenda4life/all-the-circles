@@ -149,7 +149,7 @@ namespace AllTheCircles.Game
                 string v = a[(a.IndexOf('=') + 1)..];
                 if (a.StartsWith("--killshots=")) { _killShotDir = v; _botSeat = true; }
                 else if (a.StartsWith("--seed=") && int.TryParse(v, out int seed)) _seed = seed - 1; // StartMatch counts it up
-                else if (a.StartsWith("--size=") && int.TryParse(v, out int size)) TeamSize = Mathf.Clamp(size, 1, 4);
+                else if (a.StartsWith("--size=") && int.TryParse(v, out int size)) { TeamSize = Mathf.Clamp(size, 1, 4); FreeForAll = 0; }
             }
             if (_killShotDir != null) StartMatch();
         }

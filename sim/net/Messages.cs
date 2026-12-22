@@ -272,8 +272,8 @@ namespace AllTheCircles.Sim.Net
 
         /// <summary>
         /// Writes the snapshot as client <paramref name="forId"/> (its jet; -1: none, every jet in full) of
-        /// <paramref name="team"/> (its radar blips; -1: both) needs it, in at most <paramref name="budget"/> bytes, unless
-        /// the jets and blips alone take more (they never do at 4v4: see the tests). Then, while there is room: the rounds
+        /// <paramref name="team"/> (its radar blips; -1: all) needs it, in at most <paramref name="budget"/> bytes, unless
+        /// the jets and blips alone take more (they never do with eight jets: see the tests). Then, while there is room: the rounds
         /// that hit lately, then missiles and young rounds, the most important first (see below). What doesn't fit is left
         /// out (<see cref="LeftOut"/>): a left-out missile is missing from this snapshot only, a left-out round is missing
         /// on the client unless an earlier snapshot brought it. Ids go as 16 bits: a match makes a few hundred.
@@ -375,7 +375,7 @@ namespace AllTheCircles.Sim.Net
                 w.U8(m.ShooterId);
                 w.I8(m.TargetId);
                 w.I16(m.TrackId);
-                w.U8(((int)m.Track & 0x3F) | (m.Team != 0 ? 0x40 : 0) | (m.Detected ? 0x80 : 0));
+                w.U8(((int)m.Track & 0x0F) | (m.Team & 7) << 4 | (m.Detected ? 0x80 : 0));
                 w.Vec3(m.Position);
                 w.Vec16(m.Velocity, FastVelUnit);
                 w.U16(Math.Clamp((int)MathF.Round(m.Age * 1000f), 0, 65535));
@@ -485,7 +485,7 @@ namespace AllTheCircles.Sim.Net
             {
                 var m = new MissileState { Id = r.U16(), ShooterId = r.U8(), TargetId = r.I8(), TrackId = r.I16() };
                 int bits = r.U8();
-                m.Track = (TrackKind)(bits & 0x3F); m.Team = (bits & 0x40) != 0 ? 1 : 0; m.Detected = (bits & 0x80) != 0;
+                m.Track = (TrackKind)(bits & 0x0F); m.Team = bits >> 4 & 7; m.Detected = (bits & 0x80) != 0;
                 m.Position = r.Vec3();
                 m.Velocity = r.Vec16(FastVelUnit);
                 m.Age = r.U16() / 1000f;

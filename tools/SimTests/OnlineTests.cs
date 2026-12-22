@@ -131,8 +131,9 @@ namespace AllTheCircles.Tests
 
             public void Run(float seconds) { for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++) Frame(); }
 
-            public void Launch(int seed = 11, int teamSize = 2, bool record = false)
+            public void Launch(int seed = 11, int teamSize = 2, bool record = false, int freeForAll = 0)
             {
+                Server.FreeForAll = freeForAll;
                 Server.TeamSize = teamSize;
                 var s = Server.CreateMatch(seed);
                 World = MatchSetup.Create(s, null);
@@ -501,6 +502,44 @@ namespace AllTheCircles.Tests
             finally { fl.Auto = auto; }
         }
 
+        /// <summary>
+        /// A free-for-all online: friends see it in the lobby, everyone is seated in it whatever team they had picked, bots fill
+        /// it, and each client's mirror has the host's jets, missiles and result.
+        /// </summary>
+        [Test]
+        public void AFreeForAllSeatsEveryoneAgainstEveryone()
+        {
+            using var s = new Session(4, lag: 0.05f, loss: 0.03f);
+            s.Server.FreeForAll = 3;
+            s.Run(1.5f);
+            Assert.That(s.Clients.Select(c => c.FreeForAll), Is.All.EqualTo(3));
+            Assert.That(s.Server.CreateMatch(1).FreeForAll, Is.EqualTo(5), "raised to seat all five");
+            s.Launch(seed: 5, freeForAll: 7);
+            Assert.That(s.World.Aircraft.Count, Is.EqualTo(7));
+            Assert.That(s.World.Aircraft.Count(a => a.IsPlayer), Is.EqualTo(5));
+            var shooter = s.World.Get(6);
+            s.Run(2f);
+            s.World.Missiles.Add(new Missile
+            {
+                Id = 20000, Def = WeaponDefs.Missile, ShooterId = 6, Team = 6, TargetId = 5, TrackId = -1, Track = TrackKind.None,
+                Position = new Vector3(0, 9000, 0), PrevPosition = new Vector3(0, 9000, 0), Velocity = new Vector3(0, 0, 400), Mass = WeaponDefs.Missile.LaunchMass,
+            });
+            s.Run(1f);
+            foreach (var c in s.Clients)
+            {
+                Assert.That(c.World.FreeForAll, Is.True);
+                Assert.That(c.World.Aircraft.Select(a => a.Team), Is.EqualTo(Enumerable.Range(0, 7)));
+                Assert.That(c.World.Aircraft.Select(a => a.Name), Is.EqualTo(s.World.Aircraft.Select(a => a.Name)));
+                Assert.That(c.World.Missiles.Find(m => m.Id == 20000)?.Team, Is.EqualTo(6));
+                Assert.That(c.World.Sweep.Select((b, t) => (b.Count, t)).Where(x => x.Count > 0).Select(x => x.t), Is.EqualTo(new[] { c.Jet.Team }), "only its own radar picture is sent");
+            }
+            foreach (var a in s.World.Aircraft) if (a != shooter) a.Alive = false;
+            s.Run(1f);
+            Assert.That(s.World.Winner, Is.EqualTo(6));
+            foreach (var c in s.Clients) Assert.That((c.World.State, c.World.Winner), Is.EqualTo((MatchState.Over, 6)));
+            Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults), Is.Zero);
+        }
+
         /// <summary>Flies as its pilot would, with the gun and the flare button held.</summary>
         private sealed class HoldEverything : IPilot
         {
@@ -524,9 +563,10 @@ namespace AllTheCircles.Tests
         }
 
         [TestCase(32, true, TestName = "EverySnapshotFitsOneDatagramAt4v4InTheWorstCase")]
+        [TestCase(32, true, 8, TestName = "EverySnapshotFitsOneDatagramInAFreeForAllInTheWorstCase")]
         [TestCase(8, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithEveryGunFiring")]
         [TestCase(0, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithOnlyGunsAndFlares")]
-        public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog)
+        public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog, int freeForAll = 0)
         {
             var gun = WeaponDefs.Gun;
             var fl = WeaponDefs.Flare;
@@ -541,7 +581,7 @@ namespace AllTheCircles.Tests
                 using var s = new Session(NetConfig.MaxPlayers - 1, lag: 0.06f, loss: 0.05f);
                 s.Run(1f);
                 Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
-                s.Launch(seed: 5, teamSize: 4);
+                s.Launch(seed: 5, teamSize: 4, freeForAll: freeForAll);
                 foreach (var a in s.World.Aircraft) a.Pilot = new HoldEverything(a.Pilot);
                 var history = new PoseHistory(s.World);
 
@@ -564,7 +604,7 @@ namespace AllTheCircles.Tests
                             var at = new Vector3(id % 8 * 2000f - 8000f, 6000f, id % 5 * 1500f);
                             s.World.Missiles.Add(new Missile
                             {
-                                Id = id, Def = WeaponDefs.Missile, ShooterId = id % 8, Team = id % 2, TargetId = (id + 1) % 8, TrackId = -1,
+                                Id = id, Def = WeaponDefs.Missile, ShooterId = id % 8, Team = s.World.FreeForAll ? id % 8 : id % 2, TargetId = (id + 1) % 8, TrackId = -1,
                                 Track = TrackKind.None, Position = at, PrevPosition = at, Velocity = new Vector3(0, 0, 400), Mass = WeaponDefs.Missile.LaunchMass,
                             });
                         }
@@ -635,7 +675,7 @@ namespace AllTheCircles.Tests
                 foreach (var c in s.Clients) corr.AddRange(c.Net.Corrections);
                 corr.Sort();
                 float median = corr[corr.Count / 2], p95 = corr[(int)(corr.Count * 0.95f)];
-                TestContext.WriteLine($"4v4, every gun firing, {missiles} missiles{(backlog ? ", an event backlog" : "")}, {s.World.Time:0} s: host sent at most {s.MaxDown} B (mean {s.Server.MeanPacketBytes:0} B), clients at most {s.MaxUp} B; " +
+                TestContext.WriteLine($"{(freeForAll > 0 ? "free-for-all" : "4v4")}, every gun firing, {missiles} missiles{(backlog ? ", an event backlog" : "")}, {s.World.Time:0} s: host sent at most {s.MaxDown} B (mean {s.Server.MeanPacketBytes:0} B), clients at most {s.MaxUp} B; " +
                     $"{s.Server.LeftOut} missiles or rounds left out ({(float)s.Server.LeftOut / (frames / SimConfig.SnapshotInterval * s.Clients.Count):0.0} a snapshot); up to {maxMissiles} missiles, {maxHostRounds} rounds on the host, {maxClientRounds} drawn on a client");
                 misses.Sort();
                 float missP99 = misses.Count > 0 ? misses[(int)(misses.Count * 0.99f)] : 0f;

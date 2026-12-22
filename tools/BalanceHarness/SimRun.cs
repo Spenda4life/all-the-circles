@@ -416,8 +416,8 @@ static class SimRun
         var seeds = new List<int>(n);
         for (int seed = first; seeds.Count < n; seed++)
         {
-            var (t0, t1) = MatchSetup.Jets(GameStart(seed));
-            if (t0[0] != t1[0]) seeds.Add(seed);
+            var jets = MatchSetup.Jets(GameStart(seed));
+            if (jets[0] != jets[1]) seeds.Add(seed);
         }
         return seeds.ToArray();
     }

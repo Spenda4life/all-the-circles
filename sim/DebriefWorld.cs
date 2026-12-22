@@ -15,7 +15,7 @@ namespace AllTheCircles.Sim
         /// <summary>By jet, as bits: limiter held off, radar on.</summary>
         public int OverPull, RadarOn;
         /// <summary>By team, as bits: the enemies its sensors held.</summary>
-        public readonly int[] Known = new int[2];
+        public readonly int[] Known = new int[World.MaxTeams];
 
         public static DebriefFrame Of(World w)
         {

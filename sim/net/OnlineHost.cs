@@ -92,6 +92,8 @@ namespace AllTheCircles.Sim.Net
         public LobbyPlayer HostPlayer => Players[0];
         /// <summary>Jets a side the host asked for; raised if more people are on one team.</summary>
         public int TeamSize = 4;
+        /// <summary>Jets in a free-for-all, raised to one each if more people are here; 0: a team match, on the teams picked.</summary>
+        public int FreeForAll;
         /// <summary>The match being played, or null in the lobby.</summary>
         public MatchStart Match { get; private set; }
         /// <summary>Where the jets were, for lag compensation. Set for the match.</summary>
@@ -278,6 +280,7 @@ namespace AllTheCircles.Sim.Net
             _w.Str(HostPlayer.Name);
             _w.U8(Players.Count);
             _w.U8(TeamSize);
+            _w.U8(FreeForAll);
             _w.Bool(Match != null);
             Send(peerId);
             if (known == null) _transport.Drop(peerId);
@@ -544,6 +547,15 @@ namespace AllTheCircles.Sim.Net
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
             var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Tuning = Tuning.ExportShared() };
+            if (FreeForAll > 0)
+            {
+                s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
+                var all = new List<LobbyPlayer>(Players);
+                all.Sort((a, b) => a.Id.CompareTo(b.Id));
+                foreach (var p in all)
+                    s.Humans.Add(new MatchHuman { PlayerId = p.Id, Slot = s.Humans.Count, Name = p.Name, Outer = p.Outer, Inner = p.Inner, Jet = p.Jet });
+                return s;
+            }
             var pick = new SimRandom(seed ^ 0x5bd1e995);
             for (int t = 0; t < 2; t++)
             {
@@ -764,6 +776,7 @@ namespace AllTheCircles.Sim.Net
             _w.U16(NetConfig.ProtocolVersion);
             _w.U8(p.Player.Id);
             _w.U8(TeamSize);
+            _w.U8(FreeForAll);
             _w.Bool(Match != null);
             _w.Str(HostPlayer.Name);
             _w.U8(Players.Count);

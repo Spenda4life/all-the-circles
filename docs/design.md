@@ -46,6 +46,25 @@ A bot team with no person on it flies a **team plan** (`sim/Plans.cs`): High, Lo
 
 Matches start flying, with the teams 30 km apart. You fly your own jet the whole way; there are no waypoints, no altitude choice and no orders to teammates (owner's ask, 2026-12-21). Bot wingmen fly formation on the person leading their team (`sim/Formation.cs`, `Aircraft.LeaderId`) until there is an enemy to fight, and hunt on their own once that person is down. While the online menu is up your jet holds its heading, never on the burner.
 
+## Free for all
+
+Every jet for itself, 3 to 8 jets, offline or online (owner's ask, 2026-12-22). In the sim each jet is a team of one (`World.CreateFreeForAll`, `World.FreeForAll`), so sight, seekers, fuses, the ground radar and the score work as in a team match with everyone else an enemy and nothing shared.
+
+- **Start:** evenly round a circle as wide as the teams' start distance (30 km), level, facing the middle; who is next to whom is drawn from the seed.
+- **End:** the last jet flying wins. At the 8-minute limit it goes to the survivor with the most kills; level on kills, or the last two lost together, is a draw. The SAM ring closes as usual.
+- **Bots:** no plans and no leader; each goes for the nearest enemy it knows of, person or bot.
+- **Telling them apart:** each jet has its own colour, on its tail, the HUD, the TSD, the lobby, the debrief and the kill table on the results screen.
+
+Bot matches, `BalanceHarness -- ffa 200` (seeds 1 to 200 a size):
+
+| Jets | Median length | First kill | Draws | Time-outs | Missile / gun kills | Mid-air deaths | Ring | Crashes | Rate jet: seats, wins |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 156 s | 108 s | 3 | 10 | 239 / 148 | 6 | 0 | 0 | 54%, 45% |
+| 5 | 312 s | 83 s | 8 | 21 | 348 / 380 | 20 | 7 | 29 | 51%, 37% |
+| 8 | 388 s | 51 s | 13 | 46 | 569 / 670 | 72 | 15 | 28 | 51%, 29% |
+
+It plays as a string of duels, about a minute each. The time-outs are two jets left circling. The crashes are a bot bug to fix: a radius jet worn down over several fights stalls nose-high under 400 m; none happened in 120 1v1 or 120 3v3 matches built the same way.
+
 ## Measured (bot vs bot)
 
 `dotnet run -c Release --project tools/BalanceHarness -- 100`. A jet that hits the ground is a bot bug. The measurements below from before 2026-12-21 were flown with fuel, so they tell fuelled crashes from empty-tank ones. Set `CRASHES=1` to list each one. "At merge" is the share of matches whose first kill came within 8 s of two enemies first closing inside 1.5 km.

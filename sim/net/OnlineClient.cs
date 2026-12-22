@@ -48,6 +48,8 @@ namespace AllTheCircles.Sim.Net
         public int MyId { get; private set; } = -1;
         public string HostName { get; private set; } = "";
         public int TeamSize { get; private set; } = 4;
+        /// <summary>Jets in the free-for-all the host has set up; 0: a team match.</summary>
+        public int FreeForAll { get; private set; }
         public bool HostInMatch { get; private set; }
         public readonly List<LobbyPlayer> Players = new List<LobbyPlayer>();
         public LobbyPlayer Me => Players.Find(p => p.Id == MyId);
@@ -278,7 +280,7 @@ namespace AllTheCircles.Sim.Net
         {
             int version = r.U16();
             int myId = r.U8();
-            int teamSize = r.U8();
+            int teamSize = r.U8(), freeForAll = r.U8();
             bool inMatch = r.Bool();
             string host = r.Str();
             int n = r.U8();
@@ -286,11 +288,12 @@ namespace AllTheCircles.Sim.Net
             var players = new List<LobbyPlayer>(n);
             for (int i = 0; i < n && r.Ok; i++) players.Add(LobbyPlayer.Read(ref r));
             MatchStart start = r.Bool() ? MatchStart.Read(ref r) : null;
-            if (!r.Ok || version != NetConfig.ProtocolVersion || teamSize < 1 || teamSize > NetConfig.MaxPerTeam) return false;
+            if (!r.Ok || version != NetConfig.ProtocolVersion || teamSize < 1 || teamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(freeForAll)) return false;
             if (start != null && !start.Valid()) return false;
 
             MyId = myId;
             TeamSize = teamSize;
+            FreeForAll = freeForAll;
             HostInMatch = inMatch;
             HostName = host;
             Players.Clear();
