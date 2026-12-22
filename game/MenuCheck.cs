@@ -113,6 +113,89 @@ namespace AllTheCircles.Game
             GD.Print($"[menu] wheel: camera {was:0.0} m to {set:0.0} m, saved");
         }
 
+        private async Task Type(string text)
+        {
+            foreach (char c in text)
+            {
+                var key = c == '\n' ? Key.Enter : (Key)char.ToUpperInvariant(c);
+                foreach (bool down in new[] { true, false })
+                {
+                    Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Unicode = c == '\n' ? 0 : c, Pressed = down });
+                    await Frames(2);
+                }
+            }
+        }
+
+        private async Task CtrlEnter()
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, CtrlPressed = true, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, CtrlPressed = true, Pressed = false });
+            await Frames(4);
+        }
+
+        /// <summary>
+        /// "Send feedback" over a match: letters that are controls only type, a note outlives a refusal and the box closing, and
+        /// it arrives with what was happening. The relay is one made here, or --feedbackurl's.
+        /// </summary>
+        private async Task SendFeedback()
+        {
+            Feedback.RelayUrl = "http://127.0.0.1:9/"; // nobody there
+            string given = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--feedbackurl="))?[14..];
+            using var relay = new System.Net.HttpListener();
+            float t = Game.World.Time;
+            await Pick("Send feedback");
+            var box = Menu.Feedback;
+            Need(box.IsOpen, "Send feedback did not open the box");
+            const string note = "map mission\nrecording is fun";
+            await Type(note);
+            await Press(Key.F1);
+            await Press(Key.Up);
+            await Press(Key.Tab);
+            await Press(Key.Backspace);
+            Need(box.IsOpen && Game.MenuOpen && !Game.DevOpen && !Game.TsdLarge, "a key typed in the note did something else");
+            await CtrlEnter();
+            await Until(() => !FeedbackBox.Sending, "the note to fail");
+            Need(box.Status.StartsWith("Not sent"), $"a note nobody took says '{box.Status}'");
+            Save("feedback-not-sent");
+            await Press(Key.Escape);
+            Need(!box.IsOpen && Game.MenuOpen && Menu.Visible, "Esc in the box did not go back to the menu");
+            await Press(Key.Escape);
+            Need(!Game.MenuOpen, "Esc did not close the menu after the box");
+
+            Task<System.Net.HttpListenerContext> arrives = null;
+            if (given != null) Feedback.RelayUrl = given;
+            else
+            {
+                Feedback.RelayUrl = $"http://127.0.0.1:{48100 + System.Environment.ProcessId % 1000}/";
+                relay.Prefixes.Add(Feedback.RelayUrl);
+                relay.Start();
+                arrives = relay.GetContextAsync();
+            }
+            await Pick("Send feedback");
+            Save("feedback");
+            await CtrlEnter();
+            if (arrives != null)
+            {
+                await Until(() => arrives.IsCompleted, "the note to arrive");
+                string got = new System.IO.StreamReader(arrives.Result.Request.InputStream).ReadToEnd();
+                arrives.Result.Response.StatusCode = 201;
+                arrives.Result.Response.Close();
+                using var json = System.Text.Json.JsonDocument.Parse(got);
+                string text = json.RootElement.GetProperty("note").GetString(), details = json.RootElement.GetProperty("details").GetString();
+                Need(text.Replace("\n", "") == note.Replace("\n", "") && text.Contains('\n'), $"the note arrived as '{text}'");
+                Need(details.Contains("flying") && details.Contains("4v4"), $"the details were '{details}'");
+                GD.Print($"[menu] feedback arrived: {details}");
+            }
+            await Until(() => !FeedbackBox.Sending, "the note to be sent");
+            await Frames(10);
+            Need(box.Status.StartsWith("Sent") && box.Note == "", $"after sending the box says '{box.Status}' over '{box.Note}'");
+            Save("feedback-sent");
+            await Press(Key.Escape);
+            await Press(Key.Escape);
+            Need(!Game.MenuOpen && Game.World.Time - t < 5f, "the match went on under the box");
+            Feedback.RelayUrl = "";
+        }
+
         private void Buttons(string page)
         {
             GD.Print($"[menu] {page}: {string.Join(" | ", _hud.ButtonsDrawn)}");
@@ -174,6 +257,7 @@ namespace AllTheCircles.Game
             await Press(Key.Escape);
             Need(!Game.DevOpen && Game.MenuOpen, "Esc on the sliders did not lead to the menu");
             await Press(Key.Escape);
+            await SendFeedback();
             var before = Game.World;
             await Pick("Restart match");
             Need(Game.Phase == Phase.Playing && Game.World != before, "Restart did not start a new match");

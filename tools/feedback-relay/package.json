@@ -1,0 +1,16 @@
+{
+  "name": "all-the-circles-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.36.0" },
+  "cloudflare": {
+    "bindings": {
+      "GITHUB_TOKEN": { "description": "The GitHub key you just made. It starts with `github_pat_`." },
+      "GITHUB_REPO": { "description": "Where notes are posted. Leave as it is." }
+    }
+  }
+}

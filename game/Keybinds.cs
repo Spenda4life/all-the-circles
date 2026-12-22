@@ -171,6 +171,9 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ reading
 
+        /// <summary>A note is being typed (<see cref="FeedbackBox"/>): the keyboard and mouse do nothing else, except Esc, which leaves it.</summary>
+        public static bool Typing;
+
         private static Binding[,] _binds;
         private static Binding[,] Binds => _binds ??= Load();
 
@@ -184,6 +187,7 @@ namespace AllTheCircles.Game
         /// <summary>A key or mouse slot is held right now. Reads the device directly, so it works outside <see cref="InputReader"/> too.</summary>
         public static bool Held(Bind b)
         {
+            if (Typing) return b == Bind.Pause && Godot.Input.IsPhysicalKeyPressed(Key.Escape);
             for (int s = 0; s < KeySlots; s++)
             {
                 var i = Binds[(int)b, s];

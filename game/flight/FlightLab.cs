@@ -59,7 +59,7 @@ namespace AllTheCircles.Game
             AddChild(layer);
             _hud = new FlightHud { Lab = this, Body = Body, Cam = Cam };
             layer.AddChild(_hud);
-            _menu = new MasterMenu { Visible = false, Content = MenuContent };
+            _menu = new MasterMenu { Visible = false, Content = MenuContent, Situation = () => $"{BuildInfo.Label}, flight test, {Engine.GetFramesPerSecond():0} fps" };
             layer.AddChild(_menu);
             _dev = new DevMenu { Visible = false, OnClose = CloseDev };
             layer.AddChild(_dev);
@@ -139,7 +139,8 @@ namespace AllTheCircles.Game
             _controls.Refresh(GetWindow().HasFocus());
             if (Edge(1, On(Bind.DevMenu))) { if (_dev.Open) CloseDev(); else OpenDev(); }
             bool esc = Edge(2, On(Bind.Pause));
-            if (esc) { if (_dev.Open) { CloseDev(); SetPaused(true); } else SetPaused(!Paused); } // from the sliders too, to the menu
+            if (esc && _menu.Feedback.IsOpen) _menu.Feedback.Close();
+            else if (esc) { if (_dev.Open) { CloseDev(); SetPaused(true); } else SetPaused(!Paused); } // from the sliders too, to the menu
             else if (_dev.Open && InputReader.ActPressed(Bind.Back)) CloseDev();
             if (Edge(4, On(Bind.TestReset))) ResetFlight();
             if (Paused) return; // the D-pad moves through the menu
