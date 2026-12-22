@@ -37,7 +37,8 @@ namespace AllTheCircles.Sim
             bool slash = turn < 1f - edge && speed > 1f + edge;
             bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
             float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs (corner speed over rate)
-            return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge && !slash, speed < 1f - edge && wide < 1f - edge);
+            if (speed > 1f + edge && wide > 1f + edge) slash = false; // a wider circle and more speed is a rate fighter, even with the worse best rate
+            return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge, speed < 1f - edge && wide < 1f - edge);
         }
 
         /// <summary>
