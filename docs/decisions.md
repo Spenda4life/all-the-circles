@@ -1476,3 +1476,35 @@ With the new burner in. Easy bots hit the ground in 8 of 600 1v1s against Medium
 **Tried** (1v1, 400 matches each against Medium, before the new burner): quicker missile shots, quicker reactions, perfect aim steadiness and never missing a missile each changed nothing (49 to 52%), and the best pilot of the old random draw won 44%. The gun decides these fights: a wider firing cone alone gave 62%, not jinking 63%, aiming less far ahead 60%, all three 86%. Without the wider cone and the jink rule the bots had no better pilot in them. A bot that never jinks scored the same as the 15 degree rule, which keeps the jink for when its own gun is no use.
 
 **Alternatives.** Making Hard the default bot (it would undo the balance work: the jets were tuned with Medium). A level per team or per bot (the ask was one simple choice).
+
+## 2026-12-22: Guns half as strong again: sixteen hits
+
+**Decision (owner, from play testing).** "Guns are still too strong, let's double the required hits again."
+
+**Calls (agent).** `GunDef.Damage` 12.5 → 6.25: sixteen hits, from any side. Ammo (300 rounds), missiles and bots are untouched. The F1 Gun page's "Damage per hit" steps by 0.25. The damage smoke needed no change: it is drawn from health, so two hits now look as one did, the first hit is a slightly fainter wisp, and it builds in sixteen steps instead of eight. The harness no longer holds its own copy of the number: a sim spec that leaves out `gunDamage` flies the game's, and the balance benchmark leaves it out.
+
+**Measured, bots.** Balance benchmark ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, eight hits → sixteen):
+
+| | Eight | Sixteen | Goal |
+|---|--:|--:|--:|
+| Rate jet, all fights | 54% | 57% | 50% |
+| Rate jet, two-circle | 66% | 66% | 70% |
+| Radius jet, one-circle | 59% | 53% | 70% |
+| Rate jet, nothing set | 48% | 51% | 50% |
+| Head-on share of gun kills, nothing set | 60% | 44% | |
+| Gun kills : missile kills, nothing set | 1,528 : 1,330 | 616 : 2,042 | |
+| Draws, nothing set | 4% | 11% | |
+
+The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
+
+| | Draws | Median length | Gun : missile kills |
+|---|--:|--:|--:|
+| 1v1 | 8% → 18% | 193 → 256 s | 421 : 301 → 173 : 464 |
+| 2v2 | 4% → 6% | 126 → 136 s | 285 : 593 → 139 : 729 |
+| 4v4 | 2.5% → 3.5% | 139 → 151 s | 380 : 628 → 217 : 778 |
+
+**Nobody runs dry.** A bot fires 15 to 19 of its 300 rounds a match with eight hits and 17 to 22 with sixteen. The draws are matches that reach the 8-minute limit because bots get few hits, not because they are out of rounds, so more ammo would not help.
+
+**Guns-only fights drag.** Two bots with only guns, started in a turning fight, ended with no kill in 11 of 120 fights at eight hits and 51 of 120 at sixteen (median 151 → 364 s). That is what a match becomes once the missiles are spent. The test that guards bots against circling forever (`GunsOnlyTurningFightsEndInAKill`) failed on it (3 of 12 past 400 s, one allowed); it now flies eight-hit guns, so it still checks the bots' turning at the same bar but no longer the game's own gun.
+
+**Alternatives.** Raising the test's limit (hides later bot regressions); more ammo or better bot gunnery to win the kills back (the owner asked for weaker guns; his to choose after flying it).
