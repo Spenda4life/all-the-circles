@@ -52,6 +52,8 @@ namespace AllTheCircles.Sim.Net
         public int Port;
         public string HostName;
         public int Players, TeamSize;
+        /// <summary>Jets in the free-for-all the host has set up; 0: a team match.</summary>
+        public int FreeForAll;
         public bool InMatch;
         public double LastSeen;
         /// <summary>The host's build (issue #128). A host on another build is listed, but can't be joined.</summary>

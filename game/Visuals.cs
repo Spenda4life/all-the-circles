@@ -23,7 +23,17 @@ namespace AllTheCircles.Game
         private static readonly Dictionary<Color, StandardMaterial3D> LitMaterials = new Dictionary<Color, StandardMaterial3D>();
         private static readonly Dictionary<Color, StandardMaterial3D> GlowMaterials = new Dictionary<Color, StandardMaterial3D>();
 
-        public static Color TeamColor(int team) => team == 0 ? BlueTeam : RedTeam;
+        /// <summary>
+        /// Blue and red, then six more for a free-for-all, where every jet is its own team: apart from each other and from
+        /// the HUD's own green, white and amber.
+        /// </summary>
+        private static readonly Color[] TeamColors =
+        {
+            BlueTeam, RedTeam, new Color(1.00f, 0.92f, 0.30f), new Color(0.70f, 0.40f, 1.00f),
+            new Color(0.20f, 0.88f, 0.85f), new Color(1.00f, 0.50f, 0.80f), new Color(0.62f, 0.90f, 0.25f), new Color(0.80f, 0.52f, 0.30f),
+        };
+
+        public static Color TeamColor(int team) => TeamColors[team >= 0 && team < TeamColors.Length ? team : 1];
 
         private static Mesh MeshFor(Shape s) => s == Shape.Cube ? CubeMesh : s == Shape.Sphere ? (Mesh)SphereMesh : CylinderMesh;
 

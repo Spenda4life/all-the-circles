@@ -1241,3 +1241,18 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Friends send their look to the host** (protocol 17, replay format 7). Costs 1.3 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
 
 **Alternatives.** Recording each player's screen or HUD values (large, and a second truth beside the match); following the host's look for everyone (wrong for every jet but one).
+
+## 2026-12-22: Free for all
+
+**Owner's ask.** "We also need every man for themselves version put into the game. So it's just a free for all."
+
+**Calls (agent).**
+- **Last one flying wins, no respawns.** The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
+- **Each jet is a team of one,** rather than a friendly-fire switch on two teams: every rule that asks "is it on my team" already gives the right answer, and team matches fly exactly as before (`BalanceHarness -- 20` is byte for byte the same).
+- **3 to 8 jets.** Two is a 1v1; eight is the most the netcode seats.
+- **A circle start, places drawn from the seed,** so nobody starts behind anybody and friends who join one after the other aren't always neighbours.
+- **A colour each, not all enemies red.** With no teams, red says nothing; who is who is what a player wants to know.
+- **A spectator's large TSD centres on whoever is watched.** The team-match limit protects what the other team doesn't know; here a downed player has no team to tell.
+- **Protocol 18, replay format 8:** the size travels in the lobby, the LAN reply and the match start, and a missile's team takes three bits. Everyone needs the same build, as always; older replays don't open.
+
+**Alternatives.** Respawns with a kill target (a different game: needs spawn safety and rearming rules); a separate mode menu (one more page before flying).

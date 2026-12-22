@@ -47,13 +47,19 @@ namespace AllTheCircles.Sim
             set => Ticks = (int)Math.Round(value * (double)SimConfig.TickRate);
         }
         public MatchState State = MatchState.Running;
-        public int Winner = -1; // -1 = draw / undecided
+        public int Winner = -1; // the winning team; -1 = draw / undecided
+        /// <summary>Every jet for itself (<see cref="CreateFreeForAll"/>): each is a team of one, numbered as its id.</summary>
+        public bool FreeForAll { get; private set; }
+        /// <summary>Teams in the match: two, or in a free-for-all one per jet.</summary>
+        public int Teams { get; private set; } = 2;
+        /// <summary>The most teams a match can have: a full free-for-all.</summary>
+        public const int MaxTeams = 8;
         public float TimeLimit = SimConfig.TimeLimit;
         /// <summary>The kill cause of a jet that stayed outside the SAM ring too long (#113).</summary>
         public const string SamKill = "fell to the SAMs";
 
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
-        public readonly Dictionary<int, SweepBlip>[] Sweep = { new Dictionary<int, SweepBlip>(), new Dictionary<int, SweepBlip>() };
+        public readonly Dictionary<int, SweepBlip>[] Sweep = new Dictionary<int, SweepBlip>[MaxTeams];
         public float NextSweep;
 
         private int _nextId;
@@ -62,6 +68,7 @@ namespace AllTheCircles.Sim
         {
             Random = new SimRandom(seed);
             Terrain = terrain;
+            for (int t = 0; t < Sweep.Length; t++) Sweep[t] = new Dictionary<int, SweepBlip>();
         }
 
         /// <summary>What a jet would hit here: the ground or the sea.</summary>
@@ -91,6 +98,32 @@ namespace AllTheCircles.Sim
             var w = new World(seed, terrain);
             w.SpawnTeam(team0, 0);
             w.SpawnTeam(team1, 1);
+            w.UpdateSweep();
+            Sensors.Update(w);
+            return w;
+        }
+
+        /// <summary>
+        /// Free-for-all layout: the jets start evenly round a circle as wide as the teams' start distance, all facing its
+        /// middle, so nobody starts behind anybody. Who starts next to whom is drawn from the seed.
+        /// </summary>
+        public static World CreateFreeForAll(IList<AircraftType> jets, int seed, Terrain terrain = null)
+        {
+            if (jets.Count > MaxTeams) throw new ArgumentException($"a free-for-all takes at most {MaxTeams} jets");
+            var w = new World(seed, terrain) { FreeForAll = true, Teams = jets.Count };
+            var place = new int[jets.Count];
+            for (int i = 0; i < place.Length; i++) place[i] = i;
+            for (int i = place.Length - 1; i > 0; i--)
+            {
+                int j = (int)(w.Random.NextUInt() % (uint)(i + 1));
+                (place[i], place[j]) = (place[j], place[i]);
+            }
+            for (int i = 0; i < jets.Count; i++)
+            {
+                Vector3 outward = SimMath.Yaw(-SimMath.Forward, place[i] * 2f * MathF.PI / jets.Count);
+                var pos = outward * SimConfig.SpawnDepth + new Vector3(0, SimConfig.SpawnAltitude, 0);
+                w.Spawn(jets[i], i, pos, -outward, SimConfig.SpawnSpeed, new BotBrain(w.Random.NextUInt().GetHashCode()));
+            }
             w.UpdateSweep();
             Sensors.Update(w);
             return w;
@@ -471,8 +504,10 @@ namespace AllTheCircles.Sim
         {
             NextSweep = Time + SimConfig.SweepPeriod;
             foreach (var a in Aircraft)
+            for (int team = 0; team < Teams; team++)
             {
-                var blips = Sweep[1 - a.Team];
+                if (team == a.Team) continue;
+                var blips = Sweep[team];
                 if (!a.Alive) blips.Remove(a.Id);
                 else if (a.Altitude >= SimConfig.SweepFloor)
                     blips[a.Id] = new SweepBlip
@@ -732,13 +767,16 @@ namespace AllTheCircles.Sim
             a.Health = 0f;
             a.DeathCause = killer != null ? $"{killer.Name} ({cause})" : cause;
             if (killer != null && killer.Team != a.Team) killer.Kills++;
-            string text = killer != null ? $"{killer.Name} [{TeamName(killer.Team)}] killed {a.Name} [{TeamName(a.Team)}] with {cause}"
-                                         : $"{a.Name} [{TeamName(a.Team)}] {cause}";
+            string text = killer != null ? $"{Tagged(killer)} killed {Tagged(a)} with {cause}" : $"{Tagged(a)} {cause}";
             Emit(SimEventType.Kill, killer?.Id ?? -1, a.Id, a.Position, text);
         }
 
+        /// <summary>A jet's name with its team after it; in a free-for-all the name alone.</summary>
+        private string Tagged(Aircraft a) => FreeForAll ? a.Name : $"{a.Name} [{TeamName(a.Team)}]";
+
         private void CheckMatchOver()
         {
+            if (FreeForAll) { CheckLastStanding(); return; }
             int a0 = AliveCount(0), a1 = AliveCount(1);
             bool over = a0 == 0 || a1 == 0 || Time >= TimeLimit;
             if (!over) return;
@@ -747,6 +785,33 @@ namespace AllTheCircles.Sim
             Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, Winner < 0 ? "Draw" : $"{TeamName(Winner)} team wins");
         }
 
+        /// <summary>
+        /// A free-for-all goes to the last jet flying. Out of time with several left, to the one of them with the most kills;
+        /// level on kills, or nobody left (the last two flew into each other), it is a draw.
+        /// </summary>
+        private void CheckLastStanding()
+        {
+            int alive = 0;
+            Aircraft best = null;
+            bool tied = false;
+            foreach (var a in Aircraft)
+            {
+                if (!a.Alive) continue;
+                alive++;
+                if (best != null && a.Kills == best.Kills) tied = true;
+                else if (best == null || a.Kills > best.Kills) { best = a; tied = false; }
+            }
+            if (alive > 1 && Time < TimeLimit) return;
+            State = MatchState.Over;
+            Winner = best == null || tied ? -1 : best.Team;
+            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, Winner < 0 ? "Draw" : $"{best.Name} wins");
+        }
+
+        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name, or a draw.</summary>
+        public static string WinnerText(bool freeForAll, int winner, Func<int, string> jetName) =>
+            winner < 0 ? "Draw" : freeForAll ? $"{jetName(winner)} wins" : $"{TeamName(winner)} team wins";
+
+        /// <summary>The name of a team in a team match.</summary>
         public static string TeamName(int team) => team == 0 ? "Blue" : "Red";
 
         private void Emit(SimEventType type, int actor, int target, Vector3 pos, string text)

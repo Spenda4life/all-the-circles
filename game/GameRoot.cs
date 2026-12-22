@@ -19,6 +19,8 @@ namespace AllTheCircles.Game
     {
         // ---- menu selections
         public int TeamSize = 4;
+        /// <summary>Jets in a free-for-all, every one for itself; 0: a team match of <see cref="TeamSize"/> a side.</summary>
+        public int FreeForAll;
         /// <summary>What the player takes into the match, picked on the menu.</summary>
         /// <summary>Always the match load (two missiles): the pylon picker is hidden while the jet is the only pre-match choice (docs/decisions.md).</summary>
         public readonly Loadout PlayerLoadout = Loadouts.Game;
@@ -241,6 +243,7 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--netlag=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lag)) _netLag = lag / 1000f;
                 else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
                 else if (a == "--botseat") _botSeat = true;
+                else if (a.StartsWith("--ffa=") && int.TryParse(v, out int ffa)) FreeForAll = Mathf.Clamp(ffa, NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
                 else if (a == "--jet=radius") PlayerJet = AircraftType.RadiusJet; // the smoke test flies one of each
                 else if (a == "--jet=rate") PlayerJet = AircraftType.RateJet;
                 else if (a == "--netstats") _netStats = true;
@@ -284,24 +287,23 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Tuning = Tuning.ExportShared() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner, Jet = PlayerJet });
-            start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
+            if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
             Player.Pilot = _shotDir != null ? _shotPilot = new ShotPilot(new BotBrain(1)) : _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
-            EnemyPlan = Plans.All[start.Plan[1]];
+            EnemyPlan = PlanOf(start, 1);
             Net = null;
             if (!NetPlaytest.On || _shotDir != null) _evidence.BeginMatch(start, World, null);
             else
             {
                 _evidence.EndMatch(); // the network test session isn't recorded
-                var (team0, team1) = MatchSetup.Jets(start);
                 // The world set up above becomes the server; the player flies, sees and hears a client's copy of it.
-                Net = new NetSession(World, World.CreateMatch(team0, team1, _seed, Terrain), Player.Id, Pilot,
+                Net = new NetSession(World, MatchSetup.Build(start, Terrain), Player.Id, Pilot,
                     NetPlaytest.Latency, NetPlaytest.Jitter, NetPlaytest.Loss, _seed);
                 World = Net.View;
                 Player = World.Get(Player.Id);
@@ -357,7 +359,7 @@ namespace AllTheCircles.Game
             LeaveOnline();
             try
             {
-                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize };
+                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll };
             }
             catch (System.Exception e)
             {
@@ -462,6 +464,7 @@ namespace AllTheCircles.Game
             ClearViews();
             KillFeed.Clear();
             Server.TeamSize = TeamSize;
+            Server.FreeForAll = FreeForAll;
             var s = Server.CreateMatch(++_seed);
             World = MatchSetup.Create(s, Terrain);
             Player = World.Get(s.SlotOf(0));
@@ -469,7 +472,7 @@ namespace AllTheCircles.Game
             Player.Pilot = _botSeat ? new BotBrain(1) : (IPilot)Pilot;
             Server.BeginMatch(World, s);
             _evidence.BeginMatch(s, World, Server);
-            EnemyPlan = PlanOf(s, 1 - Player.Team);
+            EnemyPlan = s.FreeForAll > 0 ? null : PlanOf(s, 1 - Player.Team);
             BeginMatchViews(s);
         }
 
@@ -483,7 +486,7 @@ namespace AllTheCircles.Game
             World = Client.World;
             Player = Client.Jet;
             Pilot = Client.Pilot;
-            EnemyPlan = PlanOf(Client.Match, 1 - Player.Team);
+            EnemyPlan = Client.Match.FreeForAll > 0 ? null : PlanOf(Client.Match, 1 - Player.Team);
             BeginMatchViews(Client.Match);
         }
 
@@ -532,7 +535,7 @@ namespace AllTheCircles.Game
                 Server.HostPlayer.Outer = PlayerLoadout.Outer;
                 Server.HostPlayer.Inner = PlayerLoadout.Inner;
                 Server.HostPlayer.Jet = PlayerJet;
-                if (Phase == Phase.Lobby) Server.TeamSize = TeamSize;
+                if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; }
                 Server.Poll(now);
                 foreach (var n in Server.Notices) Note(n);
                 Server.Notices.Clear();

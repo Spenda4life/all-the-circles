@@ -67,7 +67,7 @@ namespace AllTheCircles.Sim
             }
             foreach (var f in w.Flares) { h.Add(f.Id); h.Add(f.Position); h.Add(f.Velocity); h.Add(f.Age); }
             foreach (var r in w.Bullets) { h.Add(r.OwnerId); h.Add(r.Position); h.Add(r.Velocity); h.Add(r.Age); }
-            for (int team = 0; team < 2; team++)
+            for (int team = 0; team < w.Teams; team++)
                 foreach (var kv in w.Sweep[team]) { h.Add(kv.Key); h.Add(kv.Value.Position); h.Add(kv.Value.Heading); h.Add(kv.Value.Time); }
             foreach (var e in w.Events)
             {
