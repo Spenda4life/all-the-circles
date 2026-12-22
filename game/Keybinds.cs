@@ -383,6 +383,17 @@ namespace AllTheCircles.Game
                     for (int p = 0; p < Count && !to.IsNone; p++) if (Shared(p, o) && Has(p, to)) to = default;
                     d[o, s] = to;
                 }
+            // The TSD's keys work while spectating too since 2026-12-21. A file from before may have one on Next jet's or ×4's input:
+            // that one takes the TSD key's default, or nothing where that is used there.
+            foreach (var t in new[] { Bind.Map, Bind.ZoomIn, Bind.ZoomOut })
+                foreach (var o in new[] { Bind.NextJet, Bind.TimeWarp })
+                    for (int s = 0; s < Slots; s++)
+                    {
+                        if (d[(int)o, s].IsNone || !Has((int)t, d[(int)o, s])) continue;
+                        var to = fresh[(int)t, s];
+                        for (int p = 0; p < Count && !to.IsNone; p++) if (Shared(p, (int)o) && Has(p, to)) to = default;
+                        d[(int)o, s] = to;
+                    }
             // An action newer than the file keeps its default only where no saved action on the same screens already has it
             // (a file from before Tab designated targets still has the map on Tab).
             for (int n = 0; n < Count; n++)

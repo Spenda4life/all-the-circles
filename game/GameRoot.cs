@@ -59,7 +59,7 @@ namespace AllTheCircles.Game
         /// </summary>
         public NetSession Net;
 
-        /// <summary>The TSD is enlarged over most of the screen. The player keeps flying; the cursor (mouse, or the look stick) picks bandits on it. Shot down, it is centred on the jet being watched and only looked at.</summary>
+        /// <summary>The TSD is enlarged over most of the screen. The player keeps flying; the cursor (mouse, or the look stick) picks bandits on it. Shot down, it shows the team's picture round the jet being watched and is only looked at.</summary>
         public bool TsdLarge { get; private set; }
 
         // ---- online play

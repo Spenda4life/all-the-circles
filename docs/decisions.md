@@ -1161,6 +1161,6 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Owner's ask.** With the map gone a shot-down player had no overhead view; he wants to open the TSD while spectating.
 
-**Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture, also round an enemy: a dead player online can talk to his team, so the display must not add to what they know. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
+**Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
