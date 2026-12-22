@@ -98,8 +98,10 @@ namespace AllTheCircles.Sim
         public static World CreateMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null, float heading = 0f)
         {
             var w = new World(seed, terrain) { StartHeading = heading };
-            w.SpawnTeam(team0, 0);
-            w.SpawnTeam(team1, 1);
+            // Both teams at the height the higher ground asks for, so neither has the height on the other.
+            float altitude = Math.Max(w.TeamAltitude(team0.Count, 0), w.TeamAltitude(team1.Count, 1));
+            w.SpawnTeam(team0, 0, altitude);
+            w.SpawnTeam(team1, 1, altitude);
             Sensors.Update(w);
             return w;
         }
@@ -123,9 +125,7 @@ namespace AllTheCircles.Sim
             for (int i = 0; i < outwards.Length; i++) outwards[i] = SimMath.Yaw(-SimMath.Forward, heading + place[i] * 2f * MathF.PI / jets.Count);
             // Round the circle some jets may start over mountains: then everyone starts higher, so nobody has the height on anybody.
             float altitude = SimConfig.SpawnAltitude;
-            foreach (var o in outwards)
-                for (float d = 0f; d <= SimConfig.SpawnClearRun; d += Flight.Terrain.Cell)
-                    altitude = Math.Max(altitude, w.Surface(o * (SimConfig.SpawnDepth - d)) + SimConfig.SpawnClearance);
+            foreach (var o in outwards) altitude = Math.Max(altitude, w.ClearAltitude(o * SimConfig.SpawnDepth, -o));
             for (int i = 0; i < jets.Count; i++)
             {
                 Vector3 outward = outwards[i];
@@ -136,15 +136,39 @@ namespace AllTheCircles.Sim
             return w;
         }
 
-        private void SpawnTeam(IList<AircraftType> types, int team)
+        /// <summary>The start height, or more where the ground under and ahead of this start asks for it.</summary>
+        private float ClearAltitude(Vector3 start, Vector3 forward)
+        {
+            float altitude = SimConfig.SpawnAltitude;
+            for (float d = 0f; d <= SimConfig.SpawnClearRun; d += Flight.Terrain.Cell)
+                altitude = Math.Max(altitude, Surface(start + forward * d) + SimConfig.SpawnClearance);
+            return altitude;
+        }
+
+        /// <summary>The spots start teams over low ground, but only at the normal distance: a shorter one can put them in the mountains.</summary>
+        private float TeamAltitude(int count, int team)
+        {
+            float altitude = SimConfig.SpawnAltitude;
+            for (int i = 0; i < count; i++) altitude = Math.Max(altitude, ClearAltitude(TeamPlace(i, count, team, 0f, 0f), TeamForward(team)));
+            return altitude;
+        }
+
+        private Vector3 TeamForward(int team) => SimMath.Yaw(new Vector3(0, 0, team == 0 ? 1f : -1f), StartHeading);
+
+        /// <summary>Left to right as the team faces, the order the plans' places run in (Plans.Abreast), so nobody starts by crossing a teammate.</summary>
+        private Vector3 TeamPlace(int i, int count, int team, float jitter, float altitude)
         {
             float side = team == 0 ? -1f : 1f;
+            float lateral = -side * (i - (count - 1) * 0.5f) * SimConfig.SpawnSpacing + jitter;
+            return SimMath.Yaw(new Vector3(lateral, altitude, side * SimConfig.SpawnDepth), StartHeading);
+        }
+
+        private void SpawnTeam(IList<AircraftType> types, int team, float altitude)
+        {
             for (int i = 0; i < types.Count; i++)
             {
-                // Left to right as the team faces, the order the plans' places run in (Plans.Abreast), so nobody starts by crossing a teammate.
-                float lateral = -side * (i - (types.Count - 1) * 0.5f) * SimConfig.SpawnSpacing + Random.Range(-30f, 30f);
-                var pos = SimMath.Yaw(new Vector3(lateral, SimConfig.SpawnAltitude, side * SimConfig.SpawnDepth), StartHeading);
-                Spawn(types[i], team, pos, SimMath.Yaw(new Vector3(0, 0, -side), StartHeading), SimConfig.SpawnSpeed, new BotBrain(Random.NextUInt().GetHashCode()));
+                var pos = TeamPlace(i, types.Count, team, Random.Range(-30f, 30f), altitude);
+                Spawn(types[i], team, pos, TeamForward(team), SimConfig.SpawnSpeed, new BotBrain(Random.NextUInt().GetHashCode()));
             }
         }
 

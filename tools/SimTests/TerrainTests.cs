@@ -81,6 +81,56 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void AShortStartDistanceNeverStartsAJetInAMountain()
+        {
+            float depth = SimConfig.SpawnDepth;
+            try
+            {
+                foreach (float distance in new[] { 4000f, 8000f, 12000f, 20000f, 50000f })
+                {
+                    SimConfig.SpawnDepth = distance / 2f;
+                    foreach (var spot in StartSpots.All)
+                        foreach (var s in new[] { spot, spot.Swapped() })
+                        {
+                            var w = World.CreateMatch(new AircraftType[4], new AircraftType[4], 5, T.At(s), s.Heading);
+                            foreach (var a in w.Aircraft)
+                            {
+                                Assert.That(a.Clearance, Is.GreaterThan(SimConfig.SpawnClearance - 100f), $"{s.Name} at {distance:0} m");
+                                Assert.That(a.Position.Y, Is.EqualTo(w.Aircraft[0].Position.Y).Within(0.1f), "nobody has the height on anybody");
+                            }
+                        }
+                }
+            }
+            finally { SimConfig.SpawnDepth = depth; }
+        }
+
+        [Test]
+        public void CapTeamsFlyToTheirPostsWithoutCrossing()
+        {
+            // Both teams' places run left to right as they face; red's posts were once the other way round.
+            var closest = new float[2];
+            const int matches = 8;
+            for (int seed = 1; seed <= matches; seed++)
+            {
+                var w = World.CreateMatch(new AircraftType[4], new AircraftType[4], seed);
+                Plans.Cap.Assign(w, 0);
+                Plans.Cap.Assign(w, 1);
+                var min = new[] { float.MaxValue, float.MaxValue };
+                for (int k = 0; k < 30 * SimConfig.TickRate; k++)
+                {
+                    w.Tick(SimConfig.Dt);
+                    foreach (var a in w.Aircraft)
+                        foreach (var b in w.Aircraft)
+                            if (a.Id < b.Id && a.Team == b.Team) min[a.Team] = Math.Min(min[a.Team], (a.Position - b.Position).Length());
+                }
+                for (int t = 0; t < 2; t++) closest[t] += min[t] / matches;
+            }
+            TestContext.WriteLine($"REPORT closest teammates on the way to a Cap: blue {closest[0]:0} m, red {closest[1]:0} m");
+            Assert.That(closest[0], Is.GreaterThan(180f));
+            Assert.That(closest[1], Is.GreaterThan(180f));
+        }
+
+        [Test]
         public void ASpotMovesTheMapNotItsShape()
         {
             var s = StartSpots.All[0];

@@ -824,7 +824,9 @@ namespace AllTheCircles.Sim
             if (r.Hold)
             {
                 // A combat air patrol: circle a point at home, offset by the role, and wait.
-                Vector3 post = Home(w, me.Team) * 0.8f + SimMath.Yaw(new Vector3(r.Lateral, 0, 0), w.StartHeading);
+                Vector3 home = Home(w, me.Team);
+                Vector3 ownRight = SimMath.Yaw(SimMath.SafeNormalize(-home, ahead), MathF.PI * 0.5f); // the team's own right as it faces the enemy, like its start
+                Vector3 post = home * 0.8f + ownRight * r.Lateral;
                 Vector3 off = SimMath.Flat(post - me.Position);
                 float k = off.Length() / 4000f;
                 float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);

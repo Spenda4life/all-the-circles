@@ -1344,7 +1344,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Seven spots, either end: 14 starts.** The spot comes from the match's seed, so nothing new is sent, but both ends need the same ground: protocol 21. Each spot was chosen for low ground (under 800 m) over both teams' first 5 km and high ground between them; TerrainTests holds that.
 - **The map moves, not the arena.** The ring, the bots and the network all measure from the origin, so `Terrain.At` shifts where the heights are read from and the teams' line is turned round the origin.
 - **Teammates 300 m apart, was 800,** so a tight formation can form before the first ground sweep. They now stand left to right as their team faces: red's order was mirrored, so its bots crossed to their places in the plan, and at 300 m they hit each other.
-- **A free-for-all starts higher when its circle crosses mountains,** everyone by the same amount.
+- **A match starts higher when a jet would begin over mountains,** everyone by the same amount. In a free-for-all the circle can cross them; teams only need it at a shorter start distance than the normal 30 km (F1), which the spots were not picked for.
 - **The drawn ground was 25 m off the ground jets hit** (half a cell, from how a texture is sampled). Fixed: on steep slopes it was the difference between a pass and a crash.
 - **The map and start distance stay as they are.** The owner wondered if the 10 s wait for the first sweep needs more room. Bot teams come within 8 km at 47 to 51 s on average and 36 s at the earliest twentieth, so 26 s or more are left after it.
 
