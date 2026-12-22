@@ -34,6 +34,22 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheTimeMarkerRunsDownWithTheThreatAndSaysWhoWins()
+        {
+            // First shown at 1 s old with 60 threat, 8 s out; a steady drain of 7.5 a second just makes it.
+            const float shown = 1f, start = 60f, flight = 8f;
+            float last = float.MaxValue;
+            for (float t = 0f; t <= flight; t += 0.5f)
+            {
+                float mark = new Missile { Age = shown + t }.ThreatPace(flight - t, shown, start);
+                Assert.That(mark, Is.LessThan(last), "right to left");
+                Assert.That(mark, Is.EqualTo(start - 7.5f * t).Within(0.01f), "level with a threat gone exactly at impact");
+                last = mark;
+            }
+            Assert.That(last, Is.EqualTo(0f).Within(0.01f), "impact is the left end");
+        }
+
+        [Test]
         public void NothingBuildsOutsideTheCone()
         {
             var (_, me, them) = Pair(0f);

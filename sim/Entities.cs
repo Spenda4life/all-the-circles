@@ -250,6 +250,19 @@ namespace AllTheCircles.Sim
             float closing = Vector3.Dot(Velocity - target.Velocity, to / d);
             return closing < 20f ? 99f : d / closing;
         }
+
+        /// <summary>
+        /// The debrief's: its age and threat when the target was first warned of it. Null in a match, where the HUD notes them
+        /// itself (snapshots don't carry them).
+        /// </summary>
+        public (float Age, float Threat)? Warned;
+
+        /// <summary>
+        /// The HUD's time marker, in points of threat: the threat it had when first shown, running down to 0 at impact. Less
+        /// threat than this means that, drained as fast as so far, it is gone before the missile arrives.
+        /// </summary>
+        public float ThreatPace(float timeToImpact, float shownAge, float shownThreat) =>
+            shownThreat * timeToImpact / Math.Max(timeToImpact + Math.Max(Age - shownAge, 0f), 0.01f);
     }
 
     /// <summary>A burning decoy: hot at first, fading out over a few seconds, falling away behind the jet.</summary>

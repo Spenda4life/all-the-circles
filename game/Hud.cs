@@ -937,20 +937,23 @@ namespace AllTheCircles.Game
         private sealed class MissileBarState
         {
             public float Last = -1f, Pending, Seen;
+            public float ShownAge, ShownThreat; // when the bar first showed: where the time marker starts
             public readonly System.Collections.Generic.List<(float From, float To, float Born)> Chunks = new();
         }
         private readonly System.Collections.Generic.Dictionary<int, MissileBarState> _missileBars = new();
 
         /// <summary>
         /// One missile's threat bar: the fill is its threat now, each chunk taken off breaks away white with its size and
-        /// fades, the burner's feed shows as a red edge, and a marker runs from launch to impact with the seconds left.
+        /// fades, the burner's feed shows as a red edge, and a marker with the seconds left runs down the bar
+        /// with it, from the threat the missile first showed to 0 at impact: the fill short of the marker is on pace to be gone in time.
         /// </summary>
         private void DrawMissileThreat(Missile m, Aircraft me, Rect2 bar)
         {
             var th = WeaponDefs.Threat;
             float full = th.MaxBuilt + th.MaxBase, now = Now;
-            if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState();
+            if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState { ShownAge = m.Age, ShownThreat = m.Threat };
             st.Seen = now;
+            if (m.Warned is { } warned) (st.ShownAge, st.ShownThreat) = warned;
             float cur = Mathf.Max(m.Threat, 0f);
             if (st.Last >= 0f && cur < st.Last) st.Pending += st.Last - cur;
             // A sudden drop (a flare pair) breaks off at once; a turn's steady drain breaks off every 5 points.
@@ -968,7 +971,7 @@ namespace AllTheCircles.Game
             if (me.BaseThreat >= 1f)
             {
                 float feed = th.BurnerFeed * me.BaseThreat / Mathf.Max(th.MaxBase, 1f); // a second's worth
-                Fill(R(X(cur), bar.Position.Y - 2, X(cur + feed) - X(cur), bar.Size.Y + 4), new Color(1f, 0.2f, 0.1f, 0.6f + 0.4f * Mathf.Sin(now * 12f)));
+                Fill(R(X(cur), bar.Position.Y - 2, X(cur + feed) - X(cur), bar.Size.Y + 4), new Color(1f, 0.2f, 0.1f, 0.35f + 0.2f * Mathf.Sin(now * 12f))); // never as solid as the threat: its edge is read against the marker
             }
             foreach (var c in st.Chunks)
             {
@@ -977,12 +980,11 @@ namespace AllTheCircles.Game
                 Fill(r, new Color(1, 1, 1, 0.9f * a));
                 Text(R(r.Position.X, r.Position.Y - 16 * _scale, Mathf.Max(r.Size.X, 30 * _scale), 14 * _scale), $"-{c.To - c.From:0}", _small.With(new Color(1, 1, 1, a)));
             }
-            // The clock: from launch at the left to impact at the right.
+            // The clock runs right to left like the threat (owner's ask, 2026-12-22): impact is the bar's left end.
             float tti = m.TimeToImpact(me);
             if (tti < 99f)
             {
-                float k = Mathf.Clamp(m.Age / Mathf.Max(m.Age + tti, 0.01f), 0f, 1f);
-                float mx = bar.Position.X + bar.Size.X * k;
+                float mx = X(m.ThreatPace(tti, st.ShownAge, st.ShownThreat));
                 Fill(R(mx - 1.5f, bar.Position.Y - 5 * _scale, 3, bar.Size.Y + 10 * _scale), Colors.White);
                 Text(R(mx - 20 * _scale, bar.End.Y + 4 * _scale, 40 * _scale, 16 * _scale), $"{Mathf.CeilToInt(tti)}", _small.With(Colors.White).Centered());
             }
@@ -1004,7 +1006,7 @@ namespace AllTheCircles.Game
                 if (flash)
                     Text(R(0, cy, W, 40 * _scale), $"MISSILE {ClockHour(me, me.ThreatDirection)} O'CLOCK{(t < 99f ? $"  {t:0.0}s" : "")}", _big.With(Warn));
                 Chevron(me.ThreatDirection, Warn, 26 * _scale);
-                // One threat bar per missile homing on us, most urgent on top: get it to zero before the marker reaches the end.
+                // One threat bar per missile homing on us, most urgent on top: get it to zero before the marker gets there.
                 const int maxBars = 4;
                 float barY = cy + 62 * _scale;
                 for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
