@@ -1244,6 +1244,15 @@ namespace AllTheCircles.Tests
             Assert.That(r.Ok, Is.True);
         }
 
+        [Test]
+        public void TheTitleTellsAReleaseFromADevBuild()
+        {
+            Assert.That(new BuildId("0.4.0", "3f2c9a1b7e04", 1_798_000_000).Title, Is.EqualTo("Version 0.4.0"));
+            Assert.That(new BuildId("0.4.0", "3f2c9a1b7e04-dirty", 1_798_000_000).Title, Is.EqualTo("Version 0.4.0 with local changes"));
+            Assert.That(new BuildId("dev", "3f2c9a1b7e04", 1_798_000_000).Title, Is.EqualTo("Dev build, 23 Dec 2026 (3f2c9a1b7e04)"));
+            Assert.That(new BuildId("dev", "unknown", 0).Title, Is.EqualTo("Dev build (unknown)"));
+        }
+
         /// <summary>Stick nobody flies: if a jet on the host ever has it, a forged input reached it.</summary>
         private const float MarkPitch = 0.123456f, MarkRoll = -0.654321f;
 

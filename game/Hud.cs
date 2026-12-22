@@ -158,6 +158,7 @@ namespace AllTheCircles.Game
             if (Root == null) return;
             ButtonLog?.Clear(); // the dump reads the buttons of the last frame drawn
             EnsureStyles();
+            if (Updater.Installing) { DrawInstalling(); return; }
             switch (Root.Phase)
             {
                 case Phase.Menu: DrawMenu(); break;
@@ -170,19 +171,14 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over) DrawOver();
                     break;
             }
-            // Which build this is, where players gather (a host on another build is missing from the LAN list); on the menu it
-            // is on Settings, not the front page (issue #154).
-            if (Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
-                Text(R(W - 320 * _scale, H - 26 * _scale, 310 * _scale, 20 * _scale), $"<color=#888888>{BuildInfo.Label}</color>", _small);
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
             {
-                // A newer release is out: beside the build label, a click installs it (Updater).
-                if (Updater.Line != null)
+                // A newer release is out: in the corner, a click installs it (Updater).
+                if (Updater.Line != null && !Updater.Busy) // while it downloads, the progress is beside the version instead
                 {
                     var r = R(W - 470 * _scale, H - 66 * _scale, 460 * _scale, 36 * _scale);
                     string line = $"<color=#ffcc66><b>{Updater.Line}</b></color>";
-                    if (Updater.Busy) { Fill(r, new Color(0, 0, 0, 0.5f)); Text(R(r.Position.X, r.Position.Y + 8 * _scale, r.Size.X, 24 * _scale), line, _buttonCenter); }
-                    else if (Button(r, line, _buttonCenter)) _pending = Updater.Click;
+                    if (Button(r, line, _buttonCenter)) _pending = Updater.Click;
                 }
             }
         }
@@ -190,6 +186,20 @@ namespace AllTheCircles.Game
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
         // ------------------------------------------------------------------ menu
+
+        /// <summary>All there is on screen while Windows asks for permission and the installer starts (<see cref="Updater.Installing"/>).</summary>
+        private void DrawInstalling()
+        {
+            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.7f));
+            Text(R(0, H / 2f - 70 * _scale, W, 60 * _scale), $"UPDATING TO VERSION {Updater.NewVersion}", _title);
+            Text(R(0, H / 2f + 4 * _scale, W, 30 * _scale), "<color=white>Windows asks for permission: choose Yes, and the game opens again by itself.</color>", _labelCenter);
+            Text(R(0, H / 2f + 34 * _scale, W, 30 * _scale), "<color=#cccccc>Choose No to keep playing this version.</color>", _labelCenter);
+        }
+
+        /// <summary>Which version this copy is, under the title of every page where players compare (owner's ask).</summary>
+        private void DrawVersion(float x, float y, float w, string after = "") =>
+            Text(R(x, y, w, 24 * _scale), $"<color=white>{BuildInfo.Current.Title}{after}</color>" +
+                (Updater.Busy ? $"<color=#ffcc66>   {Updater.Line}</color>" : ""), _labelCenter);
 
         /// <summary>
         /// The front page: only what a player needs to start or join a match (issue #154). Everything else is on Settings.
@@ -202,6 +212,7 @@ namespace AllTheCircles.Game
             float x = (W - w) / 2f;
             float y = 40 * _scale;
             Text(R(x, y, w, 60 * _scale), "ALL THE CIRCLES", _title);
+            DrawVersion(x, y + 62 * _scale, w);
             y += 100 * _scale;
 
             // Left: the pre-game choice. Right: the ways in and out.
@@ -398,7 +409,8 @@ namespace AllTheCircles.Game
             float w = Mathf.Min(760 * _scale, W - 40);
             float x = (W - w) / 2f, y = 40 * _scale;
             Text(R(x, y, w, 60 * _scale), "JOIN A GAME", _title);
-            y += 80 * _scale;
+            DrawVersion(x, y + 60 * _scale, w);
+            y += 100 * _scale;
 
             Text(R(x, y + 6 * _scale, 140 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
             _nameRect = R(x + 150 * _scale, y, 300 * _scale, 34 * _scale);
@@ -475,7 +487,9 @@ namespace AllTheCircles.Game
             float w = Mathf.Min(1100 * _scale, W - 40);
             float x = (W - w) / 2f, y = 30 * _scale;
             Text(R(x, y, w, 60 * _scale), server != null ? "HOSTING" : "ONLINE LOBBY", _title);
-            y += 64 * _scale;
+            // The host lets in no other build (issue #128), so being in the lobby is being on the same version.
+            DrawVersion(x, y + 60 * _scale, w, client == null || client.State != OnlineClient.Status.Connecting ? ": the same for everyone here" : "");
+            y += 92 * _scale;
 
             if (client != null && client.State == OnlineClient.Status.Connecting)
             {

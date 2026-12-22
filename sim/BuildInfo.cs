@@ -75,6 +75,15 @@ namespace AllTheCircles.Sim
 
         public string Label => Version == "dev" ? $"dev build {Commit}" : $"v{Version} ({Commit})";
 
+        /// <summary>
+        /// The build for a player to read at a glance: "Version 0.4.0", or for a build from source, which has no number,
+        /// "Dev build, 21 Dec 2026 (3f2c9a1b7e04)": the date (UTC) of the commit it was made from.
+        /// </summary>
+        public string Title =>
+            Version != "dev" ? $"Version {Version}{(Commit.EndsWith("-dirty", StringComparison.Ordinal) ? " with local changes" : "")}"
+            : Time > 0 ? $"Dev build, {DateTimeOffset.FromUnixTimeSeconds(Time).UtcDateTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} ({Commit})"
+            : $"Dev build ({Commit})";
+
         /// <summary>Same code: the same version and the same commit (a dirty mark included). The time is only for ordering.</summary>
         public bool Equals(BuildId o) => Version == o.Version && Commit == o.Commit;
         public override bool Equals(object obj) => obj is BuildId o && Equals(o);

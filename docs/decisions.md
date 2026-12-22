@@ -1126,3 +1126,17 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Quit game asks nothing further.** It is last in the list and the first line (back) is lit when the menu opens.
 - **The debrief's switches** (values by the jets, event log, EM diagram) start off, for a friend watching too, since the host's switches are mirrored. The jet list and the timeline stay: they are the controls, not overlays.
 - The flight test's "quit when paused" key is gone; its menu has Main menu.
+
+## 2026-12-21: The game shows its version and starts updates by itself
+
+**Decision (owner).** "At a glance, you can tell what you've been updated to, so we know if you're on the same version as your friends." And yes to the update starting by itself when the game opens. This replaces "a click, not silent" in the self-update entry above; everything else there stands.
+
+**Version (agent).** Under the title of the main menu, the join screen and the lobby (it had moved to Settings with #154): "Version 0.4.0", or for a build from source "Dev build", its commit's date and hash, so the two can't be mistaken. The lobby says it is the same for everyone there, which holds because the host refuses any other build (#128); a refused friend and the host already read both versions and who is behind.
+
+**Update at start (agent).**
+
+- **Only from the front menu.** If the player is anywhere else when the answer or the download arrives (a match, a lobby, the join screen, the Esc menu), nothing starts and the menu keeps a button. A lobby never installs, clicked or not.
+- **Nothing can begin under the installer.** While Windows asks, the game shows only that and takes no input, because the installer closes the game after a Yes.
+- **Once per release.** The version is written to `user://update-tried.txt` before its installer starts; that release is not started by itself again. So a No is respected, and a release that fails to install, or installs but still reports the old version, can't loop. If the file can't be written, the update waits for a click. A failed download doesn't count.
+
+**The permission prompt stays.** Installing per user would avoid it, but loses the firewall rule hosting needs and moves everyone's install: the owner's call, not taken here.
