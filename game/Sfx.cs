@@ -204,10 +204,11 @@ namespace AllTheCircles.Game
                 _horn.Depth = p.Body.StallWarning;
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
-                _engG.Target = 0.05f + 0.03f * s;
+                float brake = p.Input.Stick.Brake; // idle and speed brake: the engine drops away and the air roars
+                _engG.Target = (0.05f + 0.03f * s) * (1f - 0.5f * brake);
                 _engF.Target = 55f + 50f * s;
                 _burnG.Target = p.Engine == EngineState.Burner ? 0.22f : 0f;
-                _windG.Target = 0.05f * s * s;
+                _windG.Target = 0.05f * s * s * (1f + brake);
 
                 bool firing = p.Input.FireGun && !p.GunOverheated && p.Rounds != 0;
                 if (firing && _gunG.Cur == 0f) _gunPulse = 0f;

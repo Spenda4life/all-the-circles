@@ -217,6 +217,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Lift slope (per rad)", 1, 6, 0.1f, () => f.LiftSlope, v => f.LiftSlope = v);
             Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
             Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);
+            Add(jet, "Speed brake (m2 of drag)", 0, 20, 0.5f, () => f.BrakeArea, v => f.BrakeArea = v);
             Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
             Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
             Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);

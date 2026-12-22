@@ -8,11 +8,16 @@ namespace AllTheCircles.Sim.Flight
     {
         public float Pitch;    // + pulls the nose up
         public float Roll;     // + rolls right
-        public float Throttle; // 0 = cruise, up to 1 = full burner; the autopilot can go below 0, down to idle at -1
+        public float Throttle; // 0 = cruise, up to 1 = full burner; below 0 down to idle at -1, and on to -2 the speed brake opens
         /// <summary>Limiter off (held). Fast, the pull goes past the g limit, to <see cref="FlyByWire.OverG"/> times it, and bleeds
         /// speed for it. Slow, where the wing can't make the limit's g, it goes past the alpha limit into the stall, up to
         /// <see cref="FlyByWire.OverAlpha"/>.</summary>
         public bool OverPull;
+
+        /// <summary>The throttle of the held slow-down button: idle, speed brake all the way out.</summary>
+        public const float SlowDown = -2f;
+        /// <summary>0..1: how far out the speed brake is. Only a player's button opens it; bots and the autopilot stop at idle.</summary>
+        public float Brake => SimMath.Clamp01(-1f - Throttle);
     }
 
     /// <summary>Standard atmosphere to 20 km.</summary>
@@ -117,6 +122,9 @@ namespace AllTheCircles.Sim.Flight
             Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(Fbw.MaxAlpha), 0.01f));
 
         public float Speed => Velocity.Length();
+        /// <summary>m/s²: what the speed brake alone takes off the speed right now.</summary>
+        public float BrakeDeceleration => Input.Brake <= 0f ? 0f
+            : 0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared() * Frame.BrakeArea * Input.Brake / Mass;
         /// <summary>kg of weapons on board (missiles, flares). The match sets it from the loadout; it drops as they're used.</summary>
         /// <summary>Harness probe: seconds left of a departure (SimConfig.DepartSpeed).</summary>
         public float Departed;
@@ -296,7 +304,7 @@ namespace AllTheCircles.Sim.Flight
             // Stalled, the flow stays separated whatever the alpha: a weakened flat plate, with the flat plate's drag.
             bool stalled = InStall;
             float cl = stalled ? f.StallLift * 1.05f * MathF.Sin(2f * a.Alpha) : LiftCoefficient(a.Alpha);
-            float cd = DragCoefficient(a.Alpha, a.Beta, a.Mach, cl, stalled ? 1f : Stalled(a.Alpha));
+            float cd = DragCoefficient(a.Alpha, a.Beta, a.Mach, cl, stalled ? 1f : Stalled(a.Alpha)) + f.BrakeArea / f.WingArea * Input.Brake;
             Vector3 wind = a.V / a.Speed;
             // Lift acts across the flow in the plane of symmetry. Side force acts across the flow along the wings.
             Vector3 lift = new Vector3(0, MathF.Cos(a.Alpha), MathF.Sin(a.Alpha));
@@ -353,7 +361,7 @@ namespace AllTheCircles.Sim.Flight
         private void Engine(float dt)
         {
             // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
-            // There is no speed brake: below 0 (only the autopilot asks for it) the engine winds back to idle.
+            // Below 0 it winds back to idle at -1; past that only the speed brake opens further (Forces).
             float t = SimMath.Clamp(Input.Throttle, -1f, 1f);
             float want = t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, 0.05f, -t)
                        : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;

@@ -60,7 +60,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
-- [x] Speed brake removed: one less control; bots idle the engine to slow down
+- [x] Speed brake removed: one less control; bots idle the engine to slow down (back as a held button for the player, owner's ask, 2026-12-22)
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
 - [ ] Rush needs a new edge (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
 - [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes
@@ -131,6 +131,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
+- [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

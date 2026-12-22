@@ -372,6 +372,7 @@ namespace AllTheCircles.Sim
                 if (!a.Alive || dt <= 0f) continue;
                 float turn = SimMath.Angle(a.ThreatPrevVelocity, a.Velocity) * SimMath.Rad2Deg / dt;
                 float bled = Math.Max(0f, (a.ThreatPrevEnergy - SpecificEnergy(a)) / dt) / Math.Max(a.Speed, 50f);
+                bled = Math.Max(0f, bled - a.Body.BrakeDeceleration); // what the speed brake takes shakes nothing off: that is for turning and climbing
                 a.DefendRate = th.TurnDrain * turn + th.EnergyDrain * bled;
             }
             foreach (var m in Missiles)
