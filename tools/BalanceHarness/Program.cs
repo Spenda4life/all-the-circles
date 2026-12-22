@@ -45,6 +45,10 @@ using AllTheCircles.Sim.Flight;
 //       Free-for-all (FreeForAllRun.cs): the game's own bot matches at each size (default 3, 5 and 8): how long they last, how
 //       they end, how the kills come, and the share of wins by jet type against its share of the seats.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- levels [matches] [sizes]
+//       Bot levels (LevelsRun.cs): Hard v Medium, Medium v Easy and Hard v Easy in the game's own matches (default sizes 1, 2
+//       and 4), each seed flown twice with the sides swapped.
+//
 //   dotnet run -c Release --project tools/BalanceHarness -- replay [matches] [size] [--save DIR]
 //       Replay check (ReplayCheck.cs, issue #65): records seeded matches (default 4 at 4v4, team plans varied), saves and
 //       loads each, plays it back with no bots, and exits 1 unless the state hash matches on every tick. Prints the sizes.

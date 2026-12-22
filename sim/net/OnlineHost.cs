@@ -94,6 +94,8 @@ namespace AllTheCircles.Sim.Net
         public int TeamSize = 4;
         /// <summary>Jets in a free-for-all, raised to one each if more people are here; 0: a team match, on the teams picked.</summary>
         public int FreeForAll;
+        /// <summary>How good the bots are, for everyone: an index in <see cref="BotLevels.All"/>.</summary>
+        public int Level = BotLevels.Default;
         /// <summary>The match being played, or null in the lobby.</summary>
         public MatchStart Match { get; private set; }
         /// <summary>Where the jets were, for lag compensation. Set for the match.</summary>
@@ -480,7 +482,7 @@ namespace AllTheCircles.Sim.Net
             if (p.Jet.Alive)
             {
                 // A bot takes the seat, so the match goes on with the same numbers.
-                p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0));
+                p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0)) { Level = BotLevels.All[Match?.Level ?? Level] };
                 p.Jet.ViewDelay = 0f;
                 p.Jet.PilotView = PilotView.None;
             }
@@ -522,7 +524,7 @@ namespace AllTheCircles.Sim.Net
             a.IsPlayer = false;
             if (a.Alive && !(a.Pilot is BotBrain))
             {
-                a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks);
+                a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks) { Level = BotLevels.All[Match.Level] };
                 a.ViewDelay = 0f;
                 a.PilotView = PilotView.None;
                 LogEvents.Add($"takeover: a bot flies seat {a.Id} until {p.Player.Name}'s first input");
@@ -546,7 +548,7 @@ namespace AllTheCircles.Sim.Net
             for (int t = 0; t < 2; t++) size = Math.Max(size, CountOnTeam(t));
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
-            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Tuning = Tuning.ExportShared() };
+            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Tuning = Tuning.ExportShared() };
             if (FreeForAll > 0)
             {
                 s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
@@ -777,6 +779,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(p.Player.Id);
             _w.U8(TeamSize);
             _w.U8(FreeForAll);
+            _w.U8(Level);
             _w.Bool(Match != null);
             _w.Str(HostPlayer.Name);
             _w.U8(Players.Count);

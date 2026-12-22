@@ -69,7 +69,7 @@ namespace AllTheCircles.Sim
     public sealed class BotBrain : IPilot
     {
         public BotStyle Style = BotStyle.Full;
-        /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.BotLevel"/>).</summary>
+        /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.Level"/>).</summary>
         public BotLevel Level = BotLevels.Medium;
         /// <summary>
         /// Harness only (the balance benchmark's set first turn): +1 pulls round to the right, -1 to the left, level, whatever

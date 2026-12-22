@@ -329,7 +329,7 @@ namespace AllTheCircles.Sim
     {
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", GunDelay = 0.5f, Wobble = 3f, MaxG = 5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
         public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
@@ -337,6 +337,8 @@ namespace AllTheCircles.Sim
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
         public const int Default = 1;
+        /// <summary>Whether a level read from the network or a file is one.</summary>
+        public static bool Ok(int level) => level >= 0 && level < All.Count;
     }
 
     /// <summary>Global tuning that isn't tied to one aircraft. The static (not const) ones can be changed in the dev menu.</summary>

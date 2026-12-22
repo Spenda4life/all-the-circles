@@ -1402,3 +1402,28 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Throttle below -1 is the brake** (-2 is all of it), so the input packet, the recording and the prediction carry it as they are. The host used to clamp at -1, so the protocol goes to 22.
 
 **Alternatives.** Idle only (barely noticeable); a toggle (easy to forget); a trigger for a partial brake (both are taken).
+
+## 2026-12-22: Bot difficulty: Easy, Medium, Hard
+
+**Owner's ask.** "Add a bot difficulty setting. Just easy medium hard."
+
+**Calls (agent).**
+- **One choice for every bot in the match,** wingmen included, where the match size is picked. The host's pick is everyone's. It is kept between launches (`settings.cfg`) and starts at Medium.
+- **Only flying and shooting differ** (`BotLevels` in sim/Definitions.cs). Jets, weapons, damage and rules are the same at every level.
+- **Medium is the bot from before,** unchanged, and is what every harness mode flies, so the jet balance numbers stand.
+- **Hard** opens fire at up to three times the lead error, aims 0.54 s ahead rather than 0.9, and in a head-on pass shoots it out when its own gun is within 15 degrees instead of breaking off. It is always the steadiest and most watchful pilot.
+- **Easy** pulls at most 4.5 g (all it has near the ground or to miss a jet), wanders three times as much in its aim, fires only once the gun has borne for 0.3 s, takes four times as long over a missile shot, notices missiles late twice as often, forgets its flares 4 times in 10 and never takes the g limiter off.
+
+**Measured** (`BalanceHarness -- levels`, the game's own matches, each seed from both sides; 600 a pairing at 1v1, 200 at 2v2 and 4v4; share of decided matches):
+
+| | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Hard beats Medium | 85% ±3 | 78% ±6 | 80% ±6 |
+| Medium beats Easy | 82% ±3 | 74% ±6 | 76% ±6 |
+| Hard beats Easy | 94% ±2 | 89% ±4 | 92% ±4 |
+
+Easy bots hit the ground in 11 of 600 1v1s against Medium (Medium: 5). How the levels feel against a person is for a play-test.
+
+**Tried** (1v1, 400 matches each against Medium): quicker missile shots, quicker reactions, perfect aim steadiness and never missing a missile each changed nothing (49 to 52%), and the best pilot of the old random draw won 44%. The gun decides these fights: a wider firing cone alone gave 62%, not jinking 63%, aiming less far ahead 60%, all three 86%. Without the wider cone and the jink rule the bots had no better pilot in them. A bot that never jinks scored the same as the 15 degree rule, which keeps the jink for when its own gun is no use.
+
+**Alternatives.** Making Hard the default bot (it would undo the balance work: the jets were tuned with Medium). A level per team or per bot (the ask was one simple choice).
