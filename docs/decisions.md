@@ -1365,3 +1365,24 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Measured** (the game's bot matches on the new map with main merged in, the same fresh seeds before and after; jets that hit the ground): 1v1 30 to 15 of 2,000, 2v2 9 to 2 of 1,200, 4v4 14 to 1 of 1,600, free-for-all of eight 62 to 31 of 2,400. In all 1.6% to 0.7%. SAM ring kills went from 31 to 5.
 
 **Alternatives.** Holding any slow jet to a shallow climb up to 0.7 of its best turn speed (it flew into slopes it could have climbed: four times the crashes); counting engine thrust into which hills it can climb (more crashes too).
+
+## 2026-12-22: Balance back on the new mountains, with bot flying only
+
+**Owner's ask.** Keep the mountains at full height and rebalance the jets afterwards, to 50/50 overall and 70/30 in each jet's own kind of fight.
+
+**What was wrong.** The benchmark on the new map had the rate jet winning 69% overall. Most of it was one bot rule, not the jets: a jet below 0.6 of its best turn speed turned away from any ground within 3 km it couldn't zoom over, even in the middle of a turning fight. The radius jet fights slow, so near mountains it kept leaving its own circle with the rate jet behind it. It won about 65% of one-circle fights decided in the first minute after the pass and about 25% of those decided once the fight was down at the ground.
+
+**Calls (agent).**
+- **Slow bots look 1 km ahead for high ground, not 3** (`SlowEscapeRange`), about the width of a slow turn.
+- **The climb of a slow jet is held to what its speed can pay for below 0.4 of its best turn speed, not 0.6** (`SlowClimbShare`; the burner near the ground starts there too). With the shorter look, this one keeps crashes down.
+- **No burner while an armed enemy is behind with its nose within 20 degrees** (`BotBurnerOff`). The burner's base threat is 30 of the 35 a lock needs. Every tactics bot does it.
+- **The rate jet leaves a slow tangle sooner:** inside 600 m and after 0.5 s, was 450 m and 1 s.
+- **No jet number and no rule changes.**
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, before → after): rate jet 69% → 51% overall, 76% → 64% ±2 of two-circle, radius jet 38% → 62% ±2 of one-circle. With nothing set the rate jet wins 67% → 48%. On 9,000 other seeds: 52%, 65%, 62%.
+
+**What it costs.** One-circle draws go from 3% to 12% (they were 9% on the old map). Jets that hit the ground in the benchmark go from 57 to 82 in 9,000 fights; in 1,500 matches of 1v1, 2v2 and 4v4 with plans, 0 to 3 of 5,600 jets. The 70% goals are not met: both kinds are 6 to 8 points short.
+
+**Tried and dropped** (sim only, 600 to 1,200 fights each): no slow-jet rules at all (57% overall, but several times the crashes); flying the plans 1,500 to 2,500 m higher or climbing into the first pass (a few points, and it takes the low plans off the deck); flares earlier (far fewer missile kills, hardly any change in who wins); breaking toward a jet that is lining up a shot; a gentler pull when low. Engine numbers move both kinds of fight together: the radius jet at 0.95 thrust gave 55 / 65 / 54.
+
+**Test changed.** `RingTests` flew one Cap against Cap match and asked that it be decided. About 1 in 7 of those 1v1s runs out of time (40 of 300 before, 45 after), and its seed now does. It flies 12 seeds and asks that at least half are decided.

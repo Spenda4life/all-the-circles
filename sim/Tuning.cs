@@ -177,6 +177,7 @@ namespace AllTheCircles.Sim
             Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v);
             Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);
             Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v);
+            Add("Bots", "No burner with an armed nose behind within (deg)", 0, 90, 5, () => SimConfig.BotBurnerOff, v => SimConfig.BotBurnerOff = v);
         }
 
         private static IEnumerable<AircraftDef> Jets()

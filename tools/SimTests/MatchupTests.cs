@@ -99,6 +99,28 @@ namespace AllTheCircles.Tests
             Assert.That(Matchup.Of(rate, rate).Rate || Matchup.Of(tight, tight).Tight, Is.False, "two of one type have no circle of their own");
         }
 
+        /// <summary>Does a slow bot light the burner with a jet 2 km behind it, nose on?</summary>
+        static bool BurnsWithANoseOnIt(int missiles)
+        {
+            var w = new World(1);
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 6000, 0), SimMath.Forward, 130f, null);
+            var enemy = w.Spawn(AircraftType.RadiusJet, 1, new Vector3(0, 6000, -2000), SimMath.Forward, 220f, null);
+            enemy.Frozen = true;
+            enemy.Missiles = missiles;
+            me.KnownContacts.Add(enemy.Id);
+            me.Pilot = new BotBrain(1);
+            var input = new ControlInput();
+            me.Pilot.Think(w, me, SimConfig.Dt, ref input);
+            return input.Throttle > 0.6f;
+        }
+
+        [Test]
+        public void ABotStaysOffTheBurnerWithAnArmedNoseOnItsTail()
+        {
+            Assert.That(BurnsWithANoseOnIt(0), Is.True, "slow, with nothing to lock on to it");
+            Assert.That(BurnsWithANoseOnIt(2), Is.False, "the burner would hand their lock its threat");
+        }
+
         /// <summary>The game's own 1v1s, rate jet against radius jet: seconds each flies with the limiter off, and how many first turns go two-circle.</summary>
         static (float Rate, float Radius, int Two, int One) Matches(bool ownCircle)
         {
