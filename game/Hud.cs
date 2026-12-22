@@ -227,6 +227,8 @@ namespace AllTheCircles.Game
             }
             ly += 40 * _scale;
             DrawFreeForAllSizes(lx, ly);
+            ly += 40 * _scale;
+            DrawBotLevels(lx, ly);
             ly += 44 * _scale;
             DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
@@ -262,6 +264,14 @@ namespace AllTheCircles.Game
             Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Free for all</color>", _label);
             for (int n = NetConfig.MinFreeForAll; n <= NetConfig.MaxFreeForAll; n++)
                 if (Button(R(x + (104 + (n - NetConfig.MinFreeForAll) * 48) * _scale, y, 44 * _scale, 32 * _scale), $"{n}", _buttonCenter, Root.FreeForAll == n)) Root.FreeForAll = n;
+        }
+
+        /// <summary>How good the bots are: one choice for all of them, wingmen too. Hosting, it is everyone's.</summary>
+        private void DrawBotLevels(float x, float y)
+        {
+            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Bots</color>", _label);
+            for (int i = 0; i < BotLevels.All.Count; i++)
+                if (Button(R(x + (104 + i * 96) * _scale, y, 92 * _scale, 32 * _scale), BotLevels.All[i].Name, _buttonCenter, Root.BotLevel == i)) Root.BotLevel = i;
         }
 
         /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
@@ -568,6 +578,8 @@ namespace AllTheCircles.Game
                     if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
                 ry += 40 * _scale;
                 DrawFreeForAllSizes(rx, ry);
+                ry += 40 * _scale;
+                DrawBotLevels(rx, ry);
                 ry += 48 * _scale;
                 if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
                 if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
@@ -582,6 +594,8 @@ namespace AllTheCircles.Game
             {
                 string status = client.HostInMatch ? "A match is on. You'll be in the next one." : $"Waiting for {client.HostName} to launch.";
                 Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>{status}</color>", _label);
+                ry += 28 * _scale;
+                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Bots</color> <color=#aaaaaa>{BotLevels.All[client.Level].Name}, the host's pick</color>", _label);
                 ry += 36 * _scale;
                 if (Button(R(rx, ry, 200 * _scale, 44 * _scale), "Leave", _buttonCenter)) _pending = () => Root.LeaveOnline();
             }

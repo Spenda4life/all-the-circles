@@ -116,6 +116,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief: the follow view is the followed player's own HUD, top-down has no clouds (owner's asks, 2026-12-22): `sim/DebriefWorld.cs`, `PilotView` in the replay (format 7) and in online inputs (protocol 17)
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
 - [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves, last one flying wins; offline and online ([design.md](design.md#free-for-all))
+- [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)

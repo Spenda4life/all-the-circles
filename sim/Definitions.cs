@@ -306,6 +306,43 @@ namespace AllTheCircles.Sim
         public static AircraftDef Get(AircraftType type) => type == AircraftType.Base ? Base : All[(int)type];
     }
 
+    /// <summary>
+    /// How good a pilot a bot is: the match's bot setting (Easy, Medium, Hard). Only flying and shooting differ; the jets,
+    /// weapons, damage and rules are the same at every level. The defaults are Medium, the bots every balance number is
+    /// measured with. What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
+    /// </summary>
+    public sealed class BotLevel
+    {
+        public string Name;
+        public float? Skill;            // 0 to 1: aim, steadiness and watchfulness; null: each bot draws its own
+        public float GunCone = 1f;      // x how far off the lead it opens fire
+        public float GunDelay = 0f;     // s its gun must bear before it fires
+        public float AimAhead = 1f;     // x SimConfig.BotAimAhead
+        public float PressOn = 0f;      // deg: head-on with its own lead this close to the nose it shoots it out rather than jinks
+        public float Wobble = 1f;       // x the wander of its aim
+        public float MaxG = float.MaxValue; // g it pulls at most, except to miss the ground or another jet
+        public bool LimiterOff = true;  // may switch the g limiter off in a radius jet's first turn
+        public float MissileThink = 1f; // x the wait between a good tone and the shot
+        public float LooksAway = 1f;    // x the chance it notices a missile late
+        public float FlareChance = 1f;  // chance it answers a missile with flares at all
+    }
+
+    public static class BotLevels
+    {
+        public static readonly BotLevel Easy = new BotLevel
+        {
+            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+        };
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
+        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
+
+        /// <summary>In the order the menu shows them; the match start sends the index.</summary>
+        public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
+        public const int Default = 1;
+        /// <summary>Whether a level read from the network or a file is one.</summary>
+        public static bool Ok(int level) => level >= 0 && level < All.Count;
+    }
+
     /// <summary>Global tuning that isn't tied to one aircraft. The static (not const) ones can be changed in the dev menu.</summary>
     public static class SimConfig
     {

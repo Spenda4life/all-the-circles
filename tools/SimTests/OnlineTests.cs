@@ -513,10 +513,13 @@ namespace AllTheCircles.Tests
         {
             using var s = new Session(4, lag: 0.05f, loss: 0.03f);
             s.Server.FreeForAll = 3;
+            s.Server.Level = 2;
             s.Run(1.5f);
+            Assert.That(s.Clients.Select(c => c.Level), Is.All.EqualTo(2), "the bots the host picked");
             Assert.That(s.Clients.Select(c => c.FreeForAll), Is.All.EqualTo(3));
             Assert.That(s.Server.CreateMatch(1).FreeForAll, Is.EqualTo(5), "raised to seat all five");
             s.Launch(seed: 5, freeForAll: 7);
+            Assert.That((s.World.Get(6).Pilot as BotBrain)?.Level, Is.SameAs(BotLevels.Hard));
             Assert.That(s.World.Aircraft.Count, Is.EqualTo(7));
             Assert.That(s.World.Aircraft.Count(a => a.IsPlayer), Is.EqualTo(5));
             var shooter = s.World.Get(6);

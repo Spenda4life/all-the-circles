@@ -30,6 +30,8 @@ namespace AllTheCircles.Sim.Net
         public int Jets => FreeForAll > 0 ? FreeForAll : 2 * TeamSize;
         /// <summary>The match's size as people say it: "2v2", "FFA6".</summary>
         public string SizeName => FreeForAll > 0 ? $"FFA{FreeForAll}" : $"{TeamSize}v{TeamSize}";
+        /// <summary>How good every bot in the match is, wingmen too: an index in <see cref="BotLevels.All"/>.</summary>
+        public int Level = BotLevels.Default;
         /// <summary>Per team: the plan its bots fly (index in <see cref="Plans.All"/>), or -1 when people lead it.</summary>
         public int[] Plan = { -1, -1 };
         public readonly List<MatchHuman> Humans = new List<MatchHuman>();
@@ -63,6 +65,7 @@ namespace AllTheCircles.Sim.Net
             w.I32(Seed);
             w.U8(TeamSize);
             w.U8(FreeForAll);
+            w.U8(Level);
             w.I8(Plan[0]);
             w.I8(Plan[1]);
             w.U8(Humans.Count);
@@ -85,6 +88,8 @@ namespace AllTheCircles.Sim.Net
         {
             var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam), FreeForAll = r.U8() };
             if (!NetConfig.FreeForAllOk(s.FreeForAll)) { r.Ok = false; return s; }
+            s.Level = r.U8();
+            if (!BotLevels.Ok(s.Level)) { r.Ok = false; return s; }
             s.Plan[0] = r.I8();
             s.Plan[1] = r.I8();
             int n = r.U8();
@@ -162,6 +167,7 @@ namespace AllTheCircles.Sim.Net
             foreach (var a in w.Aircraft)
             {
                 if (!a.IsPlayer) a.Apply(Loadouts.Game);
+                if (a.Pilot is BotBrain bot) bot.Level = BotLevels.All[s.Level];
                 a.Rounds = WeaponDefs.Gun.Rounds;
             }
 

@@ -1,22 +1,26 @@
+using System;
+using AllTheCircles.Sim;
 using Godot;
 
 namespace AllTheCircles.Game
 {
     /// <summary>
     /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity, and
-    /// the pitch and look inverts. (Keybinds saves its own page.)
+    /// the pitch and look inverts; and the bots' difficulty, picked where a match is set up. (Keybinds saves its own page.)
     /// </summary>
     public static class PlayerSettings
     {
         private const string SavePath = "user://settings.cfg", Section = "settings";
         public static float MouseSensitivity = 1f; // mouse look
 
+        public static int BotLevel = BotLevels.Default; // index in BotLevels.All
+
         private static bool _loaded;
-        private static (float, float, bool, bool, bool) _saved, _last;
+        private static (float, float, bool, bool, bool, int) _saved, _last;
         private static float _still;
 
-        private static (float, float, bool, bool, bool) Now =>
-            (CameraTuning.Distance, MouseSensitivity, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY);
+        private static (float, float, bool, bool, bool, int) Now =>
+            (CameraTuning.Distance, MouseSensitivity, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel);
 
         /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
         public static void Load()
@@ -31,6 +35,7 @@ namespace AllTheCircles.Game
                 FlightControls.InvertPitch = Flag(f, "invert_pitch", FlightControls.InvertPitch);
                 ChaseCamera.InvertLookX = Flag(f, "invert_look_x", ChaseCamera.InvertLookX);
                 ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
+                BotLevel = Level(f, BotLevel);
             }
             _saved = _last = Now;
         }
@@ -40,6 +45,13 @@ namespace AllTheCircles.Game
         {
             var v = f.GetValue(Section, key, def);
             return v.VariantType is Variant.Type.Float or Variant.Type.Int && float.IsFinite(v.AsSingle()) ? v.AsSingle() : def;
+        }
+
+        private static int Level(ConfigFile f, int def)
+        {
+            string name = f.GetValue(Section, "bots", "").ToString();
+            for (int i = 0; i < BotLevels.All.Count; i++) if (string.Equals(BotLevels.All[i].Name, name, StringComparison.OrdinalIgnoreCase)) return i;
+            return def;
         }
 
         private static bool Flag(ConfigFile f, string key, bool def)
@@ -68,6 +80,7 @@ namespace AllTheCircles.Game
             f.SetValue(Section, "invert_pitch", FlightControls.InvertPitch);
             f.SetValue(Section, "invert_look_x", ChaseCamera.InvertLookX);
             f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);
+            f.SetValue(Section, "bots", BotLevels.All[BotLevel].Name);
             var err = f.Save(SavePath);
             if (err != Error.Ok) GD.PushWarning($"Could not save {SavePath}: {err}");
         }

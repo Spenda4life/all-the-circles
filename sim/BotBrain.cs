@@ -69,6 +69,8 @@ namespace AllTheCircles.Sim
     public sealed class BotBrain : IPilot
     {
         public BotStyle Style = BotStyle.Full;
+        /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.Level"/>).</summary>
+        public BotLevel Level = BotLevels.Medium;
         /// <summary>
         /// Harness only (the balance benchmark's set first turn): +1 pulls round to the right, -1 to the left, level, whatever
         /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
@@ -85,6 +87,9 @@ namespace AllTheCircles.Sim
         private float _fireAt;
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
+        private float Skill => Level.Skill ?? _skill;
+        private float _gunOn; // s the lead has been on the nose: a slow pilot fires only after BotLevel.GunDelay of it
+        private bool _seesFlares = true; // whether this missile's flare cue gets an answer (BotLevel.FlareChance)
         private float _aimYaw, _aimPitch, _nextWobble;
         private readonly float _tacticAlt, _tacticOffset;
         // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
@@ -134,7 +139,7 @@ namespace AllTheCircles.Sim
             input = new ControlInput(); // start clean: held buttons must not stick
             Extending = Jinking = false;
             Vector3 desired;
-            float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, _skill);
+            float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
             var target = PickTarget(w, me) ?? Tally(w);
 
@@ -147,7 +152,11 @@ namespace AllTheCircles.Sim
             if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
+            {
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
+                _gunOn = input.FireGun ? _gunOn + dt : 0f;
+                if (_gunOn < Level.GunDelay) input.FireGun = false;
+            }
             else
             {
                 _lastChance = -1f; _extendUntil = 0f;
@@ -158,6 +167,7 @@ namespace AllTheCircles.Sim
                 if (me.LeaderId >= 0) burner = true;
             }
 
+            maxG = Math.Min(maxG, Level.MaxG); // before the safety below: near the ground every bot pulls all it has
             if (SetTurn != 0 && me.Threat == null)
             {
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
@@ -241,8 +251,9 @@ namespace AllTheCircles.Sim
             if (_reactingTo != m.Id)
             {
                 _reactingTo = m.Id;
+                _seesFlares = Level.FlareChance >= 1f || _rng.Chance(Level.FlareChance);
                 _reaction = _rng.Range(0.2f, 0.8f);
-                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, _skill))) _reaction = _rng.Range(1.5f, 4f); // looking the other way
+                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) _reaction = _rng.Range(1.5f, 4f); // looking the other way
                 Vector3 seen = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
                 var near = PickTarget(w, me);
@@ -252,7 +263,7 @@ namespace AllTheCircles.Sim
             // The flare button: held through a short window late in the shot, as the warning shows it (no reaction delay, since
             // the HUD calls it), the way the old automatic dispenser did. The break still waits for the bot to look.
             var fl = WeaponDefs.Flare;
-            input.Flares = me.ThreatTime < fl.AutoFirst && me.ThreatTime > fl.AutoLast && me.Flares > 0;
+            input.Flares = _seesFlares && me.ThreatTime < fl.AutoFirst && me.ThreatTime > fl.AutoLast && me.Flares > 0;
             float t = me.ThreatTime - _reaction;
             if (t > SimConfig.BotDefendTime) return false;
 
@@ -314,14 +325,14 @@ namespace AllTheCircles.Sim
             var locked = w.Get(me.LockTargetId);
             if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f)
             {
-                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f); _fireAt = w.Time + (edge.Ripple ? 0f : think); }
+                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + (edge.Ripple ? 0f : think); }
                 if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (edge.Ripple ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
             }
             else _fireAt = 0f;
 
             // Guns: point the nose at the lead and fire when it's there.
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
-            if (Style.Guns && d < 1100f && SimMath.Angle(me.Forward, lead) < SimMath.Lerp(1.6f, 0.9f, _skill) * SimMath.Deg2Rad
+            if (Style.Guns && d < 1100f && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
                 && !(SimConfig.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < SimConfig.BotNoHeadOn * SimMath.Deg2Rad))
                 input.FireGun = true;
 
@@ -406,11 +417,11 @@ namespace AllTheCircles.Sim
             }
             if (ownCircle && edge.Rate && me.Speed > best * 0.9f) maxG = me.Body.Fbw.MaxG;
 
-            if (Style.Tactics && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
+            if (Style.Tactics && !(SimMath.Angle(me.Forward, lead) < Level.PressOn * SimMath.Deg2Rad) && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
 
             if (w.Time >= _nextWobble)
             {
-                float wobble = SimMath.Lerp(3f, 0.5f, _skill) * SimMath.Deg2Rad;
+                float wobble = Level.Wobble * SimMath.Lerp(3f, 0.5f, Skill) * SimMath.Deg2Rad;
                 _nextWobble = w.Time + _rng.Range(0.4f, 1.2f);
                 _aimYaw = _rng.Range(-wobble, wobble);
                 _aimPitch = _rng.Range(-wobble, wobble);
@@ -543,7 +554,7 @@ namespace AllTheCircles.Sim
             }
             if (Math.Abs(theirs) > Turning && Math.Abs(ours) > Turning)
                 _same += ((Math.Sign(theirs) == Math.Sign(ours) ? 1f : -1f) - _same) * SimConfig.Dt / SimConfig.BotCircleSense;
-            _limiterOff = edge.Tight && _firstPass >= 0f && w.Time - _firstPass < SimConfig.BotLimiterOff && _same < 0f;
+            _limiterOff = Level.LimiterOff && edge.Tight && _firstPass >= 0f && w.Time - _firstPass < SimConfig.BotLimiterOff && _same < 0f;
 
             if (edge.Rate)
             {
@@ -650,7 +661,7 @@ namespace AllTheCircles.Sim
             float step = tracking ? SimMath.Angle(was, aim) : 0f;
             if (step < 1e-5f || step > 0.2f) return aim;
             Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
-            float ahead = MathF.Atan(step / since * SimConfig.BotAimAhead); // never past a right angle, however fast it sweeps
+            float ahead = MathF.Atan(step / since * SimConfig.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
             return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
         }
 
