@@ -91,6 +91,7 @@ bool plansMode = argList.Count > 0 && argList[0] == "plans";
 bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
+bool levelsMode = argList.Count > 0 && argList[0] == "levels";
 bool ffaMode = argList.Count > 0 && argList[0] == "ffa";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
@@ -99,7 +100,7 @@ if (argList.Count > 1 && argList[0] == "simrun")
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
     return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null, determinism);
 }
-if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode) argList.RemoveAt(0);
+if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
     return debriefMode ? ReplayCheck.DebriefFile(argList[0], Terrain.Shared) : ReplayCheck.PlayFile(argList[0], Terrain.Shared);
@@ -117,7 +118,7 @@ int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var
 float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -146,6 +147,7 @@ return 0;
 void RunMode()
 {
     if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), report);
+    else if (levelsMode) LevelsRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 4 }, terrain, report);
     else if (ffaMode) FreeForAllRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 3, 5, 8 }, terrain, report);
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
