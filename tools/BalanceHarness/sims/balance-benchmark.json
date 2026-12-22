@@ -12,7 +12,6 @@
   },
   "restrictions": {
     "weapons": "full",
-    "gunDamage": 12.5,
     "fights": 3000,
     "firstSeed": 10001
   },
