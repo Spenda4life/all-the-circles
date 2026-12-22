@@ -166,12 +166,18 @@ namespace AllTheCircles.Game
             _flares.Sync(flares, alpha, dt, _root.GetViewport()?.GetCamera3D());
         }
 
+        private DamageSmokeFx _damage;
+
+        /// <summary>Smoke from every hit jet, more the more it is hurt (<see cref="DamageSmokeFx"/>).</summary>
+        public DamageSmokeFx DamageSmoke => _damage ??= new DamageSmokeFx(_root);
+
         public void Clear()
         {
             foreach (var f in _fx) if (GodotObject.IsInstanceValid(f.Node)) f.Node.QueueFree();
             _fx.Clear();
             foreach (var n in _bulletPool) n.Visible = false;
             _flares?.Clear();
+            _damage?.Clear();
         }
     }
 }

@@ -1067,6 +1067,7 @@ namespace AllTheCircles.Game
             SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
+            _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             if (_shotDir != null) RunShots(dt);
         }
 
@@ -1341,6 +1342,7 @@ namespace AllTheCircles.Game
                 view.Visible = true;
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
+                _fx.DamageSmoke.Lay(a, view.Position, view.Quaternion, frozen ? 0f : dt);
                 _jets[a.Id].Show(a.Body, dt, frozen);
             }
 
@@ -1374,6 +1376,7 @@ namespace AllTheCircles.Game
 
             _fx.SyncBullets(w.Bullets, w == World ? 0.6f : KillCamTracer);
             _fx.SyncFlares(w.Flares, _alpha, frozen ? 0f : dt);
+            _fx.DamageSmoke.Age(frozen ? 0f : dt);
         }
 
         private void UpdateCamera(float dt)

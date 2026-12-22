@@ -13,7 +13,8 @@ namespace AllTheCircles.Game
     {
         private struct Bit { public Vector3 Pos, Vel; public float Age, Life, Size0, Size1, Spin, Drag, Fall; public bool Ember; }
 
-        private readonly FlareFx.Layer _smoke, _fire;
+        private readonly MultiMesh _smoke, _fire;
+        private float[] _smokeBuf = new float[0], _fireBuf = new float[0];
         private readonly List<Bit> _bits = new List<Bit>();
         private readonly RandomNumberGenerator _rng = new RandomNumberGenerator();
         private Vector3 _flashAt;
@@ -22,8 +23,8 @@ namespace AllTheCircles.Game
 
         public BlastFx(Node3D root)
         {
-            _smoke = new FlareFx.Layer(root, FlareFx.SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
-            _fire = new FlareFx.Layer(root, FlareFx.GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _smoke = FlareFx.Layer(root, FlareFx.SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
+            _fire = FlareFx.Layer(root, FlareFx.GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
         }
 
         private Vector3 Way()
@@ -73,8 +74,8 @@ namespace AllTheCircles.Game
 
             var face = cam.GlobalTransform.Basis;
             int smoke = 0, fire = 0;
-            _smoke.Begin(_bits.Count);
-            _fire.Begin(_bits.Count + 1);
+            FlareFx.Begin(_smoke, ref _smokeBuf, _bits.Count);
+            FlareFx.Begin(_fire, ref _fireBuf, _bits.Count + 1);
             foreach (var b in _bits)
             {
                 float t = b.Age / b.Life, size = Mathf.Lerp(b.Size0, b.Size1, Mathf.Sqrt(t));
@@ -85,25 +86,25 @@ namespace AllTheCircles.Game
                     // Lit from inside at first, soot after.
                     float soot = 0.2f + 0.14f * t;
                     var c = new Color(soot, soot, soot).Lerp(new Color(1f, 0.5f, 0.12f), heat * heat);
-                    _smoke.Put(smoke++, turned.Scaled(Vector3.One * size), b.Pos, new Color(c, 0.65f * (1f - t * t)));
+                    FlareFx.Put(_smokeBuf, smoke++, turned.Scaled(Vector3.One * size), b.Pos, new Color(c, 0.65f * (1f - t * t)));
                 }
-                if (heat > 0f) _fire.Put(fire++, turned.Scaled(Vector3.One * size * (b.Ember ? 1.4f : 1f)), b.Pos, new Color(1f, 0.35f + 0.4f * heat, 0.1f + 0.2f * heat, heat * (b.Ember ? 1f : 0.55f)));
+                if (heat > 0f) FlareFx.Put(_fireBuf, fire++, turned.Scaled(Vector3.One * size * (b.Ember ? 1.4f : 1f)), b.Pos, new Color(1f, 0.35f + 0.4f * heat, 0.1f + 0.2f * heat, heat * (b.Ember ? 1f : 0.55f)));
             }
             if (_flashAge < FlashLife)
             {
                 float t = _flashAge / FlashLife;
-                _fire.Put(fire++, face.Scaled(Vector3.One * Mathf.Lerp(25f, 60f, t)), _flashAt, new Color(1f, 0.92f, 0.75f, 1f - t));
+                FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * Mathf.Lerp(25f, 60f, t)), _flashAt, new Color(1f, 0.92f, 0.75f, 1f - t));
             }
-            _smoke.End(smoke);
-            _fire.End(fire);
+            FlareFx.End(_smoke, _smokeBuf, smoke);
+            FlareFx.End(_fire, _fireBuf, fire);
         }
 
         public void Clear()
         {
             _bits.Clear();
             _flashAge = FlashLife;
-            _smoke.End(0);
-            _fire.End(0);
+            FlareFx.End(_smoke, _smokeBuf, 0);
+            FlareFx.End(_fire, _fireBuf, 0);
         }
     }
 }

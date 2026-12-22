@@ -1178,3 +1178,13 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - *A friend's replay is not cut short* when the host opens the debrief early; it opens when theirs is done.
 
 **Alternatives.** Building it from the debrief (a wait, and online a download); slowing the live match down as the kill happens (nobody knows it is the last kill until it has happened, and it would slow everyone).
+
+## 2026-12-22: Guns hit half as hard, and damage shows as smoke
+
+**Decision (owner).** A kill should take about twice as many gun hits as before, with everything else about the guns the same, from every side (he considered softer hits from the front and dropped it). Every hit makes the jet smoke a little more.
+
+**Calls (agent).** `GunDef.Damage` 25 → 12.5: eight hits. Damage rather than more health, so a missile near miss hurts as much as it did. The F1 Gun page's "Damage per hit" now steps by 0.5. The smoke is drawn from health rather than counted hits, so a missile's near miss smokes too, and since every snapshot already carries every jet's health the network protocol stays at 15 (a build only plays with its own build anyway). Older replays refuse to play, as after any change of a default.
+
+**Measured** ([strategy.md](strategy.md), round 22). In the game's own 1v1 the jets' balance is unchanged, head-on gun kills halve as a share (29% → 14%), the median match goes 153 → 199 s and draws 4% → 7%.
+
+**Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).

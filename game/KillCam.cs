@@ -96,6 +96,7 @@ namespace AllTheCircles.Game
             Cam.Fov = view.Fov;
             foreach (var v in _aircraftViews.Values) v.Scale = Vector3.One * Mathf.Max(1f, Cam.Position.DistanceTo(v.Position) / KillCamFullSize);
             foreach (var v in _missileViews.Values) v.Scale = Vector3.One * Mathf.Max(1f, Cam.Position.DistanceTo(v.Position) / KillCamMissileSize);
+            _fx.DamageSmoke.Draw(Cam);
             _blast.Draw(slow, Cam);
             _scenery.Follow(Cam, Vector3.Zero);
             _flightHud.Visible = false;
