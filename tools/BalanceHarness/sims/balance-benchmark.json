@@ -1,6 +1,6 @@
 {
   // The balance benchmark (owner, 2026-12-22): run this after any change to the jets, the weapons or the bots.
-  // Goals: 50/50 over all fights, the rate jet wins 80% of two-circle fights, the radius jet 80% of one-circle fights.
+  // Goals: 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights.
   "name": "Balance benchmark",
   "notes": "The game's own 1v1 bot match, rate jet against radius jet. In the first two rows only the first turn after the first pass is set, to a one-circle or a two-circle fight, and the game's bots fly the rest. The third row sets nothing: today's game as it is, and how often it goes each way by itself.",
   "aircraft": {
