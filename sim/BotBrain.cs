@@ -97,6 +97,11 @@ namespace AllTheCircles.Sim
         // Slashing (Matchup.Slash): has this pass come inside the slash range since the last run out?
         private bool _slashIn, _slashRun;
         private bool _rebuild;
+        // Flying to the jet's strength: the way round we are turning in this fight (0: no pass yet), when the last pass was,
+        // when the way round of the first pass is settled, and a rate fighter's run out of a pass.
+        private float _flow, _passAt = -1f, _settleAt, _wasClosing = 1f; private bool _through;
+        private float _same, _trapFor, _trapUntil;
+        public float Flow => _flow;
         private float _prevClosing = 1f, _circleSense; // CircleOnce: closing last tick, and the way round chosen at the last pass (0: none) // RateFight: unloaded, getting the speed back
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
@@ -278,7 +283,7 @@ namespace AllTheCircles.Sim
             float best = me.BestTurnSpeed;
             // What this jet has over that one (tactics only; the classic yardstick fights every jet the same).
             var edge = Style.Tactics ? Matchup.Of(me, target) : Matchup.Even;
-            if (Style.Slash) edge = new Matchup(edge.Turn, edge.Speed, true, edge.Ripple);
+            if (Style.Slash) edge = new Matchup(edge.Turn, edge.Speed, true, edge.Ripple, edge.Rate, edge.Tight);
 
             // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
             // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
@@ -348,6 +353,8 @@ namespace AllTheCircles.Sim
                 _slashIn = false;
             }
 
+            if (Style.Tactics && Doctrine(w, me, target, edge, d, dir, closing, offNose, lead, nearShot, ref speed, ref burner, ref maxG, out Vector3 run2)) return run2;
+
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
             speed = best * 1.05f;
             burner = me.Speed < best * 0.95f || (behind && d > 1500f && closing < 40f);
@@ -358,6 +365,13 @@ namespace AllTheCircles.Sim
             // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
             if (me.Speed < best * 0.8f && (!Style.Tactics || me.Altitude - w.Surface(me.Position) < SimConfig.BotVerticalFloor))
                 maxG = Math.Min(maxG, 5f);
+
+            if (edge.Rate && X.HoldSpeed > 0f && (!X.Only2 || _same > X.SameMin) && !nearShot)
+            {
+                speed = best * X.HoldSpeed; burner = me.Speed < speed;
+                if (me.Speed < best * X.HoldG) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, SimMath.Lerp(EnergyAlpha(me), me.Body.Fbw.MaxAlpha, X.HoldDepth))));
+            }
+            if (edge.Rate && X.FullG && me.Speed > best * 0.9f) maxG = me.Body.Fbw.MaxG;
 
             if (Style.Tactics && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
 
@@ -414,6 +428,15 @@ namespace AllTheCircles.Sim
                     aim = SimMath.SafeNormalize(side + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
                 }
             }
+            if (_flow != 0f && Style.Tactics && X.Flow && (edge.Rate || edge.Tight) && !nearShot && d < SimConfig.BotCircleRange && offNose > X.FlowOff * SimMath.Deg2Rad)
+            {
+                // Keep turning the way we are going round: a reversal costs the roll, the speed and the sight of them.
+                float natural = Vector3.Dot(SimMath.SafeNormalize(SimMath.Flat(Vector3.Cross(Vector3.UnitY, me.Velocity)), me.Right), aim) >= 0f ? 1f : -1f;
+                if (natural != _flow)
+                    aim = SimMath.SafeNormalize(SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), _flow * MathF.PI * 0.5f) + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
+            }
+            if (edge.Rate && X.Zoom != 0f && (!X.Only2 || _same > X.SameMin) && !nearShot && offNose > 1f && me.Speed > best * X.ZoomSpeed)
+                aim = SimMath.SafeNormalize(aim + new Vector3(0f, X.Zoom, 0f), aim); // the plane of the turn tilts up: they can't follow, slow
             if (Style.RateFight)
             {
                 bool shotNow = d < 1100f && SimMath.Angle(me.Forward, lead) < SimConfig.BotShotCone * SimMath.Deg2Rad;
@@ -435,6 +458,69 @@ namespace AllTheCircles.Sim
             }
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        private bool Doctrine(World w, Aircraft me, Aircraft target, Matchup edge, float d, Vector3 dir, float closing, float offNose, Vector3 lead, bool nearShot,
+            ref float speed, ref bool burner, ref float maxG, out Vector3 desired)
+        {
+            desired = me.Forward;
+            if (!edge.Rate && !edge.Tight) return false;
+            float best = me.BestTurnSpeed;
+            Vector3 way = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward);
+            Vector3 right = Vector3.Cross(Vector3.UnitY, way);
+            bool pass = _wasClosing > 0f && closing <= 0f && d < 1500f;
+            _wasClosing = closing;
+            if (edge.Rate && X.Tally >= 1f || X.Tally >= 2f) { _tally = target; if (me.KnownContacts.Contains(target.Id)) _tallySeen = w.Time; }
+            if (pass)
+            {
+                if (_flow == 0f) { _flow = Vector3.Dot(right, dir) >= 0f ? 1f : -1f; _settleAt = w.Time + _rng.Range(0f, X.Settle); }
+                _passAt = w.Time;
+                _through = edge.Rate && me.Speed < best * X.ThroughBelow && SimMath.Angle(target.Forward, me.Forward) > X.ThroughCross * SimMath.Deg2Rad;
+            }
+            if (SetTurn != 0) { _flow = SetTurn; _settleAt = -1f; _through = false; }
+            else if (X.Settle > 0f && _settleAt >= 0f && _passAt >= 0f && w.Time >= _settleAt)
+            {
+                // The first pass: see which way they go and answer with the circle this jet wants, once.
+                float theirs = Vector3.Cross(target.Velocity, target.Acceleration).Y;
+                if (Math.Abs(theirs) > 200f) { _flow = Math.Sign(theirs) * (edge.Rate ? 1f : -1f); _settleAt = -1f; }
+            }
+            float round = Vector3.Cross(target.Velocity, target.Acceleration).Y, mine = Vector3.Cross(me.Velocity, me.Acceleration).Y;
+            if (Math.Abs(round) > 200f && Math.Abs(mine) > 200f) _same += ((Math.Sign(round) == Math.Sign(mine) ? 1f : -1f) - _same) * SimConfig.Dt / X.SameT;
+            if (edge.Rate && X.Trap > 0f)
+            {
+                // Caught slow in one small circle with their nose coming round behind us: that turn is theirs. Leave it upward, on thrust they lack.
+                bool caught = d < X.TrapRange && offNose > 1.2f && SimMath.Angle(target.Forward, -dir) < 0.8f && me.Speed < best * 0.9f && target.Speed < me.Speed;
+                _trapFor = caught ? _trapFor + SimConfig.Dt : 0f;
+                if (_trapFor > X.Trap) { _trapUntil = w.Time + X.TrapTime; _trapFor = 0f; }
+                if (w.Time < _trapUntil && d < 1100f)
+                {
+                    speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; Extending = true;
+                    desired = SimMath.SafeNormalize(way * (1f - X.TrapUp) + SimMath.Yaw(way, _flow * MathF.PI * 0.5f) * X.TrapTurn + new Vector3(0f, X.TrapUp, 0f), me.Forward);
+                    return true;
+                }
+            }
+            if (_through)
+            {
+                bool shot = nearShot && SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad;
+                if (shot || me.Speed > best * X.ThroughUntil || d > X.ThroughRange || w.Time - _passAt > 20f || (w.Time - _passAt > 3f && closing > 0f)) _through = false;
+                else
+                {
+                    Extending = true; _lastChance = w.Time;
+                    speed = 1000f; burner = !X.Dry; maxG = Math.Min(maxG, 2.5f);
+                    bool room = me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor;
+                    desired = SimMath.SafeNormalize(way + new Vector3(0f, room ? X.ThroughPitch : 0.05f, 0f), me.Forward);
+                    return true;
+                }
+            }
+            // Early turn: their nose is well off us and ours is on them outside a shot: start round before the pass, so we come out behind.
+            if ((edge.Rate && _same > X.SameMin || edge.Tight && _same < -X.TightMin) && X.LeadTurn > 0f && _flow != 0f && closing > 0f && !nearShot && d / Math.Max(closing, 1f) < X.LeadTurn && offNose < 1f
+                && SimMath.Angle(target.Forward, -dir) > X.LeadOff * SimMath.Deg2Rad)
+            {
+                speed = best * 1.3f; burner = true; maxG = me.Body.Fbw.MaxG;
+                desired = SimMath.Yaw(way, _flow * MathF.PI * 0.5f);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -794,5 +880,18 @@ namespace AllTheCircles.Sim
             float alt = target != null && best < 10000f ? target.Altitude : _tacticAlt;
             return Autopilot.HoldAltitude(w, me, heading, alt);
         }
+    }
+}
+
+namespace AllTheCircles.Sim
+{
+    /// <summary>Experiment switches, from the environment.</summary>
+    public static class X
+    {
+        static float F(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("X_" + n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
+        public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0;
+        public static readonly float FlowOff = F("FLOWOFF", 45), Settle = F("SETTLE", 1.5f), HoldSpeed = F("HOLD", 0), HoldG = F("HOLDG", 1f), HoldDepth = F("HOLDDEPTH", 0.3f),
+            ThroughBelow = F("THRU", 0), ThroughUntil = F("THRUTO", 1.4f), ThroughRange = F("THRURANGE", 3000), ThroughCross = F("THRUCROSS", 90), ThroughPitch = F("THRUPITCH", 0f),
+            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), LeadOff = F("LEADOFF", 20);
     }
 }
