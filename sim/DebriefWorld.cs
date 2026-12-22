@@ -12,8 +12,8 @@ namespace AllTheCircles.Sim
         public Snapshot State;
         /// <summary>By jet: load factor, and seconds outside the SAM ring.</summary>
         public float[] G, OutOfBounds;
-        /// <summary>By jet, as bits: limiter held off, radar on.</summary>
-        public int OverPull, RadarOn;
+        /// <summary>By jet, as bits: limiter held off, radar on, speed brake out.</summary>
+        public int OverPull, RadarOn, Brake;
         /// <summary>By team, as bits: the enemies its sensors held.</summary>
         public readonly int[] Known = new int[World.MaxTeams];
 
@@ -29,6 +29,7 @@ namespace AllTheCircles.Sim
                 f.OutOfBounds[a.Id] = a.OutOfBoundsTime;
                 if (a.Input.OverPull) f.OverPull |= bit;
                 if (a.RadarOn) f.RadarOn |= bit;
+                if (a.Input.Stick.Brake > 0f) f.Brake |= bit;
                 if (a.Alive) foreach (int id in a.KnownContacts) f.Known[a.Team] |= 1 << id;
             }
             return f;
@@ -189,7 +190,7 @@ namespace AllTheCircles.Sim
             {
                 var s = StateAt(a.Id, tick, out float g);
                 s.ApplyTo(a, w);
-                a.Body.Input = new Flight.PilotInput { OverPull = (f.OverPull >> a.Id & 1) != 0 };
+                a.Body.Input = new Flight.PilotInput { OverPull = (f.OverPull >> a.Id & 1) != 0, Throttle = (f.Brake >> a.Id & 1) != 0 ? Flight.PilotInput.SlowDown : 0f };
                 a.Input.OverPull = a.Body.Input.OverPull;
                 a.Body.ReadOut(g);
                 a.RadarOn = (f.RadarOn >> a.Id & 1) != 0;

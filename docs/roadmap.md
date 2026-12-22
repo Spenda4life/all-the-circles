@@ -60,7 +60,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Loadout: fuel, missiles and flares traded by weight; picker on the menu; plan roles carry loadouts ([strategy.md](strategy.md) round 4)
 - [x] Pylons: four pylons in mirrored pairs (missiles, flare pods, jammer pods), fuel fixed; jammers on the low roles revived Low and Flank, eight cycles at 2v2 ([strategy.md](strategy.md) round 5)
 - [x] Low never pays: jammer pods fixed it (20% → 40% at 2v2)
-- [x] Speed brake removed: one less control; bots idle the engine to slow down
+- [x] Speed brake removed: one less control; bots idle the engine to slow down (back as a held button for the player, owner's ask, 2026-12-22)
 - [x] Bots that never defend beat full bots (76%): bots now break late and keep fighting until then, and it's even (50 to 55%)
 - [ ] Rush needs a new edge (since turning-fight tactics it sits mid-table: 47% and 49% in [strategy.md](strategy.md) round 16)
 - [ ] More cycles: eleven at 2v2 and two at 4v4 with rear-aspect seekers and mid-airs (#104, [strategy.md](strategy.md) round 16), from seven and one after the turn for lower ground (#96, round 15); Low trails at both sizes

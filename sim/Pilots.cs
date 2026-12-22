@@ -129,7 +129,7 @@ namespace AllTheCircles.Sim
         public static void HoldSpeed(Aircraft a, float speed, ref ControlInput input, bool burner)
         {
             float err = speed - a.Speed;
-            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, -1f, burner ? 1f : 0.6f); // too fast: idle, there's no brake
+            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, -1f, burner ? 1f : 0.6f); // too fast: idle; the speed brake is the player's only
         }
 
         /// <summary>

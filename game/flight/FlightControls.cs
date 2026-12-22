@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The flying controls, shared by the flight test and the match. Controller (owner's ask, 2026-12-15): right stick pitch and roll,
     /// left stick look, RT power and then burner; both swappable on the Keybinds page, as is every button. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
-    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull stops at the buffet; Ctrl for the limit), Space burner.
+    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull stops at the buffet; Ctrl for the limit), Space burner, C (D-pad left) slow down.
     /// Limiter off (pull past the g limit; slow, into the stall): Shift or LB, held.
     /// </summary>
     public sealed class FlightControls
@@ -63,7 +63,8 @@ namespace AllTheCircles.Game
             {
                 Pitch = Mathf.Clamp(InvertPitch ? -pitch : pitch, -1f, 1f),
                 Roll = Mathf.Clamp(roll, -1f, 1f),
-                Throttle = Mathf.Max(Trigger(Axis(Keybinds.Throttle)), On(Bind.Burner) ? 1f : 0f),
+                // Slow down wins over the burner: a trigger not quite let go must not keep the engine up.
+                Throttle = On(Bind.SlowDown) ? PilotInput.SlowDown : Mathf.Max(Trigger(Axis(Keybinds.Throttle)), On(Bind.Burner) ? 1f : 0f),
                 OverPull = over,
             };
         }
