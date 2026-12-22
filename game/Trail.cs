@@ -21,6 +21,7 @@ namespace AllTheCircles.Game
         private struct Point { public Vector3 Pos; public double Time; }
 
         private readonly List<Point> _points = new List<Point>();
+        private double _now; // s it has lived, in the engine's time: a slowed-down replay slows its fading too
         private ImmediateMesh _mesh;
         private static StandardMaterial3D _material;
 
@@ -45,15 +46,23 @@ namespace AllTheCircles.Game
             mi.GlobalTransform = Transform3D.Identity;
         }
 
+        /// <summary>Ages the smoke by <paramref name="delta"/> s and lays the next of it. Every frame does this; call it to catch up on time that wasn't drawn.</summary>
+        public void Advance(double delta)
+        {
+            _now += delta;
+            while (_points.Count > 0 && _now - _points[0].Time > Life) _points.RemoveAt(0);
+            if (Laying && (_points.Count == 0 || _points[_points.Count - 1].Pos.DistanceTo(GlobalPosition) >= MinVertexDistance))
+                _points.Add(new Point { Pos = GlobalPosition, Time = _now });
+        }
+
+        private bool Laying => Emitting && IsVisibleInTree();
+
         public override void _Process(double delta)
         {
-            double now = Time.GetTicksMsec() / 1000.0;
-            while (_points.Count > 0 && now - _points[0].Time > Life) _points.RemoveAt(0);
-
-            bool emitting = Emitting && IsVisibleInTree();
+            Advance(delta);
+            double now = _now;
+            bool emitting = Laying;
             Vector3 head = GlobalPosition;
-            if (emitting && (_points.Count == 0 || _points[_points.Count - 1].Pos.DistanceTo(head) >= MinVertexDistance))
-                _points.Add(new Point { Pos = head, Time = now });
 
             _mesh.ClearSurfaces();
             var cam = GetViewport().GetCamera3D();

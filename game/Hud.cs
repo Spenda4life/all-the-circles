@@ -167,8 +167,9 @@ namespace AllTheCircles.Game
                 case Phase.Debrief: DrawDebrief(); break;
                 default:
                     if (Root.World == null) return;
+                    if (Root.KillCamPlaying) { DrawKillCam(); return; }
                     DrawFlightHud();
-                    if (Root.Phase == Phase.Over) DrawOver();
+                    if (Root.Phase == Phase.Over && !Root.KillCamOn) DrawOver();
                     break;
             }
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
@@ -623,6 +624,13 @@ namespace AllTheCircles.Game
             int a = 0, b = 0;
             foreach (var p in players) if (p.Team == 0) a++; else b++;
             return Math.Max(a, b);
+        }
+
+        /// <summary>All there is over the final kill's replay: how to skip it.</summary>
+        private void DrawKillCam()
+        {
+            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"Final kill · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
+                _pending = Root.EndKillCam;
         }
 
         private void DrawOver()

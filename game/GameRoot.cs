@@ -201,6 +201,7 @@ namespace AllTheCircles.Game
             foreach (string a in args)
                 if ((a == "--menu-dump" || a.StartsWith("--menu-dump=")) && !Online && !MenuCheck.Ran)
                 { GetTree().Root.CallDeferred(Node.MethodName.AddChild, new MenuCheck { Game = this, Dir = a.Contains('=') ? a[12..] : null }); return; }
+            ReadKillShotArgs(args);
             // `godot --path . -- --autostart` skips the menu (handy for quick tests).
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
@@ -301,11 +302,11 @@ namespace AllTheCircles.Game
                 World = Net.View;
                 Player = World.Get(Player.Id);
             }
-            BeginMatchViews();
+            BeginMatchViews(start);
         }
 
         /// <summary>Builds the views for <see cref="World"/> and starts flying: shared by offline, host and client.</summary>
-        private void BeginMatchViews()
+        private void BeginMatchViews(MatchStart start)
         {
             foreach (var a in World.Aircraft)
             {
@@ -331,6 +332,7 @@ namespace AllTheCircles.Game
             _chase.Reset(Player.Rotation.G());
             Phase = Phase.Playing;
             SetTsdLarge(false);
+            BeginTape(start);
         }
 
         /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
@@ -464,7 +466,7 @@ namespace AllTheCircles.Game
             Server.BeginMatch(World, s);
             _evidence.BeginMatch(s, World, Server);
             EnemyPlan = PlanOf(s, 1 - Player.Team);
-            BeginMatchViews();
+            BeginMatchViews(s);
         }
 
         private static TeamPlan PlanOf(MatchStart s, int team) => s.Plan[team] >= 0 && s.Plan[team] < Plans.All.Count ? Plans.All[s.Plan[team]] : null;
@@ -478,7 +480,7 @@ namespace AllTheCircles.Game
             Player = Client.Jet;
             Pilot = Client.Pilot;
             EnemyPlan = PlanOf(Client.Match, 1 - Player.Team);
-            BeginMatchViews();
+            BeginMatchViews(Client.Match);
         }
 
         /// <summary>Back to the lobby after a match (the host takes everyone; a client follows the host).</summary>
@@ -571,7 +573,7 @@ namespace AllTheCircles.Game
                 if (Server != null) GD.Print($"[net] host: {Server.RemoteCount} remote, snapshot {Server.LastPacketBytes} B (mean {Server.MeanPacketBytes:0}, largest {Server.MaxPacketBytes}, {Server.LeftOut} left out), phase {Phase}, t={World?.Time ?? 0:0}");
                 if (Client != null) GD.Print($"[net] client: {Client.State}, round trip {Client.RoundTrip * 1000:0} ms, correction {Client.LastCorrection:0.00} m (max {Client.MaxCorrection:0.00}), snapshot {Client.LastSnapshotBytes} B (mean {Client.MeanSnapshotBytes:0}, largest {Client.MaxSnapshotBytes}), {Client.Snapshots} received, t={World?.Time ?? 0:0}");
             }
-            if (Phase != Phase.Over) _overSince = now;
+            if (Phase != Phase.Over || KillCamOn) _overSince = now;
             if (_quitAfter > 0f && World != null) _quitArmed = true;
             // --quit 5 s after the match ends, but not while a friend is fetching the replay or ours is downloading.
             bool sharing = Server != null && now - Server.LastReplayAsk < 3.0;
@@ -625,7 +627,7 @@ namespace AllTheCircles.Game
         /// The results screen can open this match's debrief: offline or hosted here and recorded, or on a client the host's
         /// (issue #139): a client fetches the host's replay as soon as the match ends, and watches the host's debrief.
         /// </summary>
-        public bool CanDebriefMatch => Phase == Phase.Over && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
+        public bool CanDebriefMatch => Phase == Phase.Over && !KillCamOn && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
 
         /// <summary>On a client: the download of this match's replay from the host, once asked for (null otherwise).</summary>
         public ReplayDownload DebriefDownload => IsClient && Client.Replay != null && Client.Replay.MatchId == Client.LastMatchId ? Client.Replay : null;
@@ -702,7 +704,7 @@ namespace AllTheCircles.Game
             var host = Client.HostDebrief;
             bool open = host != null && host.Open;
             if (!open) _stopWatching = false;
-            if (Phase == Phase.Over && open && !_stopWatching && d != null && d.State == ReplayDownload.Status.Done)
+            if (Phase == Phase.Over && !KillCamOn && open && !_stopWatching && d != null && d.State == ReplayDownload.Status.Done)
             {
                 BeginDebrief(d.Bytes, host.FollowJet, 0f);
                 _watching = true;
@@ -992,6 +994,7 @@ namespace AllTheCircles.Game
 
         private void ClearViews()
         {
+            StopKillCam();
             foreach (var v in _aircraftViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _aircraftViews.Clear();
@@ -1004,8 +1007,9 @@ namespace AllTheCircles.Game
 
         public override void _Process(double delta)
         {
-            float dt = Mathf.Min((float)delta, 0.1f);
+            float dt = Mathf.Min((float)(delta / Engine.TimeScale), 0.1f); // real time: only the final kill's replay slows the engine
             Frame(dt);
+            if (_killShotDir != null) RunKillShots();
             _sfx.Tick(dt);
         }
 
@@ -1051,7 +1055,7 @@ namespace AllTheCircles.Game
                 return;
             }
 
-            HandleGlobalKeys(covered);
+            HandleGlobalKeys(covered || KillCamOn);
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
             {
@@ -1059,7 +1063,8 @@ namespace AllTheCircles.Game
                 if (IsClient) ClientStep(dt);
                 else StepSim(dt);
             }
-            SyncViews(dt);
+            if (KillCamFrame(dt, covered)) return;
+            SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
             if (_shotDir != null) RunShots(dt);
@@ -1242,6 +1247,7 @@ namespace AllTheCircles.Game
                     World.Tick(dt);
                     Server?.AfterTick();
                     _evidence.AfterTick();
+                    _tape.Capture(World);
                 }
                 ProcessEvents();
             }
@@ -1305,6 +1311,7 @@ namespace AllTheCircles.Game
                         AddFeed(e.Text);
                         if (TsdLarge) SetTsdLarge(false);
                         Phase = Phase.Over;
+                        MatchEnded();
                         UpdateCursor();
                         break;
                 }
@@ -1324,20 +1331,21 @@ namespace AllTheCircles.Game
         public Vector3 InterpPosition(Aircraft a) => a.PrevPosition.G().Lerp(a.Position.G(), _alpha);
         public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha).Normalized();
 
-        private void SyncViews(float dt)
+        /// <summary>Puts the jets, missiles, rounds and flares of <paramref name="w"/> on screen: the live world, or the final kill's replay.</summary>
+        private void SyncViews(World w, float dt, bool frozen)
         {
-            bool frozen = Phase == Phase.Paused || World.State == MatchState.Over;
-            foreach (var a in World.Aircraft)
+            foreach (var a in w.Aircraft)
             {
                 if (!_aircraftViews.TryGetValue(a.Id, out var view)) continue;
                 if (!a.Alive) { view.Visible = false; continue; }
+                view.Visible = true;
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
                 _jets[a.Id].Show(a.Body, dt, frozen);
             }
 
             var seen = new HashSet<int>();
-            foreach (var m in World.Missiles)
+            foreach (var m in w.Missiles)
             {
                 seen.Add(m.Id);
                 if (!_missileViews.TryGetValue(m.Id, out var mv))
@@ -1364,8 +1372,8 @@ namespace AllTheCircles.Game
                 GetTree().CreateTimer(8.0).Timeout += () => { if (IsInstanceValid(node)) node.QueueFree(); };
             }
 
-            _fx.SyncBullets(World.Bullets);
-            _fx.SyncFlares(World.Flares, _alpha, frozen ? 0f : dt);
+            _fx.SyncBullets(w.Bullets, w == World ? 0.6f : KillCamTracer);
+            _fx.SyncFlares(w.Flares, _alpha, frozen ? 0f : dt);
         }
 
         private void UpdateCamera(float dt)

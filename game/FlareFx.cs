@@ -34,12 +34,12 @@ namespace AllTheCircles.Game
         public FlareFx(Node3D root)
         {
             _root = root;
-            _smoke = Layer(SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
-            _glow = Layer(GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
-            _core = Layer(GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _smoke = NewLayer(root, SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
+            _glow = NewLayer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _core = NewLayer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
         }
 
-        private MultiMesh Layer(Texture2D tex, BaseMaterial3D.BlendModeEnum blend)
+        private static MultiMesh NewLayer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend)
         {
             var mat = new StandardMaterial3D
             {
@@ -66,7 +66,7 @@ namespace AllTheCircles.Game
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 ExtraCullMargin = 100000f, // instances are in world space, all over the sky
             };
-            _root.AddChild(mi);
+            root.AddChild(mi);
             return mm;
         }
 
@@ -169,6 +169,17 @@ namespace AllTheCircles.Game
             buf[k + 12] = c.R; buf[k + 13] = c.G; buf[k + 14] = c.B; buf[k + 15] = c.A;
         }
 
+        /// <summary>One layer of camera-facing quads, for other effects drawn the same way (<see cref="BlastFx"/>).</summary>
+        internal sealed class Layer
+        {
+            private readonly MultiMesh _mm;
+            private float[] _buf = new float[0];
+            public Layer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend) { _mm = NewLayer(root, tex, blend); }
+            public void Begin(int most) => FlareFx.Begin(_mm, ref _buf, most);
+            public void Put(int i, Basis b, Vector3 at, Color c) => FlareFx.Put(_buf, i, b, at, c);
+            public void End(int count) => FlareFx.End(_mm, _buf, count);
+        }
+
         private void AddPuff(Vector3 at, float burn, int id)
         {
             // A little sideways kick each, so the rope wanders and curls instead of ruling a straight line.
@@ -199,7 +210,7 @@ namespace AllTheCircles.Game
         /// A soft puff: a feathered round edge, with a little cloudy noise in it, so a rope of overlapping puffs reads as
         /// billowing smoke rather than a row of discs.
         /// </summary>
-        private static Texture2D SmokeTexture()
+        internal static Texture2D SmokeTexture()
         {
             if (_smokeTex != null) return _smokeTex;
             const int n = 64;
@@ -220,7 +231,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>A radial glow: hot in the middle, falling off fast.</summary>
-        private static Texture2D GlowTexture()
+        internal static Texture2D GlowTexture()
         {
             if (_glowTex != null) return _glowTex;
             const int n = 64;

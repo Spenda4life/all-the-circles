@@ -138,8 +138,8 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Draw bullets as stretched tracers from a pool.</summary>
-        public void SyncBullets(List<Bullet> bullets)
+        /// <summary>Draw bullets as stretched tracers, <paramref name="width"/> m thick, from a pool.</summary>
+        public void SyncBullets(List<Bullet> bullets, float width = 0.6f)
         {
             while (_bulletPool.Count < bullets.Count)
                 _bulletPool.Add(Visuals.Part(Shape.Cube, _root, Vector3.Zero, new Vector3(0.6f, 0.6f, 25f), new Color(1f, 0.9f, 0.3f), default, unshaded: true));
@@ -153,6 +153,7 @@ namespace AllTheCircles.Game
                 var b = bullets[i];
                 node.Position = b.Position.G();
                 if (b.Velocity.LengthSquared() > 1f) node.Quaternion = Conv.Look(b.Velocity.G());
+                node.Scale = new Vector3(width, width, 25f);
             }
         }
 

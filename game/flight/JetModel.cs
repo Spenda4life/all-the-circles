@@ -567,6 +567,7 @@ void fragment() {
         private const float Life = 0.9f;
         private struct P { public Vector3 Pos; public double Time; public float A; }
         private readonly List<P> _pts = new List<P>();
+        private double _now; // s, in the engine's time, as Trail
         private ImmediateMesh _mesh;
         private static StandardMaterial3D _mat;
 
@@ -587,7 +588,7 @@ void fragment() {
 
         public override void _Process(double delta)
         {
-            double now = Time.GetTicksMsec() / 1000.0;
+            double now = _now += delta;
             while (_pts.Count > 0 && now - _pts[0].Time > Life) _pts.RemoveAt(0);
             Vector3 head = GlobalPosition;
             if (Strength > 0.01f || (_pts.Count > 0 && _pts[^1].A > 0.01f))

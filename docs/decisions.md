@@ -1164,3 +1164,17 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
+
+## 2026-12-22: The final kill plays again in slow motion
+
+**Decision (owner).** "After the last kill, can it just show like a slow motion replay of the last couple seconds leading up to the kill?"
+
+**Calls (agent).**
+- *Its own tape, not the match recording.* The recording holds inputs, so seeing the end means flying the whole match again, and a friend would first have to download it from the host. The last 7 s of snapshots are already there on every copy, so it starts at once, needs no new packets and no protocol change, and a skip is private.
+- *Which endings.* A jet shot down, a mid-air (both jets in the picture) and a crash. Not a timeout (no kill) and not the SAM ring, where a jet just bursts with nothing coming at it.
+- *The camera* looks past the victim at the shooter, since that shows both at any range; the usual alternative, behind the shooter, loses the victim in a missile kill from kilometres away.
+- *The victim is shown where the shooter saw it.* A friend's rounds are hit-tested against the jets as he saw them (lag compensation), so by the host's clock they would pass behind the jet that blows up.
+- *Skip is Enter or X*, not the trigger or Space: those are often held when the match ends.
+- *A friend's replay is not cut short* when the host opens the debrief early; it opens when theirs is done.
+
+**Alternatives.** Building it from the debrief (a wait, and online a download); slowing the live match down as the kill happens (nobody knows it is the last kill until it has happened, and it would slow everyone).

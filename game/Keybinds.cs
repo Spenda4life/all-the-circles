@@ -114,7 +114,7 @@ namespace AllTheCircles.Game
             Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadUp);
             Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
-            Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
+            Def(Bind.Confirm, menu, "Fly / launch / skip the final kill", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
             Def(Bind.DevMenu, menu, "Dev menu", Screen.All, K(Key.F1), no, PadButton.L3);
             Def(Bind.Restart, over, "Fly again", Screen.Over, K(Key.R), no, PadButton.X);
