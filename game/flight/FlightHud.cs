@@ -15,6 +15,40 @@ namespace AllTheCircles.Game
         public Camera3D Cam;
         /// <summary>The part of the screen it is drawn in (the debrief), or null for all of it.</summary>
         public Rect2? Frame;
+        /// <summary>0..1: the view blacked out by over-g, from the edges in (<see cref="ChaseCamera.Dark"/>).</summary>
+        public float Dark;
+        private ColorRect _dark;
+
+        // Tunnel vision: clear inside a circle that shrinks from the corners of the screen to nothing, soft at the edge.
+        private const string DarkShader = @"
+shader_type canvas_item;
+uniform float dark = 0.0;
+void fragment() {
+    float clear = mix(1.0, -0.6, dark);
+    COLOR = vec4(0.0, 0.0, 0.0, smoothstep(clear, clear + 0.6, length(UV - 0.5) * 1.41421356));
+}";
+
+        public override void _Ready()
+        {
+            base._Ready();
+            // Behind the instruments, which stay readable: over the world, under every number.
+            _dark = new ColorRect
+            {
+                Name = "Blackout", ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore, Visible = false,
+                Material = new ShaderMaterial { Shader = new Shader { Code = DarkShader } },
+            };
+            AddChild(_dark);
+        }
+
+        public override void _Process(double delta)
+        {
+            _dark.Visible = Dark > 0.001f;
+            if (!_dark.Visible) return;
+            var r = Frame ?? new Rect2(Vector2.Zero, Size);
+            _dark.Position = r.Position;
+            _dark.Size = r.Size;
+            ((ShaderMaterial)_dark.Material).SetShaderParameter("dark", Dark);
+        }
 
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);

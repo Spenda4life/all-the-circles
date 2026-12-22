@@ -853,6 +853,7 @@ namespace AllTheCircles.Game
                 _flightHud.Body = hud.Me.Body;
                 _flightHud.UnderTsd = hud.TsdLarge;
                 _flightHud.Frame = _debrief.HudFrame;
+                _flightHud.Dark = _debrief.HudDark;
                 _flightHud.MarkRange = hud.AimRange;
                 _flightHud.Visible = true;
                 _flightHud.QueueRedraw();
@@ -1435,6 +1436,7 @@ namespace AllTheCircles.Game
             _flightHud.Body = follow.Body;
             _flightHud.UnderTsd = TsdLarge;
             _flightHud.Frame = null;
+            _flightHud.Dark = World.State == MatchState.Over ? 0f : _chase.Dark; // over: the last tick's g would hold on for good
             _flightHud.Visible = Player.Alive && Phase != Phase.Menu;
             _flightHud.QueueRedraw();
         }

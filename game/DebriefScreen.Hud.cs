@@ -107,6 +107,9 @@ namespace AllTheCircles.Game
             _hud.AimRange = HudView.EaseMark(_world.World, me, _hud.AimRange, dt);
         }
 
+        /// <summary>How far over-g had blacked out the followed player's view.</summary>
+        public float HudDark => _chase.Dark;
+
         /// <summary>The match's own chase camera, with the look the player had.</summary>
         private void Chase(int jet, FlightBody body, float time, float dt)
         {
