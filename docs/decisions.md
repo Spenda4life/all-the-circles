@@ -1523,7 +1523,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).**
 - **A Cloudflare Worker holds the GitHub key** ([tools/feedback-relay](../tools/feedback-relay/README.md)). A key in the game could be read out of the download. The Worker is one file with no packages, on the free plan.
-- **It is on the Esc menu,** so on every screen, and offline the match waits while you type. It isn't shown until the relay's address is set (`Feedback.RelayUrl`).
+- **It is on the Esc menu,** so on every screen, and offline the match waits while you type. It isn't shown when there is no relay address (`Feedback.RelayUrl`); the owner's relay went live the same day.
 - **While the box is open the keyboard only types** (`Keybinds.Typing`, checked where every bind is read), except Esc, which goes back to the menu. A controller gets five ready-made notes, as it can't type.
 - **What goes with a note is shown before it is sent:** build, screen, match size, bots and their level, jet, time and frame rate. No name, address or file path.
 - **A note is never lost:** a failure says so and keeps it, also after quitting. Sending the same note again makes no second issue.
