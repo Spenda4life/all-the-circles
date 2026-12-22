@@ -83,9 +83,9 @@ namespace AllTheCircles.Game
             for (int i = 0; i < Map.Length; i++)
             {
                 _prev[i] = _held[i];
-                _held[i] = Input.IsPhysicalKeyPressed(Map[i]);
+                _held[i] = (!Keybinds.Typing || Map[i] == Key.Escape) && Input.IsPhysicalKeyPressed(Map[i]);
             }
-            _held[(int)GameKey.Enter] |= Input.IsPhysicalKeyPressed(Key.KpEnter);
+            _held[(int)GameKey.Enter] |= !Keybinds.Typing && Input.IsPhysicalKeyPressed(Key.KpEnter);
             for (int i = 0; i < _actHeld.Length; i++)
             {
                 _actPrev[i] = _actHeld[i];

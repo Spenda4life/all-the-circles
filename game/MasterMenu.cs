@@ -17,6 +17,12 @@ namespace AllTheCircles.Game
         /// <summary>The title, a note under it (or null) and the lines; read every frame, as online they can change. The first line closes the menu.</summary>
         public Func<(string Title, string Note, List<MenuItem> Items)> Content;
 
+        /// <summary>What was happening on this screen, for "Send feedback"; it is shown to the player and sent with the note.</summary>
+        public Func<string> Situation;
+
+        /// <summary>"Send feedback", open over the menu.</summary>
+        public FeedbackBox Feedback { get; } = new FeedbackBox { Name = "Feedback", Visible = false };
+
         private string _title, _note;
         private List<MenuItem> _items = new List<MenuItem>();
         private int _selected;
@@ -24,6 +30,12 @@ namespace AllTheCircles.Game
 
         /// <summary>The lines on it now, for the --menu-dump check.</summary>
         public IReadOnlyList<MenuItem> Items => _items;
+
+        public override void _Ready()
+        {
+            base._Ready();
+            AddChild(Feedback);
+        }
 
         private float S => Mathf.Max(1f, H / 1080f);
 
@@ -43,8 +55,15 @@ namespace AllTheCircles.Game
         /// <summary>Once a frame after <see cref="InputReader.Poll"/>.</summary>
         public void Tick(bool open)
         {
-            if (!open) { Visible = false; return; }
+            if (!open) { Feedback.Close(); Visible = false; return; }
+            if (Feedback.IsOpen)
+            {
+                Feedback.Tick();
+                if (Feedback.IsOpen) return;
+                Visible = false; // back on the menu as if just opened: what closed the box must not also pick a line
+            }
             (_title, _note, _items) = Content();
+            if (Sim.Feedback.Available) _items.Insert(_items.Count - 1, new MenuItem("Send feedback", OpenFeedback)); // above Quit game
             QueueRedraw();
             if (!Visible) // just opened: what opened it must not also pick a line
             {
@@ -69,6 +88,13 @@ namespace AllTheCircles.Game
             _items[pick].Do();
         }
 
+        private void OpenFeedback()
+        {
+            Visible = true;
+            Feedback.Open(Situation());
+            QueueRedraw();
+        }
+
         protected override void DrawUi()
         {
             if (_items.Count == 0) return;
@@ -78,6 +104,7 @@ namespace AllTheCircles.Game
             var text = new TextStyle { Size = px(18), Color = Colors.White }.Centered();
             var small = new TextStyle { Size = px(14), Color = new Color(0.8f, 0.8f, 0.8f) }.Centered();
             Fill(new Rect2(0, 0, W, H), new Color(0, 0, 0, 0.72f));
+            if (Feedback.IsOpen) return;
             float top = Row(0).Position.Y;
             Text(new Rect2(0, top - 110 * s, W, 50 * s), _title, title);
             if (_note != null) Text(new Rect2(0, top - 52 * s, W, 30 * s), _note, small);

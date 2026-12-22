@@ -141,6 +141,7 @@ namespace AllTheCircles.Game
         private float _accumulator;
         private float _alpha;
         private int _seed;
+        private int _matchLevel; // this match's bots (BotLevels.All): online, the host's pick
         private readonly Dictionary<int, Node3D> _aircraftViews = new Dictionary<int, Node3D>();
         private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
@@ -184,7 +185,7 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_flightHud);
             _hud = new Hud { Name = "Hud", Root = this };
             hudLayer.AddChild(_hud);
-            _menu = new MasterMenu { Name = "EscMenu", Content = MenuContent, Visible = false };
+            _menu = new MasterMenu { Name = "EscMenu", Content = MenuContent, Situation = Situation, Visible = false };
             hudLayer.AddChild(_menu);
             _dev = new DevMenu { Name = "Dev", OnClose = CloseDev, Visible = false };
             hudLayer.AddChild(_dev);
@@ -230,7 +231,8 @@ namespace AllTheCircles.Game
         /// ask GitHub whether a newer release is out, issue #127), --fetchdebrief (a client: at the results screen fetch the host's
         /// replay, play its debrief at 8x and quit at its end; issue #139). Offline too: --botseat (a bot flies your jet, for
         /// headless matches), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
-        /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test).
+        /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test) and --feedbackurl=URL
+        /// (where "Send feedback" goes, for trying a relay).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -259,6 +261,7 @@ namespace AllTheCircles.Game
                 else if (a == "--fetchdebrief") _fetchDebrief = true;
                 else if (a == "--hostdebrief") _hostDebrief = true;
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
+                else if (a.StartsWith("--feedbackurl=")) Feedback.RelayUrl = v;
             }
             if (host) HostGame();
             else if (join != null) JoinGame(join);
@@ -317,6 +320,7 @@ namespace AllTheCircles.Game
         /// <summary>Builds the views for <see cref="World"/> and starts flying: shared by offline, host and client.</summary>
         private void BeginMatchViews(MatchStart start)
         {
+            _matchLevel = start.Level;
             _scenery.Show(World.Terrain);
             foreach (var a in World.Aircraft)
             {
@@ -974,6 +978,30 @@ namespace AllTheCircles.Game
             return (flying && !Online ? "PAUSED" : "MENU", note, items);
         }
 
+        /// <summary>What goes with a note sent from the menu: the build, the screen and the match, and nobody's name.</summary>
+        private string Situation()
+        {
+            string screen = Phase switch
+            {
+                Phase.Menu => _hud.MenuPageName == "front" ? "main menu" : _hud.MenuPageName,
+                Phase.Paused => Player.Alive ? "flying" : "shot down",
+                Phase.Over => "results",
+                _ => Phase.ToString().ToLowerInvariant(),
+            };
+            var s = new List<string> { BuildInfo.Label, screen };
+            if (World != null)
+            {
+                int jets = World.Aircraft.Count, bots = World.Aircraft.FindAll(a => !a.IsPlayer).Count;
+                s.Add(World.FreeForAll ? $"free-for-all of {jets}" : $"{jets / 2}v{jets / 2}");
+                s.Add(bots == 0 ? "no bots" : $"{bots} {BotLevels.All[_matchLevel].Name.ToLowerInvariant()} bots");
+                s.Add(Player.Def.Name.ToLowerInvariant());
+                s.Add($"{(int)World.Time / 60}:{(int)World.Time % 60:00} into the match");
+            }
+            s.Add(Server != null ? "hosting online" : IsClient ? "joined online" : "offline");
+            s.Add($"{Engine.GetFramesPerSecond():0} fps");
+            return string.Join(", ", s);
+        }
+
         private void RestartMatch()
         {
             EndDebrief();
@@ -1087,7 +1115,8 @@ namespace AllTheCircles.Game
             if (!covered) _menuOpen = false;
             // While a name or address is being typed only Esc itself opens it, not a letter it may be bound to.
             bool toggle = InputReader.ActPressed(Bind.Pause) && !Keybinds.Busy && (!_hud.Typing || InputReader.UsingPad || InputReader.Held(GameKey.Escape));
-            if (toggle && covered) CloseMenu();
+            if (toggle && covered && _menu.Feedback.IsOpen) _menu.Feedback.Close();
+            else if (toggle && covered) CloseMenu();
             else if (toggle) { OpenMenu(); covered = true; }
             _menu.Tick(MenuOpen);
             if (covered) _hud.TickCovered();

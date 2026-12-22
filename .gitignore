@@ -26,3 +26,9 @@ docs/sims/*.png
 
 # Sound auditions
 tools/SoundLab/out/
+
+# The feedback relay's local runs, and its key
+node_modules/
+.wrangler/
+.dev.vars
+tools/feedback-relay/package-lock.json
