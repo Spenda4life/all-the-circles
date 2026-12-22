@@ -100,7 +100,7 @@ namespace AllTheCircles.Sim
         // Flying to the jet's strength: the way round we are turning in this fight (0: no pass yet), when the last pass was,
         // when the way round of the first pass is settled, and a rate fighter's run out of a pass.
         private float _flow, _passAt = -1f, _settleAt, _wasClosing = 1f; private bool _through;
-        private float _same, _trapFor, _trapUntil;
+        private float _same, _trapFor, _trapUntil, _firstPass = -1f; private bool _over;
         public float Flow => _flow;
         private float _prevClosing = 1f, _circleSense; // CircleOnce: closing last tick, and the way round chosen at the last pass (0: none) // RateFight: unloaded, getting the speed back
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
@@ -163,6 +163,9 @@ namespace AllTheCircles.Sim
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
+            // Limiter off (X_OVER): the tight jet's first one-circle turn, hard on the stick, while there is speed to spend.
+            if (_over && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * X.OverFloor) { input.OverPull = true; input.Pitch = 1f; X.OverTicks(); }
+            _over = false;
             // At the SAM ring's edge, or outside it, run for home on the burner: a slow jet after a
             // fight is caught by a ring closing faster than it flies (#113).
             if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
@@ -490,7 +493,7 @@ namespace AllTheCircles.Sim
             if (pass)
             {
                 if (_flow == 0f) { _flow = Vector3.Dot(right, dir) >= 0f ? 1f : -1f; _settleAt = w.Time + _rng.Range(0f, X.Settle); }
-                _passAt = w.Time;
+                _passAt = w.Time; if (_firstPass < 0f || X.OverAll) _firstPass = w.Time;
                 _through = edge.Rate && me.Speed < best * X.ThroughBelow && SimMath.Angle(target.Forward, me.Forward) > X.ThroughCross * SimMath.Deg2Rad;
             }
             if (SetTurn != 0) { _flow = SetTurn; _settleAt = -1f; _through = false; }
@@ -502,6 +505,7 @@ namespace AllTheCircles.Sim
             }
             float round = Vector3.Cross(target.Velocity, target.Acceleration).Y, mine = Vector3.Cross(me.Velocity, me.Acceleration).Y;
             if (Math.Abs(round) > 200f && Math.Abs(mine) > 200f) _same += ((Math.Sign(round) == Math.Sign(mine) ? 1f : -1f) - _same) * SimConfig.Dt / X.SameT;
+            _over = edge.Tight && X.Over > 0f && _firstPass >= 0f && w.Time - _firstPass < X.Over && _same < X.OverSame;
             if (edge.Rate && X.Trap > 0f)
             {
                 // Caught slow in one small circle with their nose coming round behind us: that turn is theirs. Leave it upward, on thrust they lack.
@@ -905,9 +909,11 @@ namespace AllTheCircles.Sim
     public static class X
     {
         static float F(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("X_" + n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
-        public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0, CashBurn = F("CASHBURN", 1) > 0, ArriveAll = F("ARRALL", 0) > 0;
+        static long _ticks; public static void OverTicks() => System.Threading.Interlocked.Increment(ref _ticks); // how long the limiter was off, all fights
+        static X() { if (F("OVER", 0) > 0) AppDomain.CurrentDomain.ProcessExit += (_, _) => Console.Error.WriteLine($"limiter off {_ticks * SimConfig.Dt:0} s in all"); }
+        public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0, CashBurn = F("CASHBURN", 1) > 0, ArriveAll = F("ARRALL", 0) > 0, OverAll = F("OVERALL", 0) > 0;
         public static readonly float FlowOff = F("FLOWOFF", 45), Settle = F("SETTLE", 1.5f), HoldSpeed = F("HOLD", 0), HoldG = F("HOLDG", 1f), HoldDepth = F("HOLDDEPTH", 0.3f),
             ThroughBelow = F("THRU", 0), ThroughUntil = F("THRUTO", 1.4f), ThroughRange = F("THRURANGE", 3000), ThroughCross = F("THRUCROSS", 90), ThroughPitch = F("THRUPITCH", 0f),
-            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), Cash = F("CASH", 0), Arrive = F("ARR", 0), TightArrive = F("TARR", 0), TightFlowOne = F("TFLOWONE", F("TFLOWOFF", F("FLOWOFF", 45))), FlowOne = F("FLOWONE", F("FLOWOFF", 45)), CashSame = F("CASHSAME", 0f), CashRange = F("CASHRANGE", 2500), CashFloor = F("CASHFLOOR", 0.4f), CashUp = F("CASHUP", 0f), LeadOff = F("LEADOFF", 20);
+            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), Cash = F("CASH", 0), Over = F("OVER", 0), OverFloor = F("OVERFLOOR", 1.02f), OverSame = F("OVERSAME", 0f), Arrive = F("ARR", 0), TightArrive = F("TARR", 0), TightFlowOne = F("TFLOWONE", F("TFLOWOFF", F("FLOWOFF", 45))), FlowOne = F("FLOWONE", F("FLOWOFF", 45)), CashSame = F("CASHSAME", 0f), CashRange = F("CASHRANGE", 2500), CashFloor = F("CASHFLOOR", 0.4f), CashUp = F("CASHUP", 0f), LeadOff = F("LEADOFF", 20);
     }
 }
