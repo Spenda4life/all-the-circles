@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim
         public JetLook Look = JetLook.F16;
 
         // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
-        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f;
+        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f, HardTurnDrag = 1f;
         public float ExtraMass = 0f;   // kg on the empty jet
         /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
         public float ExtraG = 0f;
@@ -61,7 +61,7 @@ namespace AllTheCircles.Sim
             get
             {
                 var f = Flight.FlightDefaults.Frame.Clone();
-                f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
+                f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.HardTurnDrag *= HardTurnDrag; f.EmptyMass += ExtraMass;
                 f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale;
                 return f;
             }
@@ -280,14 +280,14 @@ namespace AllTheCircles.Sim
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.Mirage2000,
             Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
-            WingScale = E("R_WING", 0.85f), ThrustScale = E("R_THRUST", 1.4f), InducedDragScale = E("R_DRAG", 1f), ExtraMass = E("R_MASS", 0f), ExtraG = E("R_G", 1.5f),
+            WingScale = E("R_WING", 0.85f), ThrustScale = E("R_THRUST", 1.4f), InducedDragScale = E("R_DRAG", 1f), HardTurnDrag = E("R_HARD", 1f), ExtraMass = E("R_MASS", 0f), ExtraG = E("R_G", 1.5f),
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.F16,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
-            WingScale = E("D_WING", 1.3f), ThrustScale = E("D_THRUST", 0.8f), InducedDragScale = E("D_DRAG", 1.3f), ExtraMass = E("D_MASS", 300f), ExtraG = E("D_G", -2.5f),
+            WingScale = E("D_WING", 1.3f), ThrustScale = E("D_THRUST", 0.8f), InducedDragScale = E("D_DRAG", 1.3f), HardTurnDrag = E("D_HARD", 1f), ExtraMass = E("D_MASS", 300f), ExtraG = E("D_G", -2.5f),
         };
 
         public static readonly AircraftDef Base = new AircraftDef

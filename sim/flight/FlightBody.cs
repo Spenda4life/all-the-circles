@@ -269,7 +269,7 @@ namespace AllTheCircles.Sim.Flight
         {
             float parabola = Frame.InducedDrag * cl * cl;
             float plate = Math.Max(parabola, Math.Abs(cl * MathF.Tan(Math.Min(Math.Abs(alpha), 1.2f))));
-            return SimMath.Lerp(parabola, plate, SuctionLoss(alpha));
+            return SimMath.Lerp(parabola, plate * Frame.HardTurnDrag, SuctionLoss(alpha));
         }
 
         /// <summary>The whole drag coefficient: zero-lift, stores, wave, drag due to lift (or the stalled wing's), sideslip.</summary>

@@ -26,6 +26,7 @@ namespace AllTheCircles.Sim.Flight
         /// square to the wing, and drag due to lift grows from <see cref="InducedDrag"/> CL² toward CL tan(alpha), all of it by
         /// <see cref="SuctionLossFull"/>. Over-pulling costs speed here, and the buffet starts with it (issue #116).
         /// </summary>
+        public float HardTurnDrag = 1f; // experiment: scales the drag of a full pull (the flat-plate part), which InducedDrag doesn't reach
         public float SuctionLossStart = 0.21f, SuctionLossFull = 0.384f; // rad (12°, 22°)
         public float WaveDrag = 0.012f;      // added through the sound barrier
         public float SideSlope = 0.9f;       // side force per radian of sideslip
