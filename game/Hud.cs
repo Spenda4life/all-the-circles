@@ -752,7 +752,7 @@ namespace AllTheCircles.Game
             if (!_view.TsdLarge) // enlarged, the TSD covers where these are drawn
             {
                 DrawContactsFor(me);
-                DrawDesignationArrow(w, me, mePos);
+                DrawDesignationArrow(me);
                 DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
                 DrawGunPipper(w, me, mePos);
             }
@@ -792,7 +792,7 @@ namespace AllTheCircles.Game
                         Diamond(sp, 7 * _scale, col);
                         Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{a.Name}</b>" : a.Name, _small.With(col));
                     }
-                    else DrawSpeedDonut(a, sp, dist, a.Id == designated, locked, col); // speed as a ring, range beside it (owner's pick, 2026-12-19)
+                    else DrawSpeedDonut(a, sp, dist, a.Id == designated, col); // speed as a ring, no range (owner's picks, 2026-12-19 and 22)
                 }
                 else if (!friendly)
                 {
@@ -803,7 +803,6 @@ namespace AllTheCircles.Game
                     float r = Mathf.Min(W, H) * 0.42f;
                     var ep = center + dir * r;
                     Diamond(ep, (locked ? 9 : 6) * _scale, col);
-                    Text(R(ep.X - 60 * _scale, ep.Y + 8 * _scale, 120 * _scale, 20 * _scale), Conv.Nm(dist), _small.With(col).Centered());
                 }
             }
         }
@@ -812,10 +811,10 @@ namespace AllTheCircles.Game
         public static readonly Color Designator = new Color(1f, 1f, 1f, 0.95f);
 
         /// <summary>
-        /// An arrow on a ring round the middle of the screen pointing to the designated enemy, with how far off the nose
-        /// it is, whenever it is off screen or more than <see cref="ArrowFromDeg"/> off the nose. The way to turn to find it.
+        /// An arrow on a ring round the middle of the screen pointing to the designated enemy, whenever it is off screen or
+        /// more than <see cref="ArrowFromDeg"/> off the nose. The way to turn to find it.
         /// </summary>
-        private void DrawDesignationArrow(World w, Aircraft me, Vector3 mePos)
+        private void DrawDesignationArrow(Aircraft me)
         {
             if (_view.DesignatedPoint is not { } p) return;
             float off = Mathf.RadToDeg(SimMath.Angle(me.Forward, p.S() - me.Position));
@@ -837,10 +836,9 @@ namespace AllTheCircles.Game
             var bas = c + dir * r;
             DrawColoredPolygon(new[] { tip, bas + n * size * 0.7f, bas - n * size * 0.7f }, Designator);
             DrawLine(c + dir * (r - 28 * _scale), bas, new Color(Designator, 0.6f), 2f, true);
+            if (!_view.DesignationLost) return; // its range is on the TSD (owner's ask, 2026-12-22)
             var label = c + dir * (r + size + 22 * _scale);
-            // Its range, and LOST once contact is gone; no degrees off the nose (owner's ask, 2026-12-21).
-            Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale),
-                $"{Conv.Nm(p.DistanceTo(mePos))}{(_view.DesignationLost ? " · LOST" : "")}", _small.With(Designator).Centered());
+            Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
         }
 
         private const float ArrowFromDeg = 30f;
