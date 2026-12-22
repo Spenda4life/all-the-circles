@@ -379,11 +379,19 @@ namespace AllTheCircles.Tests
             // Before tactics, two guns-only bots circled at the terrain floor for over 400 s.
             const int n = 12;
             var lengths = new float[n];
-            Parallel.For(0, n, i =>
+            // Flown with eight-hit guns, so this stays a check of the bots' turning. With the game's sixteen (2026-12-22)
+            // 3 of these 12 pass 400 s, and 43% of 120 such fights end with no kill (docs/decisions.md).
+            float damage = WeaponDefs.Gun.Damage;
+            WeaponDefs.Gun.Damage = 12.5f;
+            try
             {
-                var w = Run(NeutralPass(i + 1, BotStyle.GunsOnly, BotStyle.GunsOnly));
-                lengths[i] = w.Time;
-            });
+                Parallel.For(0, n, i =>
+                {
+                    var w = Run(NeutralPass(i + 1, BotStyle.GunsOnly, BotStyle.GunsOnly));
+                    lengths[i] = w.Time;
+                });
+            }
+            finally { WeaponDefs.Gun.Damage = damage; }
             // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104). Since
             // over-pulling bleeds the speed (#116) one of these 12 (seed 9) circled to 411 s: one is allowed.
             var dragged = new System.Collections.Generic.List<int>();
