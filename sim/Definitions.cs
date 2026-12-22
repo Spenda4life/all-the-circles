@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim
         public JetLook Look = JetLook.F16;
 
         // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
-        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f, HardTurnDrag = 1f;
+        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f, HardTurnDrag = 1f, OverGScale = 1f;
         public float ExtraMass = 0f;   // kg on the empty jet
         /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
         public float ExtraG = 0f;
@@ -72,9 +72,9 @@ namespace AllTheCircles.Sim
         {
             get
             {
-                if (ExtraG == 0f) return Flight.FlightDefaults.Fbw;
+                if (ExtraG == 0f && OverGScale == 1f) return Flight.FlightDefaults.Fbw;
                 var c = Flight.FlightDefaults.Fbw.Clone();
-                c.MaxG += ExtraG;
+                c.MaxG += ExtraG; c.OverG *= OverGScale;
                 return c;
             }
         }
@@ -287,7 +287,7 @@ namespace AllTheCircles.Sim
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.F16,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
-            WingScale = E("D_WING", 1.3f), ThrustScale = E("D_THRUST", 0.8f), InducedDragScale = E("D_DRAG", 1.3f), HardTurnDrag = E("D_HARD", 1f), ExtraMass = E("D_MASS", 300f), ExtraG = E("D_G", -2.5f),
+            WingScale = E("D_WING", 1.3f), ThrustScale = E("D_THRUST", 0.8f), InducedDragScale = E("D_DRAG", 1.3f), HardTurnDrag = E("D_HARD", 1f), OverGScale = E("D_OVERG", 1f), ExtraMass = E("D_MASS", 300f), ExtraG = E("D_G", -2.5f),
         };
 
         public static readonly AircraftDef Base = new AircraftDef
