@@ -94,7 +94,7 @@ namespace AllTheCircles.Sim
             Add("Flares", "Auto and bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.AutoLast, v => fl.AutoLast = v);
 
             var g = WeaponDefs.Gun;
-            Add("Gun", "Damage per hit", 1, 100, 1, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit", 1, 100, 0.5f, () => g.Damage, v => g.Damage = v);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
@@ -209,11 +209,12 @@ namespace AllTheCircles.Sim
             Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
             Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
             Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);
-            Add(jet, "Stall horn from alpha (deg)", 5, 45, 0.5f, () => FlightDefaults.Fbw.StallWarnAlpha * d, v => FlightDefaults.Fbw.StallWarnAlpha = v / d);
+            Add(jet, "Stall horn from alpha, limiter off (deg)", 5, 45, 0.5f, () => FlightDefaults.Fbw.StallWarnAlpha * d, v => FlightDefaults.Fbw.StallWarnAlpha = v / d);
             Add(jet, "Stall: lift left (share of flat plate)", 0, 1, 0.05f, () => f.StallLift, v => f.StallLift = v);
             Add(jet, "Stall: elevator left (share)", 0.05f, 1, 0.05f, () => f.StallElevator, v => f.StallElevator = v);
             Add(jet, "Stall: ailerons left (share)", 0, 1, 0.05f, () => f.StallAileron, v => f.StallAileron = v);
             Add(jet, "Stall: nose-down break", 0, 0.5f, 0.01f, () => f.StallPitchBreak, v => f.StallPitchBreak = v);
+            Add(jet, "Stall: nose falls to (deg below the horizon)", 10, 90, 1, () => f.StallDive * d, v => f.StallDive = v / d);
             Add(jet, "Stall: wing drop (roll)", 0, 0.2f, 0.005f, () => f.WingDrop, v => f.WingDrop = v);
             Add(jet, "Stall: flow back below alpha (deg)", 2, 26, 0.5f, () => f.RecoverAlpha * d, v => f.RecoverAlpha = v / d);
             Add(jet, "Stall: flow back above x stall speed", 0.8f, 4, 0.05f, () => f.RecoverSpeed, v => f.RecoverSpeed = v);

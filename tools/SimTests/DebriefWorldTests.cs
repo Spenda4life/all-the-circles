@@ -17,6 +17,7 @@ namespace AllTheCircles.Tests
     {
         private static Replay _replay;
         private static DebriefWorld _shown;
+        private static readonly FlightBody _body = new FlightBody();
 
         /// <summary>One seeded 2v2 bot match (it ends with a missile in the air), with jet 0's view written as a person's.</summary>
         [OneTimeSetUp]
@@ -57,6 +58,9 @@ namespace AllTheCircles.Tests
                     string who = $"{at} jet {a.Id}";
                     Near(b.Position, a.Position, 0.1f, who);
                     Near(b.Velocity, a.Velocity, 0.1f, who);
+                    Assert.That(b.Health, Is.EqualTo(a.Health), who);
+                    Assert.That(_shown.Fly(a.Id, w.Ticks / SimConfig.TickRate, _body), Is.EqualTo(1f - a.Health / a.Def.Health).Within(0.001f), who + ": how much it smokes");
+                    Saw("hurt jets", a.Health < a.Def.Health ? 1 : 0);
                     Assert.That(b.LoadFactor, Is.EqualTo(a.LoadFactor).Within(0.01f), who);
                     Assert.That(b.Body.Mach, Is.EqualTo(a.Body.Mach).Within(0.002f), who);
                     Assert.That((b.Missiles, b.Flares, b.RadarOn), Is.EqualTo((a.Missiles, a.Flares, a.RadarOn)), who);
@@ -83,7 +87,7 @@ namespace AllTheCircles.Tests
                 Assert.That(s.Flares.Select(f => f.Id), Is.EquivalentTo(w.Flares.Select(f => f.Id)), at);
                 foreach (var f in w.Flares) { Near(s.Flares.First(x => x.Id == f.Id).Position, f.Position, 0.5f, at + " flare"); Saw("flares", 1); }
             });
-            foreach (string what in new[] { "contacts", "threat", "missiles", "rounds", "flares" })
+            foreach (string what in new[] { "contacts", "threat", "missiles", "rounds", "flares", "hurt jets" })
                 Assert.That(seen.GetValueOrDefault(what), Is.GreaterThan(0), $"the seeded match should have {what} to compare");
         }
 

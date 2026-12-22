@@ -151,11 +151,15 @@ namespace AllTheCircles.Sim
             return s;
         }
 
-        /// <summary>Just how a jet flew at a time, into <paramref name="body"/>: enough for the chase camera.</summary>
-        public void Fly(int jet, float seconds, Flight.FlightBody body)
+        /// <summary>
+        /// Just how a jet flew at a time, into <paramref name="body"/>: enough for the chase camera and the smoke it left.
+        /// Returns how damaged it was: 0 whole (or down), 1 about to go.
+        /// </summary>
+        public float Fly(int jet, float seconds, Flight.FlightBody body)
         {
             var s = StateAt(jet, TickAt(seconds), out float g);
             Pose(s, g, body);
+            return s.Alive ? SimMath.Clamp01(1f - s.Health / Math.Max(World.Aircraft[jet].Def.Health, 1f)) : 0f;
         }
 
         private static void Pose(in AircraftState s, float g, Flight.FlightBody body)

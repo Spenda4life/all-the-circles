@@ -93,6 +93,7 @@ namespace AllTheCircles.Game
             else Effects(_hudTime, now, draw: true);
             Chase(jet, me.Body, now, jumped ? 0f : now - _hudTime);
             _fx.SyncBullets(_world.World.Bullets);
+            _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             Frame();
             Scenery.CloudsVisible = true;
             if (Scenery.Env != null) Scenery.Env.FogEnabled = true;
@@ -124,7 +125,7 @@ namespace AllTheCircles.Game
             Cam.SetFrustum(size, new Vector2(-off.X, off.Y), Near, Far);
         }
 
-        /// <summary>Explosions, sparks and flare smoke from <paramref name="from"/> to <paramref name="to"/>, as the match draws them.</summary>
+        /// <summary>Explosions, sparks, flare smoke and hit jets' smoke from <paramref name="from"/> to <paramref name="to"/>, as the match draws them.</summary>
         private void Effects(float from, float to, bool draw)
         {
             foreach (var (tick, e) in _world.Debrief.SimEvents)
@@ -139,6 +140,12 @@ namespace AllTheCircles.Game
             _fx.Update(to - from);
             _world.FlaresAt(to, _flares);
             _fx.SyncFlares(_flares, 1f, to - from, draw);
+            for (int i = 0; i < _jets.Count; i++)
+            {
+                float hurt = _world.Fly(i, to, _body);
+                _fx.DamageSmoke.Lay(i, hurt, _body.Position.G(), _body.Rotation.G(), to - from);
+            }
+            _fx.DamageSmoke.Age(to - from);
         }
 
         /// <summary>The smoke a missile's motor leaves, as the match's trails: it stops with the motor and hangs 8 s.</summary>

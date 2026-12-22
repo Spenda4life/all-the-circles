@@ -117,6 +117,7 @@ namespace AllTheCircles.Game
             _replay = null;
             ClearViews();
             LeaveHud();
+            Cam.SetPerspective(62f, Near, Far); // top-down's near plane is far out
             if (Scenery?.Env != null) { Scenery.Env.FogEnabled = true; Scenery.CloudsVisible = true; }
             _world = null;
             Player = null;
@@ -268,7 +269,7 @@ namespace AllTheCircles.Game
             var rot = new Quaternion(Vector3.Up, _heading + Mathf.DegToRad(p.OrbitYaw)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-p.OrbitPitch));
             Cam.GlobalPosition = pos + rot * new Vector3(0f, 0f, p.FollowDistance);
             Cam.Quaternion = rot.Normalized();
-            Cam.Fov = 62f;
+            Cam.SetPerspective(62f, Near, Far);
         }
 
         /// <summary>
@@ -317,7 +318,9 @@ namespace AllTheCircles.Game
             _topHeight = Mathf.Lerp(_topHeight, height, k);
             Cam.GlobalPosition = new Vector3(_topCentre.X, _topHeight, _topCentre.Z);
             Cam.Quaternion = new Quaternion(Vector3.Right, -Mathf.Pi / 2f); // -Z (the view) points down, north up
-            Cam.Fov = 62f;
+            // Nothing is near the camera up here, and the match's 0.3 m near plane leaves the depth buffer too coarse at this
+            // range (tens of metres in the OpenGL renderer) to tell the beach from the sea: the coast broke up into streaks.
+            Cam.SetPerspective(62f, Mathf.Max(Near, 0.02f * (_topHeight - centre.Y)), Far);
         }
 
         // ------------------------------------------------------------------ drawing

@@ -44,7 +44,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | Controller | Keyboard and mouse | |
 |---|---|---|
 | Right stick | WASD or arrows | Pitch and roll (the pull key stops where the buffet starts; hold Ctrl to pull to the limit) |
-| LB | Shift | Limiter off, held: pull past the limit into the stall (a cobra when slow; stall horn) |
+| LB | Shift | Limiter off, held: pull past the limit into the stall (stall horn; a wing drops and the nose falls, flying again in about 2 s) |
 | Left stick | Mouse | Look around (eases back) |
 | RT | Space | Power, then burner (the key is full burner) |
 | Back, Start | R, Esc | Restart, menu (pauses) |
@@ -58,7 +58,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Keyboard and mouse | Controller | |
 |---|---|---|
 | WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
-| Shift | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall, a cobra that swings the nose round and dumps speed. Stall horn, STALL on the HUD and a big wing vapour cloud |
+| Shift | LB | Limiter off, held: below the corner speed the pull goes past the alpha limit into the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
 | Space | RT | Power, then burner (the key is full burner) |
 | Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Left mouse | A | Gun (put the nose on the lead pip) |
