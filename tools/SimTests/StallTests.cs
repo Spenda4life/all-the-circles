@@ -7,9 +7,9 @@ using NUnit.Framework;
 namespace AllTheCircles.Tests
 {
     /// <summary>
-    /// The stall: the horn warns well before it; past the stall angle the flow lets go and stays gone, the controls go
-    /// weak, the nose drops and a wing goes, and the jet dives until it has the speed for the flow to come back. Nothing
-    /// has to be done to get out; holding the pull keeps it stalled.
+    /// The stall: with the limiter off the horn warns before it; past the stall angle the flow lets go, the controls go
+    /// weak, a wing drops and the nose falls, and about two seconds later the jet flies again, nose low. Nothing
+    /// has to be done to get out.
     /// </summary>
     public class StallTests
     {
@@ -51,54 +51,71 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheHornWarnsWellBeforeTheStall()
+        public void TheHornIsForTheLimiterOffOnly([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
+            [Values(80f, 110f, 160f, 220f)] float speed, [Values(0f, 75f)] float bank)
+        {
+            var b = Jet(speed, 3000f, bank);
+            var def = AircraftDefs.Get(type);
+            b.Frame = def.Frame;
+            b.Fbw = def.Fbw;
+            Fly(b, 8f, new PilotInput { Pitch = 1f, Throttle = 1f }, () =>
+            {
+                Assert.That(b.StallWarning, Is.Zero, "a full pull on the limiter is quiet");
+                return false;
+            });
+            Assert.That(b.InStall, Is.False, "and the limiter keeps it out of the stall");
+        }
+
+        [Test]
+        public void WithTheLimiterOffTheHornWarnsBeforeTheStall()
         {
             var b = Jet(95f);
-            float warn = 0f;
-            Fly(b, 3f, new PilotInput { Pitch = 1f, Throttle = 1f }, () => { warn = MathF.Max(warn, b.StallWarning); return false; });
-            Assert.That(b.InStall, Is.False, "the limiter keeps it out of the stall");
-            Assert.That(warn, Is.GreaterThan(0.2f), "but the horn is already sounding at the alpha limit");
+            float early = 0f;
+            Fly(b, 4f, new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }, () => { if (!b.InStall) early = MathF.Max(early, b.StallWarning); return b.InStall; });
+            Assert.That(early, Is.InRange(0.2f, 0.85f), "beeping before it goes");
+            Assert.That(b.StallWarning, Is.EqualTo(1f), "one blare once it has");
 
             var fast = Jet(200f);
-            Fly(fast, 2f, new PilotInput { Pitch = 0.3f, Throttle = 0.5f });
+            Fly(fast, 2f, new PilotInput { Pitch = 0.3f, Throttle = 0.5f, OverPull = true });
             Assert.That(fast.StallWarning, Is.Zero, "an ordinary turn is quiet");
         }
 
+        /// <summary>The owner's ask (2026-12-22): the wing drops at once, the nose goes down, and the jet flies again soon after.</summary>
         [Test]
-        public void HandsOffItDropsADivesAndFliesOut([Values(0f, 70f)] float bank)
+        public void ItDropsAWingAndTheNoseAtOnceAndSoonFlies([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
+            [Values(0f, 70f, -70f)] float bank, [Values(90f, 130f)] float speed, [Values(false, true)] bool keepPulling)
         {
-            // A pilot a second and a half late letting go of the pull.
-            var b = Stalled(110f, bank);
-            float bank0 = Bank(b), rolled = 0f;
-            Fly(b, 1.5f, new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }, () => { rolled = MathF.Max(rolled, Off(Bank(b), bank0)); return false; });
-            float h0 = b.Position.Y, v0 = b.Speed, lowest = 90f;
-            float t = Fly(b, 20f, new PilotInput { Throttle = 1f }, () =>
-            {
-                lowest = MathF.Min(lowest, Pitch(b));
-                rolled = MathF.Max(rolled, Off(Bank(b), bank0));
-                return !b.InStall;
-            });
-            TestContext.WriteLine($"bank {bank}: out in {t:0.0} s, nose down to {lowest:0}°, rolled {rolled:0}°, {h0 - b.Position.Y:0} m lost, {b.Speed:0} m/s");
-            Assert.That(b.InStall, Is.False, "it flies out on its own");
-            Assert.That(t, Is.GreaterThan(b.Frame.StallMinTime), "not at once");
-            Assert.That(lowest, Is.LessThan(-8f), "the nose falls into a dive");
-            Assert.That(rolled, Is.GreaterThan(25f), "a wing goes first");
-            Assert.That(b.Speed, Is.GreaterThan(v0 + 15f), "and it is out only once the dive has given it speed");
-        }
+            var b = Jet(speed, 4000f, bank);
+            var def = AircraftDefs.Get(type);
+            b.Frame = def.Frame;
+            b.Fbw = def.Fbw;
+            var over = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true };
+            Fly(b, 6f, over, () => b.InStall);
+            Assert.That(b.InStall, Is.True);
 
-        [Test]
-        public void HoldingThePullKeepsItStalled()
-        {
-            var b = Stalled();
-            Fly(b, 6f, new PilotInput { Pitch = 1f, Throttle = 1f });
-            Assert.That(b.InStall, Is.True, "still stalled after 6 s of pulling");
+            // The limiter comes back on 0.4 s later, a pilot's reaction; the pull may stay.
+            float bank0 = Bank(b), pitch0 = Pitch(b);
+            Fly(b, 0.4f, over);
+            Fly(b, 0.1f, new PilotInput { Pitch = keepPulling ? 1f : 0f, Throttle = 1f });
+            Assert.That(Off(Bank(b), bank0), Is.GreaterThan(15f), "half a second in, a wing has gone");
+            Assert.That(Pitch(b), Is.LessThan(pitch0), "and the nose is on its way down");
+            float lowest = 90f;
+            float t = 0.5f + Fly(b, 10f, new PilotInput { Pitch = keepPulling ? 1f : 0f, Throttle = 1f }, () => { lowest = MathF.Min(lowest, Pitch(b)); return !b.InStall; });
+            TestContext.WriteLine($"{type} bank {bank} {speed} m/s: out in {t:0.0} s, nose {lowest:0}°, {b.Speed:0} m/s");
+            Assert.That(lowest, Is.InRange(-70f, -20f), "nose low, not straight down");
+            Assert.That(t, Is.InRange(b.Frame.StallMinTime, 3f), "and flying again soon");
+            Fly(b, 4f, new PilotInput { Pitch = 1f, Throttle = 1f }, () =>
+            {
+                Assert.That(b.InStall, Is.False, "a full pull on the limiter flies it out without another stall");
+                return false;
+            });
         }
 
         [Test]
         public void ACopyGivenTheControlStateFliesOnExactlyInTheStall()
         {
             var b = Stalled();
-            Fly(b, 1f, new PilotInput());
+            Fly(b, 0.6f, new PilotInput());
             var c = new FlightBody { StoresMass = b.StoresMass, Position = b.Position, Velocity = b.Velocity, Rotation = b.Rotation, Rates = b.Rates, Power = b.Power, Controls = b.Controls };
             var input = new PilotInput { Pitch = 0.3f };
             Fly(b, 3f, input);
@@ -111,7 +128,6 @@ namespace AllTheCircles.Tests
         public void Trace([Values(0f, 70f)] float bank)
         {
             var b = Stalled(120f, bank);
-            Fly(b, 1.5f, new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true });
             float h0 = b.Position.Y;
             for (int s = 0; s < 16; s++)
             {

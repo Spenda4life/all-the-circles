@@ -78,8 +78,11 @@ namespace AllTheCircles.Tests
                                              [Values(0f, 80f)] float bank)
         {
             var b = Jet(speed, alt, bank);
-            Fly(b, 2.5f, true);
-            // Past the stall the flow stays gone (StallTests) until the nose has fallen and the speed is back: let go and wait.
+            // Half a second into the stall (held on, it would fly out and stall again, so a fixed time could end anywhere).
+            for (int i = 0; i < 16 && !b.InStall; i++) Fly(b, 0.25f, true);
+            Assert.That(b.InStall, Is.True);
+            Fly(b, 0.5f, true);
+            // Past the stall the flow stays gone (StallTests) until the nose has fallen: let go and wait.
             b.Input = new PilotInput { Throttle = 1f };
             for (int i = 0; i < 20 * FlightBody.StepRate && b.InStall; i++) b.Step();
             Assert.That(b.InStall, Is.False, "it flies out on its own");
@@ -93,7 +96,9 @@ namespace AllTheCircles.Tests
             }
             Assert.That(back, Is.InRange(0f, 2f), "back under the limit soon after letting go");
             Assert.That(b.Alpha * Deg, Is.LessThan(25f), "and it stays there");
-            Assert.That(beta * Deg, Is.LessThan(20f), "no departure into a spin");
+            // The nose may still be swinging toward the dive as the flow comes back: a short skid, then straight.
+            Assert.That(beta * Deg, Is.LessThan(30f), "no departure into a spin");
+            Assert.That(MathF.Abs(b.Beta) * Deg, Is.LessThan(2f), "and the skid is gone");
         }
 
         [Test]

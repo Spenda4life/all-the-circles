@@ -1065,6 +1065,7 @@ namespace AllTheCircles.Game
             SyncViews(dt);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
+            _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             if (_shotDir != null) RunShots(dt);
         }
 
@@ -1337,6 +1338,7 @@ namespace AllTheCircles.Game
                 if (!a.Alive) { view.Visible = false; continue; }
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
+                _fx.DamageSmoke.Lay(a, view.Position, view.Quaternion, frozen ? 0f : dt);
                 _jets[a.Id].Show(a.Body, dt, frozen);
             }
 
@@ -1370,6 +1372,7 @@ namespace AllTheCircles.Game
 
             _fx.SyncBullets(World.Bullets);
             _fx.SyncFlares(World.Flares, _alpha, frozen ? 0f : dt);
+            _fx.DamageSmoke.Age(frozen ? 0f : dt);
         }
 
         /// <summary>The enemy the gun pip is worked out for: the nearest one seen within 1,800 m and 40° of the nose.</summary>

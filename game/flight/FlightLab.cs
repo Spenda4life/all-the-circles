@@ -208,8 +208,8 @@ namespace AllTheCircles.Game
         }
 
         // `godot --path . -- --flight --stallclip` flies a scripted stall and quits (with `--write-movie x.avi --fixed-fps 30`
-        // before the `--`, a video): a banked pull on the limiter (the horn), limiter off into the stall and a second more,
-        // then hands off while the physics drops it into a dive and back to flying.
+        // before the `--`, a video): a banked pull on the limiter, limiter off (the horn) into the stall and 0.4 s more,
+        // then hands off while the wing and the nose drop and it flies again.
         private double _clip = -1.0, _stalledAt = -1.0, _clipOut = -1.0;
         private void StallClip(float dt)
         {
@@ -220,7 +220,7 @@ namespace AllTheCircles.Game
             if (_stalledAt > 0 && !Body.InStall && _clipOut < 0) _clipOut = t;
             _scriptInput = t < 1.5 ? new PilotInput { Throttle = 0.6f }
                 : t < 4.5 ? new PilotInput { Pitch = 1f, Throttle = 1f }
-                : _stalledAt < 0 || t < _stalledAt + 1.0 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
+                : _stalledAt < 0 || t < _stalledAt + 0.4 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
                 : new PilotInput { Throttle = 1f };
             if (_stalledAt > 0) _scriptLook = new Vector2(Mathf.Lerp(75f, 25f, Mathf.Clamp((float)(t - _stalledAt) / 3f, 0f, 1f)), -6f);
             if (_clipOut > 0 && t > _clipOut + 3.0) GetTree().Quit();

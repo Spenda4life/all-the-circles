@@ -29,23 +29,23 @@ namespace AllTheCircles.Game
         private readonly HashSet<int> _alive = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private readonly RandomNumberGenerator _rng = new RandomNumberGenerator();
-        private readonly Node3D _root;
 
         public FlareFx(Node3D root)
         {
-            _root = root;
-            _smoke = Layer(SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
-            _glow = Layer(GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
-            _core = Layer(GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _smoke = Layer(root, SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
+            _glow = Layer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _core = Layer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
         }
 
-        private MultiMesh Layer(Texture2D tex, BaseMaterial3D.BlendModeEnum blend)
+        /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="DamageSmokeFx"/>.</summary>
+        internal static MultiMesh Layer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend, int priority = 0)
         {
             var mat = new StandardMaterial3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 BlendMode = blend,
+                RenderPriority = priority,
                 AlbedoTexture = tex,
                 VertexColorUseAsAlbedo = true,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
@@ -66,7 +66,7 @@ namespace AllTheCircles.Game
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 ExtraCullMargin = 100000f, // instances are in world space, all over the sky
             };
-            _root.AddChild(mi);
+            root.AddChild(mi);
             return mm;
         }
 
@@ -145,7 +145,7 @@ namespace AllTheCircles.Game
         private float[] _smokeBuf = new float[0], _glowBuf = new float[0], _coreBuf = new float[0];
 
         /// <summary>Grows a layer (in powers of two) to hold <paramref name="count"/>; growing clears it, so it is refilled whole each frame anyway.</summary>
-        private static void Begin(MultiMesh mm, ref float[] buf, int count)
+        internal static void Begin(MultiMesh mm, ref float[] buf, int count)
         {
             if (mm.InstanceCount >= count) return;
             int cap = 256;
@@ -154,13 +154,13 @@ namespace AllTheCircles.Game
             buf = new float[cap * Stride];
         }
 
-        private static void End(MultiMesh mm, float[] buf, int count)
+        internal static void End(MultiMesh mm, float[] buf, int count)
         {
             if (count > 0) mm.Buffer = buf;
             mm.VisibleInstanceCount = count;
         }
 
-        private static void Put(float[] buf, int i, Basis b, Vector3 o, Color c)
+        internal static void Put(float[] buf, int i, Basis b, Vector3 o, Color c)
         {
             int k = i * Stride;
             buf[k + 0] = b.Column0.X; buf[k + 1] = b.Column1.X; buf[k + 2] = b.Column2.X; buf[k + 3] = o.X;
@@ -199,7 +199,7 @@ namespace AllTheCircles.Game
         /// A soft puff: a feathered round edge, with a little cloudy noise in it, so a rope of overlapping puffs reads as
         /// billowing smoke rather than a row of discs.
         /// </summary>
-        private static Texture2D SmokeTexture()
+        internal static Texture2D SmokeTexture()
         {
             if (_smokeTex != null) return _smokeTex;
             const int n = 64;
@@ -213,6 +213,7 @@ namespace AllTheCircles.Game
                     float d = Mathf.Sqrt(u * u + v * v) * 2f * (0.85f + 0.3f * cloud); // a ragged edge
                     float a = Mathf.Clamp(1f - d, 0f, 1f);
                     a = a * a * (3f - 2f * a) * (0.75f + 0.25f * cloud);
+                    a *= Mathf.Clamp((1f - 2f * Mathf.Sqrt(u * u + v * v)) * 6f, 0f, 1f);  // nothing left at the quad's edge, or a puff up close shows its square
                     float shade = 0.86f + 0.14f * cloud - 0.06f * v;                   // lumps catch the light, the top a touch brighter
                     img.SetPixel(x, y, new Color(shade, shade, shade, a));
                 }
