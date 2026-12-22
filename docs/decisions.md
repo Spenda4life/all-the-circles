@@ -1156,3 +1156,11 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Once per release.** The version is written to `user://update-tried.txt` before its installer starts; that release is not started by itself again. So a No is respected, and a release that fails to install, or installs but still reports the old version, can't loop. If the file can't be written, the update waits for a click. A failed download doesn't count.
 
 **The permission prompt stays.** Installing per user would avoid it, but loses the firewall rule hosting needs and moves everyone's install: the owner's call, not taken here.
+
+## Large TSD while spectating (2026-12-21)
+
+**Owner's ask.** With the map gone a shot-down player had no overhead view; he wants to open the TSD while spectating.
+
+**Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
+
+**Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).

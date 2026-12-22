@@ -106,13 +106,13 @@ namespace AllTheCircles.Game
             Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly | Screen.Tsd, K(Key.E), no, PadButton.LT);
             Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly | Screen.Tsd, K(Key.Tab), no, PadButton.RB);
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);
-            Def(Bind.Map, fight, "Enlarge the TSD / shrink it", Screen.Fly | Screen.Tsd, /* named Map in saved keybinds */ K(Key.M), no, PadButton.Y);
+            Def(Bind.Map, fight, "Enlarge the TSD / shrink it", Screen.Fly | Screen.Tsd | Screen.Dead, /* named Map in saved keybinds */ K(Key.M), no, PadButton.Y);
             Def(Bind.Help, fight, "Tips on or off", Screen.Fly, K(Key.H), no, PadButton.Back);
             Def(Bind.Pause, menu, "Esc menu (every screen)", Screen.All, K(Key.Escape), no, PadButton.Start);
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
-            Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadUp);
-            Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Debrief, no, no, PadButton.DpadDown);
+            Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadUp);
+            Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
             Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
@@ -383,6 +383,22 @@ namespace AllTheCircles.Game
                     for (int p = 0; p < Count && !to.IsNone; p++) if (Shared(p, o) && Has(p, to)) to = default;
                     d[o, s] = to;
                 }
+            // The TSD's keys work while spectating too since 2026-12-21. A file from before may have one on Next jet's or ×4's input:
+            // that one goes back to its own default, or takes the first of these actions' defaults that is free.
+            foreach (var t in new[] { Bind.Map, Bind.ZoomIn, Bind.ZoomOut })
+                foreach (var o in new[] { Bind.NextJet, Bind.TimeWarp })
+                    for (int s = 0; s < Slots; s++)
+                    {
+                        if (d[(int)o, s].IsNone || !Has((int)t, d[(int)o, s])) continue;
+                        d[(int)o, s] = default;
+                        foreach (var from in new[] { o, t, Bind.NextJet, Bind.TimeWarp, Bind.Map, Bind.ZoomIn, Bind.ZoomOut })
+                        {
+                            var to = fresh[(int)from, s];
+                            bool used = to.IsNone;
+                            for (int p = 0; p < Count && !used; p++) used = Shared(p, (int)o) && Has(p, to);
+                            if (!used) { d[(int)o, s] = to; break; }
+                        }
+                    }
             // An action newer than the file keeps its default only where no saved action on the same screens already has it
             // (a file from before Tab designated targets still has the map on Tab).
             for (int n = 0; n < Count; n++)

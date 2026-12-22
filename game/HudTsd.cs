@@ -62,8 +62,21 @@ namespace AllTheCircles.Game
             return TsdRanges.Length - 1;
         }
 
+        /// <summary>
+        /// The jet a spectator's TSD is centred on: the one watched, or while that is an enemy a team-mate still flying. Centred
+        /// on an enemy it would tell someone shot down where he is, which his team may not know. Null with no team-mate left.
+        /// </summary>
+        private Aircraft TsdSpectated(World w)
+        {
+            var st = Root.SpectateTarget;
+            int team = Root.Player.Team;
+            return st == null || st.Team == team ? st : w.Aircraft.Find(a => a.Alive && a.Team == team);
+        }
+
+        /// <summary>Centred on <paramref name="me"/>: the player's jet, or for a spectator one of his team (<see cref="TsdSpectated"/>).</summary>
         private void DrawTsd(World w, Aircraft me)
         {
+            bool flying = me == Root.Player;
             bool large = Root.TsdLarge;
             // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
@@ -91,11 +104,15 @@ namespace AllTheCircles.Game
             _tsdTags.Clear();
             _tsdPicks.Clear();
 
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM", _small);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM{(flying ? "" : $"  ·  {me.Name}")}", _small);
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
 
-            if (large) // along the bottom: the warnings come down over the top
+            if (large && !flying)
+                Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
+                    ? $"{Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
+                    : $"Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
+            else if (large) // along the bottom: the warnings come down over the top
                 Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
                     ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
@@ -212,7 +229,7 @@ namespace AllTheCircles.Game
             DrawColoredPolygon(new[] { _tsdOwn + new Vector2(0, -o * 1.4f), _tsdOwn + new Vector2(o, o), _tsdOwn + new Vector2(0, o * 0.4f), _tsdOwn + new Vector2(-o, o) }, HudGreen);
 
             _tsdHover = -1;
-            if (!large || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
+            if (!large || !flying || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
             float best = TsdPickRadius * _scale;
             foreach (var (id, at) in _tsdPicks)
                 if (at.DistanceTo(mouse) is var d && d < best) { best = d; _tsdHover = id; }

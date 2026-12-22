@@ -59,7 +59,7 @@ namespace AllTheCircles.Game
         /// </summary>
         public NetSession Net;
 
-        /// <summary>The TSD is enlarged over most of the screen. The player keeps flying; the cursor (mouse, or the look stick) picks bandits on it.</summary>
+        /// <summary>The TSD is enlarged over most of the screen. The player keeps flying; the cursor (mouse, or the look stick) picks bandits on it. Shot down, it shows the team's picture round the jet being watched and is only looked at.</summary>
         public bool TsdLarge { get; private set; }
 
         // ---- online play
@@ -969,7 +969,8 @@ namespace AllTheCircles.Game
 
         private void UpdateCursor()
         {
-            bool capture = Phase == Phase.Playing && !TsdLarge && _shotDir == null;
+            bool cursor = TsdLarge && Player is { Alive: true }; // to pick bandits; a spectator has none to pick and keeps the look
+            bool capture = Phase == Phase.Playing && !cursor && _shotDir == null;
             Input.MouseMode = capture ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
             if (capture) InputReader.FlushMouse();
         }
@@ -1107,8 +1108,9 @@ namespace AllTheCircles.Game
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
-            if (Phase == Phase.Playing && Player.Alive && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
-            if (TsdLarge && !Player.Alive) SetTsdLarge(false);
+            bool watching = !Player.Alive && SpectateTarget != null;
+            if (TsdLarge && !Player.Alive && !watching) SetTsdLarge(false); // just shot down
+            else if (Phase == Phase.Playing && (Player.Alive || watching) && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
             KeepDesignation();
             if (Phase == Phase.Playing && Player.Alive)
             {
@@ -1371,7 +1373,7 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
-            Vector2 look = TsdLarge ? Vector2.Zero : _controls.Look();
+            Vector2 look = TsdLarge && Player.Alive ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
                 (x, z) => Terrain.Surface(x, -z), _shotLook, lookAt: held);
