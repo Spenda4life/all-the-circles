@@ -386,6 +386,12 @@ namespace AllTheCircles.Sim
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
             if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
+            else if (Style.Tactics && Cashing(me, edge, d, dir, target))
+            {
+                // A tight jet in one circle: spend the speed on angle. All the pull there is, no push to win the speed back.
+                speed = best * X.Cash; burner = X.CashBurn && me.Speed < speed; maxG = me.Body.Fbw.MaxG;
+                aim = SimMath.SafeNormalize(aim + new Vector3(0f, X.CashUp, 0f), aim);
+            }
             else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Pull, ref speed, ref burner, ref maxG);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
@@ -459,6 +465,10 @@ namespace AllTheCircles.Sim
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
         }
+
+        /// <summary>Is this a tight jet's moment to spend its speed? Going opposite ways round, close, and not already sitting behind them.</summary>
+        private bool Cashing(Aircraft me, Matchup edge, float d, Vector3 dir, Aircraft target) =>
+            edge.Tight && X.Cash > 0f && _passAt >= 0f && _same < X.CashSame && d < X.CashRange && me.Speed > me.BestTurnSpeed * X.CashFloor && Vector3.Dot(target.Forward, dir) < 0.2f;
 
         private bool Doctrine(World w, Aircraft me, Aircraft target, Matchup edge, float d, Vector3 dir, float closing, float offNose, Vector3 lead, bool nearShot,
             ref float speed, ref bool burner, ref float maxG, out Vector3 desired)
@@ -889,9 +899,9 @@ namespace AllTheCircles.Sim
     public static class X
     {
         static float F(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("X_" + n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
-        public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0;
+        public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0, CashBurn = F("CASHBURN", 1) > 0;
         public static readonly float FlowOff = F("FLOWOFF", 45), Settle = F("SETTLE", 1.5f), HoldSpeed = F("HOLD", 0), HoldG = F("HOLDG", 1f), HoldDepth = F("HOLDDEPTH", 0.3f),
             ThroughBelow = F("THRU", 0), ThroughUntil = F("THRUTO", 1.4f), ThroughRange = F("THRURANGE", 3000), ThroughCross = F("THRUCROSS", 90), ThroughPitch = F("THRUPITCH", 0f),
-            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), LeadOff = F("LEADOFF", 20);
+            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), Cash = F("CASH", 0), CashSame = F("CASHSAME", 0f), CashRange = F("CASHRANGE", 2500), CashFloor = F("CASHFLOOR", 0.4f), CashUp = F("CASHUP", 0f), LeadOff = F("LEADOFF", 20);
     }
 }
