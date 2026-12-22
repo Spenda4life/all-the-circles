@@ -1164,3 +1164,16 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
+
+## 2026-12-22: Balance goals 50/50 and 80/80, a benchmark for them, and a picture on every sim report
+
+**Decision (owner).** Over all fights the two jets win 50/50; the rate jet wins 80% of two-circle fights and the radius jet 80% of one-circle fights (this replaces 70/30). To test it, 3,000 1v1s set to each kind of fight, and the balance picture with every sim run.
+
+**Calls (agent).**
+- **Only the first turn is set.** The bots, jets, weapons, spawn and ring are the game's. The steering is one harness-only field (`BotBrain.SetTurn`, 0 in the game) that the harness sets at the first pass and clears after 90° of turn.
+- **By the way round, not by toward or away.** From opposite headings, both jets turning toward each other's side go the same way round, and so do both turning away; one-circle needs one of each. The old `circle` rule asked both to turn away for one-circle, and got it 56% of the time.
+- **90° of turn.** On 600 fights a row, 60° and 130° were obeyed about as often (81 to 86%). The two-circle share did not move (30%), the radius jet's one-circle share ran from 79% down to 70% (74% at 90°), so that number leans on the choice by a few points.
+- **Scored on the fights that went as set** (84%), with the share of all of them beside it.
+- **SVG written by hand, PNG by an installed browser.** A drawing package would be a new dependency with its own fonts and native files. The SVG is the kept picture; the PNG is for a chat.
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), guns at 12.5 a hit): rate jet 29% overall (goal 50%), 32% ±2 of two-circle (goal 80%), radius jet 74% ±2 of one-circle (goal 80%). With nothing set, 18% of decided fights start two-circle and 75% one-circle.

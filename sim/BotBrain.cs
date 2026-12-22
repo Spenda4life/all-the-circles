@@ -67,6 +67,11 @@ namespace AllTheCircles.Sim
     public sealed class BotBrain : IPilot
     {
         public BotStyle Style = BotStyle.Full;
+        /// <summary>
+        /// Harness only (the balance benchmark's set first turn): +1 pulls round to the right, -1 to the left, level, whatever
+        /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
+        /// </summary>
+        public int SetTurn;
         /// <summary>The team plan and this jet's part in it. Null: the old freelance approach, each bot by its own route.</summary>
         public TeamPlan Plan;
         public Role Role;
@@ -145,6 +150,11 @@ namespace AllTheCircles.Sim
                 if (me.LeaderId >= 0) burner = true;
             }
 
+            if (SetTurn != 0 && me.Threat == null)
+            {
+                desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
+                maxG = 9f;
+            }
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
