@@ -711,6 +711,26 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheHostRecordsWhereAFriendLooksUntilABotTakesTheSeat()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(record: true);
+            var looking = new PilotView { Person = true, Padlock = true, TsdZoom = 1, DesignatedId = 2, Yaw = 9000, Pitch = -1500 };
+            s.Run(0.1f);
+            s.Clients[0].Jet.PilotView = looking; // as the friend's game writes it every frame
+            s.Run(2f);
+            int id = s.Clients[0].Jet.Id;
+            Assert.That(s.World.Get(id).PilotView, Is.EqualTo(looking));
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(s.World.Get(id).Pilot, Is.InstanceOf<BotBrain>());
+            var views = Replay.FromBytes(s.Recording().ToBytes()).Views[id];
+            Assert.That(views, Does.Contain(looking));
+            Assert.That(views[^1], Is.EqualTo(PilotView.None), "a bot has no HUD");
+        }
+
+        [Test]
         public void ADroppedPlayerIsReplacedByABot()
         {
             using var s = new Session(1);

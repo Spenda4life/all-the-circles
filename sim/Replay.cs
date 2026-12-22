@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 6; // 6: the match start names each person's jet
+        public const int Version = 7; // 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;
@@ -54,6 +54,14 @@ namespace AllTheCircles.Sim
         /// rounds look for hits; set by a remote player's pilot on the host, 0 otherwise).
         /// </summary>
         public readonly List<List<float>> ViewDelays = new List<List<float>>();
+        /// <summary>
+        /// Per jet, every <see cref="ViewTicks"/> ticks from tick 0: where its player looked and what they had designated
+        /// (version 7). Playback ignores it; the debrief shows each jet's HUD with it. A bot's, or a dead jet's, has no
+        /// <see cref="PilotView.Person"/>.
+        /// </summary>
+        public readonly List<List<PilotView>> Views = new List<List<PilotView>>();
+        /// <summary>Ticks between two <see cref="Views"/>: the debrief's own samples, 10 a second.</summary>
+        public const int ViewTicks = Debrief.SampleTicks;
         /// <summary><see cref="StateHash"/> of the world after every <see cref="CheckpointTicks"/> ticks, the first at tick 0.</summary>
         public readonly List<ulong> Checkpoints = new List<ulong>();
         /// <summary>
@@ -148,8 +156,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Header (magic, version, tuning fingerprint, protocol version, commit, ticks, checkpoint interval, flags, the match
-        /// start, the jets' names), then deflated: each jet's inputs, then the session records (tick, kind, seat, a flag byte,
-        /// name), then the checkpoints. An input is a byte of flags (which
+        /// start, the jets' names), then deflated: each jet's inputs, each jet's views (a byte that says what changed, then
+        /// that), then the session records (tick, kind, seat, a flag byte, name), then the checkpoints. An input is a byte of flags (which
         /// stick axes and whether the view delay changed since the jet's last tick, and the three buttons) and the changed
         /// values as raw float bits: lossless, since a rounded stick would fly a different match.
         /// </summary>
@@ -181,6 +189,22 @@ namespace AllTheCircles.Sim
                         if ((flags & DelayBit) != 0) w.Write(Bits(delay) ^ Bits(prevDelay));
                         prev = c;
                         prevDelay = delay;
+                    }
+                }
+                for (int j = 0; j < Inputs.Count; j++)
+                {
+                    int n = j < Views.Count ? Views[j].Count : 0;
+                    w.Write(n);
+                    var prev = PilotView.None;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var v = Views[j][i];
+                        int changed = (v.Picks != prev.Picks ? 1 : 0) | (v.Yaw != prev.Yaw ? 2 : 0) | (v.Pitch != prev.Pitch ? 4 : 0);
+                        w.Write((byte)changed);
+                        if ((changed & 1) != 0) w.Write(v.Picks);
+                        if ((changed & 2) != 0) w.Write(v.Yaw);
+                        if ((changed & 4) != 0) w.Write(v.Pitch);
+                        prev = v;
                     }
                 }
                 w.Write(Session.Count);
@@ -266,6 +290,22 @@ namespace AllTheCircles.Sim
                     replay.Inputs.Add(list);
                     replay.ViewDelays.Add(delays);
                 }
+                for (int j = 0; j < jets; j++)
+                {
+                    int n = z.ReadInt32();
+                    if (n < 0 || n > replay.Ticks / ViewTicks + 1) throw new ReplayException($"replay jet {j} has {n} views for {replay.Ticks} ticks");
+                    var list = new List<PilotView>(n);
+                    var v = PilotView.None;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int changed = z.ReadByte();
+                        ushort picks = (changed & 1) != 0 ? z.ReadUInt16() : v.Picks;
+                        short yaw = (changed & 2) != 0 ? z.ReadInt16() : v.Yaw, pitch = (changed & 4) != 0 ? z.ReadInt16() : v.Pitch;
+                        v = PilotView.Of(picks, yaw, pitch);
+                        list.Add(v);
+                    }
+                    replay.Views.Add(list);
+                }
                 int records = z.ReadInt32();
                 if (records < 0 || records > MaxSessionRecords) throw new ReplayException($"replay has {records} session records");
                 for (int i = 0; i < records; i++)
@@ -323,6 +363,7 @@ namespace AllTheCircles.Sim
                 Replay.Names.Add(world.Aircraft[i].Name);
                 Replay.Inputs.Add(new List<ControlInput>());
                 Replay.ViewDelays.Add(new List<float>());
+                Replay.Views.Add(new List<PilotView> { ViewOf(world.Aircraft[i]) });
             }
             Replay.Checkpoints.Add(StateHash.Of(world));
             _lastTick = _startTick = world.Ticks;
@@ -347,6 +388,9 @@ namespace AllTheCircles.Sim
             return Replay;
         }
 
+        /// <summary>Only a person's: a jet nobody ever wrote a view for reads as straight ahead with nothing designated.</summary>
+        private static PilotView ViewOf(Aircraft a) => a.Alive && a.PilotView.Person ? a.PilotView : PilotView.None;
+
         /// <summary>
         /// Stores the inputs the tick just flown used, and the state hash every <see cref="Replay.CheckpointTicks"/> ticks. A
         /// tick that didn't run (the match was over) stores nothing; nor does one flown with other shared tuning than the
@@ -368,6 +412,7 @@ namespace AllTheCircles.Sim
                     Replay.ViewDelays[i].Add(a.ViewDelay);
                 }
                 _alive[i] = a.Alive;
+                if (Replay.Ticks % Replay.ViewTicks == 0) Replay.Views[i].Add(ViewOf(a));
             }
             if (Replay.Ticks % Replay.CheckpointTicks == 0) Replay.Checkpoints.Add(StateHash.Of(_world));
         }

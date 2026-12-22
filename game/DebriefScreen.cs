@@ -10,10 +10,12 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The debrief viewer (issues #137 and #138, parts 2 and 3 of #131): plays a match's <see cref="Debrief"/> back over the
-    /// terrain. Jets are the game's jet models in team colours with their names beside them (and, switched on, their speed,
-    /// height, g and energy), each leaving a fading flight path; missiles are small marks with their tracks. Two cameras
-    /// (follow a jet; top-down, fitted to everyone, with pan and zoom), play and pause, 0.25x to 8x and seeking. Online a
-    /// friend only watches: <see cref="Watching"/> turns its input off and the host's viewer is mirrored into <see cref="Player"/>. The events play as small animations when the playhead passes them: a burst's tracers, flare puffs,
+    /// terrain. Two cameras: follow shows what the followed jet's player saw, HUD and all (DebriefScreen.Hud.cs); top-down is
+    /// fitted to everyone, with pan and zoom, no haze and no clouds. There jets are the game's jet models in team colours with
+    /// their names beside them (and, switched on, their speed, height, g and energy), each leaving a fading flight path;
+    /// missiles are small marks with their tracks. Play and pause, 0.25x to 8x and seeking. Online a friend only watches:
+    /// <see cref="Watching"/> turns its input off and the host's viewer is mirrored into <see cref="Player"/>. The events
+    /// play as small animations when the playhead passes them: a burst's tracers, flare puffs,
     /// a flash for a hit, a mid-air or a kill, and a kill's marker that stays. The clock, the camera choice and the geometry
     /// are <see cref="DebriefPlayer"/>, the events and graphs <see cref="DebriefMarks"/> (both engine-free, tested); this
     /// node only reads input and draws (the HUD draws the timeline's markers, the jet list, the EM diagram and the log). The debrief is built off the main thread from a replay's bytes while a "preparing" line shows.
@@ -44,8 +46,12 @@ namespace AllTheCircles.Game
         /// <summary>A friend watching the host's debrief online: no input, the host's viewer is mirrored in.</summary>
         public bool Watching;
 
+        /// <summary>The dev menu holds the recording's shared values for now, not the player's: they must not be edited or saved.</summary>
+        public bool HoldsTuning => _restoreTuning != null;
+
         private Task<(Debrief Debrief, string Error)> _building;
         private string _restoreTuning;
+        private Replay _replay;
         private int _followJet;
         private bool _autoplay;
         private float _autoSpeed = 1f;
@@ -93,11 +99,8 @@ namespace AllTheCircles.Game
             catch (ReplayException e) { Fail(e.Message); return; }
             catch (Exception e) { Fail("the file is not a replay: " + e.Message); return; }
             if (followJet < 0) _followJet = Math.Max(0, replay.Start.SlotOf(0)); // the recording's own player
-            if (replay.Fingerprint != Replay.TuningFingerprint())
-            {
-                _restoreTuning = Tuning.ExportShared();
-                replay.UseItsTuning();
-            }
+            _replay = replay;
+            UseRecordingsTuning();
             var terrain = Terrain;
             _building = Task.Run(() =>
             {
@@ -111,8 +114,11 @@ namespace AllTheCircles.Game
             if (_building != null && !_building.IsCompleted) _building.Wait(); // never leave a build running on swapped tuning
             Finish();
             _building = null;
+            _replay = null;
             ClearViews();
-            if (Scenery?.Env != null) Scenery.Env.FogEnabled = true;
+            LeaveHud();
+            if (Scenery?.Env != null) { Scenery.Env.FogEnabled = true; Scenery.CloudsVisible = true; }
+            _world = null;
             Player = null;
             Picture = null;
             Marks = null;
@@ -125,7 +131,18 @@ namespace AllTheCircles.Game
             State = Status.Failed;
         }
 
-        /// <summary>The build is done: put the dev menu's tuning back.</summary>
+        /// <summary>
+        /// The match is played through, and its HUDs drawn, on the shared values it was flown with. Checked every frame: a
+        /// friend's own values come back when they leave the host's game with the debrief still open.
+        /// </summary>
+        private void UseRecordingsTuning()
+        {
+            if (_replay.Fingerprint == Replay.TuningFingerprint()) return;
+            _restoreTuning = Tuning.ExportShared();
+            _replay.UseItsTuning();
+        }
+
+        /// <summary>The debrief is closed (or could not be built): put the dev menu's tuning back.</summary>
         private void Finish()
         {
             if (_restoreTuning == null) return;
@@ -140,23 +157,29 @@ namespace AllTheCircles.Game
             {
                 Waited += dt;
                 if (!_building.IsCompleted) { OrbitWhileWaiting(dt); return false; }
-                Finish();
                 BuildSeconds = Waited;
                 Debrief debrief = null;
                 string error;
                 if (_building.IsFaulted) error = _building.Exception?.GetBaseException().Message;
                 else (debrief, error) = _building.Result;
                 _building = null;
-                if (debrief == null) { Fail(error ?? "could not build the debrief"); return false; }
+                if (debrief == null) { Finish(); Fail(error ?? "could not build the debrief"); return false; }
                 Begin(debrief);
             }
             if (State != Status.Ready) { OrbitWhileWaiting(dt); return false; }
 
+            UseRecordingsTuning();
             if (!Watching) HandleKeys();
             Player.Advance(dt);
             Picture = Player.Debrief.At(Player.Time, Picture);
-            UpdateCamera(dt);
-            Draw();
+            _world?.Show(Player.Time);
+            if (HudJet >= 0) HudTick();
+            else
+            {
+                LeaveHud();
+                UpdateCamera(dt);
+            }
+            Draw(dt);
             return Player.TakeEndReached();
         }
 
@@ -173,6 +196,7 @@ namespace AllTheCircles.Game
             Marks = new DebriefMarks(debrief);
             if (_autoplay) { Player.SetSpeed(_autoSpeed); Player.Play(); }
             Picture = debrief.At(0f);
+            _world = DebriefWorld.Can(debrief) ? new DebriefWorld(debrief) : null;
             BuildViews(debrief);
             _headingSet = _topSet = false;
             _lastCamera = Player.Camera;
@@ -216,14 +240,19 @@ namespace AllTheCircles.Game
             if (top) TopCamera(dt, scroll, input);
             else FollowCamera(dt, look, scroll);
             // Looking straight down from kilometres up, the haze washes the ground and the labels out: off while top-down.
+            // The clouds go too: they hide the jets under them.
             if (Scenery.Env != null) Scenery.Env.FogEnabled = !top;
+            Scenery.CloudsVisible = !top;
             Vector3 c = Cam.GlobalPosition;
             float floor = Terrain.Surface(c.X, -c.Z) + 5f;
             if (c.Y < floor) Cam.GlobalPosition = new Vector3(c.X, floor, c.Z);
             Scenery.Follow(Cam, Vector3.Zero);
         }
 
-        /// <summary>Behind the followed jet on its heading, level with the horizon; right mouse orbits, the wheel zooms.</summary>
+        /// <summary>
+        /// A followed jet that is down has no HUD: from outside, on its last heading, level with the horizon; right mouse
+        /// orbits, the wheel zooms.
+        /// </summary>
         private void FollowCamera(float dt, Vector2 look, float scroll)
         {
             var p = Player;
@@ -305,13 +334,16 @@ namespace AllTheCircles.Game
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
+            _fx = new FxSystem(_root);
             _paths = new ImmediateMesh();
             _root.AddChild(new MeshInstance3D { Name = "Paths", Mesh = _paths, MaterialOverride = _pathMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             foreach (var j in d.Jets)
             {
                 var view = new Node3D { Name = $"Jet {j.Id}" };
                 var model = new Node3D { Name = "Model" };
-                model.AddChild(new JetModel { Tint = Visuals.TeamColor(j.Team), Look = AircraftDefs.Get(j.Type).Look });
+                var jet = new JetModel { Tint = Visuals.TeamColor(j.Team), Look = AircraftDefs.Get(j.Type).Look };
+                model.AddChild(jet);
+                _jets.Add(jet);
                 view.AddChild(model);
                 var label = new Label3D
                 {
@@ -360,6 +392,8 @@ namespace AllTheCircles.Game
             if (_root != null && IsInstanceValid(_root)) _root.QueueFree();
             _root = null;
             _paths = null;
+            _fx = null;
+            _jets.Clear();
             _jetViews.Clear();
             _jetModels.Clear();
             _labels.Clear();
@@ -371,8 +405,9 @@ namespace AllTheCircles.Game
         /// <summary>How much bigger than life a thing far from the camera is drawn, so a jet a few km off is still a shape.</summary>
         private float Enlarge(Vector3 at, float perMetre) => Mathf.Max(1f, Cam.GlobalPosition.DistanceTo(at) * perMetre);
 
-        private void Draw()
+        private void Draw(float dt)
         {
+            bool hud = HudNow != null;
             var p = Picture;
             float now = Player.Time;
             var camPos = Cam.GlobalPosition;
@@ -388,7 +423,13 @@ namespace AllTheCircles.Game
                 view.Visible = alive;
                 Vector3 pos = s.Position.G();
                 view.Position = pos;
-                float scale = Enlarge(pos, 0.004f);
+                float scale = hud ? 1f : Enlarge(pos, 0.004f);
+                if (_world != null && alive)
+                {
+                    _jets[i].Show(_world.World.Aircraft[i].Body, dt, !Player.Playing);
+                    if (!hud || HudNow.Jumped) _jets[i].ClearTrails(); // the wingtip threads belong to a jet at its own size, flying on
+                }
+                _labels[i].Visible = !hud || Player.ShowValues; // the player's own HUD names who he could see
                 _jetModels[i].Quaternion = s.Rotation.G();
                 _jetModels[i].Scale = Vector3.One * scale;
                 _labels[i].Position = new Vector3(0f, 6f * scale, 0f);
@@ -399,6 +440,7 @@ namespace AllTheCircles.Game
                     _values[i].Text = Values(s);
                 }
 
+                if (hud) continue;
                 Player.JetPath(i, now - DebriefPlayer.TrailSeconds, now, _path);
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
             }
@@ -418,10 +460,17 @@ namespace AllTheCircles.Game
                 Vector3 ahead = Debrief.MissileAt(m, now * SimConfig.TickRate + 1).G() - pos;
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
-                mv.Scale = Vector3.One * Enlarge(pos, 0.006f);
+                mv.Scale = hud ? new Vector3(0.625f, 0.625f, 1f) : Vector3.One * Enlarge(pos, 0.006f);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;
+            if (hud)
+            {
+                MotorSmoke(now, camPos, Begin);
+                foreach (var mark in _killMarks.Values) mark.Visible = false;
+                if (begun) _paths.SurfaceEnd();
+                return;
+            }
             // Missile tracks fade like the jets' paths, so one that burst a moment ago still shows where it went.
             foreach (var m in Player.Debrief.MissileTracks)
             {
@@ -517,7 +566,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>A camera-facing strip through the points, fading with age, as wide as it needs to be seen from the camera.</summary>
-        private void Ribbon(List<(SVec3 Position, float Time)> pts, float now, Color colour, Vector3 camPos, float perMetre, float minWidth)
+        private void Ribbon(List<(SVec3 Position, float Time)> pts, float now, Color colour, Vector3 camPos, float perMetre, float minWidth, float life = DebriefPlayer.TrailSeconds)
         {
             Vector3 prevL = default, prevR = default;
             Color prevC = default;
@@ -529,7 +578,7 @@ namespace AllTheCircles.Game
                 float w = Mathf.Max(minWidth, camPos.DistanceTo(p) * perMetre) * 0.5f;
                 Vector3 side = along.Cross(camPos - p);
                 side = side.LengthSquared() > 1e-6f ? side.Normalized() * w : Vector3.Zero;
-                float age = Mathf.Clamp((now - pts[i].Time) / DebriefPlayer.TrailSeconds, 0f, 1f);
+                float age = Mathf.Clamp((now - pts[i].Time) / life, 0f, 1f);
                 var c = new Color(colour, 0.85f * (1f - age));
                 Vector3 l = p + side, r = p - side;
                 if (i > 0)

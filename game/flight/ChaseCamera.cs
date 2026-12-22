@@ -30,6 +30,9 @@ namespace AllTheCircles.Game
             _mouseIdle = 0;
         }
 
+        /// <summary>Where the view is turned off the jet's own, degrees: right and down are positive.</summary>
+        public Vector2 View => _look;
+
         public void CentreLook() => _mouseLook = Vector2.Zero;
 
         /// <summary>Manual look (mouse and look stick) the other way round on each axis: inverted by default (owner's ask, 2026-12-14).</summary>
@@ -39,9 +42,10 @@ namespace AllTheCircles.Game
 
         /// <param name="pos">The jet as drawn (interpolated).</param>
         /// <param name="lookStick">The look stick, from <see cref="FlightControls.Look"/>.</param>
+        /// <param name="view">The view's turn off the jet's own given outright (the debrief, from the recording), instead of the look inputs.</param>
         /// <param name="ground">Height of the ground under a Godot x, z; the camera never goes below it.</param>
         public void Update(Camera3D cam, Vector3 pos, Quaternion jet, FlightBody body, Vector2 lookStick, float dt, bool frozen,
-            Func<float, float, float> ground, Vector2 extraLook = default, Vector3? lookAt = null)
+            Func<float, float, float> ground, Vector2 extraLook = default, Vector3? lookAt = null, Vector2? view = null)
         {
             // Aim between the nose and the flight path, with the jet's own roll.
             Vector3 vel = body.Velocity.G();
@@ -73,6 +77,7 @@ namespace AllTheCircles.Game
             }
             else _look.X = Mathf.Wrap(_look.X, -180f, 180f); // same view, so letting go eases back the short way
             _look = _look.Lerp(lookWant, 1f - Mathf.Exp(-CameraTuning.Look * dt));
+            if (view.HasValue) _look = view.Value;
             var look = new Quaternion(Vector3.Up, Mathf.DegToRad(-_look.X)) * new Quaternion(Vector3.Right, Mathf.DegToRad(-_look.Y));
 
             Quaternion rot = (_rot * look).Normalized();

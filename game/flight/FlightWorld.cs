@@ -13,6 +13,9 @@ namespace AllTheCircles.Game
         public DirectionalLight3D Sun;
         /// <summary>The sky, light and haze (the debrief's top-down view turns the haze off: it looks down through kilometres of it).</summary>
         public Godot.Environment Env;
+        /// <summary>Off while the debrief looks straight down: they hide the jets under them.</summary>
+        public bool CloudsVisible { get => _clouds.Visible; set => _clouds.Visible = value; }
+        private Node3D _clouds;
         public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground, _sea;
@@ -321,7 +324,7 @@ void fragment() {
             mat.SetShaderParameter("sun_dir", SunDirection);
             mat.SetShaderParameter("base", CloudBase);
             mat.SetShaderParameter("top", CloudTop);
-            var inst = new MultiMeshInstance3D { Name = "Clouds", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            var inst = _clouds = new MultiMeshInstance3D { Name = "Clouds", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(inst);
         }
 

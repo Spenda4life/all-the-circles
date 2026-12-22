@@ -173,6 +173,16 @@ namespace AllTheCircles.Sim.Flight
             TurnRate = v2 > 25f ? Vector3.Cross(Velocity, accel).Length() / v2 : 0f;
         }
 
+        /// <summary>
+        /// The readouts (alpha, sideslip, Mach, buffet, stall) of a body put in a state rather than flown into it, as the
+        /// debrief does; the load factor <paramref name="g"/> is the one readout the state doesn't give.
+        /// </summary>
+        public void ReadOut(float g)
+        {
+            Sample();
+            G = g;
+        }
+
         // ------------------------------------------------------------------ air data
 
         private struct Air

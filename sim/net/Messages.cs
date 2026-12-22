@@ -21,10 +21,12 @@ namespace AllTheCircles.Sim.Net
         /// the server can hit-test its gun rounds against what the pilot aimed at. 0: not known (the server rewinds by the trip alone).
         /// </summary>
         public float ViewLag;
+        /// <summary>Where the player looks and what they have designated: recorded for the debrief, and nothing else.</summary>
+        public PilotView View;
 
         private const byte GunBit = 1, FlareBit = 2, OverPullBit = 4;
         /// <summary>Bytes of <see cref="ToBytes"/>: anything else is not an input.</summary>
-        public const int Size = 4 + 4 + 3 * 4 + 1 + 4 + 4;
+        public const int Size = 4 + 4 + 3 * 4 + 1 + 4 + 4 + PilotView.Size;
 
         public byte[] ToBytes()
         {
@@ -38,6 +40,7 @@ namespace AllTheCircles.Sim.Net
             w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0) | (Input.OverPull ? OverPullBit : 0)));
             w.Write(MissileShots);
             w.Write(ViewLag);
+            View.Write(w);
             w.Flush();
             return ms.ToArray();
         }
@@ -55,6 +58,7 @@ namespace AllTheCircles.Sim.Net
             m.Input.OverPull = (bits & OverPullBit) != 0;
             m.MissileShots = r.ReadInt32();
             m.ViewLag = r.ReadSingle();
+            m.View = PilotView.Read(r);
             return m;
         }
     }

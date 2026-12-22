@@ -13,6 +13,8 @@ namespace AllTheCircles.Game
         public FlightLab Lab;      // the flight test's extras (help, data, pause); null in the match
         public FlightBody Body;
         public Camera3D Cam;
+        /// <summary>The part of the screen it is drawn in (the debrief), or null for all of it.</summary>
+        public Rect2? Frame;
 
         private static readonly Color Ink = new Color(0.85f, 1f, 0.9f, 0.9f), Faint = new Color(0.85f, 1f, 0.9f, 0.35f),
             Amber = new Color(1f, 0.78f, 0.3f);
@@ -34,7 +36,7 @@ namespace AllTheCircles.Game
 
         private bool Project(Vector3 world, out Vector2 p)
         {
-            p = Cam.UnprojectPosition(world);
+            p = FromScreen(Cam.UnprojectPosition(world));
             return !Cam.IsPositionBehind(world);
         }
 
@@ -95,6 +97,7 @@ namespace AllTheCircles.Game
         protected override void DrawUi()
         {
             if (Body == null || Cam == null) return;
+            DrawInto(Frame);
             float s = Mathf.Max(1f, H / 1080f);
             int px(float v) => Mathf.RoundToInt(v * s);
             var big = new TextStyle { Size = px(28), Color = Ink, Bold = true };

@@ -19,7 +19,7 @@ namespace AllTheCircles.Game
         /// <summary>Fill of the ring, 0 at the jet's stall speed to 1 at its top speed.</summary>
         private float SpeedFraction(Aircraft a)
         {
-            double now = Root.World.Time;
+            double now = _view.World.Time;
             if (!_donutSpan.TryGetValue(a.Id, out var span) || now - span.At > DonutSpanEvery || now < span.At)
             {
                 var em = EmDiagram.For(a.Body, _donutEm);

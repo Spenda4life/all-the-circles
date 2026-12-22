@@ -1164,3 +1164,15 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
+
+## The debrief's follow view is the player's HUD (2026-12-22)
+
+**Owner's ask.** No clouds in the debrief's top-down view, and "on the follow view, can it just be what that player would have seen in their HUD?"
+
+**Calls.**
+- **It replaces the old follow view.** No names, paths or kill marks over it, and no orbit or zoom while the jet flies: the player's own look is played back. Values, log and EM diagram still switch on over it.
+- **The whole screen, shrunk,** not the HUD laid over a full-size picture: the jet list and the timeline would cover the player's feed, stores and TSD.
+- **Only what is known.** Where a player looked and what they had designated is now recorded; the rest is worked out from the match. A bot gets straight ahead and nothing designated, and the bar says so, rather than a guess at a target. What a player watched after being shot down isn't recorded, so a downed jet keeps the old outside camera.
+- **Friends send their look to the host** (protocol 16, replay format 7). Costs 1.1 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
+
+**Alternatives.** Recording each player's screen or HUD values (large, and a second truth beside the match); following the host's look for everyone (wrong for every jet but one).
