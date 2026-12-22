@@ -428,7 +428,7 @@ namespace AllTheCircles.Sim
                     aim = SimMath.SafeNormalize(side + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
                 }
             }
-            if (_flow != 0f && Style.Tactics && X.Flow && (edge.Rate || edge.Tight) && !nearShot && d < SimConfig.BotCircleRange && offNose > X.FlowOff * SimMath.Deg2Rad)
+            if (_flow != 0f && Style.Tactics && X.Flow && (edge.Rate || edge.Tight) && !nearShot && d < SimConfig.BotCircleRange && offNose > (edge.Tight ? X.TightFlowOff : X.FlowOff) * SimMath.Deg2Rad)
             {
                 // Keep turning the way we are going round: a reversal costs the roll, the speed and the sight of them.
                 float natural = Vector3.Dot(SimMath.SafeNormalize(SimMath.Flat(Vector3.Cross(Vector3.UnitY, me.Velocity)), me.Right), aim) >= 0f ? 1f : -1f;
@@ -489,7 +489,7 @@ namespace AllTheCircles.Sim
             if (edge.Rate && X.Trap > 0f)
             {
                 // Caught slow in one small circle with their nose coming round behind us: that turn is theirs. Leave it upward, on thrust they lack.
-                bool caught = d < X.TrapRange && offNose > 1.2f && SimMath.Angle(target.Forward, -dir) < 0.8f && me.Speed < best * 0.9f && target.Speed < me.Speed;
+                bool caught = d < X.TrapRange && offNose > 1.2f && SimMath.Angle(target.Forward, -dir) < 0.8f && me.Speed < best * 0.9f && target.Speed < me.Speed && me.Speed > best * X.TrapMin && _same > X.TrapSame;
                 _trapFor = caught ? _trapFor + SimConfig.Dt : 0f;
                 if (_trapFor > X.Trap) { _trapUntil = w.Time + X.TrapTime; _trapFor = 0f; }
                 if (w.Time < _trapUntil && d < 1100f)
@@ -513,7 +513,7 @@ namespace AllTheCircles.Sim
                 }
             }
             // Early turn: their nose is well off us and ours is on them outside a shot: start round before the pass, so we come out behind.
-            if ((edge.Rate && _same > X.SameMin || edge.Tight && _same < -X.TightMin) && X.LeadTurn > 0f && _flow != 0f && closing > 0f && !nearShot && d / Math.Max(closing, 1f) < X.LeadTurn && offNose < 1f
+            if ((edge.Rate && _same > X.SameMin || edge.Tight && _same < -X.TightMin) && _flow != 0f && closing > 0f && !nearShot && d / Math.Max(closing, 1f) < (edge.Tight ? X.TightLead : X.LeadTurn) && offNose < 1f
                 && SimMath.Angle(target.Forward, -dir) > X.LeadOff * SimMath.Deg2Rad)
             {
                 speed = best * 1.3f; burner = true; maxG = me.Body.Fbw.MaxG;
@@ -892,6 +892,6 @@ namespace AllTheCircles.Sim
         public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0;
         public static readonly float FlowOff = F("FLOWOFF", 45), Settle = F("SETTLE", 1.5f), HoldSpeed = F("HOLD", 0), HoldG = F("HOLDG", 1f), HoldDepth = F("HOLDDEPTH", 0.3f),
             ThroughBelow = F("THRU", 0), ThroughUntil = F("THRUTO", 1.4f), ThroughRange = F("THRURANGE", 3000), ThroughCross = F("THRUCROSS", 90), ThroughPitch = F("THRUPITCH", 0f),
-            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), LeadOff = F("LEADOFF", 20);
+            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), LeadOff = F("LEADOFF", 20);
     }
 }
