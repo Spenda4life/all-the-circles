@@ -1414,6 +1414,8 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **The threat bars and the arc under the tail now run to 150** (were 130), so a full bar is still the most there is.
 - **The seeker's heat is unchanged.** It only decides what a missile can see; threat is the number that says how dangerous a burn is.
 
-@@BENCH@@
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, same seeds, before → after): rate jet 51% → 54% overall, 64% → 66% ±2 of two-circle, radius jet 62% → 59% ±2 of one-circle; nothing set 48% → 48%. Missile kills with nothing set 1,023 → 1,330 of 3,000 fights, draws 8% → 4%. Turning (4,000 m, default jet): full stick still bleeds 41 kt/s through the corner and settles at 12.3°/s; the best sustained turn is 18.3°/s at 205 m/s (17.9 at 180). No bot or jet number was retuned for it.
+
+**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. A bot that burns in bursts is the next step.
 
 **Alternatives.** More burner thrust at every speed (raises top speed, and makes hard turns free again); taking away the slow-speed loss (`StaticBurnerShare` 1: only 6 to 11% more climb at 300 kt, and it lets a jet hang on its burner).

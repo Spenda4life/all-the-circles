@@ -132,6 +132,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
 - [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
+- [ ] Bots that burn in bursts: they hold the burner as long as before, so they carry a deadly threat most of a match (2026-12-22)
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking
