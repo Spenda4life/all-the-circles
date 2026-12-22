@@ -1507,4 +1507,12 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Guns-only fights drag.** Two bots with only guns, started in a turning fight, ended with no kill in 11 of 120 fights at eight hits and 51 of 120 at sixteen (median 151 → 364 s). That is what a match becomes once the missiles are spent. The test that guards bots against circling forever (`GunsOnlyTurningFightsEndInAKill`) failed on it (3 of 12 past 400 s, one allowed); it now flies eight-hit guns, so it still checks the bots' turning at the same bar but no longer the game's own gun.
 
+**Bot levels still differ, a little less at the top** (`levels 200`; eight hits from the entry above → sixteen, share of decided matches):
+
+| | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Hard beats Medium | 83% → 75% ±6 | 84% → 71% ±6 | 87% → 73% ±6 |
+| Medium beats Easy | 84% → 84% ±5 | 77% → 73% ±6 | 78% → 74% ±6 |
+| Hard beats Easy | 95% → 92% ±4 | 91% → 82% ±6 | 88% → 81% ±6 |
+
 **Alternatives.** Raising the test's limit (hides later bot regressions); more ammo or better bot gunnery to win the kills back (the owner asked for weaker guns; his to choose after flying it).
