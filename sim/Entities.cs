@@ -75,6 +75,11 @@ namespace AllTheCircles.Sim
         /// they were that long ago when the world has a <see cref="World.History"/> (lag compensation).
         /// </summary>
         public float ViewDelay;
+        /// <summary>
+        /// What the person flying it is looking at, for the recording: the debrief shows a jet as its player saw it. The game
+        /// writes the local player's, <see cref="Net.RemotePilot"/> a friend's. The sim never reads it, so it is not in the state hash.
+        /// </summary>
+        public PilotView PilotView;
         /// <summary>World acceleration over the last tick, gravity included (for gun lead).</summary>
         public Vector3 Acceleration;
         /// <summary>Height above the ground or sea under the jet.</summary>

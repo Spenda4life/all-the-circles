@@ -40,8 +40,20 @@ namespace AllTheCircles.Game
             if (p == null) return;
             var d = p.Debrief;
 
+            // The follow view is the player's own screen, HUD and all, in a frame; the controls go round it.
+            var hud = screen.HudNow;
+            if (hud != null)
+            {
+                var fr = screen.HudFrame;
+                DrawInto(fr);
+                DrawFlightHud(hud);
+                DrawInto(null);
+                Fill(R(0, 0, fr.Position.X, H), new Color(0, 0, 0, 0.6f));
+                DrawLine(fr.Position, new Vector2(fr.Position.X, fr.End.Y), new Color(1, 1, 1, 0.35f), 1.5f);
+            }
+
             // Top: what is on screen.
-            Fill(R(0, 0, W, 40 * _scale), new Color(0, 0, 0, 0.45f));
+            Fill(R(0, 0, W, DebriefScreen.HudTop * _scale), new Color(0, 0, 0, hud != null ? 0.85f : 0.45f));
             string winner = d.Winner < 0 ? "no winner" : $"{World.TeamName(d.Winner)} team won";
             Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{d.Jets.Count / 2}v{d.Jets.Count / 2} · {DebriefPlayer.Clock(d.Duration)} · {winner}</color>", _label);
             var marks = screen.Marks;
@@ -53,7 +65,7 @@ namespace AllTheCircles.Game
             {
                 var j = d.Jets[p.FollowJet];
                 string colour = Visuals.TeamColor(j.Team).Lightened(0.35f).ToHtml(false);
-                cam += $": <color=#{colour}>{j.Name}</color>{(p.AliveAt(p.FollowJet, p.Time) ? "" : " (down)")}";
+                cam += $": <color=#{colour}>{j.Name}</color>{(!p.AliveAt(p.FollowJet, p.Time) ? " (down)" : hud == null ? "" : screen.HudOfPerson ? " · HUD" : " · HUD (a bot: straight ahead, no target picked)")}";
             }
             Text(R(W * 0.4f, 8 * _scale, W * 0.3f, 26 * _scale), $"<color=white>Camera {cam}</color>", _label);
             if (Hover(R(0, 0, W, 40 * _scale), out _)) overHud = true;
@@ -73,7 +85,7 @@ namespace AllTheCircles.Game
             if (!d.Held) { Text(R(12 * _scale, 44 * _scale, W, 22 * _scale), "<color=#ffcc66>This replay stopped matching the match partway: what follows may differ from what happened.</color>", _small); below += 24 * _scale; }
 
             // Left: the jets, by team; a click follows one.
-            float panel = 172 * _scale;
+            float panel = (hud != null ? DebriefScreen.HudBottom : 172) * _scale;
             float top = H - panel;
             var list = DrawDebriefJets(p, watching, R(12 * _scale, below, 220 * _scale, top - below - 8 * _scale));
             if (Hover(list, out _)) overHud = true;
@@ -95,7 +107,7 @@ namespace AllTheCircles.Game
             }
 
             // Bottom: the markers over the timeline (always shown), then the buttons, then the keys.
-            Fill(R(0, top, W, panel), new Color(0, 0, 0, 0.55f));
+            Fill(R(0, top, W, panel), new Color(0, 0, 0, hud != null ? 0.85f : 0.55f));
             if (Hover(R(0, top, W, panel), out _)) overHud = true;
             float x = 20 * _scale, w = W - 40 * _scale;
             float barY = top + 30 * _scale;
@@ -123,7 +135,7 @@ namespace AllTheCircles.Game
                     $"<color=white>Watching {Root.HostDisplayName}'s debrief</color>  <color=#cccccc>· {(p.Playing ? "playing at " + speed : "paused")} · the host has the controls</color>", _label);
                 bx = W - 20 * _scale - 200 * _scale;
                 if (Button(R(bx, by, 200 * _scale, bh), $"Stop watching ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = Root.CloseDebrief;
-                Text(R(x, top + 112 * _scale, w, 50 * _scale), $"<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · {InputReader.Prompt(Bind.Back)}: stop watching (it opens again when the host next opens it) · {InputReader.Prompt(Bind.Pause)}: menu</color>", _desc);
+                Text(R(x, top + 104 * _scale, w, 50 * _scale), $"<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · {InputReader.Prompt(Bind.Back)}: stop watching (it opens again when the host next opens it) · {InputReader.Prompt(Bind.Pause)}: menu</color>", _desc);
                 return;
             }
             if (Btn(56, "|<")) p.Seek(0f);
@@ -141,9 +153,14 @@ namespace AllTheCircles.Game
             if (Btn(160, $"Back ({InputReader.Prompt(Bind.Back)})")) _pending = Root.CloseDebrief;
 
             string shared = Root.DebriefIsShared ? " · everyone in the game watches what you show" : "";
+            if (hud != null)
+            {
+                Text(R(x, top + 104 * _scale, w, 22 * _scale), $"<color=#cccccc>Space: play, pause · C: top-down · F, Shift+F or a name on the left: another jet's view · 1 2 3: values, log, EM diagram · {InputReader.Prompt(Bind.Back)}: back{shared}</color>", _desc);
+                return;
+            }
             Text(R(x, top + 112 * _scale, w, 50 * _scale),
                 "<color=#cccccc>Space: play, pause · Left, Right: 5 s back, on · [ ]: slower, faster · C: follow or top-down · F, Shift+F or a name on the left: follow a jet · " +
-                "1 2 3: values by the jets, log, EM diagram · click a marker or a log line to go there · follow: right mouse orbits, wheel zooms · " +
+                "1 2 3: values by the jets, log, EM diagram · click a marker or a log line to go there · " +
                 $"top-down: drag to pan, wheel to zoom, T to fit everyone · {InputReader.Prompt(Bind.Back)}: back · {InputReader.Prompt(Bind.Pause)}: menu{shared}</color>", _desc);
         }
 

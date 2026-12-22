@@ -159,10 +159,11 @@ namespace AllTheCircles.Game
         private FlareFx _flares;
 
         /// <summary>Flares: a glowing core and a thick, curling smoke trail each (<see cref="FlareFx"/>).</summary>
-        public void SyncFlares(List<Flare> flares, float alpha, float dt)
+        /// <param name="draw">False: only lay and age the smoke (the debrief catching up after a jump).</param>
+        public void SyncFlares(List<Flare> flares, float alpha, float dt, bool draw = true)
         {
             _flares ??= new FlareFx(_root);
-            _flares.Sync(flares, alpha, dt, _root.GetViewport()?.GetCamera3D());
+            _flares.Sync(flares, alpha, dt, draw ? _root.GetViewport()?.GetCamera3D() : null);
         }
 
         private DamageSmokeFx _damage;

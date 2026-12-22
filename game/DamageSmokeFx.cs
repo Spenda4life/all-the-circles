@@ -34,19 +34,22 @@ namespace AllTheCircles.Game
         public DamageSmokeFx(Node3D root) { _smoke = FlareFx.Layer(root, FlareFx.SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix, priority: 1); }
 
         /// <summary>One jet this frame, where it is drawn. Call for each, then <see cref="Age"/> with the same dt, which ages the new puffs too.</summary>
-        public void Lay(Aircraft a, Vector3 pos, Quaternion rot, float dt)
+        public void Lay(Aircraft a, Vector3 pos, Quaternion rot, float dt) => Lay(a.Id, a.Alive ? 1f - a.Health / Mathf.Max(a.Def.Health, 1f) : 0f, pos, rot, dt);
+
+        /// <param name="hurt">How damaged the jet is: 0 whole (or down), 1 about to go.</param>
+        public void Lay(int id, float hurt, Vector3 pos, Quaternion rot, float dt)
         {
-            float hurt = a.Alive ? Mathf.Clamp(1f - a.Health / Mathf.Max(a.Def.Health, 1f), 0f, 1f) : 0f;
-            if (hurt <= 0f) { _last.Remove(a.Id); return; }
+            hurt = Mathf.Clamp(hurt, 0f, 1f);
+            if (hurt <= 0f) { _last.Remove(id); return; }
             Vector3 at = pos + rot * Leak;
-            if (!_last.TryGetValue(a.Id, out var from)) { _last[a.Id] = at; return; }
+            if (!_last.TryGetValue(id, out var from)) { _last[id] = at; return; }
             if (dt <= 0f) return;
             float d = from.DistanceTo(at);
-            if (d > MaxJump) { _last[a.Id] = at; return; }
+            if (d > MaxJump) { _last[id] = at; return; }
             hurt = Mathf.Pow(hurt, 0.7f); // the first hit already shows
             int n = (int)(d / Mathf.Lerp(2.6f, 1.6f, hurt));
             if (n <= 0) return;
-            _last[a.Id] = at;
+            _last[id] = at;
             Vector3 along = (at - from) / d;
             for (int k = 1; k <= n; k++)
             {
