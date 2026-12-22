@@ -211,6 +211,8 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Speed brake removed
 
+*Superseded for the player by 2026-12-22, "A slow-down button".*
+
 **Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).
 
 **Why.** One control fewer, following the vision's rule that fewer buttons is better when the game plays the same ([vision.md](vision.md), principle 1). PR #23 gives no other reason.
@@ -1396,3 +1398,17 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Enemies off the display.** The small TSD looks only a quarter of its scale behind, so in a turning fight an enemy a mile behind was not on it at all, and the HUD's edge mark was his only range. He now sits on the edge as a hollow mark with his range written. Scaling out to hold him instead was not done: the scale would flip on every turn of the circle.
 
 **Against missile range.** A missile has no one range. From `MissileFlight.InRange`, both jets level at the same speed (350 to 640 kt), the target flying straight: from dead astern 3.2 to 4.6 NM at 5,000 ft, 4.2 to 5.3 at 13,000 and 5.7 to 6.6 at 26,000, more off the tail. Threat builds only inside 5.4 NM (10 km). So the rings give a rule of thumb (from behind, inside about 4 NM), and TONE · OUT OF RANGE under the seeker box stays the exact answer. No missile-range ring was added.
+
+## 2026-12-22: A slow-down button
+
+**Owner's ask.** "We need a cut power / idle / speed break button to slow down."
+
+**Calls (agent).**
+- **One held button does both:** idle, and a speed brake. Idle alone takes 15 to 26 kt off in 5 s at 1,000 m; with the brake it is about 140. Letting go returns to the throttle.
+- **7 m² of drag, the same for both jets.** The old brake (removed 2026-12-06) was a drag coefficient of 0.09, which grew with the wing: it would stop the radius jet much sooner than the rate jet (300 kt after 4.8 s against 7.2). It also needed two inputs, idle and brake; this needs one.
+- **C, and D-pad left.** C is under the thumb that holds the burner, so both can't be wanted at once and WASD stays free. D-pad left is for the thumb on the look stick; X would take the other thumb off the flying stick. It wins over the burner.
+- **It shakes no missile off.** Energy bled takes threat off a missile, so holding the brake in a straight line would have been a free defence, stronger than a hard turn at high speed. The brake's own share is taken out; turning, climbing and pulling count as before.
+- **Bots don't use it,** so the balance stands.
+- **Throttle below -1 is the brake** (-2 is all of it), so the input packet, the recording and the prediction carry it as they are. The host used to clamp at -1, so the protocol goes to 22.
+
+**Alternatives.** Idle only (barely noticeable); a toggle (easy to forget); a trigger for a partial brake (both are taken).
