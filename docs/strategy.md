@@ -946,3 +946,16 @@ Eight gun hits kill instead of four (decisions.md). Before is `origin/main` eb91
 **Missiles take over in team fights.** Over the `-- 100` size runs, gun kills against missile kills go 120/98 → 76/138 at 2v2 and 261/243 → 157/343 at 4v4, and the first merge decides far less (26% → 8% and 47% → 14% of first kills). Matches run longer: 113 → 139 s at 2v2, 118 → 132 s at 4v4. The waiting plan gains most (Cap, +9 and +12 points) and the hasty ones lose (Low, Rush), as rushing in no longer buys a quick gun kill at the merge. Rock-paper-scissors cycles remain at both sizes. Timeouts over all pairings go 18 → 53 of 2,250 at 2v2 (2.4%) and 8 → 17 at 4v4 (0.8%).
 
 **1v1 gets longer, with a few more draws.** In the game's own 1v1 (rate jet against radius jet, `rate-radius-game` row M cut to 1,000 fights) the rate jet wins 28% before and after (±3), the median match goes 153 → 199 s (mean 187 → 226), draws 4% → 7%, head-on gun kills 29% → 14% of gun kills. Gun kills go 813 → 681 and missile kills 147 → 238. Over 400 1v1s, a gun kill took its shooter a median of 11 rounds before and 17 after (0.4 and 0.6 s of trigger); 39% came in one burst before and 18% after. The median time from first hit to kill went from 12 s to 59 s, so a hurt, smoking jet now spends a good while in the fight.
+
+## The 5,000 ft floor, the 8,000 ft start and the 10 s first sweep (2026-12-22)
+
+`plans 50` before and after (overall win %). Bots with no person leading them don't try to fly as one dot, so this is the heights and the sweep.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2 before | 49 | 30 | 39 | 48 | 63 | 65 | 48 | 65 | 43 |
+| 2v2 after | 45 | 30 | 46 | 52 | 66 | 54 | 46 | 64 | 45 |
+| 4v4 before | 50 | 28 | 40 | 46 | 66 | 51 | 46 | 62 | 61 |
+| 4v4 after | 42 | 22 | 49 | 45 | 63 | 47 | 54 | 58 | 70 |
+
+Stack loses 11 points at 2v2 and Cap gains 9 at 4v4. Low stays the weakest plan.

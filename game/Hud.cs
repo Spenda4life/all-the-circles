@@ -760,6 +760,9 @@ namespace AllTheCircles.Game
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
+            // Close enough to a teammate that enemy radar shows us as one (owner's ask, 2026-12-22). A missile warning takes its place.
+            if (me.FormationSize > 1 && me.Threat == null)
+                Text(R(0, (FlightHud.TapeBottom + 6f) * _scale, W, 24 * _scale), "IN FORMATION", _labelCenter.With(TsdFriend));
             if (view.Toast != null) Text(R(0, H * 0.62f, W, 40 * _scale), view.Toast, _big.With(view.ToastColor));
             if (_showHelp && view.Live) DrawHelp(me);
         }
@@ -777,7 +780,7 @@ namespace AllTheCircles.Game
                 if (!known) continue;
                 Vector3 p = Root.InterpPosition(a);
                 float dist = p.DistanceTo(Root.InterpPosition(viewer));
-                bool locked = viewer.LockTargetId == a.Id;
+                bool locked = viewer.ContactId(viewer.LockTargetId) == a.Id;
                 bool onScreen = Project(p, out var sp);
                 Color col = Visuals.TeamColor(a.Team);
 
@@ -851,7 +854,8 @@ namespace AllTheCircles.Game
             bool denied = _view.ShotRefused;
             string block = w.ShotBlocker(me);
             var t = w.Get(me.LockTargetId);
-            if (t == null || !t.Alive || !Project(Root.InterpPosition(t), out var p))
+            // On the contact that stands for its formation: a box beside it would give the others away.
+            if (t == null || !t.Alive || !Project(Root.InterpPosition(w.Get(me.ContactId(t.Id))), out var p))
             {
                 // Nothing to draw the box on, but a refused shot still needs its reason.
                 if (denied && block != null) Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), block, _big.With(Warn));

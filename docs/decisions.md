@@ -1302,3 +1302,20 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Drawn only.** Snapshots don't carry the starting threat, so the HUD notes it when the bar first shows. The debrief looks it up in its frames, so jumping into the middle of a shot shows the same marker.
 
 **Alternatives.** A plain mirror (above); sending the launch threat online (a protocol bump for one mark on the HUD).
+
+## 2026-12-22: A tight formation is one dot on enemy radar
+
+**Owner's ask.** Teammates in tight formation "should appear as a single enemy on the enemy radar", at the price of a mid-air risk; not "insanely tight", something "players should be able to kind of just manually hold", with an indicator. The first ground sweep about 10 s in, so people can form up or go high or low, and a clear altitude to drop off it.
+
+**Calls (agent).**
+- **200 m (about 650 ft), chained.** Each jet only has to stay near one other.
+- **Eyes break it.** Inside 3 km an enemy sees every jet, and so does their team. At radar range it stays one, however long they look.
+- **Radar only.** Seekers, missiles and warnings work on each jet as before. The lock box is drawn on the shared contact, or it would give the others away.
+- **The contact is one of the jets,** not their middle, so it has a real speed and heading and can be designated.
+- **Sweep floor 1,000 m to 5,000 ft, start height 4,000 m to 8,000 ft.** From the old start nobody could get under the old floor in 10 s. It is one number for "low": the airborne radar's short reach against low jets uses it too.
+- **Bot wingmen close up** from 360 m to 145 m, so it works offline. In 60 one-minute flights behind a leader turning at random, none of 180 wingmen was lost, as before.
+- **The countdown comes from the clock,** so it isn't sent online. Protocol 20: both ends must work out the same picture.
+
+**Measured** (plans, 50 matches a pairing, before and after): at 2v2 the best plan wins 65% before and 66% after, and Low 30% both times. At 4v4 the best goes from 66% (Bait) to 70% (Cap), and Low falls from 28% to 22%, so going low still doesn't pay for bots. Bot teams with no person leading don't fly formation on purpose, so this measures the new heights and sweep, not the trick.
+
+**Alternatives.** A tag with the number of jets (gives the trick away); a distance that grows with range, as real radar's does (harder to learn than one number).

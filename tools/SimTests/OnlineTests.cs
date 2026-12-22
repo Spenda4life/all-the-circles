@@ -520,6 +520,7 @@ namespace AllTheCircles.Tests
             Assert.That(s.World.Aircraft.Count, Is.EqualTo(7));
             Assert.That(s.World.Aircraft.Count(a => a.IsPlayer), Is.EqualTo(5));
             var shooter = s.World.Get(6);
+            s.World.NextSweep = 0f;
             s.Run(2f);
             s.World.Missiles.Add(new Missile
             {

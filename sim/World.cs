@@ -60,7 +60,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
         public readonly Dictionary<int, SweepBlip>[] Sweep = new Dictionary<int, SweepBlip>[MaxTeams];
-        public float NextSweep;
+        public float NextSweep = SimConfig.SweepFirst;
 
         private int _nextId;
 
@@ -98,7 +98,6 @@ namespace AllTheCircles.Sim
             var w = new World(seed, terrain);
             w.SpawnTeam(team0, 0);
             w.SpawnTeam(team1, 1);
-            w.UpdateSweep();
             Sensors.Update(w);
             return w;
         }
@@ -124,7 +123,6 @@ namespace AllTheCircles.Sim
                 var pos = outward * SimConfig.SpawnDepth + new Vector3(0, SimConfig.SpawnAltitude, 0);
                 w.Spawn(jets[i], i, pos, -outward, SimConfig.SpawnSpeed, new BotBrain(w.Random.NextUInt().GetHashCode()));
             }
-            w.UpdateSweep();
             Sensors.Update(w);
             return w;
         }
@@ -500,6 +498,23 @@ namespace AllTheCircles.Sim
         /// <summary>Burnt out, or in the ground.</summary>
         public bool FlareGone(Flare f) => f.Age >= WeaponDefs.Flare.BurnTime || f.Position.Y < Surface(f.Position);
 
+        /// <summary>
+        /// Seconds to the next ground sweep, from the clock alone: a client isn't sent <see cref="NextSweep"/>, and its TSD counts down too.
+        /// </summary>
+        public float UntilSweep => Time < SimConfig.SweepFirst ? SimConfig.SweepFirst - Time
+            : SimConfig.SweepPeriod - (Time - SimConfig.SweepFirst) % SimConfig.SweepPeriod;
+
+        /// <summary>Above the ground radar's floor: the next sweep shows it.</summary>
+        public static bool OnSweep(Aircraft a) => a.Altitude >= SimConfig.SweepFloor;
+
+        /// <summary>A tight formation gives one blip: the first jet of it that is above the floor.</summary>
+        private bool HasBlip(Aircraft a)
+        {
+            if (!OnSweep(a)) return false;
+            if (a.FormationSize < 2) return true;
+            return Aircraft.Find(b => b.Alive && b.FormationId == a.FormationId && OnSweep(b)) == a;
+        }
+
         private void UpdateSweep()
         {
             NextSweep = Time + SimConfig.SweepPeriod;
@@ -508,8 +523,8 @@ namespace AllTheCircles.Sim
             {
                 if (team == a.Team) continue;
                 var blips = Sweep[team];
-                if (!a.Alive) blips.Remove(a.Id);
-                else if (a.Altitude >= SimConfig.SweepFloor)
+                if (!a.Alive || (OnSweep(a) && !HasBlip(a))) blips.Remove(a.Id);
+                else if (OnSweep(a))
                     blips[a.Id] = new SweepBlip
                     {
                         Position = SimMath.Flat(a.Position),

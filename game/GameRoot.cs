@@ -1226,6 +1226,7 @@ namespace AllTheCircles.Game
         private void KeepDesignation()
         {
             if (DesignatedId < 0) return;
+            if (Player != null) DesignatedId = Player.ContactId(DesignatedId); // it closed up with others: the designation goes to their one contact
             var t = World?.Get(DesignatedId);
             if (Player != null && Player.Alive && t != null && t.Alive)
             {
