@@ -93,6 +93,31 @@ namespace AllTheCircles.Tests
             Assert.That(off.PastLimit, Is.Zero, "the extra g alone doesn't take the wing past its limit");
         }
 
+        /// <summary>The owner's ask (2026-12-22): over-g slowly blacks out the screen. The limiter's own pull never does.</summary>
+        [Test]
+        public void OverGSlowlyBlacksOutAndLettingGoClearsIt([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            float dark = 0f;
+            FlightBody b = null;
+            void Hold(float seconds, bool over)
+            {
+                b.Input = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = over };
+                for (int i = 0; i < (int)(seconds * FlightBody.StepRate); i++) { b.Step(); dark = Blackout.Step(dark, b.G, b.Fbw, FlightBody.StepTime); }
+            }
+            void Start() { b = Jet(320f, bank: 80f); b.Frame = AircraftDefs.Get(type).Frame; b.Fbw = AircraftDefs.Get(type).Fbw; }
+
+            Start();
+            Hold(6f, false);
+            Assert.That(dark, Is.Zero, "a full pull on the limiter never dims the view");
+            Start();
+            Hold(1f, true);
+            Assert.That(dark, Is.InRange(0.1f, 0.4f), "a second in it has started");
+            Hold(1.5f, true);
+            Assert.That(dark, Is.InRange(0.5f, 0.9f), "it builds slowly");
+            Hold(Blackout.ClearTime + 0.5f, false);
+            Assert.That(dark, Is.Zero, "and clears once back on the limiter");
+        }
+
         [Test]
         public void HeldUntilTheSpeedIsGoneItStalls()
         {

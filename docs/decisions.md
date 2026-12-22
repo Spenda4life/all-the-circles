@@ -1271,3 +1271,15 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Measured** (balance benchmark, 9,000 fights before and after; bots don't use the switch, so this is the drain alone): rate jet wins 30.5% of decided fights before and 30.7% after, 32% and 32% of two-circle; radius jet 74% and 74% of one-circle. Missile kills 2,025 to 1,956 (-3%).
 
 **Alternatives.** Bots using it when defending a missile (they defend at corner speed, where it stalls them, so they would need to come in faster: a follow-up once the owner has flown it). A threat bonus above some g (a new rule for what energy already does).
+
+## 2026-12-22: Over-g slowly blacks out the screen
+
+**Owner's ask.** "Over G should start blacking out the screen slowly too."
+
+**Calls (agent).**
+- **Measured against the jet's own limit,** not a fixed g: the radius jet's over-g (9.75) is under the rate jet's ordinary limit (10.5), and the ask is about going over.
+- **From the edges in, 3 s to black, 1.5 s to clear.** The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
+- **The HUD stays on top.** A defending player still sees the missile's bar and the speed, so the price is losing sight of the fight, not of the instruments.
+- **Sight only.** No loss of control, so nothing new in the sim or online.
+
+**Alternatives.** Passing out at full black (takes the jet away from the player: not asked); state in the sim (would have to travel in snapshots for something only one player sees).
