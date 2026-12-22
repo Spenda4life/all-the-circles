@@ -142,6 +142,7 @@ namespace AllTheCircles.Sim
         public IReadOnlyList<List<PilotView>> Views = Array.Empty<List<PilotView>>();
         /// <summary>The recording's start and ground: with them a <see cref="DebriefWorld"/> can be made. Null for a debrief not made from a replay.</summary>
         public Net.MatchStart Start;
+        public bool FreeForAll => Start != null && Start.FreeForAll > 0;
         public Terrain Terrain;
 
         /// <summary>The last tick played.</summary>

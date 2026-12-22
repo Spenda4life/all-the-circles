@@ -9,7 +9,9 @@
 3. In the lobby everyone picks a team and their pylons. The host picks the match size and presses **Launch**. Empty seats are flown by bots.
 4. The match plays as it does offline: it starts flying. After it, the host starts the next one or takes everyone back to the lobby.
 
-Up to 8 people (4 a team). A team with people on it has its bots follow the first person on it; a team with nobody on it flies a random team plan.
+Up to 8 people (4 a team). In a free-for-all (the lobby's second row of sizes, 3 to 8 jets) there are no teams: everyone gets a seat in the order they joined, the match grows if more people are here than the size picked, and each client is sent only its own jet's radar picture.
+
+In a team match, a team with people on it has its bots follow the first person on it; a team with nobody on it flies a random team plan.
 
 Over the internet the host's lobby offers to open **UDP port 47800** on their router by itself (below); otherwise the host forwards it on their router to their PC by hand (or everyone uses a tool such as a VPN that puts them on one network). The installer adds a firewall rule for the game (UDP in, any network profile); running from source, Windows asks the host the first time.
 

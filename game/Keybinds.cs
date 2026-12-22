@@ -94,7 +94,7 @@ namespace AllTheCircles.Game
             Def(Bind.RollRight, fly, "Roll right", flying, K(Key.D), K(Key.Right));
             Def(Bind.Burner, fly, "Afterburner", flying, K(Key.Space), no);
             Def(Bind.PullToLimit, fly, "Pull to the limit", flying, K(Key.Ctrl), no);
-            Def(Bind.LimiterOff, fly, "Limiter off (cobra)", flying, K(Key.Shift), no, PadButton.LB);
+            Def(Bind.LimiterOff, fly, "Limiter off (pull past the G limit)", flying, K(Key.Shift), no, PadButton.LB);
             Def(Bind.LookUp, look, "Look up", flying, no, no);
             Def(Bind.LookDown, look, "Look down", flying, no, no);
             Def(Bind.LookLeft, look, "Look left", flying, no, no);

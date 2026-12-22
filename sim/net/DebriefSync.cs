@@ -65,7 +65,7 @@ namespace AllTheCircles.Sim.Net
             s.Time = r.F32(); s.OrbitYaw = r.F32(); s.OrbitPitch = r.F32(); s.FollowDistance = r.F32();
             s.PanX = r.F32(); s.PanZ = r.F32(); s.TopZoom = r.F32();
             if (!r.Ok || r.Remaining != 0 || flags > 31 || camera > (int)DebriefCamera.TopDown
-                || s.SpeedIndex >= DebriefPlayer.Speeds.Length || s.FollowJet < -1 || s.FollowJet >= 2 * NetConfig.MaxPerTeam) return null;
+                || s.SpeedIndex >= DebriefPlayer.Speeds.Length || s.FollowJet < -1 || s.FollowJet >= NetConfig.MaxPlayers) return null;
             s.Camera = (DebriefCamera)camera;
             // Anything not a number, or far past what the viewer would ever hold, is a broken packet.
             if (!Finite(s.Time, 0f, 24 * 3600f) || !Finite(s.OrbitYaw, -1e6f, 1e6f) || !Finite(s.OrbitPitch, -90f, 90f)

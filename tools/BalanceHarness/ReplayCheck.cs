@@ -28,7 +28,7 @@ static class ReplayCheck
         Console.WriteLine($"recorded by build {replay.Commit} (protocol {replay.Protocol}); this harness is {BuildInfo.Commit} (protocol {NetConfig.ProtocolVersion})");
         if (replay.Commit != BuildInfo.Commit)
             Console.WriteLine("WARNING: another build. Playback is same-build only: check out that commit to trust the result.");
-        Console.WriteLine($"match: seed {s.Seed}, {s.TeamSize}v{s.TeamSize}, plans {PlanName(s.Plan[0])} / {PlanName(s.Plan[1])}, {replay.Ticks} ticks ({replay.Ticks / SimConfig.TickRate:0.0} s)" +
+        Console.WriteLine($"match: seed {s.Seed}, {s.SizeName}, plans {PlanName(s.Plan[0])} / {PlanName(s.Plan[1])}, {replay.Ticks} ticks ({replay.Ticks / SimConfig.TickRate:0.0} s)" +
                           (replay.LagCompensation ? ", recorded on an online host" : ""));
         foreach (var h in s.Humans) Console.WriteLine($"  person: {h.Name} flies jet {h.Slot} ({h.Outer}/{h.Inner})");
         Console.WriteLine("shared tuning: " + (string.IsNullOrEmpty(s.Tuning) ? "(all defaults)" : s.Tuning.TrimEnd('\n').Replace('\n', ';')));
@@ -72,7 +72,7 @@ static class ReplayCheck
     public static void PrintDebrief(Debrief d, string title)
     {
         Console.WriteLine($"DEBRIEF {title}: {d.Duration:0.0} s, {d.Jets.Count} jets, " +
-                          (d.Winner < 0 ? "no winner" : $"{World.TeamName(d.Winner)} won") + (d.Held ? "" : " (the playback DIVERGED: later lines are not the match)"));
+                          World.WinnerText(d.FreeForAll, d.Winner, id => d.Jets[id].Name) + (d.Held ? "" : " (the playback DIVERGED: later lines are not the match)"));
         Console.WriteLine();
         foreach (var e in d.Events)
             Console.WriteLine($"  {e.Time,7:0.00} s  {e.Kind,-15} {e.Text}");
@@ -83,7 +83,7 @@ static class ReplayCheck
             float speed = 0, g = 0, low = float.MaxValue, energy = 0;
             foreach (var s in j.Samples) { speed = Math.Max(speed, s.Speed); g = Math.Max(g, s.G); low = Math.Min(low, s.Height); energy = Math.Max(energy, s.Energy); }
             string down = j.DeathTick < 0 ? "-" : $"{j.DeathTick / SimConfig.TickRate:0.0} s";
-            Console.WriteLine($"{j.Name,-22} {World.TeamName(j.Team),-5} {j.Samples.Count,7}  {down,8}  {speed,6:0} m/s  {g,5:0.0}  {low,8:0} m  {energy,8:0} m");
+            Console.WriteLine($"{j.Name,-22} {(d.FreeForAll ? "-" : World.TeamName(j.Team)),-5} {j.Samples.Count,7}  {down,8}  {speed,6:0} m/s  {g,5:0.0}  {low,8:0} m  {energy,8:0} m");
         }
         Console.WriteLine($"\nmissile tracks: {d.MissileTracks.Count}; samples take {d.SampleBytes / 1024.0:0} KB ({Debrief.SampleTicks} ticks apart)");
     }

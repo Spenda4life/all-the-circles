@@ -22,7 +22,14 @@ namespace AllTheCircles.Sim.Net
     {
         public int MatchId;
         public int Seed;
-        public int TeamSize;
+        /// <summary>Jets a side. Of no meaning in a free-for-all.</summary>
+        public int TeamSize = 1;
+        /// <summary>Jets in a free-for-all, every one for itself; 0: a team match.</summary>
+        public int FreeForAll;
+        /// <summary>Jets in the match.</summary>
+        public int Jets => FreeForAll > 0 ? FreeForAll : 2 * TeamSize;
+        /// <summary>The match's size as people say it: "2v2", "FFA6".</summary>
+        public string SizeName => FreeForAll > 0 ? $"FFA{FreeForAll}" : $"{TeamSize}v{TeamSize}";
         /// <summary>Per team: the plan its bots fly (index in <see cref="Plans.All"/>), or -1 when people lead it.</summary>
         public int[] Plan = { -1, -1 };
         public readonly List<MatchHuman> Humans = new List<MatchHuman>();
@@ -34,10 +41,10 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public bool Valid()
         {
-            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || Humans.Count > NetConfig.MaxPlayers) return false;
+            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(FreeForAll) || Humans.Count > NetConfig.MaxPlayers) return false;
             for (int i = 0; i < Humans.Count; i++)
             {
-                if (Humans[i].Slot < 0 || Humans[i].Slot >= 2 * TeamSize) return false;
+                if (Humans[i].Slot < 0 || Humans[i].Slot >= Jets) return false;
                 for (int j = 0; j < i; j++)
                     if (Humans[j].Slot == Humans[i].Slot || Humans[j].PlayerId == Humans[i].PlayerId) return false;
             }
@@ -55,6 +62,7 @@ namespace AllTheCircles.Sim.Net
             w.U8(MatchId);
             w.I32(Seed);
             w.U8(TeamSize);
+            w.U8(FreeForAll);
             w.I8(Plan[0]);
             w.I8(Plan[1]);
             w.U8(Humans.Count);
@@ -75,7 +83,8 @@ namespace AllTheCircles.Sim.Net
 
         public static MatchStart Read(ref ByteReader r)
         {
-            var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam) };
+            var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam), FreeForAll = r.U8() };
+            if (!NetConfig.FreeForAllOk(s.FreeForAll)) { r.Ok = false; return s; }
             s.Plan[0] = r.I8();
             s.Plan[1] = r.I8();
             int n = r.U8();
@@ -100,13 +109,21 @@ namespace AllTheCircles.Sim.Net
         /// Which jet every seat flies: each person's own pick, and for a bot a rate or radius jet drawn from the seed, so the
         /// host and every client draw the same ones.
         /// </summary>
-        public static (AircraftType[] team0, AircraftType[] team1) Jets(MatchStart s)
+        public static AircraftType[] Jets(MatchStart s)
         {
-            var all = new AircraftType[2 * s.TeamSize];
+            var all = new AircraftType[s.Jets];
             var pick = new SimRandom(s.Seed ^ 0x2545f491);
             for (int i = 0; i < all.Length; i++) all[i] = AircraftDefs.TypeOf((int)(pick.NextUInt() % (uint)AircraftDefs.All.Count));
             foreach (var h in s.Humans) if (h.Slot >= 0 && h.Slot < all.Length) all[h.Slot] = h.Jet;
-            return (all[..s.TeamSize], all[s.TeamSize..]);
+            return all;
+        }
+
+        /// <summary>The match's world as built, before anyone is seated: the jets in their places.</summary>
+        public static World Build(MatchStart s, Terrain terrain)
+        {
+            var jets = Jets(s);
+            return s.FreeForAll > 0 ? World.CreateFreeForAll(jets, s.Seed, terrain)
+                                    : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain);
         }
 
         /// <summary>Pylons and jet in one byte (2 bits each pylon, the jet above): the lobby packet carries a start with every dev-menu value, so bytes count.</summary>
@@ -126,11 +143,10 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public static World Create(MatchStart s, Terrain terrain)
         {
-            var (team0, team1) = Jets(s);
-            var w = World.CreateMatch(team0, team1, s.Seed, terrain);
+            var w = Build(s, terrain);
 
             int[] n = { 1, 1 };
-            foreach (var a in w.Aircraft) a.Name = $"{World.TeamName(a.Team)} {n[a.Team]++}";
+            foreach (var a in w.Aircraft) a.Name = w.FreeForAll ? $"Bandit {a.Id + 1}" : $"{World.TeamName(a.Team)} {n[a.Team]++}";
             foreach (var h in s.Humans)
             {
                 var a = w.Get(h.Slot);
@@ -147,6 +163,7 @@ namespace AllTheCircles.Sim.Net
                 a.Rounds = WeaponDefs.Gun.Rounds;
             }
 
+            if (w.FreeForAll) return w; // no leaders, no plans: every bot hunts for itself
             for (int t = 0; t < 2; t++)
             {
                 Aircraft lead = null;

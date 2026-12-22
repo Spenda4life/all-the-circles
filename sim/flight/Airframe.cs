@@ -90,6 +90,9 @@ namespace AllTheCircles.Sim.Flight
         public float StallWarnAlpha = 0.367f;
         /// <summary>rad: the alpha limit with the limiter off (<see cref="PilotInput.OverPull"/>), deep past the stall (70°).</summary>
         public float OverAlpha = 1.22f;
+        /// <summary>The g limit with the limiter off, times <see cref="MaxG"/>: fast, a held pull trades speed for a harder turn
+        /// (owner, 2026-12-22). Only as far as the wing gives it short of the stall, at <see cref="MaxAlpha"/>.</summary>
+        public float OverG = 1.5f;
         public float RollRate = 4.9f;       // rad/s at full stick
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop

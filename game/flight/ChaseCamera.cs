@@ -21,6 +21,7 @@ namespace AllTheCircles.Game
         {
             _rot = jet;
             _look = _mouseLook = Vector2.Zero;
+            Dark = 0f;
         }
 
         /// <summary>Captured mouse movement, in screen pixels.</summary>
@@ -32,6 +33,9 @@ namespace AllTheCircles.Game
 
         /// <summary>Where the view is turned off the jet's own, degrees: right and down are positive.</summary>
         public Vector2 View => _look;
+
+        /// <summary>0..1: how far over-g has blacked out the view of whoever flies this jet (<see cref="Blackout"/>).</summary>
+        public float Dark { get; private set; }
 
         public void CentreLook() => _mouseLook = Vector2.Zero;
 
@@ -48,6 +52,8 @@ namespace AllTheCircles.Game
         public void Update(Camera3D cam, Vector3 pos, Quaternion jet, FlightBody body, Vector2 lookStick, float dt, bool frozen,
             Func<float, float, float> ground, Vector2 extraLook = default, Vector3? lookAt = null, Vector2? view = null, float? distance = null)
         {
+            if (!frozen) Dark = Blackout.Step(Dark, body.G, body.Fbw, dt);
+
             // Aim between the nose and the flight path, with the jet's own roll.
             Vector3 vel = body.Velocity.G();
             Vector3 nose = jet * Vector3.Forward;

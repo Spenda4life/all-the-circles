@@ -223,8 +223,10 @@ namespace AllTheCircles.Game
             for (int n = 1; n <= 4; n++)
             {
                 var r = R(lx + (n - 1) * 80 * _scale, ly, 72 * _scale, 32 * _scale);
-                if (Button(r, $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
+                if (Button(r, $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
             }
+            ly += 40 * _scale;
+            DrawFreeForAllSizes(lx, ly);
             ly += 44 * _scale;
             DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
 
@@ -254,6 +256,14 @@ namespace AllTheCircles.Game
             }
         }
 
+        /// <summary>The free-for-all's sizes in a row under the team sizes: picking one of either row drops the other.</summary>
+        private void DrawFreeForAllSizes(float x, float y)
+        {
+            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Free for all</color>", _label);
+            for (int n = NetConfig.MinFreeForAll; n <= NetConfig.MaxFreeForAll; n++)
+                if (Button(R(x + (104 + (n - NetConfig.MinFreeForAll) * 48) * _scale, y, 44 * _scale, 32 * _scale), $"{n}", _buttonCenter, Root.FreeForAll == n)) Root.FreeForAll = n;
+        }
+
         /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
         private void DrawSettings()
         {
@@ -275,9 +285,9 @@ namespace AllTheCircles.Game
                 "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
                 $"Flares: hold {InputReader.Prompt(Bind.Flares)} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
                 (InputReader.UsingPad
-                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (cobra) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · " +
-                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (cobra) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · wheel: zoom · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
+                      $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (past the G limit) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · wheel: zoom · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
                       $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
                 "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
                 _desc);
@@ -446,7 +456,7 @@ namespace AllTheCircles.Game
                         if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
                         continue;
                     }
-                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {g.TeamSize}v{g.TeamSize}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
+                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {(g.FreeForAll > 0 ? $"free for all, {g.FreeForAll} jets" : $"{g.TeamSize}v{g.TeamSize}")}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
                     string addr = g.Address;
                     if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
                     y += 46 * _scale;
@@ -508,8 +518,10 @@ namespace AllTheCircles.Game
             var players = server != null ? server.Players : client.Players;
             int myId = server != null ? 0 : client.MyId;
             int size = server != null ? Root.TeamSize : client.TeamSize;
+            int ffa = server != null ? Root.FreeForAll : client.FreeForAll;
             float colW = w / 4f;
-            for (int t = 0; t < 2; t++)
+            if (ffa > 0) DrawFreeForAllLobby(players, myId, ffa, x, y, colW);
+            else for (int t = 0; t < 2; t++)
             {
                 float cx = x + t * (colW + 10 * _scale);
                 int count = 0;
@@ -519,9 +531,7 @@ namespace AllTheCircles.Game
                 {
                     if (p.Team != t) continue;
                     count++;
-                    string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
-                    string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
-                    Text(R(cx, py, colW, 40 * _scale), $"<color=white>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name}</size></color>", _small);
+                    LobbyRow(p, myId, "white", cx, py, colW);
                     py += 40 * _scale;
                 }
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
@@ -538,7 +548,8 @@ namespace AllTheCircles.Game
             ry += 46 * _scale;
             Text(R(rx, ry + 6 * _scale, 120 * _scale, 24 * _scale), "<color=white>Team</color>", _label);
             int myTeam = server != null ? server.HostPlayer.Team : (client.Me?.Team ?? 0);
-            for (int t = 0; t < 2; t++)
+            if (ffa > 0) Text(R(rx + 120 * _scale, ry + 6 * _scale, w / 2f - 120 * _scale, 24 * _scale), "<color=#aaaaaa>none: everyone for themselves</color>", _label);
+            else for (int t = 0; t < 2; t++)
             {
                 int team = t;
                 if (Button(R(rx + (120 + t * 110) * _scale, ry, 100 * _scale, 32 * _scale), t == 0 ? "Blue" : "Red", _buttonCenter, myTeam == t))
@@ -554,7 +565,9 @@ namespace AllTheCircles.Game
                 Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Match size</color> <color=#aaaaaa>(bots fill empty seats)</color>", _label);
                 ry += 28 * _scale;
                 for (int n = 1; n <= 4; n++)
-                    if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.TeamSize == n)) Root.TeamSize = n;
+                    if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
+                ry += 40 * _scale;
+                DrawFreeForAllSizes(rx, ry);
                 ry += 48 * _scale;
                 if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
                 if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
@@ -624,6 +637,27 @@ namespace AllTheCircles.Game
                 _pending = () => Root.OpenPort(false);
         }
 
+        /// <summary>The lobby of a free-for-all: everyone in one list, in the colours they will fly in, four to a column.</summary>
+        private void DrawFreeForAllLobby(System.Collections.Generic.List<LobbyPlayer> players, int myId, int jets, float x, float y, float colW)
+        {
+            Text(R(x, y, colW * 2f, 24 * _scale), $"<color=white><b>FREE FOR ALL</b></color> <color=#aaaaaa>last one flying wins</color>", _label);
+            var seats = new System.Collections.Generic.List<LobbyPlayer>(players);
+            seats.Sort((a, b) => a.Id.CompareTo(b.Id)); // the order OnlineHost.CreateMatch seats them in
+            float top = y + 30 * _scale;
+            for (int i = 0; i < seats.Count; i++)
+                LobbyRow(seats[i], myId, "#" + Visuals.TeamColor(i).Lightened(0.35f).ToHtml(false), x + i / 4 * (colW + 10 * _scale), top + i % 4 * 40 * _scale, colW);
+            int bots = Math.Max(0, jets - seats.Count);
+            if (bots > 0) Text(R(x, top + 4 * 40 * _scale, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
+        }
+
+        /// <summary>One person in the lobby: name, whose copy this is, the host, and the jet under it.</summary>
+        private void LobbyRow(LobbyPlayer p, int myId, string colour, float x, float y, float width)
+        {
+            string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
+            string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
+            Text(R(x, y, width, 40 * _scale), $"<color={colour}>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name}</size></color>", _small);
+        }
+
         private static int MaxTeam(System.Collections.Generic.List<LobbyPlayer> players)
         {
             int a = 0, b = 0;
@@ -645,11 +679,12 @@ namespace AllTheCircles.Game
             string result = w.Winner < 0 ? "DRAW" : w.Winner == Root.Player.Team ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
-                $"<color=white>{(w.Winner < 0 ? "Draw" : World.TeamName(w.Winner) + " team wins")} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
+                $"<color=white>{World.WinnerText(w.FreeForAll, w.Winner, id => w.Get(id).Name)} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
             string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt(Bind.ToMenu)}: leave the game"
                 : $"{InputReader.Prompt(Bind.Restart)}: fly again · {InputReader.Prompt(Bind.ToMenu)}: {(Root.Server != null ? "lobby" : "menu")}") +
                   (Root.CanDebriefMatch ? $" · {InputReader.Prompt(Bind.OpenDebrief)}: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
+            if (w.FreeForAll) Text(R(0, H * 0.3f + 141 * _scale, W, 26 * _scale), KillTable(w), _labelCenter);
             if (!Root.CanDebriefMatch) return;
             // On a client the button shows the download of the host's replay (issue #139); the host's debrief opens for
             // everyone once they have it, and the host drives it.
@@ -660,6 +695,15 @@ namespace AllTheCircles.Game
                 : Root.IsClient ? $"<color=#cccccc>When {Root.Client.HostName} opens the debrief it opens here too, and {Root.Client.HostName} drives it.</color>"
                 : Root.DebriefIsShared ? "<color=#cccccc>Everyone in the game watches the debrief with you: you drive it.</color>" : null;
             if (note != null) Text(R(0, H * 0.3f + 226 * _scale, W, 30 * _scale), note, _labelCenter);
+        }
+
+        /// <summary>A free-for-all's scores on one line: everyone with a kill, the most first, in their colours.</summary>
+        private static string KillTable(World w)
+        {
+            var list = w.Aircraft.FindAll(a => a.Kills > 0);
+            if (list.Count == 0) return "";
+            list.Sort((a, b) => a.Kills != b.Kills ? b.Kills.CompareTo(a.Kills) : a.Id.CompareTo(b.Id));
+            return "<color=#cccccc>Kills:</color>  " + string.Join("   ", list.ConvertAll(a => $"<color=#{Visuals.TeamColor(a.Team).Lightened(0.35f).ToHtml(false)}>{a.Name}: {a.Kills}</color>"));
         }
 
         // ------------------------------------------------------------------ flight HUD
@@ -692,7 +736,7 @@ namespace AllTheCircles.Game
                 var st = Root.SpectateTarget;
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
-                    $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
+                    $"<color=white>Spectating {(st != null ? w.FreeForAll ? st.Name : $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 if (_view.TsdLarge && TsdSpectated(w) is { } centre) DrawTsd(w, centre);
                 else DrawContactsFor(st ?? me);
                 return;
@@ -1008,6 +1052,12 @@ namespace AllTheCircles.Game
         {
             int b = w.AliveCount(0), r = w.AliveCount(1);
             float t = Mathf.Max(0, w.TimeLimit - w.Time);
+            if (w.FreeForAll)
+            {
+                Text(R(0, 10 * _scale, W, 26 * _scale),
+                    $"<color=white>{w.Aircraft.FindAll(a => a.Alive).Count} OF {w.Aircraft.Count} LEFT   {(int)t / 60}:{(int)t % 60:00}   KILLS {_view.Me.Kills}</color>", _labelCenter);
+                return;
+            }
             Text(R(0, 10 * _scale, W, 26 * _scale),
                 $"<color=#7fa8ff>BLUE {b}</color>   <color=white>{(int)t / 60}:{(int)t % 60:00}</color>   <color=#ff7766>{r} RED</color>", _labelCenter);
         }

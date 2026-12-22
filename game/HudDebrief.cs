@@ -54,8 +54,8 @@ namespace AllTheCircles.Game
 
             // Top: what is on screen.
             Fill(R(0, 0, W, DebriefScreen.HudTop * _scale), new Color(0, 0, 0, hud != null ? 0.85f : 0.45f));
-            string winner = d.Winner < 0 ? "no winner" : $"{World.TeamName(d.Winner)} team won";
-            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{d.Jets.Count / 2}v{d.Jets.Count / 2} · {DebriefPlayer.Clock(d.Duration)} · {winner}</color>", _label);
+            string winner = d.Winner < 0 ? "no winner" : d.FreeForAll ? $"{d.Jets[d.Winner].Name} won" : $"{World.TeamName(d.Winner)} team won";
+            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{(d.FreeForAll ? $"Free for all, {d.Jets.Count} jets" : $"{d.Jets.Count / 2}v{d.Jets.Count / 2}")} · {DebriefPlayer.Clock(d.Duration)} · {winner}</color>", _label);
             var marks = screen.Marks;
             bool watching = Root.WatchingHostDebrief;
             screen.WheelTaken = false;
@@ -177,7 +177,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < d.Jets.Count; i++)
             {
                 var j = d.Jets[i];
-                if (lastTeam >= 0 && j.Team != lastTeam) y += gap;
+                if (!d.FreeForAll && lastTeam >= 0 && j.Team != lastTeam) y += gap;
                 lastTeam = j.Team;
                 if (y + rh > box.End.Y) break;
                 bool alive = p.AliveAt(i, p.Time);

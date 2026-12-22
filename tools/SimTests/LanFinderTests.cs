@@ -15,7 +15,7 @@ namespace AllTheCircles.Tests
         private static readonly IPEndPoint Loop = new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort);
         private static readonly IPEndPoint Lan = new IPEndPoint(IPAddress.Parse("192.168.1.20"), NetConfig.DefaultPort);
 
-        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false, BuildId? build = null)
+        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false, BuildId? build = null, int freeForAll = 0)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.DiscoverReply);
@@ -24,6 +24,7 @@ namespace AllTheCircles.Tests
             w.Str(name);
             w.U8(players);
             w.U8(teamSize);
+            w.U8(freeForAll);
             if (!cut) w.Bool(inMatch);
             var b = new byte[w.Length];
             System.Array.Copy(w.Buffer, b, w.Length);
@@ -70,6 +71,11 @@ namespace AllTheCircles.Tests
             Assert.That((g.HostName, g.Players, g.TeamSize, g.InMatch, g.Address), Is.EqualTo(("Ace", 5, 4, true, "192.168.1.20")));
             Feed(f, Reply(NetConfig.ProtocolVersion, "Ace"), new IPEndPoint(IPAddress.Parse("192.168.1.20"), 5000), 0);
             Assert.That(f.Games[1].Address, Is.EqualTo("192.168.1.20:5000"), "a port other than the usual is part of the address");
+            Assert.That(g.FreeForAll, Is.Zero, "a team match");
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Ace", freeForAll: 6), Lan, 0);
+            Assert.That(f.Games[0].FreeForAll, Is.EqualTo(6));
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Broken", freeForAll: 9), Lan, 0);
+            Assert.That(f.Games.Exists(x => x.HostName == "Broken"), Is.False, "no such free-for-all");
         }
 
         [Test]
@@ -211,6 +217,7 @@ namespace AllTheCircles.Tests
             w.Str("Mike");
             w.U8(1);
             w.U8(2);
+            w.U8(0);
             w.Bool(false);
             Feed(f, w.Buffer.AsSpan(0, w.Length).ToArray(), Lan, 0);
             Assert.That(f.Games, Is.Empty);

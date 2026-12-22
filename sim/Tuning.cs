@@ -184,6 +184,7 @@ namespace AllTheCircles.Sim
             const float d = SimMath.Rad2Deg;
             const string feel = "Flight feel", jet = "Flight jet";
             Add(feel, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
+            Add(feel, "Limiter-off g (x max g)", 1, 2, 0.05f, () => c.OverG, v => c.OverG = v);
             Add(feel, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
             Add(feel, "Max angle of attack (deg)", 8, 40, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
             Add(feel, "Limiter-off angle of attack (deg)", 25, 90, 1f, () => c.OverAlpha * d, v => c.OverAlpha = v / d);

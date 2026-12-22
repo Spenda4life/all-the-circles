@@ -66,13 +66,14 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// The jet a spectator's TSD is centred on: the one watched, or while that is an enemy a team-mate still flying. Centred
-        /// on an enemy it would tell someone shot down where he is, which his team may not know. Null with no team-mate left.
+        /// on an enemy it would tell someone shot down where he is, which his team may not know. Null with no team-mate left. In a
+        /// free-for-all there is no team to tell, so it is the jet watched.
         /// </summary>
         private Aircraft TsdSpectated(World w)
         {
             var st = Root.SpectateTarget;
             int team = Root.Player.Team;
-            return st == null || st.Team == team ? st : w.Aircraft.Find(a => a.Alive && a.Team == team);
+            return st == null || st.Team == team || w.FreeForAll ? st : w.Aircraft.Find(a => a.Alive && a.Team == team);
         }
 
         /// <summary>Centred on <paramref name="me"/>: the player's jet, or for a spectator one of his team (<see cref="TsdSpectated"/>).</summary>
@@ -147,7 +148,7 @@ namespace AllTheCircles.Game
                 if (!e.Alive || e.Team == me.Team || me.KnownContacts.Contains(e.Id)) continue;
                 if (!w.Sweep[me.Team].TryGetValue(e.Id, out var b)) continue;
                 float age = Mathf.Clamp((w.Time - b.Time) / SimConfig.SweepMemory, 0f, 1f);
-                var c = new Color(TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
+                var c = new Color(w.FreeForAll ? Visuals.TeamColor(e.Team) : TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
                 if (!TsdPoint(me, b.Position, out var p)) { Circle(p, 4 * z * _scale, c, 1.5f); continue; } // off the display: on its edge
                 DrawCircle(p, 4 * z * _scale, c);
                 Circle(p, 8 * z * _scale, new Color(c, c.A * 0.5f), 1f);
@@ -166,7 +167,7 @@ namespace AllTheCircles.Game
                 if (!inside && !friend && !large) continue; // an enemy off the display: the HUD's edge arrows have it
                 if (!friend && large) _tsdPicks.Add((a.Id, p));
                 if (a.Id == _view.DesignatedId || a.Id == _tsdHover) TsdBrackets(p, 13 * z * _scale, a.Id == _view.DesignatedId ? Designator : new Color(Designator, 0.45f));
-                Color c = friend ? TsdFriend : TsdEnemy;
+                Color c = friend ? TsdFriend : w.FreeForAll ? Visuals.TeamColor(a.Team) : TsdEnemy; // every jet its own colour: who is who
                 if (!inside)
                 {
                     // Off the display (a teammate, or on the large one an enemy too): a hollow mark on the edge toward them, so you always know where they are.
@@ -190,7 +191,7 @@ namespace AllTheCircles.Game
                 bool full = designated || a.Id == _tsdHover;
                 if (!full && !msl) continue;
                 string alt = $"{a.Altitude * Conv.Feet / 1000f:0.0}k";
-                string first = friend ? a.Name : a.Def.Name;
+                string first = friend || w.FreeForAll ? a.Name : a.Def.Name;
                 if (friend && a.Threat != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
                 // Tags sit right of the mark; near the right edge they move to its left.
                 var tag = R(p.X + 16 * z * _scale, p.Y - 14 * z * _scale, 100 * z * _scale, 14 * z * _scale);

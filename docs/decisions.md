@@ -1241,3 +1241,45 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Friends send their look to the host** (protocol 17, replay format 7). Costs 1.3 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
 
 **Alternatives.** Recording each player's screen or HUD values (large, and a second truth beside the match); following the host's look for everyone (wrong for every jet but one).
+
+## 2026-12-22: Free for all
+
+**Owner's ask.** "We also need every man for themselves version put into the game. So it's just a free for all."
+
+**Calls (agent).**
+- **Last one flying wins, no respawns.** The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
+- **Each jet is a team of one,** rather than a friendly-fire switch on two teams: every rule that asks "is it on my team" already gives the right answer, and team matches fly exactly as before (`BalanceHarness -- 20` is byte for byte the same).
+- **3 to 8 jets.** Two is a 1v1; eight is the most the netcode seats.
+- **A circle start, places drawn from the seed,** so nobody starts behind anybody and friends who join one after the other aren't always neighbours.
+- **A colour each, not all enemies red.** With no teams, red says nothing; who is who is what a player wants to know.
+- **A spectator's large TSD centres on whoever is watched.** The team-match limit protects what the other team doesn't know; here a downed player has no team to tell.
+- **Protocol 18, replay format 8:** the size travels in the lobby, the LAN reply and the match start, and a missile's team takes three bits. Everyone needs the same build, as always; older replays don't open.
+
+**Alternatives.** Respawns with a kill target (a different game: needs spawn safety and rearming rules); a separate mode menu (one more page before flying).
+
+## 2026-12-22: Limiter off pulls past the g limit; hard turns shake missiles off faster
+
+**Owner's ask.** High-g turns should eat threat a little faster, and "we should be able to take off that G limiter and really pull hard... trade energy for turns. And kind of bleed energy to eat away at that threat." Fast, the switch did nothing. This reverses the 2026-12-12 call that kept the g limit on.
+
+**Calls (agent).**
+- **1.5 times each jet's own limit** (`FlyByWire.OverG`), not a fixed g, so the rate jet stays the harder puller. It is on the F1 Feel page.
+- **Only to the 24° alpha limit while fast.** With the alpha limit open too, the extra g would stall the wing at once from up to 1.2 times the corner speed. Held until the speed is gone it still stalls, with the horn first: that is the price of holding on too long.
+- **No made-up energy cost.** The 2026-12-12 worry was a free better turn. Since #116 the wing's drag climbs steeply with the pull, and the measured cost is real: 1.5 s from 260 m/s costs the rate jet 820 m of energy height against 49 m on the limiter.
+- **Turn drain 0.3 to 0.4, energy drain 0.25 to 0.35.** A full pull on the limiter takes about a third more threat; a gentle turn, about a point more in 3 s. Raising the energy drain alone left the radius jet, which bleeds little on its limiter, almost unchanged.
+- **Protocol 19:** both ends must fly the same jet.
+
+**Measured** (balance benchmark, 9,000 fights before and after; bots don't use the switch, so this is the drain alone): rate jet wins 30.5% of decided fights before and 30.7% after, 32% and 32% of two-circle; radius jet 74% and 74% of one-circle. Missile kills 2,025 to 1,956 (-3%).
+
+**Alternatives.** Bots using it when defending a missile (they defend at corner speed, where it stalls them, so they would need to come in faster: a follow-up once the owner has flown it). A threat bonus above some g (a new rule for what energy already does).
+
+## 2026-12-22: Over-g slowly blacks out the screen
+
+**Owner's ask.** "Over G should start blacking out the screen slowly too."
+
+**Calls (agent).**
+- **Measured against the jet's own limit,** not a fixed g: the radius jet's over-g (9.75) is under the rate jet's ordinary limit (10.5), and the ask is about going over.
+- **From the edges in, 3 s to black, 1.5 s to clear.** The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
+- **The HUD stays on top.** A defending player still sees the missile's bar and the speed, so the price is losing sight of the fight, not of the instruments.
+- **Sight only.** No loss of control, so nothing new in the sim or online.
+
+**Alternatives.** Passing out at full black (takes the jet away from the player: not asked); state in the sim (would have to travel in snapshots for something only one player sees).

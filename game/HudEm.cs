@@ -130,6 +130,7 @@ namespace AllTheCircles.Game
             EmCurve(em, p => p.GLimit, P, Inside, new Color(GColour, 0.3f), 1f, s => s < corner);
             EmCurve(em, p => p.GLimit, P, Inside, GColour, 2f, s => s >= corner);
             EmCurve(em, p => Math.Min(p.OverPull, p.GLimit), P, Inside, OverColour, 1.5f, s => s < corner, dashed: true);
+            EmCurve(em, p => Math.Min(p.Lift, p.OverG), P, Inside, OverColour, 1.5f, s => s >= corner, dashed: true);
             EmCurve(em, p => p.Lift, P, Inside, new Color(LiftColour, 0.3f), 1f, s => s > corner);
             EmCurve(em, p => p.Lift, P, Inside, LiftColour, 2f, s => s <= corner);
             EmCurve(em, p => p.Sustained, P, Inside, HudGreen, 2f, s => true);
