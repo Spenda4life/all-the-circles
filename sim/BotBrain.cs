@@ -180,11 +180,22 @@ namespace AllTheCircles.Sim
             else
             {
                 if (Autopilot.NeedsPower(w, me)) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner);
+                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && target != null && LiningUp(target, me)));
             }
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>
+        /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is threat handed to its lock
+        /// (the base threat alone is most of the way to its lock tone), so a pilot who sees it stays on dry power.
+        /// </summary>
+        private static bool LiningUp(Aircraft enemy, Aircraft me)
+        {
+            Vector3 to = me.Position - enemy.Position;
+            return enemy.Missiles > 0 && to.Length() < SimConfig.BotBurnerOffRange && Vector3.Dot(me.Forward, to) > 0f
+                && SimMath.Angle(enemy.Forward, to) < SimConfig.BotBurnerOff * SimMath.Deg2Rad;
+        }
 
         /// <summary>
         /// Aim to miss: a jet on a collision course in the next <see cref="SimConfig.BotAvoidTime"/> (passing closer than

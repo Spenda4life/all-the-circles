@@ -959,3 +959,16 @@ Eight gun hits kill instead of four (decisions.md). Before is `origin/main` eb91
 | 4v4 after | 42 | 22 | 49 | 45 | 63 | 47 | 54 | 58 | 70 |
 
 Stack loses 11 points at 2v2 and Cap gains 9 at 4v4. Low stays the weakest plan.
+
+## The new mountains, and bots that stay in their turn near them (2026-12-22)
+
+`plans 50` on the new map, before and after the bot changes in decisions.md ("Balance back on the new mountains"). Overall win %; a cell moves about ±5 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2 before | 37 | 39 | 48 | 49 | 63 | 53 | 52 | 67 | 42 |
+| 2v2 after | 40 | 41 | 46 | 48 | 64 | 54 | 53 | 65 | 39 |
+| 4v4 before | 38 | 29 | 50 | 45 | 65 | 41 | 49 | 63 | 70 |
+| 4v4 after | 37 | 32 | 49 | 46 | 70 | 40 | 51 | 56 | 70 |
+
+The bot changes hardly move the plans; Pincer's 7 points at 4v4 are the most. The mountains themselves cost High (45 to 37 at 2v2) and help Low (30 to 39 at 2v2, 22 to 29 at 4v4), against the table above. Cycles remain at both sizes (2v2: Stack > Pincer > Flank > Stack; 4v4: Rush > Flank > Pincer > Rush).
