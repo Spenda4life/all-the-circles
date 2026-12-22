@@ -36,6 +36,19 @@ static class SimRun
         public bool Control = true;
         /// <summary>Pass marks: in the named row, the named jet wins at least this share of decided fights.</summary>
         public List<Target> Targets = new List<Target>();
+        /// <summary>What the balance picture and the benchmark are scored against.</summary>
+        public BalanceGoals Goals = new BalanceGoals();
+    }
+
+    /// <summary>The balance goals (owner, 2026-12-22). The first jet listed is the two-circle (rate) jet, the second the one-circle (radius) jet.</summary>
+    public sealed class BalanceGoals
+    {
+        /// <summary>The first jet's share of all decided fights.</summary>
+        public float Overall = 0.5f;
+        /// <summary>The first jet's share of two-circle fights.</summary>
+        public float TwoCircle = 0.8f;
+        /// <summary>The second jet's share of one-circle fights.</summary>
+        public float OneCircle = 0.8f;
     }
 
     public sealed class AircraftPart
@@ -142,6 +155,11 @@ static class SimRun
         /// <see cref="MatchSetup.Create"/> on seeds whose jet draw is one rate jet against one radius jet.
         /// </summary>
         public string Start = null;
+        /// <summary>
+        /// Match rows: the kind of fight the first turn is set to, one-circle or two-circle. At the first pass both bots are
+        /// turned the way round that makes it (<see cref="FirstTurnSteer"/>), then fight on as they always do. Null: free.
+        /// </summary>
+        public string FirstTurn = null;
         /// <summary>Per-row flight and gun rules: null keeps the spec's (aircraft.common and restrictions).</summary>
         public float? DepartBelowStall = null, DepartSeconds = null, GunDamage = null, NoHeadOnGunDeg = null;
     }
@@ -182,6 +200,13 @@ static class SimRun
         public int WinnerTeam;      // the winner's team (0 or 1), -1 draw: the seat check of a match row
     }
 
+    static void CheckFirstTurn(Condition c)
+    {
+        if (c.FirstTurn is not (null or "one-circle" or "two-circle")) throw new ArgumentException("firstTurn: one-circle or two-circle");
+        if (c.FirstTurn != null && !IsMatch(c)) throw new ArgumentException("firstTurn needs \"start\": \"match\"");
+        if (c.FirstTurn != null && c.OwnCircle != null) throw new ArgumentException("firstTurn and ownCircle both pick the circle: use one");
+    }
+
     static bool IsMatch(Condition c) => c.Start switch { null or "pass" => false, "match" => true, _ => throw new ArgumentException("start: pass or match") };
 
     // ---------- Run ----------
@@ -192,23 +217,26 @@ static class SimRun
         {
             // Fly the spec twice: byte-equal JSON means every number in every row repeated.
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var (_, first) = Build(specPath, fights);
-            var (_, second) = Build(specPath, fights);
+            var (_, first, _) = Build(specPath, fights);
+            var (_, second, _) = Build(specPath, fights);
             if (first != second) { Console.WriteLine("NOT DETERMINISTIC: the same seeds gave different numbers"); return 1; }
             Console.WriteLine($"deterministic: {specPath} flown twice, identical ({clock.Elapsed.TotalSeconds:0} s)");
             return 0;
         }
-        var (text, json) = Build(specPath, fights);
+        string svgPath = outPath == null ? null : Path.ChangeExtension(outPath, ".svg");
+        var (text, json, svg) = Build(specPath, fights, svgPath == null ? null : Path.GetFileName(svgPath));
         Console.Write(text);
         if (outPath != null)
         {
             File.WriteAllText(outPath, text);
             File.WriteAllText(Path.ChangeExtension(outPath, ".json"), json);
+            File.WriteAllText(svgPath, svg);
+            Console.Error.WriteLine($"balance picture: {BalancePicture.Png(svgPath) ?? svgPath}");
         }
         return 0;
     }
 
-    static (string md, string json) Build(string specPath, int? fights)
+    static (string md, string json, string svg) Build(string specPath, int? fights, string picture = null)
     {
         var spec = JsonSerializer.Deserialize<Spec>(File.ReadAllText(specPath), Json);
         if (fights.HasValue) spec.Restrictions.Fights = fights.Value;
@@ -216,7 +244,7 @@ static class SimRun
         foreach (var j in spec.Aircraft.Jets) j.MaxG ??= FlightDefaults.Fbw.MaxG;
         foreach (var j in spec.Aircraft.Jets) if (!spec.Strategy.Jets.ContainsKey(j.Name)) spec.Strategy.Jets[j.Name] = new BotPlan();
         if (spec.Conditions.Count == 0) spec.Conditions.Add(new Condition { Label = spec.Restrictions.Circle });
-        foreach (var c in spec.Conditions) { c.Circle ??= spec.Restrictions.Circle; c.Weapons ??= spec.Restrictions.Weapons; c.Label ??= c.Circle; }
+        foreach (var c in spec.Conditions) { c.Circle ??= spec.Restrictions.Circle; c.Weapons ??= spec.Restrictions.Weapons; c.Label ??= c.FirstTurn ?? c.Circle; CheckFirstTurn(c); }
         bool anyMatch = spec.Conditions.Any(IsMatch), allMatch = spec.Conditions.All(IsMatch);
         int[] matchSeeds = anyMatch ? MatchSeeds(spec.Restrictions.FirstSeed, spec.Restrictions.Fights) : null;
 
@@ -252,6 +280,7 @@ static class SimRun
         var rows = new List<RowOut>();
         md.AppendLine("## Results");
         md.AppendLine();
+        if (picture != null) { md.AppendLine($"![Balance against the goals]({picture})"); md.AppendLine(); }
         if (!allMatch) md.AppendLine($"Each row is {spec.Restrictions.Fights:N0} fights on seeds {spec.Restrictions.FirstSeed}-{spec.Restrictions.FirstSeed + spec.Restrictions.Fights - 1}. Shares are of decided fights unless marked; ± is the 95% interval.");
         else md.AppendLine($"Each row is {spec.Restrictions.Fights:N0} fights: the first {spec.Restrictions.Fights:N0} seeds from {spec.Restrictions.FirstSeed} whose jet draw is one rate jet against one radius jet (up to seed {matchSeeds[^1]}). Shares are of decided fights unless marked; ± is the 95% interval.");
         if (anyMatch && !allMatch) md.AppendLine($"Match rows fly the first {spec.Restrictions.Fights:N0} seeds from {spec.Restrictions.FirstSeed} whose jet draw is one rate jet against one radius jet (up to seed {matchSeeds[^1]}).");
@@ -273,7 +302,7 @@ static class SimRun
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) { s.Team0Wins = res.Count(f => f.WinnerTeam == 0); s.TimeOuts = res.Count(f => f.KillType == "time"); }
-            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, Summary = s });
+            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
             detail.AppendLine(Detail(c.Label, s, a, b));
             if (spec.Control && !IsMatch(c))
@@ -300,6 +329,7 @@ static class SimRun
             }
             md.AppendLine();
         }
+        var panels = Panels(spec, rows, a, md);
         md.AppendLine("## Detail by row");
         md.AppendLine();
         md.Append(detail);
@@ -315,8 +345,58 @@ static class SimRun
 
         json["jets"] = perf.ToDictionary(kv => kv.Key, kv => new { mass = kv.Value.Mass, wingLoading = kv.Value.WingLoading, cornerSpeed = kv.Value.BestTurnSpeed, bestTurn = kv.Value.BestTurn, sustainedTurn = kv.Value.SustainedTurn, sustainedSpeed = kv.Value.SustainedSpeed, topSpeed = kv.Value.TopSpeed });
         json["rows"] = rows;
-        return (md.ToString(), JsonSerializer.Serialize(json, Json));
+        string guns = $"{MathF.Ceiling(100f / spec.Restrictions.GunDamage):0} gun hits to kill";
+        return (md.ToString(), JsonSerializer.Serialize(json, Json), BalancePicture.Svg(spec.Name, $"Bots, {spec.Restrictions.Fights:N0} fights a row, {guns}", a, b, panels));
     }
+
+    /// <summary>
+    /// The balance picture's blocks: the benchmark first (rows with a set first turn, scored on the fights that went the way
+    /// they were set), then every other row as it was flown. The benchmark also gets its own table in the report.
+    /// </summary>
+    static List<BalancePicture.Panel> Panels(Spec spec, List<RowOut> rows, string a, StringBuilder md)
+    {
+        var g = spec.Goals;
+        var panels = new List<BalancePicture.Panel>();
+        static float Share(int won, int of) => of == 0 ? 0.5f : (float)won / of;
+        var setTwo = rows.FirstOrDefault(r => r.FirstTurn == "two-circle")?.Summary;
+        var setOne = rows.FirstOrDefault(r => r.FirstTurn == "one-circle")?.Summary;
+        if (setTwo != null && setOne != null)
+        {
+            float two = Share(setTwo.TwoCircleWins0, setTwo.TwoCircleFights), one = Share(setOne.OneCircleWins0, setOne.OneCircleFights);
+            int wentTwo = setTwo.TwoCircleFights, ofTwo = setTwo.Wins0 + setTwo.Wins1, wentOne = setOne.OneCircleFights, ofOne = setOne.Wins0 + setOne.Wins1;
+            float all = (two + one) / 2f; // as many of each kind, whatever share went as set
+            float everyTwo = setTwo.WinShare, everyOne = setOne.WinShare;
+            md.AppendLine("## Benchmark");
+            md.AppendLine();
+            md.AppendLine("The first turn is set, half the fights to each kind; the bots fly everything after it. Scored on the fights that went the way they were set. All fights is the mean of the two kinds, so each counts the same.");
+            md.AppendLine();
+            md.AppendLine($"| Fights | {a} wins | Goal | Went as set, of decided | {a} wins, went as set or not |");
+            md.AppendLine("|---|---|---|---|---|");
+            md.AppendLine($"| All | **{all * 100f:0}%** | {g.Overall * 100f:0}% | | {(everyTwo + everyOne) * 50f:0}% |");
+            md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% |");
+            md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% |");
+            md.AppendLine();
+            panels.Add(new BalancePicture.Panel("Benchmark: first turn set, half to each kind", $"{setTwo.Fights:N0} fights of each. Scored on the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that went the way they were set.", new[]
+            {
+                new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
+                new BalancePicture.Bar("Two-circle fights", $"{wentTwo:N0} fights", two, g.TwoCircle),
+                new BalancePicture.Bar("One-circle fights", $"{wentOne:N0} fights", one, 1f - g.OneCircle),
+            }, null));
+        }
+        foreach (var r in rows.Where(r => !r.Control && (r.FirstTurn == null || setTwo == null || setOne == null)))
+        {
+            var s = r.Summary;
+            panels.Add(new BalancePicture.Panel(r.Condition, $"{s.Fights:N0} fights, {Pct(s.Draws, s.Fights)} draws", new[]
+            {
+                new BalancePicture.Bar("All fights", "", s.WinShare, g.Overall),
+                new BalancePicture.Bar("Two-circle fights", $"{s.TwoCircleFights:N0} fights", Share(s.TwoCircleWins0, s.TwoCircleFights), g.TwoCircle),
+                new BalancePicture.Bar("One-circle fights", $"{s.OneCircleFights:N0} fights", Share(s.OneCircleWins0, s.OneCircleFights), 1f - g.OneCircle),
+            }, (s.TwoCircleFights, s.OneCircleFights, s.NoTurnFights)));
+        }
+        return panels;
+    }
+
+    static float Interval(float p, int n) => n == 0 ? 0f : 196f * MathF.Sqrt(p * (1f - p) / n);
 
     /// <summary>
     /// The game's 1v1 bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
@@ -358,7 +438,7 @@ static class SimRun
             var jet = new Aircraft[2];
             foreach (var a in w.Aircraft) jet[a.Type == AircraftType.RateJet ? 0 : 1] = a;
             for (int i = 0; i < 2; i++) if (own[i] != null) ((BotBrain)jet[i].Pilot).Style = own[i];
-            res[k] = Watch(w, jet, true, jet[0].Team == 1, sixHold);
+            res[k] = Watch(w, jet, true, jet[0].Team == 1, sixHold, FirstTurnSteer.For(c, jet, seeds[k]));
         });
         return res;
     }
@@ -426,7 +506,7 @@ static class SimRun
     }
 
     /// <summary>Flies <paramref name="w"/> to its end and reads the fight. <paramref name="swap"/>: jet 0 is on team 1.</summary>
-    static Fight Watch(World w, Aircraft[] jet, bool missiles, bool swap, float sixHold)
+    static Fight Watch(World w, Aircraft[] jet, bool missiles, bool swap, float sixHold, FirstTurnSteer steer = null)
     {
         var f = new Fight { FirstShot = -1, FirstSix = -1, Winner = -1 };
         var hold = new float[2];
@@ -448,6 +528,7 @@ static class SimRun
             float closing = Vector3.Dot(jet[1].Velocity - jet[0].Velocity, gap);
             if (passAt < 0f && prevClosing < 0f && closing >= 0f && gap.Length() < 2000f) passAt = w.Time; // the first pass: closing turns to opening (the start is a pass)
             prevClosing = closing;
+            if (passAt >= 0f) steer?.Update(w.Time - passAt);
             if (gap.Length() < 3000f)
             {
                 float s0 = Vector3.Cross(jet[0].Velocity, jet[0].Acceleration).Y, s1 = Vector3.Cross(jet[1].Velocity, jet[1].Acceleration).Y;
@@ -476,6 +557,57 @@ static class SimRun
         return f;
     }
 
+    /// <summary>
+    /// The benchmark's set first turn. From the first pass each jet is turned one way round, level and hard, until its path
+    /// has come round <see cref="Turned"/> degrees; after that the bot has it back. Seen from above, two-circle is both jets
+    /// turning the same way round, each across the other's tail; one-circle is one turning each way, both to the same side
+    /// of the pass, nose to nose. Which way round is the seed's, so neither jet nor side gets the better half.
+    /// </summary>
+    sealed class FirstTurnSteer
+    {
+        const float Turned = 90f, GiveUpS = 8f;
+        readonly Aircraft[] _jet;
+        readonly bool _two;
+        readonly int _side;
+        readonly Vector3[] _was = new Vector3[2];
+        readonly float[] _turned = new float[2];
+        bool _started;
+
+        FirstTurnSteer(Aircraft[] jet, bool two, int side) { _jet = jet; _two = two; _side = side; }
+
+        public static FirstTurnSteer For(Condition c, Aircraft[] jet, int seed) => c.FirstTurn switch
+        {
+            null => null,
+            "two-circle" => new FirstTurnSteer(jet, true, 0),
+            "one-circle" => new FirstTurnSteer(jet, false, new SimRandom(seed ^ 0x3c6ef372).Chance(0.5f) ? 1 : -1),
+            _ => throw new ArgumentException("firstTurn: one-circle or two-circle"),
+        };
+
+        public void Update(float sincePass)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var brain = (BotBrain)_jet[i].Pilot;
+                var way = SimMath.SafeNormalize(SimMath.Flat(_jet[i].Velocity), _jet[i].Forward);
+                if (!_started)
+                {
+                    // Two-circle: toward the side the other jet passed on, across its tail. One-circle: one jet that way, the other away.
+                    var to = SimMath.Flat(_jet[1 - i].Position - _jet[i].Position);
+                    int toward = Vector3.Dot(Vector3.Cross(Vector3.UnitY, way), to) >= 0f ? 1 : -1;
+                    brain.SetTurn = _two ? toward : toward * (i == 0 ? _side : -_side);
+                    _was[i] = way;
+                    continue;
+                }
+                if (brain.SetTurn == 0) continue;
+                float step = MathF.Atan2(Vector3.Dot(Vector3.Cross(_was[i], way), Vector3.UnitY), Vector3.Dot(_was[i], way)) * SimMath.Rad2Deg;
+                _turned[i] += step * brain.SetTurn;
+                _was[i] = way;
+                if (_turned[i] >= Turned || sincePass > GiveUpS) brain.SetTurn = 0;
+            }
+            _started = true;
+        }
+    }
+
     /// <summary>Seconds after the first pass that say which circle it was flown into.</summary>
     const float FirstTurnS = 6f;
 
@@ -496,7 +628,7 @@ static class SimRun
 
     public sealed class RowOut
     {
-        public string Condition, Circle, Weapons;
+        public string Condition, Circle, Weapons, FirstTurn;
         public bool Control;
         public Summary Summary;
     }
@@ -608,7 +740,7 @@ static class SimRun
             + (c.DepartSeconds.HasValue ? $", departed {c.DepartSeconds.Value:0.#} s" : "")
             + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0.#}" : "")
             + (c.NoHeadOnGunDeg.HasValue ? $", head-on gun shots {(c.NoHeadOnGunDeg.Value > 0f ? $"not taken inside {c.NoHeadOnGunDeg.Value:0} deg" : "allowed")}" : "");
-        md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
+        md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", first turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
         md.AppendLine($"- Gun damage {rs.GunDamage:0.#} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");

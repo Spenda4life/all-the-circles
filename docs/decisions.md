@@ -1217,6 +1217,19 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
 - **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.
 
+## 2026-12-22: Balance goals 50/50 and 80/80, a benchmark for them, and a picture on every sim report
+
+**Decision (owner).** Over all fights the two jets win 50/50; the rate jet wins 80% of two-circle fights and the radius jet 80% of one-circle fights (this replaces 70/30). To test it, 3,000 1v1s set to each kind of fight, and the balance picture with every sim run.
+
+**Calls (agent).**
+- **Only the first turn is set.** The bots, jets, weapons, spawn and ring are the game's. The steering is one harness-only field (`BotBrain.SetTurn`, 0 in the game) that the harness sets at the first pass and clears after 90° of turn.
+- **By the way round, not by toward or away.** From opposite headings, both jets turning toward each other's side go the same way round, and so do both turning away; one-circle needs one of each. The old `circle` rule asked both to turn away for one-circle, and got it 56% of the time.
+- **90° of turn.** On 600 fights a row, 60° and 130° were obeyed about as often (81 to 86%). The two-circle share did not move (30%), the radius jet's one-circle share ran from 79% down to 70% (74% at 90°), so that number leans on the choice by a few points.
+- **Scored on the fights that went as set** (84%), with the share of all of them beside it.
+- **SVG written by hand, PNG by an installed browser.** A drawing package would be a new dependency with its own fonts and native files. The SVG is the kept picture; the PNG is for a chat.
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), guns at 12.5 a hit): rate jet 29% overall (goal 50%), 32% ±2 of two-circle (goal 80%), radius jet 74% ±2 of one-circle (goal 80%). With nothing set, 18% of decided fights start two-circle and 75% one-circle.
+
 ## The debrief's follow view is the player's HUD (2026-12-22)
 
 **Owner's ask.** No clouds in the debrief's top-down view, and "on the follow view, can it just be what that player would have seen in their HUD?"

@@ -112,6 +112,22 @@ namespace AllTheCircles.Tests
             finally { SimConfig.BotPatience = savedPatience; SimConfig.BotExtendWait = savedWait; SimConfig.BotNearShot = savedNear; }
         }
 
+        [TestCase(1)]
+        [TestCase(-1)]
+        [TestCase(0)]
+        public void TheHarnessCanSetWhichWayABotTurns(int turn)
+        {
+            var w = new World(5);
+            var bot = new BotBrain(4) { SetTurn = turn };
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
+            var them = T.Jet(w, 1, new Vector3(0, 6000, 1500), SimMath.Forward, 0f, null); // dead ahead: left to itself the bot flies straight
+            them.Frozen = true;
+            T.Run(w, 3f);
+            float right = Vector3.Dot(SimMath.Flat(me.Velocity) / me.Speed, SimMath.Right);
+            if (turn == 0) Assert.That(System.Math.Abs(right), Is.LessThan(0.2f));
+            else Assert.That(right * turn, Is.GreaterThan(0.4f));
+        }
+
         /// <summary>Whether the bot jinks within a second, nose to nose (900 m by default) with a still enemy whose nose is this far off its lead on us.</summary>
         private static bool JinksUnderAHeadOnGun(BotStyle style, float theirLeadOffDeg, float range = 900f)
         {

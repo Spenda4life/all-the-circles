@@ -10,6 +10,20 @@ dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarn
 
 A misspelt key is an error, not a silent default. Anything left out takes the default below, and the report repeats the resolved spec in full, so a report alone is enough to fly the run again. Each run is deterministic from its seeds.
 
+## The balance benchmark
+
+`tools/BalanceHarness/sims/balance-benchmark.json` is the standard test of the two jets against the owner's goals (2026-12-22): 50/50 over all fights, the rate jet wins 80% of two-circle fights, the radius jet 80% of one-circle fights. It flies the game's own 1v1 bot match 3,000 times each way:
+
+- **Set to two-circle:** at the first pass both jets are turned the same way round as seen from above, each toward the side the other passed on (across its tail).
+- **Set to one-circle:** one jet is turned each way round, so both go to the same side of the pass, nose to nose. Which side is drawn from the seed.
+- **Today's game, nothing set:** the same seeds with no steering, for how the game plays and how often it goes each way by itself.
+
+Only that first turn is set: level and hard, until the jet's path has come round 90° (or 8 s), and a missile, a collision course or the ground still comes first. Then the bots fly on. Not every fight obeys: jets already banked the other way at the pass, or breaking for a missile, go elsewhere, so the benchmark is scored on the fights that went the way they were set (about 84%) and the report gives both numbers. "All fights" is the mean of the two kinds.
+
+## The balance picture
+
+With `--out x.md` every run also writes `x.svg`, shown at the top of the results, and `x.png` when it finds Chrome, Chromium or Edge (or `CHROME` names one). It shows the first jet's share against the goals for all, two-circle and one-circle fights, then how the fights split between the two kinds: one block for the benchmark's set rows and one for every other row, controls left out.
+
 ## Parameters
 
 ### Aircraft (`aircraft`)
@@ -68,7 +82,7 @@ Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate;
 | `timeLimitS` | 480 | a draw after this |
 | `sixHoldS` | 2 | how long "first to the six" must hold |
 
-`conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. Each can also change the rules for its row alone: `departBelowStall`, `departSeconds`, `gunDamage` and `noHeadOnGunDeg` (null keeps the spec's; the values are global, so rows run one after another and each is put back after its row). A row with `"start": "match"` flies the game's own 1v1 bot match instead of the pass start: `MatchSetup.Create` builds each fight (the game's two jets from `AircraftDefs`, the first listed jet standing for the rate jet and the second for the radius jet, the game's bot defaults, two missiles and 300 rounds, the 30 km spawn, the SAM ring and the game's time limit, each team's plan drawn as `OnlineHost` draws it for a team with no people), on the first `fights` seeds from `firstSeed` whose jet draw is one rate jet against one radius jet. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to a match row; the rules do, and `ownCircle` sets that jet's circle pick. Its detail adds a seat check (team 0's share, whichever jet it flew), timeouts and SAM-ring kills. A match row has no control. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%.
+`conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. Each can also change the rules for its row alone: `departBelowStall`, `departSeconds`, `gunDamage` and `noHeadOnGunDeg` (null keeps the spec's; the values are global, so rows run one after another and each is put back after its row). A row with `"start": "match"` flies the game's own 1v1 bot match instead of the pass start: `MatchSetup.Create` builds each fight (the game's two jets from `AircraftDefs`, the first listed jet standing for the rate jet and the second for the radius jet, the game's bot defaults, two missiles and 300 rounds, the 30 km spawn, the SAM ring and the game's time limit, each team's plan drawn as `OnlineHost` draws it for a team with no people), on the first `fights` seeds from `firstSeed` whose jet draw is one rate jet against one radius jet. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to a match row; the rules do, and `ownCircle` sets that jet's circle pick. `firstTurn` (`one-circle` or `two-circle`, match rows only, not with `ownCircle`) sets the first turn as the benchmark does; `circle` and `ownCircle` ask each bot to turn toward or away from the other jet at every pass, which does not reliably give the circle named (a forced one-circle row went one-circle 56% of the time). Its detail adds a seat check (team 0's share, whichever jet it flew), timeouts and SAM-ring kills. A match row has no control. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%. `goals`: what the picture and the benchmark are scored against, `overall` (0.5) and `twoCircle` (0.8) as the first jet's share, `oneCircle` (0.8) as the second's; list the two-circle (rate) jet first.
 
 ## The report
 
