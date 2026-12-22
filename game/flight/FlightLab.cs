@@ -42,6 +42,7 @@ namespace AllTheCircles.Game
         {
             Engine.MaxFps = 0; // as fast as vsync allows: smoothness matters more here than a frame cap
             DevMenu.Load();
+            PlayerSettings.Load();
             JetStyle.ReadArgs();
             GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
             _world = new FlightWorld { Terrain = Terrain };
@@ -235,6 +236,8 @@ namespace AllTheCircles.Game
             _menu.Tick(MenuOpen);
             if (!IsInsideTree() || GetTree() == null) return;
             _dev.Tick();
+            if (!Paused && !InputReader.UsingPad) CameraTuning.Zoom(InputReader.Scroll()); // the D-pad has other jobs here
+            PlayerSettings.Tick(dt);
 
             if (_shotDir != null) RunShots(dt);
             if (_clip >= 0.0) StallClip(dt);

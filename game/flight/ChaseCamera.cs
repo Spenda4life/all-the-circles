@@ -12,7 +12,7 @@ namespace AllTheCircles.Game
     {
         private Quaternion _rot = Quaternion.Identity;
         private Vector2 _look, _mouseLook;
-        private float _fov = 62f, _shakeTime;
+        private float _fov = 62f, _shakeTime, _distance = CameraTuning.Distance;
         private double _mouseIdle;
         private readonly FastNoiseLite _noise = new FastNoiseLite { Frequency = 1f };
 
@@ -77,8 +77,9 @@ namespace AllTheCircles.Game
 
             Quaternion rot = (_rot * look).Normalized();
             float speed = body.Speed;
-            float back = CameraTuning.Distance + Mathf.Clamp((speed - 150f) * 0.008f, -1f, 3f);
-            Vector3 offset = rot * new Vector3(0f, CameraTuning.Distance * 0.2f, back);
+            _distance = Mathf.Lerp(_distance, CameraTuning.Distance, 1f - Mathf.Exp(-10f * dt)); // a wheel notch glides
+            float back = _distance + Mathf.Clamp((speed - 150f) * 0.008f, -1f, 3f);
+            Vector3 offset = rot * new Vector3(0f, _distance * 0.2f, back);
 
             // Buffet: a light, smooth shake as the wing nears its limit, plus a rumble on the burner.
             _shakeTime += dt * 22f;
@@ -98,12 +99,18 @@ namespace AllTheCircles.Game
         }
     }
 
-    /// <summary>Camera feel, adjustable in the dev menu.</summary>
+    /// <summary>Camera feel, adjustable in the dev menu; the distance is the player's (Settings, or the wheel in flight).</summary>
     public static class CameraTuning
     {
         public static float Follow = 7f;     // 1/s: how tightly the view follows the jet's turns
         public static float Look = 9f;       // 1/s
-        public static float Distance = 24f;  // m
+        public const float MinDistance = 16f, MaxDistance = 90f, DefaultDistance = 36f; // m
+        public static float Distance { get; private set; } = DefaultDistance; // m behind the jet
         public static float LostHold = 6f;   // s: a designation (and the view locked on it) outlasts losing sight of the jet this long
+
+        public static void SetDistance(float metres) => Distance = Mathf.Clamp(metres, MinDistance, MaxDistance);
+
+        /// <summary>Wheel notches, + closer: a tenth each.</summary>
+        public static void Zoom(float notches) { if (notches != 0f) SetDistance(Distance * Mathf.Pow(0.9f, notches)); }
     }
 }

@@ -32,6 +32,12 @@ namespace AllTheCircles.Game
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
+        /// <summary>
+        /// How far along the nose and the flight path their marks are drawn. The camera sits above the jet, so a mark far beyond
+        /// a close target appears beside it; in gun range the match puts them at the target's own range (GameRoot.AimRange).
+        /// </summary>
+        public float MarkRange = GameRoot.FarMark;
+
         private bool Project(Vector3 world, out Vector2 p)
         {
             p = Cam.UnprojectPosition(world);
@@ -105,13 +111,13 @@ namespace AllTheCircles.Game
 
             // Nose and flight path.
             Vector3 pos = b.Position.G();
-            if (!UnderTsd && Project(pos + b.Forward.G() * 3000f, out var nose))
+            if (!UnderTsd && Project(pos + b.Forward.G() * MarkRange, out var nose))
             {
                 DrawLine(nose + new Vector2(-12, 0) * s, nose + new Vector2(-5, 0) * s, Ink, 2f, true);
                 DrawLine(nose + new Vector2(5, 0) * s, nose + new Vector2(12, 0) * s, Ink, 2f, true);
                 DrawLine(nose + new Vector2(0, -8) * s, nose + new Vector2(0, -3) * s, Ink, 2f, true);
             }
-            if (!UnderTsd && b.Speed > 10f && Project(pos + b.Velocity.G().Normalized() * 3000f, out var path))
+            if (!UnderTsd && b.Speed > 10f && Project(pos + b.Velocity.G().Normalized() * MarkRange, out var path))
             {
                 DrawArc(path, 8 * s, 0, Mathf.Tau, 24, Ink, 1.6f, true);
                 DrawLine(path + new Vector2(8, 0) * s, path + new Vector2(16, 0) * s, Ink, 1.6f, true);

@@ -8,13 +8,11 @@ namespace AllTheCircles.Game
     {
         // flying (also the flight test)
         PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff,
-        LookUp, LookDown, LookLeft, LookRight,
+        LookUp, LookDown, LookLeft, LookRight, ZoomIn, ZoomOut, // the view, the large TSD and the debrief
         // the fight
         Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
         // spectating
         NextJet, TimeWarp,
-        // the large TSD
-        ZoomIn, ZoomOut,
         // menus
         Pause, Click, Confirm, Back, DevMenu,
         // match over
@@ -88,7 +86,7 @@ namespace AllTheCircles.Game
             void Def(Bind b, string section, string name, Screen s, Binding k1, Binding k2, PadButton pad = PadButton.None) =>
                 d[(int)b] = new Info(section, name, s, k1, k2, pad);
             const Screen flying = Screen.Fly | Screen.Tsd | Screen.Test;
-            const string fly = "Flying", look = "Looking", fight = "The fight", spec = "Spectating", tsd = "Large TSD",
+            const string fly = "Flying", look = "Looking", fight = "The fight", spec = "Spectating",
                 menu = "Menus", over = "Match over", deb = "Debrief", test = "Flight test";
             Def(Bind.PitchUp, fly, "Pitch up (pull)", flying, K(Key.S), K(Key.Down));
             Def(Bind.PitchDown, fly, "Pitch down (push)", flying, K(Key.W), K(Key.Up));
@@ -101,6 +99,8 @@ namespace AllTheCircles.Game
             Def(Bind.LookDown, look, "Look down", flying, no, no);
             Def(Bind.LookLeft, look, "Look left", flying, no, no);
             Def(Bind.LookRight, look, "Look right", flying, no, no);
+            Def(Bind.ZoomIn, look, "Zoom in (wheel too)", Screen.Fly | Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadUp);
+            Def(Bind.ZoomOut, look, "Zoom out (wheel too)", Screen.Fly | Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Gun, fight, "Gun (designates on the large TSD)", Screen.Fly | Screen.Tsd, M(MouseButton.Left), no, PadButton.A);
             Def(Bind.Missile, fight, "Missile", Screen.Fly | Screen.Tsd, M(MouseButton.Right), no, PadButton.B);
             Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly | Screen.Tsd, K(Key.E), no, PadButton.LT);
@@ -111,8 +111,6 @@ namespace AllTheCircles.Game
             Def(Bind.Pause, menu, "Esc menu (every screen)", Screen.All, K(Key.Escape), no, PadButton.Start);
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
-            Def(Bind.ZoomIn, tsd, "Zoom in (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadUp);
-            Def(Bind.ZoomOut, tsd, "Zoom out (debrief too)", Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
             Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
@@ -383,10 +381,11 @@ namespace AllTheCircles.Game
                     for (int p = 0; p < Count && !to.IsNone; p++) if (Shared(p, o) && Has(p, to)) to = default;
                     d[o, s] = to;
                 }
-            // The TSD's keys work while spectating too since 2026-12-21. A file from before may have one on Next jet's or ×4's input:
+            // The TSD's keys work while spectating too since 2026-12-21, and its zoom in flight since 2026-12-22. A file from before may
+            // have one on the input of an action read only there:
             // that one goes back to its own default, or takes the first of these actions' defaults that is free.
             foreach (var t in new[] { Bind.Map, Bind.ZoomIn, Bind.ZoomOut })
-                foreach (var o in new[] { Bind.NextJet, Bind.TimeWarp })
+                foreach (var o in new[] { Bind.NextJet, Bind.TimeWarp, Bind.LookAtTarget, Bind.Help })
                     for (int s = 0; s < Slots; s++)
                     {
                         if (d[(int)o, s].IsNone || !Has((int)t, d[(int)o, s])) continue;
