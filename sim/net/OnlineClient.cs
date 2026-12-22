@@ -500,6 +500,7 @@ namespace AllTheCircles.Sim.Net
                     if (seq != _eventSeq + 1) continue; // already had it (or a gap: it will come again)
                     _eventSeq = seq;
                     var (e, cause, pair) = events[i];
+                    Net.Tape?.Add(e);
                     if (pair is (int flareTick, Flare[] flares))
                     {
                         Net.AddFlares(flareTick, flares, e); // its event goes out when the pair is drawn

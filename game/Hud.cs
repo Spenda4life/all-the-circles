@@ -167,8 +167,9 @@ namespace AllTheCircles.Game
                 case Phase.Debrief: DrawDebrief(); break;
                 default:
                     if (Root.World == null) return;
-                    DrawFlightHud();
-                    if (Root.Phase == Phase.Over) DrawOver();
+                    if (Root.KillCamPlaying) { DrawKillCam(); return; }
+                    DrawFlightHud(Root.LiveView());
+                    if (Root.Phase == Phase.Over && !Root.KillCamOn) DrawOver();
                     break;
             }
             if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
@@ -630,6 +631,13 @@ namespace AllTheCircles.Game
             return Math.Max(a, b);
         }
 
+        /// <summary>All there is over the final kill's replay: how to skip it.</summary>
+        private void DrawKillCam()
+        {
+            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"Final kill · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
+                _pending = Root.EndKillCam;
+        }
+
         private void DrawOver()
         {
             var w = Root.World;
@@ -656,16 +664,26 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ flight HUD
 
-        private void DrawFlightHud()
+        private HudView _view = new HudView();
+
+        /// <summary>The flight HUD of <paramref name="view"/>: the player's own, or in the debrief the followed jet's.</summary>
+        private void DrawFlightHud(HudView view)
         {
-            var w = Root.World;
-            var me = Root.Player;
+            _view = view;
+            if (view.Jumped)
+            {
+                _missileBars.Clear();
+                _donutSpan.Clear();
+                _threatShown = view.Me.ThreatOnMe;
+            }
+            var w = view.World;
+            var me = view.Me;
 
             DrawTeamStatus(w);
             DrawFeed();
-            if (Root.Client != null && Root.Client.State == OnlineClient.Status.Reconnecting)
+            if (view.Live && Root.Client != null && Root.Client.State == OnlineClient.Status.Reconnecting)
                 Text(R(0, H * 0.3f, W, 40 * _scale), $"<color=#ffcc66>Lost the host, reconnecting… {Root.Client.ReconnectSecondsLeft:0} s</color>", _labelCenter);
-            if (Root.Net != null)
+            if (view.Live && Root.Net != null)
                 Text(R(0, H - 26 * _scale, W, 22 * _scale), // bottom edge: the top is the score and the feed
                     $"{GameRoot.NetPlaytest.Label} · round trip {Root.Net.RoundTrip * 1000f:0} ms", _small.With(Amber).Centered());
 
@@ -675,7 +693,7 @@ namespace AllTheCircles.Game
                 Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
                     $"<color=white>Spectating {(st != null ? $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
-                if (Root.TsdLarge && TsdSpectated(w) is { } centre) DrawTsd(w, centre);
+                if (_view.TsdLarge && TsdSpectated(w) is { } centre) DrawTsd(w, centre);
                 else DrawContactsFor(st ?? me);
                 return;
             }
@@ -683,11 +701,11 @@ namespace AllTheCircles.Game
             Vector3 mePos = Root.InterpPosition(me);
             Quaternion meRot = Root.InterpRotation(me);
 
-            Vector3 nose = mePos + meRot * Vector3.Forward * Root.AimRange;
+            Vector3 nose = mePos + meRot * Vector3.Forward * _view.AimRange;
             bool noseOn = Project(nose, out var nosePt);
-            if (noseOn && !Root.TsdLarge && w.Time < Root.HitMarkerUntil) Circle(nosePt, 20 * _scale, Colors.White, 3);
+            if (noseOn && !view.TsdLarge && view.HitMarker) Circle(nosePt, 20 * _scale, Colors.White, 3);
 
-            if (!Root.TsdLarge) // enlarged, the TSD covers where these are drawn
+            if (!_view.TsdLarge) // enlarged, the TSD covers where these are drawn
             {
                 DrawContactsFor(me);
                 DrawDesignationArrow(w, me, mePos);
@@ -698,15 +716,15 @@ namespace AllTheCircles.Game
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
-            if (w.Time < Root.ToastUntil) Text(R(0, H * 0.62f, W, 40 * _scale), Root.Toast, _big.With(Root.ToastColor));
-            if (_showHelp) DrawHelp(me);
+            if (view.Toast != null) Text(R(0, H * 0.62f, W, 40 * _scale), view.Toast, _big.With(view.ToastColor));
+            if (_showHelp && view.Live) DrawHelp(me);
         }
 
         private void DrawContactsFor(Aircraft viewer)
         {
-            var w = Root.World;
+            var w = _view.World;
             var cam = Root.Cam;
-            int designated = viewer == Root.Player ? Root.DesignatedId : -1;
+            int designated = viewer == _view.Me ? _view.DesignatedId : -1;
             foreach (var a in w.Aircraft)
             {
                 if (!a.Alive || a == viewer) continue;
@@ -752,18 +770,18 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawDesignationArrow(World w, Aircraft me, Vector3 mePos)
         {
-            if (Root.DesignatedPoint() is not { } p) return;
+            if (_view.DesignatedPoint is not { } p) return;
             float off = Mathf.RadToDeg(SimMath.Angle(me.Forward, p.S() - me.Position));
             bool onScreen = Project(p, out _);
             var c = new Vector2(W / 2f, H / 2f);
             float r = 190 * _scale, size = 16 * _scale;
-            if (Root.Padlock && onScreen)
+            if (_view.Padlock && onScreen)
             {
                 // The view is on it, so an arrow from the middle means nothing: say how far the nose has to come round.
-                if (Root.DesignationLost) Text(R(c.X - 180 * _scale, c.Y + r, 360 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
+                if (_view.DesignationLost) Text(R(c.X - 180 * _scale, c.Y + r, 360 * _scale, 22 * _scale), "LOST", _small.With(Designator).Centered());
                 return;
             }
-            if (onScreen && off < ArrowFromDeg && !Root.DesignationLost) return;
+            if (onScreen && off < ArrowFromDeg && !_view.DesignationLost) return;
             Vector3 local = Root.Cam.GlobalTransform.AffineInverse() * p;
             var dir = new Vector2(local.X, -local.Y);
             dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Down; // dead astern: point down, "pull"
@@ -775,7 +793,7 @@ namespace AllTheCircles.Game
             var label = c + dir * (r + size + 22 * _scale);
             // Its range, and LOST once contact is gone; no degrees off the nose (owner's ask, 2026-12-21).
             Text(R(label.X - 60 * _scale, label.Y - 11 * _scale, 120 * _scale, 22 * _scale),
-                $"{Conv.Nm(p.DistanceTo(mePos))}{(Root.DesignationLost ? " · LOST" : "")}", _small.With(Designator).Centered());
+                $"{Conv.Nm(p.DistanceTo(mePos))}{(_view.DesignationLost ? " · LOST" : "")}", _small.With(Designator).Centered());
         }
 
         private const float ArrowFromDeg = 30f;
@@ -786,7 +804,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawLockRing(World w, Aircraft me, Vector2 nosePt)
         {
-            bool denied = w.Time < Root.DeniedUntil;
+            bool denied = _view.ShotRefused;
             string block = w.ShotBlocker(me);
             var t = w.Get(me.LockTargetId);
             if (t == null || !t.Alive || !Project(Root.InterpPosition(t), out var p))
@@ -840,10 +858,10 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
-            Aircraft t = Root.GunTarget(out float best);
+            Aircraft t = HudView.GunTarget(w, me, out float best);
             if (t == null) return;
             var aim = Gunnery.Aim(me, t, out _);
-            if (Project(mePos + aim.G() * Root.AimRange, out var pp))
+            if (Project(mePos + aim.G() * _view.AimRange, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < Mathf.DegToRad(0.6f) && best < 1200f;
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
@@ -948,7 +966,7 @@ namespace AllTheCircles.Game
                 for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
                 {
                     var m = me.Threats[i];
-                    if (!Root.TsdLarge && Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
+                    if (!_view.TsdLarge && Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
                     var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
                     DrawMissileThreat(m, me, bar);
                     // No clock label or threat number beside the bar (owner's ask, 2026-12-21): the seconds under the marker stay.
@@ -997,7 +1015,7 @@ namespace AllTheCircles.Game
         private void DrawFeed()
         {
             float y = 10 * _scale;
-            foreach (var line in Root.KillFeed)
+            foreach (var line in _view.Feed)
             {
                 Text(R(20 * _scale, y, 700 * _scale, 20 * _scale), $"<color=white>{line}</color>", _small);
                 y += 18 * _scale;
@@ -1056,7 +1074,7 @@ namespace AllTheCircles.Game
         private bool Project(Vector3 world, out Vector2 screen)
         {
             var cam = Root.Cam;
-            screen = cam.UnprojectPosition(world);
+            screen = FromScreen(cam.UnprojectPosition(world));
             return !cam.IsPositionBehind(world) && screen.X >= 0 && screen.X <= W && screen.Y >= 0 && screen.Y <= H;
         }
     }

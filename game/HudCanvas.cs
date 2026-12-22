@@ -40,6 +40,21 @@ namespace AllTheCircles.Game
             set { _muted = value; if (value) { _click = null; _dragging = null; } }
         }
 
+        /// <summary>
+        /// Where the canvas is drawn on the screen: whole (the default), or shrunk into a part of it, which the debrief does
+        /// to show a player's screen beside its own controls. Drawing code keeps using the full size.
+        /// </summary>
+        protected void DrawInto(Rect2? frame)
+        {
+            _frameAt = frame?.Position ?? Vector2.Zero;
+            _frameScale = frame.HasValue ? frame.Value.Size.Y / Mathf.Max(H, 1f) : 1f;
+            DrawSetTransform(_frameAt, 0f, Vector2.One * _frameScale);
+        }
+        private Vector2 _frameAt;
+        private float _frameScale = 1f;
+        /// <summary>A point of the screen in drawing coordinates (<see cref="DrawInto"/>).</summary>
+        protected Vector2 FromScreen(Vector2 p) => (p - _frameAt) / _frameScale;
+
         protected float W => Size.X;
         protected float H => Size.Y;
 

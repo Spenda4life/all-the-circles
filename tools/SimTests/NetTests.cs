@@ -18,12 +18,14 @@ namespace AllTheCircles.Tests
             {
                 Tick = 1234, AircraftId = 3, MissileShots = 2, ViewLag = 24.5f,
                 Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Throttle = 0.8f, FireGun = true, Flares = true },
+                View = new PilotView { Person = true, TsdZoom = -1, DesignatedId = 7, Yaw = -4500, Pitch = 321, Camera = PilotView.HalfMetres(36f) },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
             Assert.That(r.Tick, Is.EqualTo(1234));
             Assert.That(r.AircraftId, Is.EqualTo(3));
             Assert.That(r.MissileShots, Is.EqualTo(2));
             Assert.That(r.ViewLag, Is.EqualTo(24.5f));
+            Assert.That(r.View, Is.EqualTo(m.View));
             Assert.That(r.Input.Pitch, Is.EqualTo(0.5f));
             Assert.That(r.Input.Roll, Is.EqualTo(-0.25f));
             Assert.That(r.Input.Throttle, Is.EqualTo(0.8f));

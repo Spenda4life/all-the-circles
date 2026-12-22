@@ -138,8 +138,8 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Draw bullets as stretched tracers from a pool.</summary>
-        public void SyncBullets(List<Bullet> bullets)
+        /// <summary>Draw bullets as stretched tracers, <paramref name="width"/> m thick, from a pool.</summary>
+        public void SyncBullets(List<Bullet> bullets, float width = 0.6f)
         {
             while (_bulletPool.Count < bullets.Count)
                 _bulletPool.Add(Visuals.Part(Shape.Cube, _root, Vector3.Zero, new Vector3(0.6f, 0.6f, 25f), new Color(1f, 0.9f, 0.3f), default, unshaded: true));
@@ -153,16 +153,18 @@ namespace AllTheCircles.Game
                 var b = bullets[i];
                 node.Position = b.Position.G();
                 if (b.Velocity.LengthSquared() > 1f) node.Quaternion = Conv.Look(b.Velocity.G());
+                node.Scale = new Vector3(width, width, 25f);
             }
         }
 
         private FlareFx _flares;
 
         /// <summary>Flares: a glowing core and a thick, curling smoke trail each (<see cref="FlareFx"/>).</summary>
-        public void SyncFlares(List<Flare> flares, float alpha, float dt)
+        /// <param name="draw">False: only lay and age the smoke (the debrief catching up after a jump).</param>
+        public void SyncFlares(List<Flare> flares, float alpha, float dt, bool draw = true)
         {
             _flares ??= new FlareFx(_root);
-            _flares.Sync(flares, alpha, dt, _root.GetViewport()?.GetCamera3D());
+            _flares.Sync(flares, alpha, dt, draw ? _root.GetViewport()?.GetCamera3D() : null);
         }
 
         private DamageSmokeFx _damage;

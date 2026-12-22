@@ -1165,6 +1165,20 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
 
+## 2026-12-22: The final kill plays again in slow motion
+
+**Decision (owner).** "After the last kill, can it just show like a slow motion replay of the last couple seconds leading up to the kill?"
+
+**Calls (agent).**
+- *Its own tape, not the match recording.* The recording holds inputs, so seeing the end means flying the whole match again, and a friend would first have to download it from the host. The last 7 s of snapshots are already there on every copy, so it starts at once, needs no new packets and no protocol change, and a skip is private.
+- *Which endings.* A jet shot down, a mid-air (both jets in the picture) and a crash. Not a timeout (no kill) and not the SAM ring, where a jet just bursts with nothing coming at it.
+- *The camera* looks past the victim at the shooter, since that shows both at any range; the usual alternative, behind the shooter, loses the victim in a missile kill from kilometres away.
+- *The victim is shown where the shooter saw it.* A friend's rounds are hit-tested against the jets as he saw them (lag compensation), so by the host's clock they would pass behind the jet that blows up.
+- *Skip is Enter or X*, not the trigger or Space: those are often held when the match ends.
+- *A friend's replay is not cut short* when the host opens the debrief early; it opens when theirs is done.
+
+**Alternatives.** Building it from the debrief (a wait, and online a download); slowing the live match down as the kill happens (nobody knows it is the last kill until it has happened, and it would slow everyone).
+
 ## Stall horn only with the limiter off; a quick stall (2026-12-22)
 
 **Owner's asks.** After flying main with a controller: the horn sounds on a plain full pull, and "I should only get that when I'm doing G override". And the stall "is a little janky": it should "immediately drop the wing, put you into a nose down and then you should be able to recover pretty quickly after that". Both replace parts of "Stalls warn early" (2026-12-15).
@@ -1215,3 +1229,15 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **SVG written by hand, PNG by an installed browser.** A drawing package would be a new dependency with its own fonts and native files. The SVG is the kept picture; the PNG is for a chat.
 
 **Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), guns at 12.5 a hit): rate jet 29% overall (goal 50%), 32% ±2 of two-circle (goal 80%), radius jet 74% ±2 of one-circle (goal 80%). With nothing set, 18% of decided fights start two-circle and 75% one-circle.
+
+## The debrief's follow view is the player's HUD (2026-12-22)
+
+**Owner's ask.** No clouds in the debrief's top-down view, and "on the follow view, can it just be what that player would have seen in their HUD?"
+
+**Calls.**
+- **It replaces the old follow view.** No names, paths or kill marks over it, and no orbit or zoom while the jet flies: the player's own look is played back. Values, log and EM diagram still switch on over it.
+- **The whole screen, shrunk,** not the HUD laid over a full-size picture: the jet list and the timeline would cover the player's feed, stores and TSD.
+- **Only what is known.** Where a player looked, their camera distance and what they had designated are now recorded; the rest is worked out from the match. A bot gets straight ahead and nothing designated, and the bar says so, rather than a guess at a target. What a player watched after being shot down isn't recorded, so a downed jet keeps the old outside camera.
+- **Friends send their look to the host** (protocol 17, replay format 7). Costs 1.3 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
+
+**Alternatives.** Recording each player's screen or HUD values (large, and a second truth beside the match); following the host's look for everyone (wrong for every jet but one).

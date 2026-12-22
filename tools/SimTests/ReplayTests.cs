@@ -158,10 +158,27 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void WhereAPlayerLookedSurvivesTheBytes()
+        {
+            var r = Replay.FromBytes(_bytes);
+            Assert.That(r.Views.Count, Is.EqualTo(r.Inputs.Count));
+            Assert.That(r.Views.SelectMany(v => v), Is.All.EqualTo(PilotView.None), "a bot has no HUD");
+            Assert.That(r.Views[0].Count, Is.EqualTo(r.Ticks / Replay.ViewTicks + 1));
+            var looked = new PilotView { Person = true, Padlock = true, TsdLarge = true, TsdZoom = 2, DesignatedId = 1, Yaw = PilotView.Angle(170.5f), Pitch = PilotView.Angle(-12.25f), Camera = PilotView.HalfMetres(41.5f) };
+            r.Views[0][5] = r.Views[0][6] = looked;
+            var back = Replay.FromBytes(r.ToBytes());
+            for (int j = 0; j < r.Views.Count; j++) Assert.That(back.Views[j], Is.EqualTo(r.Views[j]));
+            Assert.That(back.Views[0][6].YawDegrees, Is.EqualTo(170.5f));
+            Assert.That(back.Views[0][6].CameraMetres, Is.EqualTo(41.5f));
+            Assert.That(back.Views[0][6].TsdZoom, Is.EqualTo(2));
+            Assert.That(back.Views[0][6].DesignatedId, Is.EqualTo(1));
+        }
+
+        [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(6));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 5: before the match start named the jets
+            Assert.That(Replay.Version, Is.EqualTo(7));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 6: before the players' views
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

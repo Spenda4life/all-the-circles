@@ -75,7 +75,7 @@ namespace AllTheCircles.Sim.Net
 
         public void Think(World w, Aircraft self, float dt, ref ControlInput input)
         {
-            if (!_have) { input = new ControlInput(); self.ViewDelay = 0f; return; }
+            if (!_have) { input = new ControlInput(); self.ViewDelay = 0f; self.PilotView = PilotView.None; return; }
             int slot = Now - Delay;
             if (!_queue.TryGetValue(slot, out var m))
             {
@@ -88,6 +88,7 @@ namespace AllTheCircles.Sim.Net
             input = m.Input;
             // A stand-in's view lag is a good guess for the lost input's: the client renders a steady distance behind its ticks.
             self.ViewDelay = SimMath.Clamp((Delay + m.ViewLag) * SimConfig.Dt, 0f, SimConfig.MaxRewind);
+            self.PilotView = m.View;
             // The shot count is cumulative, so a stand-in or a lost message cannot swallow a shot.
             input.FireMissile = m.MissileShots > _shotsFired;
             if (input.FireMissile) _shotsFired = m.MissileShots;
@@ -110,6 +111,8 @@ namespace AllTheCircles.Sim.Net
         public readonly IPilot Pilot;
         public readonly INetLink Down, Up;
         public readonly bool Predict;
+        /// <summary>The game's, for the final kill replay: given every snapshot and flare pair as it arrives (null: nobody wants them).</summary>
+        public KillTape Tape;
         public int SnapshotTick { get; private set; } = -1;
         public float SnapshotTime { get; private set; }
         public int Snapshots { get; private set; }
@@ -191,6 +194,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public void AddFlares(int tick, Flare[] flares, SimEvent e)
         {
+            Tape?.AddFlares(tick, flares);
             _flarePairs.Add(new FlarePair { Tick = tick, Flares = flares ?? new Flare[0], Event = e, Own = e.ActorId == AircraftId });
         }
 
@@ -218,6 +222,7 @@ namespace AllTheCircles.Sim.Net
             {
                 var s = Snapshot.FromBytes(data);
                 if (s == null) continue; // broken
+                Tape?.Add(s);
                 if (Predict) Remember(s);
                 KeepRecent(s);
                 TakeRounds(s);
@@ -261,7 +266,7 @@ namespace AllTheCircles.Sim.Net
             if (input.FireMissile) _shots++;
             // How far behind this tick the other jets are shown: interpolated at the render time, or as the newest snapshot.
             float viewLag = Predict ? (RenderTime >= 0f ? tick - RenderTime / dt : 0f) : (SnapshotTick >= 0 ? tick - SnapshotTick : 0f);
-            Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots, ViewLag = viewLag }.ToBytes(), now);
+            Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots, ViewLag = viewLag, View = me.PilotView }.ToBytes(), now);
             if (!Predict) return;
             me.Fly(dt);
             me.Clearance = me.Position.Y - View.Surface(me.Position);
