@@ -1165,6 +1165,44 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
 
+## Stall horn only with the limiter off; a quick stall (2026-12-22)
+
+**Owner's asks.** After flying main with a controller: the horn sounds on a plain full pull, and "I should only get that when I'm doing G override". And the stall "is a little janky": it should "immediately drop the wing, put you into a nose down and then you should be able to recover pretty quickly after that". Both replace parts of "Stalls warn early" (2026-12-15).
+
+**Cause of the horn.** Not a flight problem: the limiter holds 24.2° at most, for both jets at every speed, and never reaches the 27° stall. The horn started at 21°. The keyboard's plain pull stops at the buffet (12°), so only the stick heard it all the time.
+
+**Calls (agent).**
+- **The horn is gated on the switch, not moved past 24°.** Moved, it would warn 3° before the stall instead of 6°, less than the override needs.
+- **A jet that runs out of speed with the limiter on (under about 40 m/s) stalls silently.** That is the ask as worded; STALL and LOW SPEED on the HUD still say so.
+- **The nose falls toward the ground, not toward the jet's belly.** A push in the jet's own axes points a banked jet at the sky or the horizon; this gives the same picture from any bank. Sideslip no longer rolls a stalled jet, which carried the wing drop on to inverted.
+- **Control comes back on small alpha and sideslip, not on speed.** Waiting for 2.4 times the stall speed was most of the old stall: seconds of flying nearly level with a dead stick. On alpha alone the hand-back skidded and jolted to -1.5 g.
+- **Holding the pull no longer holds the stall.** Holding the limiter off too stalls it again about once every two seconds.
+
+**Bots.** Harness `-- 20` before and after: no differences (bots never over-pull). **Protocol 16**, as both ends must fly the same airframe numbers.
+
+**Alternatives.** Shortening the old stall's timer only (the nose still rose first and ended level); a scripted roll and pitch (not physics, and online and replays would need to carry it).
+
+## 2026-12-22: Guns hit half as hard, and damage shows as smoke
+
+**Decision (owner).** A kill should take about twice as many gun hits as before, with everything else about the guns the same, from every side (he considered softer hits from the front and dropped it). Every hit makes the jet smoke a little more.
+
+**Calls (agent).** `GunDef.Damage` 25 → 12.5: eight hits. Damage rather than more health, so a missile near miss hurts as much as it did. The F1 Gun page's "Damage per hit" now steps by 0.5. The smoke is drawn from health rather than counted hits, so a missile's near miss smokes too, and since every snapshot already carries every jet's health this changes nothing in the network protocol (a build only plays with its own build anyway). Older replays refuse to play, as after any change of a default.
+
+**Measured** ([strategy.md](strategy.md), round 22). In the game's own 1v1 the jets' balance is unchanged, head-on gun kills halve as a share (29% → 14%), the median match goes 153 → 199 s and draws 4% → 7%.
+
+**Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).
+
+## Camera zoom (2026-12-22)
+
+**Owner's ask.** Some way to zoom out a little, and to change how zoomed in the view is.
+
+**Calls (agent).**
+- **Distance, not field of view.** Both were rendered at the same frozen moments. Moving the camera back shrinks only the player's own jet: an enemy at 1,000 m looks the same size from 24 m or 90 m behind. A field of view 25° wider shrinks everyone by over a third, and far enemies are small already.
+- **36 m by default (was 24), 16 to 90 m.** At 36 m the jet looks about 60% of the width it did; at 90 m about a fifth, still readable as a jet and its bank.
+- **The wheel in flight**, a tenth per notch, and the D-pad up and down that already zoom the large TSD (which keeps them while it is open). It is one setting with the Settings slider. The dev menu's camera distance slider is gone: two saved copies of one number would fight. The flight test takes the wheel only, as its D-pad has other jobs.
+- **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
+- **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.
+
 ## 2026-12-22: Balance goals 50/50 and 80/80, a benchmark for them, and a picture on every sim report
 
 **Decision (owner).** Over all fights the two jets win 50/50; the rate jet wins 80% of two-circle fights and the radius jet 80% of one-circle fights (this replaces 70/30). To test it, 3,000 1v1s set to each kind of fight, and the balance picture with every sim run.

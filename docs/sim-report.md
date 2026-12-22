@@ -72,7 +72,7 @@ Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate;
 |---|---|---|
 | `weapons` | `guns` | `guns` or `full` (guns and missiles) |
 | `circle` | `free` | `free` (each bot's own plan), `two-circle` or `one-circle` (both bots pick that circle at every pass) |
-| `gunDamage` | 25 | per hit, health 100 (the game: 25, four hits) |
+| `gunDamage` | 12.5 | per hit, health 100 (the game: 12.5, eight hits) |
 | `noHeadOnGunDeg` | 0 (off) | no gun shot while the target's nose is within this of the shooter |
 | `fights` | 2000 | per row (±2 points at 95%) |
 | `firstSeed` | 10001 | fight k uses seed firstSeed + k |

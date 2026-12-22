@@ -121,8 +121,8 @@ static class SimRun
         public string Weapons = "guns";
         /// <summary>free (bots fly their own plan), two-circle or one-circle (both bots pick that circle at every pass).</summary>
         public string Circle = "free";
-        /// <summary>Damage per gun hit (health 100; the game's is 25, four hits).</summary>
-        public float GunDamage = 25f;
+        /// <summary>Damage per gun hit (health 100; the game's is 12.5, eight hits).</summary>
+        public float GunDamage = 12.5f;
         /// <summary>No gun shot while the target's nose is within this many degrees of the shooter (0: head-on shots allowed).</summary>
         public float NoHeadOnGunDeg = 0f;
         public int Fights = 2000;

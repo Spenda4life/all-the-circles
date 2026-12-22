@@ -926,3 +926,23 @@ Fuel is gone (decisions.md): jets keep the weight they started a match with, the
 **The ring does the job alone.** Timeouts over all pairings go 11 → 18 of 2,250 at 2v2 and 5 → 8 at 4v4, still under 1%, mostly Flank's long way round (Flank v Pincer 1 → 3 and 1 → 4). Cap v Cap, the two teams that wait, times out 3 of 50 at 2v2 before and after, and never at 4v4. A plan's average match length moves by 7 s at most and nobody is killed by the ring. Flameouts (23 at 2v2, 18 at 4v4) are gone, and so are crashes: 12 and 9 before, all but a few from an empty tank, none after.
 
 **1v1 draws rise a little.** In the game's own 1v1 (rate jet against radius jet, `rate-radius-game` row M cut to 1,000 fights) draws go 2% → 4% and the rate jet's wins 25% → 28% (each ±3). A lone pair that can't finish each other used to be ended by a dry tank and now runs to the 8-minute backstop.
+
+## Round 22: guns hit half as hard (2026-12-22)
+
+Eight gun hits kill instead of four (decisions.md). Before is `origin/main` eb91af7, after the same with `GunDef.Damage` 12.5, both `plans 50`. Overall win %:
+
+| Plan | 2v2 before → after | 4v4 before → after |
+|---|---|---|
+| High | 51% → 47% | 53% → 47% |
+| Low | 36% → 27% | 36% → 31% |
+| Rush | 45% → 35% | 39% → 37% |
+| Bracket | 48% → 49% | 49% → 46% |
+| Bait | 58% → 66% | 63% → 66% |
+| Stack | 65% → 67% | 49% → 53% |
+| Flank | 51% → 50% | 47% → 45% |
+| Pincer | 61% → 66% | 62% → 64% |
+| Cap | 34% → 43% | 51% → 63% |
+
+**Missiles take over in team fights.** Over the `-- 100` size runs, gun kills against missile kills go 120/98 → 76/138 at 2v2 and 261/243 → 157/343 at 4v4, and the first merge decides far less (26% → 8% and 47% → 14% of first kills). Matches run longer: 113 → 139 s at 2v2, 118 → 132 s at 4v4. The waiting plan gains most (Cap, +9 and +12 points) and the hasty ones lose (Low, Rush), as rushing in no longer buys a quick gun kill at the merge. Rock-paper-scissors cycles remain at both sizes. Timeouts over all pairings go 18 → 53 of 2,250 at 2v2 (2.4%) and 8 → 17 at 4v4 (0.8%).
+
+**1v1 gets longer, with a few more draws.** In the game's own 1v1 (rate jet against radius jet, `rate-radius-game` row M cut to 1,000 fights) the rate jet wins 28% before and after (±3), the median match goes 153 → 199 s (mean 187 → 226), draws 4% → 7%, head-on gun kills 29% → 14% of gun kills. Gun kills go 813 → 681 and missile kills 147 → 238. Over 400 1v1s, a gun kill took its shooter a median of 11 rounds before and 17 after (0.4 and 0.6 s of trigger); 39% came in one burst before and 18% after. The median time from first hit to kill went from 12 s to 59 s, so a hurt, smoking jet now spends a good while in the fight.

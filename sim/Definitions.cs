@@ -136,7 +136,7 @@ namespace AllTheCircles.Sim
         /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
         /// </summary>
         public float HitScale = 1f;
-        public float Damage = 25f;          // four hits kill: rounds must hit the shape now, not a 6 m sphere
+        public float Damage = 12.5f;        // eight hits kill (owner's ask, 2026-12-22; four before)
         public float SpreadRadians = 0.003f;
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
