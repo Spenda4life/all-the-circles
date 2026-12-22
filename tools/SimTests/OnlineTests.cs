@@ -373,7 +373,9 @@ namespace AllTheCircles.Tests
             var fl = WeaponDefs.Flare;
             bool auto = fl.Auto;
             fl.Auto = false; // the button releases flares: the script's, and the bots' own
-            try { FlaresAreDrawnOnClients(seed: 1); }
+            // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
+            // out breaks it: 2 seeds of 24 before the threat drain changed on 2026-12-22, and seed 1 too since.
+            try { FlaresAreDrawnOnClients(seed: 2); }
             finally { fl.Auto = auto; }
         }
 

@@ -7,9 +7,9 @@ using NUnit.Framework;
 namespace AllTheCircles.Tests
 {
     /// <summary>
-    /// The limiter off (<see cref="PilotInput.OverPull"/>): past the flight computer's alpha limit into the stall. Below the
-    /// speed where the wing runs out before the g limit the wing stalls and the jet is out of control; above it nothing
-    /// changes (the g limit stays); let go and the jet flies out once the dive has given it speed.
+    /// The limiter off (<see cref="PilotInput.OverPull"/>). Fast, the pull goes past the g limit and pays in speed. Below the
+    /// speed where the wing runs out before the g limit it goes past the alpha limit, the wing stalls and the jet is out of
+    /// control; let go and it flies out once the dive has given it speed.
     /// </summary>
     public class OverPullTests
     {
@@ -63,14 +63,43 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void AboveCornerSpeedItChangesNothing()
+        public void FastItTurnsHarderAndPaysInSpeed([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
+                                                    [Values(260f, 320f)] float speed)
         {
-            // The g limit is the airframe's and stays: fast, the wing never reaches its alpha limit, so the switch does nothing.
-            var on = Fly(Jet(240f), 1.5f, true);
-            var off = Fly(Jet(240f), 1.5f, false);
-            Assert.That(on.Nose, Is.EqualTo(off.Nose).Within(0.01f));
-            Assert.That(on.Energy, Is.EqualTo(off.Energy).Within(0.5f));
-            Assert.That(on.PastLimit, Is.EqualTo(0f));
+            Pull Go(bool over, out float peak)
+            {
+                var b = Jet(speed, bank: 80f);
+                b.Frame = AircraftDefs.Get(type).Frame;
+                b.Fbw = AircraftDefs.Get(type).Fbw;
+                peak = 0f;
+                var sum = new Pull();
+                for (int i = 0; i < 15; i++)
+                {
+                    var r = Fly(b, 0.1f, over);
+                    sum.Path += r.Path; sum.Energy += r.Energy; sum.Speed = r.Speed;
+                    sum.PastLimit = MathF.Max(sum.PastLimit, r.PastLimit);
+                    peak = MathF.Max(peak, b.G);
+                }
+                return sum;
+            }
+            var on = Go(false, out float limitG);
+            var off = Go(true, out float overG);
+            float max = AircraftDefs.Get(type).Fbw.MaxG;
+            TestContext.WriteLine($"limiter off: {overG:0.0} g path {off.Path:0}° lost {off.Energy:0} m, {off.Speed:0} m/s; on: {limitG:0.0} g path {on.Path:0}° lost {on.Energy:0} m, {on.Speed:0} m/s");
+            Assert.That(limitG, Is.LessThan(max + 0.5f), "the limiter still holds its g");
+            Assert.That(overG, Is.InRange(max * 1.3f, max * FlightDefaults.Fbw.OverG + 0.7f), "well past the limit, to the limiter-off g");
+            Assert.That(off.Path, Is.GreaterThan(on.Path * 1.2f), "a harder turn");
+            Assert.That(off.Energy, Is.GreaterThan(on.Energy * 1.4f), "paid for in energy");
+            Assert.That(off.PastLimit, Is.Zero, "the extra g alone doesn't take the wing past its limit");
+        }
+
+        [Test]
+        public void HeldUntilTheSpeedIsGoneItStalls()
+        {
+            var b = Jet(260f, bank: 80f);
+            for (int i = 0; i < 80 && !b.InStall; i++) Fly(b, 0.1f, true);
+            Assert.That(b.InStall, Is.True);
+            Assert.That(b.Speed, Is.LessThan(b.BestTurnSpeed * 1.05f), "only once it is down to the corner speed");
         }
 
         [Test]

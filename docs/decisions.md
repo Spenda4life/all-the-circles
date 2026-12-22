@@ -1256,3 +1256,18 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Protocol 18, replay format 8:** the size travels in the lobby, the LAN reply and the match start, and a missile's team takes three bits. Everyone needs the same build, as always; older replays don't open.
 
 **Alternatives.** Respawns with a kill target (a different game: needs spawn safety and rearming rules); a separate mode menu (one more page before flying).
+
+## 2026-12-22: Limiter off pulls past the g limit; hard turns shake missiles off faster
+
+**Owner's ask.** High-g turns should eat threat a little faster, and "we should be able to take off that G limiter and really pull hard... trade energy for turns. And kind of bleed energy to eat away at that threat." Fast, the switch did nothing. This reverses the 2026-12-12 call that kept the g limit on.
+
+**Calls (agent).**
+- **1.5 times each jet's own limit** (`FlyByWire.OverG`), not a fixed g, so the rate jet stays the harder puller. It is on the F1 Feel page.
+- **Only to the 24° alpha limit while fast.** With the alpha limit open too, the extra g would stall the wing at once from up to 1.2 times the corner speed. Held until the speed is gone it still stalls, with the horn first: that is the price of holding on too long.
+- **No made-up energy cost.** The 2026-12-12 worry was a free better turn. Since #116 the wing's drag climbs steeply with the pull, and the measured cost is real: 1.5 s from 260 m/s costs the rate jet 820 m of energy height against 49 m on the limiter.
+- **Turn drain 0.3 to 0.4, energy drain 0.25 to 0.35.** A full pull on the limiter takes about a third more threat; a gentle turn, about a point more in 3 s. Raising the energy drain alone left the radius jet, which bleeds little on its limiter, almost unchanged.
+- **Protocol 19:** both ends must fly the same jet.
+
+**Measured** (balance benchmark, 9,000 fights before and after; bots don't use the switch, so this is the drain alone): rate jet wins 30.5% of decided fights before and 30.7% after, 32% and 32% of two-circle; radius jet 74% and 74% of one-circle. Missile kills 2,025 to 1,956 (-3%).
+
+**Alternatives.** Bots using it when defending a missile (they defend at corner speed, where it stalls them, so they would need to come in faster: a follow-up once the owner has flown it). A threat bonus above some g (a new rule for what energy already does).
