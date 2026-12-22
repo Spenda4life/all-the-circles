@@ -404,8 +404,18 @@ namespace AllTheCircles.Tests
         {
             var w = new World(1, Terrain.Shared);
             T.Park(w, 1);
-            var slope = new Vector3(-4911.8955f, 1459.5966f, -3848.993f); // Carrier v Delta seed 164, 46 s before the crash
-            var uphill = SimMath.SafeNormalize(SimMath.Flat(new Vector3(-51.178474f, 0f, 29.662422f)), SimMath.Forward);
+            // 300 m over the steepest side of the hills where Carrier v Delta seed 164 crashed, facing up it.
+            Vector3 slope = default, uphill = default;
+            float steepest = 0f;
+            for (float x = -8000f; x <= -2000f; x += 100f)
+                for (float z = -7000f; z <= -1000f; z += 100f)
+                {
+                    var rise = new Vector3(w.Surface(x + 500f, z) - w.Surface(x - 500f, z), 0f, w.Surface(x, z + 500f) - w.Surface(x, z - 500f));
+                    if (rise.Length() <= steepest) continue;
+                    steepest = rise.Length();
+                    slope = new Vector3(x, w.Surface(x, z) + 300f, z);
+                    uphill = Vector3.Normalize(rise);
+                }
             var slow = T.Jet(w, 0, slope, uphill, 60f);
             Assert.That(Autopilot.EscapeHeading(w, slow, uphill, SimConfig.MinClearance, false, out Vector3 away), Is.True);
             Assert.That(away.Y, Is.EqualTo(0f), "level");

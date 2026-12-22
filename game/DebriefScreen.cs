@@ -78,7 +78,8 @@ namespace AllTheCircles.Game
         private DebriefCamera _lastCamera;
         private int _lastFollow = -1;
 
-        public static Terrain Terrain => Terrain.Shared;
+        /// <summary>The ground at the match's start spot; the map as it is until a debrief is open.</summary>
+        private Terrain Terrain => Player?.Debrief.Terrain ?? Terrain.Shared;
 
         /// <summary>
         /// Starts building the debrief of a replay's <paramref name="bytes"/> off the main thread; the follow camera starts on
@@ -101,7 +102,7 @@ namespace AllTheCircles.Game
             if (followJet < 0) _followJet = Math.Max(0, replay.Start.SlotOf(0)); // the recording's own player
             _replay = replay;
             UseRecordingsTuning();
-            var terrain = Terrain;
+            var terrain = Terrain.Shared;
             _building = Task.Run(() =>
             {
                 Debrief.TryBuild(replay, terrain, out var d, out var error);
@@ -195,6 +196,7 @@ namespace AllTheCircles.Game
         {
             Player = new DebriefPlayer(debrief, _followJet);
             Marks = new DebriefMarks(debrief);
+            Scenery.Show(debrief.Terrain);
             if (_autoplay) { Player.SetSpeed(_autoSpeed); Player.Play(); }
             Picture = debrief.At(0f);
             _world = DebriefWorld.Can(debrief) ? new DebriefWorld(debrief) : null;

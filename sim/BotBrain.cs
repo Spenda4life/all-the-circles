@@ -628,14 +628,14 @@ namespace AllTheCircles.Sim
 
         // ---------------------------------------------------------------- team plan
 
-        private static Vector3 Home(int team) => new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth);
+        private static Vector3 Home(World w, int team) => SimMath.Yaw(new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth), w.StartHeading);
 
         /// <summary>Where the enemy probably is: a contact, else the freshest map blip moved on along its heading, else their side's start.</summary>
         private static Vector3 EnemyGuess(World w, Aircraft me, Aircraft target)
         {
             if (target != null) return SimMath.Flat(target.Position);
             Vector3 centre = SimMath.Flat(me.Position);
-            Vector3 best = Home(1 - me.Team);
+            Vector3 best = Home(w, 1 - me.Team);
             float bestD = float.MaxValue;
             foreach (var blip in w.Sweep[me.Team].Values)
             {
@@ -653,7 +653,7 @@ namespace AllTheCircles.Sim
             if (target != null) return SimMath.SafeNormalize(SimMath.Flat(target.Velocity), SimMath.Flat(target.Forward));
             Vector3 sum = Vector3.Zero;
             foreach (var blip in w.Sweep[me.Team].Values) sum += SimMath.Flat(blip.Heading);
-            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
+            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(w, me.Team) - Home(w, 1 - me.Team), SimMath.Forward));
         }
 
         /// <summary>
@@ -699,7 +699,7 @@ namespace AllTheCircles.Sim
             if (r.Hold)
             {
                 // A combat air patrol: circle a point at home, offset by the role, and wait.
-                Vector3 post = Home(me.Team) * 0.8f + new Vector3(r.Lateral, 0, 0);
+                Vector3 post = Home(w, me.Team) * 0.8f + SimMath.Yaw(new Vector3(r.Lateral, 0, 0), w.StartHeading);
                 Vector3 off = SimMath.Flat(post - me.Position);
                 float k = off.Length() / 4000f;
                 float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);

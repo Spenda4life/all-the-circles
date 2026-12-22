@@ -189,7 +189,7 @@ namespace AllTheCircles.Sim
             d.Held = p.Held;
             d.Views = replay.Views;
             d.Start = replay.Start;
-            d.Terrain = terrain;
+            d.Terrain = p.World.Terrain; // the map at the match's start spot
             return d;
         }
 

@@ -118,12 +118,14 @@ namespace AllTheCircles.Sim.Net
             return all;
         }
 
-        /// <summary>The match's world as built, before anyone is seated: the jets in their places.</summary>
+        /// <summary>The match's world as built, before anyone is seated: the jets in their places, at the start spot the seed draws.</summary>
         public static World Build(MatchStart s, Terrain terrain)
         {
             var jets = Jets(s);
-            return s.FreeForAll > 0 ? World.CreateFreeForAll(jets, s.Seed, terrain)
-                                    : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain);
+            var spot = StartSpots.Of(s.Seed);
+            terrain = terrain?.At(spot);
+            return s.FreeForAll > 0 ? World.CreateFreeForAll(jets, s.Seed, terrain, spot.Heading)
+                                    : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
         }
 
         /// <summary>Pylons and jet in one byte (2 bits each pylon, the jet above): the lobby packet carries a start with every dev-menu value, so bytes count.</summary>

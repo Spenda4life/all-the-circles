@@ -344,6 +344,9 @@ namespace AllTheCircles.Sim
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 4000f;
         public static float SpawnSpeed = 220f;
+        public const float SpawnSpacing = 300f;    // m between teammates abreast: close enough to slide into a tight formation before the first sweep
+        public const float SpawnClearRun = 4000f;  // m ahead of a free-for-all jet's start...
+        public const float SpawnClearance = 900f;  // ...with at least this much height over the ground
         public static float MergeRange = 8000f;
         public const float CrashClearance = 2f;     // m above the ground or sea
         // Mid-air: two jets collide when their hulls touch (Flight.JetHull: the drawn jet, wings, fin and all), each scaled

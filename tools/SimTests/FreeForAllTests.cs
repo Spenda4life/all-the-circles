@@ -38,7 +38,9 @@ namespace AllTheCircles.Tests
             foreach (var a in w.Aircraft)
             {
                 Assert.That(SimMath.Flat(a.Position).Length(), Is.EqualTo(SimConfig.SpawnDepth).Within(1f));
-                Assert.That(a.Altitude, Is.EqualTo(SimConfig.SpawnAltitude).Within(0.1f));
+                Assert.That(a.Altitude, Is.GreaterThanOrEqualTo(SimConfig.SpawnAltitude - 0.1f), "higher where the circle crosses mountains");
+                Assert.That(a.Altitude, Is.EqualTo(w.Aircraft[0].Altitude).Within(0.1f), "but nobody above anybody");
+                Assert.That(a.Clearance, Is.GreaterThanOrEqualTo(SimConfig.SpawnClearance - 1f));
                 Assert.That(SimMath.Angle(a.Velocity, -SimMath.Flat(a.Position)), Is.LessThan(0.01f));
                 Assert.That(w.Aircraft.Where(b => b != a).Min(b => Vector3.Distance(a.Position, b.Position)), Is.EqualTo(side).Within(5f));
                 Assert.That(a.LeaderId, Is.LessThan(0));

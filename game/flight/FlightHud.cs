@@ -12,6 +12,8 @@ namespace AllTheCircles.Game
     {
         public FlightLab Lab;      // the flight test's extras (help, data, pause); null in the match
         public FlightBody Body;
+        /// <summary>The ground under it: the match's, at its start spot.</summary>
+        public Terrain Ground = Terrain.Shared;
         public Camera3D Cam;
         /// <summary>The part of the screen it is drawn in (the debrief), or null for all of it.</summary>
         public Rect2? Frame;
@@ -176,7 +178,7 @@ void fragment() {
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
             Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), "ft MSL", small);
             // Height above what is under the jet, ground or sea: what matters low down, where the MSL number can mislead.
-            float agl = b.Position.Y - Terrain.Shared.Surface(b.Position.X, b.Position.Z);
+            float agl = b.Position.Y - Ground.Surface(b.Position.X, b.Position.Z);
             if (agl < AglShowBelow) // only when low (owner's ask, 2026-12-21)
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });

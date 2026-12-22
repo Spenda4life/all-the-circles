@@ -54,6 +54,8 @@ namespace AllTheCircles.Sim
         public int Teams { get; private set; } = 2;
         /// <summary>The most teams a match can have: a full free-for-all.</summary>
         public const int MaxTeams = 8;
+        /// <summary>Team 0's heading at the start, radians (<see cref="StartSpot"/>).</summary>
+        public float StartHeading { get; private set; }
         public float TimeLimit = SimConfig.TimeLimit;
         /// <summary>The kill cause of a jet that stayed outside the SAM ring too long (#113).</summary>
         public const string SamKill = "fell to the SAMs";
@@ -93,9 +95,9 @@ namespace AllTheCircles.Sim
         /// Standard match layout: teams start 30 km apart, facing each other.
         /// Every aircraft gets a bot unless a pilot is assigned afterwards.
         /// </summary>
-        public static World CreateMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null)
+        public static World CreateMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null, float heading = 0f)
         {
-            var w = new World(seed, terrain);
+            var w = new World(seed, terrain) { StartHeading = heading };
             w.SpawnTeam(team0, 0);
             w.SpawnTeam(team1, 1);
             w.UpdateSweep();
@@ -107,10 +109,10 @@ namespace AllTheCircles.Sim
         /// Free-for-all layout: the jets start evenly round a circle as wide as the teams' start distance, all facing its
         /// middle, so nobody starts behind anybody. Who starts next to whom is drawn from the seed.
         /// </summary>
-        public static World CreateFreeForAll(IList<AircraftType> jets, int seed, Terrain terrain = null)
+        public static World CreateFreeForAll(IList<AircraftType> jets, int seed, Terrain terrain = null, float heading = 0f)
         {
             if (jets.Count > MaxTeams) throw new ArgumentException($"a free-for-all takes at most {MaxTeams} jets");
-            var w = new World(seed, terrain) { FreeForAll = true, Teams = jets.Count };
+            var w = new World(seed, terrain) { FreeForAll = true, Teams = jets.Count, StartHeading = heading };
             var place = new int[jets.Count];
             for (int i = 0; i < place.Length; i++) place[i] = i;
             for (int i = place.Length - 1; i > 0; i--)
@@ -118,10 +120,17 @@ namespace AllTheCircles.Sim
                 int j = (int)(w.Random.NextUInt() % (uint)(i + 1));
                 (place[i], place[j]) = (place[j], place[i]);
             }
+            var outwards = new Vector3[jets.Count];
+            for (int i = 0; i < outwards.Length; i++) outwards[i] = SimMath.Yaw(-SimMath.Forward, heading + place[i] * 2f * MathF.PI / jets.Count);
+            // Round the circle some jets may start over mountains: then everyone starts higher, so nobody has the height on anybody.
+            float altitude = SimConfig.SpawnAltitude;
+            foreach (var o in outwards)
+                for (float d = 0f; d <= SimConfig.SpawnClearRun; d += Flight.Terrain.Cell)
+                    altitude = Math.Max(altitude, w.Surface(o * (SimConfig.SpawnDepth - d)) + SimConfig.SpawnClearance);
             for (int i = 0; i < jets.Count; i++)
             {
-                Vector3 outward = SimMath.Yaw(-SimMath.Forward, place[i] * 2f * MathF.PI / jets.Count);
-                var pos = outward * SimConfig.SpawnDepth + new Vector3(0, SimConfig.SpawnAltitude, 0);
+                Vector3 outward = outwards[i];
+                var pos = outward * SimConfig.SpawnDepth + new Vector3(0, altitude, 0);
                 w.Spawn(jets[i], i, pos, -outward, SimConfig.SpawnSpeed, new BotBrain(w.Random.NextUInt().GetHashCode()));
             }
             w.UpdateSweep();
@@ -134,9 +143,10 @@ namespace AllTheCircles.Sim
             float side = team == 0 ? -1f : 1f;
             for (int i = 0; i < types.Count; i++)
             {
-                float lateral = (i - (types.Count - 1) * 0.5f) * 800f + Random.Range(-100f, 100f);
-                var pos = new Vector3(lateral, SimConfig.SpawnAltitude, side * SimConfig.SpawnDepth);
-                Spawn(types[i], team, pos, new Vector3(0, 0, -side), SimConfig.SpawnSpeed, new BotBrain(Random.NextUInt().GetHashCode()));
+                // Left to right as the team faces, the order the plans' places run in (Plans.Abreast), so nobody starts by crossing a teammate.
+                float lateral = -side * (i - (types.Count - 1) * 0.5f) * SimConfig.SpawnSpacing + Random.Range(-30f, 30f);
+                var pos = SimMath.Yaw(new Vector3(lateral, SimConfig.SpawnAltitude, side * SimConfig.SpawnDepth), StartHeading);
+                Spawn(types[i], team, pos, SimMath.Yaw(new Vector3(0, 0, -side), StartHeading), SimConfig.SpawnSpeed, new BotBrain(Random.NextUInt().GetHashCode()));
             }
         }
 

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using NUnit.Framework;
 
@@ -33,7 +35,8 @@ namespace AllTheCircles.Tests
                 worst = Math.Max(worst, Math.Abs(T.Sample(j, Terrain.Size - 1) - T.Sample(j, 0)));
             }
             float typical = 0f;
-            for (int j = 0; j < Terrain.Size; j += 7) typical = Math.Max(typical, Math.Abs(T.Sample(100, j) - T.Sample(101, j)));
+            for (int i = 100; i < Terrain.Size; i += 400) // several columns: one may miss the steep mountains the seam crosses
+                for (int j = 0; j < Terrain.Size; j += 7) typical = Math.Max(typical, Math.Abs(T.Sample(i, j) - T.Sample(i + 1, j)));
             Assert.That(worst, Is.LessThan(typical * 1.5f + 1f), "the edge step is no bigger than an ordinary one");
             Assert.That(T.Height(-25f, 1234f), Is.EqualTo(T.Height(Terrain.Tile - 25f, 1234f)).Within(0.01f));
         }
@@ -49,6 +52,55 @@ namespace AllTheCircles.Tests
             Assert.That(low / n, Is.GreaterThan(0.2f));
             Assert.That(high / n, Is.InRange(0.003f, 0.15f));
             Assert.That(T.Max, Is.InRange(1800f, 3200f));
+        }
+
+        [Test]
+        public void EverySpotStartsBothTeamsOverLowGroundWithAClearRun()
+        {
+            foreach (var spot in StartSpots.All)
+                foreach (var s in new[] { spot, spot.Swapped() })
+                {
+                    var ground = T.At(s);
+                    var team = new AircraftType[4];
+                    var w = World.CreateMatch(team, team, 5, ground, s.Heading);
+                    foreach (var a in w.Aircraft)
+                    {
+                        Assert.That(SimMath.Angle(a.Forward, -SimMath.Flat(a.Position)), Is.LessThan(0.1f), $"{s.Name}: faces the middle");
+                        float top = 0f;
+                        for (float d = 0f; d <= 5000f; d += 50f) { var p = a.Position + a.Forward * d; top = Math.Max(top, ground.Surface(p.X, p.Z)); }
+                        Assert.That(top, Is.LessThan(800f), $"{s.Name}: ground in the first 5 km");
+                    }
+                    var ends = w.Aircraft[0].Forward - w.Aircraft[4].Forward;
+                    Assert.That(ends.Length(), Is.EqualTo(2f).Within(0.01f), $"{s.Name}: the teams face each other");
+                    float peak = 0f;
+                    for (float x = -6000f; x <= 6000f; x += 200f)
+                        for (float z = -6000f; z <= 6000f; z += 200f) peak = Math.Max(peak, ground.Surface(x, z));
+                    TestContext.WriteLine($"REPORT {s.Name}: highest ground near the middle {peak:0} m");
+                    Assert.That(peak, Is.GreaterThan(1200f), $"{s.Name}: something to fight round");
+                }
+        }
+
+        [Test]
+        public void ASpotMovesTheMapNotItsShape()
+        {
+            var s = StartSpots.All[0];
+            var g = T.At(s);
+            Assert.That(g.Heights, Is.SameAs(T.Heights));
+            Assert.That(g.Height(1234f, -5678f), Is.EqualTo(T.Height(18000f + 1234f, -18000f - 5678f)).Within(0.5f));
+            Assert.That(g.At(StartSpots.All[1]).OriginI, Is.EqualTo(T.At(StartSpots.All[1]).OriginI), "a spot is a place on the map, not a step from the last one");
+        }
+
+        [Test]
+        public void SeedsDrawEverySpotAboutEqually()
+        {
+            var n = new Dictionary<(string, float), int>();
+            for (int seed = 1; seed <= 7000; seed++)
+            {
+                var s = StartSpots.Of(seed);
+                n[(s.Name, s.Heading)] = n.GetValueOrDefault((s.Name, s.Heading)) + 1;
+            }
+            Assert.That(n.Count, Is.EqualTo(14), "seven places, either end");
+            foreach (var kv in n) Assert.That(kv.Value, Is.InRange(400, 600), kv.Key.ToString());
         }
 
         [Test]

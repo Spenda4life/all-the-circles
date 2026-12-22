@@ -1302,3 +1302,20 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Drawn only.** Snapshots don't carry the starting threat, so the HUD notes it when the bar first shows. The debrief looks it up in its frames, so jumping into the middle of a shot shows the same marker.
 
 **Alternatives.** A plain mirror (above); sending the launch threat online (a protocol bump for one mark on the HUD).
+
+## 2026-12-22: More mountains, and seven random start spots
+
+**Owner's ask.** "We want a little more terrain... let the map be the map. But have starting position more randomized": pick six or seven starting positions, "and then we just randomly pick one."
+
+**Calls (agent).**
+- **One fixed map, more of it high.** Ground over 1,000 m goes from 12% to 23% of the map and peaks from 2,570 to 3,050 m, with valleys a few kilometres wide and some mountain islands. Jets start above every peak.
+- **Seven spots, either end: 14 starts.** The spot comes from the match's seed, so nothing new is sent, but both ends need the same ground: protocol 20. Each spot was chosen for low ground (under 800 m) over both teams' first 5 km and high ground between them; TerrainTests holds that.
+- **The map moves, not the arena.** The ring, the bots and the network all measure from the origin, so `Terrain.At` shifts where the heights are read from and the teams' line is turned round the origin.
+- **Teammates 300 m apart, was 800,** so a tight formation can form before the first ground sweep. They now stand left to right as their team faces: red's order was mirrored, so its bots crossed to their places in the plan, and at 300 m they hit each other.
+- **A free-for-all starts higher when its circle crosses mountains,** everyone by the same amount.
+- **The drawn ground was 25 m off the ground jets hit** (half a cell, from how a texture is sampled). Fixed: on steep slopes it was the difference between a pass and a crash.
+- **The map and start distance stay as they are.** The owner wondered if the 10 s wait for the first sweep needs more room. Bot teams come within 8 km at 47 to 51 s on average and 36 s at the earliest twentieth, so 26 s or more are left after it.
+
+**Measured** (150 seeds a size before, 100 to 150 after, the game's own bot matches): crashes went from 0 to 11 of 300 jets in 1v1, 0 of 600 to 4 of 400 in 2v2 and 1 of 1,200 to 8 of 800 in 4v4. In 22 of those 23 it is the radius jet, slow, sinking into high ground: a known bot weakness that sea level used to hide. Teammates colliding: 22 of 1,200 before, 2 of 800 after in 4v4.
+
+**Alternatives.** A new random map each match (the owner is happy with one, and a known map can be learned); a wider start (above).
