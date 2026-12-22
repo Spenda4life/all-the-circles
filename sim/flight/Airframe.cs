@@ -67,6 +67,13 @@ namespace AllTheCircles.Sim.Flight
         /// jet on dry power keeps most of its own.
         /// </summary>
         public float StaticDryShare = 0.7f, StaticBurnerShare = 0f, RamMach = 0.75f;
+        /// <summary>
+        /// What the burner adds on top while the wing flies clean, as a share of its full self at the peak, half of
+        /// <see cref="RamMach"/>: holding it climbs and speeds up (owner, 2026-12-22). It fades from
+        /// <see cref="BoostFadeAlpha"/> to nothing at <see cref="SuctionLossStart"/>, so a hard turn costs what it did.
+        /// </summary>
+        public float BurnerBoost = 0.75f;
+        public float BoostFadeAlpha = 0.105f; // rad (6°)
         /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
         public float BurnerHeat = 3f;
 

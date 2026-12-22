@@ -288,7 +288,7 @@ namespace AllTheCircles.Sim.Flight
         private void Forces(Air a, out Vector3 force, out Vector3 moment)
         {
             var f = Frame;
-            force = new Vector3(0, 0, Thrust(a.Density, a.Mach));
+            force = new Vector3(0, 0, Thrust(a.Density, a.Mach, a.Alpha));
             moment = Vector3.Zero;
             if (a.Speed < 1f) return;
 
@@ -326,17 +326,26 @@ namespace AllTheCircles.Sim.Flight
 
         // ------------------------------------------------------------------ engine
 
-        /// <summary>Newtons at this air density and Mach number: less in thin air, and less slow (no ram recovery), mostly the burner's.</summary>
-        public float Thrust(float density, float mach)
+        /// <summary>
+        /// Newtons at this air density, Mach number and alpha: less in thin air, and less slow (no ram recovery), mostly the burner's.
+        /// Flying clean, the burner gets a boost on top (<see cref="Airframe.BurnerBoost"/>).
+        /// </summary>
+        public float Thrust(float density, float mach, float alpha)
         {
             // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
-            float slow = 1f - SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
-            slow *= slow;
+            float ram = SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
+            float slow = (1f - ram) * (1f - ram);
             float lapse = Lapse(density);
             float dry = Frame.DryThrust * Math.Min(Power, 1f) * (1f - (1f - Frame.StaticDryShare) * slow);
-            float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow);
+            // Nothing extra standing still (a jet hanging on its burner still falls) or from RamMach (top speed is unchanged).
+            float boost = Frame.BurnerBoost * 4f * ram * (1f - ram) * CleanWing(alpha);
+            float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow + boost);
             return (dry + burner) * lapse;
         }
+
+        /// <summary>1 while the wing flies clean (climbing, speeding up), falling to 0 at the buffet onset.</summary>
+        private float CleanWing(float alpha) =>
+            1f - SimMath.Clamp01((Math.Abs(alpha) - Frame.BoostFadeAlpha) / Math.Max(Frame.SuctionLossStart - Frame.BoostFadeAlpha, 0.01f));
 
         /// <summary>How thrust falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
         public static float Lapse(float density) => MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
@@ -408,7 +417,7 @@ namespace AllTheCircles.Sim.Flight
             }
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
-            float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
+            float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach, a.Alpha) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
             // Approach that alpha no faster than the elevator can stop the nose: braking with a share of its authority, after
             // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
             // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.

@@ -889,7 +889,7 @@ namespace AllTheCircles.Game
         private void DrawShotThreat(Aircraft me, Aircraft t, Vector2 at)
         {
             var th = WeaponDefs.Threat;
-            float full = th.MaxBuilt + th.MaxBase, bw = 120 * _scale, bh = 7 * _scale;
+            float full = th.MaxMissile, bw = 120 * _scale, bh = 7 * _scale;
             var bar = R(at.X - bw / 2f, at.Y, bw, bh);
             Fill(bar, new Color(1, 1, 1, 0.15f));
             float baseT = Mathf.Min(t.BaseThreat, me.LockThreat), built = me.LockThreat - baseT;
@@ -954,7 +954,7 @@ namespace AllTheCircles.Game
         private void DrawMissileThreat(Missile m, Aircraft me, Rect2 bar)
         {
             var th = WeaponDefs.Threat;
-            float full = th.MaxBuilt + th.MaxBase, now = Now;
+            float full = th.MaxMissile, now = Now;
             if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState { ShownAge = m.Age, ShownThreat = m.Threat };
             st.Seen = now;
             if (m.Warned is { } warned) (st.ShownAge, st.ShownThreat) = warned;

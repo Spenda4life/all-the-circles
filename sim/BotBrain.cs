@@ -188,7 +188,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is threat handed to its lock
-        /// (the base threat alone is most of the way to its lock tone), so a pilot who sees it stays on dry power.
+        /// (a few seconds of it are a lock tone by themselves), so a pilot who sees it stays on dry power.
         /// </summary>
         private static bool LiningUp(Aircraft enemy, Aircraft me)
         {

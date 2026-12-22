@@ -175,14 +175,16 @@ namespace AllTheCircles.Sim
         public float BuildAstern = 20f;    // per s from dead astern, falling in a straight line to 0 on the beam (and ahead of it)
         public float Drain = 15f;          // per s once the target is out of the cone
         public float MaxBuilt = 100f;
-        public float MaxBase = 30f;        // base threat: the afterburner's, the same for every enemy
-        public float BaseRise = 1.5f;      // s of burner from 0 to full base threat
-        public float BaseFall = 6f;        // s from full to 0 off the burner
+        // Base threat: the afterburner's, the same for every enemy. It builds for as long as the burner is held (owner, 2026-12-22):
+        // a burst is cheap, a long burn hands any jet behind a shot that can't be shaken.
+        public float MaxBase = 150f;       // as much as a missile can carry, so there is no early limit
+        public float BurnerBuild = 5f;     // per s on the burner: the good-shot line after 7 s, all of it after 30
+        public float BurnerCool = 5f;      // per s off it
         public float ShotLine = 35f;       // the growl turns to the lock tone here; bots fire from here
-        public float MaxMissile = 150f;    // a missile's threat never passes this
+        public float MaxMissile = 150f;    // a shot's or missile's threat never passes this: the full length of the HUD's threat bars
 
         // In flight
-        public float BurnerFeed = 12f;     // per s added to each missile on you at full base threat
+        public float BurnerFeed = 30f;     // per s added to each missile on you at full base threat, less in proportion below it
         public float TurnDrain = 0.4f;     // per s for each degree a second of turn
         public float EnergyDrain = 0.35f;  // per s for each m/s a second of energy bled (speed lost, climbs counted as speed)
         public float FlareChunk = 1f;      // a flare pair's chunk before distance and stacking

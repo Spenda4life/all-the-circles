@@ -79,7 +79,9 @@ namespace AllTheCircles.Sim
             Add("Threat", "Burner feed (/s)", 0, 60, 1, () => th.BurnerFeed, v => th.BurnerFeed = v);
             Add("Threat", "Turn drain", 0, 2, 0.05f, () => th.TurnDrain, v => th.TurnDrain = v);
             Add("Threat", "Energy drain", 0, 2, 0.05f, () => th.EnergyDrain, v => th.EnergyDrain = v);
-            Add("Threat", "Burner max", 0, 100, 1, () => th.MaxBase, v => th.MaxBase = v);
+            Add("Threat", "Burner max", 0, 150, 1, () => th.MaxBase, v => th.MaxBase = v);
+            Add("Threat", "Burner build while held (/s)", 0, 40, 0.5f, () => th.BurnerBuild, v => th.BurnerBuild = v);
+            Add("Threat", "Burner cool once off (/s)", 0, 40, 0.5f, () => th.BurnerCool, v => th.BurnerCool = v);
             Add("Threat", "Flare stack", 1, 3, 0.05f, () => th.FlareStack, v => th.FlareStack = v);
             Add("Threat", "Flare chunk", 0, 20, 0.25f, () => th.FlareChunk, v => th.FlareChunk = v);
 
@@ -232,6 +234,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
             Add(jet, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
+            Add(jet, "Burner boost: climb and speed up (0 = the old burner)", 0, 2, 0.05f, () => f.BurnerBoost, v => f.BurnerBoost = v);
             Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
