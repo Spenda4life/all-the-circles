@@ -519,7 +519,7 @@ namespace AllTheCircles.Tests
             Assert.That(s.Clients.Select(c => c.FreeForAll), Is.All.EqualTo(3));
             Assert.That(s.Server.CreateMatch(1).FreeForAll, Is.EqualTo(5), "raised to seat all five");
             s.Launch(seed: 5, freeForAll: 7);
-            Assert.That(s.World.Get(6).Pilot, Is.InstanceOf<BotBrain>().With.Field("Level").SameAs(BotLevels.Hard));
+            Assert.That((s.World.Get(6).Pilot as BotBrain)?.Level, Is.SameAs(BotLevels.Hard));
             Assert.That(s.World.Aircraft.Count, Is.EqualTo(7));
             Assert.That(s.World.Aircraft.Count(a => a.IsPlayer), Is.EqualTo(5));
             var shooter = s.World.Get(6);

@@ -1403,6 +1403,23 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Idle only (barely noticeable); a toggle (easy to forget); a trigger for a partial brake (both are taken).
 
+## 2026-12-22: The burner climbs and speeds up harder, and its threat has no early limit
+
+**Owner's ask.** "Holding burner should be effective at gaining speed and altitude but you should continue to build heat / threat. There seems to be a limit right now." He had been in full burner and "could barely climb and gain speed". Straight into main; the numbers are to be tuned as we go.
+
+**Calls (agent).**
+- **More thrust only while the wing flies clean.** The burner was made weak when slow on purpose (#116), so that over-pulling costs speed. The new boost is for climbing and speeding up, and fades out before the buffet starts, so a hard turn pays as before. It is nothing standing still, so a jet can't hang on its burner, and nothing from Mach 0.75, so top speed stays.
+- **Threat builds 5 a second while the burner is held, up to 150,** the most a missile can carry. It used to fill to 30 in 1.5 s and stop. Short bursts are now cheaper than before (2 s: 10, was 30), long burns far dearer (20 s: 100, was 30). It cools at 5 a second, as before.
+- **The burner's feed to a missile in flight follows it:** 30 a second at 150, in proportion below (6 at 30, was 12).
+- **The threat bars and the arc under the tail now run to 150** (were 130), so a full bar is still the most there is.
+- **The seeker's heat is unchanged.** It only decides what a missile can see; threat is the number that says how dangerous a burn is.
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, same seeds, before → after): rate jet 51% → 54% overall, 64% → 66% ±2 of two-circle, radius jet 62% → 59% ±2 of one-circle; nothing set 48% → 48%. Missile kills with nothing set 1,023 → 1,330 of 3,000 fights, draws 8% → 4%. Turning (4,000 m, default jet): full stick still bleeds 41 kt/s through the corner and settles at 12.3°/s; the best sustained turn is 18.3°/s at 205 m/s (17.9 at 180). No bot or jet number was retuned for it.
+
+**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. A bot that burns in bursts is the next step.
+
+**Alternatives.** More burner thrust at every speed (raises top speed, and makes hard turns free again); taking away the slow-speed loss (`StaticBurnerShare` 1: only 6 to 11% more climb at 300 kt, and it lets a jet hang on its burner).
+
 ## 2026-12-22: Bot difficulty: Easy, Medium, Hard
 
 **Owner's ask.** "Add a bot difficulty setting. Just easy medium hard."
@@ -1418,12 +1435,12 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 | | 1v1 | 2v2 | 4v4 |
 |---|---|---|---|
-| Hard beats Medium | 85% ±3 | 78% ±6 | 80% ±6 |
-| Medium beats Easy | 82% ±3 | 74% ±6 | 76% ±6 |
-| Hard beats Easy | 94% ±2 | 89% ±4 | 92% ±4 |
+| Hard beats Medium | 83% ±3 | 84% ±5 | 87% ±5 |
+| Medium beats Easy | 84% ±3 | 77% ±6 | 78% ±6 |
+| Hard beats Easy | 95% ±2 | 91% ±4 | 88% ±5 |
 
-Easy bots hit the ground in 11 of 600 1v1s against Medium (Medium: 5). How the levels feel against a person is for a play-test.
+With the new burner in. Easy bots hit the ground in 8 of 600 1v1s against Medium (Medium: 4). How the levels feel against a person is for a play-test.
 
-**Tried** (1v1, 400 matches each against Medium): quicker missile shots, quicker reactions, perfect aim steadiness and never missing a missile each changed nothing (49 to 52%), and the best pilot of the old random draw won 44%. The gun decides these fights: a wider firing cone alone gave 62%, not jinking 63%, aiming less far ahead 60%, all three 86%. Without the wider cone and the jink rule the bots had no better pilot in them. A bot that never jinks scored the same as the 15 degree rule, which keeps the jink for when its own gun is no use.
+**Tried** (1v1, 400 matches each against Medium, before the new burner): quicker missile shots, quicker reactions, perfect aim steadiness and never missing a missile each changed nothing (49 to 52%), and the best pilot of the old random draw won 44%. The gun decides these fights: a wider firing cone alone gave 62%, not jinking 63%, aiming less far ahead 60%, all three 86%. Without the wider cone and the jink rule the bots had no better pilot in them. A bot that never jinks scored the same as the 15 degree rule, which keeps the jink for when its own gun is no use.
 
 **Alternatives.** Making Hard the default bot (it would undo the balance work: the jets were tuned with Medium). A level per team or per bot (the ask was one simple choice).

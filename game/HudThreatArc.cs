@@ -20,7 +20,7 @@ namespace AllTheCircles.Game
             if (_threatShown < 0.5f) return;
 
             var th = WeaponDefs.Threat;
-            float full = Mathf.Max(th.MaxBuilt + th.MaxBase, 1f);
+            float full = Mathf.Max(th.MaxMissile, 1f);
             float r = 215 * _scale, half = Mathf.DegToRad(30f), t = 5 * _scale;
             // With the TSD enlarged over the jet, the arc moves into the gap below it.
             var centre = new Vector2(W / 2f, _view.TsdLarge ? H - 40 * _scale - r : H / 2f + 160 * _scale);

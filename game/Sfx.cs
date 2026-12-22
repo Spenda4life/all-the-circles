@@ -192,7 +192,7 @@ namespace AllTheCircles.Game
                     var th = WeaponDefs.Threat;
                     _seeker.Active = true;
                     _seeker.Progress = q;
-                    _seeker.Excess = Mathf.Clamp((p.LockThreat - th.ShotLine) / Mathf.Max(th.MaxBuilt + th.MaxBase - th.ShotLine, 1f), 0f, 1f);
+                    _seeker.Excess = Mathf.Clamp((p.LockThreat - th.ShotLine) / Mathf.Max(th.MaxMissile - th.ShotLine, 1f), 0f, 1f);
                     _seeker.Locked = full;
                     _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
                 }

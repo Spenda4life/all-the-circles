@@ -140,7 +140,7 @@ namespace AllTheCircles.Sim.Flight
                     if (b.LiftCoefficient(mid) < cl) lo = mid; else hi = mid;
                 }
             float drag = qs * b.DragCoefficient(lo, 0f, mach, b.LiftCoefficient(lo));
-            return speed * (b.Thrust(rho, mach) - drag) / _weight;
+            return speed * (b.Thrust(rho, mach, lo) - drag) / _weight;
         }
 
         /// <summary>
@@ -149,8 +149,8 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         private static float SustainedG(FlightBody b, float v, float qs, float weight, float mach)
         {
-            float thrust = b.Thrust(Atmosphere.Density(b.Position.Y), mach);
-            float Excess(float alpha) => thrust - qs * b.DragCoefficient(alpha, 0f, mach, b.LiftCoefficient(alpha));
+            float rho = Atmosphere.Density(b.Position.Y);
+            float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach, b.LiftCoefficient(alpha));
             float lo = 0f, hi = b.Fbw.MaxAlpha;
             if (Excess(lo) < 0f) return 0f;
             if (Excess(hi) < 0f)
