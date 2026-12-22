@@ -1217,6 +1217,14 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
 - **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.
 
+## 2026-12-22: Balance goals now 50/50 and 70/30
+
+**Decision (owner).** Over all fights the two jets still win 50/50, but each jet's own kind of fight is now 70/30: the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights (this replaces 80/20, set earlier the same day).
+
+**Why.** In the sim, bots that fly to their jet's strength reached 65% and 62% at best, and changes that raised one side mostly lowered the other. The aim is now values that widen the gap between the two kinds of fight, not ones that make a jet better everywhere.
+
+**Measured** on the game as it is ([sims/balance-benchmark.md](sims/balance-benchmark.md)): rate jet 29% overall (goal 50%), 32% ±2 of two-circle (goal 70%), radius jet 74% ±2 of one-circle (goal 70%, met). The benchmark itself is unchanged.
+
 ## 2026-12-22: Balance goals 50/50 and 80/80, a benchmark for them, and a picture on every sim report
 
 **Decision (owner).** Over all fights the two jets win 50/50; the rate jet wins 80% of two-circle fights and the radius jet 80% of one-circle fights (this replaces 70/30). To test it, 3,000 1v1s set to each kind of fight, and the balance picture with every sim run.
