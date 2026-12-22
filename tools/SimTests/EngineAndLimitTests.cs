@@ -87,6 +87,7 @@ namespace AllTheCircles.Tests
         [TestCase(0.8f, 1.5f, TestName = "ThrottleBeyondSixtyPercentLightsTheBurner")]
         [TestCase(1f, 2f, TestName = "ThrottleFullIsFullBurner")]
         [TestCase(-1f, 0.05f, TestName = "ThrottleBelowZeroIsIdle")]
+        [TestCase(PilotInput.SlowDown, 0.05f, TestName = "SlowDownIsIdle")]
         public void ThrottleSetsPower(float throttle, float power)
         {
             var b = Jet();
@@ -94,6 +95,29 @@ namespace AllTheCircles.Tests
             Fly(b, 5f, new PilotInput { Throttle = throttle });
             Assert.That(b.Power, Is.EqualTo(power).Within(0.01f));
             Assert.That(b.Burner, Is.EqualTo(power > 1.02f));
+        }
+
+        /// <summary>The held slow-down button (owner's ask, 2026-12-22): slows at once, where idle alone barely does, and lets go cleanly.</summary>
+        [Test]
+        public void TheSpeedBrakeSlowsTheJetAndIdleBarelyDoes([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            FlightBody After(float throttle)
+            {
+                var def = AircraftDefs.Get(type);
+                var b = new FlightBody { Frame = def.Frame, Fbw = def.Fbw };
+                b.Reset(new Vector3(0, 2000f, 0), SimMath.Forward, 220f);
+                Fly(b, 5f, new PilotInput { Throttle = throttle });
+                return b;
+            }
+            Assert.That(After(-1f).Speed, Is.InRange(200f, 218f), "idle alone");
+            var braked = After(PilotInput.SlowDown);
+            Assert.That(braked.Speed, Is.InRange(140f, 165f), "with the speed brake");
+            Assert.That(MathF.Abs(braked.Position.Y - 2000f), Is.LessThan(100f), "it holds its flight path");
+            Assert.That(braked.InStall, Is.False);
+            float slow = braked.Speed;
+            Fly(braked, 5f, new PilotInput { Throttle = 0.6f });
+            Assert.That(braked.BrakeDeceleration, Is.Zero);
+            Assert.That(braked.Speed, Is.GreaterThan(slow), "let go, it speeds up again");
         }
 
         // ------------------------------------------------------------------ fly-by-wire limits

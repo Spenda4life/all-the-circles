@@ -7,7 +7,7 @@ namespace AllTheCircles.Game
     public enum Bind
     {
         // flying (also the flight test)
-        PitchUp, PitchDown, RollLeft, RollRight, Burner, PullToLimit, LimiterOff,
+        PitchUp, PitchDown, RollLeft, RollRight, Burner, SlowDown, PullToLimit, LimiterOff,
         LookUp, LookDown, LookLeft, LookRight, ZoomIn, ZoomOut, // the view, the large TSD and the debrief
         // the fight
         Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
@@ -93,6 +93,7 @@ namespace AllTheCircles.Game
             Def(Bind.RollLeft, fly, "Roll left", flying, K(Key.A), K(Key.Left));
             Def(Bind.RollRight, fly, "Roll right", flying, K(Key.D), K(Key.Right));
             Def(Bind.Burner, fly, "Afterburner", flying, K(Key.Space), no);
+            Def(Bind.SlowDown, fly, "Slow down (idle and speed brake, hold)", flying, K(Key.C), no, PadButton.DpadLeft);
             Def(Bind.PullToLimit, fly, "Pull to the limit", flying, K(Key.Ctrl), no);
             Def(Bind.LimiterOff, fly, "Limiter off (pull past the G limit)", flying, K(Key.Shift), no, PadButton.LB);
             Def(Bind.LookUp, look, "Look up", flying, no, no);

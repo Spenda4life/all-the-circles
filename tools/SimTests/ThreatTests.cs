@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
 using NUnit.Framework;
 
 namespace AllTheCircles.Tests
@@ -120,6 +121,20 @@ namespace AllTheCircles.Tests
             };
             w.Missiles.Add(m);
             return (w, them, pilot, m);
+        }
+
+        /// <summary>The slow-down button is for slowing down: braking in a straight line is no way to shake a missile.</summary>
+        [Test]
+        public void TheSpeedBrakeShakesNothingOff()
+        {
+            float Left(float throttle)
+            {
+                var (w, _, pilot, m) = Incoming(1800f);
+                pilot.Input.Throttle = throttle;
+                T.Run(w, 2f);
+                return m.Threat;
+            }
+            Assert.That(Left(PilotInput.SlowDown), Is.EqualTo(Left(-1f)).Within(1.5f));
         }
 
         private static float OnePair(float missileBehind)

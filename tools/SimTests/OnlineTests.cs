@@ -993,6 +993,30 @@ namespace AllTheCircles.Tests
             Assert.That(float.IsFinite(s.World.Get(c.Jet.Id).ViewDelay), Is.True);
         }
 
+        /// <summary>The slow-down button is a throttle below idle: the host must take it whole, and nothing past it.</summary>
+        [TestCase(-2f)]
+        [TestCase(-50f)]
+        public void AFriendsSpeedBrakeReachesTheHost(float sent)
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 3, teamSize: 1);
+            s.Run(1f);
+            var c = s.Clients[0];
+            int matchId = s.Server.Match.MatchId;
+            s.Frozen[0] = 1000; // only these packets come from its address
+            s.Frame();
+            for (int i = 0; i < 30; i++)
+            {
+                var p = InputPacket(matchId, new[] { new InputMessage { Tick = s.World.Ticks + 5, AircraftId = c.Jet.Id, Input = new ControlInput { Throttle = sent } } });
+                s.Wires[0].Send(0, p, p.Length);
+                s.Frame();
+            }
+            var jet = s.World.Get(c.Jet.Id);
+            Assert.That(jet.Input.Throttle, Is.EqualTo(PilotInput.SlowDown));
+            Assert.That(jet.Body.BrakeDeceleration, Is.GreaterThan(5f));
+        }
+
         /// <summary>An Input packet as a client writes it (OnlineClient.SendInput), with whatever it claims.</summary>
         private static byte[] InputPacket(int matchId, IEnumerable<InputMessage> inputs)
         {
