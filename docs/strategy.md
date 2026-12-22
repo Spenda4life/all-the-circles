@@ -972,3 +972,18 @@ Stack loses 11 points at 2v2 and Cap gains 9 at 4v4. Low stays the weakest plan.
 | 4v4 after | 37 | 32 | 49 | 46 | 70 | 40 | 51 | 56 | 70 |
 
 The bot changes hardly move the plans; Pincer's 7 points at 4v4 are the most. The mountains themselves cost High (45 to 37 at 2v2) and help Low (30 to 39 at 2v2, 22 to 29 at 4v4), against the table above. Cycles remain at both sizes (2v2: Stack > Pincer > Flank > Stack; 4v4: Rush > Flank > Pincer > Rush).
+
+## Sixteen gun hits to kill (2026-12-22)
+
+`plans 50` before (17ac878, eight hits) and after (`GunDef.Damage` 6.25, sixteen; decisions.md). Overall win %; a cell moves about ±5 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2 before | 43 | 32 | 45 | 49 | 71 | 51 | 50 | 69 | 40 |
+| 2v2 after | 40 | 28 | 38 | 48 | 71 | 57 | 51 | 77 | 41 |
+| 4v4 before | 43 | 29 | 46 | 48 | 67 | 46 | 48 | 55 | 69 |
+| 4v4 after | 43 | 21 | 40 | 48 | 72 | 48 | 48 | 56 | 74 |
+
+The strong plans get stronger (Pincer at 2v2, Bait and Cap at 4v4) and the hasty ones weaker (Low, Rush), as rushing in no longer buys a quick gun kill. **One plan sits on top at each size:** Pincer beats every other plan at 2v2, its closest Stack at 63%, and Bait beats every other at 4v4, its closest Cap at 53%, which is inside the noise. Both were already ahead of every other plan with eight hits, by less (Pincer's closest was Stack at 54%, Bait's was Pincer at 52%), so the softer guns widen this and did not cause it.
+
+Guns make 11% of the kills by gun or missile at 2v2 (28% before) and 10% at 4v4 (26%). About two and a half times as many matches time out as before.
