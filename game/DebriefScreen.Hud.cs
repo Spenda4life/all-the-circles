@@ -67,8 +67,10 @@ namespace AllTheCircles.Game
             float now = Player.Time;
             int jet = HudJet;
             var me = _world.World.Aircraft[jet];
+            float dt = now - _hudTime;
             // Played on (up to a frame's worth at 8x), or a jump: then the camera and the smoke are run up to here first.
-            bool jumped = jet != _hudJet || now < _hudTime || now - _hudTime > 1f;
+            bool jumped = jet != _hudJet || now < _hudTime || dt > 1f;
+            if (jumped) dt = 10f; // the marks stand where they had settled
             if (jumped)
             {
                 float t = Mathf.Max(0f, now - 2f);
@@ -91,7 +93,7 @@ namespace AllTheCircles.Game
                 if (now <= 0f) Effects(0f, 0f, draw: true);
             }
             else Effects(_hudTime, now, draw: true);
-            Chase(jet, me.Body, now, jumped ? 0f : now - _hudTime);
+            Chase(jet, me.Body, now, jumped ? 0f : dt);
             _fx.SyncBullets(_world.World.Bullets);
             _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             Frame();
@@ -102,6 +104,7 @@ namespace AllTheCircles.Game
             _hudTime = now;
             ReadHud(me, now);
             _hud.Jumped = jumped;
+            _hud.AimRange = HudView.EaseMark(_world.World, me, _hud.AimRange, dt);
         }
 
         /// <summary>The match's own chase camera, with the look the player had.</summary>
@@ -109,7 +112,8 @@ namespace AllTheCircles.Game
         {
             var v = _world.ViewOf(jet, time);
             _chase.Update(Cam, body.Position.G(), body.Rotation.G(), body, Vector2.Zero, dt, false,
-                (x, z) => Terrain.Surface(x, -z), view: new Vector2(v.YawDegrees, v.PitchDegrees));
+                (x, z) => Terrain.Surface(x, -z), view: new Vector2(v.YawDegrees, v.PitchDegrees),
+                distance: v.Camera > 0 ? v.CameraMetres : CameraTuning.DefaultDistance);
         }
 
         /// <summary>

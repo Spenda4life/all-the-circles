@@ -164,11 +164,12 @@ namespace AllTheCircles.Tests
             Assert.That(r.Views.Count, Is.EqualTo(r.Inputs.Count));
             Assert.That(r.Views.SelectMany(v => v), Is.All.EqualTo(PilotView.None), "a bot has no HUD");
             Assert.That(r.Views[0].Count, Is.EqualTo(r.Ticks / Replay.ViewTicks + 1));
-            var looked = new PilotView { Person = true, Padlock = true, TsdLarge = true, TsdZoom = 2, DesignatedId = 1, Yaw = PilotView.Angle(170.5f), Pitch = PilotView.Angle(-12.25f) };
+            var looked = new PilotView { Person = true, Padlock = true, TsdLarge = true, TsdZoom = 2, DesignatedId = 1, Yaw = PilotView.Angle(170.5f), Pitch = PilotView.Angle(-12.25f), Camera = PilotView.HalfMetres(41.5f) };
             r.Views[0][5] = r.Views[0][6] = looked;
             var back = Replay.FromBytes(r.ToBytes());
             for (int j = 0; j < r.Views.Count; j++) Assert.That(back.Views[j], Is.EqualTo(r.Views[j]));
             Assert.That(back.Views[0][6].YawDegrees, Is.EqualTo(170.5f));
+            Assert.That(back.Views[0][6].CameraMetres, Is.EqualTo(41.5f));
             Assert.That(back.Views[0][6].TsdZoom, Is.EqualTo(2));
             Assert.That(back.Views[0][6].DesignatedId, Is.EqualTo(1));
         }

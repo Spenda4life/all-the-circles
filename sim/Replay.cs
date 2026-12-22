@@ -199,11 +199,12 @@ namespace AllTheCircles.Sim
                     for (int i = 0; i < n; i++)
                     {
                         var v = Views[j][i];
-                        int changed = (v.Picks != prev.Picks ? 1 : 0) | (v.Yaw != prev.Yaw ? 2 : 0) | (v.Pitch != prev.Pitch ? 4 : 0);
+                        int changed = (v.Picks != prev.Picks ? 1 : 0) | (v.Yaw != prev.Yaw ? 2 : 0) | (v.Pitch != prev.Pitch ? 4 : 0) | (v.Camera != prev.Camera ? 8 : 0);
                         w.Write((byte)changed);
                         if ((changed & 1) != 0) w.Write(v.Picks);
                         if ((changed & 2) != 0) w.Write(v.Yaw);
                         if ((changed & 4) != 0) w.Write(v.Pitch);
+                        if ((changed & 8) != 0) w.Write(v.Camera);
                         prev = v;
                     }
                 }
@@ -301,7 +302,8 @@ namespace AllTheCircles.Sim
                         int changed = z.ReadByte();
                         ushort picks = (changed & 1) != 0 ? z.ReadUInt16() : v.Picks;
                         short yaw = (changed & 2) != 0 ? z.ReadInt16() : v.Yaw, pitch = (changed & 4) != 0 ? z.ReadInt16() : v.Pitch;
-                        v = PilotView.Of(picks, yaw, pitch);
+                        byte camera = (changed & 8) != 0 ? z.ReadByte() : v.Camera;
+                        v = PilotView.Of(picks, yaw, pitch, camera);
                         list.Add(v);
                     }
                     replay.Views.Add(list);

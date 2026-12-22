@@ -18,7 +18,7 @@ namespace AllTheCircles.Tests
             {
                 Tick = 1234, AircraftId = 3, MissileShots = 2, ViewLag = 24.5f,
                 Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Throttle = 0.8f, FireGun = true, Flares = true },
-                View = new PilotView { Person = true, TsdZoom = -1, DesignatedId = 7, Yaw = -4500, Pitch = 321 },
+                View = new PilotView { Person = true, TsdZoom = -1, DesignatedId = 7, Yaw = -4500, Pitch = 321, Camera = PilotView.HalfMetres(36f) },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
             Assert.That(r.Tick, Is.EqualTo(1234));

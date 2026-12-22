@@ -24,7 +24,7 @@ namespace AllTheCircles.Game
         public readonly Loadout PlayerLoadout = Loadouts.Game;
         /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
-        public float MouseSensitivity = 1f; // mouse look
+        public float MouseSensitivity { get => PlayerSettings.MouseSensitivity; set => PlayerSettings.MouseSensitivity = value; }
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
         public static readonly LinkSettings NetPlaytest = new LinkSettings();
@@ -190,6 +190,7 @@ namespace AllTheCircles.Game
             AddChild(_debrief);
 
             DevMenu.Load();
+            PlayerSettings.Load();
             _seed = System.Environment.TickCount;
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
@@ -259,6 +260,7 @@ namespace AllTheCircles.Game
         /// <summary>Closing the game writes the match being recorded and the net logs (issue #94).</summary>
         public override void _ExitTree()
         {
+            PlayerSettings.Save();
             _evidence.EndMatch();
             _evidence.EndClient();
             // Close the router's port before the process goes: at most a second, and only when one is held.
@@ -653,6 +655,7 @@ namespace AllTheCircles.Game
             v.ToastColor = ToastColor;
             v.HitMarker = World.Time < HitMarkerUntil;
             v.ShotRefused = World.Time < DeniedUntil;
+            v.AimRange = _aimRange;
             return v;
         }
         private readonly HudView _liveView = new HudView();
@@ -845,6 +848,7 @@ namespace AllTheCircles.Game
                 _flightHud.Body = hud.Me.Body;
                 _flightHud.UnderTsd = hud.TsdLarge;
                 _flightHud.Frame = _debrief.HudFrame;
+                _flightHud.MarkRange = hud.AimRange;
                 _flightHud.Visible = true;
                 _flightHud.QueueRedraw();
             }
@@ -1041,6 +1045,7 @@ namespace AllTheCircles.Game
         {
             float dt = Mathf.Min((float)delta, 0.1f);
             Frame(dt);
+            PlayerSettings.Tick(dt);
             _sfx.Tick(dt);
         }
 
@@ -1147,6 +1152,7 @@ namespace AllTheCircles.Game
             bool watching = !Player.Alive && SpectateTarget != null;
             if (TsdLarge && !Player.Alive && !watching) SetTsdLarge(false); // just shot down
             else if (Phase == Phase.Playing && (Player.Alive || watching) && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
+            if (Phase == Phase.Playing && !TsdLarge) CameraTuning.Zoom(InputReader.Scroll()); // enlarged, the TSD takes the wheel
             KeepDesignation();
             if (Phase == Phase.Playing && Player.Alive)
             {
@@ -1390,8 +1396,13 @@ namespace AllTheCircles.Game
             _fx.DamageSmoke.Age(frozen ? 0f : dt);
         }
 
+        /// <summary>How far out the player's nose mark, flight path mark and gun pip are drawn (<see cref="HudView.EaseMark"/>).</summary>
+        private float _aimRange = HudView.FarMark;
+
         private void UpdateCamera(float dt)
         {
+            _aimRange = HudView.EaseMark(World, Player, _aimRange, dt);
+            _flightHud.MarkRange = _aimRange;
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
@@ -1406,6 +1417,7 @@ namespace AllTheCircles.Game
                 {
                     Person = true, TsdLarge = TsdLarge, TsdZoom = _hud.TsdZoom, Padlock = Padlock, DesignatedId = DesignatedId,
                     Yaw = PilotView.Angle(_chase.View.X), Pitch = PilotView.Angle(_chase.View.Y),
+                    Camera = PilotView.HalfMetres(CameraTuning.Distance),
                 };
 
             _flightHud.Body = follow.Body;

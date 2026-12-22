@@ -85,6 +85,34 @@ namespace AllTheCircles.Game
             await Press(Key.Enter);
         }
 
+        private async Task Wheel(MouseButton way)
+        {
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = way, Pressed = true });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = way, Pressed = false });
+            await Frames(4);
+        }
+
+        /// <summary>The wheel moves the camera in flight, not under the large TSD, and the distance is saved. Put back after.</summary>
+        private async Task Zoom()
+        {
+            float was = CameraTuning.Distance;
+            await Wheel(MouseButton.WheelDown);
+            Need(CameraTuning.Distance > was, "the wheel did not move the camera back");
+            float set = CameraTuning.Distance;
+            Game.SetTsdLarge(true);
+            await Wheel(MouseButton.WheelDown);
+            Need(CameraTuning.Distance == set, "the wheel moved the camera under the large TSD");
+            Game.SetTsdLarge(false);
+            float Saved()
+            {
+                var f = new ConfigFile();
+                return f.Load("user://settings.cfg") == Error.Ok ? f.GetValue("settings", "camera_distance", 0f).AsSingle() : 0f;
+            }
+            await Until(() => Mathf.IsEqualApprox(Saved(), set), "the camera distance to be saved");
+            CameraTuning.SetDistance(was);
+            GD.Print($"[menu] wheel: camera {was:0.0} m to {set:0.0} m, saved");
+        }
+
         private void Buttons(string page)
         {
             GD.Print($"[menu] {page}: {string.Join(" | ", _hud.ButtonsDrawn)}");
@@ -135,6 +163,7 @@ namespace AllTheCircles.Game
 
             Game.StartMatch();
             await Until(() => Game.World.Time > 1f, "the match to run");
+            await Zoom();
             await Screen("flying", "Resume", "Restart match", "Main menu");
             await Press(Key.Escape);
             t = Game.World.Time;

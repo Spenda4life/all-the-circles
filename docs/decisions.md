@@ -1192,6 +1192,17 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).
 
+## Camera zoom (2026-12-22)
+
+**Owner's ask.** Some way to zoom out a little, and to change how zoomed in the view is.
+
+**Calls (agent).**
+- **Distance, not field of view.** Both were rendered at the same frozen moments. Moving the camera back shrinks only the player's own jet: an enemy at 1,000 m looks the same size from 24 m or 90 m behind. A field of view 25° wider shrinks everyone by over a third, and far enemies are small already.
+- **36 m by default (was 24), 16 to 90 m.** At 36 m the jet looks about 60% of the width it did; at 90 m about a fifth, still readable as a jet and its bank.
+- **The wheel in flight**, a tenth per notch, and the D-pad up and down that already zoom the large TSD (which keeps them while it is open). It is one setting with the Settings slider. The dev menu's camera distance slider is gone: two saved copies of one number would fight. The flight test takes the wheel only, as its D-pad has other jobs.
+- **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
+- **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.
+
 ## The debrief's follow view is the player's HUD (2026-12-22)
 
 **Owner's ask.** No clouds in the debrief's top-down view, and "on the follow view, can it just be what that player would have seen in their HUD?"
@@ -1199,7 +1210,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.**
 - **It replaces the old follow view.** No names, paths or kill marks over it, and no orbit or zoom while the jet flies: the player's own look is played back. Values, log and EM diagram still switch on over it.
 - **The whole screen, shrunk,** not the HUD laid over a full-size picture: the jet list and the timeline would cover the player's feed, stores and TSD.
-- **Only what is known.** Where a player looked and what they had designated is now recorded; the rest is worked out from the match. A bot gets straight ahead and nothing designated, and the bar says so, rather than a guess at a target. What a player watched after being shot down isn't recorded, so a downed jet keeps the old outside camera.
-- **Friends send their look to the host** (protocol 17, replay format 7). Costs 1.1 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
+- **Only what is known.** Where a player looked, their camera distance and what they had designated are now recorded; the rest is worked out from the match. A bot gets straight ahead and nothing designated, and the bar says so, rather than a guess at a target. What a player watched after being shot down isn't recorded, so a downed jet keeps the old outside camera.
+- **Friends send their look to the host** (protocol 17, replay format 7). Costs 1.3 KB/s up per friend, and everyone needs the same build, as always. Replays from before don't open.
 
 **Alternatives.** Recording each player's screen or HUD values (large, and a second truth beside the match); following the host's look for everyone (wrong for every jet but one).
