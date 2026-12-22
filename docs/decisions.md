@@ -1348,7 +1348,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **The drawn ground was 25 m off the ground jets hit** (half a cell, from how a texture is sampled). Fixed: on steep slopes it was the difference between a pass and a crash.
 - **The map and start distance stay as they are.** The owner wondered if the 10 s wait for the first sweep needs more room. Bot teams come within 8 km at 47 to 51 s on average and 36 s at the earliest twentieth, so 26 s or more are left after it.
 
-**Measured.** Teammates colliding in 4v4 bot matches: 22 of 1,200 before, 2 of 800 after. The mountains made bots crash more (next entry) and favour the rate jet: it wins 53% of mixed 1v1 bot matches on main and 64% here (about 1,150 matches each), 50% with the ground flattened and 55% with it at half height. High ground takes away the height the weaker engine trades for speed. Left for the owner: he asked for the terrain and set the 50/50 goal.
+**Measured.** Teammates colliding in 4v4 bot matches: 22 of 1,200 before, 2 of 800 after. The mountains made bots crash more (next entry) and favour the rate jet: it wins 53% of mixed 1v1 bot matches on main and 64% here (about 1,150 matches each), 50% with the ground flattened and 55% with it at half height. High ground takes away the height the weaker engine trades for speed. The owner chose to keep the mountains at full height and rebalance the jets afterwards (2026-12-22).
 
 **Alternatives.** A new random map each match (the owner is happy with one, and a known map can be learned); a wider start (above).
 
