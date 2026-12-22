@@ -163,7 +163,10 @@ namespace AllTheCircles.Sim
             if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, true);
             else
+            {
+                if (Autopilot.NeedsPower(w, me)) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner);
+            }
         }
 
         // ---------------------------------------------------------------- survival

@@ -424,6 +424,28 @@ namespace AllTheCircles.Tests
             Assert.That(Autopilot.EscapeHeading(w, fast, uphill, SimConfig.MinClearance, false, out _), Is.False, "fast: the zoom clears it, the way it wants is left alone");
         }
 
+        /// <summary>
+        /// Near the ground a slow jet's climb is held to what its speed can pay for: the bots used to stand it on its tail at
+        /// the alpha limit until it sank into the mountain. Slower still, with height in hand, it noses down for speed.
+        /// </summary>
+        [Test]
+        public void ASlowJetNearTheGroundIsNotAskedToStandOnItsTail()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            Vector3 Asked(float share, float height, float x)
+            {
+                var me = T.Jet(w, 0, new Vector3(x, height, 0), SimMath.Forward, 100f);
+                me.Body.Reset(me.Position, SimMath.Forward, me.BestTurnSpeed * share);
+                float g = 9f;
+                return Autopilot.ApplySafety(w, me, Vector3.Normalize(new Vector3(0, 3f, 1f)), ref g);
+            }
+            Assert.That(Asked(0.5f, 800f, 0f).Y, Is.LessThan(SimConfig.SlowClimb), "slow: a shallower climb than it asked for");
+            Assert.That(Asked(0.32f, 800f, 2000f).Y, Is.LessThan(0f), "very slow with height to trade: nose down");
+            Assert.That(Asked(0.32f, 60f, 4000f).Y, Is.GreaterThan(-0.05f), "but not into the ground");
+            Assert.That(Asked(1.1f, 800f, 6000f).Y, Is.GreaterThan(0.9f), "fast: left alone");
+        }
+
         [Test]
         public void PulloutMarginCountsTheDiveTheJetIsCurvingInto()
         {
