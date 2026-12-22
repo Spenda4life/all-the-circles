@@ -337,7 +337,8 @@ namespace AllTheCircles.Sim
                 m.Position = Vector3.Lerp(m.Position, _burst, SimMath.Clamp01(t / ((KillTick - at[i].Tick) * SimConfig.Dt)));
                 return true;
             }
-            if (at[i].Tick < _shots[_shots.Count - 1].Tick && tick - at[i].Tick > SimConfig.SnapshotInterval) return false; // it burst or gave up
+            int last = at[i].Tick;
+            if (_shots.Exists(x => x.Tick > last && x.Tick <= tick)) return false; // gone from the next look: it burst or gave up
             m.Position += m.Velocity * t;
             return true;
         }
