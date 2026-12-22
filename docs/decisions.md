@@ -1485,7 +1485,7 @@ With the new burner in. Easy bots hit the ground in 8 of 600 1v1s against Medium
 - **While the box is open the keyboard only types** (`Keybinds.Typing`, checked where every bind is read), except Esc, which goes back to the menu. A controller gets five ready-made notes, as it can't type.
 - **What goes with a note is shown before it is sent:** build, screen, match size, bots and their level, jet, time and frame rate. No name, address or file path.
 - **A note is never lost:** a failure says so and keeps it, also after quitting. Sending the same note again makes no second issue.
-- **Feedback is an outsider's text.** GitHub shows it as the owner's, as his key posts it, and agents act on what the owner writes. So each issue says who wrote it, has its own label and title, and CLAUDE.md has the rule. A separate private repository is the default.
+- **Feedback is an outsider's text.** GitHub shows it as the owner's, as his key posts it, and agents act on what the owner writes. So each issue says who wrote it, has its own label and title, and CLAUDE.md has the rule. **The owner chose this public repository** over a separate private one, so everything is in one place; the box tells the player that anyone can read the note.
 - **The hourly and daily limits are counted from the issues,** so they need no storage and hold for everyone together. Someone could use up a day's 60 and block the rest; that is better than thousands of issues.
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).

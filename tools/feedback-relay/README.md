@@ -4,13 +4,13 @@ The game's **Send feedback** (Esc menu) posts a note here, and this posts it as 
 
 ## Set it up (once, about 10 minutes)
 
-You need a private GitHub repository called `all-the-circles-feedback` for the notes to land in. If it doesn't exist yet: [create it](https://github.com/new?name=all-the-circles-feedback&visibility=private).
+Notes are posted to this repository's [issues](https://github.com/Spenda4life/all-the-circles/issues?q=label%3Aplayer-feedback), where anyone can read them (the owner's choice, 2026-12-22). The box in the game says so.
 
-**1. Make a GitHub key that can only write issues there.**
+**1. Make a GitHub key that can only write issues here.**
 
 1. Open [this page](https://github.com/settings/personal-access-tokens/new?name=All+the+Circles+feedback&description=Posts+player+feedback+as+issues&expires_in=none&issues=write). The name, no expiry and the Issues permission are already filled in.
-2. Under **Repository access** choose **Only select repositories** and pick `all-the-circles-feedback`.
-3. Click **Generate token** and copy it (it starts with `github_pat_`). Keep the page open until step 2 is done: GitHub shows it only once. Don't paste it into a chat or a file.
+2. Under **Repository access** choose **Only select repositories** and pick `all-the-circles`.
+3. Click **Generate token** and copy it (it starts with `github_pat_`). Keep the page open until step 2 is done: GitHub shows it only once. Don't paste it into a chat or a file: whoever has it can write issues as you, and agents act on your issues. If it ever gets out, delete it on GitHub and make a new one.
 
 **2. Put the relay on Cloudflare.**
 
@@ -23,7 +23,7 @@ The `<something>` is your account's name on Cloudflare and will be public in the
 
 **3. Turn it on in the game.** Put the address in `RelayUrl` in `sim/Feedback.cs` (or give it to an agent; the address is not a secret). Until then the menu doesn't show Send feedback.
 
-To use another repository, change `GITHUB_REPO` in the Worker's settings and make a key for that one. To stop feedback at once, delete the key on GitHub or the Worker on Cloudflare.
+To use another repository (a private one, say), change `GITHUB_REPO` in the relay's `wrangler.jsonc`, make a key for that one, and change the line in `game/FeedbackBox.cs` that says notes are public. To stop feedback at once, delete the key on GitHub or the Worker on Cloudflare.
 
 ## What it does with a note
 

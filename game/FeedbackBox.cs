@@ -187,7 +187,7 @@ namespace AllTheCircles.Game
             Fill(f, new Color(0.09f, 0.09f, 0.11f, 0.97f));
             Box(f, new Color(1f, 1f, 1f, 0.25f), 1f);
             Text(Line(20, 44), "SEND FEEDBACK", title);
-            Text(Line(66, 22), "It goes to the people who make the game. Add your name if you'd like an answer.", small.Centered());
+            Text(Line(66, 22), "Anyone can read it: it is posted on the game's public GitHub page, without your name.", small.Centered());
             int left = Feedback.MaxNote - Length;
             Text(Line(300, 22), left >= 0 ? $"{left} characters left" : $"{-left} characters too many", left >= 0 ? small : small.With(Hud.Warn));
 

@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   // Where notes are posted, as owner/repository. The key must be made for the same one.
-  "vars": { "GITHUB_REPO": "Spenda4life/all-the-circles-feedback" },
+  "vars": { "GITHUB_REPO": "Spenda4life/all-the-circles" },
   // Cloudflare's logs would keep players' IP addresses.
   "observability": { "enabled": false },
   // Per minute and per Cloudflare location; worker.js adds an hourly and daily limit for everyone together.
