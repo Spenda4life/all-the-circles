@@ -329,6 +329,7 @@ namespace AllTheCircles.Tests
             var w = new World(1, Terrain.Shared);
             T.Park(w, 1);
             var vel = new Vector3(vx, vy, vz);
+            py = SimMath.Clamp(py, w.Surface(px, pz) + 450f, w.Surface(px, pz) + 650f); // low, whatever the hills there have become since
             var me = T.Jet(w, 0, new Vector3(px, py, pz), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
             me.Rotation = new Quaternion(qx, qy, qz, qw);
             Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
@@ -422,6 +423,26 @@ namespace AllTheCircles.Tests
             Assert.That(Vector3.Dot(away, uphill), Is.LessThan(0.9f), "off the slope");
             var fast = T.Jet(w, 0, slope + new Vector3(0, 0, 500f), uphill, 260f);
             Assert.That(Autopilot.EscapeHeading(w, fast, uphill, SimConfig.MinClearance, false, out _), Is.False, "fast: the zoom clears it, the way it wants is left alone");
+        }
+
+        /// <summary>Owner, 2026-12-22: bots go by height above the ground, and by the ground ahead before they are over it.</summary>
+        [Test]
+        public void HeightIsCountedFromTheGroundAhead()
+        {
+            var spot = StartSpots.All[0]; // low ground at the start, mountains in the middle
+            var w = new World(1, Terrain.Shared.At(spot));
+            T.Park(w, 1);
+            var inward = SimMath.Yaw(SimMath.Forward, spot.Heading);
+            var foot = -inward * 9000f;
+            while (w.Surface(foot + inward * 700f) < w.Surface(foot) + 200f) foot += inward * 50f; // where the slope starts
+            var me = T.Jet(w, 0, foot + new Vector3(0, w.Surface(foot) + 1500f, 0), inward, 200f);
+            Assert.That(Autopilot.Room(w, me), Is.LessThan(1301f), "flying at the slope: less room than the 1,500 m underneath");
+            var out_ = T.Jet(w, 0, me.Position, -inward, 200f);
+            Assert.That(Autopilot.Room(w, out_), Is.GreaterThan(Autopilot.Room(w, me)), "flying away from it: more");
+
+            float high = me.Position.Y + 3000f;
+            var over = T.Jet(w, 0, SimMath.Flat(foot) + new Vector3(0, high, 0), inward, 200f);
+            Assert.That(Autopilot.HoldHeight(w, over, inward, high - w.Surface(foot)).Y, Is.GreaterThan(0f), "holding a height climbs for the range ahead");
         }
 
         /// <summary>
