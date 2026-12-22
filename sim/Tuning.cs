@@ -94,7 +94,7 @@ namespace AllTheCircles.Sim
             Add("Flares", "Auto and bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.AutoLast, v => fl.AutoLast = v);
 
             var g = WeaponDefs.Gun;
-            Add("Gun", "Damage per hit", 1, 100, 1, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit", 1, 100, 0.5f, () => g.Damage, v => g.Damage = v);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);

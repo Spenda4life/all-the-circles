@@ -1181,3 +1181,13 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Bots.** Harness `-- 20` before and after: no differences (bots never over-pull). **Protocol 16**, as both ends must fly the same airframe numbers.
 
 **Alternatives.** Shortening the old stall's timer only (the nose still rose first and ended level); a scripted roll and pitch (not physics, and online and replays would need to carry it).
+
+## 2026-12-22: Guns hit half as hard, and damage shows as smoke
+
+**Decision (owner).** A kill should take about twice as many gun hits as before, with everything else about the guns the same, from every side (he considered softer hits from the front and dropped it). Every hit makes the jet smoke a little more.
+
+**Calls (agent).** `GunDef.Damage` 25 → 12.5: eight hits. Damage rather than more health, so a missile near miss hurts as much as it did. The F1 Gun page's "Damage per hit" now steps by 0.5. The smoke is drawn from health rather than counted hits, so a missile's near miss smokes too, and since every snapshot already carries every jet's health this changes nothing in the network protocol (a build only plays with its own build anyway). Older replays refuse to play, as after any change of a default.
+
+**Measured** ([strategy.md](strategy.md), round 22). In the game's own 1v1 the jets' balance is unchanged, head-on gun kills halve as a share (29% → 14%), the median match goes 153 → 199 s and draws 4% → 7%.
+
+**Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).
