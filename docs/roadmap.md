@@ -130,6 +130,9 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Meet the balance goals (owner, 2026-12-22; 50/50 overall and 70/30 each, lowered from 80/20): 50% overall, rate jet 67% of two-circle, radius jet 68% of one-circle since the bots fly their jet's own circle (was 29%, 32%, 74%)
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
+- [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
+- [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
+- [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them
 - [ ] Matchmaking, ranking, cosmetic progression

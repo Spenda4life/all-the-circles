@@ -25,13 +25,38 @@ namespace AllTheCircles.Sim
         public static Vector3 HoldAltitude(World w, Aircraft a, Vector3 heading, float altitude)
         {
             Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
-            float ground = 0f;
-            for (float d = 0f; d <= 6000f; d += 1500f) ground = Math.Max(ground, w.Surface(a.Position + flat * d));
-            altitude = Math.Max(altitude, ground + SimConfig.MinClearance + 150f);
+            altitude = Math.Max(altitude, GroundTo(w, a.Position, flat, HoldLookAhead) + SimConfig.MinClearance + 150f);
             float climb = SimMath.Clamp((altitude - a.Altitude) / 2500f, -0.3f, 0.3f);
             return Vector3.Normalize(new Vector3(flat.X, climb, flat.Z));
         }
 
+        /// <summary>
+        /// Climb or descend toward a height over the ground: the highest ground on the way, so a jet crossing a range is over
+        /// the peaks by that much, not only over the valley it is in (owner, 2026-12-22: bots go by height above ground).
+        /// </summary>
+        public static Vector3 HoldHeight(World w, Aircraft a, Vector3 heading, float height)
+        {
+            Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
+            return HoldAltitude(w, a, heading, Math.Min(GroundTo(w, a.Position, flat, HoldLookAhead) + height, SimConfig.ServiceCeiling));
+        }
+
+        /// <summary>
+        /// The height a jet has to work with: over the highest ground under it and along its path for the next
+        /// <see cref="SimConfig.RoomTime"/> seconds, so a slope it is flying toward counts before it is underneath.
+        /// </summary>
+        public static float Room(World w, Aircraft me) =>
+            me.Altitude - GroundTo(w, me.Position, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward)), SimMath.Flat(me.Velocity).Length() * SimConfig.RoomTime);
+
+        /// <summary>The highest ground from here to <paramref name="reach"/> m along a level direction.</summary>
+        private static float GroundTo(World w, Vector3 from, Vector3 dir, float reach)
+        {
+            float ground = w.Surface(from);
+            for (float d = GroundStep; d <= reach; d += GroundStep) ground = Math.Max(ground, w.Surface(from + dir * d));
+            return ground;
+        }
+
+        private const float HoldLookAhead = 6000f; // m ahead that holding a height looks for ground
+        private const float GroundStep = 100f;     // m between looks: two cells of the height grid, no ridge is narrower
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
@@ -157,7 +182,7 @@ namespace AllTheCircles.Sim
             // way it wants to go leading into ground its speed can't zoom over, it flies level toward lower ground instead
             // and lets the speed come back; it climbs only if no way is lower. Not in a dive: that is the pull-out's.
             Vector3 away = default;
-            bool escaping = slow < SimConfig.SlowEscapeShare && me.Velocity.Y > -EscapeDive * me.Speed
+            bool escaping = (slow < SimConfig.SlowEscapeShare || me.Speed < SimConfig.SlowEscapeSpeed) && me.Velocity.Y > -EscapeDive * me.Speed
                 && EscapeHeading(w, me, desired, floor, worst < floor, out away);
             if (escaping)
             {
@@ -179,6 +204,17 @@ namespace AllTheCircles.Sim
                     desired = SimMath.SafeNormalize(Vector3.Lerp(desired, Vector3.Normalize(up), urgency), up);
                 if (urgency > 0.3f) maxG = Math.Max(maxG, SimMath.Lerp(maxG, fullG, SimMath.InverseLerp(0.3f, 0.7f, urgency)));
             }
+            // Slow with the ground near, no climb is steeper than the speed can pay for: asked for more, the jet stood on its
+            // tail at the alpha limit, bled to half its flying speed and sank into the mountain it was climbing away from.
+            // Slower still it trades some of its height for speed, while there is height to trade.
+            float height = Room(w, me);
+            if (slow < SimConfig.SlowClimbShare && height < SimConfig.SlowUnloadHeight && pullout >= SimConfig.MinClearance * 0.5f)
+            {
+                float paid = SimMath.Lerp(-SimConfig.SlowSink, SimConfig.SlowClimb, SimMath.InverseLerp(SimConfig.SlowClimbShare * 0.5f, SimConfig.SlowClimbShare, slow));
+                if (paid < 0f) paid *= SimMath.InverseLerp(50f, 200f, Math.Min(height, worst));
+                if (desired.Y > paid)
+                    desired = SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Forward)) * MathF.Sqrt(1f - paid * paid) + new Vector3(0, paid, 0);
+            }
             // Stay inside the SAM ring (#113).
             float push = RingPush(w, me);
             if (push > 0f)
@@ -196,7 +232,7 @@ namespace AllTheCircles.Sim
             // (#60). The cap is the lift of an alpha that shrinks with the speed, from the limit at SlowUnloadShare of the best
             // turn speed to SlowUnloadAlpha of it at three quarters of that, never under 1 g; not while a pull-out is due or the
             // ground is close ahead, where only the most lift will do.
-            if (slow < SimConfig.SlowUnloadShare && me.Altitude - w.Surface(me.Position) < SimConfig.SlowUnloadHeight
+            if (slow < SimConfig.SlowUnloadShare && Room(w, me) < SimConfig.SlowUnloadHeight
                 && pullout >= SimConfig.MinClearance && worst >= floor)
             {
                 float share = SimMath.Lerp(SimConfig.SlowUnloadAlpha, 1f, SimMath.InverseLerp(SimConfig.SlowUnloadShare * 0.75f, SimConfig.SlowUnloadShare, slow));
@@ -259,6 +295,10 @@ namespace AllTheCircles.Sim
         private const float EscapeTurnCost = 20f; // m of ground height a 30 degree wider turn is worth
         private const float EscapeSideCost = 100f; // m of ground height a turn against the present bank is worth
         private const float EscapeDive = 0.25f;   // descending steeper than this (sine of the path angle), the pull-out decides, not the escape
+
+        /// <summary>Slow with the ground near: a bot wants all the engine has, whatever it was about to do.</summary>
+        public static bool NeedsPower(World w, Aircraft me) =>
+            me.Speed < me.BestTurnSpeed * SimConfig.SlowClimbShare && Room(w, me) < SimConfig.SlowPowerHeight;
 
         private static float HighestGround(World w, Vector3 from, Vector3 dir)
         {

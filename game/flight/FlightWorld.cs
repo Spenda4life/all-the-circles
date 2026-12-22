@@ -19,7 +19,7 @@ namespace AllTheCircles.Game
         public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground, _sea;
-        private ShaderMaterial _streakMaterial;
+        private ShaderMaterial _streakMaterial, _groundMaterial;
 
         public const float CloudBase = 2300f, CloudTop = 3300f;
 
@@ -30,6 +30,14 @@ namespace AllTheCircles.Game
             BuildSea();
             BuildClouds();
             BuildStreaks();
+        }
+
+        /// <summary>Draws the map with this terrain's origin in the middle: each match starts at its own spot on the same map.</summary>
+        public void Show(Terrain terrain)
+        {
+            Terrain = terrain;
+            // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
+            _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
         }
 
         /// <summary>Call every frame after the camera has moved. <paramref name="air"/> is the jet's velocity (m/s).</summary>
@@ -172,6 +180,8 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("heights", heights);
             mat.SetShaderParameter("tile", Terrain.Tile);
             mat.SetShaderParameter("cell", Terrain.Cell);
+            _groundMaterial = mat;
+            Show(Terrain);
             mat.SetShaderParameter("detail", Noise(512, 0.012f, 3, false));
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
@@ -191,10 +201,11 @@ uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile;
 uniform float cell;
+uniform vec2 origin;
 varying vec3 wpos;
 
 // Godot z is sim -z; the height grid is in sim x, z.
-float H(vec2 xz, float lod) { return textureLod(heights, vec2(xz.x, -xz.y) / tile, lod).r; }
+float H(vec2 xz, float lod) { return textureLod(heights, (vec2(xz.x, -xz.y) + origin) / tile, lod).r; }
 
 void vertex() {
     vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

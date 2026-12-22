@@ -329,6 +329,7 @@ namespace AllTheCircles.Tests
             var w = new World(1, Terrain.Shared);
             T.Park(w, 1);
             var vel = new Vector3(vx, vy, vz);
+            py = SimMath.Clamp(py, w.Surface(px, pz) + 450f, w.Surface(px, pz) + 650f); // low, whatever the hills there have become since
             var me = T.Jet(w, 0, new Vector3(px, py, pz), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
             me.Rotation = new Quaternion(qx, qy, qz, qw);
             Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
@@ -404,14 +405,66 @@ namespace AllTheCircles.Tests
         {
             var w = new World(1, Terrain.Shared);
             T.Park(w, 1);
-            var slope = new Vector3(-4911.8955f, 1459.5966f, -3848.993f); // Carrier v Delta seed 164, 46 s before the crash
-            var uphill = SimMath.SafeNormalize(SimMath.Flat(new Vector3(-51.178474f, 0f, 29.662422f)), SimMath.Forward);
+            // 300 m over the steepest side of the hills where Carrier v Delta seed 164 crashed, facing up it.
+            Vector3 slope = default, uphill = default;
+            float steepest = 0f;
+            for (float x = -8000f; x <= -2000f; x += 100f)
+                for (float z = -7000f; z <= -1000f; z += 100f)
+                {
+                    var rise = new Vector3(w.Surface(x + 500f, z) - w.Surface(x - 500f, z), 0f, w.Surface(x, z + 500f) - w.Surface(x, z - 500f));
+                    if (rise.Length() <= steepest) continue;
+                    steepest = rise.Length();
+                    slope = new Vector3(x, w.Surface(x, z) + 300f, z);
+                    uphill = Vector3.Normalize(rise);
+                }
             var slow = T.Jet(w, 0, slope, uphill, 60f);
             Assert.That(Autopilot.EscapeHeading(w, slow, uphill, SimConfig.MinClearance, false, out Vector3 away), Is.True);
             Assert.That(away.Y, Is.EqualTo(0f), "level");
             Assert.That(Vector3.Dot(away, uphill), Is.LessThan(0.9f), "off the slope");
             var fast = T.Jet(w, 0, slope + new Vector3(0, 0, 500f), uphill, 260f);
             Assert.That(Autopilot.EscapeHeading(w, fast, uphill, SimConfig.MinClearance, false, out _), Is.False, "fast: the zoom clears it, the way it wants is left alone");
+        }
+
+        /// <summary>Owner, 2026-12-22: bots go by height above the ground, and by the ground ahead before they are over it.</summary>
+        [Test]
+        public void HeightIsCountedFromTheGroundAhead()
+        {
+            var spot = StartSpots.All[0]; // low ground at the start, mountains in the middle
+            var w = new World(1, Terrain.Shared.At(spot));
+            T.Park(w, 1);
+            var inward = SimMath.Yaw(SimMath.Forward, spot.Heading);
+            var foot = -inward * 9000f;
+            while (w.Surface(foot + inward * 700f) < w.Surface(foot) + 200f) foot += inward * 50f; // where the slope starts
+            var me = T.Jet(w, 0, foot + new Vector3(0, w.Surface(foot) + 1500f, 0), inward, 200f);
+            Assert.That(Autopilot.Room(w, me), Is.LessThan(1301f), "flying at the slope: less room than the 1,500 m underneath");
+            var out_ = T.Jet(w, 0, me.Position, -inward, 200f);
+            Assert.That(Autopilot.Room(w, out_), Is.GreaterThan(Autopilot.Room(w, me)), "flying away from it: more");
+
+            float high = me.Position.Y + 3000f;
+            var over = T.Jet(w, 0, SimMath.Flat(foot) + new Vector3(0, high, 0), inward, 200f);
+            Assert.That(Autopilot.HoldHeight(w, over, inward, high - w.Surface(foot)).Y, Is.GreaterThan(0f), "holding a height climbs for the range ahead");
+        }
+
+        /// <summary>
+        /// Near the ground a slow jet's climb is held to what its speed can pay for: the bots used to stand it on its tail at
+        /// the alpha limit until it sank into the mountain. Slower still, with height in hand, it noses down for speed.
+        /// </summary>
+        [Test]
+        public void ASlowJetNearTheGroundIsNotAskedToStandOnItsTail()
+        {
+            var w = new World(1);
+            T.Park(w, 1);
+            Vector3 Asked(float share, float height, float x)
+            {
+                var me = T.Jet(w, 0, new Vector3(x, height, 0), SimMath.Forward, 100f);
+                me.Body.Reset(me.Position, SimMath.Forward, me.BestTurnSpeed * share);
+                float g = 9f;
+                return Autopilot.ApplySafety(w, me, Vector3.Normalize(new Vector3(0, 3f, 1f)), ref g);
+            }
+            Assert.That(Asked(0.5f, 800f, 0f).Y, Is.LessThan(SimConfig.SlowClimb), "slow: a shallower climb than it asked for");
+            Assert.That(Asked(0.32f, 800f, 2000f).Y, Is.LessThan(0f), "very slow with height to trade: nose down");
+            Assert.That(Asked(0.32f, 60f, 4000f).Y, Is.GreaterThan(-0.05f), "but not into the ground");
+            Assert.That(Asked(1.1f, 800f, 6000f).Y, Is.GreaterThan(0.9f), "fast: left alone");
         }
 
         [Test]

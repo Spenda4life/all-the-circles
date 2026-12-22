@@ -11,7 +11,7 @@ namespace AllTheCircles.Sim
     public sealed class Role
     {
         public string Name = "";
-        public float Altitude = 4000f; // m, approach altitude
+        public float Altitude = 4000f; // m over the highest ground ahead, on the way in
         public float Lateral;                      // m to the right of the team's line to the enemy (left if negative)
         public float Trail;                        // m to stay behind the team's front jet
         public float Speed = SimConfig.CruiseSpeed;

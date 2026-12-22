@@ -1334,3 +1334,34 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Measured** (plans, 50 matches a pairing, before and after): at 2v2 the best plan wins 65% before and 66% after, and Low 30% both times. At 4v4 the best goes from 66% (Bait) to 70% (Cap), and Low falls from 28% to 22%, so going low still doesn't pay for bots. Bot teams with no person leading don't fly formation on purpose, so this measures the new heights and sweep, not the trick.
 
 **Alternatives.** A tag with the number of jets (gives the trick away); a distance that grows with range, as real radar's does (harder to learn than one number).
+
+## 2026-12-22: More mountains, and seven random start spots
+
+**Owner's ask.** "We want a little more terrain... let the map be the map. But have starting position more randomized": pick six or seven starting positions, "and then we just randomly pick one."
+
+**Calls (agent).**
+- **One fixed map, more of it high.** Ground over 1,000 m goes from 12% to 23% of the map and peaks from 2,570 to 3,050 m, with valleys a few kilometres wide and some mountain islands. Starting at 8,000 ft, jets go over or round the highest peaks.
+- **Seven spots, either end: 14 starts.** The spot comes from the match's seed, so nothing new is sent, but both ends need the same ground: protocol 21. Each spot was chosen for low ground (under 800 m) over both teams' first 5 km and high ground between them; TerrainTests holds that.
+- **The map moves, not the arena.** The ring, the bots and the network all measure from the origin, so `Terrain.At` shifts where the heights are read from and the teams' line is turned round the origin.
+- **Teammates 300 m apart, was 800,** so a tight formation can form before the first ground sweep. They now stand left to right as their team faces: red's order was mirrored, so its bots crossed to their places in the plan, and at 300 m they hit each other.
+- **A match starts higher when a jet would begin over mountains,** everyone by the same amount. In a free-for-all the circle can cross them; teams only need it at a shorter start distance than the normal 30 km (F1), which the spots were not picked for.
+- **The drawn ground was 25 m off the ground jets hit** (half a cell, from how a texture is sampled). Fixed: on steep slopes it was the difference between a pass and a crash.
+- **The map and start distance stay as they are.** The owner wondered if the 10 s wait for the first sweep needs more room. Bot teams come within 8 km at 47 to 51 s on average and 36 s at the earliest twentieth, so 26 s or more are left after it.
+
+**Measured.** Teammates colliding in 4v4 bot matches: 22 of 1,200 before, 2 of 800 after. The mountains made bots crash more (next entry) and favour the rate jet: it wins 53% of mixed 1v1 bot matches on main and 64% here (about 1,150 matches each), 50% with the ground flattened and 55% with it at half height. High ground takes away the height the weaker engine trades for speed. The owner chose to keep the mountains at full height and rebalance the jets afterwards (2026-12-22).
+
+**Alternatives.** A new random map each match (the owner is happy with one, and a known map can be learned); a wider start (above).
+
+## 2026-12-22: Bots go by their height above the ground
+
+**Owner's ask.** "Bots need to pay attention to their AGL not MSL." The new mountains had radius-jet bots sinking into high ground.
+
+**Calls (agent).**
+- **Height is counted from the highest ground under the jet and along its path for the next 6 s** (`Autopilot.Room`), wherever a bot asks whether it is low: diving for speed, easing its pull, extending, unloading.
+- **Plan and cruise heights are over the highest ground in the next 6 km** (`Autopilot.HoldHeight`), looked at every 100 m, not every 1,500 m, which could miss a ridge. Two stay absolute: flying level with a target, and a wingman on its leader. The sweep floor stays above sea level: it is a game rule.
+- **No climb steeper than the speed can pay for.** Told to climb away from a slope, a slow jet stood on its tail at the alpha limit, bled from 80 to 35 m/s and sank into it. Below 0.6 of its best turn speed the climb is now held, and slower still it noses down while there is height to trade.
+- **Slow jets turn toward lower ground sooner** (under 90 m/s, where a zoom gains little) **and use the burner** when slow within 500 m of the ground.
+
+**Measured** (the game's bot matches on the new map with main merged in, the same fresh seeds before and after; jets that hit the ground): 1v1 30 to 15 of 2,000, 2v2 9 to 2 of 1,200, 4v4 14 to 1 of 1,600, free-for-all of eight 62 to 31 of 2,400. In all 1.6% to 0.7%. SAM ring kills went from 31 to 5.
+
+**Alternatives.** Holding any slow jet to a shallow climb up to 0.7 of its best turn speed (it flew into slopes it could have climbed: four times the crashes); counting engine thrust into which hills it can climb (more crashes too).

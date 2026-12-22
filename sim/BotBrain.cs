@@ -178,7 +178,10 @@ namespace AllTheCircles.Sim
             if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, true);
             else
+            {
+                if (Autopilot.NeedsPower(w, me)) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner);
+            }
         }
 
         // ---------------------------------------------------------------- survival
@@ -331,7 +334,7 @@ namespace AllTheCircles.Sim
                 {
                     _lastChance = w.Time; Extending = true;
                     speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, _slashRun ? 4f : SimConfig.BotExtendG);
-                    bool low = me.Altitude - w.Surface(me.Position) < 1500f;
+                    bool low = Autopilot.Room(w, me) < 1500f;
                     float climb = low ? 0.25f : 0.08f; // low: get away from the ground too
                     Vector3 run;
                     if (_slashRun)
@@ -380,7 +383,7 @@ namespace AllTheCircles.Sim
             // Slow: the classic bot eases off, since a full pull only bleeds more. A tactics bot doesn't while it has the
             // height to dive for speed (Tactics may ease it by BotPullDepth, by default not at all): an eased pull loses the
             // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
-            if (me.Speed < best * 0.8f && (!Style.Tactics || me.Altitude - w.Surface(me.Position) < SimConfig.BotVerticalFloor))
+            if (me.Speed < best * 0.8f && (!Style.Tactics || Autopilot.Room(w, me) < SimConfig.BotVerticalFloor))
                 maxG = Math.Min(maxG, 5f);
             bool rateTurn = ownCircle && edge.Rate && _same > SimConfig.BotCircleSure && !nearShot;
             if (rateTurn)
@@ -474,7 +477,7 @@ namespace AllTheCircles.Sim
                 {
                     // Out of speed: unload and run, a little nose low, on the burner, until it is back. Turning slow is their fight.
                     speed = 1000f; burner = true; maxG = Math.Min(maxG, 2.5f);
-                    Vector3 run = SimMath.Flat(me.Forward) - Vector3.UnitY * (me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor ? 0.2f : 0f);
+                    Vector3 run = SimMath.Flat(me.Forward) - Vector3.UnitY * (Autopilot.Room(w, me) > SimConfig.BotVerticalFloor ? 0.2f : 0f);
                     return SimMath.SafeNormalize(run, me.Forward);
                 }
                 if (!shotNow && me.Speed < best * 1.1f)
@@ -690,7 +693,7 @@ namespace AllTheCircles.Sim
             // As before #125: no more g asked than the wing makes at the alpha limit (it shapes how the stick shares roll and pull).
             if (rule == PullRule.Limit) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, me.Body.Fbw.MaxAlpha)));
             float share = me.Speed / best;
-            if (d < 3000f && share < SimConfig.BotSlowShare && me.Altitude - w.Surface(me.Position) > SimConfig.BotVerticalFloor)
+            if (d < 3000f && share < SimConfig.BotSlowShare && Autopilot.Room(w, me) > SimConfig.BotVerticalFloor)
                 aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
             return aim;
         }
@@ -750,14 +753,14 @@ namespace AllTheCircles.Sim
 
         // ---------------------------------------------------------------- team plan
 
-        private static Vector3 Home(int team) => new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth);
+        private static Vector3 Home(World w, int team) => SimMath.Yaw(new Vector3(0, 0, team == 0 ? -SimConfig.SpawnDepth : SimConfig.SpawnDepth), w.StartHeading);
 
         /// <summary>Where the enemy probably is: a contact, else the freshest map blip moved on along its heading, else their side's start.</summary>
         private static Vector3 EnemyGuess(World w, Aircraft me, Aircraft target)
         {
             if (target != null) return SimMath.Flat(target.Position);
             Vector3 centre = SimMath.Flat(me.Position);
-            Vector3 best = Home(1 - me.Team);
+            Vector3 best = Home(w, 1 - me.Team);
             float bestD = float.MaxValue;
             foreach (var blip in w.Sweep[me.Team].Values)
             {
@@ -775,7 +778,7 @@ namespace AllTheCircles.Sim
             if (target != null) return SimMath.SafeNormalize(SimMath.Flat(target.Velocity), SimMath.Flat(target.Forward));
             Vector3 sum = Vector3.Zero;
             foreach (var blip in w.Sweep[me.Team].Values) sum += SimMath.Flat(blip.Heading);
-            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(me.Team) - Home(1 - me.Team), SimMath.Forward));
+            return SimMath.SafeNormalize(sum, SimMath.SafeNormalize(Home(w, me.Team) - Home(w, 1 - me.Team), SimMath.Forward));
         }
 
         /// <summary>
@@ -821,12 +824,14 @@ namespace AllTheCircles.Sim
             if (r.Hold)
             {
                 // A combat air patrol: circle a point at home, offset by the role, and wait.
-                Vector3 post = Home(me.Team) * 0.8f + new Vector3(r.Lateral, 0, 0);
+                Vector3 home = Home(w, me.Team);
+                Vector3 ownRight = SimMath.Yaw(SimMath.SafeNormalize(-home, ahead), MathF.PI * 0.5f); // the team's own right as it faces the enemy, like its start
+                Vector3 post = home * 0.8f + ownRight * r.Lateral;
                 Vector3 off = SimMath.Flat(post - me.Position);
                 float k = off.Length() / 4000f;
                 float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);
                 Vector3 orbit = SimMath.Yaw(SimMath.SafeNormalize(off, ahead), angle * SimMath.Deg2Rad);
-                return Autopilot.HoldAltitude(w, me, orbit, r.Altitude);
+                return Autopilot.HoldHeight(w, me, orbit, r.Altitude);
             }
 
             Vector3 goal = EnemyGuess(w, me, target);
@@ -854,7 +859,7 @@ namespace AllTheCircles.Sim
                     else if (gap > r.Trail + 1500f) speed *= 1.15f;
                 }
             }
-            return Autopilot.HoldAltitude(w, me, heading, r.Altitude);
+            return Autopilot.HoldHeight(w, me, heading, r.Altitude);
         }
 
         /// <summary>
@@ -883,7 +888,7 @@ namespace AllTheCircles.Sim
             }
             if (!anyMate) return false;
             Vector3 toTeam = SimMath.Flat(TeamCentre(w, me, false) - me.Position);
-            desired = Autopilot.HoldAltitude(w, me, SimMath.SafeNormalize(toTeam, me.Forward), Role.Altitude);
+            desired = Autopilot.HoldHeight(w, me, SimMath.SafeNormalize(toTeam, me.Forward), Role.Altitude);
             speed = 300f; // all the dry power there is
             return true;
         }
@@ -913,8 +918,8 @@ namespace AllTheCircles.Sim
                 heading = SimMath.SafeNormalize(flat + side * _tacticOffset, heading);
             }
             if (target == null && HeardBearing(me, out var heard)) heading = heard; // face a radar we hear
-            float alt = target != null && best < 10000f ? target.Altitude : _tacticAlt;
-            return Autopilot.HoldAltitude(w, me, heading, alt);
+            return target != null && best < 10000f ? Autopilot.HoldAltitude(w, me, heading, target.Altitude) // level with them, wherever the ground is
+                                                   : Autopilot.HoldHeight(w, me, heading, _tacticAlt);
         }
     }
 }

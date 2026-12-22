@@ -18,8 +18,10 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>The ground everyone flies over, built once per run on first use (a second or two).</summary>
         public static Terrain Shared => _shared.Value;
 
-        public readonly float[] Heights = new float[Size * Size];
+        public readonly float[] Heights;
         public readonly int Seed;
+        /// <summary>The sample that lies at the sim's x = 0, z = 0 (<see cref="At"/>).</summary>
+        public readonly int OriginI, OriginJ;
         public float Min { get; private set; }
         public float Max { get; private set; }
 
@@ -30,6 +32,7 @@ namespace AllTheCircles.Sim.Flight
         public Terrain(int seed, int threads)
         {
             Seed = seed;
+            Heights = new float[Size * Size];
             Parallel.For(0, Size, new ParallelOptions { MaxDegreeOfParallelism = threads }, j =>
             {
                 for (int i = 0; i < Size; i++)
@@ -40,9 +43,22 @@ namespace AllTheCircles.Sim.Flight
             foreach (float h in Heights) { Min = Math.Min(Min, h); Max = Math.Max(Max, h); }
         }
 
+        private Terrain(Terrain map, int i, int j)
+        {
+            Heights = map.Heights;
+            Seed = map.Seed;
+            Min = map.Min;
+            Max = map.Max;
+            OriginI = i;
+            OriginJ = j;
+        }
+
+        /// <summary>The same map with a match's middle at the sim's origin: the heights are shared, only where they are read from moves.</summary>
+        public Terrain At(StartSpot spot) => new Terrain(this, Wrap(spot.East), Wrap(spot.North));
+
         private static int Wrap(int i) => ((i % Size) + Size) % Size;
 
-        public float Sample(int i, int j) => Heights[Wrap(j) * Size + Wrap(i)];
+        public float Sample(int i, int j) => Heights[Wrap(j + OriginJ) * Size + Wrap(i + OriginI)];
 
         /// <summary>Ground height at sim x, z (metres), bilinear between samples. Water is not included.</summary>
         public float Height(float x, float z)
@@ -67,12 +83,15 @@ namespace AllTheCircles.Sim.Flight
             float land = SmoothStep(-0.08f, 0.22f, continent);
             // Rolling hills everywhere on land.
             float hills = Fbm(x, y, 14, 6, 0.5f, 23);
-            // Ridged mountains where a slow mask says so, mostly inland.
-            float mask = SmoothStep(0.05f, 0.45f, Fbm(x, y, 4, 2, 0.5f, 37) + (continent - 0.3f) * 0.6f);
-            float ridges = Ridged(x, y, 7, 6, 51);
+            // Ridged mountains over about half the land, mostly inland, cut by valleys a few kilometres wide.
+            float mask = SmoothStep(-0.1f, 0.35f, Fbm(x, y, 4, 2, 0.5f, 37) + (continent - 0.3f) * 0.6f);
+            float ridges = Ridged(x, y, 9, 6, 51);
 
             float h = -260f + land * (300f + hills * 170f + SmoothStep(0.25f, 0.9f, continent) * 250f);
-            h += land * mask * ridges * 2300f;
+            h += land * mask * ridges * 2700f;
+            // Mountain islands out at sea, so no fight is over empty water.
+            float isle = SmoothStep(0.2f, 0.5f, Fbm(x, y, 9, 3, 0.45f, 71));
+            h += (1f - land) * isle * (280f + ridges * 1300f);
             return h;
         }
 

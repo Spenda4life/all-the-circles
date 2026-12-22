@@ -194,6 +194,7 @@ namespace AllTheCircles.Game
             DevMenu.Load();
             PlayerSettings.Load();
             _seed = System.Environment.TickCount;
+            foreach (string a in args) if (a.StartsWith("--seed=") && int.TryParse(a.Substring(7), out int seed)) _seed = seed - 1; // the first match's; it also draws the start spot
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
             foreach (string a in args) if (a.StartsWith("--debrief=")) _debriefArg = a.Substring(10);
@@ -314,6 +315,7 @@ namespace AllTheCircles.Game
         /// <summary>Builds the views for <see cref="World"/> and starts flying: shared by offline, host and client.</summary>
         private void BeginMatchViews(MatchStart start)
         {
+            _scenery.Show(World.Terrain);
             foreach (var a in World.Aircraft)
             {
                 var view = new Node3D { Name = $"Jet {a.Id}" };
@@ -813,6 +815,7 @@ namespace AllTheCircles.Game
             _watching = false;
             ShareDebrief(false);
             _debrief.Close();
+            if (World != null) _scenery.Show(World.Terrain); // the debrief may have been of a match somewhere else
             _worldRoot.Visible = true;
             Phase = _debriefFrom == Phase.Over && World != null ? Phase.Over : _debriefFrom == Phase.Lobby && Online ? Phase.Lobby : Phase.Menu;
             if (Phase == Phase.Menu)
@@ -851,6 +854,7 @@ namespace AllTheCircles.Game
             if (_debrief.HudNow is { } hud)
             {
                 _flightHud.Body = hud.Me.Body;
+                _flightHud.Ground = hud.World.Terrain;
                 _flightHud.UnderTsd = hud.TsdLarge;
                 _flightHud.Frame = _debrief.HudFrame;
                 _flightHud.Dark = _debrief.HudDark;
@@ -1423,7 +1427,7 @@ namespace AllTheCircles.Game
             Vector2 look = TsdLarge && Player.Alive ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
-                (x, z) => Terrain.Surface(x, -z), _shotLook, lookAt: held);
+                (x, z) => World.Terrain.Surface(x, -z), _shotLook, lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
             // For the recording (online it goes to the host with the next input): the debrief shows this jet as we saw it.
             if (follow == Player)
@@ -1435,6 +1439,7 @@ namespace AllTheCircles.Game
                 };
 
             _flightHud.Body = follow.Body;
+            _flightHud.Ground = World.Terrain;
             _flightHud.UnderTsd = TsdLarge;
             _flightHud.Frame = null;
             _flightHud.Dark = World.State == MatchState.Over ? 0f : _chase.Dark; // over: the last tick's g would hold on for good
