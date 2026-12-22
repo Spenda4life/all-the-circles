@@ -59,18 +59,28 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheBurnerRaisesBaseThreatQuicklyAndItCoolsSlowly()
+        public void TheBurnerBuildsThreatForAsLongAsItIsHeldAndItCoolsOnceOff()
         {
             var w = new World(1);
             T.Park(w, 0);
             var pilot = new FixedPilot { Input = new ControlInput { Throttle = 1f } };
             var a = T.Jet(w, 1, new Vector3(0, 5000, 0), SimMath.Forward, 250f, pilot);
-            T.Run(w, Th.BaseRise + 0.3f);
-            Assert.That(a.BaseThreat, Is.EqualTo(Th.MaxBase).Within(0.01f), "full on the burner");
+            T.Run(w, 2f);
+            Assert.That(a.BaseThreat, Is.InRange(1f, Th.BurnerBuild * 2f), "a short burst is cheap");
+            float last = a.BaseThreat;
+            for (float t = 4f; t <= 24f; t += 2f)
+            {
+                T.Run(w, 2f);
+                Assert.That(a.BaseThreat, Is.EqualTo(last + Th.BurnerBuild * 2f).Within(0.5f), $"still building after {t} s");
+                last = a.BaseThreat;
+            }
+            Assert.That(last, Is.GreaterThan(Th.ShotLine * 2f), "a long burn is far past a good shot by itself");
+            T.Run(w, Th.MaxBase / Th.BurnerBuild);
+            Assert.That(a.BaseThreat, Is.EqualTo(Th.MaxBase).Within(0.01f), "as much as a missile can carry");
             pilot.Input.Throttle = 0.5f;
-            T.Run(w, Th.BaseFall / 2f);
-            Assert.That(a.BaseThreat, Is.InRange(Th.MaxBase * 0.35f, Th.MaxBase * 0.65f), "about half after half the fall time");
-            T.Run(w, Th.BaseFall);
+            T.Run(w, Th.MaxBase / Th.BurnerCool / 2f);
+            Assert.That(a.BaseThreat, Is.EqualTo(Th.MaxBase / 2f).Within(Th.BurnerCool), "cooling");
+            T.Run(w, Th.MaxBase / Th.BurnerCool / 2f + 2f);
             Assert.That(a.BaseThreat, Is.Zero);
         }
 
