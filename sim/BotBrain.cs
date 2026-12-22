@@ -434,7 +434,7 @@ namespace AllTheCircles.Sim
                     aim = SimMath.SafeNormalize(side + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
                 }
             }
-            if (_flow != 0f && Style.Tactics && X.Flow && (edge.Rate || edge.Tight) && !nearShot && d < SimConfig.BotCircleRange && offNose > (edge.Tight ? X.TightFlowOff : X.FlowOff) * SimMath.Deg2Rad)
+            if (_flow != 0f && Style.Tactics && X.Flow && (edge.Rate || edge.Tight) && !nearShot && d < SimConfig.BotCircleRange && offNose > (edge.Tight ? _same < 0f ? X.TightFlowOne : X.TightFlowOff : _same < 0f ? X.FlowOne : X.FlowOff) * SimMath.Deg2Rad)
             {
                 // Keep turning the way we are going round: a reversal costs the roll, the speed and the sight of them.
                 float natural = Vector3.Dot(SimMath.SafeNormalize(SimMath.Flat(Vector3.Cross(Vector3.UnitY, me.Velocity)), me.Right), aim) >= 0f ? 1f : -1f;
@@ -902,6 +902,6 @@ namespace AllTheCircles.Sim
         public static readonly bool Flow = F("FLOW", 1) > 0, FullG = F("FULLG", 0) > 0, Dry = F("DRY", 0) > 0, Only2 = F("ONLY2", 0) > 0, CashBurn = F("CASHBURN", 1) > 0;
         public static readonly float FlowOff = F("FLOWOFF", 45), Settle = F("SETTLE", 1.5f), HoldSpeed = F("HOLD", 0), HoldG = F("HOLDG", 1f), HoldDepth = F("HOLDDEPTH", 0.3f),
             ThroughBelow = F("THRU", 0), ThroughUntil = F("THRUTO", 1.4f), ThroughRange = F("THRURANGE", 3000), ThroughCross = F("THRUCROSS", 90), ThroughPitch = F("THRUPITCH", 0f),
-            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), Cash = F("CASH", 0), CashSame = F("CASHSAME", 0f), CashRange = F("CASHRANGE", 2500), CashFloor = F("CASHFLOOR", 0.4f), CashUp = F("CASHUP", 0f), LeadOff = F("LEADOFF", 20);
+            SameT = F("SAMET", 2), SameMin = F("SAMEMIN", 0.3f), TightMin = F("TIGHTMIN", 0.3f), Tally = F("TALLY", 2), Trap = F("TRAP", 0), TrapRange = F("TRAPRANGE", 450), TrapTime = F("TRAPTIME", 6), TrapUp = F("TRAPUP", 0.8f), TrapMin = F("TRAPMIN", 0f), TrapSame = F("TRAPSAME", -2f), TightFlowOff = F("TFLOWOFF", F("FLOWOFF", 45)), TightLead = F("TLEAD", F("LEAD", 0)), TrapTurn = F("TRAPTURN", 0), Zoom = F("ZOOM", 0), ZoomSpeed = F("ZOOMSPEED", 1.1f), LeadTurn = F("LEAD", 0), Cash = F("CASH", 0), TightFlowOne = F("TFLOWONE", F("TFLOWOFF", F("FLOWOFF", 45))), FlowOne = F("FLOWONE", F("FLOWOFF", 45)), CashSame = F("CASHSAME", 0f), CashRange = F("CASHRANGE", 2500), CashFloor = F("CASHFLOOR", 0.4f), CashUp = F("CASHUP", 0f), LeadOff = F("LEADOFF", 20);
     }
 }
