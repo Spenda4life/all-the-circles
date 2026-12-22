@@ -19,7 +19,6 @@ namespace AllTheCircles.Game
             const string feel = "Flight feel";
             Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
             Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
-            Tuning.AddExternal(feel, "Camera distance (m)", 8, 120, 1, () => CameraTuning.Distance, v => CameraTuning.Distance = v);
             // Issue #20: play the match as a networked client would (sim/net/NetSession.cs). Off by default.
             const string net = "Network test";
             var link = GameRoot.NetPlaytest;

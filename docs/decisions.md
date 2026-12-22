@@ -1191,3 +1191,14 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Measured** ([strategy.md](strategy.md), round 22). In the game's own 1v1 the jets' balance is unchanged, head-on gun kills halve as a share (29% → 14%), the median match goes 153 → 199 s and draws 4% → 7%.
 
 **Alternatives.** Softer from the front only (owner dropped it); a damage bar or text (he had the hull bar removed the day before).
+
+## Camera zoom (2026-12-22)
+
+**Owner's ask.** Some way to zoom out a little, and to change how zoomed in the view is.
+
+**Calls (agent).**
+- **Distance, not field of view.** Both were rendered at the same frozen moments. Moving the camera back shrinks only the player's own jet: an enemy at 1,000 m looks the same size from 24 m or 90 m behind. A field of view 25° wider shrinks everyone by over a third, and far enemies are small already.
+- **36 m by default (was 24), 16 to 90 m.** At 36 m the jet looks about 60% of the width it did; at 90 m about a fifth, still readable as a jet and its bank.
+- **The wheel in flight**, a tenth per notch, and the D-pad up and down that already zoom the large TSD (which keeps them while it is open). It is one setting with the Settings slider. The dev menu's camera distance slider is gone: two saved copies of one number would fight. The flight test takes the wheel only, as its D-pad has other jobs.
+- **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
+- **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.

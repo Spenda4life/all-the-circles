@@ -109,6 +109,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] The jet choice measured as the game ships it (#172, `simrun` match rows): decided for the radius jet, which wins 71% ±2 of bot 1v1s; the one-burst gun alone would bring the rate jet to 47% ±2 ([sims/rate-radius-campaign.md](sims/rate-radius-campaign.md) iteration 15). Which rule, if any, goes into the game is the owner's call
 - [x] Loadouts measured on today's sim (#163): no loadout but Missiles x2 helped any plan (jammers at most +4.4 points, Bait's flare pods -4.5), so hiding the picker loses nothing ([strategy.md](strategy.md) round 18); `ROLELOADOUTS=<plan>` measures a role's pods
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
+- [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
 - [x] Missiles as threat: built by holding a jet from behind, the burner adds to it, a shot carries it, turning, bleeding energy and flare bursts grind it to zero (owner, 2026-12-16; the threat meter from the cartoon experiment)
 
