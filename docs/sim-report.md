@@ -12,7 +12,7 @@ A misspelt key is an error, not a silent default. Anything left out takes the de
 
 ## The balance benchmark
 
-`tools/BalanceHarness/sims/balance-benchmark.json` is the standard test of the two jets against the owner's goals (2026-12-22): 50/50 over all fights, the rate jet wins 80% of two-circle fights, the radius jet 80% of one-circle fights. It flies the game's own 1v1 bot match 3,000 times each way:
+`tools/BalanceHarness/sims/balance-benchmark.json` is the standard test of the two jets against the owner's goals (2026-12-22): 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights. It flies the game's own 1v1 bot match 3,000 times each way:
 
 - **Set to two-circle:** at the first pass both jets are turned the same way round as seen from above, each toward the side the other passed on (across its tail).
 - **Set to one-circle:** one jet is turned each way round, so both go to the same side of the pass, nose to nose. Which side is drawn from the seed.

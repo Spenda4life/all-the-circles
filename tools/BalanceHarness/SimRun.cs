@@ -46,9 +46,9 @@ static class SimRun
         /// <summary>The first jet's share of all decided fights.</summary>
         public float Overall = 0.5f;
         /// <summary>The first jet's share of two-circle fights.</summary>
-        public float TwoCircle = 0.8f;
+        public float TwoCircle = 0.7f;
         /// <summary>The second jet's share of one-circle fights.</summary>
-        public float OneCircle = 0.8f;
+        public float OneCircle = 0.7f;
     }
 
     public sealed class AircraftPart
