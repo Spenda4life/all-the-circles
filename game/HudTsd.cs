@@ -110,6 +110,8 @@ namespace AllTheCircles.Game
             Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM{(flying ? "" : $"  ·  {me.Name}")}", _small);
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
+            DrawSweepLine(w, me, large ? R(rect.End.X - 310 * _scale, rect.Position.Y + 3 * _scale, 300 * _scale, 18 * _scale) // clear of the warnings down the middle
+                : R(rect.Position.X, rect.End.Y - 20 * _scale, sw, 18 * _scale));
 
             if (large && !flying)
                 Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
@@ -145,7 +147,7 @@ namespace AllTheCircles.Game
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
             foreach (var e in w.Aircraft)
             {
-                if (!e.Alive || e.Team == me.Team || me.KnownContacts.Contains(e.Id)) continue;
+                if (!e.Alive || e.Team == me.Team || me.KnownContacts.Contains(me.ContactId(e.Id))) continue;
                 if (!w.Sweep[me.Team].TryGetValue(e.Id, out var b)) continue;
                 float age = Mathf.Clamp((w.Time - b.Time) / SimConfig.SweepMemory, 0f, 1f);
                 var c = new Color(w.FreeForAll ? Visuals.TeamColor(e.Team) : TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
@@ -182,7 +184,7 @@ namespace AllTheCircles.Game
                 else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
                 else TsdHostile(p, s, c, false);
                 DrawLine(p + dir * s, p + dir * (s + 14 * z * _scale), c, 2f, true);
-                if (a.Id == me.LockTargetId) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
+                if (a.Id == me.ContactId(me.LockTargetId)) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
@@ -238,6 +240,17 @@ namespace AllTheCircles.Game
                 if (at.DistanceTo(mouse) is var d && d < best) { best = d; _tsdHover = id; }
             if (_tsdHover >= 0 && _tsdClick) Root.PickTarget(_tsdHover);
             _tsdClick = false;
+        }
+
+        /// <summary>
+        /// The ground radar's countdown, and whether it will show us: green under its floor, with the height to get under while
+        /// above it (owner's ask, 2026-12-22: players must know whether to fly high or low).
+        /// </summary>
+        private void DrawSweepLine(World w, Aircraft me, Rect2 at)
+        {
+            string floor = $"{Mathf.Round(SimConfig.SweepFloor * Conv.Feet / 100f) * 100f:#,0} ft";
+            bool seen = World.OnSweep(me);
+            Text(at, $"SWEEP {Mathf.CeilToInt(w.UntilSweep)} s  ·  {(seen ? $"SEEN ABOVE {floor}" : "HIDDEN")}", _small.Centered().With(seen ? Amber : HudGreen));
         }
 
         /// <summary>Corner brackets, the designation's mark (as round its ring on the HUD).</summary>

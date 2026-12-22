@@ -342,7 +342,7 @@ namespace AllTheCircles.Sim
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; the SAM ring should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
-        public const float SpawnAltitude = 4000f;
+        public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
         public static float MergeRange = 8000f;
         public const float CrashClearance = 2f;     // m above the ground or sea
@@ -438,13 +438,15 @@ namespace AllTheCircles.Sim
         public static float VisualRange = 3000f;
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
-        public static float SweepPeriod = 45f;      // ground radar refresh on the TSD
-        public static float SweepFloor = 1000f;    // jets below this don't show up on it
+        public static float SweepFirst = 10f;       // s into the match of the first ground sweep: time to form up, or to go high or low
+        public static float SweepPeriod = 45f;      // ground radar refresh on the TSD after that
+        public static float SweepFloor = 1524f;    // jets below this (5,000 ft) don't show up on it
         public static float SweepMemory = 60f;     // an old blip fades after this
 
         public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
         public static float BlindRange = 800f;     // ...beyond this
         public static float LowRadarRange = 5000f; // radar loses jets under SweepFloor beyond this
+        public static float TightFormation = 200f; // m, about 650 ft, close enough to hold by hand: teammates this near (or joined by others this near) are one contact to radar, until an enemy is near enough to see them
 
         // Radar warning (strategy.md round 14, #67): off by default, measured and kept as a switch. On, a jet inside an enemy
         // radar's cone and RadarWarningRange hears it as a bearing only (no range, no height, no track; never shared), and

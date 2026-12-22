@@ -804,6 +804,7 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             var high = T.Jet(w, 1, new Vector3(1000, 4000, 2000), SimMath.Right);
             var low = T.Jet(w, 1, new Vector3(-1000, SimConfig.SweepFloor * 0.5f, 2000), SimMath.Right);
+            w.NextSweep = 0f;
             w.Tick(SimConfig.Dt);
             Assert.That(T.Saw(w, SimEventType.Sweep), Is.True);
             var blips = w.Sweep[0];
@@ -812,6 +813,147 @@ namespace AllTheCircles.Tests
             Assert.That(blips[high.Id].Position.Y, Is.EqualTo(0f), "no altitude on the ground radar");
             Assert.That(blips[high.Id].Heading.X, Is.GreaterThan(0.99f), "gives the heading");
             Assert.That(w.Sweep[1].ContainsKey(high.Id), Is.False, "blips are only for the enemy team");
+        }
+    }
+
+    /// <summary>A tight formation is one contact on enemy radar and one blip on the ground sweep (owner's ask, 2026-12-22).</summary>
+    public class OneDotTests
+    {
+        private static readonly float Near = SimConfig.TightFormation * 0.8f;
+
+        /// <summary>One looker at the origin; enemies <paramref name="ahead"/> of it, side by side at these offsets, flying away.</summary>
+        private static (World w, Aircraft me, Aircraft[] them) Scene(float ahead, params float[] rights)
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f);
+            var them = rights.Select(r => T.Jet(w, 1, new Vector3(r, 6000, ahead), SimMath.Forward, 200f)).ToArray();
+            Sensors.Update(w);
+            return (w, me, them);
+        }
+
+        [Test]
+        public void RadarShowsATightFormationAsOne()
+        {
+            var (_, me, them) = Scene(9000f, 0f, Near, 2f * Near); // the ends are further apart than the limit: joined by the middle one
+            Assert.That(me.KnownContacts, Is.EqualTo(new[] { them[0].Id }));
+            Assert.That(me.OwnContacts, Is.EqualTo(new[] { them[0].Id }));
+            Assert.That(them.Select(t => me.ContactId(t.Id)), Is.All.EqualTo(them[0].Id));
+            Assert.That(them.Select(t => t.FormationSize), Is.All.EqualTo(3));
+            Assert.That(me.FormationSize, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LooseJetsShowOneByOne()
+        {
+            var (_, me, them) = Scene(9000f, 0f, SimConfig.TightFormation * 1.1f);
+            Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
+            Assert.That(me.Merged, Is.Empty);
+        }
+
+        [Test]
+        public void EyesTellThemApartForTheWholeTeam()
+        {
+            var (w, me, them) = Scene(9000f, 0f, Near);
+            Assert.That(me.KnownContacts, Has.Count.EqualTo(1));
+            T.Jet(w, 0, new Vector3(0, 6000, 9000f - SimConfig.VisualRange * 0.8f), SimMath.Forward, 200f);
+            Sensors.Update(w);
+            Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
+        }
+
+        [Test]
+        public void ASplitShowsBothAgain()
+        {
+            var (w, me, them) = Scene(9000f, 0f, Near);
+            them[1].Body.Position += new Vector3(SimConfig.TightFormation, 0, 0);
+            Sensors.Update(w);
+            Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
+        }
+
+        [Test]
+        public void EnemiesOfEachOtherAreNotAFormation()
+        {
+            var w = new World(1);
+            var a = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
+            var b = T.Jet(w, 1, new Vector3(Near, 6000, 0), SimMath.Forward);
+            Sensors.Update(w);
+            Assert.That(a.FormationSize + b.FormationSize, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheGroundSweepGivesAFormationOneBlip()
+        {
+            var (w, _, them) = Scene(20000f, 0f, Near, 5000f);
+            w.NextSweep = 0f;
+            w.Tick(SimConfig.Dt);
+            Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(new[] { them[0].Id, them[2].Id }));
+
+            them[1].Body.Position += new Vector3(1000, 0, 0); // it leaves: the next sweep shows it
+            Sensors.Update(w);
+            w.NextSweep = 0f;
+            w.Tick(SimConfig.Dt);
+            Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(them.Select(t => t.Id)));
+
+            them[1].Body.Position = them[0].Position + new Vector3(Near, 0, 0); // and back in, its old blip goes
+            Sensors.Update(w);
+            w.NextSweep = 0f;
+            w.Tick(SimConfig.Dt);
+            Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(new[] { them[0].Id, them[2].Id }));
+        }
+
+        [Test]
+        public void TheFirstSweepLeavesTimeToChoose()
+        {
+            var w = World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, 1, Terrain.Shared);
+            var sweeps = new List<float>();
+            while (w.Time < SimConfig.SweepFirst + SimConfig.SweepPeriod + 1f)
+            {
+                Assert.That(w.Sweep[0].Count > 0, Is.EqualTo(sweeps.Count > 0));
+                float until = w.UntilSweep;
+                w.Tick(SimConfig.Dt);
+                if (T.Saw(w, SimEventType.Sweep)) { sweeps.Add(w.Time); Assert.That(until, Is.LessThan(0.1f), "the TSD's countdown agrees"); }
+                w.Events.Clear();
+            }
+            Assert.That(sweeps, Has.Count.EqualTo(2));
+            Assert.That(sweeps[0], Is.EqualTo(SimConfig.SweepFirst).Within(0.05f));
+            Assert.That(sweeps[1], Is.EqualTo(SimConfig.SweepFirst + SimConfig.SweepPeriod).Within(0.05f));
+        }
+
+        [Test]
+        public void ADiveFromTheStartGetsUnderTheFirstSweep()
+        {
+            var w = new World(1);
+            var down = Vector3.Normalize(new Vector3(0, -0.6f, 1f));
+            var me = T.Jet(w, 0, new Vector3(0, SimConfig.SpawnAltitude, 0), SimMath.Forward, SimConfig.SpawnSpeed, new SteerPilot { Way = down });
+            T.Park(w, 1);
+            T.Run(w, SimConfig.SweepFirst);
+            Assert.That(me.Altitude, Is.LessThan(SimConfig.SweepFloor));
+        }
+
+        private sealed class SteerPilot : IPilot
+        {
+            public Vector3 Way;
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input) { input.Throttle = 0.5f; Autopilot.Steer(me, Way, ref input, 4f); }
+        }
+
+        [Test]
+        public void BotWingmenJoinTheirLeaderInTightFormation()
+        {
+            var w = new World(3);
+            T.Park(w, 1);
+            var leader = T.Jet(w, 0, new Vector3(0, 6000, -20000), SimMath.Forward, 220f, new CruisePilot { Speed = 210f });
+            var wing = new[] { -800f, 800f, 1600f }.Select(x => T.Jet(w, 0, new Vector3(x, 6000, -20000), SimMath.Forward, 220f, new BotBrain(2))).ToArray();
+            foreach (var b in wing) b.LeaderId = leader.Id;
+            int held = 0, ticks = 0;
+            for (int s = 0; s < 90; s++)
+            {
+                T.Run(w, 1f);
+                if (s % 5 == 0) TestContext.Out.WriteLine($"{s}: " + leader.FormationSize + " " + string.Join(" ", wing.Select(b => Vector3.Distance(b.Position, leader.Position).ToString("0"))));
+                if (s < 45) continue;
+                ticks++;
+                if (leader.FormationSize == 4) held++;
+            }
+            Assert.That(wing.All(b => b.Alive) && leader.Alive, Is.True);
+            Assert.That(held, Is.GreaterThan(ticks * 9 / 10));
         }
     }
 

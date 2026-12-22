@@ -95,6 +95,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
 - [x] Softer guns (eight hits kill, four before) and smoke from hit jets that grows with every hit (owner's ask 2026-12-22)
+- [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone
 - [ ] Rethink energy management on the HUD (owner, 2026-12-12)
