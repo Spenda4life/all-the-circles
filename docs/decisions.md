@@ -1393,9 +1393,11 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Owner's ask.** "Remove range from the HUD (just donut, no range) and instead label the TSD ranges better. We'll rely on the TSD to infer range." This replaces the 2026-12-17/19 choice to keep NM range beside the donut.
 
-**Calls.** Range goes from the donuts, the edge marks and the designation arrow (LOST stays); the distance to the SAM ring stays, since it is not an enemy's. The TSD's rings sat at quarters of the scale (1.25 and 2.5 NM on the close ones) with one dim label, and the only other cue was the scale in the corner. They now sit at round distances, all labelled, so the corner number goes. The labels are 24 degrees left of the nose: dead ahead is where the target is, and tags sit to the right. The marks' area ends above the sweep line, which used to cover what was right behind.
+**Calls.** Range goes from the donuts, the edge marks and the designation arrow (LOST stays); the distance to the SAM ring stays, since it is not an enemy's. The TSD's rings sat at quarters of the scale (1.25 and 2.5 NM on the close ones) with one dim label, and the only other cue was the scale in the corner. They now sit at round distances, all labelled. The marks' area ends above the sweep line, which used to cover what was right behind.
 
 **Enemies off the display.** The small TSD looks only a quarter of its scale behind, so in a turning fight an enemy a mile behind was not on it at all, and the HUD's edge mark was his only range. He now sits on the edge as a hollow mark with his range written. Scaling out to hold him instead was not done: the scale would flip on every turn of the circle.
+
+**Ring numbers back to the old style (owner, same day, after seeing the merged pictures).** "The TSD range markers don't need to change (style) just need to get added to each ring." So each ring has the plain green number just above it, straight ahead, with no box, offset, NM or white flash, and the scale is back in the corner. The round distances and the marks off the edge stay.
 
 **Against missile range.** A missile has no one range. From `MissileFlight.InRange`, both jets level at the same speed (350 to 640 kt), the target flying straight: from dead astern 3.2 to 4.6 NM at 5,000 ft, 4.2 to 5.3 at 13,000 and 5.7 to 6.6 at 26,000, more off the tail. Threat builds only inside 5.4 NM (10 km). So the rings give a rule of thumb (from behind, inside about 4 NM), and TONE · OUT OF RANGE under the seeker box stays the exact answer. No missile-range ring was added.
 
