@@ -7,7 +7,8 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// Every enemy on the HUD is a ring filled by its speed: empty at its 1 g stall speed, full at its top speed, both
-    /// at its present height, weight and stores (owner's pick, 2026-12-17/19). Range in NM beside it is the only number.
+    /// at its present height, weight and stores (owner's pick, 2026-12-17/19). No number: range is read off the TSD's rings
+    /// (owner's ask, 2026-12-22).
     /// The designated enemy's ring is white and heavier, inside four corner brackets.
     /// </summary>
     public partial class Hud
@@ -29,7 +30,7 @@ namespace AllTheCircles.Game
             return Mathf.Clamp((a.Speed - span.Stall) / Mathf.Max(span.Top - span.Stall, 1f), 0f, 1f);
         }
 
-        private void DrawSpeedDonut(Aircraft a, Vector2 sp, float dist, bool designated, bool locked, Color team)
+        private void DrawSpeedDonut(Aircraft a, Vector2 sp, float dist, bool designated, Color team)
         {
             float f = SpeedFraction(a);
             bool close = dist < 600f; // close in, frame the jet itself
@@ -40,7 +41,6 @@ namespace AllTheCircles.Game
             DrawArc(sp, r, 0, Mathf.Tau, 48, new Color(0, 0, 0, 0.45f), t + 3 * _scale, true); // dark rim against bright sky
             DrawArc(sp, r, 0, Mathf.Tau, 48, new Color(c, 0.22f), t, true);
             if (f > 0.005f) DrawArc(sp, r, top, top + f * Mathf.Tau, Mathf.Max(4, (int)(48 * f)), c, t, true);
-            float textX = sp.X + r + t + 6 * _scale;
             if (designated)
             {
                 // The designation cue: corner brackets round the ring, like a target designator box with its sides cut away.
@@ -51,11 +51,7 @@ namespace AllTheCircles.Game
                     DrawPolyline(new[] { corner - new Vector2(0, sy * l), corner, corner - new Vector2(sx * l, 0) }, new Color(0, 0, 0, 0.5f), 5f * _scale);
                     DrawPolyline(new[] { corner - new Vector2(0, sy * l), corner, corner - new Vector2(sx * l, 0) }, Designator, 2.5f * _scale);
                 }
-                textX = sp.X + b + 8 * _scale;
             }
-            string range = Conv.Nm(dist);
-            Text(R(textX, sp.Y - (designated ? 12 : 8) * _scale, 140 * _scale, 24 * _scale), locked ? $"<b>{range}</b>" : range,
-                 designated ? _label.With(Designator) : _small.With(team));
         }
     }
 }

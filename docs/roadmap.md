@@ -91,6 +91,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Limiter off when fast pulls to 1.5 times the g limit, energy for turn, and hard turns take a third more threat off a missile (owner's asks 2026-12-22); bots don't use it yet
 - [x] Over-g slowly blacks out the screen from the edges in, and clears when you ease off (owner's ask 2026-12-22)
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
+- [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
@@ -131,6 +132,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
+- [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
+- [ ] Bots that burn in bursts: they hold the burner as long as before, so they carry a deadly threat most of a match (2026-12-22)
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

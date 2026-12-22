@@ -297,14 +297,14 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ seeker on the rail
 
-        /// <summary>A jet's own threat: the afterburner raises it quickly, and it cools slowly once off.</summary>
+        /// <summary>A jet's own threat: it builds for as long as the afterburner is held, and cools once off.</summary>
         private static void UpdateBaseThreat(Aircraft a, float dt)
         {
             var th = WeaponDefs.Threat;
             if (!a.Alive) { a.BaseThreat = 0f; return; }
             a.BaseThreat = a.Body.Burner
-                ? Math.Min(th.MaxBase, a.BaseThreat + th.MaxBase / Math.Max(th.BaseRise, 0.01f) * dt)
-                : Math.Max(0f, a.BaseThreat - th.MaxBase / Math.Max(th.BaseFall, 0.01f) * dt);
+                ? Math.Min(th.MaxBase, a.BaseThreat + th.BurnerBuild * dt)
+                : Math.Max(0f, a.BaseThreat - th.BurnerCool * dt);
         }
 
         /// <summary>
@@ -331,7 +331,7 @@ namespace AllTheCircles.Sim
             if (a.Missiles <= 0) best = null;
             if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best?.Id ?? -1;
-            a.LockThreat = best != null ? best.BaseThreat + most : 0f;
+            a.LockThreat = best != null ? Math.Min(th.MaxMissile, best.BaseThreat + most) : 0f;
             a.LockProgress = SimMath.Clamp01(a.LockThreat / Math.Max(th.ShotLine, 1f));
             if (best == null) return;
             if (Time >= a.NextEnvelope)

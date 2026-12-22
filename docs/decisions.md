@@ -1389,6 +1389,16 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Test changed.** `RingTests` flew one Cap against Cap match and asked that it be decided. About 1 in 7 of those 1v1s runs out of time (40 of 300 before, 45 after), and its seed now does. It flies 12 seeds and asks that at least half are decided.
 
+## Range is read off the TSD (2026-12-22)
+
+**Owner's ask.** "Remove range from the HUD (just donut, no range) and instead label the TSD ranges better. We'll rely on the TSD to infer range." This replaces the 2026-12-17/19 choice to keep NM range beside the donut.
+
+**Calls.** Range goes from the donuts, the edge marks and the designation arrow (LOST stays); the distance to the SAM ring stays, since it is not an enemy's. The TSD's rings sat at quarters of the scale (1.25 and 2.5 NM on the close ones) with one dim label, and the only other cue was the scale in the corner. They now sit at round distances, all labelled, so the corner number goes. The labels are 24 degrees left of the nose: dead ahead is where the target is, and tags sit to the right. The marks' area ends above the sweep line, which used to cover what was right behind.
+
+**Enemies off the display.** The small TSD looks only a quarter of its scale behind, so in a turning fight an enemy a mile behind was not on it at all, and the HUD's edge mark was his only range. He now sits on the edge as a hollow mark with his range written. Scaling out to hold him instead was not done: the scale would flip on every turn of the circle.
+
+**Against missile range.** A missile has no one range. From `MissileFlight.InRange`, both jets level at the same speed (350 to 640 kt), the target flying straight: from dead astern 3.2 to 4.6 NM at 5,000 ft, 4.2 to 5.3 at 13,000 and 5.7 to 6.6 at 26,000, more off the tail. Threat builds only inside 5.4 NM (10 km). So the rings give a rule of thumb (from behind, inside about 4 NM), and TONE · OUT OF RANGE under the seeker box stays the exact answer. No missile-range ring was added.
+
 ## 2026-12-22: A slow-down button
 
 **Owner's ask.** "We need a cut power / idle / speed break button to slow down."
@@ -1402,6 +1412,23 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Throttle below -1 is the brake** (-2 is all of it), so the input packet, the recording and the prediction carry it as they are. The host used to clamp at -1, so the protocol goes to 22.
 
 **Alternatives.** Idle only (barely noticeable); a toggle (easy to forget); a trigger for a partial brake (both are taken).
+
+## 2026-12-22: The burner climbs and speeds up harder, and its threat has no early limit
+
+**Owner's ask.** "Holding burner should be effective at gaining speed and altitude but you should continue to build heat / threat. There seems to be a limit right now." He had been in full burner and "could barely climb and gain speed". Straight into main; the numbers are to be tuned as we go.
+
+**Calls (agent).**
+- **More thrust only while the wing flies clean.** The burner was made weak when slow on purpose (#116), so that over-pulling costs speed. The new boost is for climbing and speeding up, and fades out before the buffet starts, so a hard turn pays as before. It is nothing standing still, so a jet can't hang on its burner, and nothing from Mach 0.75, so top speed stays.
+- **Threat builds 5 a second while the burner is held, up to 150,** the most a missile can carry. It used to fill to 30 in 1.5 s and stop. Short bursts are now cheaper than before (2 s: 10, was 30), long burns far dearer (20 s: 100, was 30). It cools at 5 a second, as before.
+- **The burner's feed to a missile in flight follows it:** 30 a second at 150, in proportion below (6 at 30, was 12).
+- **The threat bars and the arc under the tail now run to 150** (were 130), so a full bar is still the most there is.
+- **The seeker's heat is unchanged.** It only decides what a missile can see; threat is the number that says how dangerous a burn is.
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, same seeds, before → after): rate jet 51% → 54% overall, 64% → 66% ±2 of two-circle, radius jet 62% → 59% ±2 of one-circle; nothing set 48% → 48%. Missile kills with nothing set 1,023 → 1,330 of 3,000 fights, draws 8% → 4%. Turning (4,000 m, default jet): full stick still bleeds 41 kt/s through the corner and settles at 12.3°/s; the best sustained turn is 18.3°/s at 205 m/s (17.9 at 180). No bot or jet number was retuned for it.
+
+**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. A bot that burns in bursts is the next step.
+
+**Alternatives.** More burner thrust at every speed (raises top speed, and makes hard turns free again); taking away the slow-speed loss (`StaticBurnerShare` 1: only 6 to 11% more climb at 300 kt, and it lets a jet hang on its burner).
 
 ## 2026-12-22: Send feedback from the game
 
