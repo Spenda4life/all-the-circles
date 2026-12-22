@@ -17,7 +17,7 @@ namespace AllTheCircles.Sim
         public bool FireGun;
         public bool FireMissile;
         public bool Flares;
-        public bool OverPull;   // limiter off, held: pull past the alpha limit into the stall
+        public bool OverPull;   // limiter off, held: pull past the g limit when fast, past the alpha limit into the stall when slow
 
         public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
     }

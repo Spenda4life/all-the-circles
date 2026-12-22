@@ -20,6 +20,8 @@ namespace AllTheCircles.Sim.Flight
             public float Lift;
             /// <summary>rad/s at the g limit.</summary>
             public float GLimit;
+            /// <summary>The same at the limiter-off g (<see cref="FlyByWire.OverG"/>), which the wing reaches only where it has the lift.</summary>
+            public float OverG;
             /// <summary>rad/s at the best lift the limiter-off alpha range gives, ignoring the g limit.</summary>
             public float OverPull;
             /// <summary>rad/s the burner can hold without losing speed or height; NaN where it can't hold level flight at all.</summary>
@@ -100,6 +102,7 @@ namespace AllTheCircles.Sim.Flight
                     Speed = v,
                     Lift = nLift >= 1f ? TurnRate(nLift, v) : float.NaN,
                     GLimit = TurnRate(fbw.MaxG, v),
+                    OverG = TurnRate(fbw.MaxG * Math.Max(fbw.OverG, 1f), v),
                     OverPull = nOver >= 1f ? TurnRate(nOver, v) : float.NaN,
                     Sustained = float.NaN,
                 };

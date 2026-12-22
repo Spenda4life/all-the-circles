@@ -7,7 +7,7 @@ namespace AllTheCircles.Game
     /// The flying controls, shared by the flight test and the match. Controller (owner's ask, 2026-12-15): right stick pitch and roll,
     /// left stick look, RT power and then burner; both swappable on the Keybinds page, as is every button. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
     /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull stops at the buffet; Ctrl for the limit), Space burner.
-    /// Limiter off (pull past the limit into the stall): Shift or LB, held.
+    /// Limiter off (pull past the g limit; slow, into the stall): Shift or LB, held.
     /// </summary>
     public sealed class FlightControls
     {
@@ -48,7 +48,7 @@ namespace AllTheCircles.Game
         /// The pilot's stick. A key is all or nothing, so the keyboard's pull goes only as far as the buffet onset
         /// (<see cref="FlightBody.BuffetStick"/> of <paramref name="body"/>): the hardest turn that doesn't bleed the speed.
         /// With Ctrl held it goes to the limit, the over-pull that trades speed for turn (issue #116). The gamepad stick is as it was.
-        /// Limiter off (Shift) or LB held turns the alpha limiter off: the pull goes past the limit into the stall (a cobra when slow).
+        /// Limiter off (Shift) or LB held turns the limiter off: fast, the pull goes past the g limit and bleeds speed; slow, into the stall.
         /// </summary>
         public PilotInput Read(FlightBody body = null)
         {

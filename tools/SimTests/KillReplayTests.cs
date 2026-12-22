@@ -31,7 +31,10 @@ namespace AllTheCircles.Tests
                 f.World.Tick(SimConfig.Dt);
                 f.Tape.Capture(f.World);
                 f.Truth[f.World.Ticks] = Snapshot.Capture(f.World, f.World.Ticks);
-                foreach (var e in f.World.Events) if (e.Type == SimEventType.Kill) f.LastKill = e;
+                // Two on one tick (a mid-air is one each): the first, a shot before a crash, as KillTape.FinalKill picks it.
+                bool first = true;
+                foreach (var e in f.World.Events)
+                    if (e.Type == SimEventType.Kill && (first || (e.ActorId >= 0 && f.LastKill.ActorId < 0))) { f.LastKill = e; first = false; }
                 f.World.Events.Clear();
             }
             return f;

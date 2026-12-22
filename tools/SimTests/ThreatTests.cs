@@ -146,16 +146,20 @@ namespace AllTheCircles.Tests
         [Test]
         public void AHardTurnTakesMoreThanFlyingStraight()
         {
-            float Left(float pitch)
+            float Left(float pitch, bool over = false, float speed = 230f)
             {
-                var (w, _, pilot, m) = Incoming(6000f);
+                var (w, them, pilot, m) = Incoming(6000f);
+                them.Body.Velocity = SimMath.SafeNormalize(them.Body.Velocity, SimMath.Forward) * speed;
                 pilot.Input.Pitch = pitch;
+                pilot.Input.OverPull = over;
                 T.Run(w, 2f);
                 return m.Threat;
             }
             float straight = Left(0f), hard = Left(1f);
             Assert.That(straight, Is.GreaterThan(98f), "straight and level keeps it");
             Assert.That(hard, Is.LessThan(straight - 10f), "a max pull grinds it down");
+            float limiter = Left(1f, speed: 300f), over = Left(1f, true, 300f);
+            Assert.That(100f - over, Is.GreaterThan((100f - limiter) * 1.5f), "past the g limit, with the energy it bleeds, far faster");
         }
 
         [Test]

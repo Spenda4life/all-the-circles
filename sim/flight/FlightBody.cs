@@ -9,8 +9,9 @@ namespace AllTheCircles.Sim.Flight
         public float Pitch;    // + pulls the nose up
         public float Roll;     // + rolls right
         public float Throttle; // 0 = cruise, up to 1 = full burner; the autopilot can go below 0, down to idle at -1
-        /// <summary>Limiter off (held): the flight computer lets the pull go past its alpha limit, into the stall, up to
-        /// <see cref="FlyByWire.OverAlpha"/>. Not the g limit: that is the airframe's.</summary>
+        /// <summary>Limiter off (held). Fast, the pull goes past the g limit, to <see cref="FlyByWire.OverG"/> times it, and bleeds
+        /// speed for it. Slow, where the wing can't make the limit's g, it goes past the alpha limit into the stall, up to
+        /// <see cref="FlyByWire.OverAlpha"/>.</summary>
         public bool OverPull;
     }
 
@@ -373,8 +374,8 @@ namespace AllTheCircles.Sim.Flight
             float upDot = Up.Y, rightDot = Right.Y; // gravity along the body axes is -g times these
             float level = MathF.Sqrt(upDot * upDot + rightDot * rightDot); // cosine of the nose's climb angle
             float bank = MathF.Atan2(-rightDot, upDot); // right wing down is positive
-            // Limiter off: the alpha limit opens up past the stall (a pilot's override, as the F-16's MPO switch); the g
-            // limit stays, so this only changes anything below the speed where the wing runs out of lift before the g does.
+            // Limiter off: the alpha limit opens up past the stall (a pilot's override, as the F-16's MPO switch), which only
+            // matters below the speed where the wing runs out of lift before the g limit. Above it the extra g comes in below.
             float maxAlpha = Input.OverPull ? Math.Max(c.OverAlpha, c.MaxAlpha) : c.MaxAlpha;
             float highAlpha = SimMath.Clamp01(a.Alpha / Math.Max(c.MaxAlpha, 0.05f));
 
@@ -389,6 +390,14 @@ namespace AllTheCircles.Sim.Flight
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
             float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, maxAlpha);
+            // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
+            // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.
+            if (Input.OverPull && _pitch > 0f)
+            {
+                float overG = SimMath.Lerp(hold, Math.Max(c.MaxG * c.OverG, hold), _pitch);
+                float overAlpha = Math.Min(overG * SimMath.G * Mass / qs / (f.LiftSlope + f.ZeroLiftDrag), Math.Min(c.MaxAlpha, maxAlpha));
+                if (overAlpha > alphaWant) { alphaWant = overAlpha; RequestedG = overG; }
+            }
             // Harness probe (departure): pulling hard below DepartSpeed x the 1 g stall speed, the jet departs and the
             // computer unloads it for DepartTime: the nose drops and no pull is answered until it has flown out.
             if (SimConfig.DepartSpeed > 0f)

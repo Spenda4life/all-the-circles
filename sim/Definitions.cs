@@ -183,8 +183,8 @@ namespace AllTheCircles.Sim
 
         // In flight
         public float BurnerFeed = 12f;     // per s added to each missile on you at full base threat
-        public float TurnDrain = 0.3f;     // per s for each degree a second of turn
-        public float EnergyDrain = 0.25f;  // per s for each m/s a second of energy bled (speed lost, climbs counted as speed)
+        public float TurnDrain = 0.4f;     // per s for each degree a second of turn
+        public float EnergyDrain = 0.35f;  // per s for each m/s a second of energy bled (speed lost, climbs counted as speed)
         public float FlareChunk = 1f;      // a flare pair's chunk before distance and stacking
         public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
         public float FlareClose = 3f;
