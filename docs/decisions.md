@@ -1283,3 +1283,14 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Sight only.** No loss of control, so nothing new in the sim or online.
 
 **Alternatives.** Passing out at full black (takes the jet away from the player: not asked); state in the sim (would have to travel in snapshots for something only one player sees).
+
+## 2026-12-22: The missile's time marker runs right to left
+
+**Owner's ask.** "The missile inbound timer needs to run right to left so it's moving the same way as the decaying threat."
+
+**Calls (agent).**
+- **It starts at the threat the missile first showed, not at the bar's right end.** The bar is 130 points long and most shots carry far less, so a plain mirror would put the marker well past the red at launch and read as beaten before the player had done anything. Started together, the two race to the left end: red short of the marker is on pace to be gone before impact, red past it is not.
+- **The burner's flashing edge is fainter** (at most 55% solid, was 100%): at full strength it looked like more threat, past the marker, just where the two are compared.
+- **Drawn only.** Snapshots don't carry the starting threat, so the HUD notes it when the bar first shows. The debrief looks it up in its frames, so jumping into the middle of a shot shows the same marker.
+
+**Alternatives.** A plain mirror (above); sending the launch threat online (a protocol bump for one mark on the HUD).

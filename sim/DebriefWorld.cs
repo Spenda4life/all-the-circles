@@ -217,6 +217,7 @@ namespace AllTheCircles.Sim
                     Id = m.Id, Def = WeaponDefs.Missile, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                     Track = m.Track, Position = at, PrevPosition = at, Velocity = m.Velocity, Age = (float)(tick - t.LaunchTick) * SimConfig.Dt,
                     Detected = have && m.Detected, Threat = m.Threat, LastSeen = SimMath.SafeNormalize(m.Velocity, SimMath.Forward),
+                    Warned = WarnedOf(t),
                 });
             }
 
@@ -230,6 +231,25 @@ namespace AllTheCircles.Sim
             foreach (var (team, id, blip) in f.State.Sweep) w.Sweep[team][id] = blip;
             Sensors.Update(w);
         }
+
+        /// <summary>
+        /// A missile's age and threat in the first frame its target was warned of it: the HUD's time marker starts there, and
+        /// playback can start anywhere.
+        /// </summary>
+        private (float Age, float Threat)? WarnedOf(MissileTrack t)
+        {
+            if (_warned.TryGetValue(t, out var at)) return at;
+            at = null;
+            int i = FirstAfter(Debrief.Frames.Count, k => Debrief.Frames[k].Tick, t.LaunchTick - 1);
+            for (; i < Debrief.Frames.Count && Debrief.Frames[i].Tick <= t.EndTick; i++)
+            {
+                if (!Find(Debrief.Frames[i], t.Id, out var m) || !m.Detected || m.Track != TrackKind.Aircraft) continue;
+                at = ((Debrief.Frames[i].Tick - t.LaunchTick) * SimConfig.Dt, m.Threat);
+                break;
+            }
+            return _warned[t] = at;
+        }
+        private readonly Dictionary<MissileTrack, (float Age, float Threat)?> _warned = new();
 
         private static bool Find(DebriefFrame f, int id, out MissileState m)
         {

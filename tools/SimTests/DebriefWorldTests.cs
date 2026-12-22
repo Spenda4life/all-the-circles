@@ -92,6 +92,27 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheTimeMarkerStartsWhereItDidForThePlayer()
+        {
+            var first = new Dictionary<int, (float Age, float Threat)>();
+            int compared = 0;
+            _replay.Play(Terrain.Shared, w =>
+            {
+                foreach (var a in w.Aircraft) foreach (var m in a.Threats) first.TryAdd(m.Id, (m.Age, m.Threat));
+                if (w.Ticks % Debrief.SampleTicks != 0) return;
+                _shown.Show(w.Ticks / SimConfig.TickRate);
+                foreach (var m in _shown.World.Missiles)
+                {
+                    if (!first.TryGetValue(m.Id, out var at) || m.Warned is not { } warned) continue;
+                    Assert.That(warned.Age, Is.EqualTo(at.Age).Within(Debrief.SampleTicks * SimConfig.Dt + 0.01f), $"missile {m.Id}: age");
+                    Assert.That(warned.Threat, Is.EqualTo(at.Threat).Within(5f), $"missile {m.Id}: threat");
+                    compared++;
+                }
+            });
+            Assert.That(compared, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void ThePlayersViewTurnsSmoothlyAndABotHasNone()
         {
             var v = _shown.ViewOf(0, 9.5f / SimConfig.TickRate); // between two samples, 6 ticks apart
