@@ -28,6 +28,7 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public float SuctionLossStart = 0.21f, SuctionLossFull = 0.384f; // rad (12°, 22°)
         public float WaveDrag = 0.012f;      // added through the sound barrier
+        public float BrakeArea = 7f;         // m² of drag from the speed brake all the way out (PilotInput.Brake), the same for a big or a small wing
         public float SideSlope = 0.9f;       // side force per radian of sideslip
         public float SideDrag = 0.5f;        // per radian² of sideslip
 

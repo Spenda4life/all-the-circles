@@ -13,7 +13,7 @@ namespace AllTheCircles.Sim
     {
         public float Pitch;     // -1..1, + pulls the nose up (asks the flight computer for g)
         public float Roll;      // -1..1, + rolls right
-        public float Throttle;  // 0 = cruise power, 0.6 = full dry, 1 = full burner; below 0 to idle (autopilot only)
+        public float Throttle;  // 0 = cruise power, 0.6 = full dry, 1 = full burner; below 0 to idle at -1, and the speed brake out at -2 (PilotInput.Brake)
         public bool FireGun;
         public bool FireMissile;
         public bool Flares;

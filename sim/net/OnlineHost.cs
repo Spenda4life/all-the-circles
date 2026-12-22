@@ -442,7 +442,7 @@ namespace AllTheCircles.Sim.Net
                 if (m.Tick < 0 || m.Tick > now + NetConfig.MaxInputLead) continue;
                 m.Input.Pitch = Math.Clamp(m.Input.Pitch, -1f, 1f);
                 m.Input.Roll = Math.Clamp(m.Input.Roll, -1f, 1f);
-                m.Input.Throttle = Math.Clamp(m.Input.Throttle, -1f, 1f);
+                m.Input.Throttle = Math.Clamp(m.Input.Throttle, Flight.PilotInput.SlowDown, 1f);
                 // Below 0 when the client's clock has fallen behind ours: the pilot's delay then counts that time too.
                 m.ViewLag = Math.Clamp(m.ViewLag, -NetConfig.MaxInputLead, SimConfig.MaxRewind / SimConfig.Dt);
                 m.AircraftId = p.Jet.Id; // a client flies its own jet and no other

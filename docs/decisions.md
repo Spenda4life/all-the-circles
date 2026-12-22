@@ -211,6 +211,8 @@ The pull-out change came from the team-size runs: with bots now chasing harder, 
 
 ## 2026-12-06: Speed brake removed
 
+*Superseded for the player by 2026-12-22, "A slow-down button".*
+
 **Decision (agent, PR #23).** The jet has no speed brake. Releasing the throttle gives cruise power; the pilot slows down by pulling g. The map's autopilot and bots can wind the engine back to idle (details in [design.md](design.md)).
 
 **Why.** One control fewer, following the vision's rule that fewer buttons is better when the game plays the same ([vision.md](vision.md), principle 1). PR #23 gives no other reason.
@@ -1386,3 +1388,17 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Tried and dropped** (sim only, 600 to 1,200 fights each): no slow-jet rules at all (57% overall, but several times the crashes); flying the plans 1,500 to 2,500 m higher or climbing into the first pass (a few points, and it takes the low plans off the deck); flares earlier (far fewer missile kills, hardly any change in who wins); breaking toward a jet that is lining up a shot; a gentler pull when low. Engine numbers move both kinds of fight together: the radius jet at 0.95 thrust gave 55 / 65 / 54.
 
 **Test changed.** `RingTests` flew one Cap against Cap match and asked that it be decided. About 1 in 7 of those 1v1s runs out of time (40 of 300 before, 45 after), and its seed now does. It flies 12 seeds and asks that at least half are decided.
+
+## 2026-12-22: A slow-down button
+
+**Owner's ask.** "We need a cut power / idle / speed break button to slow down."
+
+**Calls (agent).**
+- **One held button does both:** idle, and a speed brake. Idle alone takes 15 to 26 kt off in 5 s at 1,000 m; with the brake it is about 140. Letting go returns to the throttle.
+- **7 m² of drag, the same for both jets.** The old brake (removed 2026-12-06) was a drag coefficient of 0.09, which grew with the wing: it would stop the radius jet much sooner than the rate jet (300 kt after 4.8 s against 7.2). It also needed two inputs, idle and brake; this needs one.
+- **C, and D-pad left.** C is under the thumb that holds the burner, so both can't be wanted at once and WASD stays free. D-pad left is for the thumb on the look stick; X would take the other thumb off the flying stick. It wins over the burner.
+- **It shakes no missile off.** Energy bled takes threat off a missile, so holding the brake in a straight line would have been a free defence, stronger than a hard turn at high speed. The brake's own share is taken out; turning, climbing and pulling count as before.
+- **Bots don't use it,** so the balance stands.
+- **Throttle below -1 is the brake** (-2 is all of it), so the input packet, the recording and the prediction carry it as they are. The host used to clamp at -1, so the protocol goes to 22.
+
+**Alternatives.** Idle only (barely noticeable); a toggle (easy to forget); a trigger for a partial brake (both are taken).
