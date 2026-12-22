@@ -624,6 +624,8 @@ The stall is gone. Draws at 2v2: Cap v Cap 50 → 1, Flank v Cap 24 → 3, Pince
 
 Cells that moved more than the ±7 points of noise: Flank v Cap 65% → 47% (2v2) and 24% → 43% (4v4), and Cap v Cap, which had no decided match; High v Flank 53% → 70% (2v2) and 74% → 67% (4v4): Flank's long way round now ends inside a closing ring. One cell between other plans moved: High v Low at 2v2, 48% → 40% (8 points); it is the slowest pairing without Flank or Cap (260 s), 82% of its decided matches are still running at 165 s, so the ring brings its two line-abreast teams together, and Low's 600 m line gains from fighting in it. Counter cycles (each step won 60%+): 2v2 3 → 4 (High > Flank > Low > High and High > Pincer > Cap > High are new, Rush > Flank > Cap > Rush is gone; Rush > Bracket > Cap > Rush and Bracket > Stack > Pincer > Bracket stay), 4v4 none either way.
 
+Rerun after `main` took mid-airs on the hull (#156, d01ebac before, the merged branch after, `plans 50`): Cap v Cap draws 50 → 1 (2v2) and 50 → 0 (4v4), Flank v Cap 24 → 4 and 0 → 2, timeouts 108 → 9 and 68 → 3, no jet killed by the ring and no fuelled crash at either size; the same cells moved by more than 7 points (High v Low 2v2 48% → 40%, High v Flank, Flank v Cap, Cap v Cap).
+
 Ring defaults tried (start, end, final radius; 20 matches each of Cap v Cap, Flank v Flank and Flank v Cap at 2v2, draws): 60/330/4 km 0, 2, 2; 0/300/4 km 0, 1, 0; 30/300/5 km 0, 0, 0; 90/320/4 km 0, 1, 1; 120/320/4 km 1, 1, 1. All end the stall; 60/330/4 km was kept as the slowest close inside the bounds (115 m/s, about half of cruise), so a player has the most time to read it.
 
 ## Round 20: fuel burn follows the air (2026-12-13, #114)

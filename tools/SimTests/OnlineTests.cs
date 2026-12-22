@@ -850,6 +850,7 @@ namespace AllTheCircles.Tests
                         var b = Mutate(rng, Pick(rng, down));
                         // The host may turn a client away or close; a fake one needs a forged address (docs/network.md).
                         if (b.Length > 0 && (b[0] == (byte)PacketType.Reject || b[0] == (byte)PacketType.Closed)) b[0] = 0;
+                        if (b.Length > 5 && b[0] == (byte)PacketType.Lobby && b[5] == 0) b[5] = 1; // nor may a forged lobby say the match is over
                         attackerWire.Inject(0, b, b.Length);
                         sentToClient++;
                     }
@@ -1242,6 +1243,15 @@ namespace AllTheCircles.Tests
             var r = new ByteReader(w.Buffer, w.Length);
             Assert.That(BuildId.Read(ref r), Is.EqualTo(BuildInfo.Current), "this build reads back as itself");
             Assert.That(r.Ok, Is.True);
+        }
+
+        [Test]
+        public void TheTitleTellsAReleaseFromADevBuild()
+        {
+            Assert.That(new BuildId("0.4.0", "3f2c9a1b7e04", 1_798_000_000).Title, Is.EqualTo("Version 0.4.0"));
+            Assert.That(new BuildId("0.4.0", "3f2c9a1b7e04-dirty", 1_798_000_000).Title, Is.EqualTo("Version 0.4.0 with local changes"));
+            Assert.That(new BuildId("dev", "3f2c9a1b7e04", 1_798_000_000).Title, Is.EqualTo("Dev build, 23 Dec 2026 (3f2c9a1b7e04)"));
+            Assert.That(new BuildId("dev", "unknown", 0).Title, Is.EqualTo("Dev build (unknown)"));
         }
 
         /// <summary>Stick nobody flies: if a jet on the host ever has it, a forged input reached it.</summary>
