@@ -342,7 +342,7 @@ namespace AllTheCircles.Sim
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; the SAM ring should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
-        public const float SpawnAltitude = 4000f;
+        public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
         public const float SpawnSpacing = 300f;    // m between teammates abreast: close enough to slide into a tight formation before the first sweep
         public const float SpawnClearRun = 4000f;  // m ahead of a free-for-all jet's start...
@@ -422,18 +422,39 @@ namespace AllTheCircles.Sim
         public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
         public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
         public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
+        // Two jets that differ this way (Matchup.Rate, Matchup.Tight) each fly their own circle (owner, 2026-12-22)
+        public static float BotCircleSettle = 1.5f;     // s after the first pass, at most, before a bot has read which way the other jet turns and answers with its own circle
+        public static float BotCircleHold = 45f;        // deg: with the other jet further off the nose than this, it keeps turning the way it is going round
+        public static float BotCircleSense = 2f;        // s: how quickly it notices the two jets now turn the same way round, or opposite ways...
+        public static float BotCircleSure = 0.3f;       // ...and how sure it must be (0 to 1) before it flies its jet's plan for that circle
+        public static float BotLeadTurnOff = 45f;       // deg: with their nose at least this far off it, it starts round before the next pass...
+        public static float BotRateLeadTurn = 1.5f;     // ...a rate fighter this many s before it
+        public static float BotTightLeadTurn = 3f;      // ...and a radius fighter this many
+        public static float BotRateArrive = 1.3f;       // x best turn speed a rate fighter brings to the first pass: about the speed of its quickest level 180
+        public static float BotTightArrive = 1.8f;      // x best turn speed a radius fighter brings to it: its quickest 180 with the limiter off
+        public static float BotRateHold = 1.6f;         // x best turn speed a rate fighter wants going round two circles
+        public static float BotRateEase = 1.1f;         // x best turn speed below which it eases the pull to the buffet onset, to keep its speed
+        public static float BotRateZoom = 0.6f;         // how far it tilts the turn upward with speed to spare (vertical share of the aim)
+        public static float BotTrapRange = 450f;        // m: slow, inside this, with their nose coming round behind it, a rate fighter is trapped in the radius fighter's turn...
+        public static float BotTrapTime = 1f;           // s: ...and after this long leaves it...
+        public static float BotTrapRun = 4f;            // s: ...on the burner for this long...
+        public static float BotTrapClimb = 0.8f;        // ...climbing this steeply (vertical share of its heading)
+        public static float BotLimiterOff = 8f;         // s after the first pass a radius fighter may switch its limiter off while the fight is one-circle (0: never)
+        public static float BotLimiterFloor = 1.02f;    // x best turn speed: slower than this the limiter goes back on, short of the stall
 
         // Sensors
         public static float VisualRange = 3000f;
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
-        public static float SweepPeriod = 45f;      // ground radar refresh on the TSD
-        public static float SweepFloor = 1000f;    // jets below this don't show up on it
+        public static float SweepFirst = 10f;       // s into the match of the first ground sweep: time to form up, or to go high or low
+        public static float SweepPeriod = 45f;      // ground radar refresh on the TSD after that
+        public static float SweepFloor = 1524f;    // jets below this (5,000 ft) don't show up on it
         public static float SweepMemory = 60f;     // an old blip fades after this
 
         public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
         public static float BlindRange = 800f;     // ...beyond this
         public static float LowRadarRange = 5000f; // radar loses jets under SweepFloor beyond this
+        public static float TightFormation = 200f; // m, about 650 ft, close enough to hold by hand: teammates this near (or joined by others this near) are one contact to radar, until an enemy is near enough to see them
 
         // Radar warning (strategy.md round 14, #67): off by default, measured and kept as a switch. On, a jet inside an enemy
         // radar's cone and RadarWarningRange hears it as a bearing only (no range, no height, no track; never shared), and

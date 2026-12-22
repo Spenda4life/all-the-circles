@@ -27,7 +27,7 @@ namespace AllTheCircles.Sim
             Vector3 right = SimMath.Yaw(fwd, MathF.PI * 0.5f);
             int slot = FormationSlot(w, a);
             float side = (slot % 2 == 0 ? 1f : -1f) * (slot / 2 + 1);
-            Vector3 spot = leader.Position + right * (side * 300f) - fwd * (Math.Abs(side) * 200f);
+            Vector3 spot = leader.Position + right * (side * 120f) - fwd * (Math.Abs(side) * 80f);
             Vector3 off = spot - a.Position, flat = SimMath.Flat(off);
             float behind = Vector3.Dot(flat, fwd);
             Vector3 lateral = flat - fwd * behind;

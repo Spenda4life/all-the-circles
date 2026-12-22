@@ -67,6 +67,7 @@ namespace AllTheCircles.Tests
             var w = Parked(3);
             // Three in a line, two behind the first: each sees whoever is ahead of it, and nobody shares it.
             for (int i = 0; i < 3; i++) w.Get(i).Body.Reset(new Vector3(0, 6000f, i * 1000f), SimMath.Forward, 200f);
+            w.NextSweep = 0f;
             w.Tick(SimConfig.Dt);
             Assert.That(w.Get(0).KnownContacts, Is.EquivalentTo(new[] { 1, 2 }));
             Assert.That(w.Get(2).KnownContacts, Is.EquivalentTo(w.Get(2).OwnContacts), "nothing comes over a datalink");

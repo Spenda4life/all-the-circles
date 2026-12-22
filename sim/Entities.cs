@@ -126,6 +126,12 @@ namespace AllTheCircles.Sim
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
+        /// <summary>Enemies radar can't tell from another in the same tight formation: their id, and the id of the contact standing for them all.</summary>
+        public readonly Dictionary<int, int> Merged = new Dictionary<int, int>();
+        /// <summary>The contact an enemy shows as: itself, or the one standing for its formation.</summary>
+        public int ContactId(int id) => Merged.TryGetValue(id, out int contact) ? contact : id;
+        /// <summary>The tight formation this jet is in: the lowest id in it (its own when alone), and how many jets.</summary>
+        public int FormationId = -1, FormationSize = 1;
         /// <summary>Whether this jet's radar is on. Only a bot flying a silent role turns it off, and only with SimConfig.RadarWarning.</summary>
         public bool RadarOn = true;
         /// <summary>

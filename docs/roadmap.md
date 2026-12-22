@@ -95,6 +95,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
 - [x] Softer guns (eight hits kill, four before) and smoke from hit jets that grows with every hit (owner's ask 2026-12-22)
+- [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone
 - [ ] Rethink energy management on the HUD (owner, 2026-12-12)
@@ -126,7 +127,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 
 ## Later
 - [x] Balance benchmark (owner's ask 2026-12-22): 3,000 fights set to each kind of circle, scored against 50/50 overall and 80% each, with a picture on every sim report
-- [ ] Meet the balance goals (owner, 2026-12-22; 50/50 overall and 70/30 each, lowered from 80/20): first benchmark 29% overall, rate jet 32% of two-circle, radius jet 74% of one-circle
+- [ ] Meet the balance goals (owner, 2026-12-22; 50/50 overall and 70/30 each, lowered from 80/20): 50% overall, rate jet 67% of two-circle, radius jet 68% of one-circle since the bots fly their jet's own circle (was 29%, 32%, 74%)
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)

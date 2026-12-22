@@ -1217,6 +1217,21 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - **Marks at the target's range.** The camera sits above the jet (a fifth of the distance), so marks drawn 3,000 m out sat above a target 500 m away: about 0.4° from 24 m back, 1.4° from 90 m. With an enemy in gun range the nose, flight path and pip are drawn at its range.
 - **The whole Settings page is remembered.** Sensitivity and the inverts were lost at each launch; they are saved with the distance.
 
+## 2026-12-22: Bots fly the circle their jet is good at
+
+**Owner's ask.** "Exaggerate what each jet is good at": the radius jet burns its energy for a tight circle and a shot, the rate jet keeps its energy and wins the long two-circle fight. His ideas in it: the radius jet takes the limiter off in the first one-circle turn, and jets arrive at the speed of their best 180.
+
+**Calls (agent).**
+- **Bot flying only.** No jet number and no rule changes. Two jets of one type fight as before (`Matchup` reads them even), so the harness modes that fly the base jet don't move.
+- **Arrival speeds are the best 180's.** On the jets' own lift, drag and thrust at 4,000 m, the quickest level 180 starts at 1.3 x best turn speed for the rate jet (7.1 s) and, with the limiter off, 1.8 x for the radius jet (6.4 s; 7.8 s from 1.4 x with it on). The search had landed on the same speeds.
+- **`BotStyle.OwnCircle`** turns it off, for the harness to fight the bots from before.
+
+**Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, before → after): rate jet 29% → 50% overall (goal 50%) and 32% → 67% ±2 of two-circle (goal 70%), radius jet 74% → 68% ±2 of one-circle (goal 70%). With nothing set, the rate jet wins 28% → 48% and first passes go two-circle 18% → 49% of the time.
+
+**What it costs.** With nothing set, head-on kills go from 15% to 63% of gun kills. The bots are not stronger: with each side's jets drawn at random, against the bots from before they win 47% (1v1), 46% (2v2) and 47% (4v4) of decided matches, 800 a size (±4). They balance the jets; they don't beat the old bots. Ground crashes stay at 0 to 2 in 800.
+
+**Tried and dropped** (sim only, 400 to 2,000 fights each): fewer gun hits to kill, a higher g limit, a bigger wing for the radius jet, and more induced drag (which does nothing at a full pull) did not widen the gap between the two kinds of fight. Less drag in a hard turn for the rate jet was the strongest number (84% of two-circle) but cost the radius jet its one-circle fights (41%).
+
 ## 2026-12-22: Balance goals now 50/50 and 70/30
 
 **Decision (owner).** Over all fights the two jets still win 50/50, but each jet's own kind of fight is now 70/30: the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights (this replaces 80/20, set earlier the same day).
@@ -1303,13 +1318,30 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Alternatives.** A plain mirror (above); sending the launch threat online (a protocol bump for one mark on the HUD).
 
+## 2026-12-22: A tight formation is one dot on enemy radar
+
+**Owner's ask.** Teammates in tight formation "should appear as a single enemy on the enemy radar", at the price of a mid-air risk; not "insanely tight", something "players should be able to kind of just manually hold", with an indicator. The first ground sweep about 10 s in, so people can form up or go high or low, and a clear altitude to drop off it.
+
+**Calls (agent).**
+- **200 m (about 650 ft), chained.** Each jet only has to stay near one other.
+- **Eyes break it.** Inside 3 km an enemy sees every jet, and so does their team. At radar range it stays one, however long they look.
+- **Radar only.** Seekers, missiles and warnings work on each jet as before. The lock box is drawn on the shared contact, or it would give the others away.
+- **The contact is one of the jets,** not their middle, so it has a real speed and heading and can be designated.
+- **Sweep floor 1,000 m to 5,000 ft, start height 4,000 m to 8,000 ft.** From the old start nobody could get under the old floor in 10 s. It is one number for "low": the airborne radar's short reach against low jets uses it too.
+- **Bot wingmen close up** from 360 m to 145 m, so it works offline. In 60 one-minute flights behind a leader turning at random, none of 180 wingmen was lost, as before.
+- **The countdown comes from the clock,** so it isn't sent online. Protocol 20: both ends must work out the same picture.
+
+**Measured** (plans, 50 matches a pairing, before and after): at 2v2 the best plan wins 65% before and 66% after, and Low 30% both times. At 4v4 the best goes from 66% (Bait) to 70% (Cap), and Low falls from 28% to 22%, so going low still doesn't pay for bots. Bot teams with no person leading don't fly formation on purpose, so this measures the new heights and sweep, not the trick.
+
+**Alternatives.** A tag with the number of jets (gives the trick away); a distance that grows with range, as real radar's does (harder to learn than one number).
+
 ## 2026-12-22: More mountains, and seven random start spots
 
 **Owner's ask.** "We want a little more terrain... let the map be the map. But have starting position more randomized": pick six or seven starting positions, "and then we just randomly pick one."
 
 **Calls (agent).**
 - **One fixed map, more of it high.** Ground over 1,000 m goes from 12% to 23% of the map and peaks from 2,570 to 3,050 m, with valleys a few kilometres wide and some mountain islands. Jets start above every peak.
-- **Seven spots, either end: 14 starts.** The spot comes from the match's seed, so nothing new is sent, but both ends need the same ground: protocol 20. Each spot was chosen for low ground (under 800 m) over both teams' first 5 km and high ground between them; TerrainTests holds that.
+- **Seven spots, either end: 14 starts.** The spot comes from the match's seed, so nothing new is sent, but both ends need the same ground: protocol 21. Each spot was chosen for low ground (under 800 m) over both teams' first 5 km and high ground between them; TerrainTests holds that.
 - **The map moves, not the arena.** The ring, the bots and the network all measure from the origin, so `Terrain.At` shifts where the heights are read from and the teams' line is turned round the origin.
 - **Teammates 300 m apart, was 800,** so a tight formation can form before the first ground sweep. They now stand left to right as their team faces: red's order was mirrored, so its bots crossed to their places in the plan, and at 300 m they hit each other.
 - **A free-for-all starts higher when its circle crosses mountains,** everyone by the same amount.
