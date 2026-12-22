@@ -274,19 +274,20 @@ namespace AllTheCircles.Sim
 
     public static class AircraftDefs
     {
+        static float E(string k, float d) => float.TryParse(Environment.GetEnvironmentVariable(k), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : d;
         // The standard sim spec's two jets (campaign iteration 13): change them there and here together.
         public static readonly AircraftDef RateJet = new AircraftDef
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.Mirage2000,
             Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
-            WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
+            WingScale = E("R_WING", 0.85f), ThrustScale = E("R_THRUST", 1.4f), InducedDragScale = E("R_DRAG", 1f), ExtraMass = E("R_MASS", 0f), ExtraG = E("R_G", 1.5f),
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.F16,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
-            WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f,
+            WingScale = E("D_WING", 1.3f), ThrustScale = E("D_THRUST", 0.8f), InducedDragScale = E("D_DRAG", 1.3f), ExtraMass = E("D_MASS", 300f), ExtraG = E("D_G", -2.5f),
         };
 
         public static readonly AircraftDef Base = new AircraftDef
