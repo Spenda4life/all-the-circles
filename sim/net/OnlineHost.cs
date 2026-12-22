@@ -479,6 +479,7 @@ namespace AllTheCircles.Sim.Net
                 // A bot takes the seat, so the match goes on with the same numbers.
                 p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0));
                 p.Jet.ViewDelay = 0f;
+                p.Jet.PilotView = PilotView.None;
             }
             LogEvents.Add($"drop: {p.Player.Name} {why}; " + (p.Jet.Alive ? $"a bot flies seat {p.Jet.Id}" : $"seat {p.Jet.Id} was already down"));
             RecordSeat(SessionEventKind.Drop, p.Jet.Id, p.Player.Name, p.Jet.Alive);
@@ -520,6 +521,7 @@ namespace AllTheCircles.Sim.Net
             {
                 a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks);
                 a.ViewDelay = 0f;
+                a.PilotView = PilotView.None;
                 LogEvents.Add($"takeover: a bot flies seat {a.Id} until {p.Player.Name}'s first input");
                 RecordSeat(SessionEventKind.BotTakeover, a.Id, p.Player.Name);
             }

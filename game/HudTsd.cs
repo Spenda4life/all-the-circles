@@ -28,6 +28,8 @@ namespace AllTheCircles.Game
         // ---- enlarged
         private const float TsdPickRadius = 45f; // px at 1080p from the cursor to a bandit: generous, for the controller's cursor
         private int _tsdZoom = -1;               // the scale the wheel picked, or -1: the tightest that holds every enemy we hold
+        /// <summary><see cref="_tsdZoom"/>, for the recording.</summary>
+        public int TsdZoom => _tsdZoom;
         private int _tsdHover = -1;              // the bandit under the cursor
         private bool _tsdClick;                  // the gun button (free here: the gun is off) was pressed
         private readonly List<(int Id, Vector2 At)> _tsdPicks = new List<(int, Vector2)>();
@@ -76,8 +78,8 @@ namespace AllTheCircles.Game
         /// <summary>Centred on <paramref name="me"/>: the player's jet, or for a spectator one of his team (<see cref="TsdSpectated"/>).</summary>
         private void DrawTsd(World w, Aircraft me)
         {
-            bool flying = me == Root.Player;
-            bool large = Root.TsdLarge;
+            bool flying = me == _view.Me;
+            bool large = _view.TsdLarge;
             // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
             float z = large ? 1.6f : 1f, down = large ? 0.7f : 0.8f;
@@ -95,7 +97,7 @@ namespace AllTheCircles.Game
                 var e = w.Get(id);
                 if (e != null && e.Alive) near = Mathf.Min(near, SimMath.Flat(e.Position - me.Position).Length());
             }
-            if (large) _tsdRange = _tsdZoom >= 0 ? _tsdZoom : TsdFitAll(w, me, down);
+            if (large) _tsdRange = _view.TsdZoom >= 0 ? _view.TsdZoom : TsdFitAll(w, me, down);
             // Hysteresis, so it doesn't flick between scales at a boundary: out at 85% of the range, in at 60% of the smaller one.
             while (!large && _tsdRange < TsdRanges.Length - 1 && near > TsdRanges[_tsdRange] * 0.85f) _tsdRange++;
             while (!large && _tsdRange > 0 && near < TsdRanges[_tsdRange - 1] * 0.6f) _tsdRange--;
@@ -112,7 +114,7 @@ namespace AllTheCircles.Game
                 Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
                     ? $"{Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
-            else if (large) // along the bottom: the warnings come down over the top
+            else if (large && _view.Live) // along the bottom: the warnings come down over the top
                 Text(R(rect.Position.X, rect.End.Y - 22 * _scale, sw, 18 * _scale), InputReader.UsingPad
                     ? $"{Keybinds.LookStickName}: cursor · {Keybinds.PadLabel(Bind.Gun)}: designate · {Keybinds.PadLabel(Bind.NextTarget)}: next target · {Keybinds.PadLabel(Bind.ZoomIn)}/{Keybinds.PadLabel(Bind.ZoomOut)}: zoom · {Keybinds.PadLabel(Bind.Map)}: close"
                     : $"{Keybinds.Label(Bind.Gun)}: designate · {Keybinds.Label(Bind.NextTarget)}: next target · Wheel: zoom · {Keybinds.Label(Bind.Map)}: close", _small.Centered());
@@ -163,7 +165,7 @@ namespace AllTheCircles.Game
                 bool inside = TsdPoint(me, a.Position, out var p);
                 if (!inside && !friend && !large) continue; // an enemy off the display: the HUD's edge arrows have it
                 if (!friend && large) _tsdPicks.Add((a.Id, p));
-                if (a.Id == Root.DesignatedId || a.Id == _tsdHover) TsdBrackets(p, 13 * z * _scale, a.Id == Root.DesignatedId ? Designator : new Color(Designator, 0.45f));
+                if (a.Id == _view.DesignatedId || a.Id == _tsdHover) TsdBrackets(p, 13 * z * _scale, a.Id == _view.DesignatedId ? Designator : new Color(Designator, 0.45f));
                 Color c = friend ? TsdFriend : TsdEnemy;
                 if (!inside)
                 {
@@ -183,7 +185,7 @@ namespace AllTheCircles.Game
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
-                bool designated = a.Id == Root.DesignatedId;
+                bool designated = a.Id == _view.DesignatedId;
                 bool msl = friend && a.Threat != null;
                 bool full = designated || a.Id == _tsdHover;
                 if (!full && !msl) continue;
@@ -229,7 +231,7 @@ namespace AllTheCircles.Game
             DrawColoredPolygon(new[] { _tsdOwn + new Vector2(0, -o * 1.4f), _tsdOwn + new Vector2(o, o), _tsdOwn + new Vector2(0, o * 0.4f), _tsdOwn + new Vector2(-o, o) }, HudGreen);
 
             _tsdHover = -1;
-            if (!large || !flying || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
+            if (!large || !flying || !_view.Live || Root.Phase != Phase.Playing || !Hover(rect, out var mouse)) return;
             float best = TsdPickRadius * _scale;
             foreach (var (id, at) in _tsdPicks)
                 if (at.DistanceTo(mouse) is var d && d < best) { best = d; _tsdHover = id; }

@@ -195,6 +195,8 @@ namespace AllTheCircles.Game
 
             foreach (string a in args) if (a.StartsWith("--shot=")) _shotDir = a.Substring(7);
             foreach (string a in args) if (a.StartsWith("--debrief=")) _debriefArg = a.Substring(10);
+            foreach (string a in args) if (a.StartsWith("--shotat=")) float.TryParse(a.Substring(9), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _shotAt);
+            foreach (string a in args) if (a.StartsWith("--shotjet=")) int.TryParse(a.Substring(10), out _shotJet);
             ReadNetArgs(args);
             Updater.Check(_quitAfter > 0f || _shotDir != null, System.Array.IndexOf(args, "--noupdatecheck") >= 0 || _debriefArg != null);
             if (_debriefArg != null) { OpenDebriefArg(); return; }
@@ -637,6 +639,29 @@ namespace AllTheCircles.Game
         /// <summary>On a client: the host has this match's debrief open.</summary>
         public bool HostDebriefOpen => IsClient && Client.HostDebrief != null && Client.HostDebrief.Open;
 
+        /// <summary>The player's own HUD, now.</summary>
+        public HudView LiveView()
+        {
+            var v = _liveView;
+            v.World = World;
+            v.Me = Player;
+            v.Live = true;
+            v.DesignatedId = DesignatedId;
+            v.DesignatedPoint = DesignatedPoint();
+            v.DesignationLost = DesignationLost;
+            v.Padlock = Padlock;
+            v.TsdLarge = TsdLarge;
+            v.TsdZoom = _hud.TsdZoom;
+            v.Feed = KillFeed;
+            v.Toast = World.Time < ToastUntil ? Toast : null;
+            v.ToastColor = ToastColor;
+            v.HitMarker = World.Time < HitMarkerUntil;
+            v.ShotRefused = World.Time < DeniedUntil;
+            v.AimRange = _aimRange;
+            return v;
+        }
+        private readonly HudView _liveView = new HudView();
+
         /// <summary>A client is watching the host's debrief (no controls).</summary>
         public bool WatchingHostDebrief => _watching && Phase == Phase.Debrief;
 
@@ -820,6 +845,15 @@ namespace AllTheCircles.Game
             if (!covered && InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
             _debrief.Watching = _watching || covered;
             bool end = _debrief.Tick(dt);
+            if (_debrief.HudNow is { } hud)
+            {
+                _flightHud.Body = hud.Me.Body;
+                _flightHud.UnderTsd = hud.TsdLarge;
+                _flightHud.Frame = _debrief.HudFrame;
+                _flightHud.MarkRange = hud.AimRange;
+                _flightHud.Visible = true;
+                _flightHud.QueueRedraw();
+            }
             ShareDebrief(true);
             if (_debriefArg == null && !_fetchDebrief && !_hostDebrief) return;
             // The headless runs (--debrief=FILE, and online --hostdebrief and --fetchdebrief): their lines are what the smoke tests read.
@@ -852,12 +886,15 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>--debrief with --shot: a third of the way in, pause and save the follow and top-down cameras, then play on.</summary>
+        /// <summary>
+        /// --debrief with --shot: a third of the way in (or at --shotat=SECONDS, following --shotjet=N), pause and save the
+        /// follow and top-down cameras, then play on.
+        /// </summary>
         private bool DebriefShots(DebriefPlayer p, float dt)
         {
-            if (_shot >= 2 || p.Time < p.Duration / 3f) return false;
+            if (_shot >= 2 || (_shotAt < 0f && p.Time < p.Duration / 3f)) return false;
             p.Pause();
-            if (_shotClock == 0.0) { p.Camera = _shot == 0 ? DebriefCamera.Follow : DebriefCamera.TopDown; if (_shot == 1) p.FitTopDown(); }
+            if (_shotClock == 0.0) { if (_shotAt >= 0f) p.Seek(_shotAt); if (_shotJet >= 0) p.Follow(_shotJet); p.Camera = _shot == 0 ? DebriefCamera.Follow : DebriefCamera.TopDown; if (_shot == 1) p.FitTopDown(); }
             _shotClock += dt;
             if (_shotClock > 2.0)
             {
@@ -869,7 +906,7 @@ namespace AllTheCircles.Game
 
         public void OpenDev()
         {
-            if (Phase == Phase.Over) return;
+            if (Phase == Phase.Over || _debrief.HoldsTuning) return; // a debrief of a match flown on other values: not the player's to edit or save
             if (Phase == Phase.Playing) Pause();
             DevOpen = true;
         }
@@ -1232,7 +1269,7 @@ namespace AllTheCircles.Game
             if (InputReader.ActPressed(Bind.Missile))
             {
                 Pilot.FireMissilePressed = true;
-                if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + 0.6f;
+                if (Player.MissileCooldown > 0f || World.ShotBlocker(Player) != null) DeniedUntil = World.Time + HudNews.DeniedSeconds;
             }
         }
 
@@ -1273,38 +1310,23 @@ namespace AllTheCircles.Game
             {
                 _sfx.OnEvent(e);
                 var pos = e.Position.G();
-                var actor = World.Get(e.ActorId);
                 var target = World.Get(e.TargetId);
+                // What it says on the player's HUD: the same rule the debrief replays it by.
+                var news = HudNews.Of(e, Player.Id, target != null && target.Alive);
+                AddFeed(news.Feed);
+                if (news.Toast != null) ShowToast(news.Toast, news.Bad ? Hud.Warn : Hud.HudGreen, news.Seconds);
+                if (news.Hit) HitMarkerUntil = World.Time + HudNews.HitSeconds;
                 switch (e.Type)
                 {
                     case SimEventType.Kill:
                         _fx.Explosion(pos, 40f);
-                        AddFeed(e.Text);
                         if (target == Player) SetTsdLarge(false);
-                        else if (actor == Player) ShowToast("KILL", Hud.HudGreen);
                         break;
                     case SimEventType.MissileHit:
                         _fx.Explosion(pos, 25f);
-                        if (actor == Player && target != null && target.Alive) HitMarkerUntil = World.Time + 0.2f; // the hit circle, no HIT text (owner's ask, 2026-12-21)
                         break;
                     case SimEventType.GunHit:
                         _fx.Spark(pos);
-                        if (actor == Player) HitMarkerUntil = World.Time + 0.2f;
-                        if (target == Player) ShowToast("TAKING GUNFIRE", Hud.Warn, 1f);
-                        break;
-                    case SimEventType.MissileLaunched:
-                        if (actor == Player) AddFeed(e.Text);
-                        break;
-                    case SimEventType.MissileDefeated:
-                        if (target == Player)
-                        {
-                            ShowToast("MISSILE DEFEATED", Hud.HudGreen);
-                            AddFeed($"Missile on you: {e.Text}");
-                        }
-                        else if (actor == Player) AddFeed($"Your missile: {e.Text}");
-                        break;
-                    case SimEventType.FlaresEmpty:
-                        if (actor == Player) ShowToast("NO FLARES LEFT", Hud.Warn);
                         break;
                     case SimEventType.MatchOver:
                         if (!IsClient && Net == null)
@@ -1313,7 +1335,6 @@ namespace AllTheCircles.Game
                             // Friends' results screens fetch it from here for their debrief (issue #139); null: not recorded.
                             if (Server?.Match != null) Server.ShareReplay(Server.Match.MatchId, _evidence.LastBytes);
                         }
-                        AddFeed(e.Text);
                         if (TsdLarge) SetTsdLarge(false);
                         Phase = Phase.Over;
                         MatchEnded();
@@ -1327,8 +1348,8 @@ namespace AllTheCircles.Game
         private void AddFeed(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            KillFeed.Add($"{World.Time:000}  {text}");
-            if (KillFeed.Count > 8) KillFeed.RemoveAt(0);
+            KillFeed.Add(HudNews.Line(World.Time, text));
+            if (KillFeed.Count > HudNews.FeedLines) KillFeed.RemoveAt(0);
         }
 
         // ------------------------------------------------------------------ drawing
@@ -1384,35 +1405,13 @@ namespace AllTheCircles.Game
             _fx.DamageSmoke.Age(frozen ? 0f : dt);
         }
 
-        /// <summary>The enemy the gun pip is worked out for: the nearest one seen within 1,800 m and 40° of the nose.</summary>
-        public Aircraft GunTarget(out float range)
-        {
-            Aircraft t = null;
-            range = 1800f;
-            foreach (var id in Player.KnownContacts)
-            {
-                var a = World.Get(id);
-                if (a == null || !a.Alive) continue;
-                float d = System.Numerics.Vector3.Distance(Player.Position, a.Position);
-                if (d > range || SimMath.Angle(Player.Forward, a.Position - Player.Position) > Mathf.DegToRad(40f)) continue;
-                range = d;
-                t = a;
-            }
-            return t;
-        }
-
-        /// <summary>
-        /// How far out the nose mark, flight path mark and gun pip are drawn: at the gun target's range, so the pip and the target
-        /// line up on screen however far back the camera is; well out with none. Eased, so the marks don't jump.
-        /// </summary>
-        public float AimRange { get; private set; } = FarMark;
-        public const float FarMark = 3000f; // m
+        /// <summary>How far out the player's nose mark, flight path mark and gun pip are drawn (<see cref="HudView.EaseMark"/>).</summary>
+        private float _aimRange = HudView.FarMark;
 
         private void UpdateCamera(float dt)
         {
-            float mark = Player.Alive && GunTarget(out float range) != null ? Mathf.Max(range, 100f) : FarMark;
-            AimRange *= Mathf.Pow(mark / AimRange, 1f - Mathf.Exp(-6f * dt));
-            _flightHud.MarkRange = AimRange;
+            _aimRange = HudView.EaseMark(World, Player, _aimRange, dt);
+            _flightHud.MarkRange = _aimRange;
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
@@ -1421,9 +1420,18 @@ namespace AllTheCircles.Game
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
                 (x, z) => Terrain.Surface(x, -z), _shotLook, lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
+            // For the recording (online it goes to the host with the next input): the debrief shows this jet as we saw it.
+            if (follow == Player)
+                Player.PilotView = new PilotView
+                {
+                    Person = true, TsdLarge = TsdLarge, TsdZoom = _hud.TsdZoom, Padlock = Padlock, DesignatedId = DesignatedId,
+                    Yaw = PilotView.Angle(_chase.View.X), Pitch = PilotView.Angle(_chase.View.Y),
+                    Camera = PilotView.HalfMetres(CameraTuning.Distance),
+                };
 
             _flightHud.Body = follow.Body;
             _flightHud.UnderTsd = TsdLarge;
+            _flightHud.Frame = null;
             _flightHud.Visible = Player.Alive && Phase != Phase.Menu;
             _flightHud.QueueRedraw();
         }
@@ -1437,6 +1445,8 @@ namespace AllTheCircles.Game
         private ShotPilot _shotPilot;
         private Vector2 _shotLook; // the screenshot run's view off the nose, degrees
         private int _shot;
+        private float _shotAt = -1f;
+        private int _shotJet = -1;
         private double _shotClock;
 
         private void Save(string name)

@@ -127,6 +127,23 @@ namespace AllTheCircles.Sim
         public readonly List<JetTrack> Jets = new List<JetTrack>();
         public readonly List<MissileTrack> MissileTracks = new List<MissileTrack>();
         public readonly List<DebriefEvent> Events = new List<DebriefEvent>();
+
+        // What the followed jet's HUD is drawn from (DebriefWorld).
+        /// <summary>The whole match state every <see cref="SampleTicks"/> ticks from tick 0, and at the last tick.</summary>
+        public readonly List<DebriefFrame> Frames = new List<DebriefFrame>();
+        /// <summary>Every gun round and flare, as it was made and when it ended.</summary>
+        public readonly List<RoundTrack> Rounds = new List<RoundTrack>();
+        public readonly List<FlareTrack> Flares = new List<FlareTrack>();
+        /// <summary>The match's own events with their ticks (radar sweeps left out).</summary>
+        public readonly List<(int Tick, SimEvent Event)> SimEvents = new List<(int, SimEvent)>();
+        /// <summary>Shots asked for that nothing came of: the tick and the jet.</summary>
+        public readonly List<(int Tick, int Jet)> RefusedShots = new List<(int, int)>();
+        /// <summary>Where each player looked and what they had designated (<see cref="Replay.Views"/>), by jet.</summary>
+        public IReadOnlyList<List<PilotView>> Views = Array.Empty<List<PilotView>>();
+        /// <summary>The recording's start and ground: with them a <see cref="DebriefWorld"/> can be made. Null for a debrief not made from a replay.</summary>
+        public Net.MatchStart Start;
+        public Terrain Terrain;
+
         /// <summary>The last tick played.</summary>
         public int Ticks;
         public int Winner = -1;
@@ -169,6 +186,9 @@ namespace AllTheCircles.Sim
             var p = replay.Play(terrain, w => b.AfterTick(w), w => b = new Recorder(w, replay.Session));
             var d = b.End(p.World);
             d.Held = p.Held;
+            d.Views = replay.Views;
+            d.Start = replay.Start;
+            d.Terrain = terrain;
             return d;
         }
 
@@ -233,6 +253,7 @@ namespace AllTheCircles.Sim
                     _rounds[a.Id] = a.RoundsFired;
                 }
                 _d.Ticks = w.Ticks;
+                _d.Frames.Add(DebriefFrame.Of(w));
                 SessionUpTo(w, w.Ticks);
             }
 
@@ -241,6 +262,9 @@ namespace AllTheCircles.Sim
             {
                 int tick = w.Ticks;
                 _d.Ticks = tick;
+
+                if (tick % SampleTicks == 0) _d.Frames.Add(DebriefFrame.Of(w));
+                Shots(w, tick);
 
                 // Gun fire first: a round can hit on the tick it was fired.
                 foreach (var a in w.Aircraft)
@@ -328,6 +352,33 @@ namespace AllTheCircles.Sim
                 SessionUpTo(w, tick);
             }
 
+            private readonly Dictionary<(int Owner, int Serial), RoundTrack> _inAir = new Dictionary<(int, int), RoundTrack>();
+            private int _lastFlare = -1;
+
+            /// <summary>The rounds and flares made this tick, the rounds that hit, the shots refused, and the tick's events.</summary>
+            private void Shots(World w, int tick)
+            {
+                foreach (var b in w.Bullets)
+                {
+                    if (b.Tick != tick) continue;
+                    var r = new RoundTrack(b, tick);
+                    _d.Rounds.Add(r);
+                    _inAir[(b.OwnerId, b.Serial)] = r;
+                }
+                foreach (var (owner, serial, at) in w.SpentRounds)
+                    if (at == tick && _inAir.Remove((owner, serial), out var hit)) hit.EndTick = tick;
+                foreach (var f in w.Flares)
+                {
+                    if (f.Id <= _lastFlare) continue; // ids only go up
+                    _lastFlare = f.Id;
+                    _d.Flares.Add(new FlareTrack(f, tick));
+                }
+                foreach (var e in w.Events) if (e.Type != SimEventType.Sweep) _d.SimEvents.Add((tick, e));
+                foreach (var a in w.Aircraft)
+                    if (a.Input.FireMissile && _d.Jets[a.Id].DeathTick < 0 && !w.Events.Exists(e => e.Type == SimEventType.MissileLaunched && e.ActorId == a.Id))
+                        _d.RefusedShots.Add((tick, a.Id));
+            }
+
             /// <summary>The session records at or before <paramref name="tick"/> not listed yet, each at its own tick.</summary>
             private void SessionUpTo(World w, int tick)
             {
@@ -358,6 +409,7 @@ namespace AllTheCircles.Sim
                 _d.Ticks = tick;
                 SessionUpTo(w, int.MaxValue); // any left (a playback that stopped early): where the jets are now
                 _d.Winner = w.State == MatchState.Over ? w.Winner : -1;
+                if (_d.Frames[_d.Frames.Count - 1].Tick != tick) _d.Frames.Add(DebriefFrame.Of(w));
                 foreach (var a in w.Aircraft)
                 {
                     var t = _d.Jets[a.Id];
