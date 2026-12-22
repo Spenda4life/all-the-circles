@@ -1164,3 +1164,20 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Calls.** Same key, centred on the jet being watched, heading up like in flight. It always shows the player's own team's picture: a dead player online can talk to his team, so the display must not add to what they know. So while an enemy is watched it is centred on a team-mate still flying (named at the top): centred on the enemy, the range rings and team-mates would plot him even when nobody holds him. (The spectator camera can already follow an enemy, with the tags of what he sees; that is as it was.) Nothing can be designated, so the mouse keeps turning the view. Getting shot down closes the display, as before, so the kill is seen.
 
 **Alternatives.** A north-up view of the whole arena (loses the link to the jet on screen); the watched enemy's own picture (gives away what his team knows).
+
+## Stall horn only with the limiter off; a quick stall (2026-12-22)
+
+**Owner's asks.** After flying main with a controller: the horn sounds on a plain full pull, and "I should only get that when I'm doing G override". And the stall "is a little janky": it should "immediately drop the wing, put you into a nose down and then you should be able to recover pretty quickly after that". Both replace parts of "Stalls warn early" (2026-12-15).
+
+**Cause of the horn.** Not a flight problem: the limiter holds 24.2° at most, for both jets at every speed, and never reaches the 27° stall. The horn started at 21°. The keyboard's plain pull stops at the buffet (12°), so only the stick heard it all the time.
+
+**Calls (agent).**
+- **The horn is gated on the switch, not moved past 24°.** Moved, it would warn 3° before the stall instead of 6°, less than the override needs.
+- **A jet that runs out of speed with the limiter on (under about 40 m/s) stalls silently.** That is the ask as worded; STALL and LOW SPEED on the HUD still say so.
+- **The nose falls toward the ground, not toward the jet's belly.** A push in the jet's own axes points a banked jet at the sky or the horizon; this gives the same picture from any bank. Sideslip no longer rolls a stalled jet, which carried the wing drop on to inverted.
+- **Control comes back on small alpha and sideslip, not on speed.** Waiting for 2.4 times the stall speed was most of the old stall: seconds of flying nearly level with a dead stick. On alpha alone the hand-back skidded and jolted to -1.5 g.
+- **Holding the pull no longer holds the stall.** Holding the limiter off too stalls it again about once every two seconds.
+
+**Bots.** Harness `-- 20` before and after: no differences (bots never over-pull). **Protocol 16**, as both ends must fly the same airframe numbers.
+
+**Alternatives.** Shortening the old stall's timer only (the nose still rose first and ended level); a scripted roll and pitch (not physics, and online and replays would need to carry it).

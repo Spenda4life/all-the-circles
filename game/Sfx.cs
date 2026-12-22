@@ -200,7 +200,7 @@ namespace AllTheCircles.Game
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
                 msl = p.Threat != null;
                 _caution.On = msl;
-                // Stall horn: from well short of the alpha limit, faster toward the stall, one blare in the deep stall.
+                // Stall horn, only with the limiter off: from short of the alpha limit, faster toward the stall, one blare in it.
                 _horn.Depth = p.Body.StallWarning;
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);

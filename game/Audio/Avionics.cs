@@ -169,7 +169,7 @@ namespace AllTheCircles.Game.Audio
         }
     }
     /// <summary>
-    /// Stall horn: a low, buzzy horn from well short of the alpha limit (FlightBody.StallWarning). Slow pulses first,
+    /// Stall horn: a low, buzzy horn, only with the limiter off, from short of the alpha limit (FlightBody.StallWarning). Slow pulses first,
     /// faster toward the stall, and one steady blare once the jet is in the deep stall, so the ear knows to back off long
     /// before it is too late, and knows it is too late when it is.
     /// </summary>
