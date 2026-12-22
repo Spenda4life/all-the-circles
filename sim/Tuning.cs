@@ -170,6 +170,11 @@ namespace AllTheCircles.Sim
             Add("General", "SAM ring: starts closing at (s)", 0, 600, 5, () => SimConfig.RingStart, v => SimConfig.RingStart = v);
             Add("General", "SAM ring: stops closing at (s)", 0, 600, 5, () => SimConfig.RingEnd, v => SimConfig.RingEnd = v);
             Add("General", "SAM ring: final radius (m)", 1000, 35000, 500, () => SimConfig.RingEndRadius, v => SimConfig.RingEndRadius = v);
+            // Each jet's own circle. After the ring for the same reason, and the main levers only: every shared value costs lobby bytes.
+            Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v);
+            Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v);
+            Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);
+            Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v);
         }
 
         private static IEnumerable<AircraftDef> Jets()

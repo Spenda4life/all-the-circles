@@ -1,6 +1,9 @@
+using System;
 using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+using AllTheCircles.Sim.Net;
 using NUnit.Framework;
 
 namespace AllTheCircles.Tests
@@ -81,6 +84,64 @@ namespace AllTheCircles.Tests
             Assert.That(RunsAfterThePass("Standard", "Turner"), Is.True, "past the turner, out and back for another pass");
             Assert.That(RunsAfterThePass("Standard", "Standard"), Is.False, "an even jet turns with it");
             Assert.That(RunsAfterThePass("Turner", "Standard"), Is.False, "the better turner stays in the turn");
+        }
+
+        [Test]
+        public void TheGamesTwoJetsEachWantTheirOwnCircle()
+        {
+            var w = new World(1);
+            var rate = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, null);
+            var tight = w.Spawn(AircraftType.RadiusJet, 1, new Vector3(0, 6000, 3000), -SimMath.Forward, 220f, null);
+            Assert.That(Matchup.Of(rate, tight).Rate, Is.True);
+            Assert.That(Matchup.Of(rate, tight).Tight, Is.False);
+            Assert.That(Matchup.Of(tight, rate).Tight, Is.True);
+            Assert.That(Matchup.Of(tight, rate).Rate, Is.False);
+            Assert.That(Matchup.Of(rate, rate).Rate || Matchup.Of(tight, tight).Tight, Is.False, "two of one type have no circle of their own");
+        }
+
+        /// <summary>The game's own 1v1s, rate jet against radius jet: seconds each flies with the limiter off, and how many first turns go two-circle.</summary>
+        static (float Rate, float Radius, int Two, int One) Matches(bool ownCircle)
+        {
+            float rate = 0f, radius = 0f;
+            int two = 0, one = 0;
+            for (int seed = 1, flown = 0; flown < 24; seed++)
+            {
+                var start = new MatchStart { Seed = seed, TeamSize = 1 };
+                var types = MatchSetup.Jets(start);
+                if (types[0] == types[1]) continue;
+                flown++;
+                var w = MatchSetup.Create(start, Terrain.Shared);
+                foreach (var a in w.Aircraft)
+                    ((BotBrain)a.Pilot).Style = new BotStyle { Name = "Test", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, OwnCircle = ownCircle };
+                float passed = -1f, closingWas = 0f, same = 0f;
+                while (w.State == MatchState.Running && (passed < 0f || w.Time < passed + 6f))
+                {
+                    w.Tick(SimConfig.Dt);
+                    w.Events.Clear();
+                    Aircraft a = w.Aircraft[0], b = w.Aircraft[1];
+                    foreach (var x in w.Aircraft)
+                        if (x.Input.OverPull) { if (x.Type == AircraftType.RateJet) rate += SimConfig.Dt; else radius += SimConfig.Dt; }
+                    Vector3 gap = b.Position - a.Position;
+                    float closing = -Vector3.Dot(b.Velocity - a.Velocity, gap);
+                    if (passed < 0f && closingWas > 0f && closing <= 0f && gap.Length() < 1500f) passed = w.Time;
+                    closingWas = closing;
+                    if (passed >= 0f) same += MathF.Sign(Vector3.Cross(a.Velocity, a.Acceleration).Y * Vector3.Cross(b.Velocity, b.Acceleration).Y);
+                }
+                if (same > 0f) two++; else if (same < 0f) one++;
+            }
+            return (rate, radius, two, one);
+        }
+
+        [Test]
+        public void BotsFlyTheirOwnCircleAndOnlyTheRadiusJetTakesTheLimiterOff()
+        {
+            var own = Matches(true);
+            var before = Matches(false);
+            TestContext.WriteLine($"own circle: limiter off {own.Rate:0.0} / {own.Radius:0.0} s, first turns {own.Two} two-circle, {own.One} one-circle; before: {before.Radius:0.0} s, {before.Two} / {before.One}");
+            Assert.That(own.Rate, Is.Zero, "the rate jet keeps its speed");
+            Assert.That(own.Radius, Is.GreaterThan(5f), "the radius jet cashes its speed in");
+            Assert.That(before.Rate + before.Radius, Is.Zero, "and only bots that fly their own circle do");
+            Assert.That(own.Two, Is.GreaterThan(before.Two), "the rate jet gets its two-circle fights");
         }
     }
 }

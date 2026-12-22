@@ -19,9 +19,14 @@ namespace AllTheCircles.Sim
         /// <summary>More missiles left than they have: shoot at the first good tone, and a second one with the first still flying.</summary>
         public readonly bool Ripple;
 
-        public Matchup(float turn, float speed, bool slash, bool ripple)
+        /// <summary>A faster jet on a wider circle: a rate fighter, which wants a two-circle fight and its speed.</summary>
+        public readonly bool Rate;
+        /// <summary>A slower jet on a tighter circle: a radius fighter, which wants one circle and spends its speed on angle.</summary>
+        public readonly bool Tight;
+
+        public Matchup(float turn, float speed, bool slash, bool ripple, bool rate = false, bool tight = false)
         {
-            Turn = turn; Speed = speed; Slash = slash; Ripple = ripple;
+            Rate = rate; Tight = tight; Turn = turn; Speed = speed; Slash = slash; Ripple = ripple;
         }
 
         public static readonly Matchup Even = new Matchup(1f, 1f, false, false);
@@ -33,7 +38,8 @@ namespace AllTheCircles.Sim
             float edge = SimConfig.BotEdge;
             bool slash = turn < 1f - edge && speed > 1f + edge;
             bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
-            return new Matchup(turn, speed, slash, ripple);
+            float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs: corner speed over best rate
+            return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge && !slash, speed < 1f - edge && wide < 1f - edge);
         }
 
         /// <summary>
