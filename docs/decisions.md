@@ -1389,6 +1389,16 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Test changed.** `RingTests` flew one Cap against Cap match and asked that it be decided. About 1 in 7 of those 1v1s runs out of time (40 of 300 before, 45 after), and its seed now does. It flies 12 seeds and asks that at least half are decided.
 
+## Range is read off the TSD (2026-12-22)
+
+**Owner's ask.** "Remove range from the HUD (just donut, no range) and instead label the TSD ranges better. We'll rely on the TSD to infer range." This replaces the 2026-12-17/19 choice to keep NM range beside the donut.
+
+**Calls.** Range goes from the donuts, the edge marks and the designation arrow (LOST stays); the distance to the SAM ring stays, since it is not an enemy's. The TSD's rings sat at quarters of the scale (1.25 and 2.5 NM on the close ones) with one dim label, and the only other cue was the scale in the corner. They now sit at round distances, all labelled, so the corner number goes. The labels are 24 degrees left of the nose: dead ahead is where the target is, and tags sit to the right. The marks' area ends above the sweep line, which used to cover what was right behind.
+
+**Enemies off the display.** The small TSD looks only a quarter of its scale behind, so in a turning fight an enemy a mile behind was not on it at all, and the HUD's edge mark was his only range. He now sits on the edge as a hollow mark with his range written. Scaling out to hold him instead was not done: the scale would flip on every turn of the circle.
+
+**Against missile range.** A missile has no one range. From `MissileFlight.InRange`, both jets level at the same speed (350 to 640 kt), the target flying straight: from dead astern 3.2 to 4.6 NM at 5,000 ft, 4.2 to 5.3 at 13,000 and 5.7 to 6.6 at 26,000, more off the tail. Threat builds only inside 5.4 NM (10 km). So the rings give a rule of thumb (from behind, inside about 4 NM), and TONE · OUT OF RANGE under the seeker box stays the exact answer. No missile-range ring was added.
+
 ## 2026-12-22: A slow-down button
 
 **Owner's ask.** "We need a cut power / idle / speed break button to slow down."
@@ -1416,9 +1426,29 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Measured** ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights, same seeds, before → after): rate jet 51% → 54% overall, 64% → 66% ±2 of two-circle, radius jet 62% → 59% ±2 of one-circle; nothing set 48% → 48%. Missile kills with nothing set 1,023 → 1,330 of 3,000 fights, draws 8% → 4%. Turning (4,000 m, default jet): full stick still bleeds 41 kt/s through the corner and settles at 12.3°/s; the best sustained turn is 18.3°/s at 205 m/s (17.9 at 180). No bot or jet number was retuned for it.
 
-**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. A bot that burns in bursts is the next step.
+**Known gap: bots don't mind long burns.** They hold the burner 63% of the time (120 1v1s), as before, and now sit past 75 threat for 57% of it; the average shot at one leaves with 134 threat (46 before), nearly always a kill. They only come off the burner with an enemy already lining up behind them, too late to cool. Burning in bursts was the obvious next step; it was tried and loses (next entry).
 
 **Alternatives.** More burner thrust at every speed (raises top speed, and makes hard turns free again); taking away the slow-speed loss (`StaticBurnerShare` 1: only 6 to 11% more climb at 300 kt, and it lets a jet hang on its burner).
+
+## 2026-12-22: Bots keep holding the burner in a turning fight
+
+**Decision (agent).** No burst rule for bots. The burner entry above named it as the next step; measured, it makes them worse.
+
+**Why they burn.** In 300 bot 1v1s they are on the burner 7% of the time before the first contact, and 94% of it inside 1.1 km, where they spend half the match at about 0.7 times their best turning speed. They pull themselves slow and need the engine to keep turning. Threat reaches about 130 there, but a missile also needs the shooter behind them, so the speed is worth more than the risk.
+
+**Tried** (against bots without the rule, same matches, sides swapped; 400 to 600 1v1s each, ±5; the bot comes off the burner at a threat limit and cools to a share of it):
+
+| Rule | Wins | Time at 35 threat or more |
+|---|---|---|
+| No rule, both sides | 50% | 56% |
+| Limit 20 to 80, whatever the speed | 33 to 43% | 4 to 53% |
+| The same, but the burner is allowed below 0.5 to 0.6 of the best turning speed | 35 to 43% | 43 to 54% |
+| The same, below 0.8 of it | 48% | 51% |
+| Limit 30, burner allowed below 0.9 of it | 49% (1,500), 50% at 2v2, 52% at 4v4 | 52%; 37 → 29% at 2v2, 36 → 27% at 4v4 |
+
+Cooling only with an armed enemy behind gave 37% without a speed exception and 48 to 53% with one, again with no less threat. The harmless rules hardly change anything, so none was kept.
+
+**What it means for the game.** Between bots the burner in a slow turning fight is still close to free. Making it a gamble there takes a change to the numbers (faster build, a bigger feed, less thrust when slow) or bots that keep their speed; that waits for the owner's playtest of the new burner.
 
 ## 2026-12-22: Bot difficulty: Easy, Medium, Hard
 
