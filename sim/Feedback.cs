@@ -13,10 +13,10 @@ namespace AllTheCircles.Sim
     public static class Feedback
     {
         /// <summary>
-        /// The relay's address (https://....workers.dev). Empty: there is none, and the menu doesn't offer feedback.
+        /// The relay's address. Empty: there is none, and the menu doesn't offer feedback.
         /// --feedbackurl=URL sets it for a run.
         /// </summary>
-        public static string RelayUrl = "";
+        public static string RelayUrl = "https://all-the-circles-relay.allthecircles.workers.dev/";
 
         public static bool Available => RelayUrl.Length > 0;
 

@@ -21,7 +21,7 @@ Notes are posted to this repository's [issues](https://github.com/Spenda4life/al
 
 The `<something>` is your account's name on Cloudflare and will be public in the game's code. To change it first: **Workers & Pages**, then **Change** next to **Your subdomain**.
 
-**3. Turn it on in the game.** Put the address in `RelayUrl` in `sim/Feedback.cs` (or give it to an agent; the address is not a secret). Until then the menu doesn't show Send feedback.
+**3. Turn it on in the game.** Put the address in `RelayUrl` in `sim/Feedback.cs` (or give it to an agent; the address is not a secret). While it is empty the menu doesn't show Send feedback. Done 2026-12-22.
 
 To use another repository (a private one, say), change `GITHUB_REPO` in the relay's `wrangler.jsonc`, make a key for that one, and change the line in `game/FeedbackBox.cs` that says notes are public. To stop feedback at once, delete the key on GitHub or the Worker on Cloudflare.
 
