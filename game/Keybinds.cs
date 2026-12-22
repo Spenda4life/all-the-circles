@@ -112,7 +112,7 @@ namespace AllTheCircles.Game
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);
             Def(Bind.Click, menu, "Click (controller cursor)", Screen.Menu | Screen.Over | Screen.Debrief, no, no, PadButton.A);
-            Def(Bind.Confirm, menu, "Fly / launch", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
+            Def(Bind.Confirm, menu, "Fly / launch / skip the final kill", Screen.Menu, K(Key.Enter), K(Key.KpEnter), PadButton.X);
             Def(Bind.Back, menu, "Back (and resume)", Screen.Menu | Screen.Debrief, K(Key.Backspace), no, PadButton.B);
             Def(Bind.DevMenu, menu, "Dev menu", Screen.All, K(Key.F1), no, PadButton.L3);
             Def(Bind.Restart, over, "Fly again", Screen.Over, K(Key.R), no, PadButton.X);

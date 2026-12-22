@@ -111,6 +111,8 @@ namespace AllTheCircles.Sim.Net
         public readonly IPilot Pilot;
         public readonly INetLink Down, Up;
         public readonly bool Predict;
+        /// <summary>The game's, for the final kill replay: given every snapshot and flare pair as it arrives (null: nobody wants them).</summary>
+        public KillTape Tape;
         public int SnapshotTick { get; private set; } = -1;
         public float SnapshotTime { get; private set; }
         public int Snapshots { get; private set; }
@@ -192,6 +194,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public void AddFlares(int tick, Flare[] flares, SimEvent e)
         {
+            Tape?.AddFlares(tick, flares);
             _flarePairs.Add(new FlarePair { Tick = tick, Flares = flares ?? new Flare[0], Event = e, Own = e.ActorId == AircraftId });
         }
 
@@ -219,6 +222,7 @@ namespace AllTheCircles.Sim.Net
             {
                 var s = Snapshot.FromBytes(data);
                 if (s == null) continue; // broken
+                Tape?.Add(s);
                 if (Predict) Remember(s);
                 KeepRecent(s);
                 TakeRounds(s);

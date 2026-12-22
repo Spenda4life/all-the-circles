@@ -37,7 +37,7 @@ namespace AllTheCircles.Game
             _core = Layer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
         }
 
-        /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="DamageSmokeFx"/>.</summary>
+        /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="DamageSmokeFx"/> and <see cref="BlastFx"/>.</summary>
         internal static MultiMesh Layer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend, int priority = 0)
         {
             var mat = new StandardMaterial3D
@@ -221,7 +221,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>A radial glow: hot in the middle, falling off fast.</summary>
-        private static Texture2D GlowTexture()
+        internal static Texture2D GlowTexture()
         {
             if (_glowTex != null) return _glowTex;
             const int n = 64;

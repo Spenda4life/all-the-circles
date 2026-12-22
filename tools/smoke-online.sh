@@ -151,7 +151,7 @@ rejoin() {
 # The debrief online: the host shares its replay when the match ends, opens its debrief at 8x 4 s later and stays 3 s past
 # its end; the join copy fetches the replay, watches the host's debrief to the end and quits.
 debrief() {
-    local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp tune="$TMP/short-match.txt" m
+    local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp hk jk tune="$TMP/short-match.txt" m
     say "run 4: the debrief online"
     printf 'General.Team start distance (m) = 4000\n' >"$tune"
     command -v cygpath >/dev/null && tune="$(cygpath -m "$tune")" # Git Bash: Godot wants a Windows path
@@ -167,6 +167,10 @@ debrief() {
     grep -q '^\[debrief\] reached the end: .*watching the host.s' "$j" || fail "$run" "the join copy did not watch the host's debrief"
     grep -q '^\[debrief\] reached the end: .*shown to everyone' "$h" || fail "$run" "the host's debrief never reached the end shown to everyone"
     grep -qE '^\[net\] host: 1 remote, .*phase Debrief' "$h" || fail "$run" "the host never printed '[net] host: 1 remote' with its debrief open"
+    # The final kill's replay: each copy plays its own from what it saw, and they must agree on whether there is one and whose.
+    hk="$(sed -n 's/^\[killcam\] \(.*\), tick .*/\1/p' "$h" | head -n1)"; jk="$(sed -n 's/^\[killcam\] \(.*\), tick .*/\1/p' "$j" | head -n1)"
+    say "run 4: final kill on the host: ${hk:-none}; on the join copy: ${jk:-none}"
+    [ "$hk" = "$jk" ] || fail "$run" "the final kill's replay differs: host '${hk:-none}', join '${jk:-none}'"
     m="$(sed -n 's/^\[debrief\] marked \([0-9]*\) of \([0-9]*\) events.*/\1 \2/p' "$j" | tail -n1)"
     if [ -z "$m" ]; then fail "$run" "join's debrief never printed '[debrief] marked N of N events'"
     else set -- $m; [ "$1" = "$2" ] || fail "$run" "join's debrief marked $1 of $2 events"; fi
