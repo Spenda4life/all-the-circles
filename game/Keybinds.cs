@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         // match over
         Restart, ToMenu, OpenDebrief,
         // debrief
-        Play, StepBack, StepForward, Slower, Faster, Camera, ReplayJet, TopDown, ShowValues, ShowLog, ShowEm,
+        Play, StepBack, StepForward, Slower, Faster, Camera, ReplayJet, TopDown, ShowValues, ShowLog, ShowEm, TopTilt, ShowHeights,
         // flight test
         TestReset, TestHelp, TestData, TestInvert, TestCentre,
     }
@@ -130,6 +130,8 @@ namespace AllTheCircles.Game
             Def(Bind.ShowValues, deb, "Values on or off", Screen.Debrief, K(Key.Key1), no);
             Def(Bind.ShowLog, deb, "Log on or off", Screen.Debrief, K(Key.Key2), no);
             Def(Bind.ShowEm, deb, "EM diagram on or off", Screen.Debrief, K(Key.Key3), no);
+            Def(Bind.TopTilt, deb, "Top-down: next tilt", Screen.Debrief, K(Key.Key4), no);
+            Def(Bind.ShowHeights, deb, "Top-down: height lines on or off", Screen.Debrief, K(Key.Key5), no);
             Def(Bind.TestReset, test, "Restart the flight", Screen.Test, K(Key.R), no, PadButton.Back);
             Def(Bind.TestHelp, test, "Help on or off", Screen.Test, K(Key.H), no, PadButton.DpadUp);
             Def(Bind.TestData, test, "Data on or off", Screen.Test, K(Key.F3), no, PadButton.DpadDown);

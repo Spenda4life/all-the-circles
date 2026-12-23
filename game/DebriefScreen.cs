@@ -73,7 +73,7 @@ namespace AllTheCircles.Game
         private float _heading;
         private bool _headingSet;
         private Vector3 _topCentre;
-        private float _topHeight = 6000f;
+        private float _topDistance = 6000f, _topTilt;
         private bool _topSet, _panning;
         private DebriefCamera _lastCamera;
         private int _lastFollow = -1;
@@ -223,6 +223,9 @@ namespace AllTheCircles.Game
             if (InputReader.ActPressed(Bind.ShowValues)) p.ShowValues = !p.ShowValues;
             if (InputReader.ActPressed(Bind.ShowLog)) p.ShowLog = !p.ShowLog;
             if (InputReader.ActPressed(Bind.ShowEm)) p.ShowEm = !p.ShowEm;
+            if (p.Camera != DebriefCamera.TopDown) return;
+            if (InputReader.ActPressed(Bind.TopTilt)) p.NextTilt();
+            if (InputReader.ActPressed(Bind.ShowHeights)) p.ShowHeights = !p.ShowHeights;
         }
 
         // ------------------------------------------------------------------ cameras
@@ -242,7 +245,7 @@ namespace AllTheCircles.Game
             bool top = !(Player.Camera == DebriefCamera.Follow && Player.FollowJet >= 0);
             if (top) TopCamera(dt, scroll, input);
             else FollowCamera(dt, look, scroll);
-            // Looking straight down from kilometres up, the haze washes the ground and the labels out: off while top-down.
+            // Looking down from kilometres up, the haze washes the ground and the labels out: off while top-down.
             // The clouds go too: they hide the jets under them.
             if (Scenery.Env != null) Scenery.Env.FogEnabled = !top;
             Scenery.CloudsVisible = !top;
@@ -275,54 +278,62 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// Straight down, north up, framed on every jet still flying (it follows them as they move); dragging with either
+        /// Down on the fight, leaning <see cref="DebriefPlayer.TopTilt"/> from straight down so heights show, north up, framed
+        /// on every jet still flying (it follows them as they move); dragging with either
         /// mouse button pans from there, the wheel zooms about the point under the mouse, T or the Fit button go back.
         /// </summary>
         private void TopCamera(float dt, float scroll, bool input)
         {
             var p = Player;
-            DebriefPlayer.Framing(Picture, out var centre, out float radius);
+            if (!_topSet) _topTilt = p.TopTilt;
+            _topTilt = Mathf.Lerp(_topTilt, p.TopTilt, 1f - Mathf.Exp(-6f * dt));
+            DebriefPlayer.Framing(Picture, out var centre, out float radius, tilt: _topTilt);
             float tan = Mathf.Tan(Mathf.DegToRad(Cam.Fov * 0.5f));
             // The HUD covers the top 4% and bottom 17% of the screen: fit the jets in what is left, and centre them on it.
-            float fitHeight = radius * 2.2f / tan;
-            float screenH = Mathf.Max(1f, GetViewport().GetVisibleRect().Size.Y);
+            float fitDistance = radius * 2.2f / tan;
+            var tilt = new Basis(Vector3.Right, Mathf.DegToRad(_topTilt - 90f)); // -Z (the view) points down, north up
+            // From the framed point to the camera, at a distance.
+            Vector3 Back(float distance) => tilt * new Vector3(0f, -0.13f * distance * tan, distance);
+            var view = GetViewport().GetVisibleRect().Size;
+            // The point at the framed jets' height that a screen position shows, from the framed point. A tilt of 45 degrees
+            // leaves even the top edge of the screen looking down, so every ray meets it.
+            Vector3 Under(Vector2 screen, float distance)
+            {
+                Vector2 off = (screen - view / 2f) * (2f * tan / Mathf.Max(1f, view.Y));
+                Vector3 from = Back(distance), ray = tilt * new Vector3(off.X, -off.Y, -1f);
+                return from - ray * (from.Y / ray.Y);
+            }
             if (input)
             {
                 bool drag = InputReader.MouseHeld(0) || InputReader.MouseHeld(1);
                 if (!drag) _panning = false;
                 else if (!_panning && !PointerTaken) _panning = true;
-                if (_panning)
-                {
-                    // The ground under the mouse moves with it.
-                    float perPixel = 2f * fitHeight * p.TopZoom * tan / screenH;
-                    Vector2 d = InputReader.MouseDelta();
-                    p.PanX -= d.X * perPixel;
-                    p.PanZ -= d.Y * perPixel; // screen down is south, +Z in Godot
-                }
+                Vector2 mouse = GetViewport().GetMousePosition();
+                float before = fitDistance * p.TopZoom;
+                Vector3 moved = Vector3.Zero;
+                // The point under the mouse moves with it.
+                if (_panning) moved = Under(mouse - InputReader.MouseDelta(), before) - Under(mouse, before);
                 if (scroll != 0f)
                 {
                     // Zoom about the point under the mouse, so it stays under the mouse.
-                    var vp = GetViewport();
-                    Vector2 off = vp.GetMousePosition() - vp.GetVisibleRect().Size / 2f;
-                    float before = 2f * fitHeight * p.TopZoom * tan / screenH;
                     p.ZoomTopDown(Mathf.Pow(0.85f, scroll));
-                    float after = 2f * fitHeight * p.TopZoom * tan / screenH;
-                    p.PanX += off.X * (before - after);
-                    p.PanZ += off.Y * (before - after);
+                    moved += Under(mouse, before) - Under(mouse, fitDistance * p.TopZoom);
                 }
+                p.PanX += moved.X;
+                p.PanZ += moved.Z;
             }
-            float height = centre.Y + fitHeight * p.TopZoom;
-            Vector3 c = centre.G() + new Vector3(p.PanX, 0f, p.PanZ + 0.13f * fitHeight * p.TopZoom * tan);
-            if (!_topSet) { _topCentre = c; _topHeight = height; _topSet = true; }
+            float want = fitDistance * p.TopZoom;
+            Vector3 c = centre.G() + new Vector3(p.PanX, 0f, p.PanZ);
+            if (!_topSet) { _topCentre = c; _topDistance = want; _topSet = true; }
             // Pans and zooms land at once; the framing's own drift (the jets moving) is smoothed.
             float k = _panning || scroll != 0f ? 1f : 1f - Mathf.Exp(-4f * dt);
             _topCentre = _topCentre.Lerp(c, k);
-            _topHeight = Mathf.Lerp(_topHeight, height, k);
-            Cam.GlobalPosition = new Vector3(_topCentre.X, _topHeight, _topCentre.Z);
-            Cam.Quaternion = new Quaternion(Vector3.Right, -Mathf.Pi / 2f); // -Z (the view) points down, north up
+            _topDistance = Mathf.Lerp(_topDistance, want, k);
+            Cam.GlobalPosition = _topCentre + Back(_topDistance);
+            Cam.Quaternion = tilt.GetRotationQuaternion();
             // Nothing is near the camera up here, and the match's 0.3 m near plane leaves the depth buffer too coarse at this
             // range (tens of metres in the OpenGL renderer) to tell the beach from the sea: the coast broke up into streaks.
-            Cam.SetPerspective(62f, Mathf.Max(Near, 0.02f * (_topHeight - centre.Y)), Far);
+            Cam.SetPerspective(62f, Mathf.Max(Near, 0.02f * _topDistance), Far);
         }
 
         // ------------------------------------------------------------------ drawing
@@ -448,6 +459,15 @@ namespace AllTheCircles.Game
                 if (hud) continue;
                 Player.JetPath(i, now - DebriefPlayer.TrailSeconds, now, _path);
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
+                if (alive && Player.ShowHeights && Player.Camera == DebriefCamera.TopDown)
+                {
+                    // Straight down to the ground, with a spot where it lands: its length is the jet's height.
+                    var ground = new Vector3(pos.X, Terrain.Surface(pos.X, -pos.Z) + 5f, pos.Z);
+                    var c = Visuals.TeamColor(Player.Debrief.Jets[i].Team).Lightened(0.35f);
+                    Begin();
+                    Strip(pos, ground, new Color(c, 0.9f), camPos, 0.0025f, 1f);
+                    Disc(ground, 10f, c, camPos, Cam.GlobalBasis, 0.018f);
+                }
             }
 
             var seen = new HashSet<MissileTrack>();

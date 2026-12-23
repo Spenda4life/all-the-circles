@@ -45,6 +45,18 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float PanX, PanZ, TopZoom = 1f;
 
+        /// <summary>
+        /// How far the top-down camera leans from straight down (degrees): it stays north up and looks from the south, so a
+        /// higher jet stands further up the screen than a lower one. 0 is straight down. Fit leaves it as it is.
+        /// </summary>
+        public float TopTilt = DefaultTopTilt;
+        /// <summary>Top-down: a line from each jet straight down to the ground, which tells height from distance north.</summary>
+        public bool ShowHeights;
+
+        /// <summary>The tilts the button and key step through.</summary>
+        public static readonly float[] Tilts = { 0f, 15f, 30f, 45f };
+        public const float DefaultTopTilt = 30f, MaxTopTilt = 45f;
+
         private bool _endReached;
 
         public DebriefPlayer(Debrief debrief, int followJet = 0)
@@ -121,6 +133,13 @@ namespace AllTheCircles.Sim
             TopZoom = 1f;
         }
 
+        /// <summary>The next of <see cref="Tilts"/>, straight down again after the last.</summary>
+        public void NextTilt()
+        {
+            int i = Array.FindIndex(Tilts, t => t > TopTilt + 0.01f);
+            TopTilt = i < 0 ? Tilts[0] : Tilts[i];
+        }
+
         /// <summary>The top-down camera's zoom, kept from a close look at one fight to well wider than everyone.</summary>
         public void ZoomTopDown(float factor)
         {
@@ -170,6 +189,7 @@ namespace AllTheCircles.Sim
             ShowValues = s.ShowValues; ShowLog = s.ShowLog; ShowEm = s.ShowEm;
             OrbitYaw = s.OrbitYaw; OrbitPitch = s.OrbitPitch; FollowDistance = s.FollowDistance;
             PanX = s.PanX; PanZ = s.PanZ; TopZoom = s.TopZoom;
+            TopTilt = s.TopTilt; ShowHeights = s.ShowHeights;
             float t = Math.Clamp(s.Time, 0f, Duration);
             if (!s.Playing || Math.Abs(Time - t) > slack) Time = t;
             Playing = s.Playing && Time < Duration;
@@ -218,8 +238,9 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// What the top-down camera frames: the middle of the jets still flying in <paramref name="p"/> (every jet when none
         /// is) and the radius around it that holds them all, at least <paramref name="minRadius"/> metres.
+        /// Leaning by <paramref name="tilt"/> degrees, their spread in height takes up screen too, so the radius grows to hold it.
         /// </summary>
-        public static void Framing(DebriefPicture p, out Vector3 centre, out float radius, float minRadius = 1500f)
+        public static void Framing(DebriefPicture p, out Vector3 centre, out float radius, float minRadius = 1500f, float tilt = 0f)
         {
             var min = new Vector3(float.MaxValue);
             var max = new Vector3(float.MinValue);
@@ -235,7 +256,8 @@ namespace AllTheCircles.Sim
             if (!any) { centre = Vector3.Zero; radius = minRadius; return; }
             centre = (min + max) * 0.5f;
             var half = (max - min) * 0.5f;
-            radius = Math.Max(minRadius, MathF.Sqrt(half.X * half.X + half.Z * half.Z));
+            float flat = MathF.Sqrt(half.X * half.X + half.Z * half.Z), lean = tilt * MathF.PI / 180f;
+            radius = Math.Max(minRadius, Math.Max(flat, flat * MathF.Cos(lean) + half.Y * MathF.Sin(lean)));
         }
 
         /// <summary>"m:ss" for a time in seconds.</summary>

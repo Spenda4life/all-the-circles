@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         {
             Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
             Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.F1,
-            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4, Key.Up, Key.Down,
+            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4, Key.Key5, Key.Up, Key.Down,
         };
 
         private static readonly bool[] _held = new bool[Map.Length];

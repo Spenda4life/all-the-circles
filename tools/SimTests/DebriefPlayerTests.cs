@@ -143,6 +143,7 @@ namespace AllTheCircles.Tests
             host.Play();
             host.Camera = DebriefCamera.TopDown;
             host.PanX = 800f; host.PanZ = -200f; host.ZoomTopDown(0.5f);
+            host.TopTilt = 15f; host.ShowHeights = true;
             host.OrbitYaw = 30f; host.FollowDistance = 200f;
             host.ShowLog = true;
             var sync = DebriefSync.Of(7, host);
@@ -154,6 +155,7 @@ namespace AllTheCircles.Tests
             Assert.That(friend.Camera, Is.EqualTo(DebriefCamera.TopDown));
             Assert.That(friend.FollowJet, Is.EqualTo(2));
             Assert.That((friend.PanX, friend.PanZ, friend.TopZoom), Is.EqualTo((800f, -200f, 0.5f)));
+            Assert.That((friend.TopTilt, friend.ShowHeights), Is.EqualTo((15f, true)));
             Assert.That((friend.OrbitYaw, friend.FollowDistance), Is.EqualTo((30f, 200f)));
             Assert.That((friend.ShowValues, friend.ShowLog, friend.ShowEm), Is.EqualTo((false, true, false)));
 
@@ -178,6 +180,7 @@ namespace AllTheCircles.Tests
             host.Seek(12.5f);
             host.Camera = DebriefCamera.TopDown;
             host.PanX = -50f; host.ZoomTopDown(0.25f);
+            host.TopTilt = 45f; host.ShowHeights = true;
             host.ShowEm = true;
             var w = new ByteWriter();
             DebriefSync.Of(9, host).Write(w);
@@ -188,6 +191,7 @@ namespace AllTheCircles.Tests
             Assert.That(back, Is.Not.Null);
             Assert.That((back.MatchId, back.Open, back.Time, back.Camera, back.FollowJet, back.PanX, back.TopZoom, back.ShowEm),
                 Is.EqualTo((9, true, 12.5f, DebriefCamera.TopDown, 3, -50f, 0.25f, true)));
+            Assert.That((back.TopTilt, back.ShowHeights, back.ShowLog), Is.EqualTo((45f, true, false)));
             var closed = new ByteWriter();
             DebriefSync.Of(9, null).Write(closed);
             r = new ByteReader(closed.Buffer, closed.Length);
@@ -205,6 +209,7 @@ namespace AllTheCircles.Tests
             DebriefSync Parse(byte[] b) { var br = new ByteReader(b, b.Length); br.U8(); return DebriefSync.Read(ref br); }
             Assert.That(Parse(Broken(s => s.Time = float.NaN)), Is.Null);
             Assert.That(Parse(Broken(s => s.TopZoom = 100f)), Is.Null);
+            Assert.That(Parse(Broken(s => s.TopTilt = 80f)), Is.Null);
             Assert.That(Parse(Broken(s => s.SpeedIndex = 40)), Is.Null);
             Assert.That(Parse(Broken(s => s.Camera = (DebriefCamera)5)), Is.Null);
             Assert.That(Parse(Broken(s => s.FollowJet = 60)), Is.Null);
@@ -278,6 +283,38 @@ namespace AllTheCircles.Tests
             Assert.That(path.Last().Time, Is.EqualTo(m.EndTick / SimConfig.TickRate).Within(1e-3f));
             DebriefPlayer.MissilePath(m, m.EndTick / SimConfig.TickRate + 1f, _debrief.Duration, path);
             Assert.That(path, Is.Empty);
+        }
+
+        [Test]
+        public void TheTiltStepsRoundAndFitLeavesItAlone()
+        {
+            var p = new DebriefPlayer(_debrief);
+            Assert.That(p.TopTilt, Is.EqualTo(30f), "opens leaning");
+            p.NextTilt();
+            Assert.That(p.TopTilt, Is.EqualTo(45f));
+            p.FitTopDown();
+            Assert.That(p.TopTilt, Is.EqualTo(45f));
+            p.NextTilt();
+            Assert.That(p.TopTilt, Is.EqualTo(0f), "straight down after the last");
+            p.NextTilt();
+            Assert.That(p.TopTilt, Is.EqualTo(15f));
+        }
+
+        [Test]
+        public void ATiltedFrameHoldsTheHeightsToo()
+        {
+            var picture = new DebriefPicture
+            {
+                Jets = new[]
+                {
+                    new JetSample { Position = new Vector3(0, 0, 0), Alive = true },
+                    new JetSample { Position = new Vector3(0, 8000, 6000), Alive = true },
+                },
+            };
+            DebriefPlayer.Framing(picture, out _, out float down);
+            DebriefPlayer.Framing(picture, out _, out float leaning, tilt: 45f);
+            Assert.That(down, Is.EqualTo(3000f));
+            Assert.That(leaning, Is.EqualTo(7000f * System.MathF.Sqrt(0.5f)).Within(1f));
         }
 
         [Test]

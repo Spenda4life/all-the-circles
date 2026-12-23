@@ -1639,3 +1639,11 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 **Alternatives.** A slower build close in, so the gun owns the close fight (suggested first; the owner wants the opposite). Locking the best target when nobody is designated (the seeker choosing for itself is what he objected to). A straight line at half the rate: still 67% for the rate jet. 15% head-on on the curve: 66%, and more than half the missiles go before the first pass.
 
 **Test changed.** `NoJetMushesIntoAHillside` counted a mid-air as a jet in the ground; one of its matches now ends in one.
+
+## 2026-12-23: The debrief's top-down view leans (experiment)
+
+**Decision (owner's ask).** "Still top down, just slightly more side perspective to make elevation a bit more noticeable." The top-down camera leans 30 degrees from straight down, looking from the south with north still up; the 4 key steps through 0, 15, 30 and 45 so angles can be compared on the same moment. The steps, the 30 degree start and the line below are the agent's, for a play test to settle.
+
+**Why.** Straight down, height hardly showed: jets are drawn larger with distance (#137), which cancels the size difference between a high and a low one. Leaning puts height up the screen, but distance north goes up it too, so the 5 key adds a line from each jet to the ground below it (off to start with). The fit counts the spread in height, and pan and zoom hold the point under the mouse at the jets' height. Friends watching see the host's tilt and lines (protocol 27).
+
+**Alternatives.** Stretching heights: shows them more, but the flight paths would no longer be the ones flown.

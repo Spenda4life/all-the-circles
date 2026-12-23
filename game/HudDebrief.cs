@@ -149,6 +149,8 @@ namespace AllTheCircles.Game
             for (int i = 0; i < CameraNames.Length; i++)
                 if (Btn(110, CameraNames[i], (int)p.Camera == i)) { if ((DebriefCamera)i != p.Camera) p.NextCamera(); }
             if (p.Camera == DebriefCamera.TopDown && Btn(70, "Fit (T)")) p.FitTopDown();
+            if (p.Camera == DebriefCamera.TopDown && Btn(110, $"Tilt {p.TopTilt:0}° (4)")) p.NextTilt();
+            if (p.Camera == DebriefCamera.TopDown && Btn(110, "Heights (5)", p.ShowHeights)) p.ShowHeights = !p.ShowHeights;
             bx = Mathf.Max(bx + 16 * _scale, W - 20 * _scale - 160 * _scale);
             if (Btn(160, $"Back ({InputReader.Prompt(Bind.Back)})")) _pending = Root.CloseDebrief;
 
@@ -161,7 +163,7 @@ namespace AllTheCircles.Game
             Text(R(x, top + 112 * _scale, w, 50 * _scale),
                 "<color=#cccccc>Space: play, pause · Left, Right: 5 s back, on · [ ]: slower, faster · C: follow or top-down · F, Shift+F or a name on the left: follow a jet · " +
                 "1 2 3: values by the jets, log, EM diagram · click a marker or a log line to go there · " +
-                $"top-down: drag to pan, wheel to zoom, T to fit everyone · {InputReader.Prompt(Bind.Back)}: back · {InputReader.Prompt(Bind.Pause)}: menu{shared}</color>", _desc);
+                $"top-down: drag to pan, wheel to zoom, T to fit everyone, 4 to tilt, 5 for height lines · {InputReader.Prompt(Bind.Back)}: back · {InputReader.Prompt(Bind.Pause)}: menu{shared}</color>", _desc);
         }
 
         /// <summary>The jets by team, each a button that follows it (dimmed once down); the followed one lit. Returns the list's box.</summary>
