@@ -49,7 +49,6 @@ namespace AllTheCircles.Sim
             var pod = WeaponDefs.Pods;
             Add("Loadout", "Flares per countermeasure pod", 0, 60, 2, () => pod.FlaresPerPod, v => pod.FlaresPerPod = (int)MathF.Round(v));
             Add("Loadout", "Countermeasure pod mass (kg)", 0, 300, 5, () => pod.CountermeasureMass, v => pod.CountermeasureMass = v);
-            Add("Loadout", "Jammer pod mass (kg)", 0, 400, 5, () => pod.JammerMass, v => pod.JammerMass = v);
             Add("Loadout", "Jammers: own radar reach, per pair", 1, 2, 0.05f, () => pod.JammerRadarBoost, v => pod.JammerRadarBoost = v);
             Add("Loadout", "Jammers: enemy radar reach on us, per pair", 0.2f, 1, 0.05f, () => pod.JammerRadarHide, v => pod.JammerRadarHide = v);
             Add("Loadout", "Jammers: heat a seeker sees, per pair", 0.2f, 1, 0.05f, () => pod.JammerHeatMask, v => pod.JammerHeatMask = v);
@@ -240,6 +239,7 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
             Add(jet, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
             Add(jet, "Burner boost: climb and speed up (0 = the old burner)", 0, 2, 0.05f, () => f.BurnerBoost, v => f.BurnerBoost = v);
+            Add(jet, "Radius jet: more burner boost on top", 0, 3, 0.05f, () => AircraftDefs.RadiusJet.ExtraBoost, v => AircraftDefs.RadiusJet.ExtraBoost = v);
             Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);

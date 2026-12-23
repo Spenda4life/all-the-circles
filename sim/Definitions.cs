@@ -53,6 +53,8 @@ namespace AllTheCircles.Sim
         // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
         public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f;
         public float ExtraMass = 0f;   // kg on the empty jet
+        /// <summary>Burner boost on top of the shared <see cref="Flight.Airframe.BurnerBoost"/>, so the dev menu's slider still moves both jets.</summary>
+        public float ExtraBoost = 0f;
         /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
         public float ExtraG = 0f;
 
@@ -66,7 +68,7 @@ namespace AllTheCircles.Sim
             {
                 var f = Flight.FlightDefaults.Frame.Clone();
                 f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
-                f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale;
+                f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale; f.BurnerBoost += ExtraBoost;
                 return f;
             }
         }
@@ -295,7 +297,7 @@ namespace AllTheCircles.Sim
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
-            WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f,
+            WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f, ExtraBoost = 1f,
         };
 
         public static readonly AircraftDef Base = new AircraftDef
