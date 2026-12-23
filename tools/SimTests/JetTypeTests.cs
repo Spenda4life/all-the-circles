@@ -32,6 +32,8 @@ namespace AllTheCircles.Tests
             Assert.That(d.EmptyMass, Is.EqualTo(b.EmptyMass + 300f));
             Assert.That(d.DryThrust, Is.EqualTo(b.DryThrust * 0.8f).Within(1f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(g - 2.5f));
+            Assert.That(r.BurnerBoost, Is.EqualTo(b.BurnerBoost), "the rate jet has the shared boost");
+            Assert.That(d.BurnerBoost, Is.EqualTo(b.BurnerBoost + 1f), "the radius jet's own on top (owner's ask, 2026-12-23), not in the campaign's spec");
             Assert.That(FlightDefaults.Frame.WingArea, Is.EqualTo(b.WingArea), "the shared airframe is left alone");
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
             Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));

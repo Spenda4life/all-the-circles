@@ -100,6 +100,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Softer guns again (sixteen hits kill, eight before; owner's ask 2026-12-22). Bot 1v1s draw more for it: 18%, 8% before
 - [x] Softer guns once more (25 hits kill; owner's ask 2026-12-23)
 - [x] Unlimited gun rounds, overheating after 60 instead of 120 (owner's ask 2026-12-23)
+- [x] 30% more gun spread, and a spread slider on the F1 Gun page (owner's asks 2026-12-23)
 - [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Missiles lock the designated enemy only, from any aspect, faster from behind and close in; no seeker box or lock text (owner's ask 2026-12-23)
@@ -139,6 +140,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
 - [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
+- [x] A stronger burner boost for the radius jet, so it gets its speed back (owner's ask, 2026-12-23)
 - [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, threat to cost more in a turning fight, or bots that keep their speed
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them

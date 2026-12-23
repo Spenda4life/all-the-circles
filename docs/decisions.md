@@ -1640,12 +1640,13 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 **Test changed.** `NoJetMushesIntoAHillside` counted a mid-air as a jet in the ground; one of its matches now ends in one.
 
-## The TSD in the jet's own plane (2026-12-23, on trial)
+<<<<<<< HEAD
+## The TSD in the jet's own plane (2026-12-23)
 
 **Owner's ask.** Diving at about 75°, bandits ahead on the screen showed right of and behind him on the TSD. He wants the TSD drawn on the plane of his jet, not over the ground.
 
 **Calls (agent).**
-- **Always the jet's plane,** not only in steep dives: one rule, no moment where the display turns over. The map stays one key away (N, D-pad right) while he compares them; one of the two goes when he picks.
+- **Always the jet's plane,** not only in steep dives: one rule, no moment where the display turns over. The map stays one key away (N, D-pad right): he had it merged as the default without saying whether the map should go.
 - **True range, direction from the plane.** Dropping marks straight onto the plane would put a jet across the turning circle, over the canopy, on top of own ship, and range is read off the rings and nowhere else.
 - **An arrowhead for well above or below** (past 30°), since a jet overhead and one off the nose can now share a spot.
 - **The SAM ring is drawn where the plane cuts it,** so it is the distance to fly to it. With the nose straight down it leaves the display ahead.
@@ -1653,3 +1654,47 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 - The replay does not record which view a player had on; the debrief uses whichever is set now.
 
 **Alternatives.** Turning the map so up matches the top of the screen in steep dives only (offered first; he asked for the jet's plane). Showing each jet by its angle off the nose, all the way round: true for the radar cone, but it is not a plane, and jets beside and above would land together.
+=======
+## 2026-12-23: 30% more gun spread
+
+**Decision (owner).** "Let's try 30% more spread", after asking whether the hit chance at range can be adjusted.
+
+**Calls (agent).** `GunDef.SpreadRadians` 0.003 → 0.0039, and a slider for it on the F1 Gun page (3.9 there; 3 is the old spread). Rounds that hit, from dead astern at the same speed with perfect aim (20,000 each):
+
+| | 0.15 NM | 0.3 NM | 0.5 NM | 0.8 NM |
+|---|--:|--:|--:|--:|
+| 0.003 | 100% | 89% | 51% | 29% |
+| 0.0039 | 100% | 68% | 38% | 19% |
+
+`LeadingAMovingTargetHitsIt` holds the trigger for 2.5 s instead of 1.5, as more rounds miss; it still wants exactly 25 hits.
+
+**Measured, bots: nothing moved.** Balance benchmark, 9,000 fights at each spread, the missile lock (#238) in both: rate jet 56% overall, 66% of two-circle, radius jet 54% of one-circle, before and after. Nothing set: draws 17% both, gun kills 238 → 234 of 3,000 fights. Bots get their few gun kills close in, where the spread hardly matters.
+
+## 2026-12-23: The radius jet's burner gets its speed back
+
+**Owner's ask.** In the radius jet "it's near impossible to get speed and altitude back once you're low and slow"; fix it without upsetting rate against radius. And: "if you lose speed in a hard turn and then have to use burner to gain it back, the sacrifice is now your threat [...] you should still be able to use burner to get it back."
+
+**Calls (agent).**
+- **The radius jet gets its own burner boost, 1 on top of the shared 0.75** (`AircraftDef.ExtraBoost`), with a slider under the shared one on the F1 Flight jet page. The rate jet is unchanged.
+- **The same fades as the shared boost:** full to 6° of alpha, none from 12°, none standing still or from Mach 0.75. So it works in gentle and medium turns, a hard pull costs what it did, and top speed is the same.
+- **"Jammer pod mass" left the dev menu** to make room: with every shared value changed the lobby packet was already full, and no jet carries a pod now.
+- Protocol 27.
+
+**Measured in the flight model,** 230 to 490 kt level at 3,300 ft, burner lit from cruise power: 13.6 → 10.4 s, so 52 threat instead of 68. The rate jet takes 6.6 s.
+
+**Balance benchmark, 9,000 fights each, the same seeds.**
+
+| | Before | After |
+|---|--:|--:|
+| Rate jet wins, all fights | 56% | 52% |
+| Rate jet wins two-circle fights | 66% | 63% |
+| Radius jet wins one-circle fights | 54% | 58% |
+| Rate jet wins, nothing set | 54% | 48% |
+| Draws, nothing set | 17% | 17% |
+
+It moves the overall share to about even and leaves the gap between the kinds of fight as it was, as engine changes did before.
+
+**Alternatives.** A boost only while flying nearly straight (built and measured first; the owner preferred the threat as the only price). More plain thrust, which would raise top speed and pay for hard turns too.
+
+**Test changed.** `DebriefPlayerTests` needs a match with a jet shot down and a jet left; in its seeded match all four now go down, so it has the next seed.
+>>>>>>> origin/main

@@ -83,6 +83,8 @@ static class SimRun
         public float InducedDrag = 1f;
         /// <summary>kg on top of the default empty mass.</summary>
         public float ExtraMass = 0f;
+        /// <summary>Burner boost on top of the default (AircraftDef.ExtraBoost).</summary>
+        public float ExtraBoost = 0f;
         /// <summary>The flight computer's g limit (null: the default).</summary>
         public float? MaxG;
         /// <summary>Missiles carried (used only when the restrictions allow missiles).</summary>
@@ -448,7 +450,7 @@ static class SimRun
         Name = j.Name, Buys = "", Pays = "", Missiles = j.Missiles,
         Change = f =>
         {
-            f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; f.EmptyMass += j.ExtraMass;
+            f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; f.EmptyMass += j.ExtraMass; f.BurnerBoost += j.ExtraBoost;
             f.DryThrust *= j.Thrust; f.BurnerThrust *= j.Thrust;
             return f;
         },
@@ -718,9 +720,9 @@ static class SimRun
         md.AppendLine();
         md.AppendLine("### Aircraft");
         md.AppendLine();
-        md.AppendLine("| Jet | Wing area | Thrust | Induced drag | Extra mass kg | g limit | Missiles |");
-        md.AppendLine("|---|---|---|---|---|---|---|");
-        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.MaxG:0.#} | {j.Missiles} |");
+        md.AppendLine("| Jet | Wing area | Thrust | Induced drag | Extra mass kg | Extra burner boost | g limit | Missiles |");
+        md.AppendLine("|---|---|---|---|---|---|---|---|");
+        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.ExtraBoost:0.##} | {j.MaxG:0.#} | {j.Missiles} |");
         var fr = spec.Aircraft.Common;
         md.AppendLine();
         md.AppendLine($"Both jets: departure {(fr.DepartBelowStall > 0f ? $"below {fr.DepartBelowStall:0.##} x the 1 g stall speed, {fr.DepartSeconds:0.#} s" : "off")}; slow-flight alpha cut {(fr.SlowAlphaFromPa > 0f ? $"from {fr.SlowAlphaFromPa:0} Pa to {fr.SlowAlphaShare:0.##} of the limit at {fr.SlowAlphaToPa:0} Pa" : "off")}.");

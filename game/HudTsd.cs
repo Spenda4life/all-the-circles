@@ -11,7 +11,7 @@ namespace AllTheCircles.Game
     /// hold: everything (filled = we hold them ourselves, outline = a teammate does). Enemies only the ground radar saw: a
     /// single ping that fades. Missiles as on the old scope. The map key enlarges it over most of the screen (owner's ask,
     /// 2026-12-21; it replaced the full-screen map): the player keeps flying, and the gun button on a bandit designates it.
-    /// On trial (owner's ask, 2026-12-23): drawn in the plane of the jet's nose and wings (<see cref="TsdJetPlane"/>), not over the ground.
+    /// Drawn (owner's ask, 2026-12-23) in the plane of the jet's nose and wings (<see cref="TsdJetPlane"/>), not over the ground.
     /// </summary>
     public partial class Hud
     {
