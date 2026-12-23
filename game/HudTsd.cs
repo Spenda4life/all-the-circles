@@ -177,7 +177,7 @@ namespace AllTheCircles.Game
                 if (!TsdPoint(me, seen, e.Id, out var p)) { Circle(p, 4 * z * _scale, c, 1.5f); continue; } // off the display: on its edge
                 DrawCircle(p, 4 * z * _scale, c);
                 Circle(p, 8 * z * _scale, new Color(c, c.A * 0.5f), 1f);
-                TsdAboveBelow(me, seen, p, z, c);
+                TsdAboveBelow(me, seen, p, z, c, 0f);
             }
 
             // Friendlies and the enemies we hold: type or name, height (thousands of feet), airspeed (kt) and a heading line.
@@ -198,6 +198,7 @@ namespace AllTheCircles.Game
                     // Off the display: a hollow mark on the edge toward them, so you always know where they are. No ring reads an
                     // enemy's range there, so it is written below (one right behind is soon off a close scale).
                     Circle(p, 4 * z * _scale, c, 1.5f);
+                    if (!friend) TsdAboveBelow(me, a.Position, p, z, c, 0f);
                     if (!friend) _tsdOff.Add((p, TsdRange(a.Position - me.Position), a.Id == _view.DesignatedId, c));
                     continue;
                 }
@@ -207,7 +208,7 @@ namespace AllTheCircles.Game
                 else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
                 else TsdHostile(p, s, c, false);
                 DrawLine(p + dir * s, p + dir * (s + 14 * shown * z * _scale), c, 2f, true);
-                TsdAboveBelow(me, a.Position, p, z, c);
+                TsdAboveBelow(me, a.Position, p, z, c, dir.Y * shown);
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
@@ -327,15 +328,16 @@ namespace AllTheCircles.Game
             return d.LengthSquared() > 1e-6f ? d.Normalized() : Vector2.Up;
         }
 
-        /// <summary>A small arrowhead over a mark well above the canopy, or under one well below the belly. Only in the jet's plane.</summary>
-        private void TsdAboveBelow(Aircraft me, SVec3 world, Vector2 p, float z, Color c)
+        /// <summary>A small arrowhead over a mark well above the canopy, or under one well below the belly. Only in the jet's plane.
+        /// <paramref name="line"/>: how far down the display (-1 to 1) the mark's heading line runs, which it stands clear of.</summary>
+        private void TsdAboveBelow(Aircraft me, SVec3 world, Vector2 p, float z, Color c, float line)
         {
             if (!TsdJetPlane) return;
             var rel = world - me.Position;
             float up = SVec3.Dot(SimMath.SafeNormalize(rel, me.Forward), me.Body.Up);
             if (Mathf.Abs(up) < TsdOutOfPlane) return;
             float s = 4 * z * _scale, y = up > 0f ? -1f : 1f;
-            var at = p + new Vector2(0, y * 10 * z * _scale);
+            var at = p + new Vector2(0, y * (10 + 14 * Mathf.Max(0f, line * y)) * z * _scale);
             DrawPolyline(new[] { at + new Vector2(-s, 0), at + new Vector2(0, y * s), at + new Vector2(s, 0) }, c, 2f * _scale, true);
         }
 
