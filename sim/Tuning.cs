@@ -51,7 +51,6 @@ namespace AllTheCircles.Sim
             Add("Loadout", "Countermeasure pod mass (kg)", 0, 300, 5, () => pod.CountermeasureMass, v => pod.CountermeasureMass = v);
             Add("Loadout", "Jammers: own radar reach, per pair", 1, 2, 0.05f, () => pod.JammerRadarBoost, v => pod.JammerRadarBoost = v);
             Add("Loadout", "Jammers: enemy radar reach on us, per pair", 0.2f, 1, 0.05f, () => pod.JammerRadarHide, v => pod.JammerRadarHide = v);
-            Add("Loadout", "Jammers: heat a seeker sees, per pair", 0.2f, 1, 0.05f, () => pod.JammerHeatMask, v => pod.JammerHeatMask = v);
 
             var m = WeaponDefs.Missile;
             Add("Missile", "Motor thrust (kN)", 2, 40, 0.5f, () => m.Thrust / 1000f, v => m.Thrust = v * 1000f);
@@ -245,6 +244,8 @@ namespace AllTheCircles.Sim
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
+            const string stall = "Stall entry";
+            Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
         }
 
         /// <summary>Extra values owned by the game layer (the camera).</summary>

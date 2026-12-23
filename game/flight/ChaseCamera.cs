@@ -98,13 +98,22 @@ namespace AllTheCircles.Game
             // Past the limit, into the stall: a heavier shudder, as long as there is air to shake the jet.
             float stall = body.PastLimit * Mathf.Clamp(0.5f * 1.225f * body.Speed * body.Speed / 6000f, 0.3f, 1f);
             float shake = frozen ? 0f : body.Buffet * 0.15f + stall * 0.25f + (body.Burner ? 0.02f : 0f);
+            Vector2 kick = default;
+            if (StallFeel.New)
+            {
+                // Moving the camera a little shakes the jet on the screen but hardly the far target or the gunsight, so a light
+                // buffet never spoils an aim. Turning it shakes everything: only past the limit, where nobody is aiming.
+                float light = frozen ? 0f : StallFeel.Light(body) * StallFeel.Shake, deep = frozen ? 0f : StallFeel.Deep(body) * StallFeel.Shake;
+                shake = 0.35f * light + 0.9f * deep + (body.Burner && !frozen ? 0.02f : 0f);
+                kick = new Vector2(_noise.GetNoise2D(_shakeTime * 0.7f, 50f), _noise.GetNoise2D(50f, _shakeTime * 0.55f)) * deep * 0.02f;
+            }
             offset += rot * new Vector3(_noise.GetNoise2D(_shakeTime, 0f), _noise.GetNoise2D(0f, _shakeTime), 0f) * shake;
 
             Vector3 at = pos + offset;
             float floor = ground(at.X, at.Z) + 3f;
             if (at.Y < floor) at.Y = floor;
             cam.Position = at;
-            cam.Quaternion = rot;
+            cam.Quaternion = kick == default ? rot : (rot * new Quaternion(Vector3.Right, kick.X) * new Quaternion(Vector3.Back, kick.Y)).Normalized();
             float fov = 60f + Mathf.Clamp((speed - 120f) * 0.045f, -2f, 16f) + (body.Burner ? 3f : 0f);
             _fov = Mathf.Lerp(_fov, fov, 1f - Mathf.Exp(-2.5f * dt));
             cam.Fov = _fov;

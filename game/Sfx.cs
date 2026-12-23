@@ -62,6 +62,7 @@ namespace AllTheCircles.Game
         private readonly SeekerTone _seeker = new SeekerTone();
         private readonly MasterCaution _caution = new MasterCaution();
         private readonly StallHorn _horn = new StallHorn();
+        private readonly Buffet _buffet = new Buffet();
         private Comms _commsL, _commsR;
         private readonly float[] _al = new float[N], _ar = new float[N];
         private float _duckSeeker = 1f, _duckCaution = 1f;
@@ -178,6 +179,7 @@ namespace AllTheCircles.Game
             _seeker.Active = false;
             _caution.On = false;
             _horn.Depth = 0f;
+            _buffet.Light = _buffet.Deep = 0f;
             _engG.Target = _burnG.Target = _windG.Target = _gunG.Target = 0f;
             bool msl = false, locking = false;
 
@@ -202,6 +204,7 @@ namespace AllTheCircles.Game
                 _caution.On = msl;
                 // Stall horn, only with the limiter off: from short of the alpha limit, faster toward the stall, one blare in it.
                 _horn.Depth = p.Body.StallWarning;
+                if (StallFeel.New) { _buffet.Light = StallFeel.Light(p.Body); _buffet.Deep = StallFeel.Deep(p.Body); _buffet.Level = StallFeel.Volume; }
                 // Airframe
                 float s = Mathf.Clamp(p.Speed / 400f, 0f, 1.2f);
                 float brake = p.Input.Stick.Brake; // idle and speed brake: the engine drops away and the air roars
@@ -537,6 +540,8 @@ namespace AllTheCircles.Game
                     _l[i] += s; _r[i] += s;
                 }
             }
+
+            _buffet.Render(_l, _r, N, _bed.Cur);
 
             for (int k = 0; k < MaxVoices; k++) if (_v[k].On) RenderVoice(ref _v[k]);
             for (int k = 0; k < MaxSamples; k++) if (_sv[k].B != null) RenderSample(ref _sv[k]);

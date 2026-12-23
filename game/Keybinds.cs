@@ -21,6 +21,8 @@ namespace AllTheCircles.Game
         Play, StepBack, StepForward, Slower, Faster, Camera, ReplayJet, TopDown, ShowValues, ShowLog, ShowEm,
         // flight test
         TestReset, TestHelp, TestData, TestInvert, TestCentre,
+        // the stall-tests branch
+        StallVersion,
     }
 
     /// <summary>Where an action is read. Two actions may share an input only where they are never read on the same screen.</summary>
@@ -135,6 +137,7 @@ namespace AllTheCircles.Game
             Def(Bind.TestData, test, "Data on or off", Screen.Test, K(Key.F3), no, PadButton.DpadDown);
             Def(Bind.TestInvert, test, "Invert pitch", Screen.Test, K(Key.I), no, PadButton.DpadRight);
             Def(Bind.TestCentre, test, "Centre the view", Screen.Test, K(Key.V), no);
+            Def(Bind.StallVersion, test, "Next stall version (offline)", Screen.Fly | Screen.Test, K(Key.Key4), no, PadButton.X);
             return d;
         }
 

@@ -1099,6 +1099,7 @@ namespace AllTheCircles.Game
         {
             PollNetwork();
             InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
+            StallFeel.RumblePad(Player?.Body, World != null && Phase == Phase.Playing && Player != null && Player.Alive && !DevOpen && !MenuOpen);
             if (Updater.Installing) { _hud.TickCovered(); return; } // the installer is about to close the game: nothing may begin
             _controls.Refresh(GetWindow().HasFocus());
             MoveCursorWithStick(dt);
@@ -1305,6 +1306,8 @@ namespace AllTheCircles.Game
         /// </summary>
         private void ReadPlayerInput()
         {
+            // Online everyone must fly the same jet, so the version is what the host started with.
+            if (!Online && InputReader.ActPressed(Bind.StallVersion)) StallFeel.Next();
             var s = _controls.Read(Player?.Body);
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             Pilot.DesignatedId = DesignatedId;
