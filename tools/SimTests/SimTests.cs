@@ -718,7 +718,7 @@ namespace AllTheCircles.Tests
                 hits += w.Events.Count(e => e.Type == SimEventType.GunHit);
                 w.Events.Clear();
             });
-            Assert.That(hits, Is.EqualTo(16), "sixteen hits kill, and a dead jet takes no more");
+            Assert.That(hits, Is.EqualTo(25), "25 hits kill, and a dead jet takes no more");
             Assert.That(them.Alive, Is.False);
         }
 

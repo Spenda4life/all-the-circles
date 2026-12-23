@@ -54,7 +54,7 @@ namespace AllTheCircles.Sim
             b = default;
             if (tick < BornTick || tick >= EndTick) return false;
             if (tick < _tick) { _now = _born; _tick = BornTick; }
-            for (; _tick + 1 <= tick; _tick++) World.StepRound(ref _now, SimConfig.Dt);
+            for (; _tick + 1 <= tick && !w.RoundGone(_now); _tick++) World.StepRound(ref _now, SimConfig.Dt);
             if (w.RoundGone(_now)) return false;
             b = _now;
             b.Position += b.Velocity * (float)(tick - _tick) * SimConfig.Dt;

@@ -1538,6 +1538,27 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **What stays.** The repo is public and the game is shared through GitHub releases, so a file goes in only if we may pass it on. Each asset's source and license are written down here when it is added. "No new scenes unless unavoidable" stands.
 
+## 2026-12-23: The two jets are drawn from model files
+
+**Owner's call.** The rate jet is the F-16 again and the radius jet the F/A-18 Super Hornet (they had been a Mirage 2000 and an F-16 since 2026-12-12), from two STL files he supplied. How the jets fly is unchanged.
+
+**Source and license.** The files are `F16STLV2.stl` (rate jet) and `F-18 - no gear.stl` (radius jet; its shape is the two-seat F/A-18F). Michael said on 2026-12-23: "These models are unlimited use. Both can be used in game." Where he got them is not recorded yet. The STLs themselves are not in the repo, only what is made from them.
+
+**Calls (agent).**
+- **Our own small file, not glTF.** `tools/JetModels/build.py` turns the STLs into `game/models/f16.jet` (42,000 triangles, 0.5 MB) and `f18f.jet` (24,000, 0.4 MB): scaled to the real length, nose forward, split into airframe, glass, flaperons, tails and rudders, each face given a paint class. An STL has no parts or colours, so a script had to do this anyway. The game reads the bytes with `FileAccess`, so nothing has to be imported in the editor first; `export_presets.cfg` names `*.jet` so exports carry them.
+- **Mid-airs follow the new shapes.** The same script writes the hulls (`sim/flight/JetHullModels.cs`), and JetModelHullTests fails if a model and its hull part ways. That changes when two jets touch, so the protocol is 25.
+- **The code-built jets stay until Michael has flown these.** Going back is one line per jet: `Look` in `AircraftDefs`.
+
+**Alternatives.** Reworking the code-built Super Hornet to his reference picture was done first and dropped when he offered the files, which match the picture more closely. An F-18 from MakerWorld was looked at and not used: its license limits sharing.
+
+## 2026-12-23: 25 gun hits to kill
+
+**Decision (owner).** "Make it require 25 hits please", the day after sixteen.
+
+**Calls (agent).** `GunDef.Damage` 6.25 → 4. The smoke is drawn from health and scales by itself. Before and after numbers are with the next entry on the gun.
+
+**Fixed on the way.** The debrief flew a gun round on through a ridge and showed it again on the far side: `RoundTrack` checked for the ground only at the moment shown, not on the ticks between. It now stops at the first tick in the ground, as flares did. A seeded test match hit the case once the damage changed.
+
 ## 2026-12-23: Missiles lock the designated enemy only, from any aspect
 
 **Owner's ask.** A missile was working on a different enemy from the designated one, under a yellow box that said OUT OF RANGE at a quarter of a mile. "Get rid of the yellow box. Missiles should only lock the target you are currently designating. Lock should happen from any aspect, but lock/threat builds faster based on aspect (rear aspect builds fast, close builds faster than far). Drop all the tone and out of range text. Drop all the lock related text." He also wants locks to work at 2 to 3 miles. This replaces "threat builds only from behind the beam" (2026-12-16) and "the designation is the HUD's and camera's only" (2026-12-13).
@@ -1548,7 +1569,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 - **30 a second right behind, 35% of that at the range limit** (5.4 NM): from dead astern at 2.5 NM that is 21 a second, a good shot in under 2 s. It was 20 at any distance.
 - **The angle follows a curve, not a straight line:** 45% at 45° off the tail, 17% on the beam, 5% head-on.
 - **The target's burner counts by the same share.** It used to count in full once anything was built, which was only from behind. In full from ahead, a jet on the burner is locked the moment it is in the cone.
-- **The designation is an input** (`ControlInput.Designated`): recorded every tick (replay version 10), and online it is the one the view already carried, so packets are no bigger (protocol 25).
+- **The designation is an input** (`ControlInput.Designated`): recorded every tick (replay version 10), and online it is the one the view already carried, so packets are no bigger (protocol 26).
 
 **Measured, 200 bot 1v1s: where missiles are fired from** (front: within 60° of the target's nose).
 

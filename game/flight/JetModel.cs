@@ -6,9 +6,10 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// A jet, built from code at true size with the nose toward -Z: <see cref="JetLook.F16"/> (15 m long, 10 m span, one
-    /// engine, chin intake: the radius jet), <see cref="JetLook.Mirage2000"/> (14.4 m, 9.1 m, tailless delta: the rate jet) or
-    /// <see cref="JetLook.SuperHornet"/> (18.3 m, 13.6 m, two engines, twin canted fins, big LEX; unused since 2026-12-12).
+    /// A jet at true size with the nose toward -Z. The rate jet (<see cref="JetLook.F16Model"/>, 15 m long, 10 m span) and
+    /// the radius jet (<see cref="JetLook.SuperHornetModel"/>, 18.3 m, 13 m) come from model files (<see cref="JetMesh"/>).
+    /// The looks built in code are kept but unused since 2026-12-23: <see cref="JetLook.F16"/>,
+    /// <see cref="JetLook.Mirage2000"/> and <see cref="JetLook.SuperHornet"/>.
     /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
     /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.
     /// </summary>
@@ -50,8 +51,64 @@ namespace AllTheCircles.Game
             float size;
             if (Look == JetLook.SuperHornet) { BuildSuperHornet(); size = 1.2f; }
             else if (Look == JetLook.Mirage2000) { BuildMirage(); size = 1f; }
+            else if (Look == JetLook.F16Model || Look == JetLook.SuperHornetModel) { BuildFromFile(); size = Look == JetLook.SuperHornetModel ? 1.2f : 1f; }
             else { BuildF16(); size = 1f; }
             BuildVapour(size);
+        }
+
+        // ------------------------------------------------------------------ from model files
+
+        private void BuildFromFile()
+        {
+            bool f18 = Look == JetLook.SuperHornetModel;
+            Color paint = f18 ? new Color(0.43f, 0.455f, 0.48f) : Paint, dark = new Color(0.05f, 0.05f, 0.055f);
+            Color team = Tint.A > 0f ? Tint : paint;
+            Color Colour(JetMesh.Paint p) => p switch
+            {
+                JetMesh.Paint.Dark => PaintDark, JetMesh.Paint.Radome => f18 ? paint * 0.85f : Radome, JetMesh.Paint.Metal => Metal,
+                JetMesh.Paint.Inlet => Inlet, JetMesh.Paint.Fin => team, JetMesh.Paint.Rudder => team.Darkened(0.25f),
+                JetMesh.Paint.Frame => dark, JetMesh.Paint.Seat => new Color(0.24f, 0.24f, 0.25f), JetMesh.Paint.DarkMetal => dark, _ => paint,
+            };
+            var glass = JetStyle.Glass(f18 ? new Color(0.08f, 0.1f, 0.12f) : new Color(0.32f, 0.26f, 0.12f));
+            foreach (var part in JetMesh.Load(f18 ? "res://game/models/f18f.jet" : "res://game/models/f16.jet"))
+            {
+                var pivot = new Node3D { Position = part.Pivot, Name = part.Name.Length > 0 ? part.Name : "airframe" };
+                AddChild(pivot);
+                bool see = part.Name == "glass";
+                pivot.AddChild(new MeshInstance3D
+                {
+                    Mesh = part.Build(Colour), MaterialOverride = see ? glass : _paint,
+                    CastShadow = see ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
+                });
+                var hinge = new Quaternion(Vector3.Right, part.Axis);
+                switch (part.Name)
+                {
+                    case "aileronL": _aileronL = pivot; _aileronAxisL = hinge; break;
+                    case "aileronR": _aileronR = pivot; _aileronAxisR = hinge; break;
+                    case "stabL": _stabL = pivot; break;
+                    case "stabR": _stabR = pivot; break;
+                    case "rudder": case "rudderL": case "rudderR": _rudders.Add((pivot, new Quaternion(Vector3.Up, part.Axis))); break;
+                }
+            }
+            // What the files don't have: pilots, tip missiles and lights, and the fire.
+            if (f18)
+            {
+                _wingRootLE = new Vector3(1.85f, 0.4f, 0.05f); _wingTipLE = new Vector3(6.3f, 0.15f, 2.6f); _wingRootChord = 4.2f; _wingTipChord = 1.6f;
+                JetStyle.Pilot(this, new Vector3(0f, 1.05f, -3.92f), false);
+                JetStyle.Pilot(this, new Vector3(0f, 1.17f, -2.55f), false);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    TipStores(side, new Vector3(6.62f * side, 0.2f, 2.65f), 2.8f);
+                    AddExhaust(new Vector3(0.448f * side, 0.09f, 7.4f), 0.36f, new Vector3(0.448f * side, 0.09f, 8.25f), 0.36f);
+                }
+            }
+            else
+            {
+                _wingRootLE = new Vector3(1.47f, 0f, -0.67f); _wingTipLE = new Vector3(4.8f, -0.03f, 2.0f); _wingRootChord = 4f; _wingTipChord = 1.35f;
+                JetStyle.Pilot(this, new Vector3(0f, 0.86f, -3.6f), true);
+                foreach (int side in new[] { -1, 1 }) TipStores(side, new Vector3(5.12f * side, 0.08f, 2.27f), 2.8f);
+                AddExhaust(new Vector3(0f, 0.04f, 6.3f), 0.42f, new Vector3(0f, 0.04f, 7.1f), 0.43f);
+            }
         }
 
         // ------------------------------------------------------------------ F-16
@@ -328,6 +385,12 @@ namespace AllTheCircles.Game
                 Position = rail,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
+            TipStores(side, rail, railLength);
+        }
+
+        /// <summary>What a wingtip rail carries: the navigation light at its nose, the missile under it, the vortex behind it.</summary>
+        private void TipStores(int side, Vector3 rail, float railLength)
+        {
             AddChild(new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.07f, Height = 0.14f },
@@ -354,19 +417,25 @@ namespace AllTheCircles.Game
                 Position = at,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
+            AddExhaust(at + Vector3.Forward * 0.15f, radius * 0.96f, at + Vector3.Back * length * 0.45f, radius);
+        }
+
+        /// <summary>The glow inside a nozzle and the afterburner flame from its <paramref name="mouth"/>.</summary>
+        private void AddExhaust(Vector3 glow, float glowRadius, Vector3 mouth, float radius)
+        {
             _nozzleGlow ??= new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.4f, 0.12f, 0.03f) };
             AddChild(new MeshInstance3D
             {
-                Mesh = new CylinderMesh { TopRadius = radius * 0.96f, BottomRadius = radius * 0.96f, Height = 0.02f, RadialSegments = 24 },
+                Mesh = new CylinderMesh { TopRadius = glowRadius, BottomRadius = glowRadius, Height = 0.02f, RadialSegments = 24 },
                 MaterialOverride = _nozzleGlow,
-                Position = at + Vector3.Forward * 0.15f,
+                Position = glow,
                 RotationDegrees = new Vector3(90f, 0f, 0f),
             });
 
             _flameMat ??= new ShaderMaterial { Shader = new Shader { Code = JetStyle.Fx ? JetStyle.FxFlameShader : FlameShader } };
             if (JetStyle.Fx)
             {
-                var fx = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
+                var fx = new Node3D { Position = mouth, Visible = false };
                 AddChild(fx);
                 fx.AddChild(JetStyle.Diamonds(radius, out var dm));
                 fx.AddChild(JetStyle.Haze(radius, out var hm));
@@ -374,7 +443,7 @@ namespace AllTheCircles.Game
                 foreach (var mi in fx.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).MaterialOverride = mi.GetParent() == fx ? _hazeMat : _diamondMat;
                 _fxBurner.Add(fx);
             }
-            var flame = new Node3D { Position = at + Vector3.Back * length * 0.45f, Visible = false };
+            var flame = new Node3D { Position = mouth, Visible = false };
             AddChild(flame);
             flame.AddChild(new MeshInstance3D
             {
@@ -385,7 +454,7 @@ namespace AllTheCircles.Game
             _flames.Add(flame);
             if (_burnerLight == null)
             {
-                _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, at.Y, at.Z + 1.6f) };
+                _burnerLight = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.25f), OmniRange = 18f, LightEnergy = 0f, Position = new Vector3(0f, mouth.Y, mouth.Z + 1.2f) };
                 AddChild(_burnerLight);
             }
         }

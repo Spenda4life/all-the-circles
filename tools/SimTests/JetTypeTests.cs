@@ -33,8 +33,8 @@ namespace AllTheCircles.Tests
             Assert.That(d.DryThrust, Is.EqualTo(b.DryThrust * 0.8f).Within(1f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(g - 2.5f));
             Assert.That(FlightDefaults.Frame.WingArea, Is.EqualTo(b.WingArea), "the shared airframe is left alone");
-            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.F16));
-            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.Mirage2000));
+            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
+            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));
         }
 
         [Test]

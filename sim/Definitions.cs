@@ -20,13 +20,17 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>How a jet is drawn: only the picture, never how it flies (that is the airframe). The rate jet is drawn as
-    /// a Mirage 2000, the radius jet as an F-16 (the Super Hornet look is kept but unused).</summary>
+    /// an F-16 and the radius jet as a Super Hornet, each from a model file (Michael's, 2026-12-23). The looks built in
+    /// code are kept until he has flown the new ones: to go back, change <c>Look</c> in <see cref="AircraftDefs"/>.</summary>
     public enum JetLook
     {
         F16 = 0,
         SuperHornet = 1,
-        /// <summary>The rate jet's look since 2026-12-12 (Michael's call).</summary>
         Mirage2000 = 2,
+        /// <summary>game/models/f16.jet: the rate jet.</summary>
+        F16Model = 3,
+        /// <summary>game/models/f18f.jet: the radius jet.</summary>
+        SuperHornetModel = 4,
     }
 
     /// <summary>What the engine is doing, read back from the flight model. Nobody sets it.</summary>
@@ -136,7 +140,7 @@ namespace AllTheCircles.Sim
         /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
         /// </summary>
         public float HitScale = 1f;
-        public float Damage = 6.25f;        // sixteen hits kill (owner's asks, 2026-12-22: four, then eight before)
+        public float Damage = 4f;           // 25 hits kill (owner's ask, 2026-12-23; four, eight, then sixteen before)
         public float SpreadRadians = 0.003f;
         public float SecondsToOverheat = 4f;
         public float SecondsToCool = 4f;
@@ -282,14 +286,14 @@ namespace AllTheCircles.Sim
         // The standard sim spec's two jets (campaign iteration 13): change them there and here together.
         public static readonly AircraftDef RateJet = new AircraftDef
         {
-            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.Mirage2000,
+            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
             Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
             WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
-            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.F16,
+            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
             Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
             WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f,
         };
