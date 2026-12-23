@@ -172,7 +172,10 @@ namespace AllTheCircles.Sim
     {
         public float Cone = 12f;           // deg off the shooter's nose where threat builds
         public float Range = 10000f;       // m: farther than this, nothing builds (a burner seen from behind is in reach to ~14 km)
-        public float BuildAstern = 20f;    // per s from dead astern, falling in a straight line to 0 on the beam (and ahead of it)
+        public float BuildAstern = 30f;    // per s from dead astern, right behind
+        public float BuildNose = 0.05f;    // share of it from head-on; the target's burner counts by the same share
+        public float BuildCurve = 3f;      // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear (17% on the beam, 45% at 45° off the tail)
+        public float BuildFar = 0.35f;     // share of it at Range, in a straight line with distance between: 21 a second at 2.5 NM
         public float Drain = 15f;          // per s once the target is out of the cone
         public float MaxBuilt = 100f;
         // Base threat: the afterburner's, the same for every enemy. It builds for as long as the burner is held (owner, 2026-12-22):

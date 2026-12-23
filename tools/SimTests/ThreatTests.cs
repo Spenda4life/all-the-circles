@@ -22,16 +22,36 @@ namespace AllTheCircles.Tests
             return (w, me, them);
         }
 
-        [TestCase(0f, 20f, TestName = "BuildsFullRateFromDeadAstern")]
-        [TestCase(30f, 13.33f, TestName = "BuildsTwoThirdsThirtyDegreesOffTheTail")]
-        [TestCase(45f, 10f, TestName = "BuildsHalfHalfwayToTheBeam")]
-        [TestCase(90f, 0f, TestName = "BuildsNothingOnTheBeam")]
-        [TestCase(150f, 0f, TestName = "BuildsNothingAheadOfTheBeam")]
-        [TestCase(180f, 0f, TestName = "BuildsNothingHeadOn")]
-        public void BuildRateFollowsTheAspect(float offTail, float rate)
+        [TestCase(0f, 1f, TestName = "BuildsFastestFromDeadAstern")]
+        [TestCase(45f, 0.45f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
+        [TestCase(90f, 0.17f, TestName = "BuildsSlowlyOnTheBeam")]
+        [TestCase(180f, 0.05f, TestName = "BuildsALittleHeadOn")]
+        public void BuildRateFollowsTheAspect(float offTail, float share)
         {
             var (_, me, them) = Pair(offTail);
-            Assert.That(World.BuildRate(me, them), Is.EqualTo(rate).Within(0.6f)); // the jets fly a few degrees nose up
+            float astern = Th.BuildAstern * SimMath.Lerp(1f, Th.BuildFar, 2000f / Th.Range);
+            Assert.That(World.BuildRate(me, them), Is.EqualTo(astern * share).Within(1.8f)); // the jets fly a few degrees nose up
+            them.BaseThreat = 100f;
+            Assert.That(World.BaseSeen(me, them), Is.EqualTo(100f * share).Within(7f), "the burner counts by the same share");
+        }
+
+        [Test]
+        public void BuildRateFallsWithDistanceButWorksAtTwoToThreeMiles()
+        {
+            float At(float metres)
+            {
+                var (_, me, them) = Pair(0f);
+                them.Body.Position = new Vector3(0, 5000, metres);
+                return World.BuildRate(me, them);
+            }
+            float last = float.MaxValue;
+            foreach (float d in new[] { 300f, 1000f, 3000f, 5000f, 9000f })
+            {
+                Assert.That(At(d), Is.LessThan(last).And.GreaterThan(0f), $"{d} m");
+                last = At(d);
+            }
+            Assert.That(Th.ShotLine / At(4600f), Is.LessThan(2f), "a good shot in under 2 s from behind at 2.5 NM");
+            Assert.That(At(Th.Range + 100f), Is.Zero);
         }
 
         [Test]
@@ -93,16 +113,61 @@ namespace AllTheCircles.Tests
             var wing = T.Jet(w, 0, new Vector3(0, 5000, 1000), SimMath.Forward, 230f, new FixedPilot());
             var them = T.Jet(w, 1, new Vector3(0, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
             me.Frozen = wing.Frozen = them.Frozen = true;
-            T.Run(w, 2f);
+            T.Run(w, 1.5f);
+            float mine = 1.5f * World.BuildRate(me, them), his = 1.5f * World.BuildRate(wing, them);
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
-            Assert.That(me.LockThreat, Is.EqualTo(40f).Within(1f), "2 s from dead astern");
-            Assert.That(wing.LockThreat, Is.EqualTo(40f).Within(1f), "the wingman builds his own");
+            Assert.That(me.LockThreat, Is.EqualTo(mine).Within(1f), "1.5 s from dead astern");
+            Assert.That(wing.LockThreat, Is.EqualTo(his).Within(1f), "the wingman builds his own");
             p1.FireMissile = true;
             w.Tick(SimConfig.Dt);
             var m = w.Missiles.Single();
-            Assert.That(m.Threat, Is.EqualTo(40f).Within(1f), "the shot carries the threat");
+            Assert.That(m.Threat, Is.EqualTo(mine).Within(1f), "the shot carries the threat");
             Assert.That(me.LockThreat, Is.LessThan(1f), "and this pair starts again");
-            Assert.That(wing.LockThreat, Is.GreaterThan(39f), "the wingman's is untouched");
+            Assert.That(wing.LockThreat, Is.GreaterThan(his - 1f), "the wingman's is untouched");
+        }
+
+        /// <summary>Two enemies in the cone: only the designated one is locked, and with none designated nobody is.</summary>
+        [Test]
+        public void MissilesLockTheDesignatedEnemyOnly()
+        {
+            var w = new World(1);
+            var pilot = new PlayerPilot();
+            var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot);
+            var astern = T.Jet(w, 1, new Vector3(-150, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
+            var headOn = T.Jet(w, 1, new Vector3(150, 5000, 2500), -SimMath.Forward, 230f, new FixedPilot());
+            foreach (var a in w.Aircraft) a.Frozen = true;
+            T.Run(w, 1f);
+            Assert.That(me.LockTargetId, Is.EqualTo(-1), "nothing designated, nothing locked");
+            Assert.That(me.Built, Is.Empty);
+            Assert.That(w.ShotBlocker(me), Is.EqualTo("NO LOCK"));
+
+            pilot.DesignatedId = headOn.Id;
+            T.Run(w, 2f);
+            Assert.That(me.LockTargetId, Is.EqualTo(headOn.Id), "the pick, from ahead too");
+            Assert.That(me.Built.Keys, Is.EqualTo(new[] { headOn.Id }), "nothing on the other, though it shows its tail");
+
+            pilot.DesignatedId = astern.Id;
+            T.Run(w, 1f);
+            Assert.That(me.LockTargetId, Is.EqualTo(astern.Id));
+            Assert.That(me.Built.ContainsKey(headOn.Id), Is.False, "the old pick's drained");
+            pilot.FireMissilePressed = true;
+            T.Run(w, SimConfig.Dt);
+            Assert.That(w.Missiles.Single().TargetId, Is.EqualTo(astern.Id), "and the missile goes to the pick");
+
+            astern.Alive = false;
+            T.Run(w, 1f);
+            Assert.That(me.LockTargetId, Is.EqualTo(-1), "the pick is down: nothing until another is designated");
+        }
+
+        [Test]
+        public void ABotDesignatesTheEnemyItFights()
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, new BotBrain(1));
+            var them = T.Jet(w, 1, new Vector3(0, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
+            T.Run(w, 0.5f);
+            Assert.That(me.Input.Designated, Is.EqualTo(them.Id + 1));
+            Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
         }
 
         [Test]

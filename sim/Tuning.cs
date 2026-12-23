@@ -74,7 +74,10 @@ namespace AllTheCircles.Sim
             // The threat's main levers only: every shared value costs 5 bytes of the lobby packet (OnlineTests).
             var th = WeaponDefs.Threat;
             Add("Threat", "Cone (deg)", 2, 40, 1, () => th.Cone, v => th.Cone = v);
-            Add("Threat", "Build astern (/s)", 1, 100, 1, () => th.BuildAstern, v => th.BuildAstern = v);
+            Add("Threat", "Build close behind (/s)", 1, 100, 1, () => th.BuildAstern, v => th.BuildAstern = v);
+            Add("Threat", "Build head-on (share)", 0, 1, 0.05f, () => th.BuildNose, v => th.BuildNose = v);
+            Add("Threat", "Build curve (1 even, more: rear)", 1, 6, 0.5f, () => th.BuildCurve, v => th.BuildCurve = v);
+            Add("Threat", "Build far, 5.4 NM (share)", 0, 1, 0.05f, () => th.BuildFar, v => th.BuildFar = v);
             Add("Threat", "Shot line", 1, 150, 1, () => th.ShotLine, v => th.ShotLine = v);
             Add("Threat", "Burner feed (/s)", 0, 60, 1, () => th.BurnerFeed, v => th.BurnerFeed = v);
             Add("Threat", "Turn drain", 0, 2, 0.05f, () => th.TurnDrain, v => th.TurnDrain = v);

@@ -17,8 +17,22 @@ namespace AllTheCircles.Tests
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = Input;
+            if (input.Designated == 0) input.Designated = Nearest(world, self) + 1;
             input.FireMissile = FireMissile;
             FireMissile = false;
+        }
+
+        /// <summary>Unless told otherwise it has the nearest enemy designated: without a designated enemy nothing locks.</summary>
+        private static int Nearest(World w, Aircraft self)
+        {
+            int id = -1;
+            float best = float.MaxValue;
+            foreach (var a in w.Aircraft)
+            {
+                float d = Vector3.Distance(a.Position, self.Position);
+                if (a.Alive && a.Team != self.Team && d < best) { best = d; id = a.Id; }
+            }
+            return id;
         }
     }
 
@@ -389,7 +403,7 @@ namespace AllTheCircles.Tests
             {
                 w.Tick(SimConfig.Dt);
                 foreach (var e in w.Events)
-                    if (e.Type == SimEventType.Kill && e.ActorId < 0)
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with")) // a mid-air is not the hillside
                         crashed.Add($"{e.Text} at {w.Time:0} s");
                 w.Events.Clear();
             }
@@ -532,21 +546,21 @@ namespace AllTheCircles.Tests
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0.3f);
             var th = WeaponDefs.Threat;
-            T.Run(w, th.ShotLine / th.BuildAstern + 0.3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
+            T.Run(w, th.ShotLine / World.BuildRate(me, them) + 0.3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
             Assert.That(me.LockProgress, Is.EqualTo(1f));
             Assert.That(w.ShotBlocker(me), Is.Null);
         }
 
-        [TestCase(0f, false, TestName = "NoToneOnACoolJetHeadOn")]
-        [TestCase(1f, false, TestName = "NoToneOnABurnerHeadOnEither")] // rear-aspect seeker: it needs the tailpipe
-        public void HeadOnToneNeedsHeat(float throttle, bool tone)
+        [TestCase(0f, TestName = "ACoolJetHeadOnLocksSlowly")]
+        [TestCase(1f, TestName = "ABurnerHeadOnLocksSlowlyToo")] // the flame is behind it
+        public void HeadOnLocksSlowly(float throttle)
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 4000), -SimMath.Forward, throttle);
             T.Run(w, 1.5f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
-            Assert.That(me.LockTargetId == them.Id, Is.EqualTo(tone));
+            Assert.That(me.LockTargetId, Is.EqualTo(them.Id), "any aspect locks");
+            Assert.That(me.LockProgress, Is.LessThan(0.2f), "far from a good shot");
         }
-
 
         [Test]
         public void NoToneOutsideTheCone()
@@ -554,7 +568,7 @@ namespace AllTheCircles.Tests
             var (w, me, _, them) = Scene(new Vector3(3000, 0, 2000), SimMath.Forward, 1f);
             T.Run(w, 1f);
             Assert.That(me.LockTargetId, Is.EqualTo(-1));
-            Assert.That(w.ShotBlocker(me), Is.EqualTo("NO TONE"));
+            Assert.That(w.ShotBlocker(me), Is.EqualTo("NO LOCK"));
         }
 
         [Test]

@@ -158,6 +158,16 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void TheDesignatedEnemyIsRecordedTickByTick()
+        {
+            var r = Replay.FromBytes(_bytes);
+            var inputs = r.Inputs[0];
+            for (int i = 100; i < 103; i++) { var c = inputs[i]; c.Designated = 2; inputs[i] = c; }
+            var back = Replay.FromBytes(r.ToBytes()).Inputs[0];
+            Assert.That(back.GetRange(99, 5).Select(c => c.Designated), Is.EqualTo(new[] { 0, 2, 2, 2, 0 }));
+        }
+
+        [Test]
         public void WhereAPlayerLookedSurvivesTheBytes()
         {
             var r = Replay.FromBytes(_bytes);
@@ -177,7 +187,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(9));
+            Assert.That(Replay.Version, Is.EqualTo(10));
             foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 8: before bot levels
             {
                 var bytes = (byte[])_bytes.Clone();

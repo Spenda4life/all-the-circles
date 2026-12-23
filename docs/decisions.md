@@ -1537,3 +1537,38 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 **Owner's call.** Michael revoked the "no art assets" rule: "I don't see any reason not to have assets." It came from the free realistic jet models found on 2026-12-12 having unclear licences, and from code-built meshes keeping the repo self-contained. This replaces "No art assets stands" in the 2026-12-12 entry on the jets' look.
 
 **What stays.** The repo is public and the game is shared through GitHub releases, so a file goes in only if we may pass it on. Each asset's source and license are written down here when it is added. "No new scenes unless unavoidable" stands.
+
+## 2026-12-23: Missiles lock the designated enemy only, from any aspect
+
+**Owner's ask.** A missile was working on a different enemy from the designated one, under a yellow box that said OUT OF RANGE at a quarter of a mile. "Get rid of the yellow box. Missiles should only lock the target you are currently designating. Lock should happen from any aspect, but lock/threat builds faster based on aspect (rear aspect builds fast, close builds faster than far). Drop all the tone and out of range text. Drop all the lock related text." He also wants locks to work at 2 to 3 miles. This replaces "threat builds only from behind the beam" (2026-12-16) and "the designation is the HUD's and camera's only" (2026-12-13).
+
+**Calls (agent).**
+- **Nobody designated, nothing locks.** Bots designate the enemy they fight, so the rule is the same for all. Designating one jet of a tight formation means any jet in it, since radar shows one contact.
+- **The meter stays, under the designated enemy's ring.** NO MISSILES still shows on a refused shot: it is about the rail, not the lock. The sounds stay.
+- **30 a second right behind, 35% of that at the range limit** (5.4 NM): from dead astern at 2.5 NM that is 21 a second, a good shot in under 2 s. It was 20 at any distance.
+- **The angle follows a curve, not a straight line:** 45% at 45° off the tail, 17% on the beam, 5% head-on.
+- **The target's burner counts by the same share.** It used to count in full once anything was built, which was only from behind. In full from ahead, a jet on the burner is locked the moment it is in the cone.
+- **The designation is an input** (`ControlInput.Designated`): recorded every tick (replay version 10), and online it is the one the view already carried, so packets are no bigger (protocol 25).
+
+**Measured, 200 bot 1v1s: where missiles are fired from** (front: within 60° of the target's nose).
+
+| | Shots | From the front | Hits from the front |
+|---|--:|--:|--:|
+| Before | 188 | 0 | 0 of 120 |
+| Any aspect, straight line, burner in full, 10% head-on | 621 | 531 | 96 of 124 |
+| The same with the burner by the angle | 474 | 316 | 92 of 164 |
+
+**Balance benchmark, 1,000 fights a row, the same seeds.**
+
+| | Before | Straight line, 5% head-on | Curve (shipped) |
+|---|--:|--:|--:|
+| Rate jet wins, all fights | 57% | 77% | 55% |
+| Rate jet wins two-circle fights | 68% | 81% | 68% |
+| Radius jet wins one-circle fights | 53% | 27% | 57% |
+| Draws, nothing set | 11% | 2% | 12% |
+
+With the curve, in 310 rate against radius matches, bots fired no missile from the front. A person can still fire at any lock above nothing.
+
+**Alternatives.** A slower build close in, so the gun owns the close fight (suggested first; the owner wants the opposite). Locking the best target when nobody is designated (the seeker choosing for itself is what he objected to). A straight line at half the rate: still 67% for the rate jet. 15% head-on on the curve: 66%, and more than half the missiles go before the first pass.
+
+**Test changed.** `NoJetMushesIntoAHillside` counted a mid-air as a jet in the ground; one of its matches now ends in one.

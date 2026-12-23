@@ -767,7 +767,7 @@ namespace AllTheCircles.Game
             {
                 DrawContactsFor(me);
                 DrawDesignationArrow(me);
-                DrawLockRing(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
+                DrawLockMeter(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
                 DrawGunPipper(w, me, mePos);
             }
             DrawThreatArc(me);
@@ -794,7 +794,6 @@ namespace AllTheCircles.Game
                 if (!known) continue;
                 Vector3 p = Root.InterpPosition(a);
                 float dist = p.DistanceTo(Root.InterpPosition(viewer));
-                bool locked = viewer.ContactId(viewer.LockTargetId) == a.Id;
                 bool onScreen = Project(p, out var sp);
                 Color col = Visuals.TeamColor(a.Team);
 
@@ -804,7 +803,7 @@ namespace AllTheCircles.Game
                     if (friendly)
                     {
                         Diamond(sp, 7 * _scale, col);
-                        Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{a.Name}</b>" : a.Name, _small.With(col));
+                        Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), a.Name, _small.With(col));
                     }
                     else DrawSpeedDonut(a, sp, dist, a.Id == designated, col); // speed as a ring, no range (owner's picks, 2026-12-19 and 22)
                 }
@@ -816,12 +815,12 @@ namespace AllTheCircles.Game
                     var center = new Vector2(W / 2f, H / 2f);
                     float r = Mathf.Min(W, H) * 0.42f;
                     var ep = center + dir * r;
-                    Diamond(ep, (locked ? 9 : 6) * _scale, col);
+                    Diamond(ep, 6 * _scale, col);
                 }
             }
         }
 
-        /// <summary>The designation's colour: white, apart from the team colours and the seeker's amber.</summary>
+        /// <summary>The designation's colour: white, apart from the team colours.</summary>
         public static readonly Color Designator = new Color(1f, 1f, 1f, 0.95f);
 
         /// <summary>
@@ -858,44 +857,21 @@ namespace AllTheCircles.Game
         private const float ArrowFromDeg = 30f;
 
         /// <summary>
-        /// The seeker's tone: a box that closes on the jet it hears, solid once locked. Under it only TONE · OUT OF RANGE
-        /// or what stops a shot; no GROWL or SHOOT, the tones carry those.
+        /// The lock meter, under the designated enemy's ring. No seeker box and no words about the lock (owner's ask,
+        /// 2026-12-23): the meter and the tones carry it. Only an empty rail is worth a word, when a shot is refused.
         /// </summary>
-        private void DrawLockRing(World w, Aircraft me, Vector2 nosePt)
+        private void DrawLockMeter(World w, Aircraft me, Vector2 nosePt)
         {
-            bool denied = _view.ShotRefused;
-            string block = w.ShotBlocker(me);
+            if (_view.ShotRefused && me.Missiles <= 0)
+                Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), w.ShotBlocker(me), _big.With(Warn));
             var t = w.Get(me.LockTargetId);
-            // On the contact that stands for its formation: a box beside it would give the others away.
-            if (t == null || !t.Alive || !Project(Root.InterpPosition(w.Get(me.ContactId(t.Id))), out var p))
-            {
-                // Nothing to draw the box on, but a refused shot still needs its reason.
-                if (denied && block != null) Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), block, _big.With(Warn));
-                return;
-            }
-            bool full = me.LockProgress >= 1f;
-            float r = Mathf.Lerp(60f, 18f, Mathf.Min(me.LockProgress, 1f)) * _scale;
-            Color c = full ? (me.LockInRange ? Warn : Amber) : Amber;
-            var box = R(p.X - r, p.Y - r, r * 2, r * 2);
-            if (full) Box(box, c, 3);
-            else
-            {
-                float k = r * 0.35f;
-                foreach (var corner in new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y) })
-                {
-                    var toward = (p - corner).Sign();
-                    DrawLine(corner, corner + new Vector2(toward.X * k, 0), c, 2f, true);
-                    DrawLine(corner, corner + new Vector2(0, toward.Y * k), c, 2f, true);
-                }
-            }
-            // No GROWL or SHOOT (owner's ask, 2026-12-21): the box and the tones say it. What stops a shot still shows.
-            string text = block != null ? block : full && !me.LockInRange ? "TONE · OUT OF RANGE" : null;
-            if (text != null) Text(R(p.X - 200 * _scale, p.Y + r + 6, 400 * _scale, 36 * _scale), text, denied ? _big.With(Warn) : _labelCenter.With(c));
-            DrawShotThreat(me, t, new Vector2(p.X, p.Y + r + 40 * _scale));
+            // On the contact that stands for its formation: a meter beside it would give the others away.
+            if (t == null || !t.Alive || !Project(Root.InterpPosition(w.Get(me.ContactId(t.Id))), out var p)) return;
+            DrawShotThreat(me, t, new Vector2(p.X, p.Y + 58 * _scale)); // clear of the ring's brackets at their largest
         }
 
         /// <summary>
-        /// The threat a shot fired now would carry: the target's own burner threat (red) and what we have built (amber, green
+        /// The threat a shot fired now would carry: the target's own burner threat as seen from here (red) and what we have built (amber, green
         /// past the line), with a white mark at the good-shot line.
         /// </summary>
         private void DrawShotThreat(Aircraft me, Aircraft t, Vector2 at)
@@ -904,7 +880,7 @@ namespace AllTheCircles.Game
             float full = th.MaxMissile, bw = 120 * _scale, bh = 7 * _scale;
             var bar = R(at.X - bw / 2f, at.Y, bw, bh);
             Fill(bar, new Color(1, 1, 1, 0.15f));
-            float baseT = Mathf.Min(t.BaseThreat, me.LockThreat), built = me.LockThreat - baseT;
+            float baseT = Mathf.Min(World.BaseSeen(me, t), me.LockThreat), built = me.LockThreat - baseT;
             float x = bar.Position.X;
             Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(baseT / full, 0f, 1f), bh), Warn);
             x += bw * Mathf.Clamp(baseT / full, 0f, 1f);
@@ -1092,7 +1068,7 @@ namespace AllTheCircles.Game
 
         private void DrawHelp(Aircraft me)
         {
-            string role = me.Missiles > 0 ? "Get behind them for a hot shot: wait for the lock tone. Close in, put the nose on the pip and gun them."
+            string role = me.Missiles > 0 ? "Designate one and put the nose on them: the lock builds fastest close behind. Close in, put the nose on the pip and gun them."
                                           : "Out of missiles: close in and gun them. Keep your speed near the green mark.";
             float w = 520 * _scale;
             var style = _desc;

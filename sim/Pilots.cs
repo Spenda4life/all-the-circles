@@ -369,6 +369,7 @@ namespace AllTheCircles.Sim
     public sealed class PlayerPilot : IPilot
     {
         public ControlInput Stick;
+        public int DesignatedId = -1; // missiles lock this enemy only; -1: nobody
         public bool HoldCourse;
         public bool GunHeld;
         public bool FlaresHeld; // held: a pair every FlareDef.Interval, at the stick or not
@@ -394,6 +395,7 @@ namespace AllTheCircles.Sim
             }
             input.FireMissile = FireMissilePressed;
             input.Flares = FlaresHeld;
+            input.Designated = DesignatedId + 1;
             FireMissilePressed = false;
         }
     }

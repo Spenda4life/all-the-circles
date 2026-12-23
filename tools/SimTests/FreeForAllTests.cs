@@ -67,13 +67,18 @@ namespace AllTheCircles.Tests
             var w = Parked(3);
             // Three in a line, two behind the first: each sees whoever is ahead of it, and nobody shares it.
             for (int i = 0; i < 3; i++) w.Get(i).Body.Reset(new Vector3(0, 6000f, i * 1000f), SimMath.Forward, 200f);
+            var pilot = new FixedPilot { Input = new ControlInput { Designated = 1 + 1 } };
+            w.Get(0).Pilot = pilot;
             w.NextSweep = 0f;
             w.Tick(SimConfig.Dt);
             Assert.That(w.Get(0).KnownContacts, Is.EquivalentTo(new[] { 1, 2 }));
             Assert.That(w.Get(2).KnownContacts, Is.EquivalentTo(w.Get(2).OwnContacts), "nothing comes over a datalink");
-            Assert.That(w.Get(0).Built.Keys, Is.EquivalentTo(new[] { 1, 2 }));
+            Assert.That(w.Get(0).Built.Keys, Is.EqualTo(new[] { 1 }), "the one it designates");
             for (int t = 0; t < 3; t++) Assert.That(w.Sweep[t].Keys, Is.EquivalentTo(new[] { 0, 1, 2 }.Where(id => id != t)));
             for (int t = 3; t < World.MaxTeams; t++) Assert.That(w.Sweep[t], Is.Empty);
+            pilot.Input.Designated = 2 + 1;
+            w.Tick(SimConfig.Dt);
+            Assert.That(w.Get(0).Built.Keys, Does.Contain(2), "and the other, once it is the pick");
         }
 
         [Test]
