@@ -1532,6 +1532,12 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).
 
+## 2026-12-23: Art assets are allowed
+
+**Owner's call.** Michael revoked the "no art assets" rule: "I don't see any reason not to have assets." It came from the free realistic jet models found on 2026-12-12 having unclear licences, and from code-built meshes keeping the repo self-contained. This replaces "No art assets stands" in the 2026-12-12 entry on the jets' look.
+
+**What stays.** The repo is public and the game is shared through GitHub releases, so a file goes in only if we may pass it on. Each asset's source and license are written down here when it is added. "No new scenes unless unavoidable" stands.
+
 ## 2026-12-23: The two jets are drawn from model files
 
 **Owner's call.** The rate jet is the F-16 again and the radius jet the F/A-18 Super Hornet (they had been a Mirage 2000 and an F-16 since 2026-12-12), from two STL files he supplied. How the jets fly is unchanged.
