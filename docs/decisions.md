@@ -1550,3 +1550,11 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 - **The code-built jets stay until Michael has flown these.** Going back is one line per jet: `Look` in `AircraftDefs`.
 
 **Alternatives.** Reworking the code-built Super Hornet to his reference picture was done first and dropped when he offered the files, which match the picture more closely. An F-18 from MakerWorld was looked at and not used: its license limits sharing.
+
+## 2026-12-23: 25 gun hits to kill
+
+**Decision (owner).** "Make it require 25 hits please", the day after sixteen.
+
+**Calls (agent).** `GunDef.Damage` 6.25 → 4. The smoke is drawn from health and scales by itself. Before and after numbers are with the next entry on the gun.
+
+**Fixed on the way.** The debrief flew a gun round on through a ridge and showed it again on the far side: `RoundTrack` checked for the ground only at the moment shown, not on the ticks between. It now stops at the first tick in the ground, as flares did. A seeded test match hit the case once the damage changed.
