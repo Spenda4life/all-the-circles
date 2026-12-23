@@ -1564,3 +1564,17 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 **Decision (owner).** Unlimited gun rounds, with fewer rounds needed to overheat.
 
 **Calls (agent).** `GunDef.SecondsToOverheat` 4 → 2 s: 60 rounds instead of 120 (the owner gave no number). `GunDef.Rounds` 300 → 0, which now means no drum. Cooling is unchanged: a gun that overheats is out for 2.8 s, until it is back at 30% heat. The HUD shows GUN and its heat bar without a count. The F1 Gun page keeps both numbers, "Seconds to overheat" now in steps of 0.25 (7.5 rounds), and "Rounds in a match" sets a drum again when it is not 0.
+
+## 2026-12-23: The start screen explains the game, and a donut's size is its distance
+
+**Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. Tried on the branch `clear-rules`; merged the same day at his word.
+
+**Calls (agent).**
+- **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
+- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
+- **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
+- **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
+- **Settings' How to play text was out of date** (one jet, loadouts, flares outshining the jet) and was rewritten to today's rules.
+
+**Alternatives.** Numbers beside the donuts (the owner took range off the HUD on 2026-12-22); a separate tutorial (longer, and skipped).

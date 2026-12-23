@@ -11,6 +11,7 @@ namespace AllTheCircles.Game
         public bool Open;
         public System.Action OnClose;
         private const string SavePath = "user://tuning.txt";
+        private const string DonutPage = "Speed donut";
         private int _page;
         private string _note;
         private ulong _noteUntil;
@@ -24,6 +25,10 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(feel, "Over-g: seconds to see again", 0.25f, 10, 0.25f, () => Blackout.ClearTime, v => Blackout.ClearTime = v);
             Tuning.AddExternal(feel, "Final kill replay: seconds before the hit", 0.5f, 5, 0.1f, () => KillReplay.Lead, v => KillReplay.Lead = v);
             Tuning.AddExternal(feel, "Final kill replay: speed (1 = real time)", 0.1f, 1, 0.05f, () => KillReplay.Speed, v => KillReplay.Speed = v);
+            Tuning.AddExternal(DonutPage, "Smallest beyond (NM)", 1, 15, 0.5f, () => DonutSize.FarNm, v => DonutSize.FarNm = v);
+            Tuning.AddExternal(DonutPage, "Size out there (px)", 2, 20, 0.5f, () => DonutSize.FarSize, v => DonutSize.FarSize = v);
+            Tuning.AddExternal(DonutPage, "Biggest inside (NM)", 0.1f, 2, 0.05f, () => DonutSize.NearNm, v => DonutSize.NearNm = v);
+            Tuning.AddExternal(DonutPage, "Size in there (px)", 5, 80, 1, () => DonutSize.NearSize, v => DonutSize.NearSize = v);
             // Issue #20: play the match as a networked client would (sim/net/NetSession.cs). Off by default.
             const string net = "Network test";
             var link = GameRoot.NetPlaytest;
@@ -98,6 +103,7 @@ namespace AllTheCircles.Game
                 if (t.Changed && Button(R(bx + 166 * s, y, 190 * s, 26 * s), $"reset to {Tuning.Format(t.Default)}", btn)) t.Apply(t.Default);
                 y += rowH;
             }
+            if (page == DonutPage) DrawDonutPreview(R(x, y + 24 * s, w, 220 * s), s, text);
 
             float by = H - 64 * s, bw = 200 * s;
             if (Button(R(x, by, bw, 40 * s), "Reset this page", btn)) Tuning.Reset(page);
@@ -109,6 +115,22 @@ namespace AllTheCircles.Game
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
+        }
+
+        /// <summary>The donuts at a row of distances as they would be in flight, to set the sizes by eye.</summary>
+        private void DrawDonutPreview(Rect2 r, float s, TextStyle text)
+        {
+            Fill(r, new Color(0.36f, 0.50f, 0.66f)); // about the sky's colour
+            var label = text.Centered();
+            float[] nm = { 0.2f, 0.3f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f, 4f, 5f, 8f };
+            for (int i = 0; i < nm.Length; i++)
+            {
+                var at = r.Position + new Vector2((i + 0.5f) * r.Size.X / nm.Length, 95 * s);
+                SpeedDonut(at, DonutSize.Radius(nm[i] * Conv.NauticalMile) * s, 0.6f, Visuals.TeamColor(1), nm[i] == 1.5f, s);
+                Text(R(at.X - 50 * s, r.End.Y - 34 * s, 100 * s, 24 * s), $"{nm[i]:0.##} NM", label);
+            }
+            Text(R(r.Position.X, r.End.Y + 8 * s, r.Size.X, 24 * s),
+                $"<color=#cccccc>As drawn in flight. Between the two distances, half as far away looks {DonutSize.PerHalving:0.0} times as big.</color>", text);
         }
     }
 }

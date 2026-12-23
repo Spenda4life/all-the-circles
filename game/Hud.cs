@@ -209,53 +209,57 @@ namespace AllTheCircles.Game
         {
             if (SettingsOpen) { DrawSettings(); return; }
             Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.45f));
-            float w = Mathf.Min(860 * _scale, W - 40);
-            float x = (W - w) / 2f;
-            float y = 40 * _scale;
+            float x = 40 * _scale, w = 388 * _scale, y = 24 * _scale;
             Text(R(x, y, w, 60 * _scale), "ALL THE CIRCLES", _title);
-            DrawVersion(x, y + 62 * _scale, w);
-            y += 100 * _scale;
+            DrawVersion(x, y + 60 * _scale, w);
+            y += 104 * _scale;
 
-            // Left: the pre-game choice. Right: the ways in and out.
-            float lx = x, ly = y;
-            Text(R(lx, ly, w / 2f, 24 * _scale), "<color=white>Match size</color>", _label);
-            ly += 28 * _scale;
+            // Left: what a player picks, then the ways in and out. The rest of the screen says how the game works (HudHowTo).
+            float gap = 8 * _scale, half = (w - gap) / 2f;
+            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Teams</color>", _label);
             for (int n = 1; n <= 4; n++)
             {
-                var r = R(lx + (n - 1) * 80 * _scale, ly, 72 * _scale, 32 * _scale);
+                var r = R(x + (104 + (n - 1) * 72) * _scale, y, 68 * _scale, 32 * _scale);
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
             }
-            ly += 40 * _scale;
-            DrawFreeForAllSizes(lx, ly);
-            ly += 40 * _scale;
-            DrawBotLevels(lx, ly);
-            ly += 44 * _scale;
-            DrawJetChoice(lx, ly, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - ly - 100 * _scale));
+            y += 40 * _scale;
+            DrawFreeForAllSizes(x, y);
+            y += 40 * _scale;
+            DrawBotLevels(x, y);
+            y += 40 * _scale;
+            DrawJetButtons(x, y, w);
+            y += (JetTileHeight + 10) * _scale;
 
-            float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
-            if (Button(R(rx, ry, bw, 56 * _scale), $"<b>FLY  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter))
+            if (Button(R(x, y, w, 56 * _scale), $"<b>FLY  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter))
                 _pending = Root.StartMatch;
-            ry += 68 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Host online game</b>", _buttonCenter)) _pending = Root.HostGame;
-            ry += 48 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Join online game</b>", _buttonCenter)) _pending = Root.OpenJoin;
-            ry += 48 * _scale;
+            y += 56 * _scale + gap;
+            if (Button(R(x, y, half, 40 * _scale), "<b>Host online game</b>", _buttonCenter)) _pending = Root.HostGame;
+            if (Button(R(x + half + gap, y, half, 40 * _scale), "<b>Join online game</b>", _buttonCenter)) _pending = Root.OpenJoin;
+            y += 40 * _scale + gap;
             if (Root.LastReplayFile != null)
             {
-                if (Button(R(rx, ry, bw, 40 * _scale), "<b>Debrief last match</b>", _buttonCenter)) _pending = Root.OpenLastDebrief;
-                ry += 48 * _scale;
+                if (Button(R(x, y, w, 40 * _scale), "<b>Debrief last match</b>", _buttonCenter)) _pending = Root.OpenLastDebrief;
+                y += 40 * _scale + gap;
             }
-            if (Button(R(rx, ry, bw, 40 * _scale), "Settings", _buttonCenter)) _pending = () => SettingsOpen = true;
-            ry += 48 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), "Quit", _buttonCenter)) _pending = () => Root.GetTree().Quit();
-            ry += 56 * _scale;
+            if (Button(R(x, y, half, 40 * _scale), "Settings", _buttonCenter)) _pending = () => SettingsOpen = true;
+            if (Button(R(x + half + gap, y, half, 40 * _scale), "Quit", _buttonCenter)) _pending = () => Root.GetTree().Quit();
+            y += 40 * _scale + 2 * gap;
 
             if (!string.IsNullOrEmpty(Root.NetMessage))
             {
-                Text(R(rx, ry, bw, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
-                if (Root.NetOfferUpdate && Button(R(rx, ry + 64 * _scale, bw, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
-                    _pending = Updater.Click;
+                Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
+                y += 64 * _scale;
+                if (Root.NetOfferUpdate)
+                {
+                    if (Button(R(x, y, w, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = Updater.Click;
+                    y += 32 * _scale + 2 * gap;
+                }
             }
+            float left = H - y - 24 * _scale;
+            if (left > 200 * _scale) DrawMenuEm(R(x, y, w, Mathf.Min(left, 330 * _scale)));
+
+            float hx = x + w + 32 * _scale;
+            DrawHowTo(R(hx, 30 * _scale, W - hx - 32 * _scale, H - (30 + 76) * _scale));
         }
 
         /// <summary>The free-for-all's sizes in a row under the team sizes: picking one of either row drops the other.</summary>
@@ -288,18 +292,17 @@ namespace AllTheCircles.Game
             float lx = x, lw = w / 2f - 20 * _scale;
             Text(R(lx, y, lw, 24 * _scale), "<color=white>How to play</color>", _label);
             Text(R(lx, y + 30 * _scale, lw, 420 * _scale),
-                $"<color=white><b>Light fighter</b></color>\n<size={Px(13)}>Everyone flies the same jet. It flies like the flight test: pull for g, " +
-                $"roll to point the lift, and keep your speed near the best-turn mark on the speed tape.\n\n" +
-                $"Heat-seeking missiles, flares and a 30 mm gun. Pick a loadout: everything you carry is weight the wing has to lift.\n\n" +
-                "Missiles chase heat. The burner and your tailpipe are the hottest things in the sky; a cold jet seen from the front is hard to lock. " +
-                "A missile is a rocket: it burns for a few seconds, then coasts and slows. Make it turn and it runs out of energy. " +
-                $"Flares: hold {InputReader.Prompt(Bind.Flares)} for a stream of them, late, when the missile is about 1.5 s out. They only fool it if they outshine you: throttle back and put it on your beam.\n\n" +
+                $"<size={Px(13)}>The pictures on the front page are the short version. A little more:\n\n" +
+                $"<color=white>Threat</color>  Holding your nose on an enemy from behind their beam builds threat, fastest from dead astern. Past the white mark on the bar the lock tone sounds and the shot is good. " +
+                "The missile carries that threat, and hits if any of it is left when it arrives.\n\n" +
+                $"<color=white>Getting away</color>  Turning hard and losing speed eat a missile's threat, and so do flares: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
+                "The burner feeds it. The arc under your own tail is the threat a missile fired at you now would have.\n\n" +
+                "<color=white>Hiding</color>  The ground radar looks 10 seconds in and every 45 seconds after. It misses you under 5,000 ft, and jets flying close together show as one.\n\n" +
                 (InputReader.UsingPad
                     ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {P(Bind.SlowDown)}: slow down · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · {K(Bind.SlowDown)}: slow down · " +
                       $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (past the G limit) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · wheel: zoom · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
-                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu\n") +
-                "<color=white>The fight</color>  Missiles see heat: off the burner and on the beam you are hard to hit · a missile that has to turn runs out of energy · guns need lead: put the nose on the pip</size>",
+                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu") + "</size>",
                 _desc);
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;
@@ -806,7 +809,7 @@ namespace AllTheCircles.Game
                         Diamond(sp, 7 * _scale, col);
                         Text(R(sp.X + 18 * _scale, sp.Y - 8 * _scale, 260 * _scale, 20 * _scale), locked ? $"<b>{a.Name}</b>" : a.Name, _small.With(col));
                     }
-                    else DrawSpeedDonut(a, sp, dist, a.Id == designated, col); // speed as a ring, no range (owner's picks, 2026-12-19 and 22)
+                    else DrawSpeedDonut(a, sp, dist, a.Id == designated, col); // speed as a ring, distance as its size, no numbers (owner's picks, 2026-12-19 to 23)
                 }
                 else if (!friendly)
                 {
@@ -820,9 +823,6 @@ namespace AllTheCircles.Game
                 }
             }
         }
-
-        /// <summary>The designation's colour: white, apart from the team colours and the seeker's amber.</summary>
-        public static readonly Color Designator = new Color(1f, 1f, 1f, 0.95f);
 
         /// <summary>
         /// An arrow on a ring round the middle of the screen pointing to the designated enemy, whenever it is off screen or

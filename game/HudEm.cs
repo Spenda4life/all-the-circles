@@ -32,24 +32,55 @@ namespace AllTheCircles.Game
             public List<Vector2> Trail; // (speed, rate) pairs, oldest first
         }
 
-        /// <summary>The jet buttons (one per jet type) and the picked jet's diagram with the loadout on. Returns the y below it.</summary>
-        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        private const float JetTileHeight = 152f;
+
+        /// <summary>The jet buttons, one per jet type: its shape from above, both to one scale, over its name.</summary>
+        private void DrawJetButtons(float x, float y, float w)
         {
-            Text(R(x, y, w, 24 * _scale), "<color=white>Jet</color>", _label);
-            y += 28 * _scale;
+            float gap = 8 * _scale, tw = (w - gap) / AircraftDefs.All.Count, h = JetTileHeight * _scale;
             for (int i = 0; i < AircraftDefs.All.Count; i++)
             {
                 var def = AircraftDefs.All[i];
-                if (Button(R(x + i * 150 * _scale, y, 142 * _scale, 32 * _scale), def.Name, _buttonCenter, Root.PlayerJet == def.Type)) Root.PlayerJet = def.Type;
+                var r = R(x + i * (tw + gap), y, tw, h);
+                bool picked = Root.PlayerJet == def.Type;
+                if (Button(r, "", _buttonCenter, picked)) Root.PlayerJet = def.Type;
+                DrawJetOutline(def.Look == JetLook.F16Model ? JetOutlines.F16 : JetOutlines.SuperHornet,
+                    new Vector2(r.GetCenter().X, r.Position.Y + 64 * _scale), 6.2f * _scale, picked ? Colors.White : new Color(0.75f, 0.8f, 0.85f));
+                Text(R(r.Position.X, r.End.Y - 28 * _scale, tw, 24 * _scale), $"<b>{def.Name}</b>", _buttonCenter);
             }
-            y += 40 * _scale;
+        }
+
+        /// <summary>A jet from above, nose up, its middle at <paramref name="at"/>.</summary>
+        private void DrawJetOutline(int[][] loops, Vector2 at, float pixelsPerMetre, Color c)
+        {
+            for (int n = 0; n < loops.Length; n++)
+            {
+                var pts = new Vector2[loops[n].Length / 2 + 1];
+                for (int i = 0; i < pts.Length - 1; i++) pts[i] = at + new Vector2(loops[n][i * 2], loops[n][i * 2 + 1]) * (pixelsPerMetre / 100f);
+                pts[^1] = pts[0];
+                if (n == 0) DrawColoredPolygon(pts[..^1], new Color(c, 0.16f));
+                DrawPolyline(pts, n == 0 ? c : new Color(c, 0.45f), (n == 0 ? 1.6f : 1f) * _scale, true);
+            }
+        }
+
+        /// <summary>The picked jet's diagram with the loadout on.</summary>
+        private void DrawMenuEm(Rect2 r)
+        {
             var picked = AircraftDefs.Get(Root.PlayerJet);
             // A scratch jet with the loadout on, at the start height so it is what the match starts with.
             if (_menuJet == null || _menuJet.Def != picked) _menuJet = new Aircraft(0, 0, picked);
             _menuJet.Apply(Root.PlayerLoadout);
             _menuJet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
             EmDiagram.For(_menuJet.Body, _menuEm);
-            DrawEmDiagram(R(x, y, w, diagramHeight), _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
+            DrawEmDiagram(r, _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
+        }
+
+        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them. Returns the y below it.</summary>
+        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        {
+            DrawJetButtons(x, y, w);
+            y += (JetTileHeight + 8) * _scale;
+            DrawMenuEm(R(x, y, w, diagramHeight));
             return y + diagramHeight + 10 * _scale;
         }
 
