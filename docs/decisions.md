@@ -1657,6 +1657,8 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 ## 2026-12-23: Off-screen enemies are a chevron, not a diamond
 
-**Decision (owner).** The diamond for an enemy off the screen is confusing: nothing says how to read it. It becomes "a simple chevron pointing in place of where the diamond is today", with no size change for distance. Diamonds on screen (teammates, missiles) make sense and stay.
+**Decision (owner).** The diamond for an enemy off the screen is confusing: nothing says how to read it. It becomes "a simple chevron pointing in place of where the diamond is today", with no size change for distance, and only "when an enemy is within some range, so it's not a bunch of clutter for enemies that are too far away, say 2 or 5 miles". Diamonds on screen (teammates, missiles) make sense and stay.
+
+**Call (agent).** 2 NM of the two he named, with a slider on the F1 Speed donut page. The designated enemy's white arrow keeps no limit: he was picked on purpose.
 
 **Alternatives.** Solid arrowheads sized by distance like the speed donuts, and a dot for teammates (the agent's proposal; the owner wants it simpler).

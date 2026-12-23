@@ -29,6 +29,7 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(DonutPage, "Size out there (px)", 2, 20, 0.5f, () => DonutSize.FarSize, v => DonutSize.FarSize = v);
             Tuning.AddExternal(DonutPage, "Biggest inside (NM)", 0.1f, 2, 0.05f, () => DonutSize.NearNm, v => DonutSize.NearNm = v);
             Tuning.AddExternal(DonutPage, "Size in there (px)", 5, 80, 1, () => DonutSize.NearSize, v => DonutSize.NearSize = v);
+            Tuning.AddExternal(DonutPage, "Off-screen chevron within (NM)", 0.5f, 20, 0.5f, () => Hud.ChevronWithinNm, v => Hud.ChevronWithinNm = v);
             // Issue #20: play the match as a networked client would (sim/net/NetSession.cs). Off by default.
             const string net = "Network test";
             var link = GameRoot.NetPlaytest;
