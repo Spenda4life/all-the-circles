@@ -49,8 +49,9 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// One step. <paramref name="lateralWant"/> is the steering demand across the flight path; it is limited by what the
         /// fins can do, and what they do costs induced drag. Returns the lateral acceleration actually made.
+        /// <paramref name="whip"/> multiplies what the fins can do, at no extra drag (<see cref="MissileDef.FlareWhip"/>).
         /// </summary>
-        public static float Step(MissileDef d, ref Vector3 pos, ref Vector3 vel, ref float mass, float age, Vector3 lateralWant, float dt)
+        public static float Step(MissileDef d, ref Vector3 pos, ref Vector3 vel, ref float mass, float age, Vector3 lateralWant, float dt, float whip = 1f)
         {
             float speed = vel.Length();
             Vector3 dir = SimMath.SafeNormalize(vel, SimMath.Forward);
@@ -59,14 +60,14 @@ namespace AllTheCircles.Sim
             bool motor = age < d.BurnTime;
 
             Vector3 lat = lateralWant - Vector3.Dot(lateralWant, dir) * dir;
-            float want = lat.Length(), max = MaxLateral(d, q, mass);
+            float want = lat.Length(), max = MaxLateral(d, q, mass) * whip;
             if (want > max) lat *= max / want;
             float made = Math.Min(want, max);
 
             float force = motor ? d.Thrust : 0f;
             float mach = speed / Atmosphere.SpeedOfSound(pos.Y);
             force -= q * d.DragArea * DragCoefficient(mach, motor);
-            float side = made * mass;
+            float side = made / whip * mass;
             force -= side * side / Math.Max(q * d.InducedArea, 1f);
 
             Vector3 accel = dir * (force / mass) + lat + new Vector3(0, -SimMath.G, 0);

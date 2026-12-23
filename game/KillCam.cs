@@ -113,6 +113,7 @@ namespace AllTheCircles.Game
             {
                 case SimEventType.Kill: _blast.Burst(e.Position.G(), _killReplay.Stage.Get(e.TargetId)?.Velocity.G() ?? Vector3.Zero); break;
                 case SimEventType.MissileHit:
+                case SimEventType.MissileBurst:
                 case SimEventType.GunHit: _blast.Sparks(e.Position.G(), _killReplay.Stage.Get(e.TargetId)?.Velocity.G() ?? Vector3.Zero); break;
                 default: return;
             }
