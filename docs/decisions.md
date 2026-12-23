@@ -1729,3 +1729,10 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 - `music_fight`: the pack's notes say everything in it is CC0 and that this is the same tune as its cruise track with drums, which is "Singularity" by Vitalezzz, https://opengameart.org/content/singularity-0. It has no line of its own in the pack's list.
 
 The pack says each page was read and says CC0 (2026-12-22). The agent could not confirm that at the site: its copy of the Singularity page showed no license text, and the other page could not be fetched.
+
+## The TSD matches 0.6.0 again (2026-12-23)
+
+**Owner's ask.** Shown the two differences left between main's TSD and 0.6.0's: "revert main to match 0.6.0", and keep the white box. `game/HudTsd.cs` is 0.6.0's file again.
+
+- The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
+- A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.

@@ -190,6 +190,7 @@ namespace AllTheCircles.Game
                 else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
                 else TsdHostile(p, s, c, false);
                 DrawLine(p + dir * s, p + dir * (s + 14 * z * _scale), c, 2f, true);
+                if (a.Id == me.ContactId(me.LockTargetId)) Box(R(p.X - s - 4 * _scale, p.Y - s - 4 * _scale, 2 * s + 8 * _scale, 2 * s + 8 * _scale), Colors.White, 1);
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
@@ -241,7 +242,7 @@ namespace AllTheCircles.Game
                 var dir = new Vector2(dr, -df);
                 dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
                 Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
-                if (!m.Homing(m.TargetId)) c = new Color(c, 0.35f);
+                if (!m.Tracking) c = new Color(c, 0.35f);
                 if (onMe)
                 {
                     DrawLine(_tsdOwn, at, new Color(Warn, 0.35f), 1f);
