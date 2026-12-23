@@ -101,6 +101,7 @@ namespace AllTheCircles.Sim
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
+            Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 20, 0.1f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
             Add("Gun", "Round drag (x0.0001)", 0, 20, 0.25f, () => g.Drag * 1e4f, v => g.Drag = v * 1e-4f);

@@ -1639,3 +1639,16 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 **Alternatives.** A slower build close in, so the gun owns the close fight (suggested first; the owner wants the opposite). Locking the best target when nobody is designated (the seeker choosing for itself is what he objected to). A straight line at half the rate: still 67% for the rate jet. 15% head-on on the curve: 66%, and more than half the missiles go before the first pass.
 
 **Test changed.** `NoJetMushesIntoAHillside` counted a mid-air as a jet in the ground; one of its matches now ends in one.
+
+## 2026-12-23: 30% more gun spread
+
+**Decision (owner).** "Let's try 30% more spread", after asking whether the hit chance at range can be adjusted.
+
+**Calls (agent).** `GunDef.SpreadRadians` 0.003 → 0.0039, and a slider for it on the F1 Gun page (3.9 there; 3 is the old spread). Rounds that hit, from dead astern at the same speed with perfect aim (20,000 each):
+
+| | 0.15 NM | 0.3 NM | 0.5 NM | 0.8 NM |
+|---|--:|--:|--:|--:|
+| 0.003 | 100% | 89% | 51% | 29% |
+| 0.0039 | 100% | 68% | 38% | 19% |
+
+`LeadingAMovingTargetHitsIt` holds the trigger for 2.5 s instead of 1.5, as more rounds miss; it still wants exactly 25 hits.

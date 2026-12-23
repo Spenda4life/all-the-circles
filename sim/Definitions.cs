@@ -141,7 +141,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float HitScale = 1f;
         public float Damage = 4f;           // 25 hits kill (owner's ask, 2026-12-23; four, eight, then sixteen before)
-        public float SpreadRadians = 0.003f;
+        public float SpreadRadians = 0.0039f; // each round is off by up to this, right or left and up or down (owner's ask, 2026-12-23: 30% more than 0.003)
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
