@@ -45,6 +45,5 @@ Play-testing items (feel, visuals, match, sound, menus) are the owner's; agents 
 
 - The arcade mode (three jets, Missile > Boost > Turn rule, jet picker). Retired for good.
 - Unity. Gone; the game is Godot 4.7 .NET.
-- Art assets. Visuals are built in code.
 - Bumping the Godot version or `Godot.NET.Sdk` in `AllTheCircles.csproj`. It must match the owner's editor.
 - All-aspect missiles. Both sides would unload head-on before the merge and the fight becomes point-and-shoot.
