@@ -1714,4 +1714,4 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 
 ## The TSD stays a map seen from above (2026-12-23)
 
-**Owner's ask.** "We need to revert the TSD changes." The TSD was drawn in the plane of the jet's nose and wings for about an hour on main (PR 248), after bandits ahead of him in a 75° dive showed beside and behind him on it. It is the heading-up map again, and the key that swapped the two is gone. The other view's code and reasons are in PR 248 and on the branch `tsd-jet-plane`.
+**Owner's ask.** "We need to revert the TSD changes." The TSD was drawn in the plane of the jet's nose and wings for about an hour on main (PR 248), after bandits ahead of him in a 75° dive showed beside and behind him on it. It is the heading-up map again, and the key that swapped the two is gone. The other view's code and reasons are in PR 248 (commit b639085).
