@@ -142,11 +142,11 @@ namespace AllTheCircles.Sim
         public float HitScale = 1f;
         public float Damage = 4f;           // 25 hits kill (owner's ask, 2026-12-23; four, eight, then sixteen before)
         public float SpreadRadians = 0.003f;
-        public float SecondsToOverheat = 4f;
+        public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
-        /// <summary>Rounds in the drum in a match (10 s of trigger): when they are gone the gun is gone. The harness and tests fly unlimited.</summary>
-        public int Rounds = 300;
+        /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
+        public int Rounds = 0;
     }
 
     public sealed class FlareDef

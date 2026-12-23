@@ -98,6 +98,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Softer guns (eight hits kill, four before) and smoke from hit jets that grows with every hit (owner's ask 2026-12-22)
 - [x] Softer guns again (sixteen hits kill, eight before; owner's ask 2026-12-22). Bot 1v1s draw more for it: 18%, 8% before
 - [x] Softer guns once more (25 hits kill; owner's ask 2026-12-23)
+- [x] Unlimited gun rounds, overheating after 60 instead of 120 (owner's ask 2026-12-23)
 - [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Missiles lock the designated enemy only, from any aspect, faster from behind and close in; no seeker box or lock text (owner's ask 2026-12-23)

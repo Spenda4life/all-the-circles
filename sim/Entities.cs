@@ -102,7 +102,7 @@ namespace AllTheCircles.Sim
         // Stores
         public int Missiles;
         public int Flares;
-        /// <summary>Gun rounds left; -1 is unlimited (the harness and tests).</summary>
+        /// <summary>Gun rounds left; -1 is unlimited (the game's own rule).</summary>
         public int Rounds = -1;
         public float GunHeat;         // 0..1
         public bool GunOverheated;
