@@ -1655,6 +1655,34 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 **Measured, bots: nothing moved.** Balance benchmark, 9,000 fights at each spread, the missile lock (#238) in both: rate jet 56% overall, 66% of two-circle, radius jet 54% of one-circle, before and after. Nothing set: draws 17% both, gun kills 238 → 234 of 3,000 fights. Bots get their few gun kills close in, where the spread hardly matters.
 
+## 2026-12-23: The radius jet's burner gets its speed back
+
+**Owner's ask.** In the radius jet "it's near impossible to get speed and altitude back once you're low and slow"; fix it without upsetting rate against radius. And: "if you lose speed in a hard turn and then have to use burner to gain it back, the sacrifice is now your threat [...] you should still be able to use burner to get it back."
+
+**Calls (agent).**
+- **The radius jet gets its own burner boost, 1 on top of the shared 0.75** (`AircraftDef.ExtraBoost`), with a slider under the shared one on the F1 Flight jet page. The rate jet is unchanged.
+- **The same fades as the shared boost:** full to 6° of alpha, none from 12°, none standing still or from Mach 0.75. So it works in gentle and medium turns, a hard pull costs what it did, and top speed is the same.
+- **"Jammer pod mass" left the dev menu** to make room: with every shared value changed the lobby packet was already full, and no jet carries a pod now.
+- Protocol 27.
+
+**Measured in the flight model,** 230 to 490 kt level at 3,300 ft, burner lit from cruise power: 13.6 → 10.4 s, so 52 threat instead of 68. The rate jet takes 6.6 s.
+
+**Balance benchmark, 9,000 fights each, the same seeds.**
+
+| | Before | After |
+|---|--:|--:|
+| Rate jet wins, all fights | 56% | 52% |
+| Rate jet wins two-circle fights | 66% | 63% |
+| Radius jet wins one-circle fights | 54% | 58% |
+| Rate jet wins, nothing set | 54% | 48% |
+| Draws, nothing set | 17% | 17% |
+
+It moves the overall share to about even and leaves the gap between the kinds of fight as it was, as engine changes did before.
+
+**Alternatives.** A boost only while flying nearly straight (built and measured first; the owner preferred the threat as the only price). More plain thrust, which would raise top speed and pay for hard turns too.
+
+**Test changed.** `DebriefPlayerTests` needs a match with a jet shot down and a jet left; in its seeded match all four now go down, so it has the next seed.
+
 ## 2026-12-23: A missile beaten by a flare goes for that flare
 
 Owner's ask: a missile whose lock a flare breaks turns hard for that flare and bursts there or flies past; one shaken off by turning flies straight on, as before. Until now both flew straight on, so nothing showed that the flare did it.
@@ -1673,5 +1701,5 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 - **The burst hurts nobody.** It has its own event, `MissileBurst`: `MissileHit` would light the shooter's hit circle and count as a hit in the harness.
 - **A beaten missile can't hurt the jet that beat it,** by flare or by turning. It dives at a flare just behind that jet, and before this a near miss could still wound, so a save could be lost after it was won. Other enemy jets it passes are still in danger, as before. A missile that only lost sight of its target was not beaten, and still wounds by distance.
 - On the TSD a missile going for a flare is drawn faint, like any other that is no longer after its target.
-- Protocol 27 and replay version 11: friends need the same build.
-- Bots, 9,000 1v1s before and after (balance benchmark): the split between the jets is unchanged (rate jet 54% overall both times), and fights that run out the clock go from 15% to 17%, because shaken-off missiles no longer finish or wound the jet that shook them. The plans matrix was not rerun.
+- Protocol 28 and replay version 11: friends need the same build.
+- Bots, 9,000 1v1s before and after (balance benchmark): the split between the jets moves by 1 point at most, and fights that run out the clock go from 15% to 17%, because shaken-off missiles no longer finish or wound the jet that shook them. The plans matrix was not rerun.
