@@ -40,22 +40,11 @@ namespace AllTheCircles.Game
             tub.Loft(24, 20, t => { var (z, rx, _, _, c) = Ring(0.1f + 0.8f * t, 0.88f, 0f); return (z, rx, 0.16f, baseY - 0.02f, c); });
             jet.AddChild(new MeshInstance3D { Mesh = tub.Build(), MaterialOverride = dark });
 
-            var seat = new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.09f, 0.1f), Roughness = 0.8f };
-            var helmet = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.5f), Roughness = 0.45f };
-            var visor = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.16f, 0.03f), Metallic = 0.9f, Roughness = 0.1f };
-            foreach (float sz in seats)
-            {
-                float hy = baseY + h * 0.55f;
-                jet.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.8f, 0.16f) }, MaterialOverride = seat, Position = new Vector3(0f, hy - 0.22f, sz + 0.3f), RotationDegrees = new Vector3(-18f, 0f, 0f) });
-                jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.15f, Height = 0.32f }, MaterialOverride = helmet, Position = new Vector3(0f, hy, sz + 0.08f) });
-                jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.152f, Height = 0.2f }, MaterialOverride = visor, Position = new Vector3(0f, hy - 0.02f, sz + 0.03f), Scale = new Vector3(0.95f, 0.8f, 1f) });
-            }
+            foreach (float sz in seats) Pilot(jet, new Vector3(0f, baseY + h * 0.55f, sz + 0.08f), true);
 
             var glassMesh = new MeshBuilder();
             glassMesh.Loft(40, 32, t => Ring(t, 1f, 0f));
-            var glass = new ShaderMaterial { Shader = new Shader { Code = GlassShader } };
-            glass.SetShaderParameter("tint", tint);
-            jet.AddChild(new MeshInstance3D { Mesh = glassMesh.Build(), MaterialOverride = glass, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            jet.AddChild(new MeshInstance3D { Mesh = glassMesh.Build(), MaterialOverride = Glass(tint), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
             var frame = new StandardMaterial3D { AlbedoColor = new Color(0.1f, 0.1f, 0.11f), Roughness = 0.5f, Metallic = 0.3f };
             foreach (float b in bows)
@@ -68,6 +57,25 @@ namespace AllTheCircles.Game
             var sill = new MeshBuilder();
             sill.Loft(24, 16, t => { var (z, rx, _, cy, c) = Ring(0.1f + 0.9f * t, 1.04f, 0f); return (z, rx, 0.045f, cy + 0.02f, c); });
             jet.AddChild(new MeshInstance3D { Mesh = sill.Build(), MaterialOverride = frame });
+        }
+
+        public static Material Glass(Color tint)
+        {
+            var glass = new ShaderMaterial { Shader = new Shader { Code = GlassShader } };
+            glass.SetShaderParameter("tint", tint);
+            return glass;
+        }
+
+        /// <summary>A pilot's helmet and visor at <paramref name="head"/>, on a seat, or in front of one the jet already has.</summary>
+        public static void Pilot(Node3D jet, Vector3 head, bool withSeat)
+        {
+            var suit = new StandardMaterial3D { AlbedoColor = withSeat ? new Color(0.09f, 0.09f, 0.1f) : new Color(0.13f, 0.15f, 0.1f), Roughness = 0.8f };
+            var helmet = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.5f), Roughness = 0.45f };
+            var visor = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.16f, 0.03f), Metallic = 0.9f, Roughness = 0.1f };
+            if (withSeat) jet.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.8f, 0.16f) }, MaterialOverride = suit, Position = head + new Vector3(0f, -0.22f, 0.22f), RotationDegrees = new Vector3(-18f, 0f, 0f) });
+            else jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.22f, Height = 0.7f }, MaterialOverride = suit, Position = head + new Vector3(0f, -0.42f, 0.03f), Scale = new Vector3(1f, 1f, 0.7f) });
+            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.15f, Height = 0.32f }, MaterialOverride = helmet, Position = head });
+            jet.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.152f, Height = 0.2f }, MaterialOverride = visor, Position = head + new Vector3(0f, -0.02f, -0.05f), Scale = new Vector3(0.95f, 0.8f, 1f) });
         }
 
         /// <summary>The skin material for every painted part of one jet.</summary>
@@ -83,6 +91,15 @@ namespace AllTheCircles.Game
             s.SetShaderParameter("roundel_r", hornet ? 0.62f : mirage ? 0.55f : 0.5f);
             s.SetShaderParameter("glare", hornet ? new Vector3(-7.4f, -5.6f, 0.34f) : mirage ? new Vector3(-5.6f, -4.4f, 0.3f) : new Vector3(-7.4f, -6.0f, 0.3f));
             s.SetShaderParameter("tail_z", hornet ? 8.75f : mirage ? 6.95f : 7.35f);
+            if (look == JetLook.F16Model || look == JetLook.SuperHornetModel)
+            {
+                bool f18 = look == JetLook.SuperHornetModel;
+                s.SetShaderParameter("camo", f18 ? 0f : 1f);
+                s.SetShaderParameter("roundel", f18 ? new Vector3(4.0f, 0f, 2.55f) : new Vector3(3.1f, 0f, 1.75f));
+                s.SetShaderParameter("roundel_r", f18 ? 0.55f : 0.5f);
+                s.SetShaderParameter("glare", f18 ? new Vector3(-7.2f, -5.75f, 0.24f) : new Vector3(-6.5f, -5.1f, 0.24f));
+                s.SetShaderParameter("tail_z", f18 ? 8.2f : 7.1f);
+            }
             return s;
         }
 
@@ -197,7 +214,7 @@ void fragment() {
     base = mix(base, vec3(0.08, 0.085, 0.09), ag);
     // Team roundel on the top of each wing (fictional: ring, light field, team dot).
     float d = length(vec2(abs(jp.x) - roundel.x, jp.z - roundel.z)) / roundel_r;
-    float onwing = step(0.55, n.y) * step(abs(jp.y), 0.35);
+    float onwing = step(0.55, n.y) * step(abs(jp.y), 0.5);
     vec3 rc = d < 0.36 ? team * 0.8 : d < 0.82 ? vec3(0.62, 0.64, 0.66) : team * 0.65;
     base = mix(base, rc, step(d, 1.0) * onwing);
 

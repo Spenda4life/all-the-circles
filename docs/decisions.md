@@ -1531,3 +1531,16 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 - **The hourly and daily limits are counted from the issues,** so they need no storage and hold for everyone together. Someone could use up a day's 60 and block the rest; that is better than thousands of issues.
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).
+
+## 2026-12-23: The two jets are drawn from model files
+
+**Owner's call.** The rate jet is the F-16 again and the radius jet the F/A-18 Super Hornet (they had been a Mirage 2000 and an F-16 since 2026-12-12), from two STL files he supplied. How the jets fly is unchanged.
+
+**Source and license.** The files are `F16STLV2.stl` (rate jet) and `F-18 - no gear.stl` (radius jet; its shape is the two-seat F/A-18F). Michael said on 2026-12-23: "These models are unlimited use. Both can be used in game." Where he got them is not recorded yet. The STLs themselves are not in the repo, only what is made from them.
+
+**Calls (agent).**
+- **Our own small file, not glTF.** `tools/JetModels/build.py` turns the STLs into `game/models/f16.jet` (42,000 triangles, 0.5 MB) and `f18f.jet` (24,000, 0.4 MB): scaled to the real length, nose forward, split into airframe, glass, flaperons, tails and rudders, each face given a paint class. An STL has no parts or colours, so a script had to do this anyway. The game reads the bytes with `FileAccess`, so nothing has to be imported in the editor first; `export_presets.cfg` names `*.jet` so exports carry them.
+- **Mid-airs follow the new shapes.** The same script writes the hulls (`sim/flight/JetHullModels.cs`), and JetModelHullTests fails if a model and its hull part ways. That changes when two jets touch, so the protocol is 25.
+- **The code-built jets stay until Michael has flown these.** Going back is one line per jet: `Look` in `AircraftDefs`.
+
+**Alternatives.** Reworking the code-built Super Hornet to his reference picture was done first and dropped when he offered the files, which match the picture more closely. An F-18 from MakerWorld was looked at and not used: its license limits sharing.

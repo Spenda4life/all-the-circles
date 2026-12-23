@@ -27,6 +27,9 @@ docs/sims/*.png
 # Sound auditions
 tools/SoundLab/out/
 
+# Python (tools/JetModels)
+__pycache__/
+
 # The feedback relay's local runs, and its key
 node_modules/
 .wrangler/
