@@ -26,7 +26,8 @@ namespace AllTheCircles.Game
     /// </summary>
     public abstract partial class HudCanvas : Control
     {
-        private Font _regular, _bold, _italic, _boldItalic;
+        private Font _regular, _italic, _boldItalic;
+        protected Font _bold;
         private Vector2? _click;
         private readonly Dictionary<string, Rect2> _sliderRects = new Dictionary<string, Rect2>();
         private string _dragging;

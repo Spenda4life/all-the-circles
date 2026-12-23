@@ -359,8 +359,11 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>1 from dead astern of <paramref name="t"/>, falling along <see cref="ThreatDef.BuildCurve"/> to <see cref="ThreatDef.BuildNose"/> head-on.</summary>
-        private static float AspectShare(Aircraft a, Aircraft t) =>
-            SimMath.Lerp(WeaponDefs.Threat.BuildNose, 1f, MathF.Pow(SimMath.Angle(t.Forward, a.Position - t.Position) / MathF.PI, WeaponDefs.Threat.BuildCurve));
+        private static float AspectShare(Aircraft a, Aircraft t) => AspectShare(SimMath.Angle(t.Forward, a.Position - t.Position));
+
+        /// <summary>The same for an angle off the target's nose, in radians.</summary>
+        public static float AspectShare(float offNose) =>
+            SimMath.Lerp(WeaponDefs.Threat.BuildNose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Threat.BuildCurve));
 
         /// <summary>
         /// How much of <paramref name="t"/>'s base threat a shot from <paramref name="a"/> gets: all of it from behind, little

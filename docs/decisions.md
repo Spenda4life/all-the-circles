@@ -1565,13 +1565,27 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).** `GunDef.SecondsToOverheat` 4 → 2 s: 60 rounds instead of 120 (the owner gave no number). `GunDef.Rounds` 300 → 0, which now means no drum. Cooling is unchanged: a gun that overheats is out for 2.8 s, until it is back at 30% heat. The HUD shows GUN and its heat bar without a count. The F1 Gun page keeps both numbers, "Seconds to overheat" now in steps of 0.25 (7.5 rounds), and "Rounds in a match" sets a drum again when it is not 0.
 
+## 2026-12-23: The start screen explains the game, and a donut's size is its distance
+
+**Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. Tried on the branch `clear-rules`; merged the same day at his word.
+
+**Calls (agent).**
+- **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
+- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
+- **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
+- **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
+- **Settings' How to play text was out of date** (one jet, loadouts, flares outshining the jet) and was rewritten to today's rules.
+
+**Alternatives.** Numbers beside the donuts (the owner took range off the HUD on 2026-12-22); a separate tutorial (longer, and skipped).
+
 ## 2026-12-23: Missiles lock the designated enemy only, from any aspect
 
 **Owner's ask.** A missile was working on a different enemy from the designated one, under a yellow box that said OUT OF RANGE at a quarter of a mile. "Get rid of the yellow box. Missiles should only lock the target you are currently designating. Lock should happen from any aspect, but lock/threat builds faster based on aspect (rear aspect builds fast, close builds faster than far). Drop all the tone and out of range text. Drop all the lock related text." He also wants locks to work at 2 to 3 miles. This replaces "threat builds only from behind the beam" (2026-12-16) and "the designation is the HUD's and camera's only" (2026-12-13).
 
 **Calls (agent).**
 - **Nobody designated, nothing locks.** Bots designate the enemy they fight, so the rule is the same for all. Designating one jet of a tight formation means any jet in it, since radar shows one contact.
-- **The meter stays, under the designated enemy's ring.** NO MISSILES still shows on a refused shot: it is about the rail, not the lock. The sounds stay.
+- **The meter stays, under the designated enemy's ring.** NO MISSILES still shows on a refused shot: it is about the rail, not the lock. The sounds stay. The front page's missile picture and the How to play text teach these rules.
 - **30 a second right behind, 35% of that at the range limit** (5.4 NM): from dead astern at 2.5 NM that is 21 a second, a good shot in under 2 s. It was 20 at any distance.
 - **The angle follows a curve, not a straight line:** 45% at 45° off the tail, 17% on the beam, 5% head-on.
 - **The target's burner counts by the same share.** It used to count in full once anything was built, which was only from behind. In full from ahead, a jet on the burner is locked the moment it is in the cone.
