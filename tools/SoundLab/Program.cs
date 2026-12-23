@@ -19,7 +19,6 @@ Save("missile_launch_other_jet_800m", Lab.Distant(SoundBank.MissileLaunch(77u, f
 Save("missile_hit_1500m", Lab.Distant(SoundBank.Explosion(5u, false), 1500f));
 Save("jet_explodes_600m", Lab.Distant(SoundBank.Explosion(9u, true), 600f));
 for (uint i = 1; i <= 4; i++) Save($"flare_pair_{i}", SoundBank.FlarePair(i * 31u));
-Save("flare_salvo_reference", SoundBank.FlareSalvo(31u));
 Save("flares_empty", SoundBank.DispenserEmpty(3u));
 {
     // Flares held for 3 s: the sim drops a pair every 0.5 s, and the game lets two of ours sound at once (Sfx.MaxOwnFlares).

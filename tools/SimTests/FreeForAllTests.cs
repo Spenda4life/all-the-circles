@@ -44,7 +44,7 @@ namespace AllTheCircles.Tests
                 Assert.That(SimMath.Angle(a.Velocity, -SimMath.Flat(a.Position)), Is.LessThan(0.01f));
                 Assert.That(w.Aircraft.Where(b => b != a).Min(b => Vector3.Distance(a.Position, b.Position)), Is.EqualTo(side).Within(5f));
                 Assert.That(a.LeaderId, Is.LessThan(0));
-                Assert.That(((BotBrain)a.Pilot).Plan, Is.Null);
+                Assert.That(((BotBrain)a.Pilot).Role, Is.Null);
             }
         }
 

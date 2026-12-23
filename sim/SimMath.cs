@@ -87,10 +87,6 @@ namespace AllTheCircles.Sim
         public static Quaternion RotateLocal(Quaternion rotation, Quaternion localDelta) =>
             Quaternion.Normalize(Quaternion.Concatenate(localDelta, rotation));
 
-        /// <summary>Apply a rotation expressed in the world frame.</summary>
-        public static Quaternion RotateWorld(Quaternion rotation, Quaternion worldDelta) =>
-            Quaternion.Normalize(Quaternion.Concatenate(rotation, worldDelta));
-
         /// <summary>
         /// Closest distance between two points moving linearly over one step
         /// (a0→a1 and b0→b1). Used for fuses and bullet hits so fast objects don't tunnel.
@@ -116,47 +112,6 @@ namespace AllTheCircles.Sim
             Vector3 r0 = Vector3.Transform(a0 - c0, toBody) / semiAxes;
             Vector3 r1 = Vector3.Transform(a1 - c1, toBody) / semiAxes;
             return ClosestApproach(r0, r1, Vector3.Zero, Vector3.Zero) <= 1f;
-        }
-
-        /// <summary>
-        /// Lead point for a target that is also turning. The target's lift vector gives its acceleration
-        /// (Up × turn rate × speed), which is added as ½·a·t² on top of the straight-line lead.
-        /// </summary>
-        public static Vector3 LeadPoint(Vector3 shooterPos, Vector3 shooterVel, Aircraft target, float projectileSpeed)
-        {
-            Vector3 straight = LeadPoint(shooterPos, shooterVel, target.Position, target.Velocity, projectileSpeed);
-            float t = (straight - shooterPos).Length() / Math.Max(projectileSpeed, 1f);
-            Vector3 accel = target.Up * (target.TurnRate * target.Speed);
-            return straight + accel * (0.5f * t * t);
-        }
-
-        /// <summary>
-        /// Point to aim at so a projectile of the given speed meets a constant-velocity target.
-        /// Velocities are relative to the shooter (pass shooter velocity for inherited-speed projectiles).
-        /// </summary>
-        public static Vector3 LeadPoint(Vector3 shooterPos, Vector3 shooterVel, Vector3 targetPos, Vector3 targetVel, float projectileSpeed)
-        {
-            Vector3 relPos = targetPos - shooterPos;
-            Vector3 relVel = targetVel - shooterVel;
-            float a = relVel.LengthSquared() - projectileSpeed * projectileSpeed;
-            float b = 2f * Vector3.Dot(relPos, relVel);
-            float c = relPos.LengthSquared();
-            float t;
-            if (Math.Abs(a) < 1e-4f)
-            {
-                t = Math.Abs(b) < 1e-4f ? 0f : -c / b;
-            }
-            else
-            {
-                float disc = b * b - 4 * a * c;
-                if (disc < 0) return targetPos;
-                float sq = MathF.Sqrt(disc);
-                float t1 = (-b - sq) / (2 * a);
-                float t2 = (-b + sq) / (2 * a);
-                t = t1 > 0 && t2 > 0 ? Math.Min(t1, t2) : Math.Max(t1, t2);
-            }
-            if (t <= 0) return targetPos;
-            return targetPos + relVel * t;
         }
     }
 }

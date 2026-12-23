@@ -264,24 +264,24 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void SnapshotsCarryLoadoutsSoTheClientJetWeighsTheSame()
+        public void SnapshotsCarryWhatIsLeftSoTheClientJetWeighsTheSame()
         {
-            var loadouts = new[] { Loadouts.Of(Store.Jammer, Store.Jammer), Loadouts.Of(Store.Countermeasures, Store.Jammer) };
-            var nm = new NetMatch(1, 11, 0.05f, 0f, 0f, loadouts: loadouts);
-            Assert.That(nm.Clients[0].View.Aircraft[0].JammerPairs, Is.Zero, "the client starts on the standard loadout");
+            var nm = new NetMatch(1, 11, 0.05f, 0f, 0f);
+            var spent = nm.Server.Aircraft[0];
+            spent.Missiles = 0;
+            spent.Flares = 10;
+            spent.UpdateStores();
             for (int i = 0; i < 30; i++) nm.Step();
             foreach (var c in nm.Clients)
                 foreach (var s in nm.Server.Aircraft)
                 {
                     var v = c.View.Get(s.Id);
-                    Assert.That(v.Loadout, Is.SameAs(s.Loadout));
-                    Assert.That(v.JammerPairs, Is.EqualTo(s.JammerPairs));
-                    Assert.That(v.StartFlares, Is.EqualTo(s.StartFlares));
+                    Assert.That(v.Flares, Is.EqualTo(s.Flares));
                     Assert.That(v.Missiles, Is.EqualTo(s.Missiles));
                     Assert.That(v.Body.StoresMass, Is.EqualTo(s.Body.StoresMass));
                     Assert.That(v.Body.StoresDrag, Is.EqualTo(s.Body.StoresDrag));
                 }
-            Assert.That(nm.Server.Aircraft[0].JammerPairs, Is.EqualTo(2));
+            Assert.That(spent.Body.StoresMass, Is.LessThan(nm.Server.Aircraft[1].Body.StoresMass));
         }
 
         // Lag compensation, with the geometry under control: a frozen shooter fires one round straight ahead, and a frozen

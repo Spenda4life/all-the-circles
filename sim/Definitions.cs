@@ -47,7 +47,6 @@ namespace AllTheCircles.Sim
     {
         public AircraftType Type;
         public string Name;
-        public string Description;
         public JetLook Look = JetLook.F16;
 
         // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
@@ -85,7 +84,10 @@ namespace AllTheCircles.Sim
             }
         }
 
-        public int Flares = 60;   // in the fuselage, dropped in pairs (a held button empties it in 3 s); countermeasure pods add more
+        // What every jet of this type takes into a match. Each one is weight, and a missile on its rail is drag too: the jet
+        // gets lighter and cleaner as they go.
+        public int Missiles = 2;
+        public int Flares = 60;   // dropped in pairs (a held button empties it in 3 s)
         public float Health = 100f;
     }
 
@@ -113,10 +115,8 @@ namespace AllTheCircles.Sim
 
         // Seeker
         public float GimbalHalfAngle = 40f;   // degrees the seeker head can look off the missile's nose
-        public float RailHalfAngle = 25f;     // degrees off the jet's nose the seeker can lock before launch
         public float RangeAtUnitHeat = 7000f; // m: a full-dry-power jet seen from behind is detected this far out
-        // Rear-aspect seeker: it sees the hot tailpipe, barely the nose or the warm skin, so a missile shot has to be
-        // earned behind the target and the head-on pass is a gun pass, not a lock (was 0.1 and 0.04: front locks to ~2 km).
+        // In flight the seeker sees the hot tailpipe, barely the nose or the warm skin. The lock before launch is threat (ThreatDef).
         public float NoseHeat = 0.005f;       // heat seen from dead ahead, as a share of the tail's
         public float SkinHeat = 0.01f;        // skin heat at Mach 1 (grows with Mach squared)
         public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
@@ -169,17 +169,15 @@ namespace AllTheCircles.Sim
         public float Mass = 0.5f;     // kg each, in the dispenser (60 weigh about what the old 24 did)
 
         /// <summary>
-        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. On: the automatic dispenser drops a
-        /// pair every Interval while a seen missile is between AutoLast and AutoFirst seconds from impact (dev menu only).
-        /// The same window is when bots hold the button: flares only work late, so that's when a good pilot presses.
+        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
+        /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public bool Auto = false;
-        public float AutoFirst = 1.5f, AutoLast = 0.3f;
+        public float BotFirst = 1.5f, BotLast = 0.3f;
     }
 
     /// <summary>
     /// The missile game as one number, threat (owner, 2026-12-16; docs/decisions.md). A jet builds threat on one enemy by
-    /// holding it in a cone off the nose from behind its beam; the enemy's own afterburner adds a base threat everyone sees.
+    /// holding it in a cone off the nose, faster the further behind it; the enemy's own afterburner adds a base threat everyone sees.
     /// A shot carries its threat, and the defender must take it to zero by turning hard, bleeding energy and flaring, or be hit.
     /// </summary>
     public sealed class ThreatDef
@@ -212,79 +210,8 @@ namespace AllTheCircles.Sim
         public float StackCap = 4f;
     }
 
-    /// <summary>What a pair of pylons (one under each wing, always the same) can carry.</summary>
-    public enum Store { Missiles, Countermeasures, Jammer, Empty }
-
-    /// <summary>
-    /// Pods: their weight and drag, and what electronic warfare does. Missiles are in <see cref="MissileDef"/>.
-    /// Every effect is per pair of jammer pods, multiplied: two pairs is the effect squared.
-    /// </summary>
-    public sealed class PodDef
-    {
-        public int FlaresPerPod = 30;          // a countermeasure pod: a pair adds 60
-        public float CountermeasureMass = 40f; // kg each, empty
-        public float CountermeasureDrag = 0.0003f;
-        public float JammerMass = 110f;        // kg each
-        public float JammerDrag = 0.0005f;
-        /// <summary>Own radar reach, per pair: a stronger, smarter radar.</summary>
-        public float JammerRadarBoost = 1.3f;
-        /// <summary>How far enemy radar can pick this jet up, per pair: it jams them.</summary>
-        public float JammerRadarHide = 0.75f;
-        /// <summary>How much of this jet's heat a seeker sees, per pair: an infrared jammer. Harder to lock, and flares outshine it sooner.</summary>
-        public float JammerHeatMask = 0.7f;
-    }
-
-    /// <summary>
-    /// What a jet takes into the match: four pylons, filled in mirrored pairs. Everything has weight, and what hangs under the
-    /// wings has drag, so a jet with more on it turns wider and climbs slower. The gun and 24 flares in the fuselage are always there.
-    /// </summary>
-    public sealed class Loadout
-    {
-        public Store Outer, Inner;
-
-        public int Count(Store s) => (Outer == s ? 1 : 0) + (Inner == s ? 1 : 0); // pairs of this store
-        public int Missiles => 2 * Count(Store.Missiles);
-        public int ExtraFlares => 2 * Count(Store.Countermeasures) * WeaponDefs.Pods.FlaresPerPod;
-        public int JammerPairs => Count(Store.Jammer);
-
-        public string Name => Outer == Inner ? $"{Short(Outer)} x2" : $"{Short(Outer)} + {Short(Inner)}";
-        public string Summary => $"{Missiles} missiles · {AircraftDefs.RateJet.Flares + ExtraFlares} flares" + (JammerPairs > 0 ? $" · {JammerPairs} jammer pair{(JammerPairs > 1 ? "s" : "")}" : "");
-        public static string Short(Store s) => s == Store.Missiles ? "Missiles" : s == Store.Countermeasures ? "Flares" : s == Store.Jammer ? "Jammers" : "Empty";
-        public override string ToString() => Name;
-    }
-
-    public static class Loadouts
-    {
-        public static Loadout Of(Store a, Store b)
-        {
-            foreach (var l in All) if ((l.Outer == a && l.Inner == b) || (l.Outer == b && l.Inner == a)) return l;
-            if ((Game.Outer == a && Game.Inner == b) || (Game.Outer == b && Game.Inner == a)) return Game;
-            return null;
-        }
-
-        /// <summary>Every combination: which pair is outer doesn't matter.</summary>
-        public static readonly IReadOnlyList<Loadout> All = new[]
-        {
-            new Loadout { Outer = Store.Missiles, Inner = Store.Missiles },
-            new Loadout { Outer = Store.Missiles, Inner = Store.Countermeasures },
-            new Loadout { Outer = Store.Missiles, Inner = Store.Jammer },
-            new Loadout { Outer = Store.Countermeasures, Inner = Store.Countermeasures },
-            new Loadout { Outer = Store.Countermeasures, Inner = Store.Jammer },
-            new Loadout { Outer = Store.Jammer, Inner = Store.Jammer },
-        };
-
-        public static Loadout Standard => All[0];
-
-        /// <summary>
-        /// What every jet carries in a match while the jet is the only pre-match choice: one pair of missiles, the other
-        /// pylons empty (no weight, no drag). The harness's loadout modes keep <see cref="All"/>, which leaves it out.
-        /// </summary>
-        public static readonly Loadout Game = new Loadout { Outer = Store.Missiles, Inner = Store.Empty };
-    }
-
     public static class WeaponDefs
     {
-        public static readonly PodDef Pods = new PodDef();
         public static readonly MissileDef Missile = new MissileDef();
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
@@ -297,21 +224,21 @@ namespace AllTheCircles.Sim
         public static readonly AircraftDef RateJet = new AircraftDef
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
-            Description = "Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.",
+            // Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.
             WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
-            Description = "Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.",
+            // Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.
             WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f, ExtraBoost = 1f,
         };
 
         public static readonly AircraftDef Base = new AircraftDef
         {
-            Type = AircraftType.Base, Name = "Base jet", Look = JetLook.F16,
-            Description = "The default airframe both jets are built from (harness and tests only).",
+            // The default airframe both jets are built from (harness and tests only). Four missiles, as when its numbers were measured.
+            Type = AircraftType.Base, Name = "Base jet", Look = JetLook.F16, Missiles = 4,
         };
 
         /// <summary>The jets a player can pick.</summary>
@@ -429,7 +356,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.AutoFirst)
+        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.BotFirst)
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)
@@ -447,8 +374,6 @@ namespace AllTheCircles.Sim
         public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
-        /// <summary>Bots take their plan role's pylons (jammers, flare pods). Off: everyone flies the standard four missiles, while the jet is the only pre-match choice.</summary>
-        public static bool RoleLoadouts = false;
         public static bool BotMatchupRate = true; // read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed
         public static float BotRateFloor = 0.85f, BotRateResume = 1.05f; // harness probe: x corner speed where a rate fighter unloads, and where it fights again
         public static float SlowAlphaQ0 = 2000f, SlowAlphaQ1 = 0f, SlowAlphaShare = 0.5f; // harness probe: slow-flight alpha limit (Q1 0: off)
@@ -456,7 +381,7 @@ namespace AllTheCircles.Sim
         public static float BotPunishSlow = 0.6f, BotPunishCone = 30f, BotPunishClimb = 0.3f; // harness probe: PunishSlow
         public static float BotNoHeadOn = 0f; // harness probe: no gun shot while the target's nose is within this of us (deg; 0: off)
         public static float BotCircleRelease = 90f; // harness probe: CircleOnce lets go once the nose is this close to the other jet
-        public static float BotCircleRange = 3000f, BotCircleOff = 60f; // harness probe: where a bot picks its circle (BotStyle.Circle)
+        public static float BotCircleRange = 3000f; // m: a bot keeps to its circle (its jet's own, or BotStyle.Circle) inside this
         public static float BotManageSpeed = 1.07f; // x best turn speed: a managed turn holds this (about the best sustained speed, #116); faster, the pull is free
         public static float BotSellOutTime = 4f;    // s: a situational bot sells out when its nose (or theirs) can reach the lead this soon at the limit
         public static float BotSellOutRange = 2500f; // m: and only this close

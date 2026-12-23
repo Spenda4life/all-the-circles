@@ -890,6 +890,8 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 
 ## 2026-12-12: the jet is the only pre-match choice; two missiles and a drum of rounds
 
+*Superseded in part by 2026-12-23 below: the pylon code and its harness modes are removed.*
+
 **Call.** Asked whether to replace the loadout system with the two jets for now, Michael chose to hide the pylon picker (GOALS.md 5: cutting options is fine). Then he asked for two missiles on each jet and a set number of gun rounds, with nothing left once they are spent. Every jet in a match, people and bots, now carries `Loadouts.Game` (one missile pair, the other pylons a new `Store.Empty`: no weight or drag) and 300 rounds (10 s of trigger at 30 a second, tunable). Bots' plan roles no longer take pods. The pylon code, the loadout harness mode and `ROLELOADOUTS=1` stay, so loadouts can come back. Pylons and jet share one byte in the lobby packet: with every dev-menu value changed the lobby-with-start packet is 1,171 of 1,200 bytes.
 
 **Measured.** 40 bot matches each through `MatchSetup` (1v1 and 4v4): none reach the time limit, median 99 s and 121 s (108 s and 111 s with four missiles and unlimited rounds). Plan matrix with no role pods (`plans 50` against main): overall win shares move by up to 10 points (Stack 2v2 47 to 57%, Low 4v4 39 to 45%), no new cycles at 4v4.
@@ -1738,3 +1740,19 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
+
+## 2026-12-23: The old loadouts are removed
+
+**Owner's ask.** "There is a bunch of dead code from when we had loadouts ... a PR that deletes as much of the dead code as possible". Since 2026-12-12 the jet has been the only pre-match choice and every jet carried the same thing; #163 had measured that no other loadout helped any plan.
+
+**Decision (agent).**
+- Gone: pylons, the six loadouts, flare pods, jammer pods (their weight, drag, radar and heat effects), the pods plan roles asked for, the harness's `loadouts` mode and `ROLELOADOUTS`, and the pylon bytes in the hello, the lobby, the match start and each jet's state.
+- What a jet carries is `AircraftDef.Missiles` and `Flares`: 2 and 60 for the rate and radius jets. The base jet, which only the harness and tests fly, carries 4 missiles, as when its numbers were measured.
+- Gone too, retired or never used: the automatic flare dispenser (a dev-menu switch, off since flares became a button), the lock cone before launch (threat replaced it), the seeker comparing a flare's brightness with the jet's, the debrief's graphs (off the screen since 2026-12-13), the flares-and-chaff sound, and helpers nothing called.
+- The F1 menu loses its Loadout page. Flares carried is on Flares and Health on General; a saved change to either goes back to the default.
+- Protocol 29 and replay version 12: everyone needs the same build, and older recordings are refused.
+- Kept: the limited gun drum, the radar warning with silent roles, the looks built in code and the harness's bot probes. Each is a switch or a tool that works, not a leftover.
+
+**Measured.** 48 bot matches (1v1, 2v2, 4v4 and a free-for-all of six, all three bot levels, with and without a person's seat), 795,656 ticks: the state hash is the same on every tick before and after (`LastSeen` and the jammer count, which are gone, left out of both).
+
+**Trap.** `World.Spawn` sets the stores' weight after `FlightBody.Reset`, which trims the nose for the jet's weight. Setting it first starts every jet at a slightly different angle, and every match comes out different.

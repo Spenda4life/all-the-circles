@@ -50,7 +50,7 @@ namespace AllTheCircles.Sim.Net
         private readonly List<byte[]> _inbox = new List<byte[]>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
 
-        /// <param name="server">The match, set up (plans, loadouts, names) and not yet ticked.</param>
+        /// <param name="server">The match, set up (plans, names) and not yet ticked.</param>
         /// <param name="view">A second world from the same <see cref="World.CreateMatch"/> call (same teams, seed, terrain).</param>
         /// <param name="pilot">Flies the player's jet on the client (the player's own pilot).</param>
         public NetSession(World server, World view, int playerId, IPilot pilot, float latency, float jitter, float loss, int seed)
@@ -67,7 +67,6 @@ namespace AllTheCircles.Sim.Net
                 if (s.Id != v.Id) throw new ArgumentException("the client world's aircraft ids differ from the server's");
                 v.Name = s.Name;
                 v.IsPlayer = s.IsPlayer;
-                if (s.Loadout != null) v.Apply(s.Loadout);
             }
             var me = server.Get(playerId) ?? throw new ArgumentException($"no aircraft {playerId} on the server");
             Remote = new RemotePilot();

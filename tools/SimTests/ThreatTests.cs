@@ -192,7 +192,6 @@ namespace AllTheCircles.Tests
             {
                 Id = 900, Def = WeaponDefs.Missile, ShooterId = 0, Team = 0, TargetId = them.Id, TrackId = them.Id,
                 Position = pos, PrevPosition = pos, Velocity = SimMath.Forward * 700f, Mass = 80f, Age = 2f, Threat = threat,
-                LastSeen = SimMath.Forward,
             };
             w.Missiles.Add(m);
             return (w, them, pilot, m);

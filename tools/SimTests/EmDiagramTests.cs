@@ -10,7 +10,7 @@ namespace AllTheCircles.Tests
     /// <summary>
     /// The EM diagram (jet select and the debrief) is worked out from the flight model's numbers rather than flown, so it
     /// must agree with what the flown jet does: the harness's measured best turn and best sustained turn for the default jet
-    /// at 4,000 m, standard loadout, full burner (<see cref="TurnPerformanceTests"/> holds those).
+    /// at 4,000 m, four missiles, full burner (<see cref="TurnPerformanceTests"/> holds those).
     /// </summary>
     public class EmDiagramTests
     {

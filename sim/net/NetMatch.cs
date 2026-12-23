@@ -114,14 +114,10 @@ namespace AllTheCircles.Sim.Net
         /// <summary>The game's, for the final kill replay: given every snapshot and flare pair as it arrives (null: nobody wants them).</summary>
         public KillTape Tape;
         public int SnapshotTick { get; private set; } = -1;
-        public float SnapshotTime { get; private set; }
         public int Snapshots { get; private set; }
         public int StaleSnapshots { get; private set; }
         /// <summary>Server time, s on the tick clock, the other jets are shown at (-1 until a snapshot arrives).</summary>
         public float RenderTime { get; private set; } = -1f;
-        /// <summary>The newest own input tick the server had applied in the newest snapshot (-1: none yet).</summary>
-        public int AckTick => _ack;
-
         /// <summary>Seconds from sending an input to seeing a snapshot that includes it.</summary>
         public readonly List<float> RoundTrips = new List<float>();
         /// <summary>Metres the own jet moved when a snapshot corrected the prediction, one sample per snapshot applied.</summary>
@@ -237,7 +233,6 @@ namespace AllTheCircles.Sim.Net
                 Vector3 predicted = me?.Position ?? Vector3.Zero;
                 newest.ApplyTo(View);
                 SnapshotTick = newest.Tick;
-                SnapshotTime = newest.Time;
                 Snapshots++;
                 foreach (var a in newest.Aircraft)
                     if (a.Id == AircraftId && a.AckInputTick >= 0)
@@ -595,10 +590,9 @@ namespace AllTheCircles.Sim.Net
         private readonly List<byte[]> _inbox = new List<byte[]>();
 
         /// <param name="predict">Step 2's client prediction and interpolation; false shows the newest snapshot as it is (step 1).</param>
-        /// <param name="loadouts">Per server jet in spawn order (null: standard). Clients learn them only from snapshots.</param>
         /// <param name="lagCompensation">Step 3: hit-test each gun round against the other jets as its shooter saw them.</param>
         public NetMatch(int teamSize, int seed, float latency, float jitter, float loss, Flight.Terrain terrain = null,
-            bool predict = true, IList<Loadout> loadouts = null, bool lagCompensation = true)
+            bool predict = true, bool lagCompensation = true)
         {
             var types = new AircraftType[teamSize];
             Server = World.CreateMatch(types, types, seed, terrain);
@@ -607,7 +601,6 @@ namespace AllTheCircles.Sim.Net
             for (int i = 0; i < Server.Aircraft.Count; i++)
             {
                 var a = Server.Aircraft[i];
-                if (loadouts != null && i < loadouts.Count && loadouts[i] != null) a.Apply(loadouts[i]);
                 var pilot = new RemotePilot();
                 a.Pilot = pilot;
                 Remote[a.Id] = pilot;

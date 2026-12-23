@@ -8,13 +8,13 @@ using SVec3 = System.Numerics.Vector3;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// HUD and menus. Over the flight instruments (<see cref="FlightHud"/>) it adds the fight: contacts, the seeker's tone, the gun's lead pip, missile warnings with what to do, and stores.
+    /// HUD and menus. Over the flight instruments (<see cref="FlightHud"/>) it adds the fight: contacts, the lock, the gun's lead pip, missile warnings with what to do, and stores.
     /// </summary>
     public partial class Hud : HudCanvas
     {
         public GameRoot Root;
 
-        private TextStyle _label, _labelCenter, _big, _small, _count, _title, _buttonText, _buttonCenter, _desc;
+        private TextStyle _label, _labelCenter, _big, _small, _count, _title, _buttonCenter, _desc;
         private bool _showHelp; // off by default (owner's ask, 2026-12-21); the Help key brings it up
         private float _scale = 1f;
         private Action _pending;
@@ -148,7 +148,6 @@ namespace AllTheCircles.Game
             _big = new TextStyle { Size = Px(30), Color = HudGreen, Bold = true }.Centered();
             _count = new TextStyle { Size = Px(34), Color = HudGreen, Bold = true }.Centered();
             _title = new TextStyle { Size = Px(44), Color = Colors.White, Bold = true }.Centered();
-            _buttonText = new TextStyle { Size = Px(15), Color = Colors.White, Wrap = true };
             _buttonCenter = new TextStyle { Size = Px(15), Color = Colors.White }.Centered();
             _desc = new TextStyle { Size = Px(14), Color = Colors.White, Wrap = true };
         }
@@ -553,7 +552,7 @@ namespace AllTheCircles.Game
                 int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
                 if (bots > 0) Text(R(cx, py, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
             }
-            // Your jet under the teams (four a side at most), with the pylons you pick on the right.
+            // Your jet under the teams (four a side at most).
             float jy = y + 30 * _scale + 5 * 40 * _scale + 10 * _scale;
             DrawJetChoice(x, jy, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - jy - 110 * _scale));
 
@@ -1093,8 +1092,6 @@ namespace AllTheCircles.Game
             Text(R(W / 2f - w / 2f, H - 200 * _scale, w, 50 * _scale),
                 $"<color=#dddddd><size={Px(12)}>{role}\n({InputReader.Prompt(Bind.Help)} hides this · {InputReader.Prompt(Bind.NextTarget)}: next target · {InputReader.Prompt(Bind.LookAtTarget)}: lock view on it · {InputReader.Prompt(Bind.Map)}: large TSD)</size></color>", style);
         }
-
-        private static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
 
         /// <summary>Flat offset split into ahead and right of the nose.</summary>
         private static void Relative(Aircraft me, SVec3 rel, out float fwd, out float right)

@@ -425,7 +425,7 @@ static class SimRun
     }
 
     /// <summary>
-    /// A match row: the game builds each fight (<see cref="MatchSetup.Create"/>: AircraftDefs' jets, the game's loadout,
+    /// A match row: the game builds each fight (<see cref="MatchSetup.Create"/>: AircraftDefs' jets, two missiles each,
     /// rounds, spawn, plans and time limit). Jet index 0 is the rate jet, 1 the radius jet. Only the global rules and,
     /// with ownCircle, each jet's circle pick come from the spec.
     /// </summary>
@@ -465,7 +465,6 @@ static class SimRun
             Name = name, Missiles = missiles, Guns = true, Defend = true, Burner = true, Tactics = true,
             Pull = p.Pull switch { "limit" => PullRule.Limit, "manage" => PullRule.Manage, "situational" => PullRule.Situational, _ => throw new ArgumentException("pull: limit, manage or situational") },
             Circle = circle switch { "two" => 1, "one" => -1, "none" => 0, _ => throw new ArgumentException("circle: none, two or one") },
-            CircleOnce = circle != "none",
             Slash = p.Plan switch { "slash" => true, "auto" => false, _ => throw new ArgumentException("plan: auto or slash") },
             RateFight = p.RateFight, DryRun = p.DryRun, PunishSlow = p.PunishSlow,
         };
@@ -747,7 +746,7 @@ static class SimRun
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");
         if (spec.Conditions.Any(IsMatch))
-            md.AppendLine($"- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as {spec.Aircraft.Jets[0].Name}) against its radius jet (as {spec.Aircraft.Jets[1].Name}), the game's bot defaults (`BotStyle.Full`), loadout (`Loadouts.Game`: two missiles) and rounds, its spawn {2f * SimConfig.SpawnDepth / 1000f:0} km apart, its time limit ({SimConfig.TimeLimit:0} s) and the SAM ring, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.");
+            md.AppendLine($"- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as {spec.Aircraft.Jets[0].Name}) against its radius jet (as {spec.Aircraft.Jets[1].Name}), the game's bot defaults (`BotStyle.Full`), two missiles each and rounds, its spawn {2f * SimConfig.SpawnDepth / 1000f:0} km apart, its time limit ({SimConfig.TimeLimit:0} s) and the SAM ring, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.");
         md.AppendLine();
         md.AppendLine("<details><summary>Spec file (resolved)</summary>");
         md.AppendLine();

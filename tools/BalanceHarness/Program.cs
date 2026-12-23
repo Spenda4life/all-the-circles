@@ -19,10 +19,6 @@ using AllTheCircles.Sim.Flight;
 //       Strategy matrix: every team plan (sim/Plans.cs) against every other, at 2v2 and 4v4 (or e.g. "4").
 //       Each cell is the row plan's share of decided matches. Looking for a cycle: A beats B beats C beats A.
 //
-//   dotnet run -c Release --project tools/BalanceHarness -- loadouts [matches] [sizes] [plan]
-//       Loadout matrix: every loadout (sim/Definitions.cs Loadouts) against every other, whole team the same.
-//       Teams fly the named plan (e.g. High), or freelance if none is given.
-//
 //   dotnet run -c Release --project tools/BalanceHarness -- duel [matches] [row style] [column style]
 //       One 1v1 pairing (default Full v Classic, issue #54), from the normal start and from a neutral pass: kills by
 //       phase of the match (first pass, first turning fight, running, re-entry, later), and how the jets leave the first pass.
@@ -63,8 +59,7 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
-// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing). ROLELOADOUTS=1 gives plans their roles' loadouts (off in the game while the jet is the only pre-match choice);
-// ROLELOADOUTS=<plan>[,<plan>] (plan names, any case) gives them only to the teams flying those plans (#163).
+// Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
 //
@@ -92,7 +87,6 @@ if (jsonAt >= 0)
 }
 bool determinism = argList.Remove("--determinism");
 bool plansMode = argList.Count > 0 && argList[0] == "plans";
-bool loadoutMode = argList.Count > 0 && argList[0] == "loadouts";
 bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool levelsMode = argList.Count > 0 && argList[0] == "levels";
@@ -104,7 +98,7 @@ if (argList.Count > 1 && argList[0] == "simrun")
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
     return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null, determinism);
 }
-if (plansMode || loadoutMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode) argList.RemoveAt(0);
+if (plansMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
     return debriefMode ? ReplayCheck.DebriefFile(argList[0], Terrain.Shared) : ReplayCheck.PlayFile(argList[0], Terrain.Shared);
@@ -122,7 +116,7 @@ int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var
 float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : loadoutMode ? "loadouts" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -156,21 +150,7 @@ void RunMode()
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
         argList.Count > 2 ? argList[2].Split(',') : null);
-    else if (plansMode || loadoutMode)
-    {
-        var sizes = argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 };
-        if (plansMode) RunPlanMatrix(sizes);
-        else
-        {
-            var plan = argList.Count > 2 ? Plans.All.First(p => p.Name.Equals(argList[2], StringComparison.OrdinalIgnoreCase)) : null;
-            var ls = Loadouts.All;
-            RunMatrix($"LOADOUTS{(plan != null ? ", flying " + plan.Name : ", freelance")}", ls.Select(l => l.Name).ToArray(), sizes, (w, team, i) =>
-            {
-                plan?.Assign(w, team);
-                foreach (var a in w.Aircraft) if (a.Team == team) a.Apply(ls[i]);
-            });
-        }
-    }
+    else if (plansMode) RunPlanMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 2, 4 });
     else RunStandard();
 }
 
@@ -368,28 +348,7 @@ World NeutralPass(int seed)
 void RunPlanMatrix(int[] sizes)
 {
     var all = Plans.All;
-    // ROLELOADOUTS=1: each role takes the pylons its plan asks for, as before the jet became the only pre-match choice.
-    // ROLELOADOUTS=Low,Bait: only teams flying those plans do (#163: a role loadout's paired gain, against ROLELOADOUTS=1);
-    // every cell without those plans is bit for bit the same as in a run that gives them their pylons.
-    var env = Environment.GetEnvironmentVariable("ROLELOADOUTS");
-    SimConfig.RoleLoadouts = env == "1";
-    var only = new HashSet<int>();
-    if (env != null && env != "1")
-        foreach (var n in env.Split(','))
-        {
-            int i = Enumerable.Range(0, all.Count).FirstOrDefault(k => all[k].Name.Equals(n.Trim(), StringComparison.OrdinalIgnoreCase), -1);
-            if (i < 0) throw new ArgumentException($"ROLELOADOUTS: no plan named {n.Trim()}");
-            only.Add(i);
-        }
-    string title = SimConfig.RoleLoadouts ? "PLANS (role loadouts)"
-        : only.Count > 0 ? $"PLANS (role loadouts for {string.Join(",", only.OrderBy(i => i).Select(i => all[i].Name))})" : "PLANS";
-    RunMatrix(title, all.Select(p => p.Name).ToArray(), sizes, (w, team, i) =>
-    {
-        all[i].Assign(w, team);
-        if (only.Contains(i))
-            foreach (var a in w.Aircraft)
-                if (a.Team == team && a.Pilot is BotBrain { Role.Loadout: { } l }) a.Apply(l);
-    });
+    RunMatrix("PLANS", all.Select(p => p.Name).ToArray(), sizes, (w, team, i) => all[i].Assign(w, team));
 }
 
 // ------------------------------------------------------------------ duel (#54)
