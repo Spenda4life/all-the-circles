@@ -1558,3 +1558,9 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 **Calls (agent).** `GunDef.Damage` 6.25 → 4. The smoke is drawn from health and scales by itself. Before and after numbers are with the next entry on the gun.
 
 **Fixed on the way.** The debrief flew a gun round on through a ridge and showed it again on the far side: `RoundTrack` checked for the ground only at the moment shown, not on the ticks between. It now stops at the first tick in the ground, as flares did. A seeded test match hit the case once the damage changed.
+
+## 2026-12-23: Unlimited gun rounds, and an overheat after 60
+
+**Decision (owner).** Unlimited gun rounds, with fewer rounds needed to overheat.
+
+**Calls (agent).** `GunDef.SecondsToOverheat` 4 → 2 s: 60 rounds instead of 120 (the owner gave no number). `GunDef.Rounds` 300 → 0, which now means no drum. Cooling is unchanged: a gun that overheats is out for 2.8 s, until it is back at 30% heat. The HUD shows GUN and its heat bar without a count. The F1 Gun page keeps both numbers, "Seconds to overheat" now in steps of 0.25 (7.5 rounds), and "Rounds in a match" sets a drum again when it is not 0.
