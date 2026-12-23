@@ -1654,3 +1654,9 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 `LeadingAMovingTargetHitsIt` holds the trigger for 2.5 s instead of 1.5, as more rounds miss; it still wants exactly 25 hits.
 
 **Measured, bots: nothing moved.** Balance benchmark, 9,000 fights at each spread, the missile lock (#238) in both: rate jet 56% overall, 66% of two-circle, radius jet 54% of one-circle, before and after. Nothing set: draws 17% both, gun kills 238 → 234 of 3,000 fights. Bots get their few gun kills close in, where the spread hardly matters.
+
+## 2026-12-23: Off-screen enemies are a chevron, not a diamond
+
+**Decision (owner).** The diamond for an enemy off the screen is confusing: nothing says how to read it. It becomes "a simple chevron pointing in place of where the diamond is today", with no size change for distance. Diamonds on screen (teammates, missiles) make sense and stay.
+
+**Alternatives.** Solid arrowheads sized by distance like the speed donuts, and a dot for teammates (the agent's proposal; the owner wants it simpler).

@@ -812,13 +812,13 @@ namespace AllTheCircles.Game
                 }
                 else if (!friendly)
                 {
-                    // Edge arrow toward off-screen enemies.
+                    // A chevron pointing toward the enemy, one size at any distance (owner's ask, 2026-12-23).
                     Vector3 local = cam.GlobalTransform.AffineInverse() * p;
                     Vector2 dir = new Vector2(local.X, -local.Y).Normalized();
                     var center = new Vector2(W / 2f, H / 2f);
                     float r = Mathf.Min(W, H) * 0.42f;
-                    var ep = center + dir * r;
-                    Diamond(ep, 6 * _scale, col);
+                    float s = 11 * _scale;
+                    Chevron(center + dir * (r + s / 2f), dir, col, s, 3.5f * _scale);
                 }
             }
         }
@@ -1107,9 +1107,14 @@ namespace AllTheCircles.Game
         private void Chevron(SVec3 dir, Color c, float size)
         {
             var d = ScreenDir(dir);
+            Chevron(new Vector2(W / 2f, H / 2f) + d * (H * 0.30f), d, c, size, 4f);
+        }
+
+        /// <summary>An open arrowhead with its point at <paramref name="tip"/>, pointing along <paramref name="d"/>.</summary>
+        private void Chevron(Vector2 tip, Vector2 d, Color c, float size, float width)
+        {
             var n = new Vector2(-d.Y, d.X);
-            var tip = new Vector2(W / 2f, H / 2f) + d * (H * 0.30f);
-            DrawPolyline(new[] { tip - d * size + n * size, tip, tip - d * size - n * size }, c, 4f, true);
+            DrawPolyline(new[] { tip - d * size + n * size, tip, tip - d * size - n * size }, c, width, true);
         }
 
         private void Bar(Rect2 r, float v, Color c)
