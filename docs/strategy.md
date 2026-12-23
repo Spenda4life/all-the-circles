@@ -987,3 +987,16 @@ The bot changes hardly move the plans; Pincer's 7 points at 4v4 are the most. Th
 The strong plans get stronger (Pincer at 2v2, Bait and Cap at 4v4) and the hasty ones weaker (Low, Rush), as rushing in no longer buys a quick gun kill. **One plan sits on top at each size:** Pincer beats every other plan at 2v2, its closest Stack at 63%, and Bait beats every other at 4v4, its closest Cap at 53%, which is inside the noise. Both were already ahead of every other plan with eight hits, by less (Pincer's closest was Stack at 54%, Bait's was Pincer at 52%), so the softer guns widen this and did not cause it.
 
 Guns make 11% of the kills by gun or missile at 2v2 (28% before) and 10% at 4v4 (26%). About two and a half times as many matches time out as before.
+
+## 25 gun hits, unlimited rounds, 60 to overheat (2026-12-23)
+
+`plans 50`, against the sixteen-hit table above (the jets' new models landed in between, #235; the balance benchmark did not move with them). Overall win %; a cell moves about ±5 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2 before | 40 | 28 | 38 | 48 | 71 | 57 | 51 | 77 | 41 |
+| 2v2 after | 40 | 26 | 37 | 49 | 72 | 58 | 50 | 79 | 41 |
+| 4v4 before | 43 | 21 | 40 | 48 | 72 | 48 | 48 | 56 | 74 |
+| 4v4 after | 43 | 24 | 38 | 48 | 70 | 48 | 48 | 56 | 76 |
+
+No plan moves by more than chance. Pincer still beats every plan at 2v2 (Stack is closest, at 65%), and Cap now edges out Bait at 4v4 (52%, inside the noise). Guns make 4% of the kills by gun or missile at both sizes (11% and 10% before), so the plans are now decided by missiles.
