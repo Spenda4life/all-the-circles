@@ -38,6 +38,8 @@ namespace AllTheCircles.Tests
             Assert.That(quiet.Input.Flares, Is.True);
             Assert.That(quiet.Input.OverPull, Is.False);
             Assert.That(quiet.Input.Designated, Is.Zero, "nobody designated");
+            Assert.That(InputMessage.FromBytes(new InputMessage { Input = new ControlInput { Designated = 3 } }.ToBytes()).Input.Designated, Is.EqualTo(3),
+                "a bot flying a client designates too, with no view of its own");
             Assert.That(InputMessage.FromBytes(new InputMessage { Input = new ControlInput { OverPull = true } }.ToBytes()).Input.OverPull, Is.True,
                 "the limiter-off switch reaches the host");
         }

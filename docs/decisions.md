@@ -1579,14 +1579,14 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 | Any aspect, straight line, burner in full, 10% head-on | 621 | 531 | 96 of 124 |
 | The same with the burner by the angle | 474 | 316 | 92 of 164 |
 
-**Balance benchmark, 1,000 fights a row, the same seeds.**
+**Balance benchmark, 1,000 fights a row, the same seeds.** The first three columns are with sixteen-hit guns, as the numbers were picked; the last two are main with 25-hit guns and the new hulls, without and with this change.
 
-| | Before | Straight line, 5% head-on | Curve (shipped) |
-|---|--:|--:|--:|
-| Rate jet wins, all fights | 57% | 77% | 55% |
-| Rate jet wins two-circle fights | 68% | 81% | 68% |
-| Radius jet wins one-circle fights | 53% | 27% | 57% |
-| Draws, nothing set | 11% | 2% | 12% |
+| | Before | Straight line, 5% head-on | Curve (shipped) | 25 hits, before | 25 hits, shipped |
+|---|--:|--:|--:|--:|--:|
+| Rate jet wins, all fights | 57% | 77% | 55% | 59% | 56% |
+| Rate jet wins two-circle fights | 68% | 81% | 68% | 69% | 68% |
+| Radius jet wins one-circle fights | 53% | 27% | 57% | 50% | 55% |
+| Draws, nothing set | 11% | 2% | 12% | 14% | 16% |
 
 With the curve, in 310 rate against radius matches, bots fired no missile from the front. A person can still fire at any lock above nothing.
 
