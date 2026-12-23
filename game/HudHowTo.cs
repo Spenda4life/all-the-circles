@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using AllTheCircles.Sim;
-using AllTheCircles.Sim.Flight;
 using Godot;
 
 namespace AllTheCircles.Game
@@ -34,7 +33,7 @@ namespace AllTheCircles.Game
 
             Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
-            Card(2, "FIGHT YOUR FIGHT", "The rate jet gets its nose round first. The radius jet turns inside it.", PicCircles);
+            Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
             Card(3, "GET BEHIND, THEN FIRE", $"Nose on them from behind. When the bar passes the white mark, fire ({missile}).", PicMissile);
             Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then fire in bursts ({gun}). {hits} hits bring a jet down.", PicGun);
             Card(5, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
@@ -145,40 +144,43 @@ namespace AllTheCircles.Game
             }
         }
 
-        private (float Radius, float Rate)[] _circles;
-
         /// <summary>
-        /// Both jets round their own best circle from the same start: sizes and speeds from their EM diagrams, sped up. It
-        /// stops as the rate jet gets all the way round, with the radius jet still short.
+        /// The two ways a fight goes after the pass (from the owner's pictures): both turn to the same side, one circle, and
+        /// meet nose to nose; or to opposite sides, two circles, each after the other's tail. The picked jet's is in green.
         /// </summary>
         private void PicCircles()
         {
-            if (_circles == null) // each jet's fastest turn at the start height
+            const float run = 92f, speed = 66f; // the straight way in, and picture units a second
+            float t = Loop(6.5f);
+            Flow(105f, 148f, 50f, false, "ONE CIRCLE", AircraftType.RadiusJet);
+            Flow(315f, 92f, 36f, true, "TWO CIRCLE", AircraftType.RateJet);
+            DrawLine(new Vector2(PicW / 2f, 10f), new Vector2(PicW / 2f, 208f), new Color(1, 1, 1, 0.12f), 1f);
+
+            void Flow(float cx, float y, float r, bool two, string name, AircraftType suits)
             {
-                _circles = new (float, float)[2];
-                for (int i = 0; i < 2; i++)
+                float round = Mathf.DegToRad(two ? 300f : 160f);
+                float d = Mathf.Min(t * speed, run + round * r);
+                Fly(1f, -1f, y + 3f, BlueJet);
+                Fly(-1f, two ? 1f : -1f, y - 3f, RedJet);
+                bool yours = Root.PlayerJet == suits;
+                Word(cx, 184f, name, yours ? Good : Colors.White, 16f);
+                Word(cx, 206f, suits == AircraftType.RadiusJet ? "radius jet's fight" : "rate jet's fight", yours ? Good : Dim, 14f);
+
+                // side: 1 comes in from the left, -1 from the right; turn: -1 goes up the picture, 1 down.
+                void Fly(float side, float turn, float lane, Color c)
                 {
-                    var jet = new Aircraft(0, 0, i == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet);
-                    jet.Apply(Root.PlayerLoadout);
-                    jet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
-                    var em = EmDiagram.For(jet.Body, new EmDiagram());
-                    _circles[i] = (em.CornerSpeed / em.CornerRate, em.CornerRate);
+                    Vector2 At(float along)
+                    {
+                        if (along <= run) return new Vector2(cx - side * (run - along), lane);
+                        float a = (along - run) / r;
+                        return new Vector2(cx + side * Mathf.Sin(a) * r, lane + turn * (1f - Mathf.Cos(a)) * r);
+                    }
+                    var path = new Vector2[Mathf.Max(2, Mathf.CeilToInt(d / 4f) + 1)];
+                    for (int i = 0; i < path.Length; i++) path[i] = At(d * i / (path.Length - 1));
+                    DrawPolyline(path, new Color(c, 0.75f), 3f, true);
+                    float on = Mathf.Max(d - run, 0f) / r;
+                    Dart(At(d), new Vector2(side * Mathf.Cos(on), turn * Mathf.Sin(on)).Angle(), c, 12f);
                 }
-            }
-            float px = 82f / Mathf.Max(_circles[0].Radius, _circles[1].Radius);
-            float turn = Step(0.4f, 4.4f, Loop(6.5f)); // of the rate jet's circle
-            for (int i = 0; i < 2; i++)
-            {
-                var c = new Vector2(i == 0 ? 112f : 320f, 98f);
-                float r = _circles[i].Radius * px;
-                float done = turn * Mathf.Tau * _circles[i].Rate / _circles[0].Rate, from = -Mathf.Pi / 2f;
-                var col = Root.PlayerJet == (i == 0 ? AircraftType.RateJet : AircraftType.RadiusJet) ? Good : BlueJet; // yours in green
-                DrawArc(c, r, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.16f), 2f, true);
-                if (done > 0.01f) DrawArc(c, r, from, from + done, 64, new Color(col, 0.9f), 4f, true);
-                float at = from + done;
-                Dart(c + Vector2.FromAngle(at) * r, at + Mathf.Pi / 2f, col, 13f);
-                Word(c.X, 205f, i == 0 ? "RATE JET" : "RADIUS JET", col, 14f);
-                Word(c.X, c.Y, i == 0 ? "faster\nround" : "tighter", Dim, 14f);
             }
         }
 
