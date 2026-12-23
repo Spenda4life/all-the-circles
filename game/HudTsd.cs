@@ -11,6 +11,7 @@ namespace AllTheCircles.Game
     /// hold: everything (filled = we hold them ourselves, outline = a teammate does). Enemies only the ground radar saw: a
     /// single ping that fades. Missiles as on the old scope. The map key enlarges it over most of the screen (owner's ask,
     /// 2026-12-21; it replaced the full-screen map): the player keeps flying, and the gun button on a bandit designates it.
+    /// On trial (owner's ask, 2026-12-23): drawn in the plane of the jet's nose and wings (<see cref="TsdJetPlane"/>), not over the ground.
     /// </summary>
     public partial class Hud
     {
@@ -28,6 +29,17 @@ namespace AllTheCircles.Game
         private Vector2 _tsdOwn;
         private float _tsdPpm;
 
+        // ---- the jet's own plane
+        /// <summary>
+        /// Up the display is the nose and right is the right wing, at any pitch and bank; a mark's distance from own ship is its
+        /// true range, so the rings still read it. False: the map seen from above, heading up. The TSD view key swaps them.
+        /// </summary>
+        public static bool TsdJetPlane = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--tsd=map") < 0;
+        private const float TsdOutOfPlane = 0.5f;  // sine of 30°: farther than this above the canopy or below the belly, a mark says which
+        private const float TsdSwing = Mathf.Tau;  // rad/s at most round the display: one crossing overhead goes from ahead to behind in a blink
+        private readonly Dictionary<int, (float Angle, ulong Frame)> _tsdAngles = new Dictionary<int, (float, ulong)>();
+        private int _tsdCentre = -1;
+
         // ---- enlarged
         private const float TsdPickRadius = 45f; // px at 1080p from the cursor to a bandit: generous, for the controller's cursor
         private int _tsdZoom = -1;               // the scale the wheel picked, or -1: the tightest that holds every enemy we hold
@@ -40,6 +52,8 @@ namespace AllTheCircles.Game
         /// <summary>The wheel or D-pad steps the large TSD's range. Closing it goes back to the automatic one.</summary>
         private void TickTsd()
         {
+            // In the debrief the key alone: the controller's button steps forward there.
+            if (InputReader.ActPressed(Bind.TsdView) && (Root.Phase == Phase.Playing || Root.Phase == Phase.Debrief && !InputReader.UsingPad)) { TsdJetPlane = !TsdJetPlane; _tsdAngles.Clear(); }
             if (!Root.TsdLarge) { _tsdZoom = _tsdHover = -1; _tsdClick = false; return; }
             float wheel = Root.Phase == Phase.Playing ? InputReader.Scroll() : 0f;
             _tsdClick = Root.Phase == Phase.Playing && InputReader.ActPressed(Bind.Gun);
@@ -58,7 +72,8 @@ namespace AllTheCircles.Game
                     var e = w.Get(id);
                     if (e == null || !e.Alive) continue;
                     any = true;
-                    Relative(me, SimMath.Flat(e.Position - me.Position), out var fwd, out var right);
+                    var at = TsdPlace(me, e.Position - me.Position);
+                    float fwd = -at.Y, right = at.X;
                     fits &= Mathf.Abs(right) * ppm < _tsdPlot.Size.X * 0.5f * room
                         && fwd * ppm < _tsdPlot.Size.Y * down * room && -fwd * ppm < _tsdPlot.Size.Y * (1f - down) * room;
                 }
@@ -95,11 +110,13 @@ namespace AllTheCircles.Game
             Box(rect, new Color(0.4f, 1f, 0.5f, 0.6f), 1);
             _tsdPlot = R(rect.Position.X + 2, rect.Position.Y + head, sw - 4, sh - head - foot);
             _tsdOwn = new Vector2(_tsdPlot.GetCenter().X, _tsdPlot.Position.Y + _tsdPlot.Size.Y * down);
+            if (_view.Jumped || me.Id != _tsdCentre) _tsdAngles.Clear();
+            _tsdCentre = me.Id;
             float near = float.MaxValue;
             foreach (var id in me.KnownContacts)
             {
                 var e = w.Get(id);
-                if (e != null && e.Alive) near = Mathf.Min(near, SimMath.Flat(e.Position - me.Position).Length());
+                if (e != null && e.Alive) near = Mathf.Min(near, TsdRange(e.Position - me.Position));
             }
             if (large) _tsdRange = _view.TsdZoom >= 0 ? _view.TsdZoom : TsdFitAll(w, me, down);
             // Hysteresis, so it doesn't flick between scales at a boundary: out at 85% of the range, in at 60% of the smaller one.
@@ -111,7 +128,7 @@ namespace AllTheCircles.Game
             _tsdPicks.Clear();
             _tsdOff.Clear();
 
-            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM{(flying ? "" : $"  ·  {me.Name}")}", _small);
+            Text(R(rect.Position.X + 6 * _scale, rect.Position.Y + 3 * _scale, sw, 18 * _scale), $"TSD  {ahead / Conv.NauticalMile:0.#} NM  ·  {(TsdJetPlane ? "JET" : "MAP")}{(flying ? "" : $"  ·  {me.Name}")}", _small);
             if (!me.RadarOn && SimConfig.RadarWarning)
                 Text(R(rect.End.X - 90 * _scale, rect.Position.Y + 3 * _scale, 84 * _scale, 18 * _scale), "RDR OFF", _small.With(Amber));
             DrawSweepLine(w, me, large ? R(rect.End.X - 310 * _scale, rect.Position.Y + 3 * _scale, 300 * _scale, 18 * _scale) // clear of the warnings down the middle
@@ -132,7 +149,7 @@ namespace AllTheCircles.Game
             for (int i = 1; i <= rings; i++)
             {
                 float r = ring * i;
-                TsdCircle(me, me.Position, r, new Color(line, 0.3f));
+                TsdRing(r, new Color(line, 0.3f));
                 var at = _tsdOwn + new Vector2(0, -r * _tsdPpm);
                 Text(R(at.X + 3 * _scale, at.Y - 15 * _scale, 60 * _scale, 14 * _scale), $"{r / Conv.NauticalMile:0.#}", text.With(new Color(HudGreen, 0.6f)));
             }
@@ -147,7 +164,7 @@ namespace AllTheCircles.Game
             TsdPolyline(radar, 1f);
 
             // The arena edge (the SAM ring as it closes).
-            TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
+            TsdArena(me, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
 
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
             foreach (var e in w.Aircraft)
@@ -156,9 +173,11 @@ namespace AllTheCircles.Game
                 if (!w.Sweep[me.Team].TryGetValue(e.Id, out var b)) continue;
                 float age = Mathf.Clamp((w.Time - b.Time) / SimConfig.SweepMemory, 0f, 1f);
                 var c = new Color(w.FreeForAll ? Visuals.TeamColor(e.Team) : TsdEnemy, Mathf.Lerp(0.9f, 0.15f, age));
-                if (!TsdPoint(me, b.Position, out var p)) { Circle(p, 4 * z * _scale, c, 1.5f); continue; } // off the display: on its edge
+                var seen = new SVec3(b.Position.X, me.Position.Y, b.Position.Z); // the ground radar gives no height: taken as ours
+                if (!TsdPoint(me, seen, e.Id, out var p)) { Circle(p, 4 * z * _scale, c, 1.5f); continue; } // off the display: on its edge
                 DrawCircle(p, 4 * z * _scale, c);
                 Circle(p, 8 * z * _scale, new Color(c, c.A * 0.5f), 1f);
+                TsdAboveBelow(me, seen, p, z, c);
             }
 
             // Friendlies and the enemies we hold: type or name, height (thousands of feet), airspeed (kt) and a heading line.
@@ -170,7 +189,7 @@ namespace AllTheCircles.Game
                 bool friend = a.Team == me.Team;
                 if (friend != (pass == 1)) continue;
                 if (!friend && !me.KnownContacts.Contains(a.Id)) continue;
-                bool inside = TsdPoint(me, a.Position, out var p);
+                bool inside = TsdPoint(me, a.Position, a.Id, out var p);
                 if (!friend && large) _tsdPicks.Add((a.Id, p));
                 if (a.Id == _view.DesignatedId || a.Id == _tsdHover) TsdBrackets(p, 13 * z * _scale, a.Id == _view.DesignatedId ? Designator : new Color(Designator, 0.45f));
                 Color c = friend ? TsdFriend : w.FreeForAll ? Visuals.TeamColor(a.Team) : TsdEnemy; // every jet its own colour: who is who
@@ -179,17 +198,16 @@ namespace AllTheCircles.Game
                     // Off the display: a hollow mark on the edge toward them, so you always know where they are. No ring reads an
                     // enemy's range there, so it is written below (one right behind is soon off a close scale).
                     Circle(p, 4 * z * _scale, c, 1.5f);
-                    if (!friend) _tsdOff.Add((p, SimMath.Flat(a.Position - me.Position).Length(), a.Id == _view.DesignatedId, c));
+                    if (!friend) _tsdOff.Add((p, TsdRange(a.Position - me.Position), a.Id == _view.DesignatedId, c));
                     continue;
                 }
-                Relative(me, SimMath.Flat(a.Forward), out var df, out var dr);
-                var dir = new Vector2(dr, -df);
-                dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
+                var dir = TsdHeading(me, a.Forward, out float shown);
                 float s = 5 * z * _scale;
                 if (friend) Circle(p, s, c, 2f);
                 else if (me.OwnContacts.Contains(a.Id)) TsdHostile(p, s, c, true);
                 else TsdHostile(p, s, c, false);
-                DrawLine(p + dir * s, p + dir * (s + 14 * z * _scale), c, 2f, true);
+                DrawLine(p + dir * s, p + dir * (s + 14 * shown * z * _scale), c, 2f, true);
+                TsdAboveBelow(me, a.Position, p, z, c);
 
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
@@ -236,10 +254,8 @@ namespace AllTheCircles.Game
             {
                 if (!m.Alive || (m.Team != me.Team && !m.Detected)) continue; // an unseen shot stays unseen
                 bool onMe = m.Homing(me.Id);
-                if (!TsdPoint(me, m.Position, out var at) && !onMe) continue;
-                Relative(me, SimMath.Flat(m.Direction), out var df, out var dr);
-                var dir = new Vector2(dr, -df);
-                dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
+                if (!TsdPoint(me, m.Position, -1 - m.Id, out var at) && !onMe) continue;
+                var dir = TsdHeading(me, m.Direction, out _);
                 Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
                 if (!m.Tracking) c = new Color(c, 0.35f);
                 if (onMe)
@@ -285,11 +301,67 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Where a world point sits on the display. False when it is off it; then the point is clamped to the edge.</summary>
-        private bool TsdPoint(Aircraft me, SVec3 world, out Vector2 p)
+        /// <summary>The range the rings read: the true one in the jet's plane, over the ground on the map.</summary>
+        private static float TsdRange(SVec3 rel) => (TsdJetPlane ? rel : SimMath.Flat(rel)).Length();
+
+        /// <summary>
+        /// Metres from own ship on the display, y down. In the jet's plane: the direction as seen square onto the nose and wings, at the true
+        /// range. Dropped straight onto the plane instead, a jet over the canopy (across the circle) would read as on top of us.
+        /// </summary>
+        private static Vector2 TsdPlace(Aircraft me, SVec3 rel)
         {
-            Relative(me, SimMath.Flat(world - me.Position), out var fwd, out var right);
-            p = _tsdOwn + new Vector2(right, -fwd) * _tsdPpm;
+            if (!TsdJetPlane)
+            {
+                Relative(me, SimMath.Flat(rel), out var fwd, out var right);
+                return new Vector2(right, -fwd);
+            }
+            var flat = new Vector2(SVec3.Dot(rel, me.Body.Right), -SVec3.Dot(rel, me.Forward));
+            return flat.LengthSquared() > 1e-6f ? flat.Normalized() * rel.Length() : new Vector2(0, -rel.Length());
+        }
+
+        /// <summary>Which way something points on the display. <paramref name="shown"/>: how much of it lies in the plane, so a short line is a jet going up or down through it.</summary>
+        private static Vector2 TsdHeading(Aircraft me, SVec3 forward, out float shown)
+        {
+            var d = TsdJetPlane ? new Vector2(SVec3.Dot(forward, me.Body.Right), -SVec3.Dot(forward, me.Forward)) : TsdPlace(me, forward);
+            shown = TsdJetPlane ? Mathf.Min(d.Length(), 1f) : 1f;
+            return d.LengthSquared() > 1e-6f ? d.Normalized() : Vector2.Up;
+        }
+
+        /// <summary>A small arrowhead over a mark well above the canopy, or under one well below the belly. Only in the jet's plane.</summary>
+        private void TsdAboveBelow(Aircraft me, SVec3 world, Vector2 p, float z, Color c)
+        {
+            if (!TsdJetPlane) return;
+            var rel = world - me.Position;
+            float up = SVec3.Dot(SimMath.SafeNormalize(rel, me.Forward), me.Body.Up);
+            if (Mathf.Abs(up) < TsdOutOfPlane) return;
+            float s = 4 * z * _scale, y = up > 0f ? -1f : 1f;
+            var at = p + new Vector2(0, y * 10 * z * _scale);
+            DrawPolyline(new[] { at + new Vector2(-s, 0), at + new Vector2(0, y * s), at + new Vector2(s, 0) }, c, 2f * _scale, true);
+        }
+
+        /// <summary>
+        /// Where a world point sits on the display. False when it is off it; then the point is clamped to the edge.
+        /// <paramref name="key"/> is whose mark it is. In the jet's plane its direction means little when it is nearly straight above or
+        /// below and flips as it crosses, so there it swings round at a limited rate, slower the nearer it is to straight up.
+        /// </summary>
+        private bool TsdPoint(Aircraft me, SVec3 world, int key, out Vector2 p)
+        {
+            var rel = world - me.Position;
+            var place = TsdPlace(me, rel);
+            if (TsdJetPlane)
+            {
+                float angle = place.Angle();
+                ulong frame = Engine.GetProcessFrames();
+                if (_tsdAngles.TryGetValue(key, out var was) && was.Frame + 1 >= frame)
+                {
+                    float up = SVec3.Dot(SimMath.SafeNormalize(rel, me.Forward), me.Body.Up), level = Mathf.Sqrt(Mathf.Max(0f, 1f - up * up));
+                    float most = TsdSwing * Mathf.Clamp(level / 0.35f, 0.25f, 1f) * (float)GetProcessDeltaTime();
+                    angle = was.Angle + Mathf.Clamp(Mathf.AngleDifference(was.Angle, angle), -most, most);
+                }
+                _tsdAngles[key] = (angle, frame);
+                place = Vector2.FromAngle(angle) * place.Length();
+            }
+            p = _tsdOwn + place * _tsdPpm;
             var inner = _tsdPlot.Grow(-6 * _scale);
             if (inner.HasPoint(p)) return true;
             // Clamp along the line from own ship, so the edge mark points the right way.
@@ -303,18 +375,54 @@ namespace AllTheCircles.Game
             return false;
         }
 
-        /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>
-        private void TsdCircle(Aircraft me, SVec3 centre, float radius, Color c, float width = 1f)
+        /// <summary>A range ring round own ship, drawn only where it is on the display.</summary>
+        private void TsdRing(float radius, Color c)
         {
             const int n = 120;
             _tsdLine.Clear();
+            for (int i = 0; i <= n; i++) _tsdLine.Add(_tsdOwn + Vector2.FromAngle(Mathf.Tau * i / n) * radius * _tsdPpm);
+            TsdPolyline(c, 1f);
+        }
+
+        /// <summary>
+        /// The arena's edge, a wall straight up and down round the middle of the map, drawn only where it is on the display. In the jet's
+        /// plane it is the line where that plane cuts the wall, so it stands at the true distance to fly in each direction, and leaves
+        /// the display when the nose points at the ground or the sky.
+        /// </summary>
+        private void TsdArena(Aircraft me, float radius, Color c, float width)
+        {
+            const int n = 360;
+            var up = me.Body.Up;
+            float tilt = Mathf.Abs(up.Y) < 1e-3f ? 1e-3f : up.Y; // wings vertical or nose straight down: the cut runs off to the far distance
+            Vector2 last = default;
             for (int i = 0; i <= n; i++)
             {
                 float a = Mathf.Tau * i / n;
-                Relative(me, SimMath.Flat(centre + new SVec3(Mathf.Cos(a) * radius, 0, Mathf.Sin(a) * radius) - me.Position), out var fwd, out var right);
-                _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+                var rel = SimMath.Flat(new SVec3(Mathf.Cos(a) * radius, 0, Mathf.Sin(a) * radius) - me.Position);
+                if (TsdJetPlane) rel.Y = -(rel.X * up.X + rel.Z * up.Z) / tilt;
+                var p = _tsdOwn + TsdPlace(me, rel) * _tsdPpm;
+                if (i > 0 && TsdClip(ref last, p, out var end)) DrawLine(last, end, c, width, true);
+                last = p;
             }
-            TsdPolyline(c, width);
+        }
+
+        /// <summary>Cuts a line to the part on the display; false when none of it is.</summary>
+        private bool TsdClip(ref Vector2 from, Vector2 to, out Vector2 end)
+        {
+            Vector2 d = to - from, lo = _tsdPlot.Position - from, hi = _tsdPlot.End - from;
+            float t0 = 0f, t1 = 1f;
+            end = to;
+            for (int k = 0; k < 2; k++)
+            {
+                if (Mathf.Abs(d[k]) < 1e-6f) { if (lo[k] > 0f || hi[k] < 0f) return false; continue; }
+                float a = lo[k] / d[k], b = hi[k] / d[k];
+                t0 = Mathf.Max(t0, Mathf.Min(a, b));
+                t1 = Mathf.Min(t1, Mathf.Max(a, b));
+            }
+            if (t0 >= t1) return false;
+            end = from + d * t1;
+            from += d * t0;
+            return true;
         }
 
         /// <summary>Draws <see cref="_tsdLine"/> (screen points, finely spaced) only where it is on the display.</summary>
