@@ -102,8 +102,8 @@ namespace AllTheCircles.Sim
             Add("Gun", "Muzzle speed (m/s)", 300, 2000, 50, () => g.MuzzleSpeed, v => g.MuzzleSpeed = v);
             Add("Gun", "Round drag (x0.0001)", 0, 20, 0.25f, () => g.Drag * 1e4f, v => g.Drag = v * 1e-4f);
             Add("Gun", "Round lifetime (s)", 0.3f, 4, 0.1f, () => g.Lifetime, v => g.Lifetime = v);
-            Add("Gun", "Rounds in a match", 30, 2000, 10, () => g.Rounds, v => g.Rounds = (int)MathF.Round(v));
-            Add("Gun", "Seconds to overheat", 0.5f, 15, 0.5f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
+            Add("Gun", "Rounds in a match (0 = unlimited)", 0, 2000, 10, () => g.Rounds, v => g.Rounds = (int)MathF.Round(v));
+            Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);

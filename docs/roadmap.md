@@ -91,13 +91,15 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Limiter off when fast pulls to 1.5 times the g limit, energy for turn, and hard turns take a third more threat off a missile (owner's asks 2026-12-22); bots don't use it yet
 - [x] Over-g slowly blacks out the screen from the edges in, and clears when you ease off (owner's ask 2026-12-22)
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
-- [ ] Clear rules (owner's ask 2026-12-23, branch `clear-rules`, being tried): the front page explains the game in six moving pictures and a controls strip; a donut's size shows its distance, adjustable on F1
+- [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in six moving pictures and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
 - [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
 - [x] Softer guns (eight hits kill, four before) and smoke from hit jets that grows with every hit (owner's ask 2026-12-22)
 - [x] Softer guns again (sixteen hits kill, eight before; owner's ask 2026-12-22). Bot 1v1s draw more for it: 18%, 8% before
+- [x] Softer guns once more (25 hits kill; owner's ask 2026-12-23)
+- [x] Unlimited gun rounds, overheating after 60 instead of 120 (owner's ask 2026-12-23)
 - [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone
@@ -111,7 +113,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief: drops, bot takeovers and returns in the event list (#152): the host's seat changes go in the replay (format 5) at the world's tick, each with its own mark
 - [x] The final kill in slow motion before the results screen (owner's ask, 2026-12-22): `sim/KillReplay.cs`, `game/KillCam.cs`; on every copy online, skippable.
 - [x] EM diagrams (owner's ask): `sim/flight/EmDiagram.cs` (lift limit, g limit, limiter-off lift, sustained turn, corner, radius lines, Ps) from each jet type's own airframe; on the front page and lobby for the picked jet and pylons, and in the debrief for the followed and compared jets with a dot where each is at the playhead
-- [x] Two jets (owner's ask): the rate jet (F-16 look) and the radius jet (Super Hornet look) as the standard sim spec flies them, picked on the Jet row offline and online; bots draw one each from the seed
+- [x] Two jets (owner's ask): the rate jet (F-16 look) and the radius jet (Super Hornet look) as the standard sim spec flies them, picked on the Jet row offline and online; bots draw one each from the seed; drawn from the owner's F-16 and Super Hornet model files since 2026-12-23
 - [x] Jet is the only pre-match choice (owner's ask): pylon picker hidden; every jet carries two missiles and 300 gun rounds, spent is spent
 - [x] The jet choice measured as the game ships it (#172, `simrun` match rows): decided for the radius jet, which wins 71% ±2 of bot 1v1s; the one-burst gun alone would bring the rate jet to 47% ±2 ([sims/rate-radius-campaign.md](sims/rate-radius-campaign.md) iteration 15). Which rule, if any, goes into the game is the owner's call
 - [x] Loadouts measured on today's sim (#163): no loadout but Missiles x2 helped any plan (jammers at most +4.4 points, Bait's flare pods -4.5), so hiding the picker loses nothing ([strategy.md](strategy.md) round 18); `ROLELOADOUTS=<plan>` measures a role's pods

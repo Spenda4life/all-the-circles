@@ -227,8 +227,8 @@ namespace AllTheCircles.Game
             y += 40 * _scale;
             DrawBotLevels(x, y);
             y += 40 * _scale;
-            DrawJetButtons(x, y);
-            y += 48 * _scale;
+            DrawJetButtons(x, y, w);
+            y += (JetTileHeight + 10) * _scale;
 
             if (Button(R(x, y, w, 56 * _scale), $"<b>FLY  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter))
                 _pending = Root.StartMatch;
@@ -255,7 +255,7 @@ namespace AllTheCircles.Game
                     y += 32 * _scale + 2 * gap;
                 }
             }
-            float left = H - y - 76 * _scale; // the update button's corner stays clear
+            float left = H - y - 24 * _scale;
             if (left > 200 * _scale) DrawMenuEm(R(x, y, w, Mathf.Min(left, 330 * _scale)));
 
             float hx = x + w + 32 * _scale;

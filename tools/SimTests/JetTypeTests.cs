@@ -33,8 +33,8 @@ namespace AllTheCircles.Tests
             Assert.That(d.DryThrust, Is.EqualTo(b.DryThrust * 0.8f).Within(1f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(g - 2.5f));
             Assert.That(FlightDefaults.Frame.WingArea, Is.EqualTo(b.WingArea), "the shared airframe is left alone");
-            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.F16));
-            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.Mirage2000));
+            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
+            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));
         }
 
         [Test]
@@ -68,7 +68,7 @@ namespace AllTheCircles.Tests
             }
         }
         [Test]
-        public void AMatchJetCarriesTwoMissilesAndADrumOfRoundsThatRunsOut()
+        public void AMatchJetCarriesTwoMissilesAndUnlimitedRoundsUnlessADrumIsSet()
         {
             var s = new MatchStart { Seed = 3, TeamSize = 1 };
             s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A", Outer = Store.Missiles, Inner = Store.Empty });
@@ -76,11 +76,14 @@ namespace AllTheCircles.Tests
             foreach (var a in w.Aircraft)
             {
                 Assert.That(a.Missiles, Is.EqualTo(2));
-                Assert.That(a.Rounds, Is.EqualTo(WeaponDefs.Gun.Rounds));
+                Assert.That(a.Rounds, Is.EqualTo(-1), "unlimited");
                 a.Pilot = null;
             }
             var me = w.Get(0);
-            me.Rounds = 5;
+            WeaponDefs.Gun.Rounds = 5;
+            try { me.Rounds = MatchSetup.Create(s, null).Get(0).Rounds; }
+            finally { WeaponDefs.Gun.Rounds = 0; }
+            Assert.That(me.Rounds, Is.EqualTo(5), "a drum set in the tuning");
             int fired = me.RoundsFired;
             for (int i = 0; i < 60; i++) { me.Input.FireGun = true; w.Tick(SimConfig.Dt); }
             Assert.That(me.Rounds, Is.Zero, "spent is spent");

@@ -1532,13 +1532,47 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).
 
-## 2026-12-23: The start screen explains the game, and a donut's size is its distance (branch `clear-rules`)
+## 2026-12-23: Art assets are allowed
 
-**Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. On a branch of its own, to try out.
+**Owner's call.** Michael revoked the "no art assets" rule: "I don't see any reason not to have assets." It came from the free realistic jet models found on 2026-12-12 having unclear licences, and from code-built meshes keeping the repo self-contained. This replaces "No art assets stands" in the 2026-12-12 entry on the jets' look.
+
+**What stays.** The repo is public and the game is shared through GitHub releases, so a file goes in only if we may pass it on. Each asset's source and license are written down here when it is added. "No new scenes unless unavoidable" stands.
+
+## 2026-12-23: The two jets are drawn from model files
+
+**Owner's call.** The rate jet is the F-16 again and the radius jet the F/A-18 Super Hornet (they had been a Mirage 2000 and an F-16 since 2026-12-12), from two STL files he supplied. How the jets fly is unchanged.
+
+**Source and license.** The files are `F16STLV2.stl` (rate jet) and `F-18 - no gear.stl` (radius jet; its shape is the two-seat F/A-18F). Michael said on 2026-12-23: "These models are unlimited use. Both can be used in game." Where he got them is not recorded yet. The STLs themselves are not in the repo, only what is made from them.
+
+**Calls (agent).**
+- **Our own small file, not glTF.** `tools/JetModels/build.py` turns the STLs into `game/models/f16.jet` (42,000 triangles, 0.5 MB) and `f18f.jet` (24,000, 0.4 MB): scaled to the real length, nose forward, split into airframe, glass, flaperons, tails and rudders, each face given a paint class. An STL has no parts or colours, so a script had to do this anyway. The game reads the bytes with `FileAccess`, so nothing has to be imported in the editor first; `export_presets.cfg` names `*.jet` so exports carry them.
+- **Mid-airs follow the new shapes.** The same script writes the hulls (`sim/flight/JetHullModels.cs`), and JetModelHullTests fails if a model and its hull part ways. That changes when two jets touch, so the protocol is 25.
+- **The code-built jets stay until Michael has flown these.** Going back is one line per jet: `Look` in `AircraftDefs`.
+
+**Alternatives.** Reworking the code-built Super Hornet to his reference picture was done first and dropped when he offered the files, which match the picture more closely. An F-18 from MakerWorld was looked at and not used: its license limits sharing.
+
+## 2026-12-23: 25 gun hits to kill
+
+**Decision (owner).** "Make it require 25 hits please", the day after sixteen.
+
+**Calls (agent).** `GunDef.Damage` 6.25 → 4. The smoke is drawn from health and scales by itself. Before and after numbers are with the next entry on the gun.
+
+**Fixed on the way.** The debrief flew a gun round on through a ridge and showed it again on the far side: `RoundTrack` checked for the ground only at the moment shown, not on the ticks between. It now stops at the first tick in the ground, as flares did. A seeded test match hit the case once the damage changed.
+
+## 2026-12-23: Unlimited gun rounds, and an overheat after 60
+
+**Decision (owner).** Unlimited gun rounds, with fewer rounds needed to overheat.
+
+**Calls (agent).** `GunDef.SecondsToOverheat` 4 → 2 s: 60 rounds instead of 120 (the owner gave no number). `GunDef.Rounds` 300 → 0, which now means no drum. Cooling is unchanged: a gun that overheats is out for 2.8 s, until it is back at 30% heat. The HUD shows GUN and its heat bar without a count. The F1 Gun page keeps both numbers, "Seconds to overheat" now in steps of 0.25 (7.5 rounds), and "Rounds in a match" sets a drum again when it is not 0.
+
+## 2026-12-23: The start screen explains the game, and a donut's size is its distance
+
+**Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. Tried on the branch `clear-rules`; merged the same day at his word.
 
 **Calls (agent).**
 - **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
 - **Six pictures:** winning and the SAM ring, the donut, the two jets' circles, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words); he is looking for a better graphic for it.
 - **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
 - **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
 - **Settings' How to play text was out of date** (one jet, loadouts, flares outshining the jet) and was rewritten to today's rules.

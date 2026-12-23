@@ -34,9 +34,9 @@ namespace AllTheCircles.Game
 
             Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
-            Card(2, "TURN YOUR JET'S CIRCLE", "The rate jet gets its nose round first. The radius jet turns inside it.", PicCircles);
+            Card(2, "FIGHT YOUR FIGHT", "The rate jet gets its nose round first. The radius jet turns inside it.", PicCircles);
             Card(3, "GET BEHIND, THEN FIRE", $"Nose on them from behind. When the bar passes the white mark, fire ({missile}).", PicMissile);
-            Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then hold {gun}. {hits} hits bring a jet down.", PicGun);
+            Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then fire in bursts ({gun}). {hits} hits bring a jet down.", PicGun);
             Card(5, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
             DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
 

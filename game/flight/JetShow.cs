@@ -8,7 +8,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// Jet showcase for checking looks: both jets flying through the real world with set camera angles, one picture each.
-    /// <c>godot --path . -- --jetshow --shot=/tmp/shots</c> (add <c>--ortho</c> for plan/side/front views,
+    /// <c>godot --path . -- --jetshow --shot=/tmp/shots</c> (add <c>--ortho</c> for plan/side/front views, <c>--only=radius</c> for some of the shots,
     /// <c>--jetstyle=classic</c>). Jet 0 is the rate jet, jet 1 the radius jet. The jets and camera move together at flying
     /// speed so trails, vapour and the ground behave as in a match; the flight model runs for the surfaces, power and g.
     /// </summary>
@@ -84,7 +84,11 @@ namespace AllTheCircles.Game
                     _shots.Add(new Shot { Name = n + "-canopy", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-3.4f, 1.9f, -6.6f), Target = new Vector3(0f, 0.6f, -3.6f), Fov = 40f });
                     _shots.Add(new Shot { Name = n + "-model", Alt = 3900f, ShowA = j == 0, ShowB = j == 1, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = j, Cam = new Vector3(-14f, 15f, 14f), Target = new Vector3(0f, 0f, 0.5f), Fov = 40f });
                 }
+                // The angle of the owner's Super Hornet reference picture (2026-12-23): from above and behind, for laying one over the other.
+                _shots.Add(new Shot { Name = "radius-outline", Alt = 3900f, ShowA = false, PosB = Vector3.Zero, InA = cruise, InB = cruise, CamJet = 1, Cam = new Vector3(0f, 21.5f, 12.2f), Target = Vector3.Zero, Fov = 43.9f });
             }
+            // `--only=radius`: just the shots whose name contains it.
+            foreach (string a in OS.GetCmdlineUserArgs()) if (a.StartsWith("--only=")) _shots.RemoveAll(s => !s.Name.Contains(a.Substring(7)));
         }
 
         private void Begin(Shot s)
