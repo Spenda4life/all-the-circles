@@ -30,6 +30,10 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(DonutPage, "Biggest inside (NM)", 0.1f, 2, 0.05f, () => DonutSize.NearNm, v => DonutSize.NearNm = v);
             Tuning.AddExternal(DonutPage, "Size in there (px)", 5, 80, 1, () => DonutSize.NearSize, v => DonutSize.NearSize = v);
             Tuning.AddExternal(DonutPage, "Off-screen chevron within (NM)", 0.5f, 20, 0.5f, () => Hud.ChevronWithinNm, v => Hud.ChevronWithinNm = v);
+            const string music = "Music";
+            Tuning.AddExternal(music, "Volume (0 off; also on Settings)", 0, 1, 0.05f, () => Music.Volume, v => Music.Volume = v);
+            Tuning.AddExternal(music, "Fight music within (NM)", 1, 15, 0.5f, () => Music.FightNm, v => Music.FightNm = v);
+            Tuning.AddExternal(music, "Level kept under warning and lock tones (share)", 0, 1, 0.05f, () => Music.UnderWarnings, v => Music.UnderWarnings = v);
             // Issue #20: play the match as a networked client would (sim/net/NetSession.cs). Off by default.
             const string net = "Network test";
             var link = GameRoot.NetPlaytest;

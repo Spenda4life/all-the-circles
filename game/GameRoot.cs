@@ -124,6 +124,7 @@ namespace AllTheCircles.Game
         private DevMenu _dev;
         private MasterMenu _menu;
         private Sfx _sfx;
+        public Music Music { get; private set; }
         private FlightWorld _scenery;
         private FlightHud _flightHud;
         private DebriefScreen _debrief;
@@ -191,6 +192,7 @@ namespace AllTheCircles.Game
             hudLayer.AddChild(_dev);
             _sfx = new Sfx { Name = "Sfx", Root = this };
             AddChild(_sfx);
+            AddChild(Music = new Music { Name = "Music", Root = this, Sfx = _sfx });
             _debrief = new DebriefScreen { Name = "Debrief", Cam = Cam, Scenery = _scenery };
             AddChild(_debrief);
 
@@ -1090,6 +1092,7 @@ namespace AllTheCircles.Game
             if (_killShotDir != null) RunKillShots();
             PlayerSettings.Tick(dt);
             _sfx.Tick(dt);
+            Music.Tick(dt);
         }
 
         private void Frame(float dt)

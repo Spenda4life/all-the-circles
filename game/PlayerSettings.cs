@@ -5,8 +5,8 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity, and
-    /// the pitch and look inverts; and the bots' difficulty, picked where a match is set up. (Keybinds saves its own page.)
+    /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity,
+    /// music volume, and the pitch and look inverts; and the bots' difficulty, picked where a match is set up. (Keybinds saves its own page.)
     /// </summary>
     public static class PlayerSettings
     {
@@ -16,11 +16,11 @@ namespace AllTheCircles.Game
         public static int BotLevel = BotLevels.Default; // index in BotLevels.All
 
         private static bool _loaded;
-        private static (float, float, bool, bool, bool, int) _saved, _last;
+        private static (float, float, float, bool, bool, bool, int) _saved, _last;
         private static float _still;
 
-        private static (float, float, bool, bool, bool, int) Now =>
-            (CameraTuning.Distance, MouseSensitivity, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel);
+        private static (float, float, float, bool, bool, bool, int) Now =>
+            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel);
 
         /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
         public static void Load()
@@ -32,6 +32,7 @@ namespace AllTheCircles.Game
             {
                 CameraTuning.SetDistance(Number(f, "camera_distance", CameraTuning.Distance));
                 MouseSensitivity = Mathf.Clamp(Number(f, "mouse_sensitivity", MouseSensitivity), 0.2f, 3f);
+                Music.Volume = Mathf.Clamp(Number(f, "music_volume", Music.Volume), 0f, 1f);
                 FlightControls.InvertPitch = Flag(f, "invert_pitch", FlightControls.InvertPitch);
                 ChaseCamera.InvertLookX = Flag(f, "invert_look_x", ChaseCamera.InvertLookX);
                 ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
@@ -77,6 +78,7 @@ namespace AllTheCircles.Game
             var f = new ConfigFile();
             f.SetValue(Section, "camera_distance", CameraTuning.Distance);
             f.SetValue(Section, "mouse_sensitivity", MouseSensitivity);
+            f.SetValue(Section, "music_volume", Music.Volume);
             f.SetValue(Section, "invert_pitch", FlightControls.InvertPitch);
             f.SetValue(Section, "invert_look_x", ChaseCamera.InvertLookX);
             f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);

@@ -1725,3 +1725,16 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 - The replay does not record which view a player had on; the debrief uses whichever is set now.
 
 **Alternatives.** Turning the map so up matches the top of the screen in steep dives only (offered first; he asked for the jet's plane). Showing each jet by its angle off the nose, all the way round: true for the radar cone, but it is not a plane, and jets beside and above would land together.
+
+## 2026-12-23: Background music, on trial (branch `music-test`)
+
+**Decision (owner).** Try recorded music from a sound pack, all of it pretty quiet, on its own branch: `music_closing` on the menus, `music_menu` from the start of a match while nobody is within 5 miles, `music_fight` when the fight is on, `music_victory` over the final kill's replay.
+
+**Calls (agent, `game/Music.cs`).**
+- **5 NM to the nearest enemy the player's side can see,** not the nearest enemy: otherwise the music would warn of a jet nobody has spotted.
+- **Back to the first track** once nobody has been known within 7 NM for 20 s, so it doesn't flip in and out during a fight.
+- **Level.** The files are about -16 LUFS; at the default volume (half) they play 18 dB lower. Measured: the engine alone is about -29 LUFS, the lock tone -16, the master caution -12. Under a lock tone, the caution or the stall horn the music drops to 35% in a tenth of a second.
+- The fanfare plays whoever got the last kill, and finishes over the results. The rest of the results screen, the debrief and the flight test have no music.
+- Volume (0 is off) is on Settings; the F1 Music page has it too, with the distance and the drop.
+
+**Source and license.** All CC0 (public domain), by Vitalezzz and cynicmusic, as listed in the pack's `LICENSES.md`: "Singularity" (https://opengameart.org/content/singularity-0; the pack's `music_closing` and `music_fight`, which it calls the same tune as the cruise track listed there), "Gravity Turn" (https://opengameart.org/content/gravity-turn; `music_menu`) and "Victory Fanfare Short" (https://opengameart.org/content/victory-fanfare-short; `music_victory`). They add 11 MB to the 53 MB installer.

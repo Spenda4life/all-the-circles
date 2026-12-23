@@ -17,6 +17,9 @@ namespace AllTheCircles.Game
     {
         public GameRoot Root;
 
+        /// <summary>A tone that tells the player something is sounding: the lock, a missile on us, the stall horn. The music drops under it.</summary>
+        public bool Warning => _seeker.Active || _caution.On || _horn.Depth > 0f;
+
         private const int Sr = Dsp.Sr, N = 256, MaxVoices = 32, MaxSamples = 20;
         private const float Inv = 1f / Sr, BlockDt = N * Inv, Tau = MathF.PI * 2f;
 

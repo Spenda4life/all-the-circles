@@ -209,6 +209,7 @@ namespace AllTheCircles.Game
             await Frames(10);
 
             Buttons("front");
+            Need(Game.Music.Current == Music.Track.Menu, "no menu music on the front page");
             await Screen("front");
             _hud.SettingsOpen = true;
             await Frames(4);
@@ -246,6 +247,7 @@ namespace AllTheCircles.Game
 
             Game.StartMatch();
             await Until(() => Game.World.Time > 1f, "the match to run");
+            Need(Game.Music.Current == Music.Track.Start, $"a match starts with the music on {Game.Music.Current}");
             await Zoom();
             await Screen("flying", "Resume", "Restart match", "Main menu");
             await Press(Key.Escape);
@@ -279,6 +281,7 @@ namespace AllTheCircles.Game
             await Frames(10);
             var p = Game.DebriefView.Player;
             Need(!p.ShowValues && !p.ShowLog && !p.ShowEm, "the debrief must open with its panels off");
+            Need(Game.Music.Current == Music.Track.None, "music over the debrief");
             Save("debrief-opens");
             p.Seek(0f);
             p.Play();
@@ -292,6 +295,7 @@ namespace AllTheCircles.Game
             Need(Game.Phase == Phase.Playing && Game.Player.Alive, "Restart from the debrief did not start a match");
             await Pick("Main menu");
             Need(Game.Phase == Phase.Menu && Game.World == null, "Main menu did not leave the match");
+            Need(Game.Music.Current == Music.Track.Menu, "no menu music after a match");
 
             Game.StartFlightTest();
             await Until(() => GetTree().CurrentScene is FlightLab { Body: not null }, "the flight test");
