@@ -141,7 +141,7 @@ namespace AllTheCircles.Game
                 if (t > to) break;
                 if (t <= from) continue;
                 if (e.Type == SimEventType.Kill) _fx.Explosion(e.Position.G(), 40f);
-                else if (e.Type == SimEventType.MissileHit) _fx.Explosion(e.Position.G(), 25f);
+                else if (e.Type is SimEventType.MissileHit or SimEventType.MissileBurst) _fx.Explosion(e.Position.G(), 25f);
                 else if (e.Type == SimEventType.GunHit) _fx.Spark(e.Position.G());
             }
             _fx.Update(to - from);

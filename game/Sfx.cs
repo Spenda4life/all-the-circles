@@ -299,6 +299,7 @@ namespace AllTheCircles.Game
                     else WorldNoise(pos, 0.25f, 0.8f, 2500f, 250f, 500f, 0f);
                     break;
                 case SimEventType.MissileHit:
+                case SimEventType.MissileBurst:
                     if (_bank != null) WorldSample(Pick(_bank.Hit), pos, 0.8f, 900f, mine ? 0.15f : 0f);
                     else WorldNoise(pos, 0.5f, 0.25f, 6000f, 900f, 900f, mine ? 0.3f : 0f);
                     break;

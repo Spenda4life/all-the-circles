@@ -401,11 +401,15 @@ namespace AllTheCircles.Sim
             }
         }
 
-        /// <summary>The missile's threat is gone: it stops guiding and flies on to miss.</summary>
-        private void BreakLock(Missile m, string why)
+        /// <summary>
+        /// The missile's threat is gone. Beaten by a flare, it goes for that flare; turned off, it stops guiding and flies
+        /// straight on (owner, 2026-12-23: the two saves look different).
+        /// </summary>
+        private void BreakLock(Missile m, string why, Flare flare = null)
         {
             m.Threat = 0f;
-            m.Track = TrackKind.None;
+            m.Track = flare != null ? TrackKind.Flare : TrackKind.None;
+            if (flare != null) m.TrackId = flare.Id;
             Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, why);
         }
 
@@ -519,8 +523,16 @@ namespace AllTheCircles.Sim
                 float tti = m.TimeToImpact(a);
                 float close = 1f + (th.FlareClose - 1f) * SimMath.Clamp01((th.FlareFar - tti) / Math.Max(th.FlareFar - th.FlareNear, 0.01f));
                 m.Threat -= th.FlareChunk * close * stack;
-                if (m.Threat <= 0f) BreakLock(m, "flared off");
+                if (m.Threat <= 0f) BreakLock(m, "flared off", WiderFlare(m));
             }
+        }
+
+        /// <summary>Of the pair just dropped, the one thrown farther off the missile's line: the harder turn to see.</summary>
+        private Flare WiderFlare(Missile m)
+        {
+            float Off(Flare f) => Vector3.Cross(f.Velocity - m.Velocity, m.Direction).LengthSquared();
+            var last = Flares[^1];
+            return Flares.Count > 1 && Flares[^2].OwnerId == last.OwnerId && Off(Flares[^2]) > Off(last) ? Flares[^2] : last;
         }
 
         /// <summary>Radians off straight down (toward the side) for successive pairs: down, out, past the wing, back in.</summary>
@@ -638,16 +650,18 @@ namespace AllTheCircles.Sim
                 m.PrevPosition = m.Position;
                 Seek(m);
                 Vector3 want = Vector3.Zero;
-                if (Source(m, m.Track, m.TrackId, out Vector3 tp, out Vector3 tv, out _))
+                if (Source(m, m.Track, m.TrackId, out Vector3 tp, out Vector3 tv, out _) &&
+                    (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
                 {
                     want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
                     m.LastSeen = SimMath.SafeNormalize(tp - m.Position, m.LastSeen);
                 }
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
-                m.LastG = MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt) / SimMath.G;
+                float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
+                m.LastG = MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip) / SimMath.G;
                 m.Age += dt;
 
-                if (m.Age >= m.Def.ArmTime && Fuse(m)) continue;
+                if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m))) continue;
 
                 if (m.Position.Y <= Surface(m.Position)) Expire(m, "hit the ground");
                 else if (m.Age > m.Def.MaxAge) Expire(m, "timed out");
@@ -661,6 +675,7 @@ namespace AllTheCircles.Sim
             foreach (var a in Aircraft)
             {
                 if (!a.Alive || a.Team == m.Team) continue;
+                if (a.Id == m.TargetId && m.Beaten) continue; // a save counts, however close it passes
                 float miss = SimMath.ClosestApproach(m.PrevPosition, m.Position, a.PrevPosition, a.Position);
                 if (miss > m.Def.FuseRadius) continue;
                 bool passing = Vector3.Dot(a.Position - m.Position, m.Velocity - a.Velocity) <= 0f;
@@ -676,6 +691,17 @@ namespace AllTheCircles.Sim
                 return true;
             }
             return false;
+        }
+
+        /// <summary>One going for a flare bursts at its closest pass to it: something to see and hear, and no harm to anyone.</summary>
+        private bool FlareFuse(Missile m)
+        {
+            var f = m.Track == TrackKind.Flare ? GetFlare(m.TrackId) : null;
+            if (f == null || Vector3.Distance(f.Position, m.Position) > m.Def.FuseRadius) return false;
+            if (Vector3.Dot(f.Position - m.Position, m.Velocity - f.Velocity) > 0f) return false; // still closing
+            m.Alive = false;
+            Emit(SimEventType.MissileBurst, m.ShooterId, -1, m.Position, null);
+            return true;
         }
 
         private void Expire(Missile m, string reason)

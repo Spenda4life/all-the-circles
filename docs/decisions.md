@@ -1691,6 +1691,27 @@ It moves the overall share to about even and leaves the gap between the kinds of
 
 **Alternatives.** Solid arrowheads sized by distance like the speed donuts, and a dot for teammates (the agent's proposal; the owner wants it simpler).
 
+## 2026-12-23: A missile beaten by a flare goes for that flare
+
+Owner's ask: a missile whose lock a flare breaks turns hard for that flare and bursts there or flies past; one shaken off by turning flies straight on, as before. Until now both flew straight on, so nothing showed that the flare did it.
+
+- **Which flare:** of the pair whose chunk took the threat to zero, the one thrown farther off the missile's line.
+- **It turns late and hard:** it holds its line until 0.35 s short of the flare (`FlareSnap`), then turns eight times harder than its fins allow (`FlareWhip`). A flare hangs close to the missile's own path, so steering for it all the way bends too gently to see. Both are in `MissileDef`, not on F1: the lobby packet has no room for more shared values. Measured on 253 flare saves (100 bot 1v1s, threat cut to 4 in the last 1.45 s so flares finish the missile):
+
+| Turn, starts at | Peak turn, median | Bursts at the flare |
+|---|--:|--:|
+| x4, at once | 22°/s | 98% |
+| x4, 0.35 s | 66°/s | 78% |
+| **x8, 0.35 s** | **89°/s** | **92%** |
+| x8, 0.25 s | 116°/s | 79% |
+| x12, 0.25 s | 141°/s | 85% |
+
+- **The burst hurts nobody.** It has its own event, `MissileBurst`: `MissileHit` would light the shooter's hit circle and count as a hit in the harness.
+- **A beaten missile can't hurt the jet that beat it,** by flare or by turning. It dives at a flare just behind that jet, and before this a near miss could still wound, so a save could be lost after it was won. Other enemy jets it passes are still in danger, as before. A missile that only lost sight of its target was not beaten, and still wounds by distance.
+- On the TSD a missile going for a flare is drawn faint, like any other that is no longer after its target.
+- Protocol 28 and replay version 11: friends need the same build.
+- Bots, 9,000 1v1s before and after (balance benchmark): the split between the jets moves by 1 point at most, and fights that run out the clock go from 15% to 17%, because shaken-off missiles no longer finish or wound the jet that shook them. The plans matrix was not rerun.
+
 ## The TSD in the jet's own plane (2026-12-23)
 
 **Owner's ask.** Diving at about 75°, bandits ahead on the screen showed right of and behind him on the TSD. He wants the TSD drawn on the plane of his jet, not over the ground.

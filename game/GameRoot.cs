@@ -1365,6 +1365,7 @@ namespace AllTheCircles.Game
                         if (target == Player) SetTsdLarge(false);
                         break;
                     case SimEventType.MissileHit:
+                    case SimEventType.MissileBurst:
                         _fx.Explosion(pos, 25f);
                         break;
                     case SimEventType.GunHit:

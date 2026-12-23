@@ -258,7 +258,7 @@ namespace AllTheCircles.Game
                 if (!TsdPoint(me, m.Position, -1 - m.Id, out var at) && !onMe) continue;
                 var dir = TsdHeading(me, m.Direction, out _);
                 Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
-                if (!m.Tracking) c = new Color(c, 0.35f);
+                if (!m.Homing(m.TargetId)) c = new Color(c, 0.35f);
                 if (onMe)
                 {
                     DrawLine(_tsdOwn, at, new Color(Warn, 0.35f), 1f);
