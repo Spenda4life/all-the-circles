@@ -248,6 +248,8 @@ namespace AllTheCircles.Sim
         public float Speed => Velocity.Length();
         public Vector3 Direction => SimMath.SafeNormalize(Velocity, SimMath.Forward);
         public bool MotorBurning => Age < Def.BurnTime;
+        /// <summary>Its target took its threat to zero. It can't hurt that jet any more; any other enemy it passes, it can.</summary>
+        public bool Beaten => Threat <= 0f;
         public bool Homing(int aircraftId) => Track == TrackKind.Aircraft && TrackId == aircraftId;
 
         /// <summary>Estimated seconds until it reaches the target.</summary>
@@ -325,6 +327,7 @@ namespace AllTheCircles.Sim
         Kill,
         Flares,           // a pair dropped
         FlaresEmpty,
+        MissileBurst,     // went off at the flare that beat it: hurts nobody
         Sweep,
         MatchOver,
     }

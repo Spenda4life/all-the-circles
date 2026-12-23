@@ -289,6 +289,40 @@ namespace AllTheCircles.Tests
             Assert.That(them.Alive, Is.True);
         }
 
+        /// <summary>Flares take the last of a missile's threat: it goes for one of that pair and bursts there, and the jet is unhurt.</summary>
+        [TestCase(300f)]
+        [TestCase(800f)]
+        public void AMissileBeatenByAFlareTurnsForItAndBurstsThere(float range)
+        {
+            var (w, them, pilot, m) = Incoming(range, 0.5f);
+            pilot.Input.Flares = true;
+            w.Tick(SimConfig.Dt);
+            pilot.Input.Flares = false;
+            Assert.That(w.Events.Any(e => e.Type == SimEventType.MissileDefeated && e.Text == "flared off"), Is.True);
+            Assert.That(m.Track, Is.EqualTo(TrackKind.Flare));
+            var flare = w.GetFlare(m.TrackId);
+            Assert.That(flare.OwnerId, Is.EqualTo(them.Id));
+            w.Events.Clear();
+            var events = T.Record(w, 3f);
+            var burst = events.Single(e => e.Type == SimEventType.MissileBurst);
+            Assert.That(Vector3.Distance(burst.Position, m.Position), Is.LessThan(1f));
+            Assert.That(m.Alive, Is.False);
+            Assert.That(events.Any(e => e.Type == SimEventType.MissileHit), Is.False);
+            Assert.That(them.Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void ABeatenMissileCannotHurtTheJetThatBeatItButCanHurtItsWingman()
+        {
+            var (w, them, _, m) = Incoming(300f, 0f);
+            m.Track = TrackKind.None;
+            var wingman = T.Jet(w, them.Team, them.Position + SimMath.Forward * 300f, SimMath.Forward, 240f);
+            var events = T.Record(w, 3f);
+            Assert.That(events.Any(e => e.Type == SimEventType.MissileHit && e.TargetId == them.Id), Is.False);
+            Assert.That(them.Health, Is.EqualTo(100f));
+            Assert.That(events.Any(e => e.Type == SimEventType.MissileHit && e.TargetId == wingman.Id), Is.True);
+        }
+
         [Test]
         public void ThreatLeftAtImpactKills()
         {

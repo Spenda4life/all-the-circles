@@ -121,6 +121,14 @@ namespace AllTheCircles.Sim
         public float SkinHeat = 0.01f;        // skin heat at Mach 1 (grows with Mach squared)
         public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
 
+        /// <summary>
+        /// A missile a flare has beaten turns for that flare this many times harder than its fins allow, and only once it is
+        /// <see cref="FlareSnap"/> s short of it, so the save shows (owner's ask, 2026-12-23): steering all the way, it
+        /// bends too gently to see.
+        /// </summary>
+        public float FlareWhip = 8f;
+        public float FlareSnap = 0.35f;
+
         // Warhead
         public float FuseRadius = 14f;      // m: bursts at closest approach inside this
         public float LethalRadius = 6f;     // m: full damage inside this

@@ -241,7 +241,7 @@ namespace AllTheCircles.Game
                 var dir = new Vector2(dr, -df);
                 dir = dir.LengthSquared() > 1e-6f ? dir.Normalized() : Vector2.Up;
                 Color c = onMe ? Warn : m.Team == me.Team ? Colors.White : Amber;
-                if (!m.Tracking) c = new Color(c, 0.35f);
+                if (!m.Homing(m.TargetId)) c = new Color(c, 0.35f);
                 if (onMe)
                 {
                     DrawLine(_tsdOwn, at, new Color(Warn, 0.35f), 1f);
