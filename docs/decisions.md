@@ -1715,3 +1715,10 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 ## The TSD stays a map seen from above (2026-12-23)
 
 **Owner's ask.** "We need to revert the TSD changes." The TSD was drawn in the plane of the jet's nose and wings for about an hour on main (PR 248), after bandits ahead of him in a 75° dive showed beside and behind him on it. It is the heading-up map again, and the key that swapped the two is gone. The other view's code and reasons are in PR 248 (commit b639085).
+
+## The TSD matches 0.6.0 again (2026-12-23)
+
+**Owner's ask.** Shown the two differences left between main's TSD and 0.6.0's: "revert main to match 0.6.0", and keep the white box. `game/HudTsd.cs` is 0.6.0's file again.
+
+- The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
+- A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
