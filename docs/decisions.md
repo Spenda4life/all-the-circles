@@ -1640,21 +1640,6 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 **Test changed.** `NoJetMushesIntoAHillside` counted a mid-air as a jet in the ground; one of its matches now ends in one.
 
-<<<<<<< HEAD
-## The TSD in the jet's own plane (2026-12-23)
-
-**Owner's ask.** Diving at about 75°, bandits ahead on the screen showed right of and behind him on the TSD. He wants the TSD drawn on the plane of his jet, not over the ground.
-
-**Calls (agent).**
-- **Always the jet's plane,** not only in steep dives: one rule, no moment where the display turns over. The map stays one key away (N, D-pad right): he had it merged as the default without saying whether the map should go.
-- **True range, direction from the plane.** Dropping marks straight onto the plane would put a jet across the turning circle, over the canopy, on top of own ship, and range is read off the rings and nowhere else.
-- **An arrowhead for well above or below** (past 30°), since a jet overhead and one off the nose can now share a spot.
-- **The SAM ring is drawn where the plane cuts it,** so it is the distance to fly to it. With the nose straight down it leaves the display ahead.
-- **Pings at our own height:** the ground radar gives none.
-- The replay does not record which view a player had on; the debrief uses whichever is set now.
-
-**Alternatives.** Turning the map so up matches the top of the screen in steep dives only (offered first; he asked for the jet's plane). Showing each jet by its angle off the nose, all the way round: true for the radar cone, but it is not a plane, and jets beside and above would land together.
-=======
 ## 2026-12-23: 30% more gun spread
 
 **Decision (owner).** "Let's try 30% more spread", after asking whether the hit chance at range can be adjusted.
@@ -1697,4 +1682,17 @@ It moves the overall share to about even and leaves the gap between the kinds of
 **Alternatives.** A boost only while flying nearly straight (built and measured first; the owner preferred the threat as the only price). More plain thrust, which would raise top speed and pay for hard turns too.
 
 **Test changed.** `DebriefPlayerTests` needs a match with a jet shot down and a jet left; in its seeded match all four now go down, so it has the next seed.
->>>>>>> origin/main
+
+## The TSD in the jet's own plane (2026-12-23)
+
+**Owner's ask.** Diving at about 75°, bandits ahead on the screen showed right of and behind him on the TSD. He wants the TSD drawn on the plane of his jet, not over the ground.
+
+**Calls (agent).**
+- **Always the jet's plane,** not only in steep dives: one rule, no moment where the display turns over. The map stays one key away (N, D-pad right): he had it merged as the default without saying whether the map should go.
+- **True range, direction from the plane.** Dropping marks straight onto the plane would put a jet across the turning circle, over the canopy, on top of own ship, and range is read off the rings and nowhere else.
+- **An arrowhead for well above or below** (past 30°), since a jet overhead and one off the nose can now share a spot.
+- **The SAM ring is drawn where the plane cuts it,** so it is the distance to fly to it. With the nose straight down it leaves the display ahead.
+- **Pings at our own height:** the ground radar gives none.
+- The replay does not record which view a player had on; the debrief uses whichever is set now.
+
+**Alternatives.** Turning the map so up matches the top of the screen in steep dives only (offered first; he asked for the jet's plane). Showing each jet by its angle off the nose, all the way round: true for the radar cone, but it is not a plane, and jets beside and above would land together.
