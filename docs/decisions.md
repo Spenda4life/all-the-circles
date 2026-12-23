@@ -1715,3 +1715,17 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 ## The TSD stays a map seen from above (2026-12-23)
 
 **Owner's ask.** "We need to revert the TSD changes." The TSD was drawn in the plane of the jet's nose and wings for about an hour on main (PR 248), after bandits ahead of him in a 75° dive showed beside and behind him on it. It is the heading-up map again, and the key that swapped the two is gone. The other view's code and reasons are in PR 248 (commit b639085).
+
+## 2026-12-23: Music on the menus and over the final kill, none in a match
+
+**Decision (owner).** After trying four tracks of a sound pack on the branch `music-test` (menus, match start, fight, final kill, all of it "pretty quiet"): `music_fight` on the menus, `music_victory` over the final kill's replay, and no music during a match.
+
+**Calls (agent, `game/Music.cs`).**
+- The fanfare plays whoever got the last kill, and finishes over the results screen. The debrief and the flight test have no music.
+- **Level.** The files are about -16 LUFS; at the default volume (half) they play 18 dB lower. The volume, with 0 as off, is on Settings.
+
+**Source and license.** Both CC0 (public domain): free to change and pass on, no credit required. From the pack's own `LICENSES.md`:
+- `music_victory`: "Victory Fanfare Short" by cynicmusic, https://opengameart.org/content/victory-fanfare-short
+- `music_fight`: the pack's notes say everything in it is CC0 and that this is the same tune as its cruise track with drums, which is "Singularity" by Vitalezzz, https://opengameart.org/content/singularity-0. It has no line of its own in the pack's list.
+
+The pack says each page was read and says CC0 (2026-12-22). The agent could not confirm that at the site: its copy of the Singularity page showed no license text, and the other page could not be fetched.

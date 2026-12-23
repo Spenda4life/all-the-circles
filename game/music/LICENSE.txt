@@ -1,0 +1,6 @@
+Both tracks are CC0 1.0 (public domain): free to change and redistribute, no credit required,
+according to the notes of the sound pack they came in.
+Sources: docs/decisions.md, "2026-12-23: Music on the menus and over the final kill, none in a match".
+
+music_fight.ogg    "Singularity" by Vitalezzz    https://opengameart.org/content/singularity-0
+music_victory.ogg  "Victory Fanfare Short" by cynicmusic    https://opengameart.org/content/victory-fanfare-short
