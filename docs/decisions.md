@@ -1565,6 +1565,32 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).** `GunDef.SecondsToOverheat` 4 → 2 s: 60 rounds instead of 120 (the owner gave no number). `GunDef.Rounds` 300 → 0, which now means no drum. Cooling is unchanged: a gun that overheats is out for 2.8 s, until it is back at 30% heat. The HUD shows GUN and its heat bar without a count. The F1 Gun page keeps both numbers, "Seconds to overheat" now in steps of 0.25 (7.5 rounds), and "Rounds in a match" sets a drum again when it is not 0.
 
+**Measured, bots: 16 hits, 300 rounds and 4 s before; 25 hits, unlimited and 2 s after** (both 2026-12-23 changes together). Balance benchmark ([sims/balance-benchmark.md](sims/balance-benchmark.md), 9,000 fights each):
+
+| | Before | After | Goal |
+|---|--:|--:|--:|
+| Rate jet, all fights | 57% | 58% | 50% |
+| Rate jet, two-circle | 66% | 66% | 70% |
+| Radius jet, one-circle | 53% | 50% | 70% |
+| Rate jet, nothing set | 51% | 54% | 50% |
+| Draws, nothing set | 11% | 15% | |
+| Gun : missile kills, nothing set | 616 : 2,040 | 227 : 2,325 | |
+| Head-on share of gun kills, nothing set | 44% | 32% | |
+
+The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
+
+| | Draws | Median length | Gun : missile kills |
+|---|--:|--:|--:|
+| 1v1 | 19% → 26% | 252 → 275 s | 170 : 457 → 53 : 512 |
+| 2v2 | 7% → 9.5% | 136 → 143 s | 136 : 727 → 77 : 775 |
+| 4v4 | 4% → 6.5% | 152 → 168 s | 211 : 773 → 156 : 816 |
+
+**All of that is the 25 hits.** Flown with 25 hits and the old drum and heat, the draws come out the same to within a match. Bots fire about 20 rounds a match in short bursts and almost never overheat (0.01 times a 1v1 match, 0.22 a 4v4), so bots cannot show what the 60-round limit does to a person who holds the trigger.
+
+**Guns-only fights rarely end.** Of 120 guns-only turning fights, 91 end with no kill (51 at 16 hits, 11 at eight). Once the missiles are gone, two bots mostly fly to the time limit.
+
+**Bot levels** (`levels 200`, share of decided matches, 16 hits → 25): Hard beats Medium 75% → 61% ±7 at 1v1, 71% → 63% at 2v2, 73% → 64% at 4v4. Medium beats Easy 84% → 83%, 73% → 70%, 74% → 70%. Hard's edge was its gunnery, so it fades with the gun.
+
 ## 2026-12-23: The start screen explains the game, and a donut's size is its distance
 
 **Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. Tried on the branch `clear-rules`; merged the same day at his word.
