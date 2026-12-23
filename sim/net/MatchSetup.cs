@@ -163,12 +163,12 @@ namespace AllTheCircles.Sim.Net
                 a.Pilot = new PlayerPilot { HoldCourse = true };
                 a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Game);
             }
-            // Match rules while the jet is the only choice: two missiles and a drum of rounds each, bots too. Spent is spent.
+            // Match rules while the jet is the only choice: two missiles each, bots too; spent is spent. The gun has a drum only if the tuning sets one.
             foreach (var a in w.Aircraft)
             {
                 if (!a.IsPlayer) a.Apply(Loadouts.Game);
                 if (a.Pilot is BotBrain bot) bot.Level = BotLevels.All[s.Level];
-                a.Rounds = WeaponDefs.Gun.Rounds;
+                a.Rounds = WeaponDefs.Gun.Rounds > 0 ? WeaponDefs.Gun.Rounds : -1;
             }
 
             if (w.FreeForAll) return w; // no leaders, no plans: every bot hunts for itself
