@@ -552,9 +552,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void TheGameJetsAreDrawnAsTheF16AndTheSuperHornet()
         {
-            // The pass table flies the two jets there are, each with the hull of its look.
-            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.Mirage2000));
-            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.F16));
+            Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));
+            Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
             Assert.That(AircraftDefs.Base.Look, Is.EqualTo(JetLook.F16));
         }
 
@@ -568,10 +567,15 @@ namespace AllTheCircles.Tests
             public float Closing;     // m/s
             public bool Straight = true;
             public float FarOffset = 30f;
-            public AircraftDef A = AircraftDefs.RateJet, B = AircraftDefs.RateJet;
+            public AircraftDef A = Delta, B = Delta;
         }
 
         private static readonly Vector3 Origin = new Vector3(0, 5000, 0);
+
+        // The passes fly the looks built in code: their drawn shape is known exactly, so the gap is too. The game's jets,
+        // drawn from model files, go through the same World.Collide; JetModelHullTests holds their hulls to the files.
+        private static readonly AircraftDef Delta = new AircraftDef { Type = AircraftType.RateJet, Name = "Mirage", Look = JetLook.Mirage2000 };
+        private static readonly AircraftDef Viper = new AircraftDef { Type = AircraftType.RadiusJet, Name = "F-16", Look = JetLook.F16 };
 
         private static Quaternion Look(Vector3 fwd, Vector3 up) => SimMath.LookRotation(Vector3.Normalize(fwd), Vector3.Normalize(up));
 
@@ -608,7 +612,7 @@ namespace AllTheCircles.Tests
             }
             return new Pass
             {
-                Name = name, Closing = 2f * v, Straight = false, FarOffset = 25f, B = b ?? AircraftDefs.RateJet,
+                Name = name, Closing = 2f * v, Straight = false, FarOffset = 25f, B = b ?? Delta,
                 Pose = (t, o) =>
                 {
                     float w = v / r;
@@ -630,11 +634,11 @@ namespace AllTheCircles.Tests
             yield return Crossing("crossing 90°, b banked 90°, above", Vector3.UnitZ, o => new Vector3(0, o, 0));
             yield return Crossing("crossing 90°, level, b ahead", Vector3.UnitY, o => new Vector3(o, 0, o) / MathF.Sqrt(2f));
             yield return OneCircle();
-            // The two jets meet: a rate jet (Mirage 2000, 9.1 m span) and a radius jet (F-16).
-            var tips = HeadOn("rate v radius head-on, wingtip into wingtip", o => new Vector3(o, 0, 0));
-            tips.B = AircraftDefs.RadiusJet;
+            // Two different shapes meet: a Mirage 2000 (9.1 m span) and an F-16.
+            var tips = HeadOn("Mirage v F-16 head-on, wingtip into wingtip", o => new Vector3(o, 0, 0));
+            tips.B = Viper;
             yield return tips;
-            yield return OneCircle(AircraftDefs.RadiusJet, "rate v radius one-circle, 100 m/s each, radius jet wider");
+            yield return OneCircle(Viper, "Mirage v F-16 one-circle, 100 m/s each, F-16 wider");
         }
 
         /// <summary>b in a's body frame at time t.</summary>
@@ -699,6 +703,8 @@ namespace AllTheCircles.Tests
             var w = new World(1);
             var a = w.Spawn(p.A.Type, 0, Origin, Vector3.UnitZ, 220f, null);
             var b = w.Spawn(p.B.Type, 1, Origin + new Vector3(0, 0, 100), -Vector3.UnitZ, 220f, null);
+            a.Def = p.A;
+            b.Def = p.B;
             int n = (int)(1.5f * SimConfig.TickRate);
             for (int k = -n; k <= n; k++)
             {

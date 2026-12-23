@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 
 namespace AllTheCircles.Sim.Flight
@@ -16,6 +17,8 @@ namespace AllTheCircles.Sim.Flight
     /// <c>MeshBuilder.Surface</c>'s airfoil (<c>Half</c>). Hinged surfaces are taken at zero deflection. JetModel builds
     /// nose toward −Z (Godot); here everything is built in its numbers and then turned to sim's +Z forward. The gun's hit
     /// shape is not this: it stays <see cref="Airframe"/>'s span, height and length.
+    /// The looks drawn from model files have their cores in <see cref="JetHullModels"/>, made with the model.
+    /// The looks drawn from model files have their cores in <see cref="JetHullModels"/>, made with the model.
     /// </summary>
     public sealed class JetHull
     {
@@ -42,9 +45,34 @@ namespace AllTheCircles.Sim.Flight
         private static readonly JetHull F16 = new JetHull(BuildParts(F16Shape()), Skin);
         private static readonly JetHull SuperHornet = new JetHull(BuildParts(SuperHornetShape()), Skin);
         private static readonly JetHull Mirage = new JetHull(BuildParts(MirageShape()), Skin);
+        // The jets drawn from model files: their cores are worked out from the same files (tools/JetModels/build.py).
+        private static readonly JetHull F16Model = new JetHull(ReadParts(JetHullModels.F16), Skin);
+        private static readonly JetHull SuperHornetModel = new JetHull(ReadParts(JetHullModels.F18F), Skin);
 
         /// <summary>The jet drawn with <paramref name="look"/>, at its drawn size.</summary>
-        public static JetHull Drawn(JetLook look) => look == JetLook.SuperHornet ? SuperHornet : look == JetLook.Mirage2000 ? Mirage : F16;
+        public static JetHull Drawn(JetLook look) => look switch
+        {
+            JetLook.SuperHornet => SuperHornet,
+            JetLook.Mirage2000 => Mirage,
+            JetLook.F16Model => F16Model,
+            JetLook.SuperHornetModel => SuperHornetModel,
+            _ => F16,
+        };
+
+        private static Vector3[][] ReadParts(string text)
+        {
+            var parts = new List<Vector3[]>();
+            foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] n = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (n.Length < 3) continue;
+                float Cm(int i) => int.Parse(n[i], CultureInfo.InvariantCulture) * 0.01f;
+                var p = new Vector3[n.Length / 3];
+                for (int i = 0; i < p.Length; i++) p[i] = Sim(new Vector3(Cm(3 * i), Cm(3 * i + 1), Cm(3 * i + 2)));
+                parts.Add(p);
+            }
+            return parts.ToArray();
+        }
 
         private static readonly ConcurrentDictionary<(JetLook, Vector3, float), JetHull> Cache = new ConcurrentDictionary<(JetLook, Vector3, float), JetHull>();
 
