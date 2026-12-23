@@ -682,9 +682,17 @@ namespace AllTheCircles.Game
             return Math.Max(a, b);
         }
 
-        /// <summary>All there is over the final kill's replay: how to skip it.</summary>
+        /// <summary>All there is over the final kill's replay: who did it, since from a mile off he is only a dot, and how to skip it.</summary>
         private void DrawKillCam()
         {
+            if (Root.KillCamShooter is (Aircraft killer, Vector3 at) && Project(at, out var p))
+            {
+                // Clear of the jet, however near it is: its half span on the screen, and a little.
+                float jet = 9f / Root.Cam.Position.DistanceTo(at) * H / (2f * Mathf.Tan(Mathf.DegToRad(Root.Cam.Fov * 0.5f)));
+                float x = p.X - 150 * _scale, y = p.Y - jet - 34 * _scale, w = 300 * _scale, h = 26 * _scale;
+                Text(R(x + 1.5f * _scale, y + 1.5f * _scale, w, h), $"<color=#000000>{killer.Name}</color>", _labelCenter); // a shadow, to be read over a cloud
+                Text(R(x, y, w, h), $"<color=#{Visuals.TeamColor(killer.Team).Lightened(0.35f).ToHtml(false)}>{killer.Name}</color>", _labelCenter);
+            }
             if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"Final kill · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
                 _pending = Root.EndKillCam;
         }

@@ -1179,6 +1179,8 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 - *Skip is Enter or X*, not the trigger or Space: those are often held when the match ends.
 - *A friend's replay is not cut short* when the host opens the debrief early; it opens when theirs is done.
 
+**Owner's note, 2026-12-23.** "Why is the jet in the final kill replay so big? It's not the normal size. All the jets in that replay seem too big." Jets more than 110 m from the camera had been drawn as large as at 110 m (up to 25 times life size for a shooter 2.7 km off), and the camera stood close to the victim. Now nothing is enlarged, the camera stands 70 m off instead of 46 m, and the shooter's name marks where he is. Not a narrower view: the victim and the shooter must both fit in it. The debrief still enlarges far jets, on purpose: it is a map to read, not a film.
+
 **Alternatives.** Building it from the debrief (a wait, and online a download); slowing the live match down as the kill happens (nobody knows it is the last kill until it has happened, and it would slow everyone).
 
 ## Stall horn only with the limiter off; a quick stall (2026-12-22)

@@ -348,7 +348,7 @@ namespace AllTheCircles.Sim
         /// <summary>Where the camera stands, which way it looks, and its vertical field of view in degrees.</summary>
         public struct View { public Vector3 Eye, Look; public float Fov; }
 
-        private const float Stand = 46f;         // m from the victim: a jet is then about a quarter of the screen wide
+        private const float Stand = 70f;         // m from the victim: it is then about as large as one's own jet is in flight
         private const float Side = 0.42f, Rise = 0.2f; // how far beside and above the line, as shares of that
         private const float MaxTilt = 0.6f;      // rad the line may lean up or down, so the horizon stays in the picture's reach
         private const float MinFov = 42f, MaxFov = 70f, Margin = 1.25f;
