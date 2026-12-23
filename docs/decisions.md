@@ -1653,6 +1653,8 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 `LeadingAMovingTargetHitsIt` holds the trigger for 2.5 s instead of 1.5, as more rounds miss; it still wants exactly 25 hits.
 
+**Measured, bots: nothing moved.** Balance benchmark, 9,000 fights at each spread, the missile lock (#238) in both: rate jet 56% overall, 66% of two-circle, radius jet 54% of one-circle, before and after. Nothing set: draws 17% both, gun kills 238 → 234 of 3,000 fights. Bots get their few gun kills close in, where the spread hardly matters.
+
 ## 2026-12-23: A missile beaten by a flare goes for that flare
 
 Owner's ask: a missile whose lock a flare breaks turns hard for that flare and bursts there or flies past; one shaken off by turning flies straight on, as before. Until now both flew straight on, so nothing showed that the flare did it.
