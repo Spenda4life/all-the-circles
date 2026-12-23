@@ -1531,3 +1531,16 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 - **The hourly and daily limits are counted from the issues,** so they need no storage and hold for everyone together. Someone could use up a day's 60 and block the rest; that is better than thousands of issues.
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).
+
+## 2026-12-23: The start screen explains the game, and a donut's size is its distance (branch `clear-rules`)
+
+**Owner's ask.** A start screen that tells a new player at a glance how the game works, with simple infographics, among them how to read the speed donut; and a donut that is very small beyond some distance, then grows just enough to compare two at a glance. He wants to play with the sizes. On a branch of its own, to try out.
+
+**Calls (agent).**
+- **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
+- **Six pictures:** winning and the SAM ring, the donut, the two jets' circles, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
+- **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
+- **Settings' How to play text was out of date** (one jet, loadouts, flares outshining the jet) and was rewritten to today's rules.
+
+**Alternatives.** Numbers beside the donuts (the owner took range off the HUD on 2026-12-22); a separate tutorial (longer, and skipped).

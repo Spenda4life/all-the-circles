@@ -32,24 +32,35 @@ namespace AllTheCircles.Game
             public List<Vector2> Trail; // (speed, rate) pairs, oldest first
         }
 
-        /// <summary>The jet buttons (one per jet type) and the picked jet's diagram with the loadout on. Returns the y below it.</summary>
-        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        /// <summary>The jet buttons, one per jet type, in a row like the menu's others.</summary>
+        private void DrawJetButtons(float x, float y)
         {
-            Text(R(x, y, w, 24 * _scale), "<color=white>Jet</color>", _label);
-            y += 28 * _scale;
+            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Jet</color>", _label);
             for (int i = 0; i < AircraftDefs.All.Count; i++)
             {
                 var def = AircraftDefs.All[i];
-                if (Button(R(x + i * 150 * _scale, y, 142 * _scale, 32 * _scale), def.Name, _buttonCenter, Root.PlayerJet == def.Type)) Root.PlayerJet = def.Type;
+                if (Button(R(x + (104 + i * 144) * _scale, y, 140 * _scale, 32 * _scale), def.Name, _buttonCenter, Root.PlayerJet == def.Type)) Root.PlayerJet = def.Type;
             }
-            y += 40 * _scale;
+        }
+
+        /// <summary>The picked jet's diagram with the loadout on.</summary>
+        private void DrawMenuEm(Rect2 r)
+        {
             var picked = AircraftDefs.Get(Root.PlayerJet);
             // A scratch jet with the loadout on, at the start height so it is what the match starts with.
             if (_menuJet == null || _menuJet.Def != picked) _menuJet = new Aircraft(0, 0, picked);
             _menuJet.Apply(Root.PlayerLoadout);
             _menuJet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
             EmDiagram.For(_menuJet.Body, _menuEm);
-            DrawEmDiagram(R(x, y, w, diagramHeight), _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
+            DrawEmDiagram(r, _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
+        }
+
+        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them. Returns the y below it.</summary>
+        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        {
+            DrawJetButtons(x, y);
+            y += 40 * _scale;
+            DrawMenuEm(R(x, y, w, diagramHeight));
             return y + diagramHeight + 10 * _scale;
         }
 
