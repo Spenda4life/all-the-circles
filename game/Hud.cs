@@ -314,6 +314,9 @@ namespace AllTheCircles.Game
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Mouse look {Root.MouseSensitivity:0.0}</color>", _small);
             Root.MouseSensitivity = Slider("sens", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Root.MouseSensitivity, 0.2f, 3f);
             ry += 34 * _scale;
+            Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Music {(Music.Volume < 0.01f ? "off" : $"{Music.Volume * 100f:0}%")}</color>", _small);
+            Music.Volume = Slider("music", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Music.Volume, 0f, 1f);
+            ry += 34 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
                 Root.InvertStick = !Root.InvertStick;
             ry += 48 * _scale;
