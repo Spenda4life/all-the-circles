@@ -299,10 +299,10 @@ namespace AllTheCircles.Game
                 "The burner feeds it. The arc under your own tail is the lock a missile fired at you now would have.\n\n" +
                 "<color=white>Hiding</color>  The ground radar looks 10 seconds in and every 45 seconds after. It misses you under 5,000 ft, and jets flying close together show as one.\n\n" +
                 (InputReader.UsingPad
-                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {P(Bind.SlowDown)}: slow down · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
+                    ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {P(Bind.SlowDown)}: slow down · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.TsdView)}: TSD jet / map · {P(Bind.Pause)}: menu\n"
                     : $"<color=white>Controls</color>  {K(Bind.PitchDown)}/{K(Bind.PitchUp)}: pitch · {K(Bind.RollLeft)}/{K(Bind.RollRight)}: roll · {K(Bind.Burner)}: burner · {K(Bind.SlowDown)}: slow down · " +
                       $"{K(Bind.PullToLimit)}: pull to the limit · {K(Bind.LimiterOff)}: limiter off (past the G limit) · {(Keybinds.MouseLook ? "mouse" : "mouse look off")}: look · wheel: zoom · {K(Bind.Gun)}: gun · {K(Bind.Missile)}: missile · {K(Bind.Flares)}: flares · {K(Bind.NextTarget)}: next target · {K(Bind.LookAtTarget)}: lock view on it · " +
-                      $"{K(Bind.Map)}: large TSD · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu") + "</size>",
+                      $"{K(Bind.Map)}: large TSD · {K(Bind.TsdView)}: TSD jet / map · {K(Bind.Help)}: help · {K(Bind.Pause)}: menu") + "</size>",
                 _desc);
 
             float rx = x + w / 2f + 20 * _scale, ry = y, bw = w / 2f - 20 * _scale;

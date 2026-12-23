@@ -1711,3 +1711,17 @@ Owner's ask: a missile whose lock a flare breaks turns hard for that flare and b
 - On the TSD a missile going for a flare is drawn faint, like any other that is no longer after its target.
 - Protocol 28 and replay version 11: friends need the same build.
 - Bots, 9,000 1v1s before and after (balance benchmark): the split between the jets moves by 1 point at most, and fights that run out the clock go from 15% to 17%, because shaken-off missiles no longer finish or wound the jet that shook them. The plans matrix was not rerun.
+
+## The TSD in the jet's own plane (2026-12-23)
+
+**Owner's ask.** Diving at about 75°, bandits ahead on the screen showed right of and behind him on the TSD. He wants the TSD drawn on the plane of his jet, not over the ground.
+
+**Calls (agent).**
+- **Always the jet's plane,** not only in steep dives: one rule, no moment where the display turns over. The map stays one key away (N, D-pad right): he had it merged as the default without saying whether the map should go.
+- **True range, direction from the plane.** Dropping marks straight onto the plane would put a jet across the turning circle, over the canopy, on top of own ship, and range is read off the rings and nowhere else.
+- **An arrowhead for well above or below** (past 30°), since a jet overhead and one off the nose can now share a spot.
+- **The SAM ring is drawn where the plane cuts it,** so it is the distance to fly to it. With the nose straight down it leaves the display ahead.
+- **Pings at our own height:** the ground radar gives none.
+- The replay does not record which view a player had on; the debrief uses whichever is set now.
+
+**Alternatives.** Turning the map so up matches the top of the screen in steep dives only (offered first; he asked for the jet's plane). Showing each jet by its angle off the nose, all the way round: true for the radar cone, but it is not a plane, and jets beside and above would land together.
