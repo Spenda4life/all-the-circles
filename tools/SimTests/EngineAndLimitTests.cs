@@ -77,6 +77,25 @@ namespace AllTheCircles.Tests
             Assert.That(b.Thrust(rho, mid, 0.05f), Is.EqualTo(b.Thrust(rho, mid, f.SuctionLossStart)).Within(1f), "none on dry power");
         }
 
+        /// <summary>Low and slow, the burner gets a radius jet its speed back (owner's ask, 2026-12-23), still later than a rate jet.</summary>
+        [Test]
+        public void TheRadiusJetGetsItsSpeedBackOnTheBurner()
+        {
+            float Seconds(AircraftType type)
+            {
+                var def = AircraftDefs.Get(type);
+                var b = new FlightBody { Frame = def.Frame, Fbw = def.Fbw };
+                b.Reset(new Vector3(0, 1000f, 0), SimMath.Forward, 118f); // 230 kt
+                float t = 0f;
+                for (; b.Speed < 252f && t < 30f; t += FlightBody.StepTime) Fly(b, FlightBody.StepTime, new PilotInput { Throttle = 1f }); // 490 kt
+                return t;
+            }
+            float radius = Seconds(AircraftType.RadiusJet), rate = Seconds(AircraftType.RateJet);
+            TestContext.WriteLine($"230 to 490 kt: radius jet {radius:0.0} s, rate jet {rate:0.0} s");
+            Assert.That(radius, Is.LessThan(11.5f), "13.6 s before");
+            Assert.That(rate, Is.LessThan(radius - 1f), "the rate jet still has the bigger engine");
+        }
+
         // ------------------------------------------------------------------ spool
 
         /// <summary>Power moves toward the throttle on a lag: 1 - e^-2.2 (89%) of the way after SpoolTime.</summary>

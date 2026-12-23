@@ -7,7 +7,7 @@
     // Measured for the table of jets only: match rows fly the game's own two jets (AircraftDefs).
     "jets": [
       { "name": "rate jet", "wing": 0.85, "thrust": 1.4, "maxG": 10.5, "missiles": 2 },
-      { "name": "radius jet", "wing": 1.3, "thrust": 0.8, "inducedDrag": 1.3, "extraMass": 300, "maxG": 6.5, "missiles": 2 }
+      { "name": "radius jet", "wing": 1.3, "thrust": 0.8, "inducedDrag": 1.3, "extraMass": 300, "extraBoost": 1, "maxG": 6.5, "missiles": 2 }
     ]
   },
   "restrictions": {

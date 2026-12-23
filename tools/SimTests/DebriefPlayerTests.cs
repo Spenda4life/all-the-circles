@@ -16,11 +16,11 @@ namespace AllTheCircles.Tests
     {
         private static Debrief _debrief;
 
-        /// <summary>One seeded 2v2 bot match to the end, recorded, and its debrief.</summary>
+        /// <summary>One seeded 2v2 bot match to the end, recorded, and its debrief. The seed is one with a jet shot down and a jet left.</summary>
         [OneTimeSetUp]
         public void RecordMatch()
         {
-            var start = new MatchStart { Seed = 4242, TeamSize = 2, Plan = new[] { -1, 1 }, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = 4243, TeamSize = 2, Plan = new[] { -1, 1 }, Tuning = Tuning.ExportShared() };
             var w = MatchSetup.Create(start, Terrain.Shared);
             var rec = new ReplayRecorder(start, w);
             while (w.State == MatchState.Running)

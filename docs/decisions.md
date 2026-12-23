@@ -1655,6 +1655,34 @@ With the curve, in 310 rate against radius matches, bots fired no missile from t
 
 **Measured, bots: nothing moved.** Balance benchmark, 9,000 fights at each spread, the missile lock (#238) in both: rate jet 56% overall, 66% of two-circle, radius jet 54% of one-circle, before and after. Nothing set: draws 17% both, gun kills 238 → 234 of 3,000 fights. Bots get their few gun kills close in, where the spread hardly matters.
 
+## 2026-12-23: The radius jet's burner gets its speed back
+
+**Owner's ask.** In the radius jet "it's near impossible to get speed and altitude back once you're low and slow"; fix it without upsetting rate against radius. And: "if you lose speed in a hard turn and then have to use burner to gain it back, the sacrifice is now your threat [...] you should still be able to use burner to get it back."
+
+**Calls (agent).**
+- **The radius jet gets its own burner boost, 1 on top of the shared 0.75** (`AircraftDef.ExtraBoost`), with a slider under the shared one on the F1 Flight jet page. The rate jet is unchanged.
+- **The same fades as the shared boost:** full to 6° of alpha, none from 12°, none standing still or from Mach 0.75. So it works in gentle and medium turns, a hard pull costs what it did, and top speed is the same.
+- **"Jammer pod mass" left the dev menu** to make room: with every shared value changed the lobby packet was already full, and no jet carries a pod now.
+- Protocol 27.
+
+**Measured in the flight model,** 230 to 490 kt level at 3,300 ft, burner lit from cruise power: 13.6 → 10.4 s, so 52 threat instead of 68. The rate jet takes 6.6 s.
+
+**Balance benchmark, 9,000 fights each, the same seeds.**
+
+| | Before | After |
+|---|--:|--:|
+| Rate jet wins, all fights | 56% | 52% |
+| Rate jet wins two-circle fights | 66% | 63% |
+| Radius jet wins one-circle fights | 54% | 58% |
+| Rate jet wins, nothing set | 54% | 48% |
+| Draws, nothing set | 17% | 17% |
+
+It moves the overall share to about even and leaves the gap between the kinds of fight as it was, as engine changes did before.
+
+**Alternatives.** A boost only while flying nearly straight (built and measured first; the owner preferred the threat as the only price). More plain thrust, which would raise top speed and pay for hard turns too.
+
+**Test changed.** `DebriefPlayerTests` needs a match with a jet shot down and a jet left; in its seeded match all four now go down, so it has the next seed.
+
 ## 2026-12-23: Off-screen enemies are a chevron, not a diamond
 
 **Decision (owner).** The diamond for an enemy off the screen is confusing: nothing says how to read it. It becomes "a simple chevron pointing in place of where the diamond is today", with no size change for distance, and only "when an enemy is within some range, so it's not a bunch of clutter for enemies that are too far away, say 2 or 5 miles". Diamonds on screen (teammates, missiles) make sense and stay.
