@@ -17,8 +17,6 @@ namespace AllTheCircles.Game
         private const float KillCamDelay = 0.8f;
         /// <summary>An online client gives up on a replay whose last snapshot hasn't come by then.</summary>
         private const float KillCamPatience = 2f;
-        /// <summary>A jet (or a missile) further from the replay's camera than this is drawn larger, to stay the size it has here (as the debrief does).</summary>
-        private const float KillCamFullSize = 110f, KillCamMissileSize = 40f;
         /// <summary>m: how thick a round is drawn close up (the match's tracers are made for a shooter's seat).</summary>
         private const float KillCamTracer = 0.2f;
 
@@ -37,6 +35,10 @@ namespace AllTheCircles.Game
         public bool KillCamOn => _killCam != KillCamState.None && Phase == Phase.Over;
         /// <summary>The replay itself is on screen.</summary>
         public bool KillCamPlaying => _killCam == KillCamState.Playing && Phase == Phase.Over;
+
+        /// <summary>Who did it, and where he is in the replay's picture; null when nobody did (a crash).</summary>
+        public (Aircraft Jet, Vector3 At)? KillCamShooter =>
+            _killReplay?.Stage.Get(_killReplay.KillerId) is { Alive: true } a ? (a, _aircraftViews[a.Id].Position) : null;
 
         /// <summary>A match starts: tape its last seconds. The dev menu's simulated network isn't taped (its events aren't timed).</summary>
         private void BeginTape(MatchStart start)
@@ -97,8 +99,6 @@ namespace AllTheCircles.Game
             Cam.Position = view.Eye.G();
             Cam.Quaternion = Conv.Look(view.Look.G());
             Cam.Fov = view.Fov;
-            foreach (var v in _aircraftViews.Values) v.Scale = Vector3.One * Mathf.Max(1f, Cam.Position.DistanceTo(v.Position) / KillCamFullSize);
-            foreach (var v in _missileViews.Values) v.Scale = Vector3.One * Mathf.Max(1f, Cam.Position.DistanceTo(v.Position) / KillCamMissileSize);
             _fx.DamageSmoke.Draw(Cam);
             _blast.Draw(slow, Cam);
             _scenery.Follow(Cam, Vector3.Zero);
@@ -135,7 +135,6 @@ namespace AllTheCircles.Game
             _killCam = KillCamState.None;
             _killReplay = null;
             Engine.TimeScale = 1.0;
-            foreach (var v in _aircraftViews.Values) if (IsInstanceValid(v)) v.Scale = Vector3.One;
         }
 
         // `godot --path . --fixed-fps 30 -- --killshots=DIR [--seed=N] [--size=N]` flies a bot match at speed, saves the final
