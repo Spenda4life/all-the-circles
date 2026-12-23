@@ -293,10 +293,10 @@ namespace AllTheCircles.Game
             Text(R(lx, y, lw, 24 * _scale), "<color=white>How to play</color>", _label);
             Text(R(lx, y + 30 * _scale, lw, 420 * _scale),
                 $"<size={Px(13)}>The pictures on the front page are the short version. A little more:\n\n" +
-                $"<color=white>Threat</color>  Missiles go only for the enemy you have picked ({InputReader.Prompt(Bind.NextTarget)}). Holding your nose on them builds threat: fast from close behind, slowly from the side or ahead. Past the white mark on the bar the lock tone sounds and the shot is good. " +
-                "The missile carries that threat, and hits if any of it is left when it arrives.\n\n" +
-                $"<color=white>Getting away</color>  Turning hard and losing speed eat a missile's threat, and so do flares: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
-                "The burner feeds it. The arc under your own tail is the threat a missile fired at you now would have.\n\n" +
+                $"<color=white>Lock</color>  Missiles lock only your designated target ({InputReader.Prompt(Bind.NextTarget)}). Holding your nose on them builds lock: fast from close behind, slowly from the side or ahead. Past the white mark on the bar the lock tone sounds and the shot is good. " +
+                "The missile carries that lock, and hits if any of it is left when it arrives.\n\n" +
+                $"<color=white>Getting away</color>  Turning hard and losing speed eat a missile's lock, and so do flares: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
+                "The burner feeds it. The arc under your own tail is the lock a missile fired at you now would have.\n\n" +
                 "<color=white>Hiding</color>  The ground radar looks 10 seconds in and every 45 seconds after. It misses you under 5,000 ft, and jets flying close together show as one.\n\n" +
                 (InputReader.UsingPad
                     ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {P(Bind.SlowDown)}: slow down · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"

@@ -28,13 +28,13 @@ namespace AllTheCircles.Game
             if (cw < 150 * _scale || ch < 150 * _scale) return; // a sliver of a window: the menu alone
             _howScale = Mathf.Min(cw / 440f, ch / 372f);
             string wing = Root.FreeForAll > 0 ? "LAST JET FLYING WINS" : "LAST TEAM FLYING WINS";
-            string gun = Prompt(Bind.Gun), missile = Prompt(Bind.Missile), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
+            string gun = Prompt(Bind.Gun), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
             int hits = Mathf.CeilToInt(AircraftDefs.Get(Root.PlayerJet).Health / Mathf.Max(WeaponDefs.Gun.Damage, 0.01f));
 
             Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
             Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
-            Card(3, "PICK ONE, GET BEHIND, FIRE", $"Missiles chase only your pick ({pick}). Nose on it, and fire ({missile}) past the white mark.", PicMissile);
+            Card(3, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
             Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then fire in bursts ({gun}). {hits} hits bring a jet down.", PicGun);
             Card(5, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
             DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
@@ -184,7 +184,7 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Behind the picked enemy, the threat bar filling to a shot; it fills from anywhere, but slowly from the side and ahead.</summary>
+        /// <summary>Behind the picked enemy, the lock bar filling to a shot; it fills from anywhere, but slowly from the side and ahead.</summary>
         private void PicMissile()
         {
             var th = WeaponDefs.Threat;
@@ -196,7 +196,7 @@ namespace AllTheCircles.Game
             {
                 float a0 = i * Mathf.Tau / slices, mid = a0 + Mathf.Pi / slices; // 0 is off its nose
                 float share = World.AspectShare(Mathf.Min(mid, Mathf.Tau - mid));
-                DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Tau / slices) * 78f }, new Color(Good, 0.05f + 0.4f * share));
+                DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Tau / slices) * 78f }, new Color(Good, 0.03f + 0.72f * share));
             }
             DrawArc(foe, 78f, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.14f), 1.5f, true);
             Word(foe.X + 118f, foe.Y, "slow\nfrom here", Dim, 14f);
