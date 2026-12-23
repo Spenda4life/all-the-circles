@@ -130,6 +130,7 @@ Test both bars from the vision before building more. Resumes after online play.
 
 ## Sound
 Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders it to WAV.
+- [x] Recorded music on the menus and over the final kill's replay, none in a match (owner, 2026-12-23)
 - [ ] Decide whether to stay generated or move to recordings. Candidate pack the user liked: Magic Sound Effects "Aircraft Engines" (itch.io). An older reworked synth and a half-built recordings loader are parked on the `sound-pass-wip` branch.
 - [ ] Flares: rapid-fire clicking (the user's note)
 
