@@ -1531,3 +1531,9 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 - **The hourly and daily limits are counted from the issues,** so they need no storage and hold for everyone together. Someone could use up a day's 60 and block the rest; that is better than thousands of issues.
 
 **Alternatives.** Opening a filled-in GitHub page (needs an account, leaves the game); a Discord webhook in the game (the same leaked-key problem).
+
+## 2026-12-23: Art assets are allowed
+
+**Owner's call.** Michael revoked the "no art assets" rule: "I don't see any reason not to have assets." It came from the free realistic jet models found on 2026-12-12 having unclear licences, and from code-built meshes keeping the repo self-contained. This replaces "No art assets stands" in the 2026-12-12 entry on the jets' look.
+
+**What stays.** The repo is public and the game is shared through GitHub releases, so a file goes in only if we may pass it on. Each asset's source and license are written down here when it is added. "No new scenes unless unavoidable" stands.
