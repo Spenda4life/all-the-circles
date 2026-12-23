@@ -18,6 +18,8 @@ namespace AllTheCircles.Sim
         public bool FireMissile;
         public bool Flares;
         public bool OverPull;   // limiter off, held: pull past the g limit when fast, past the alpha limit into the stall when slow
+        /// <summary>The enemy the pilot has designated, as its id + 1 (0: none). Missiles lock that one only.</summary>
+        public int Designated;
 
         public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
     }
@@ -77,7 +79,8 @@ namespace AllTheCircles.Sim
         public float ViewDelay;
         /// <summary>
         /// What the person flying it is looking at, for the recording: the debrief shows a jet as its player saw it. The game
-        /// writes the local player's, <see cref="Net.RemotePilot"/> a friend's. The sim never reads it, so it is not in the state hash.
+        /// writes the local player's, <see cref="Net.RemotePilot"/> a friend's. The sim never reads it (the designated enemy it flies by is
+        /// <see cref="ControlInput.Designated"/>), so it is not in the state hash.
         /// </summary>
         public PilotView PilotView;
         /// <summary>World acceleration over the last tick, gravity included (for gun lead).</summary>
@@ -105,7 +108,7 @@ namespace AllTheCircles.Sim
         public bool GunOverheated;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
-        // Threat (WeaponDefs.Threat). The seeker on the rail works on the enemy this jet has built the most threat on.
+        // Threat (WeaponDefs.Threat). Missiles lock the designated enemy only (ControlInput.Designated): its id once anything is built on it.
         public int LockTargetId = -1;
         /// <summary>The threat a shot fired now would carry: the lock target's base threat plus what we have built on it.</summary>
         public float LockThreat;

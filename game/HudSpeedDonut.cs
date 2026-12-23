@@ -29,7 +29,7 @@ namespace AllTheCircles.Game
 
     public abstract partial class HudCanvas
     {
-        /// <summary>The designation's colour: white, apart from the team colours and the seeker's amber.</summary>
+        /// <summary>The designation's colour: white, apart from the team colours.</summary>
         public static readonly Color Designator = new Color(1f, 1f, 1f, 0.95f);
 
         /// <summary>

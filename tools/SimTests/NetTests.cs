@@ -17,7 +17,7 @@ namespace AllTheCircles.Tests
             var m = new InputMessage
             {
                 Tick = 1234, AircraftId = 3, MissileShots = 2, ViewLag = 24.5f,
-                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Throttle = 0.8f, FireGun = true, Flares = true },
+                Input = new ControlInput { Pitch = 0.5f, Roll = -0.25f, Throttle = 0.8f, FireGun = true, Flares = true, Designated = 8 },
                 View = new PilotView { Person = true, TsdZoom = -1, DesignatedId = 7, Yaw = -4500, Pitch = 321, Camera = PilotView.HalfMetres(36f) },
             };
             var r = InputMessage.FromBytes(m.ToBytes());
@@ -30,12 +30,16 @@ namespace AllTheCircles.Tests
             Assert.That(r.Input.Roll, Is.EqualTo(-0.25f));
             Assert.That(r.Input.Throttle, Is.EqualTo(0.8f));
             Assert.That(r.Input.FireGun && r.Input.Flares, Is.True);
+            Assert.That(r.Input.Designated, Is.EqualTo(8), "what missiles lock is the view's designated enemy");
             Assert.That(r.Input.FireMissile, Is.False, "the missile travels as a shot count, not a flag");
 
             var quiet = InputMessage.FromBytes(new InputMessage { Input = new ControlInput { FireGun = false, Flares = true } }.ToBytes());
             Assert.That(quiet.Input.FireGun, Is.False);
             Assert.That(quiet.Input.Flares, Is.True);
             Assert.That(quiet.Input.OverPull, Is.False);
+            Assert.That(quiet.Input.Designated, Is.Zero, "nobody designated");
+            Assert.That(InputMessage.FromBytes(new InputMessage { Input = new ControlInput { Designated = 3 } }.ToBytes()).Input.Designated, Is.EqualTo(3),
+                "a bot flying a client designates too, with no view of its own");
             Assert.That(InputMessage.FromBytes(new InputMessage { Input = new ControlInput { OverPull = true } }.ToBytes()).Input.OverPull, Is.True,
                 "the limiter-off switch reaches the host");
         }

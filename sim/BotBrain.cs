@@ -142,6 +142,7 @@ namespace AllTheCircles.Sim
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
             var target = PickTarget(w, me) ?? Tally(w);
+            if (target != null) input.Designated = target.Id + 1;
 
             bool planned = Role != null && me.LeaderId < 0;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;

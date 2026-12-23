@@ -767,6 +767,7 @@ namespace AllTheCircles.Tests
             s.Clients[0].Jet.PilotView = looking; // as the friend's game writes it every frame
             s.Run(2f);
             int id = s.Clients[0].Jet.Id;
+            looking.DesignatedId = s.Clients[0].Jet.Input.Designated - 1; // the pilot's own pick is what is sent
             Assert.That(s.World.Get(id).PilotView, Is.EqualTo(looking));
             s.Wires[0].Closed = true;
             s.Run((float)NetConfig.Timeout + 1f);

@@ -40,7 +40,9 @@ namespace AllTheCircles.Sim.Net
             w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0) | (Input.OverPull ? OverPullBit : 0)));
             w.Write(MissileShots);
             w.Write(ViewLag);
-            View.Write(w);
+            var view = View;
+            view.DesignatedId = Input.Designated - 1; // sent once, in the view: a bot flying a client has a target but no view
+            view.Write(w);
             w.Flush();
             return ms.ToArray();
         }
@@ -59,6 +61,7 @@ namespace AllTheCircles.Sim.Net
             m.MissileShots = r.ReadInt32();
             m.ViewLag = r.ReadSingle();
             m.View = PilotView.Read(r);
+            m.Input.Designated = m.View.DesignatedId + 1;
             return m;
         }
     }

@@ -27,8 +27,9 @@ namespace AllTheCircles.Tests
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
             Assert.That(m.Memory, Is.EqualTo(0.4f), "coasts 0.4 s on the last line of sight");
             var th = WeaponDefs.Threat;
-            Assert.That((th.Cone, th.BuildAstern, th.Drain, th.MaxBuilt, th.MaxBase, th.ShotLine), Is.EqualTo((12f, 20f, 15f, 100f, 150f, 35f)),
-                "threat: 12° cone, 20 a second from dead astern, drains 15 a second, 100 built + 30 base, the tone at 35");
+            Assert.That((th.Cone, th.BuildAstern, th.Drain, th.MaxBuilt, th.MaxBase, th.ShotLine), Is.EqualTo((12f, 30f, 15f, 100f, 150f, 35f)),
+                "threat: 12° cone, 30 a second from right behind, drains 15 a second, 100 built + 150 base, the tone at 35");
+            Assert.That((th.BuildNose, th.BuildCurve, th.BuildFar), Is.EqualTo((0.05f, 3f, 0.35f)), "a twentieth of that head-on, most of it kept for the rear, about a third at the range limit");
             Assert.That(WeaponDefs.Flare.BurnTime, Is.EqualTo(3f), "flares burn out over 3 s");
             Assert.That(WeaponDefs.Flare.Interval, Is.EqualTo(0.1f), "a pair every 0.1 s while held");
             var g = WeaponDefs.Gun;

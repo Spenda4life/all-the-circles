@@ -199,7 +199,7 @@ namespace AllTheCircles.Sim
         {
             if (a.Missiles <= 0) return "NO MISSILES";
             var t = Get(a.LockTargetId);
-            if (t == null || !t.Alive || a.LockThreat <= 0f) return "NO TONE";
+            if (t == null || !t.Alive || a.LockThreat <= 0f) return "NO LOCK";
             return null; // a shot on the growl is allowed: it just leaves with little threat
         }
 
@@ -216,6 +216,7 @@ namespace AllTheCircles.Sim
                 if (!a.Alive) continue;
                 var input = a.Input;
                 input.FireMissile = false;
+                input.Designated = 0; // picked afresh every tick, so whoever takes a seat over doesn't keep the last pilot's
                 a.Pilot?.Think(this, a, dt, ref input);
                 a.Input = input;
             }
@@ -308,9 +309,9 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Threat built by one jet on each enemy (owner, 2026-12-16): only while the enemy is inside the cone off the nose and
-        /// within range, and only from behind its beam, faster the nearer dead astern. Out of the cone it drains. The seeker
-        /// works on the enemy with the most built; a shot fired now would carry that plus the enemy's base threat.
+        /// Threat built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
+        /// inside the cone off the nose and within range, from any aspect. On anyone else, and out of the cone, it drains.
+        /// A shot fired now would carry it plus what this jet sees of the enemy's base threat (<see cref="BaseSeen"/>).
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
@@ -318,20 +319,22 @@ namespace AllTheCircles.Sim
             if (!a.Alive) { a.Built.Clear(); a.LockTargetId = -1; a.LockThreat = a.LockProgress = 0f; a.LockInRange = false; return; }
             Aircraft best = null;
             float most = 0f;
+            int picked = a.Input.Designated > 0 ? a.ContactId(a.Input.Designated - 1) : -1;
             foreach (var b in Aircraft)
             {
                 if (b == a || b.Team == a.Team) continue;
                 if (!b.Alive) { a.Built.Remove(b.Id); continue; }
                 a.Built.TryGetValue(b.Id, out float built);
-                float rate = BuildRate(a, b);
+                bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // a tight formation is one contact: designating it means any jet in it
+                float rate = mine ? BuildRate(a, b) : 0f;
                 built = rate > 0f ? Math.Min(th.MaxBuilt, built + rate * dt) : Math.Max(0f, built - th.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
-                if (built > most) { most = built; best = b; }
+                if (mine && built > most) { most = built; best = b; }
             }
             if (a.Missiles <= 0) best = null;
             if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best?.Id ?? -1;
-            a.LockThreat = best != null ? Math.Min(th.MaxMissile, best.BaseThreat + most) : 0f;
+            a.LockThreat = best != null ? Math.Min(th.MaxMissile, BaseSeen(a, best) + most) : 0f;
             a.LockProgress = SimMath.Clamp01(a.LockThreat / Math.Max(th.ShotLine, 1f));
             if (best == null) return;
             if (Time >= a.NextEnvelope)
@@ -343,7 +346,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Threat per second that <paramref name="a"/> builds on <paramref name="t"/> right now: 0 unless t is in the cone and in
-        /// range; then 0 from head-on to the beam, rising in a straight line to the full rate dead astern.
+        /// range. The full rate is from dead astern at no distance; it falls with the angle off the tail, to
+        /// <see cref="ThreatDef.BuildNose"/> of it head-on (<see cref="AspectShare"/>), and in a straight line with distance, to <see cref="ThreatDef.BuildFar"/> of it at the range limit.
         /// </summary>
         public static float BuildRate(Aircraft a, Aircraft t)
         {
@@ -351,10 +355,21 @@ namespace AllTheCircles.Sim
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
             if (d > th.Range || d < 1f || SimMath.Angle(a.Forward, to) > th.Cone * SimMath.Deg2Rad) return 0f;
-            // Angle off the target's nose, as seen from the target: 180 is dead astern.
-            float off = SimMath.Angle(t.Forward, -to) * SimMath.Rad2Deg;
-            return th.BuildAstern * SimMath.Clamp01((off - 90f) / 90f);
+            return th.BuildAstern * AspectShare(a, t) * SimMath.Lerp(1f, th.BuildFar, d / th.Range);
         }
+
+        /// <summary>1 from dead astern of <paramref name="t"/>, falling along <see cref="ThreatDef.BuildCurve"/> to <see cref="ThreatDef.BuildNose"/> head-on.</summary>
+        private static float AspectShare(Aircraft a, Aircraft t) => AspectShare(SimMath.Angle(t.Forward, a.Position - t.Position));
+
+        /// <summary>The same for an angle off the target's nose, in radians.</summary>
+        public static float AspectShare(float offNose) =>
+            SimMath.Lerp(WeaponDefs.Threat.BuildNose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Threat.BuildCurve));
+
+        /// <summary>
+        /// How much of <paramref name="t"/>'s base threat a shot from <paramref name="a"/> gets: all of it from behind, little
+        /// from ahead, where the flame is hidden. In full from ahead, two jets on the burner would trade missiles before every pass.
+        /// </summary>
+        public static float BaseSeen(Aircraft a, Aircraft t) => t.BaseThreat * AspectShare(a, t);
 
         /// <summary>Energy per unit mass: speed and height together, so a climb is not counted as energy spent.</summary>
         private static float SpecificEnergy(Aircraft a) => 0.5f * a.Velocity.LengthSquared() + SimMath.G * a.Position.Y;

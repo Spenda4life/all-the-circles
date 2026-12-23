@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 9; // 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
+        public const int Version = 10; // 10: an input names the designated enemy, the only one missiles lock; 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;
@@ -32,6 +32,7 @@ namespace AllTheCircles.Sim
         private const int MaxSessionRecords = 1 << 16;
 
         private const byte PitchBit = 1, RollBit = 2, ThrottleBit = 8, OverPullBit = 4 /* yaw before version 3 */, GunBit = 16, MissileBit = 32, FlareBit = 64, DelayBit = 128;
+        private const int DesignatedBit = 256;
 
         /// <summary>What builds the match: seed, team size, plans, people's jets and loadouts (as online, <see cref="MatchSetup"/>).</summary>
         public MatchStart Start;
@@ -157,8 +158,8 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// Header (magic, version, tuning fingerprint, protocol version, commit, ticks, checkpoint interval, flags, the match
         /// start, the jets' names), then deflated: each jet's inputs, each jet's views (a byte that says what changed, then
-        /// that), then the session records (tick, kind, seat, a flag byte, name), then the checkpoints. An input is a byte of flags (which
-        /// stick axes and whether the view delay changed since the jet's last tick, and the three buttons) and the changed
+        /// that), then the session records (tick, kind, seat, a flag byte, name), then the checkpoints. An input is two bytes of flags (which
+        /// stick axes and whether the view delay and the designated enemy changed since the jet's last tick, and the buttons) and the changed
         /// values as raw float bits: lossless, since a rounded stick would fly a different match.
         /// </summary>
         public byte[] ToBytes()
@@ -181,12 +182,13 @@ namespace AllTheCircles.Sim
                         int flags = (Changed(c.Pitch, prev.Pitch) ? PitchBit : 0) | (Changed(c.Roll, prev.Roll) ? RollBit : 0)
                                   | (Changed(c.Throttle, prev.Throttle) ? ThrottleBit : 0)
                                   | (c.FireGun ? GunBit : 0) | (c.FireMissile ? MissileBit : 0) | (c.Flares ? FlareBit : 0) | (c.OverPull ? OverPullBit : 0)
-                                  | (Changed(delay, prevDelay) ? DelayBit : 0);
-                        w.Write((byte)flags);
+                                  | (Changed(delay, prevDelay) ? DelayBit : 0) | (c.Designated != prev.Designated ? DesignatedBit : 0);
+                        w.Write((ushort)flags);
                         if ((flags & PitchBit) != 0) w.Write(Bits(c.Pitch) ^ Bits(prev.Pitch));
                         if ((flags & RollBit) != 0) w.Write(Bits(c.Roll) ^ Bits(prev.Roll));
                         if ((flags & ThrottleBit) != 0) w.Write(Bits(c.Throttle) ^ Bits(prev.Throttle));
                         if ((flags & DelayBit) != 0) w.Write(Bits(delay) ^ Bits(prevDelay));
+                        if ((flags & DesignatedBit) != 0) w.Write((byte)c.Designated);
                         prev = c;
                         prevDelay = delay;
                     }
@@ -276,11 +278,12 @@ namespace AllTheCircles.Sim
                     float delay = 0f;
                     for (int i = 0; i < n; i++)
                     {
-                        int flags = z.ReadByte();
+                        int flags = z.ReadUInt16();
                         if ((flags & PitchBit) != 0) c.Pitch = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Pitch));
                         if ((flags & RollBit) != 0) c.Roll = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Roll));
                         if ((flags & ThrottleBit) != 0) c.Throttle = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(c.Throttle));
                         if ((flags & DelayBit) != 0) delay = BitConverter.Int32BitsToSingle(z.ReadInt32() ^ Bits(delay));
+                        if ((flags & DesignatedBit) != 0) c.Designated = z.ReadByte();
                         c.FireGun = (flags & GunBit) != 0;
                         c.FireMissile = (flags & MissileBit) != 0;
                         c.Flares = (flags & FlareBit) != 0;

@@ -69,9 +69,9 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Mouse wheel | D-pad up, down | Zoom: move the camera closer or farther (16 to 90 m, 36 to start with; also while spectating). **Settings → Camera distance** is the same number, and it is remembered |
 | Left mouse | A | Gun (put the nose on the lead pip) |
-| Right mouse | B | Missile (wait for the box to go solid and the lock tone; TONE · OUT OF RANGE under it means too far) |
+| Right mouse | B | Missile, at the enemy you have designated and no other. Keep the nose on them: the bar under their ring fills from any side, fastest close behind; past the white mark it is a good shot and you hear the lock tone |
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
-| Tab | RB | Designate the next enemy out by range (white speed ring inside corner brackets; on every enemy a bigger ring is a closer jet; the exact range is read off the TSD's rings; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
+| Tab | RB | Designate the next enemy out by range: missiles lock only that one (white speed ring inside corner brackets; on every enemy a bigger ring is a closer jet; the exact range is read off the TSD's rings; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Enlarge the TSD over most of the screen, or shrink it back |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |

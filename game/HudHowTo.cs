@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// How the game works, on the front page (owner's ask, 2026-12-23): six small moving pictures with a line or two each, and
-    /// the controls under them. The pictures use the HUD's own marks (the donut, the threat bars, the lock box, the gun pip) so
+    /// the controls under them. The pictures use the HUD's own marks (the donut, the threat bars, the gun pip) so
     /// a player knows them in flight, and the numbers come from the rules in force. Jets are plain darts: nothing here depends
     /// on how the real ones are drawn.
     /// </summary>
@@ -28,13 +28,13 @@ namespace AllTheCircles.Game
             if (cw < 150 * _scale || ch < 150 * _scale) return; // a sliver of a window: the menu alone
             _howScale = Mathf.Min(cw / 440f, ch / 372f);
             string wing = Root.FreeForAll > 0 ? "LAST JET FLYING WINS" : "LAST TEAM FLYING WINS";
-            string gun = Prompt(Bind.Gun), missile = Prompt(Bind.Missile), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
+            string gun = Prompt(Bind.Gun), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
             int hits = Mathf.CeilToInt(AircraftDefs.Get(Root.PlayerJet).Health / Mathf.Max(WeaponDefs.Gun.Damage, 0.01f));
 
             Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
             Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
-            Card(3, "GET BEHIND, THEN FIRE", $"Nose on them from behind. When the bar passes the white mark, fire ({missile}).", PicMissile);
+            Card(3, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
             Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then fire in bursts ({gun}). {hits} hits bring a jet down.", PicGun);
             Card(5, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
             DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
@@ -184,22 +184,22 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Behind an enemy, the threat bar filling to a shot; no shot from in front of its wings.</summary>
+        /// <summary>Behind the picked enemy, the lock bar filling to a shot; it fills from anywhere, but slowly from the side and ahead.</summary>
         private void PicMissile()
         {
             var th = WeaponDefs.Threat;
             var foe = new Vector2(262f, 80f);
             float t = Loop(6f);
-            // Where threat builds: brightest dead astern, nothing ahead of the wings.
-            const int slices = 24;
+            // How fast threat builds from each side: brightest dead astern, faint ahead.
+            const int slices = 48;
             for (int i = 0; i < slices; i++)
             {
-                float a0 = Mathf.Pi / 2f + i * Mathf.Pi / slices, mid = a0 + Mathf.Pi / slices / 2f;
-                float share = 1f - Mathf.Abs(mid - Mathf.Pi) / (Mathf.Pi / 2f);
-                DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Pi / slices) * 78f }, new Color(Good, 0.05f + 0.4f * share));
+                float a0 = i * Mathf.Tau / slices, mid = a0 + Mathf.Pi / slices; // 0 is off its nose
+                float share = World.AspectShare(Mathf.Min(mid, Mathf.Tau - mid));
+                DrawColoredPolygon(new[] { foe, foe + Vector2.FromAngle(a0) * 78f, foe + Vector2.FromAngle(a0 + Mathf.Tau / slices) * 78f }, new Color(Good, 0.03f + 0.72f * share));
             }
-            DrawArc(foe, 78f, -Mathf.Pi / 2f, Mathf.Pi / 2f, 32, new Color(1, 1, 1, 0.14f), 1.5f, true);
-            Word(foe.X + 122f, foe.Y, "no shot\nfrom here", Dim, 14f);
+            DrawArc(foe, 78f, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.14f), 1.5f, true);
+            Word(foe.X + 118f, foe.Y, "slow\nfrom here", Dim, 14f);
             // You, swinging in behind it.
             float slide = Mathf.SmoothStep(0f, 1f, Step(0f, 1f, t));
             var me = new Vector2(62f, Mathf.Lerp(150f, foe.Y, slide));
@@ -218,11 +218,7 @@ namespace AllTheCircles.Game
                 DrawCircle(foe, 20f, new Color(1f, 0.7f, 0.25f, 0.9f - Step(5.5f, 6f, t) * 0.7f));
                 DrawCircle(foe, 11f, new Color(1f, 0.95f, 0.75f, 0.9f - Step(5.5f, 6f, t) * 0.7f));
             }
-            if (built > 0f && fly < 1f)
-            {
-                float b = Mathf.Lerp(34f, 19f, Mathf.Min(built / th.ShotLine, 1f));
-                Box(R(foe.X - b, foe.Y - b, b * 2, b * 2), good ? Warn : Amber, good ? 3 : 1.5f);
-            }
+            if (fly < 1f) SpeedDonut(foe, 24f, 0.6f, RedJet, true, 1f); // your pick, as in flight
             if (fly is > 0f and < 1f)
             {
                 var m = me.Lerp(foe, fly);
