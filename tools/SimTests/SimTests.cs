@@ -710,7 +710,7 @@ namespace AllTheCircles.Tests
             me.Frozen = true;
             var them = T.Jet(w, 1, new Vector3(-400, 5000, 700), SimMath.Right, 220f, new FixedPilot());
             int hits = 0;
-            T.Run(w, 1.5f, () =>
+            T.Run(w, 2.5f, () => // to the overheat and the last round's flight
             {
                 Vector3 aim = Gunnery.Aim(me, them, out _);
                 me.Rotation = SimMath.LookRotation(aim, SimMath.Up);
