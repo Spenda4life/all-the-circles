@@ -575,6 +575,31 @@ void fragment() {
 
         public void ClearTrails() { _tipL?.Clear(); _tipR?.Clear(); }
 
+        private float _shudder;
+        private static readonly FastNoiseLite Shudder = new FastNoiseLite { Frequency = 1f };
+
+        /// <summary>
+        /// The build-up to the stall, for every jet in view (<see cref="StallFeel"/>): the drawn jet shudders on its flight path, and
+        /// the vapour comes on in steps that can be read: a flickering sheet over the wings from the buffet's onset to the limit,
+        /// then the cloud off the wings from just short of the limit, thickest at the stall.
+        /// </summary>
+        private void BuffetLook(FlightBody b, float damp, float air, float dt, bool frozen)
+        {
+            if (!frozen) _shudder += dt * 24f;
+            float light = StallFeel.Light(b), deep = StallFeel.Deep(b);
+            float size = (0.007f * light + 0.028f * deep) * StallFeel.Shake; // rad
+            float N(float row) => Shudder.GetNoise2D(_shudder, row);
+            Rotation = new Vector3(N(10f), N(20f) * 0.5f, N(30f) * 1.6f) * size;
+
+            float alpha = Mathf.Abs(b.Alpha), limit = b.Fbw.MaxAlpha;
+            float sheet = Mathf.Clamp((alpha - b.Frame.SuctionLossStart) / Mathf.Max(limit - b.Frame.SuctionLossStart, 0.01f), 0f, 1f);
+            float puff = 1f - 0.45f * Mathf.Clamp(0.5f + N(40f), 0f, 1f); // it tears off in gusts, not as a steady film
+            _vapourMat.SetShaderParameter("amount", Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), Mathf.Pow(sheet, 1.5f) * air * puff) * damp);
+            float from = limit - 0.06f; // 3.5° short of the limit
+            float cloud = Mathf.Clamp((alpha - from) / Mathf.Max(b.BreakAngle - from, 0.01f), 0f, 1f);
+            _stallMat.SetShaderParameter("amount", Mathf.Pow(cloud, 1.3f) * (0.4f + 0.6f * puff) * air * Mathf.Max(damp, 0.6f));
+        }
+
         /// <summary>Show the flight state: surfaces, power, vapour. Called every drawn frame.</summary>
         public void Show(FlightBody b, float dt, bool frozen)
         {
@@ -622,6 +647,8 @@ void fragment() {
             float bleed = Mathf.Clamp((Mathf.Abs(b.Alpha) - b.Frame.SuctionLossStart) / Mathf.Max(b.Frame.StallAngle - b.Frame.SuctionLossStart, 0.01f), 0f, 1f) * air;
             _vapourMat.SetShaderParameter("amount", Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp);
             _stallMat.SetShaderParameter("amount", Mathf.Max(b.PastLimit, b.Stall) * air * Mathf.Max(damp, 0.6f));
+            if (StallFeel.New) BuffetLook(b, damp, air, dt, frozen);
+            else Rotation = Vector3.Zero;
             float m = b.Mach;
             _coneMat.SetShaderParameter("amount", Mathf.Clamp(1f - Mathf.Abs(m - 0.99f) / 0.05f, 0f, 1f) * damp);
             float vortex = Mathf.Clamp((b.G - 3f) / 3f, 0f, 1f) * damp;

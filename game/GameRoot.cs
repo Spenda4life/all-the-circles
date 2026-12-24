@@ -1091,6 +1091,7 @@ namespace AllTheCircles.Game
         {
             PollNetwork();
             InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
+            StallFeel.RumblePad(Player?.Body, World != null && Phase == Phase.Playing && Player != null && Player.Alive && !DevOpen && !MenuOpen);
             if (Updater.Installing) { _hud.TickCovered(); return; } // the installer is about to close the game: nothing may begin
             _controls.Refresh(GetWindow().HasFocus());
             MoveCursorWithStick(dt);

@@ -73,6 +73,16 @@ namespace AllTheCircles.Game
             }
         }
 
+        private static bool _rumbling;
+        /// <summary>Shakes the controller in use, for this frame and a little on; 0 and 0 stops it.</summary>
+        public static void Rumble(float weak, float strong)
+        {
+            bool on = _pad >= 0 && UsingPad && (weak > 0.02f || strong > 0.02f);
+            if (on) Input.StartJoyVibration(_pad, Mathf.Clamp(weak, 0f, 1f), Mathf.Clamp(strong, 0f, 1f), 0.15f);
+            else if (_rumbling && _pad >= 0) Input.StopJoyVibration(_pad);
+            _rumbling = on;
+        }
+
         /// <param name="focused">Controllers report even when another window is in front; ignore them then.</param>
         public static void Poll(PadMode mode, bool focused)
         {

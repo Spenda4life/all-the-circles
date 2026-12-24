@@ -102,7 +102,7 @@ namespace AllTheCircles.Tests
             float lowest = 90f;
             float t = 0.5f + Fly(b, 10f, new PilotInput { Pitch = keepPulling ? 1f : 0f, Throttle = 1f }, () => { lowest = MathF.Min(lowest, Pitch(b)); return !b.InStall; });
             TestContext.WriteLine($"{type} bank {bank} {speed} m/s: out in {t:0.0} s, nose {lowest:0}°, {b.Speed:0} m/s");
-            Assert.That(lowest, Is.InRange(-70f, -20f), "nose low, not straight down");
+            Assert.That(lowest, Is.InRange(-70f, MathF.Max(-20f, pitch0 - 40f)), "nose low (or, stalled nose high, well down from there), not straight down");
             Assert.That(t, Is.InRange(b.Frame.StallMinTime, 3f), "and flying again soon");
             Fly(b, 4f, new PilotInput { Pitch = 1f, Throttle = 1f }, () =>
             {

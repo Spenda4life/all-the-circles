@@ -25,6 +25,11 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(feel, "Over-g: seconds to see again", 0.25f, 10, 0.25f, () => Blackout.ClearTime, v => Blackout.ClearTime = v);
             Tuning.AddExternal(feel, "Final kill replay: seconds before the hit", 0.5f, 5, 0.1f, () => KillReplay.Lead, v => KillReplay.Lead = v);
             Tuning.AddExternal(feel, "Final kill replay: speed (1 = real time)", 0.1f, 1, 0.05f, () => KillReplay.Speed, v => KillReplay.Speed = v);
+            const string stall = "Stall entry";
+            Tuning.AddExternal(stall, "New buffet and vapour (0 = as before)", 0, 1, 1, () => StallFeel.New ? 1 : 0, v => StallFeel.New = v >= 0.5f);
+            Tuning.AddExternal(stall, "Buffet: shake", 0, 3, 0.1f, () => StallFeel.Shake, v => StallFeel.Shake = v);
+            Tuning.AddExternal(stall, "Buffet: sound", 0, 3, 0.1f, () => StallFeel.Volume, v => StallFeel.Volume = v);
+            Tuning.AddExternal(stall, "Buffet: controller rumble", 0, 1, 0.1f, () => StallFeel.Rumble, v => StallFeel.Rumble = v);
             Tuning.AddExternal(DonutPage, "Smallest beyond (NM)", 1, 15, 0.5f, () => DonutSize.FarNm, v => DonutSize.FarNm = v);
             Tuning.AddExternal(DonutPage, "Size out there (px)", 2, 20, 0.5f, () => DonutSize.FarSize, v => DonutSize.FarSize = v);
             Tuning.AddExternal(DonutPage, "Biggest inside (NM)", 0.1f, 2, 0.05f, () => DonutSize.NearNm, v => DonutSize.NearNm = v);
