@@ -37,6 +37,7 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
 - [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
+- [x] The host's lobby shows the public address friends type, with Copy and Hide (owner's ask, 2026-12-24)
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game

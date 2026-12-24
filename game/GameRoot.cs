@@ -89,6 +89,9 @@ namespace AllTheCircles.Game
         private PortMapSession.State? _lastPortState;
         /// <summary>Holds "yes" once the host said open it automatically, so later hostings don't ask again.</summary>
         private const string PortMapPath = "user://open-port.txt";
+        /// <summary>This hosting's look-up of the address friends type (null: not hosting, or a test run).</summary>
+        private System.Threading.Tasks.Task<string> _findAddress;
+        private bool _askAddress;
         private float _netLag, _netLoss;
         private bool _botSeat, _netStats;
         private ulong _tokenOverride;
@@ -230,7 +233,8 @@ namespace AllTheCircles.Game
         /// replay, play its debrief at 8x and quit at its end; issue #139). Offline too: --botseat (a bot flies your jet, for
         /// headless matches), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
         /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test) and --feedbackurl=URL
-        /// (where "Send feedback" goes, for trying a relay).
+        /// (where "Send feedback" goes, for trying a relay). --addressurl=URL: who a host asks for its public address; --quit and
+        /// --shot runs ask nobody without it.
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -260,7 +264,9 @@ namespace AllTheCircles.Game
                 else if (a == "--hostdebrief") _hostDebrief = true;
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
                 else if (a.StartsWith("--feedbackurl=")) Feedback.RelayUrl = v;
+                else if (a.StartsWith("--addressurl=")) { PublicAddress.Url = v; _askAddress = true; }
             }
+            _askAddress |= _quitAfter <= 0f && _shotDir == null;
             if (host) HostGame();
             else if (join != null) JoinGame(join);
         }
@@ -373,6 +379,7 @@ namespace AllTheCircles.Game
                 return;
             }
             HostAddresses = LanFinder.LocalAddresses();
+            FindAddress();
             NetOfferUpdate = false;
             if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
             else PortMapAsk = !_noPortMap;
@@ -406,6 +413,25 @@ namespace AllTheCircles.Game
         }
 
         public void DeclinePort() => PortMapAsk = false;
+
+        /// <summary>Ask which address this PC has on the internet. Hosting goes on whatever comes of it.</summary>
+        public void FindAddress() => _findAddress = _askAddress ? PublicAddress.Find(PublicAddress.Url, PublicAddress.Timeout) : null;
+        public bool CanFindAddress => _findAddress != null;
+        public bool FindingAddress => _findAddress is { IsCompleted: false };
+
+        /// <summary>
+        /// What friends on the internet type, or null when not known. A router that has the public address itself is believed
+        /// first: with a VPN on this PC, a server outside would see the VPN's.
+        /// </summary>
+        public string FriendsType
+        {
+            get
+            {
+                string address = PortMapStatus is { State: PortMapSession.State.Opened } pm ? pm.Address
+                    : _findAddress is { IsCompletedSuccessfully: true } found ? found.Result : null;
+                return address == null || Port == NetConfig.DefaultPort ? address : $"{address}:{Port}";
+            }
+        }
 
         /// <summary>This hosting's port mapping, or null when it didn't ask for one.</summary>
         public PortMapper.Snapshot PortMapStatus => _portMapId != 0 && _portMapper.Status.Id == _portMapId ? _portMapper.Status : null;
@@ -528,6 +554,7 @@ namespace AllTheCircles.Game
             if (_portMapId != 0) _portMapper.Stop();
             _portMapId = 0;
             PortMapAsk = false;
+            _findAddress = null;
             if (message != null) { NetMessage = message; NetOfferUpdate = offerUpdate; }
             if (was) ReturnToMenu();
         }

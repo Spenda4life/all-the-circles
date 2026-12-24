@@ -593,6 +593,7 @@ namespace AllTheCircles.Game
                 Text(R(rx, ry, w / 2f, 44 * _scale),
                     $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).", _desc);
                 ry += 48 * _scale;
+                if (DrawPublicAddress(rx, ry)) ry += 42 * _scale;
                 DrawInternetLine(rx, ry, w / 2f);
             }
             else
@@ -617,6 +618,33 @@ namespace AllTheCircles.Game
             }
         }
 
+        private float _copiedUntil;
+
+        /// <summary>The address friends on the internet type, with a copy button; it can be covered (streams, screenshots). False when there is nothing to show.</summary>
+        private bool DrawPublicAddress(float rx, float ry)
+        {
+            string address = Root.FriendsType;
+            // Behind a provider's shared address no forward reaches this PC, so there is no address to give.
+            if (Root.PortMapStatus?.State == PortMapSession.State.SharedAddress || (address == null && !Root.CanFindAddress)) return false;
+            string shown = address != null ? (PlayerSettings.HideAddress ? "<color=#aaaaaa>hidden</color>" : $"<color=white><b>{address}</b></color>")
+                : Root.FindingAddress ? "<color=#cccccc>looking it up…</color>" : "<color=#ffcc66>couldn't find it</color>";
+            Text(R(rx, ry + 6 * _scale, 370 * _scale, 24 * _scale), $"<color=white>Your public address:</color> {shown}", _label);
+            float bx = rx + 380 * _scale;
+            if (address != null)
+            {
+                bool copied = Time.GetTicksMsec() / 1000f < _copiedUntil;
+                if (Button(R(bx, ry, 90 * _scale, 32 * _scale), copied ? "Copied" : "Copy", _buttonCenter))
+                {
+                    DisplayServer.ClipboardSet(address);
+                    _copiedUntil = Time.GetTicksMsec() / 1000f + 2f;
+                }
+                if (Button(R(bx + 100 * _scale, ry, 80 * _scale, 32 * _scale), PlayerSettings.HideAddress ? "Show" : "Hide", _buttonCenter))
+                    PlayerSettings.HideAddress = !PlayerSettings.HideAddress;
+            }
+            else if (!Root.FindingAddress && Button(R(bx, ry, 120 * _scale, 32 * _scale), "Try again", _buttonCenter)) _pending = Root.FindAddress;
+            return true;
+        }
+
         /// <summary>
         /// The host lobby's internet part: first the question whether to open the port by UPnP, then what the router said
         /// (docs/network.md, "Opening the port by itself").
@@ -639,7 +667,7 @@ namespace AllTheCircles.Game
             if (pm == null)
             {
                 Text(R(rx, ry, w, 44 * _scale),
-                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address.", _desc);
+                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address. It only works once the port is open.", _desc);
                 if (Button(R(rx, ry + 48 * _scale, 240 * _scale, 32 * _scale), "Open the port automatically", _buttonCenter)) _pending = () => Root.OpenPort(false);
                 return;
             }
