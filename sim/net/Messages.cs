@@ -146,6 +146,14 @@ namespace AllTheCircles.Sim.Net
         public float Late, SpreadX, SpreadY;
     }
 
+    /// <summary>A ground target's place and health. What it is and whose comes from the match both ends built.</summary>
+    public struct GroundState
+    {
+        public int Id;
+        public Vector3 Position;
+        public float Share; // of its full health
+    }
+
     public struct MissileState
     {
         public int Id, ShooterId, Team, TargetId, TrackId;
@@ -173,9 +181,10 @@ namespace AllTheCircles.Sim.Net
         public MatchState State;
         public int Winner;
         public readonly List<AircraftState> Aircraft = new List<AircraftState>();
+        public readonly List<GroundState> Ground = new List<GroundState>();
         public readonly List<MissileState> Missiles = new List<MissileState>();
         public readonly List<RoundState> Rounds = new List<RoundState>();
-        /// <summary>Rounds that hit a jet lately: owner, serial and the host tick (the client stops flying them there).</summary>
+        /// <summary>Rounds that hit a jet or a ground target lately: owner, serial and the host tick (the client stops flying them there).</summary>
         public readonly List<(int OwnerId, int Serial, int Tick)> Spent = new List<(int, int, int)>();
         public readonly List<(int Team, int Id, SweepBlip Blip)> Sweep = new List<(int, int, SweepBlip)>();
         /// <summary>Missiles and rounds the last <see cref="Write"/> left out for want of room.</summary>
@@ -185,6 +194,7 @@ namespace AllTheCircles.Sim.Net
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
         private const int FullJetBytes = 2 + 12 * 4 + 16 + 8 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 8 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, heat
+        private const int GroundBytes = 1 + 2 + 12;
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1; // + lock
         private const int SpentBytes = 4;
@@ -198,6 +208,7 @@ namespace AllTheCircles.Sim.Net
             var s = new Snapshot { Tick = tick, Time = w.Time, State = w.State, Winner = w.Winner };
             foreach (var a in w.Aircraft)
                 s.Aircraft.Add(AircraftState.Of(a, acks != null && acks.TryGetValue(a.Id, out int ack) ? ack : -1));
+            foreach (var g in w.Ground) s.Ground.Add(new GroundState { Id = g.Id, Position = g.Position, Share = g.Share });
             foreach (var m in w.Missiles)
             {
                 if (!m.Alive) continue;
@@ -229,6 +240,7 @@ namespace AllTheCircles.Sim.Net
             w.State = State;
             w.Winner = Winner;
             foreach (var s in Aircraft) { var a = w.Get(s.Id); if (a != null) s.ApplyTo(a, w); }
+            ApplyGround(w);
             w.Missiles.Clear();
             foreach (var s in Missiles)
             {
@@ -244,11 +256,24 @@ namespace AllTheCircles.Sim.Net
             Sensors.Update(w);
         }
 
+        /// <summary>Puts the ground targets where this snapshot has them, with the health they have in it.</summary>
+        public void ApplyGround(World w)
+        {
+            foreach (var s in Ground)
+            {
+                var g = w.GetGround(s.Id);
+                if (g == null) continue;
+                g.PrevPosition = g.Position = s.Position;
+                g.Health = s.Share * g.MaxHealth;
+            }
+        }
+
         /// <summary>The bytes <see cref="Write"/> always writes for this client, whatever the budget.</summary>
         public int MandatoryBytes(int forId, int team)
         {
             int n = HeaderBytes;
             foreach (var a in Aircraft) n += a.Id == forId || forId < 0 ? FullJetBytes : PackedJetBytes;
+            n += 1 + Ground.Count * GroundBytes;
             n += 1;
             foreach (var (t, _, _) in Sweep) if (team < 0 || t == team) n += BlipBytes;
             return n + 3; // the missile, spent and round-group counts
@@ -291,6 +316,13 @@ namespace AllTheCircles.Sim.Net
                 w.U8((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0) | (full ? 8 : 0));
                 if (full) WriteFull(w, a);
                 else WritePacked(w, a);
+            }
+            w.U8(Ground.Count);
+            foreach (var g in Ground)
+            {
+                w.U8(g.Id);
+                w.U16(Math.Clamp((int)MathF.Ceiling(g.Share * 65535f), 0, 65535)); // rounded up: one still standing never reads 0
+                w.Vec3(g.Position);
             }
             int blips = w.Length;
             w.U8(0);
@@ -457,6 +489,8 @@ namespace AllTheCircles.Sim.Net
                 else ReadPacked(ref r, ref a);
                 s.Aircraft.Add(a);
             }
+            n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++) s.Ground.Add(new GroundState { Id = r.U8(), Share = r.U16() / 65535f, Position = r.Vec3() });
             n = r.U8();
             for (int i = 0; i < n && r.Ok; i++)
             {

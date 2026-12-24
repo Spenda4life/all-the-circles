@@ -43,6 +43,21 @@ namespace AllTheCircles.Sim.Flight
             foreach (float h in Heights) { Min = Math.Min(Min, h); Max = Math.Max(Max, h); }
         }
 
+        /// <summary>
+        /// Ground levelled for an airfield (<see cref="Levelled"/>), in the sim's metres: flat at <see cref="PadHeight"/>
+        /// inside <see cref="PadRadius"/>, back to the map's own by <see cref="PadBlend"/>. No pad: the radius is 0.
+        /// The game's ground shader does the same sum on the same samples, so what you see is still what you hit.
+        /// </summary>
+        public float PadX { get; private set; }
+        public float PadZ { get; private set; }
+        public float PadHeight { get; private set; }
+        public float PadRadius { get; private set; }
+        public float PadBlend { get; private set; }
+
+        /// <summary>The same ground with a level round pad in it; the map itself is not changed.</summary>
+        public Terrain Levelled(float x, float z, float height, float radius, float blend) =>
+            new Terrain(this, OriginI, OriginJ) { PadX = x, PadZ = z, PadHeight = height, PadRadius = radius, PadBlend = blend };
+
         private Terrain(Terrain map, int i, int j)
         {
             Heights = map.Heights;
@@ -58,7 +73,14 @@ namespace AllTheCircles.Sim.Flight
 
         private static int Wrap(int i) => ((i % Size) + Size) % Size;
 
-        public float Sample(int i, int j) => Heights[Wrap(j + OriginJ) * Size + Wrap(i + OriginI)];
+        public float Sample(int i, int j)
+        {
+            float h = Heights[Wrap(j + OriginJ) * Size + Wrap(i + OriginI)];
+            if (PadRadius <= 0f) return h;
+            float dx = i * Cell - PadX, dz = j * Cell - PadZ, d2 = dx * dx + dz * dz;
+            if (d2 >= PadBlend * PadBlend) return h;
+            return PadHeight + (h - PadHeight) * SmoothStep(PadRadius, PadBlend, MathF.Sqrt(d2));
+        }
 
         /// <summary>Ground height at sim x, z (metres), bilinear between samples. Water is not included.</summary>
         public float Height(float x, float z)

@@ -41,6 +41,17 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [ ] Connect without port forwarding, by swapping addresses (owner's ask, 2026-12-24): built as a test and passes through simulated routers; still to try between two homes
 - [ ] A relay or rented server, so nobody has to forward a port
 
+## Attack and defend
+One team defends an airfield, the other destroys it ([design.md](design.md#attack-and-defend); owner's ask, 2026-12-24).
+- [x] The rules, the field on the terrain, lock, missiles and guns on it, and the four ways it ends
+- [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
+- [x] The field drawn in the debrief, with its health and the mark where it was destroyed
+- [x] Bots that attack and defend it, and their numbers in design.md
+- [ ] A look at South coast's field, which has a 710 m rise beside it
+- [ ] Bots fly into the ground more often here than in other modes (about 1% of jets at 4v4 on Hard)
+- [ ] Attackers' start distance from the field differs by up to 5 km with the end they draw: measure it from the field
+- [ ] Play-tested
+
 ## Paused: find the game
 Test both bars from the vision before building more. Resumes after online play.
 

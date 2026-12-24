@@ -1,3 +1,4 @@
+using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
 
@@ -32,13 +33,24 @@ namespace AllTheCircles.Game
             BuildStreaks();
         }
 
-        /// <summary>Draws the map with this terrain's origin in the middle: each match starts at its own spot on the same map.</summary>
-        public void Show(Terrain terrain)
+        /// <summary>
+        /// Draws the map with this terrain's origin in the middle: each match starts at its own spot on the same map. With its
+        /// levelled pad, and the runway, taxiway and apron of <paramref name="field"/> painted on it (null: none).
+        /// </summary>
+        public void Show(Terrain terrain, GroundTarget field = null)
         {
             Terrain = terrain;
             // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
             _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
+            _groundMaterial.SetShaderParameter("grid_origin", new Vector2(terrain.OriginI, terrain.OriginJ));
+            _groundMaterial.SetShaderParameter("pad", new Vector4(terrain.PadX, terrain.PadZ, terrain.PadRadius, terrain.PadBlend));
+            _groundMaterial.SetShaderParameter("pad_height", terrain.PadHeight);
+            _groundMaterial.SetShaderParameter("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
+            BurnField(0f);
         }
+
+        /// <summary>How scorched the ground round the airfield's buildings is, 0 to 1.</summary>
+        public void BurnField(float burnt) => _groundMaterial.SetShaderParameter("burnt", burnt);
 
         /// <summary>Call every frame after the camera has moved. <paramref name="air"/> is the jet's velocity (m/s).</summary>
         public void Follow(Camera3D cam, Vector3 air)
@@ -180,6 +192,7 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("heights", heights);
             mat.SetShaderParameter("tile", Terrain.Tile);
             mat.SetShaderParameter("cell", Terrain.Cell);
+            mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
             _groundMaterial = mat;
             Show(Terrain);
             mat.SetShaderParameter("detail", Noise(512, 0.012f, 3, false));
@@ -204,8 +217,74 @@ uniform float cell;
 uniform vec2 origin;
 varying vec3 wpos;
 
+uniform vec2 grid_origin;  // the sample at the sim's x = 0, z = 0
+uniform vec4 pad;          // the ground levelled for an airfield: sim x, z, radius, and where it is the map's own again
+uniform float pad_height;
+uniform vec4 field;        // the airfield: sim x, z, and the way its runway lies (0, 0: none)
+uniform vec2 runway;       // half its length and width
+uniform float burnt;
+
+// Terrain.Sample's sum: h at sim position s, levelled round the pad.
+float levelled(float h, vec2 s) { return pad_height + (h - pad_height) * smoothstep(pad.z, pad.w, distance(s, pad.xy)); }
+
+// One sample of the height grid, as Terrain.Sample gives it.
+float grid(vec2 ij) { return levelled(texelFetch(heights, ivec2(mod(ij + grid_origin, tile / cell)), 0).r, ij * cell); }
+
 // Godot z is sim -z; the height grid is in sim x, z.
-float H(vec2 xz, float lod) { return textureLod(heights, (vec2(xz.x, -xz.y) + origin) / tile, lod).r; }
+float H(vec2 xz, float lod) {
+    vec2 s = vec2(xz.x, -xz.y);
+    float h = textureLod(heights, (s + origin) / tile, lod).r;
+    if (pad.z <= 0.0 || distance(s, pad.xy) > pad.w + 2.0 * cell) return h;
+    // Level the samples, then blend between them, as the sim does; far off, where the heights are blurred, level the blend.
+    float far = levelled(h, s);
+    if (lod >= 1.0) return far;
+    vec2 ij = floor(s / cell), f = s / cell - ij;
+    float near = mix(mix(grid(ij), grid(ij + vec2(1.0, 0.0)), f.x), mix(grid(ij + vec2(0.0, 1.0)), grid(ij + vec2(1.0, 1.0)), f.x), f.y);
+    return mix(near, far, lod);
+}
+
+// How much of a pixel (blur m wide) a rectangle covers.
+float slab(vec2 p, vec2 at, vec2 size, float blur) {
+    vec2 d = abs(p - at) - size, w = min(vec2(1.0), 2.0 * size / blur);
+    vec2 c = 1.0 - smoothstep(vec2(-0.5 * blur), vec2(0.5 * blur), d);
+    return c.x * c.y * w.x * w.y;
+}
+
+// The airfield's paving over the ground's colour. p: across it to the right, and along it (m from its middle).
+vec3 paved(vec3 col, vec2 p, float blur, float fine, float grain, float snow) {
+    const float RUN = -150.0, TAXI = -100.0;
+    float L = runway.x, W = runway.y;
+    vec3 asphalt = vec3(0.085, 0.09, 0.1) * (0.85 + 0.3 * grain), concrete = vec3(0.40, 0.395, 0.37) * (0.88 + 0.24 * fine);
+    vec3 white = vec3(0.85), yellow = vec3(0.8, 0.6, 0.08);
+    // Mown grass round it all, or snow rolled flat.
+    vec3 lawn = mix(vec3(0.27, 0.34, 0.13), vec3(0.62, 0.65, 0.70), snow);
+    col = mix(col, lawn * (0.94 + 0.12 * step(0.5, fract(p.y / 60.0))), 0.7 * slab(p, vec2(RUN + 45.0, 0.0), vec2(125.0, L + 60.0), 40.0));
+    // Taxiway, its links to the runway, and the apron the hangars stand on.
+    float taxi = slab(p, vec2(TAXI, 0.0), vec2(9.0, L - 8.0), blur);
+    vec2 q = vec2(p.x, abs(p.y)); // links at both ends and either side of the middle
+    taxi = max(taxi, max(slab(q, vec2(0.5 * (RUN + TAXI), L - 17.0), vec2(30.0, 9.0), blur), slab(q, vec2(0.5 * (RUN + TAXI), 200.0), vec2(30.0, 9.0), blur)));
+    float apron = slab(p, vec2(-14.0, 0.0), vec2(82.0, 92.0), blur);
+    col = mix(col, asphalt * 1.7, taxi);
+    col = mix(col, concrete, apron);
+    vec2 joint = abs(fract(p / 10.0) - 0.5) * 10.0;
+    col *= 1.0 - 0.25 * apron * (1.0 - smoothstep(0.1, 0.1 + 0.5 * blur, 5.0 - max(joint.x, joint.y))) * clamp(1.0 - blur / 3.0, 0.0, 1.0);
+    float lead = max(slab(p, vec2(TAXI, 0.0), vec2(0.3, L - 17.0), blur), max(slab(p, vec2(-50.0, 0.0), vec2(0.3, 70.0), blur), slab(vec2(p.x, abs(p.y)), vec2(-75.0, 70.0), vec2(25.0, 0.3), blur)));
+    for (int i = -1; i <= 1; i++) lead = max(lead, slab(p, vec2(-19.0, 34.0 * float(i)), vec2(31.0, 0.3), blur));
+    col = mix(col, yellow, lead);
+    // The runway: edge lines, centre dashes, threshold bars, aiming points, and the rubber where they touch down.
+    float strip = slab(p, vec2(RUN, 0.0), vec2(W, L), blur);
+    float x = p.x - RUN, a = abs(x), end = L - abs(p.y);
+    vec3 run = asphalt * (1.0 - 0.35 * slab(vec2(x, end), vec2(0.0, 260.0), vec2(8.0, 190.0), 30.0));
+    float marks = slab(vec2(a, p.y), vec2(W - 1.5, 0.0), vec2(0.6, L - 3.0), blur);
+    marks = max(marks, slab(vec2(x, abs(fract(p.y / 50.0) - 0.5) * 50.0), vec2(0.0), vec2(0.5, 15.0), blur) * step(60.0, end));
+    for (int i = 0; i < 5; i++) marks = max(marks, slab(vec2(a, end), vec2(3.0 + 3.6 * float(i), 22.0), vec2(1.1, 16.0), blur));
+    marks = max(marks, slab(vec2(a, end), vec2(9.0, 300.0), vec2(3.5, 24.0), blur));
+    marks = max(marks, slab(vec2(a, end), vec2(9.0, 150.0), vec2(2.5, 11.0), blur));
+    col = mix(col, mix(run, white, marks * (0.8 + 0.2 * grain)), strip);
+    // Scorched ground round the buildings.
+    float scorch = burnt * (1.0 - smoothstep(20.0, 105.0, length(p) + (fine - 0.5) * 90.0 + (grain - 0.5) * 30.0));
+    return mix(col, vec3(0.035, 0.03, 0.028), 0.9 * scorch);
+}
 
 void vertex() {
     vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -242,6 +321,11 @@ void fragment() {
     snow *= smoothstep(0.45, 0.7, grain * 0.6 + fine * 0.7);
     col = mix(col, vec3(0.78, 0.8, 0.84), snow);
     col *= mix(1.0, 0.82 + 0.36 * grain, exp(-dist / 2500.0));
+
+    if (field.zw != vec2(0.0)) {
+        vec2 s = vec2(xz.x, -xz.y) - field.xy, p = vec2(dot(s, vec2(field.w, -field.z)), dot(s, field.zw));
+        if (max(abs(p.x), abs(p.y)) < 900.0) col = paved(col, p, max(length(fwidth(xz)) * 0.7, 0.02), fine, grain, smoothstep(2050.0, 2300.0, h));
+    }
 
     ALBEDO = col;
     ROUGHNESS = mix(0.95, 0.55, snow);

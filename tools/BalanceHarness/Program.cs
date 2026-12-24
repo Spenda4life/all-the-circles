@@ -41,6 +41,10 @@ using AllTheCircles.Sim.Flight;
 //       Free-for-all (FreeForAllRun.cs): the game's own bot matches at each size (default 3, 5 and 8): how long they last, how
 //       they end, how the kills come, and the share of wins by jet type against its share of the seats.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- airfield [matches] [sizes] [easy|medium|hard]
+//       Attack and defend (AirfieldRun.cs) on Hard bots unless told otherwise (default sizes 1, 2 and 4): the attackers' share
+//       of the wins, how the matches end, what hit the field, and crashes.
+//
 //   dotnet run -c Release --project tools/BalanceHarness -- levels [matches] [sizes]
 //       Bot levels (LevelsRun.cs): Hard v Medium, Medium v Easy and Hard v Easy in the game's own matches (default sizes 1, 2
 //       and 4), each seed flown twice with the sides swapped.
@@ -91,6 +95,7 @@ bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool levelsMode = argList.Count > 0 && argList[0] == "levels";
 bool ffaMode = argList.Count > 0 && argList[0] == "ffa";
+bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 BotLevels.Default = 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
@@ -99,7 +104,7 @@ if (argList.Count > 1 && argList[0] == "simrun")
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
     return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null, determinism);
 }
-if (plansMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode) argList.RemoveAt(0);
+if (plansMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode || airfieldMode) argList.RemoveAt(0);
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
     return debriefMode ? ReplayCheck.DebriefFile(argList[0], Terrain.Shared) : ReplayCheck.PlayFile(argList[0], Terrain.Shared);
@@ -117,7 +122,7 @@ int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var
 float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : airfieldMode ? "airfield" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -148,6 +153,7 @@ void RunMode()
     if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), report);
     else if (levelsMode) LevelsRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 4 }, terrain, report);
     else if (ffaMode) FreeForAllRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 3, 5, 8 }, terrain, report);
+    else if (airfieldMode) AirfieldRun.Run(matches, argList.Skip(1).ToArray(), terrain, report);
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
         argList.Count > 2 ? argList[2].Split(',') : null);

@@ -63,7 +63,8 @@ namespace AllTheCircles.Sim
         public bool HasEnd => Shots.Count > 0 && Shots[Shots.Count - 1].State == MatchState.Over;
 
         /// <summary>
-        /// The kill that ended the match: a jet shot down (by a SAM site too), a mid-air, or a jet flown into the ground or sea. None when time ran out.
+        /// The kill that ended the match: a jet shot down (by a SAM site too), a mid-air, or a jet flown into the ground or sea. None when time ran out. Nor when a
+        /// ground target went: the airfield ended it, and the replay films one jet going for another, even if a jet died on that same tick.
         /// </summary>
         public bool FinalKill(out SimEvent kill)
         {
@@ -73,7 +74,9 @@ namespace AllTheCircles.Sim
             bool found = false;
             foreach (var e in Events)
             {
-                if (e.Type != SimEventType.Kill || TickOf(e) != end) continue;
+                if (TickOf(e) != end) continue;
+                if (e.Type == SimEventType.GroundKill) { kill = default; return false; }
+                if (e.Type != SimEventType.Kill) continue;
                 if (found && (e.ActorId < 0 || kill.ActorId >= 0)) continue; // two on one tick: the first, a shot before a crash
                 kill = e;
                 found = true;
@@ -272,6 +275,10 @@ namespace AllTheCircles.Sim
                 if (_deaths.TryGetValue(a.Id, out int died)) s.Alive = Tick < died;
                 s.ApplyTo(a, w);
             }
+
+            Snapshot last = _shots[0];
+            foreach (var s in _shots) { if (s.Tick > Tick) break; last = s; }
+            last.ApplyGround(w);
 
             w.Missiles.Clear();
             foreach (var kv in _missiles)

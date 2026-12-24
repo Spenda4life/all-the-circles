@@ -231,6 +231,8 @@ namespace AllTheCircles.Game
                 if (Button(r, $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
             }
             y += 40 * _scale;
+            DrawModes(x, y);
+            y += 40 * _scale;
             DrawFreeForAllSizes(x, y);
             y += 40 * _scale;
             DrawBotLevels(x, y);
@@ -270,12 +272,24 @@ namespace AllTheCircles.Game
             DrawHowTo(R(hx, 30 * _scale, W - hx - 32 * _scale, H - (30 + 76) * _scale));
         }
 
+        /// <summary>What a team match is about: the other team, or an airfield one side attacks and the other defends.</summary>
+        private void DrawModes(float x, float y)
+        {
+            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Mode</color>", _label);
+            for (int i = 0; i < 2; i++)
+            {
+                bool field = i == 1;
+                if (Button(R(x + (104 + i * 106) * _scale, y, (i == 0 ? 102 : 178) * _scale, 32 * _scale), field ? "Attack and defend" : "Dogfight", _buttonCenter, Root.FreeForAll == 0 && Root.Airfield == field))
+                { Root.Airfield = field; Root.FreeForAll = 0; }
+            }
+        }
+
         /// <summary>The free-for-all's sizes in a row under the team sizes: picking one of either row drops the other.</summary>
         private void DrawFreeForAllSizes(float x, float y)
         {
             Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Free for all</color>", _label);
             for (int n = NetConfig.MinFreeForAll; n <= NetConfig.MaxFreeForAll; n++)
-                if (Button(R(x + (104 + (n - NetConfig.MinFreeForAll) * 48) * _scale, y, 44 * _scale, 32 * _scale), $"{n}", _buttonCenter, Root.FreeForAll == n)) Root.FreeForAll = n;
+                if (Button(R(x + (104 + (n - NetConfig.MinFreeForAll) * 48) * _scale, y, 44 * _scale, 32 * _scale), $"{n}", _buttonCenter, Root.FreeForAll == n)) { Root.FreeForAll = n; Root.Airfield = false; }
         }
 
         /// <summary>How good the bots are: one choice for all of them, wingmen too. Hosting, it is everyone's.</summary>
@@ -485,7 +499,7 @@ namespace AllTheCircles.Game
                         if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
                         continue;
                     }
-                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {(g.FreeForAll > 0 ? $"free for all, {g.FreeForAll} jets" : $"{g.TeamSize}v{g.TeamSize}")}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
+                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {(g.FreeForAll > 0 ? $"free for all, {g.FreeForAll} jets" : $"{g.TeamSize}v{g.TeamSize}{(g.Airfield ? ", attack and defend" : "")}")}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
                     string addr = g.Address;
                     if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
                     y += 46 * _scale;
@@ -604,6 +618,8 @@ namespace AllTheCircles.Game
                 for (int n = 1; n <= 4; n++)
                     if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
                 ry += 40 * _scale;
+                DrawModes(rx, ry);
+                ry += 40 * _scale;
                 DrawFreeForAllSizes(rx, ry);
                 ry += 40 * _scale;
                 DrawBotLevels(rx, ry);
@@ -627,6 +643,8 @@ namespace AllTheCircles.Game
             {
                 string status = client.HostInMatch ? "A match is on. You'll be in the next one." : $"Waiting for {client.HostName} to launch.";
                 Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>{status}</color>", _label);
+                ry += 28 * _scale;
+                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Match</color> <color=#aaaaaa>{(ffa > 0 ? $"free for all, {ffa} jets" : client.Airfield ? $"{size}v{size}, attack and defend an airfield" : $"{size}v{size}")}</color>", _label);
                 ry += 28 * _scale;
                 Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Bots</color> <color=#aaaaaa>{BotLevels.All[client.Level].Name}, the host's pick</color>", _label);
                 ry += 36 * _scale;
@@ -799,7 +817,7 @@ namespace AllTheCircles.Game
                 Text(R(x + 1.5f * _scale, y + 1.5f * _scale, w, h), $"<color=#000000>{killer.Name}</color>", _labelCenter); // a shadow, to be read over a cloud
                 Text(R(x, y, w, h), $"<color=#{Visuals.TeamColor(killer.Team).Lightened(0.35f).ToHtml(false)}>{killer.Name}</color>", _labelCenter);
             }
-            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"Final kill · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
+            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"{(Root.KillCamOfField ? "Airfield destroyed" : "Final kill")} · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
                 _pending = Root.EndKillCam;
         }
 
@@ -810,7 +828,7 @@ namespace AllTheCircles.Game
             string result = w.Winner < 0 ? "DRAW" : w.Winner == Root.Player.Team ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
-                $"<color=white>{World.WinnerText(w.FreeForAll, w.Winner, id => w.Get(id).Name)} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
+                $"<color=white>{(w.Airfield != null ? $"{FieldOutcome(w)} · " : "")}{World.WinnerText(w.FreeForAll, w.Winner, id => w.Get(id).Name)} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
             string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt(Bind.ToMenu)}: leave the game"
                 : $"{InputReader.Prompt(Bind.Restart)}: fly again · {InputReader.Prompt(Bind.ToMenu)}: {(Root.Server != null ? "lobby" : "menu")}") +
                   (Root.CanDebriefMatch ? $" · {InputReader.Prompt(Bind.OpenDebrief)}: debrief" : "");
@@ -855,6 +873,7 @@ namespace AllTheCircles.Game
             var me = view.Me;
 
             DrawTeamStatus(w);
+            DrawFieldStatus(w);
             DrawFeed();
             if (view.Live && Root.Client != null && Root.Client.State == OnlineClient.Status.Reconnecting)
                 Text(R(0, H * 0.3f, W, 40 * _scale), $"<color=#ffcc66>Lost the host, reconnecting… {Root.Client.ReconnectSecondsLeft:0} s</color>", _labelCenter);
@@ -883,6 +902,7 @@ namespace AllTheCircles.Game
             if (!_view.TsdLarge) // enlarged, the TSD covers where these are drawn
             {
                 DrawContactsFor(me);
+                DrawFieldMark(w, me);
                 DrawDesignationArrow(me);
                 DrawLockMeter(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
                 DrawGunPipper(w, me, mePos);
@@ -981,6 +1001,11 @@ namespace AllTheCircles.Game
         {
             if (_view.ShotRefused && me.Missiles <= 0)
                 Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), w.ShotBlocker(me), _big.With(Warn));
+            if (World.Hostile(w.GetGround(me.LockTargetId), me.Team))
+            {
+                if (FieldOnScreen(w, out var f, out float r)) DrawLockBar(me, new Vector2(f.X, f.Y + r + 17 * _scale));
+                return;
+            }
             var t = w.Get(me.LockTargetId);
             // On the contact that stands for its formation: a meter beside it would give the others away.
             if (t == null || !t.Alive) return;
@@ -994,17 +1019,24 @@ namespace AllTheCircles.Game
         private void DrawLockBar(Aircraft me, Vector2 at) => Bar(R(at.X - 60 * _scale, at.Y, 120 * _scale, 7 * _scale), me.Lock / Mathf.Max(WeaponDefs.Lock.Max, 1f), Warn);
 
         /// <summary>
-        /// Lead pip on the nearest enemy in gun range: where the nose has to point for rounds fired now to meet it.
+        /// Lead pip on the nearest enemy in gun range, or on the airfield when that is what is designated: where the nose has to point for rounds fired now to meet it.
         /// It allows for drag, drop and the target's turn.
         /// </summary>
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
-            Aircraft t = HudView.GunTarget(w, me, out float best);
-            if (t == null) return;
-            var aim = Gunnery.Aim(me, t, out _);
+            SVec3 aim;
+            float good = 1200f, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
+            if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
+            {
+                aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);
+                good = 1800f;
+                off = Mathf.Atan(0.6f * g.Radius / Mathf.Max(best, 1f));
+            }
+            else if (HudView.GunTarget(w, me, out best) is { } t) aim = Gunnery.Aim(me, t, out _);
+            else return;
             if (Project(mePos + aim.G() * _view.AimRange, out var pp))
             {
-                bool on = SimMath.Angle(me.Forward, aim) < Mathf.DegToRad(0.6f) && best < 1200f;
+                bool on = SimMath.Angle(me.Forward, aim) < off && best < good;
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);

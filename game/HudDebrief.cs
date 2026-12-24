@@ -55,7 +55,7 @@ namespace AllTheCircles.Game
             // Top: what is on screen.
             Fill(R(0, 0, W, DebriefScreen.HudTop * _scale), new Color(0, 0, 0, hud != null ? 0.85f : 0.45f));
             string winner = d.Winner < 0 ? "no winner" : d.FreeForAll ? $"{d.Jets[d.Winner].Name} won" : $"{World.TeamName(d.Winner)} team won";
-            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{(d.FreeForAll ? $"Free for all, {d.Jets.Count} jets" : $"{d.Jets.Count / 2}v{d.Jets.Count / 2}")} · {DebriefPlayer.Clock(d.Duration)} · {winner}</color>", _label);
+            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{(d.FreeForAll ? $"Free for all, {d.Jets.Count} jets" : $"{d.Jets.Count / 2}v{d.Jets.Count / 2}")} · {DebriefPlayer.Clock(d.Duration)} · {winner}{(d.Ground.Count > 0 ? $" · airfield {Mathf.Ceil(100f * d.Ground[0].HealthAt(p.Time * SimConfig.TickRate) / d.Ground[0].MaxHealth):0}%" : "")}</color>", _label);
             var marks = screen.Marks;
             bool watching = Root.WatchingHostDebrief;
             screen.WheelTaken = false;
@@ -264,6 +264,7 @@ namespace AllTheCircles.Game
                     DrawLine(c + new Vector2(0, -s), c + new Vector2(0, s * 1.2f), col, t);
                     DrawPolyline(new[] { c + new Vector2(-s * 0.7f, -s * 0.2f), c + new Vector2(0, -s), c + new Vector2(s * 0.7f, -s * 0.2f) }, col, t, true);
                     break;
+                case MarkShape.Block: Fill(new Rect2(c - new Vector2(s, s), new Vector2(2f * s, 2f * s)), col); break; // the airfield gone
                 default: DrawLine(c + new Vector2(0, -s * 1.6f), c + new Vector2(0, s * 1.6f), col, t * 1.5f); break;
             }
         }

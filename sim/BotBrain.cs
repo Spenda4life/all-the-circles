@@ -63,7 +63,7 @@ namespace AllTheCircles.Sim
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
-    public sealed class BotBrain : IPilot
+    public sealed partial class BotBrain : IPilot
     {
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.Level"/>).</summary>
@@ -134,14 +134,20 @@ namespace AllTheCircles.Sim
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             input = new ControlInput(); // start clean: held buttons must not stick
-            Extending = Jinking = false;
+            Extending = Jinking = _diving = false;
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
             var target = PickTarget(w, me) ?? Tally(w);
+            bool strikes = false;
+            if (w.Airfield != null)
+            {
+                target = AirfieldTarget(w, me, target);
+                strikes = target == null && Attacking(w, me) && Strikes(w, me);
+            }
             if (target != null) input.Designated = target.Id + 1;
 
-            bool planned = Role != null && me.LeaderId < 0;
+            bool planned = Role != null && me.LeaderId < 0 && w.Airfield == null;
             float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
             // A silent role flies with its radar off, on eyes and the team's datalink, until it is near where the enemy should be.
             if (SimConfig.RadarWarning)
@@ -157,12 +163,14 @@ namespace AllTheCircles.Sim
                 _gunOn = input.FireGun ? _gunOn + dt : 0f;
                 if (_gunOn < Level.GunDelay) input.FireGun = false;
             }
+            else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
             {
                 _lastChance = -1f; _extendUntil = 0f;
                 maxG = 4f;
                 if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
+                else if (w.Airfield != null) desired = Guard(w, me, target, ref speed, ref burner);
                 else desired = Advance(w, me, target);
                 if (me.LeaderId >= 0) burner = true;
             }
@@ -174,7 +182,7 @@ namespace AllTheCircles.Sim
                 maxG = 9f;
             }
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
-            desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
+            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
             Autopilot.Steer(me, desired, ref input, maxG);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
             if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * SimConfig.BotLimiterFloor)
@@ -426,13 +434,7 @@ namespace AllTheCircles.Sim
 
             if (Style.Tactics && !(SimMath.Angle(me.Forward, lead) < Level.PressOn * SimMath.Deg2Rad) && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
 
-            if (w.Time >= _nextWobble)
-            {
-                float wobble = Level.Wobble * SimMath.Lerp(3f, 0.5f, Skill) * SimMath.Deg2Rad;
-                _nextWobble = w.Time + _rng.Range(0.4f, 1.2f);
-                _aimYaw = _rng.Range(-wobble, wobble);
-                _aimPitch = _rng.Range(-wobble, wobble);
-            }
+            Wobble(w);
             Vector3 aim = Style.Guns && d < 1600f ? lead : SimMath.SafeNormalize(to + target.Velocity * Math.Min(d / 600f, 4f), dir);
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
@@ -504,6 +506,16 @@ namespace AllTheCircles.Sim
             }
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        /// <summary>The wander of a pilot's aim, picked anew about once a second.</summary>
+        private void Wobble(World w)
+        {
+            if (w.Time < _nextWobble) return;
+            float wobble = Level.Wobble * SimMath.Lerp(3f, 0.5f, Skill) * SimMath.Deg2Rad;
+            _nextWobble = w.Time + _rng.Range(0.4f, 1.2f);
+            _aimYaw = _rng.Range(-wobble, wobble);
+            _aimPitch = _rng.Range(-wobble, wobble);
         }
 
         /// <summary>
@@ -828,6 +840,16 @@ namespace AllTheCircles.Sim
             return n > 0 ? sum / n : SimMath.Flat(me.Position);
         }
 
+        /// <summary>Round and round a post, about 4 km from it, at a height over the ground.</summary>
+        private static Vector3 Circle(World w, Aircraft me, Vector3 post, float height)
+        {
+            Vector3 off = SimMath.Flat(post - me.Position);
+            float k = off.Length() / 4000f;
+            float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);
+            Vector3 orbit = SimMath.Yaw(SimMath.SafeNormalize(off, SimMath.SafeNormalize(SimMath.Flat(me.Forward), SimMath.Forward)), angle * SimMath.Deg2Rad);
+            return Autopilot.HoldHeight(w, me, orbit, height);
+        }
+
         /// <summary>Fly this jet's part of the plan toward the enemy: its offset from the team's line, its height, its place in the order.</summary>
         private Vector3 Approach(World w, Aircraft me, Aircraft target, ref float speed, ref bool burner)
         {
@@ -841,12 +863,7 @@ namespace AllTheCircles.Sim
                 // A combat air patrol: circle a point at home, offset by the role, and wait.
                 Vector3 home = Home(w, me.Team);
                 Vector3 ownRight = SimMath.Yaw(SimMath.SafeNormalize(-home, ahead), MathF.PI * 0.5f); // the team's own right as it faces the enemy, like its start
-                Vector3 post = home * 0.8f + ownRight * r.Lateral;
-                Vector3 off = SimMath.Flat(post - me.Position);
-                float k = off.Length() / 4000f;
-                float angle = k >= 1f ? 90f * (1f - SimMath.Clamp01((k - 1f) / 0.6f)) : 90f + 50f * (1f - k);
-                Vector3 orbit = SimMath.Yaw(SimMath.SafeNormalize(off, ahead), angle * SimMath.Deg2Rad);
-                return Autopilot.HoldHeight(w, me, orbit, r.Altitude);
+                return Circle(w, me, home * 0.8f + ownRight * r.Lateral, r.Altitude);
             }
 
             Vector3 goal = EnemyGuess(w, me, target);

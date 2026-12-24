@@ -202,10 +202,10 @@ namespace AllTheCircles.Game
         {
             Player = new DebriefPlayer(debrief, _followJet);
             Marks = new DebriefMarks(debrief);
-            Scenery.Show(debrief.Terrain);
             if (_autoplay) { Player.SetSpeed(_autoSpeed); Player.Play(); }
             Picture = debrief.At(0f);
             _world = DebriefWorld.Can(debrief) ? new DebriefWorld(debrief) : null;
+            Scenery.Show(debrief.Terrain, _world?.World.Airfield);
             Ears = new DebriefEars();
             BuildViews(debrief);
             _headingSet = _topSet = false;
@@ -347,6 +347,7 @@ namespace AllTheCircles.Game
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
             _fx = new FxSystem(_root);
+            if (_world?.World.Airfield is { } field) _field = new AirfieldView(_root, Scenery, field);
             _root.AddChild(_samTrucks = new SamTrucks());
             _paths = new ImmediateMesh();
             _root.AddChild(new MeshInstance3D { Name = "Paths", Mesh = _paths, MaterialOverride = _pathMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -406,6 +407,7 @@ namespace AllTheCircles.Game
             _root = null;
             _paths = null;
             _fx = null;
+            _field = null;
             _jets.Clear();
             _jetViews.Clear();
             _jetModels.Clear();
@@ -425,6 +427,7 @@ namespace AllTheCircles.Game
             float now = Player.Time;
             var camPos = Cam.GlobalPosition;
             _paths.ClearSurfaces();
+            _field?.Update(_world.World.Airfield.Share, Player.Playing ? Mathf.Min(dt * Player.Speed, 0.5f) : 0f, Cam);
             bool begun = false;
             void Begin() { if (!begun) { _paths.SurfaceBegin(Mesh.PrimitiveType.Triangles); begun = true; } }
 

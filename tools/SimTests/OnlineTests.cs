@@ -131,9 +131,10 @@ namespace AllTheCircles.Tests
 
             public void Run(float seconds) { for (int i = 0; i < (int)(seconds * SimConfig.TickRate); i++) Frame(); }
 
-            public void Launch(int seed = 11, int teamSize = 2, bool record = false, int freeForAll = 0)
+            public void Launch(int seed = 11, int teamSize = 2, bool record = false, int freeForAll = 0, bool airfield = false)
             {
                 Server.FreeForAll = freeForAll;
+                Server.Airfield = airfield;
                 Server.TeamSize = teamSize;
                 var s = Server.CreateMatch(seed);
                 World = MatchSetup.Create(s, null);
@@ -484,6 +485,153 @@ namespace AllTheCircles.Tests
         /// A free-for-all online: friends see it in the lobby, everyone is seated in it whatever team they had picked, bots fill
         /// it, and each client's mirror has the host's jets, missiles and result.
         /// </summary>
+        // ------------------------------------------------------------------ attack and defend
+
+        /// <summary>Flies a client's jet at the airfield from what that client sees, through the game's own player pilot.</summary>
+        private static void Strike(OnlineClient c, Striker pilot)
+        {
+            if (!c.Running || c.Jet == null || !c.Jet.Alive || c.World.State != MatchState.Running) return;
+            var input = new ControlInput();
+            pilot.Think(c.World, c.Jet, SimConfig.Dt, ref input);
+            c.Pilot.HoldCourse = false;
+            c.Pilot.Stick = input;
+            c.Pilot.GunHeld = input.FireGun;
+            c.Pilot.DesignatedId = input.Designated - 1;
+            c.Pilot.FireMissilePressed |= input.FireMissile;
+        }
+
+        /// <summary>
+        /// Friends attack the airfield over a bad link, one of them from a second address after a crash, to its destruction by missiles
+        /// and guns. Every end agrees all along who defends, where the field is and how it does, and on how it ended.
+        /// </summary>
+        [Test]
+        public void AnAirfieldMatchOverABadLinkEndsTheSameOnEveryEnd()
+        {
+            Tuning.Import("Airfield.Health per attacker = 110"); // the host's value: missiles alone don't do it
+            try
+            {
+                using var s = new Session(3, lag: 0.08f, loss: 0.05f, duplicate: 0.05f, reorder: 0.05f);
+                foreach (var c in s.Clients) c.BotSeat = false;
+                s.Run(1f);
+                int seed = 1;
+                while (World.DefenderOf(seed) != 0) seed++; // team 1 attacks
+                s.Launch(seed, teamSize: 2, record: true, airfield: true);
+                Assert.That(s.World.DefendingTeam, Is.Zero);
+                s.World.Get(s.Server.Match.SlotOf(0)).Pilot = new PlayerPilot { HoldCourse = true }; // the host defends, and only flies on
+                s.Run(1f);
+                Assert.That(s.Clients.All(c => c.Airfield && c.Match.Airfield), Is.True, "in the lobby and in the start");
+
+                var pilots = new Dictionary<int, Striker>();
+                int attacker = s.Clients.FindIndex(c => c.Jet.Team == 1), shots = 0, clientRounds = 0;
+                float worst = 0f;
+                bool back = false;
+                var truth = new Dictionary<int, float>(); // by tick, from here on
+                for (int k = 0; k < 400 * 60 && s.World.State == MatchState.Running; k++)
+                {
+                    if (k == 40 * 60) s.Wires[attacker].Closed = true;
+                    if (k == 47 * 60) s.Restart(attacker, Session.TokenOf(attacker)).BotSeat = false;
+                    for (int i = 0; i < s.Clients.Count; i++)
+                        if (s.Clients[i].Jet?.Team == 1) { if (!pilots.ContainsKey(i)) pilots[i] = new Striker(); Strike(s.Clients[i], pilots[i]); }
+                    s.Frame();
+                    truth[s.World.Ticks] = s.World.Airfield.Health;
+                    back |= k > 47 * 60 && s.Clients[attacker].Running;
+                    foreach (var c in s.Clients)
+                    {
+                        if (!c.Running || c.Net.SnapshotTick < 0 || c.World.State != MatchState.Running) continue;
+                        var g = c.World.Airfield;
+                        Assert.That((g.Team, g.Position, g.MaxHealth), Is.EqualTo((0, s.World.Airfield.Position, s.World.Airfield.MaxHealth)));
+                        if (truth.TryGetValue(c.Net.SnapshotTick, out float then)) worst = Math.Max(worst, Math.Abs(g.Health - then));
+                        shots = Math.Max(shots, c.World.Missiles.Count(m => m.Homing(World.FirstGroundId)));
+                        foreach (var b in c.World.Bullets) { clientRounds++; Assert.That(b.Position.Y, Is.GreaterThanOrEqualTo(0f)); }
+                    }
+                }
+                Assert.That((s.World.State, s.World.Winner, s.World.Airfield.Alive), Is.EqualTo((MatchState.Over, 1, false)), $"after {s.World.Time:0} s, {s.World.Airfield.Health} left");
+                var end = s.HostEvents[^1];
+                double over = s.Now;
+                var told = new double[s.Clients.Count];
+                for (int k = 0; k < 180; k++)
+                {
+                    s.Frame();
+                    for (int i = 0; i < told.Length; i++) if (told[i] == 0 && s.ClientEvents[i].Any(e => e.Type == SimEventType.MatchOver)) told[i] = s.Now - over;
+                }
+                var events = s.HostEvents.Where(e => World.IsGround(e.TargetId)).ToList();
+                TestContext.WriteLine($"REPORT airfield over a bad link: {s.World.Time:0} s, {events.Count(e => e.Type == SimEventType.MissileHit)} missiles and {events.Count(e => e.Type == SimEventType.GunHit)} rounds hit it; " +
+                    $"clients' health off by at most {worst:0.000}, saw {shots} missiles after it at once, told of the end after {string.Join(", ", told.Select(t => $"{t:0.00}"))} s; at most {s.MaxDown} B a packet");
+                Assert.That(back, Is.True, "the friend who crashed is back in it");
+                Assert.That(events.Count(e => e.Type == SimEventType.GunHit), Is.GreaterThan(10), "guns too");
+                Assert.That(shots, Is.GreaterThan(0));
+                Assert.That(clientRounds, Is.GreaterThan(100));
+                Assert.That(worst, Is.LessThan(0.01f));
+                for (int i = 0; i < s.Clients.Count; i++)
+                {
+                    var w = s.Clients[i].World;
+                    Assert.That((w.State, w.Winner, w.Airfield.Health, w.Airfield.Alive), Is.EqualTo((MatchState.Over, 1, 0f, false)), $"client {i}");
+                    Assert.That(s.ClientEvents[i].Single(e => e.Type == SimEventType.GroundKill).Text, Is.EqualTo(events.Single(e => e.Type == SimEventType.GroundKill).Text));
+                    Assert.That(told[i], Is.InRange(0.001, 1.0));
+                    Assert.That(s.Clients[i].Net.Tape?.FinalKill(out _) ?? false, Is.False);
+                }
+                Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults) + s.Server.Oversized, Is.Zero);
+
+                // And the host's recording of it, lag compensation and seat changes included, plays back true.
+                var p = Replay.FromBytes(s.Recording().ToBytes()).Play(null);
+                Assert.That((p.Held, p.World.Winner, p.World.Airfield.Alive), Is.EqualTo((true, 1, false)));
+                Assert.That(StateHash.Of(p.World), Is.EqualTo(StateHash.Of(s.World)));
+            }
+            finally { Tuning.Reset("Airfield"); }
+        }
+
+        /// <summary>
+        /// Four attackers hold their guns on the field for three seconds over a slow link. A client still hears of what comes after
+        /// within a moment (every hit an event of its own, it was 6 s), and its rounds stop where the host's hit.
+        /// </summary>
+        [Test]
+        public void AFieldFullOfGunHitsDoesNotHoldUpTheNews()
+        {
+            Tuning.Import("Gun.Seconds to overheat = 15"); // the most there is
+            try
+            {
+                using var s = new Session(1, lag: 0.15f, loss: 0.05f);
+                s.Run(1f);
+                int seed = 1;
+                while (World.DefenderOf(seed) != 0) seed++;
+                s.Launch(seed, teamSize: 4, airfield: true);
+                s.World.Airfield.Health = s.World.Airfield.MaxHealth = 1e6f;
+                s.Run(1f);
+                foreach (var a in s.World.Aircraft)
+                {
+                    a.Pilot = null;
+                    a.Frozen = true;
+                    if (a.Team == 0) continue;
+                    var at = new Vector3((a.Id - 5.5f) * 200f, 400f, 1200f);
+                    a.Body.Reset(at, s.World.Airfield.AimPoint - at, 250f);
+                    a.Rotation = SimMath.LookRotation(s.World.Airfield.AimPoint - at, SimMath.Up);
+                    a.Pilot = new FixedPilot { Input = new ControlInput { FireGun = true, Designated = World.FirstGroundId + 1 } };
+                }
+                var spent = new Dictionary<(int, int), int>();
+                var drawn = new List<(int Owner, int Serial, float Tick)>();
+                for (int k = 0; k < 3 * 60; k++)
+                {
+                    s.Frame();
+                    foreach (var (owner, serial, tick) in s.World.SpentRounds) spent[(owner, serial)] = tick;
+                    foreach (var b in s.Clients[0].World.Bullets) if (b.OwnerId != s.Clients[0].Jet.Id) drawn.Add((b.OwnerId, b.Serial, b.Tick - 1 + b.Age * SimConfig.TickRate));
+                }
+                int past = drawn.Count(d => spent.TryGetValue((d.Owner, d.Serial), out int end) && d.Tick > end + 0.5f);
+                Assert.That(drawn.Count, Is.GreaterThan(1000));
+                Assert.That(past, Is.LessThan(drawn.Count * 0.01f), "drawn past where they hit (only one whose hit was lost twice)");
+                int hits = s.HostEvents.Count(e => e.Type == SimEventType.GunHit);
+                var news = new SimEvent { Type = SimEventType.FlaresEmpty, Time = s.World.Time, ActorId = 4, TargetId = -1, Text = "news" };
+                s.World.Events.Add(news);
+                double from = s.Now;
+                Assert.That(RunUntil(s, 10f, () => s.ClientEvents[0].Any(e => e.Text == "news")), Is.True, "the news came");
+                int got = s.ClientEvents[0].Count(e => e.Type == SimEventType.GunHit);
+                TestContext.WriteLine($"REPORT {hits} gun hits on the field in 3 s: the next event reached the client after {s.Now - from:0.00} s; it heard {got} hits; {past} of {drawn.Count} rounds drawn were past their hit");
+                Assert.That(hits, Is.GreaterThan(200));
+                Assert.That(s.Now - from, Is.LessThan(1.0));
+                Assert.That(got, Is.GreaterThanOrEqualTo(4 * 3 * 5), "each shooter still sees it is hitting");
+            }
+            finally { Tuning.Reset("Gun"); }
+        }
+
         [Test]
         public void AFreeForAllSeatsEveryoneAgainstEveryone()
         {
@@ -546,9 +694,10 @@ namespace AllTheCircles.Tests
 
         [TestCase(32, true, TestName = "EverySnapshotFitsOneDatagramAt4v4InTheWorstCase")]
         [TestCase(32, true, 8, TestName = "EverySnapshotFitsOneDatagramInAFreeForAllInTheWorstCase")]
+        [TestCase(32, true, 0, true, TestName = "EverySnapshotFitsOneDatagramAt4v4OverAnAirfieldInTheWorstCase")]
         [TestCase(8, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithEveryGunFiring")]
         [TestCase(0, false, TestName = "EverySnapshotFitsOneDatagramAt4v4WithOnlyGunsAndFlares")]
-        public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog, int freeForAll = 0)
+        public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog, int freeForAll = 0, bool airfield = false)
         {
             var gun = WeaponDefs.Gun;
             var def = AircraftDefs.Base;
@@ -560,7 +709,8 @@ namespace AllTheCircles.Tests
                 using var s = new Session(NetConfig.MaxPlayers - 1, lag: 0.06f, loss: 0.05f);
                 s.Run(1f);
                 Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
-                s.Launch(seed: 5, teamSize: 4, freeForAll: freeForAll);
+                s.Launch(seed: 5, teamSize: 4, freeForAll: freeForAll, airfield: airfield);
+                Assert.That(s.World.Ground.Count, Is.EqualTo(airfield ? 1 : 0));
                 foreach (var a in s.World.Aircraft) a.Pilot = new HoldEverything(a.Pilot);
                 var history = new PoseHistory(s.World);
 
@@ -654,7 +804,7 @@ namespace AllTheCircles.Tests
                 foreach (var c in s.Clients) corr.AddRange(c.Net.Corrections);
                 corr.Sort();
                 float median = corr[corr.Count / 2], p95 = corr[(int)(corr.Count * 0.95f)];
-                TestContext.WriteLine($"{(freeForAll > 0 ? "free-for-all" : "4v4")}, every gun firing, {missiles} missiles{(backlog ? ", an event backlog" : "")}, {s.World.Time:0} s: host sent at most {s.MaxDown} B (mean {s.Server.MeanPacketBytes:0} B), clients at most {s.MaxUp} B; " +
+                TestContext.WriteLine($"{(freeForAll > 0 ? "free-for-all" : airfield ? "4v4 over an airfield" : "4v4")}, every gun firing, {missiles} missiles{(backlog ? ", an event backlog" : "")}, {s.World.Time:0} s: host sent at most {s.MaxDown} B (mean {s.Server.MeanPacketBytes:0} B), clients at most {s.MaxUp} B; " +
                     $"{s.Server.LeftOut} missiles or rounds left out ({(float)s.Server.LeftOut / (frames / SimConfig.SnapshotInterval * s.Clients.Count):0.0} a snapshot); up to {maxMissiles} missiles, {maxHostRounds} rounds on the host, {maxClientRounds} drawn on a client");
                 misses.Sort();
                 float missP99 = misses.Count > 0 ? misses[(int)(misses.Count * 0.99f)] : 0f;

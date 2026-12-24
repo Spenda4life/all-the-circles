@@ -103,7 +103,7 @@ namespace AllTheCircles.Sim.Net
             }
             // The frozen prefix: build, then the host's name. Past it, only our own protocol's layout is ours to read.
             var g = new FoundGame { Build = BuildId.Read(ref r), HostName = r.Str(), LastSeen = now };
-            if (version == NetConfig.ProtocolVersion) { g.Players = r.U8(); g.TeamSize = r.U8(); g.FreeForAll = r.U8(); g.InMatch = r.Bool(); }
+            if (version == NetConfig.ProtocolVersion) { g.Players = r.U8(); g.TeamSize = r.U8(); g.FreeForAll = r.U8(); g.Airfield = r.Bool(); g.InMatch = r.Bool(); }
             else { g.PrefixOnly = true; g.TeamSize = 1; }
             // Anything on the LAN can answer: a broken answer, or one that couldn't come from a host, is not listed.
             if (!r.Ok || g.Players > NetConfig.MaxPlayers || g.TeamSize < 1 || g.TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(g.FreeForAll)) return;

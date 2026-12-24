@@ -87,11 +87,12 @@ namespace AllTheCircles.Sim
         /// Would a missile fired now from <paramref name="shooter"/> reach <paramref name="target"/> if the target flew on
         /// in a straight line? A quick fly-out at a coarse step; used for the "in range" cue and by bots.
         /// </summary>
-        public static bool InRange(MissileDef d, Aircraft shooter, Aircraft target)
+        public static bool InRange(MissileDef d, Aircraft shooter, Aircraft target) => InRange(d, shooter, target.Position, target.Velocity);
+
+        public static bool InRange(MissileDef d, Aircraft shooter, Vector3 tp, Vector3 tv)
         {
             const float dt = 1f / 20f;
             Vector3 pos = shooter.Position + shooter.Forward * 15f, vel = shooter.Velocity;
-            Vector3 tp = target.Position, tv = target.Velocity;
             float mass = d.LaunchMass;
             for (float age = 0f; age < d.MaxAge; age += dt)
             {

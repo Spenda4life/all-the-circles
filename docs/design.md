@@ -67,6 +67,26 @@ These are from before the lock rework and the SAM trucks, on Medium bots; for th
 
 It plays as a string of duels, about a minute each. The time-outs are two jets left circling. The crashes are a bot bug to fix: a radius jet worn down over several fights stalls nose-high under 400 m; none happened in 120 1v1 or 120 3v3 matches built the same way.
 
+## Attack and defend
+
+A team match over an airfield, 1v1 to 4v4, offline or online (owner's ask, 2026-12-24). One team, drawn from the seed (`World.DefenderOf`), defends it; the other tries to destroy it. The rules are in `sim/GroundTargets.cs`, the numbers in `AirfieldDef` and on the F1 Airfield page.
+
+- **The field** lies within 4 km of the arena's middle, on dry land that is as flat, as clear of hills and as low as there is (`World.FindField`): low enough to be reached under the radar floor. The SAM sites stop 13.5 km out, so it stays clear of them. The ground is levelled round it: flat to 750 m, the map's own again from 1,500 m. Within that 1,500 m the land rises 80 to 760 m on some side, by start spot, so a missile fired low from the wrong side can end in a hill.
+- **Start:** the defenders 4 km behind the arena's middle, the attackers 25 km in front of it, so the teams are 29 km apart, at one height.
+- **Lock:** an attacker designates the field and builds lock on it as on a jet. Only the angle off the nose counts (30 a second on boresight, nothing past 20°), out to 10 km: a building has no tail to get behind and no burner. Nothing takes that lock off a missile, so one that doesn't meet a hill arrives. Defenders can't lock or hurt it.
+- **Damage:** the field has 130 health per attacker. A missile takes 15, a gun round 1.5, inside a cylinder 70 m in radius and 16 m tall at its middle. So a jet's four missiles alone (60) never do it: the last 70 is 47 gun hits.
+- **End:** the attackers win when the field is destroyed or every defender is down. The defenders win when every attacker is down, or at the 8-minute limit with the field standing. On one tick the field comes first (destroyed with the last attacker: the attackers win), then the attackers (the last of both sides down together: the defenders win). There is no draw.
+- **Afterwards:** the debrief has the field's health at every moment and a mark where it was destroyed. A match that ends with the field has no final kill replay: it films one jet going for another.
+- **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they shoot two missiles at the field, keep two for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders circle 4 km out toward the attackers, go for the one nearest the field, and leave alone any more than 12 km from it. A person's wingmen attack the field once their leader is within 6 km.
+
+`BalanceHarness -- airfield 200`, Hard bots, on the lock rework and the mobile SAM sites (2026-12-24; ±3.5 points):
+
+| size | attackers win | field destroyed | defenders all down | attackers all down | time up | mean length | jets crashed |
+|---|---|---|---|---|---|---|---|
+| 1v1 | 57% | 52% | 5% | 43% | 1% | 177 s | 0.3% |
+| 2v2 | 49% | 48% | 2% | 50% | 1% | 221 s | 0.6% |
+| 4v4 | 52% | 41% | 12% | 45% | 3% | 250 s | 1.0% |
+
 ## Measured (bot vs bot)
 
 `dotnet run -c Release --project tools/BalanceHarness -- 100`. A jet that hits the ground is a bot bug. The measurements below from before 2026-12-21 were flown with fuel, so they tell fuelled crashes from empty-tank ones. Set `CRASHES=1` to list each one. "At merge" is the share of matches whose first kill came within 8 s of two enemies first closing inside 1.5 km.

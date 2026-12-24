@@ -68,6 +68,8 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Peer> _peers = new List<Peer>();
         private readonly List<LoggedEvent> _events = new List<LoggedEvent>();
         private readonly List<Departed> _departed = new List<Departed>();
+        /// <summary>By jet: the tick of its last gun hit on a ground target that went out as an event (<see cref="NetConfig.GroundHitTicks"/>).</summary>
+        private readonly Dictionary<int, int> _groundHits = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
         private readonly List<InputMessage> _inputs = new List<InputMessage>(NetConfig.MaxInputsPerPacket);
         private uint _nextEventSeq = 1;
@@ -94,6 +96,8 @@ namespace AllTheCircles.Sim.Net
         public int TeamSize = 4;
         /// <summary>Jets in a free-for-all, raised to one each if more people are here; 0: a team match, on the teams picked.</summary>
         public int FreeForAll;
+        /// <summary>A team match is attack and defend, over an airfield. A free-for-all has no airfield, whatever this says.</summary>
+        public bool Airfield;
         /// <summary>How good the bots are, for everyone: an index in <see cref="BotLevels.All"/>.</summary>
         public int Level = BotLevels.Default;
         /// <summary>The match being played, or null in the lobby.</summary>
@@ -283,6 +287,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(Players.Count);
             _w.U8(TeamSize);
             _w.U8(FreeForAll);
+            _w.Bool(Airfield && FreeForAll == 0);
             _w.Bool(Match != null);
             Send(peerId);
             if (known == null) _transport.Drop(peerId);
@@ -543,7 +548,7 @@ namespace AllTheCircles.Sim.Net
             for (int t = 0; t < 2; t++) size = Math.Max(size, CountOnTeam(t));
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
-            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Tuning = Tuning.ShareForMatch() };
+            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Airfield = Airfield && FreeForAll == 0, Tuning = Tuning.ShareForMatch() };
             if (FreeForAll > 0)
             {
                 s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
@@ -561,7 +566,7 @@ namespace AllTheCircles.Sim.Net
                 onTeam.Sort((a, b) => a.Id.CompareTo(b.Id));
                 foreach (var p in onTeam)
                     s.Humans.Add(new MatchHuman { PlayerId = p.Id, Slot = t * size + k++, Name = p.Name, Jet = p.Jet });
-                s.Plan[t] = onTeam.Count > 0 ? -1 : (int)(pick.NextUInt() % (uint)Plans.All.Count);
+                s.Plan[t] = onTeam.Count > 0 || s.Airfield ? -1 : (int)(pick.NextUInt() % (uint)Plans.All.Count);
             }
             return s;
         }
@@ -574,6 +579,7 @@ namespace AllTheCircles.Sim.Net
             SessionEvents = new List<SessionRecord>();
             _lastSnapshot = null;
             _departed.Clear();
+            _groundHits.Clear();
             _replayFile = null; // the last match's replay is no longer offered
             _replayMatch = -1;
             _debrief = null;
@@ -628,6 +634,11 @@ namespace AllTheCircles.Sim.Net
             History.Record();
             foreach (var e in _world.Events)
             {
+                if (e.Type == SimEventType.GunHit && World.IsGround(e.TargetId))
+                {
+                    if (_groundHits.TryGetValue(e.ActorId, out int last) && _world.Ticks - last < NetConfig.GroundHitTicks) continue;
+                    _groundHits[e.ActorId] = _world.Ticks;
+                }
                 string cause = e.Type == SimEventType.Kill ? _world.Get(e.TargetId)?.DeathCause : null;
                 var le = new LoggedEvent { Seq = _nextEventSeq++, Event = e, Cause = cause };
                 if (e.Type == SimEventType.Flares) { le.FlareTick = _world.Ticks; le.Flares = NetClient.ReleasedFlares(_world, e.ActorId); }
@@ -774,6 +785,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(p.Player.Id);
             _w.U8(TeamSize);
             _w.U8(FreeForAll);
+            _w.Bool(Airfield && FreeForAll == 0);
             _w.U8(Level);
             _w.Bool(Match != null);
             _w.Str(HostPlayer.Name);

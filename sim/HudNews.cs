@@ -21,7 +21,7 @@ namespace AllTheCircles.Sim
         public const float DeniedSeconds = 0.6f;
 
         /// <param name="viewer">The jet of the player whose HUD it is.</param>
-        /// <param name="targetAlive">Whether the event's target still flies after it.</param>
+        /// <param name="targetAlive">Whether the event's target, a jet, still flies after it.</param>
         public static HudNews Of(in SimEvent e, int viewer, bool targetAlive)
         {
             var n = new HudNews { Seconds = 1.8f };
@@ -33,7 +33,11 @@ namespace AllTheCircles.Sim
                     if (did && !done) n.Toast = "KILL";
                     break;
                 case SimEventType.MissileHit:
-                    n.Hit = did && targetAlive; // the hit circle, no HIT text (owner's ask, 2026-12-21)
+                    n.Hit = did && (targetAlive || World.IsGround(e.TargetId)); // the hit circle, no HIT text (owner's ask, 2026-12-21)
+                    break;
+                case SimEventType.GroundKill:
+                    n.Feed = e.Text;
+                    if (did) n.Toast = "TARGET DESTROYED";
                     break;
                 case SimEventType.GunHit:
                     n.Hit = did;

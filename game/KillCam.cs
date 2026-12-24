@@ -22,7 +22,7 @@ namespace AllTheCircles.Game
 
         /// <summary>The group of missiles that are gone but whose smoke still hangs in the air.</summary>
 
-        private enum KillCamState { None, Waiting, Playing }
+        private enum KillCamState { None, Waiting, Playing, Field }
         private KillCamState _killCam;
         private float _killCamClock;
         private KillTape _tape;
@@ -32,8 +32,12 @@ namespace AllTheCircles.Game
 
         /// <summary>The match is over and its final kill is about to be shown, or being shown: no results screen yet.</summary>
         public bool KillCamOn => _killCam != KillCamState.None && Phase == Phase.Over;
-        /// <summary>The replay itself is on screen.</summary>
-        public bool KillCamPlaying => _killCam == KillCamState.Playing && Phase == Phase.Over;
+        /// <summary>The replay itself is on screen, or the airfield going up.</summary>
+        public bool KillCamPlaying => _killCam is KillCamState.Playing or KillCamState.Field && Phase == Phase.Over;
+        /// <summary>The match ended with the airfield: its last moments are on screen, not a jet's.</summary>
+        public bool KillCamOfField => _killCam == KillCamState.Field;
+        /// <summary>Seconds the falling airfield is looked at before the results.</summary>
+        private const float FieldCamSeconds = 6f;
 
         /// <summary>Who did it, and where he is in the replay's picture; null when nobody did (a crash).</summary>
         public (Aircraft Jet, Vector3 At)? KillCamShooter =>
@@ -53,6 +57,7 @@ namespace AllTheCircles.Game
             bool none = _tape == null || (_tape.HasEnd && !_tape.FinalKill(out _)); // time ran out, or the ring took the last jet
             _killCam = none ? KillCamState.None : KillCamState.Waiting;
             _killCamClock = 0f;
+            if (_fieldFell && _field != null) _killCam = KillCamState.Field;
         }
 
         /// <summary>
@@ -62,9 +67,15 @@ namespace AllTheCircles.Game
         private bool KillCamFrame(float dt, bool covered)
         {
             if (!KillCamOn) return false;
-            if (covered) return _killCam == KillCamState.Playing;
+            if (covered) return KillCamPlaying;
             if (InputReader.ActPressed(Bind.Confirm)) { EndKillCam(); return false; }
             _killCamClock += dt;
+            if (_killCam == KillCamState.Field)
+            {
+                if (_killCamClock > FieldCamSeconds) { EndKillCam(); return false; }
+                FieldCam(dt);
+                return true;
+            }
             if (_killCam == KillCamState.Waiting)
             {
                 if (_tape.HasEnd && !_tape.FinalKill(out _)) { EndKillCam(); return false; } // time ran out, or the ring took the last jet
@@ -99,10 +110,33 @@ namespace AllTheCircles.Game
             Cam.Fov = view.Fov;
             _fx.Smoke.Draw(Cam);
             _blast.Draw(slow, Cam);
+            _field?.Update(FieldShare, slow, Cam);
             _scenery.Follow(Cam, Vector3.Zero);
             _flightHud.Visible = false;
             if (_killReplay.Done) EndKillCam();
             return true;
+        }
+
+        /// <summary>The airfield as it goes up, from across its runway, drifting round it slowly.</summary>
+        private void FieldCam(float dt)
+        {
+            var f = World.Airfield;
+            float round = f.Heading + Mathf.DegToRad(3f * _killCamClock - 62f); // off the way the runway lies, over to its left
+            var off = new Vector3(Mathf.Sin(round), 0f, -Mathf.Cos(round))* 300f;
+            Cam.Position = f.Position.G() + off + Vector3.Up * 75f;
+            Cam.LookAt(f.Position.G() + Vector3.Up * 38f, Vector3.Up);
+            Cam.Fov = 55f;
+            // Just the field: the jets, missiles and rounds of the last tick would hang still in the air.
+            foreach (var v in _aircraftViews.Values) v.Visible = false;
+            foreach (var v in _missileViews.Values) v.Visible = false;
+            _fx.SyncBullets(new List<Bullet>());
+            _fx.SyncFlares(new List<Flare>(), 1f, dt);
+            _fx.Smoke.Age(dt);
+            _fx.Update(dt);
+            _field.Update(FieldShare, dt, Cam);
+            _fx.Smoke.Draw(Cam);
+            _scenery.Follow(Cam, Vector3.Zero);
+            _flightHud.Visible = false;
         }
 
         private void KillCamEvent(SimEvent e)
@@ -121,7 +155,8 @@ namespace AllTheCircles.Game
         /// <summary>Over, or skipped: the results screen, over the match as it ended.</summary>
         public void EndKillCam()
         {
-            bool shown = _killCam == KillCamState.Playing;
+            bool shown = KillCamPlaying;
+            if (KillCamOfField) Toast = null; // the match's clock has stopped: it would stand over the results for good
             StopKillCam();
             if (!shown) return;
             ClearMatchFx();

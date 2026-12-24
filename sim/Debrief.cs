@@ -62,6 +62,27 @@ namespace AllTheCircles.Sim
         public readonly List<MissileSample> Samples = new List<MissileSample>();
     }
 
+    /// <summary>A ground target through the match: what it is, and its health each time that changed.</summary>
+    public sealed class GroundTrack
+    {
+        public int Id, Team;
+        public GroundKind Kind;
+        public string Name;
+        public Vector3 Position;
+        public float Heading, MaxHealth;
+        /// <summary>The first at tick 0; then one for each tick it was hit on.</summary>
+        public readonly List<(int Tick, float Health)> Health = new List<(int, float)>();
+        /// <summary>The tick it was destroyed on, or -1.</summary>
+        public int DestroyedTick = -1;
+
+        public float HealthAt(double tick)
+        {
+            float h = Health[0].Health;
+            foreach (var (t, health) in Health) { if (t > tick) break; h = health; }
+            return h;
+        }
+    }
+
     public enum DebriefEventKind
     {
         GunBurst,
@@ -72,6 +93,8 @@ namespace AllTheCircles.Sim
         FlaresEmpty,
         Kill,
         Collision,
+        /// <summary>A ground target destroyed (<see cref="DebriefEvent.TargetId"/> is its id, from <see cref="World.FirstGroundId"/> up).</summary>
+        GroundKill,
         MatchOver,
         /// <summary>A player dropped out of an online match (a bot took the seat, or the jet was already down).</summary>
         Dropped,
@@ -90,7 +113,7 @@ namespace AllTheCircles.Sim
         public int Tick;
         /// <summary>Who did it (the shooter, the jet that dropped flares), or -1.</summary>
         public int ActorId = -1;
-        /// <summary>Whom it was done to (the jet shot at, the one killed), or -1.</summary>
+        /// <summary>Whom it was done to (the jet shot at, the one killed; a ground target by its own id, which is no index in <see cref="Debrief.Jets"/>), or -1.</summary>
         public int TargetId = -1;
         public Vector3 Position;
         public string Text;
@@ -128,6 +151,8 @@ namespace AllTheCircles.Sim
 
         public readonly List<JetTrack> Jets = new List<JetTrack>();
         public readonly List<MissileTrack> MissileTracks = new List<MissileTrack>();
+        /// <summary>The ground targets, by id less <see cref="World.FirstGroundId"/>: the airfield in attack and defend, else none.</summary>
+        public readonly List<GroundTrack> Ground = new List<GroundTrack>();
         public readonly List<DebriefEvent> Events = new List<DebriefEvent>();
 
         // What the followed jet's HUD is drawn from (DebriefWorld).
@@ -147,6 +172,17 @@ namespace AllTheCircles.Sim
         /// <summary>The recording's start and ground: with them a <see cref="DebriefWorld"/> can be made. Null for a debrief not made from a replay.</summary>
         public Net.MatchStart Start;
         public bool FreeForAll => Start != null && Start.FreeForAll > 0;
+
+        /// <summary>The ground target with this id, or null (a jet's id gives null).</summary>
+        public GroundTrack GroundOf(int id)
+        {
+            int i = id - World.FirstGroundId;
+            return i >= 0 && i < Ground.Count ? Ground[i] : null;
+        }
+
+        /// <summary>What a line calls a jet or a ground target.</summary>
+        internal string NameOf(int id) =>
+            id >= 0 && id < Jets.Count ? Jets[id].Name : GroundOf(id) is { } g ? "the " + g.Name.ToLowerInvariant() : "?";
         public Terrain Terrain;
 
         /// <summary>The last tick played.</summary>
@@ -257,6 +293,12 @@ namespace AllTheCircles.Sim
                     _d.Jets.Add(t);
                     _rounds[a.Id] = a.RoundsFired;
                 }
+                foreach (var g in w.Ground)
+                {
+                    var t = new GroundTrack { Id = g.Id, Team = g.Team, Kind = g.Kind, Name = g.Name, Position = g.Position, Heading = g.Heading, MaxHealth = g.MaxHealth };
+                    t.Health.Add((w.Ticks, g.Health));
+                    _d.Ground.Add(t);
+                }
                 _d.Ticks = w.Ticks;
                 _d.Frames.Add(DebriefFrame.Of(w));
                 SessionUpTo(w, w.Ticks);
@@ -300,6 +342,7 @@ namespace AllTheCircles.Sim
                         case SimEventType.MissileDefeated: Add(DebriefEventKind.MissileDefeated, e, tick); break;
                         case SimEventType.Flares: Flares(e, tick); break;
                         case SimEventType.FlaresEmpty: Add(DebriefEventKind.FlaresEmpty, e, tick); break;
+                        case SimEventType.GroundKill: Add(DebriefEventKind.GroundKill, e, tick); break;
                         case SimEventType.MatchOver: Add(DebriefEventKind.MatchOver, e, tick); break;
                         case SimEventType.Kill:
                             // A mid-air kills both jets one after the other (World.CheckCollisions): one collision line for the pair.
@@ -325,6 +368,15 @@ namespace AllTheCircles.Sim
                     if (t.DeathTick >= 0) continue;
                     if (!a.Alive) { t.DeathTick = tick; t.Samples.Add(Sample(a, tick)); }
                     else if (tick % SampleTicks == 0) t.Samples.Add(Sample(a, tick));
+                }
+
+                for (int i = 0; i < _d.Ground.Count; i++)
+                {
+                    var t = _d.Ground[i];
+                    float health = w.Ground[i].Health;
+                    if (health == t.Health[t.Health.Count - 1].Health) continue;
+                    t.Health.Add((tick, health));
+                    if (health <= 0f) t.DestroyedTick = tick;
                 }
 
                 _seen.Clear();
@@ -440,8 +492,8 @@ namespace AllTheCircles.Sim
                         foreach (var kv in hits) if (kv.Value > most || (kv.Value == most && kv.Key < best)) { best = kv.Key; most = kv.Value; }
                         e.TargetId = best;
                         string hit = e.Hits == 1 ? "hit" : "hits";
-                        e.Text = hits.Count == 1 ? $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} on {_d.Jets[best].Name}"
-                                                 : $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} ({most} on {_d.Jets[best].Name}, {e.Hits - most} on others)";
+                        e.Text = hits.Count == 1 ? $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} on {_d.NameOf(best)}"
+                                                 : $"{who} fired {e.Rounds} rounds, {e.Hits} {hit} ({most} on {_d.NameOf(best)}, {e.Hits - most} on others)";
                     }
                     else e.Text = $"{who} fired {e.Rounds} rounds, none hit";
                 }
@@ -482,7 +534,7 @@ namespace AllTheCircles.Sim
             {
                 string text = e.Text;
                 if (kind == DebriefEventKind.MissileDefeated)
-                    text = $"{(e.ActorId < 0 ? "SAM site" : Name(e.ActorId))}'s missile at {Name(e.TargetId)}: {text}";
+                    text = $"{(e.ActorId < 0 ? "SAM site" : _d.NameOf(e.ActorId))}'s missile at {_d.NameOf(e.TargetId)}: {text}";
                 if (string.IsNullOrEmpty(text))
                 {
                     string who = e.ActorId >= 0 && e.ActorId < _d.Jets.Count ? _d.Jets[e.ActorId].Name : "";
@@ -490,8 +542,6 @@ namespace AllTheCircles.Sim
                 }
                 _d.Events.Add(new DebriefEvent { Kind = kind, Tick = tick, EndTick = tick, ActorId = e.ActorId, TargetId = e.TargetId, Position = e.Position, Text = text });
             }
-
-            private string Name(int id) => id >= 0 && id < _d.Jets.Count ? _d.Jets[id].Name : "?";
 
             private static JetSample Sample(Aircraft a, int tick) => new JetSample
             {

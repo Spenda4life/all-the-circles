@@ -325,6 +325,14 @@ namespace AllTheCircles.Game
                     if (_bank != null) WorldSample(Pick(_bank.Hit), pos, 0.8f, 900f, mine ? 0.15f : 0f);
                     else WorldNoise(pos, 0.5f, 0.25f, 6000f, 900f, 900f, mine ? 0.3f : 0f);
                     break;
+                case SimEventType.GroundKill:
+                    // The airfield going up: heard wherever you are.
+                    _cueDuck = Mathf.Max(_cueDuck, 1f);
+                    for (int i = 0; i < 3; i++)
+                        if (_bank != null) WorldSample(Pick(_bank.Boom), pos, 1f - 0.2f * i, 3500f, 0.4f, late: 0.45f * i);
+                        else WorldNoise(pos, 0.8f, 2.2f, 1100f, 60f, 3500f, 0.4f);
+                    Play(2, 0.6f, 2.5f, tone: 1f, f0: 60f, f1: 22f);
+                    break;
                 case SimEventType.Kill:
                     if (_bank != null) WorldSample(Pick(_bank.Boom), pos, 0.9f, 1200f, mine || onMe ? 0.25f : 0f);
                     else WorldNoise(pos, 0.7f, 1.4f, 1400f, 90f, 1200f, mine || onMe ? 0.3f : 0f);
@@ -333,6 +341,7 @@ namespace AllTheCircles.Game
                 case SimEventType.GunHit:
                     if (mine) Play(1, 0.15f, 0.04f, tone: 1f, f0: 2100f, f1: 1200f);
                     else if (onMe) Play(2, 0.35f, 0.09f, noise: 1f, c0: 1800f, c1: 300f);
+                    if (World.IsGround(e.TargetId)) WorldNoise(pos, 0.3f, 0.16f, 3200f, 400f, 500f, mine ? 0.12f : 0f); // rounds thudding into it
                     break;
                 case SimEventType.Sweep:
                     if (InDebrief ? Root.DebriefView.Ears.TsdLarge && p.Alive : Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
@@ -426,7 +435,7 @@ namespace AllTheCircles.Game
         /// A one-shot out in the world: quieter with distance (floor keeps it audible), darker as the air eats the
         /// highs, and late by the time sound takes to get here (capped so a far kill is still heard in time).
         /// </summary>
-        private void WorldSample(Buf b, Vector3 pos, float gain, float refDist, float floor = 0f, int kind = KindOther)
+        private void WorldSample(Buf b, Vector3 pos, float gain, float refDist, float floor = 0f, int kind = KindOther, float late = 0f)
         {
             if (b == null) return;
             var p = Me;
@@ -437,7 +446,7 @@ namespace AllTheCircles.Game
             float g = Mathf.Max(floor, 0.8f / (1f + x * x) + 0.2f / (1f + x));
             if (g < 0.02f) return;
             float lp = Dsp.OnePole(14000f / (1f + d / 700f));
-            float delay = Mathf.Min(d / 343f, 0.6f);
+            float delay = late + Mathf.Min(d / 343f, 0.6f);
             StartSample(b, gain * g, d > 1f ? PanOf(to / d) : 0f, delay, lp, false, kind);
         }
 

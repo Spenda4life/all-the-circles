@@ -53,6 +53,8 @@ namespace AllTheCircles.Sim.Net
         public int TeamSize { get; private set; } = 4;
         /// <summary>Jets in the free-for-all the host has set up; 0: a team match.</summary>
         public int FreeForAll { get; private set; }
+        /// <summary>The host has set up attack and defend.</summary>
+        public bool Airfield { get; private set; }
         /// <summary>How good the host has set the bots to be: an index in <see cref="BotLevels.All"/>.</summary>
         public int Level { get; private set; } = BotLevels.Default;
         public bool HostInMatch { get; private set; }
@@ -282,7 +284,9 @@ namespace AllTheCircles.Sim.Net
         {
             int version = r.U16();
             int myId = r.U8();
-            int teamSize = r.U8(), freeForAll = r.U8(), level = r.U8();
+            int teamSize = r.U8(), freeForAll = r.U8();
+            bool airfield = r.Bool();
+            int level = r.U8();
             bool inMatch = r.Bool();
             string host = r.Str();
             int n = r.U8();
@@ -296,6 +300,7 @@ namespace AllTheCircles.Sim.Net
             MyId = myId;
             TeamSize = teamSize;
             FreeForAll = freeForAll;
+            Airfield = airfield;
             Level = level;
             HostInMatch = inMatch;
             HostName = host;

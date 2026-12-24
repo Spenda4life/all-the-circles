@@ -30,7 +30,8 @@ namespace AllTheCircles.Game
             string flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
 
             Card(0, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
-            Card(1, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
+            if (Root.Airfield) Card(1, "DESTROY IT OR DEFEND IT", "One team, drawn at random, defends the airfield. Attackers win by destroying it, defenders if it still stands at the end.", PicField);
+            else Card(1, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
             Card(2, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
             Card(3, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
             DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
