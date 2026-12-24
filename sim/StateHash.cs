@@ -45,7 +45,7 @@ namespace AllTheCircles.Sim
                 h.Add(b.Position); h.Add(b.Velocity); h.Add(b.Rotation); h.Add(b.Rates);
                 h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Controls.StallTime); h.Add(b.Controls.StallSide);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);
-                h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares); h.Add(a.JammerPairs);
+                h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares);
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);
                 h.Add(a.LockTargetId); h.Add(a.LockProgress); h.Add(a.LockThreat); h.Add(a.BaseThreat); h.Add(a.DefendRate); h.Add(a.LockInRange); h.Add(a.OutOfBoundsTime); h.Add(a.Clearance);
                 h.Add(a.Input.Pitch); h.Add(a.Input.Roll); h.Add(a.Input.Throttle);
@@ -63,7 +63,7 @@ namespace AllTheCircles.Sim
             foreach (var m in w.Missiles)
             {
                 h.Add(m.Id); h.Add(m.Alive); h.Add(m.Position); h.Add(m.Velocity); h.Add(m.Mass); h.Add(m.Age);
-                h.Add((int)m.Track); h.Add(m.TrackId); h.Add(m.LastSeen); h.Add(m.Blind); h.Add(m.Threat); h.Add(m.Detected);
+                h.Add((int)m.Track); h.Add(m.TrackId); h.Add(m.Blind); h.Add(m.Threat); h.Add(m.Detected);
             }
             foreach (var f in w.Flares) { h.Add(f.Id); h.Add(f.Position); h.Add(f.Velocity); h.Add(f.Age); }
             foreach (var r in w.Bullets) { h.Add(r.OwnerId); h.Add(r.Position); h.Add(r.Velocity); h.Add(r.Age); }

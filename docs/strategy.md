@@ -545,6 +545,8 @@ Counter cycles (each step won 60%+): 2v2 3 → 4 (all different: High > Bracket 
 
 ## Round 18: which loadouts earn a place (2026-12-12, #163)
 
+*Loadouts, the `loadouts` mode and `ROLELOADOUTS` were removed on 2026-12-23 ([decisions.md](decisions.md)). To run these again, check out a commit before that.*
+
 The owner (GOALS.md item 5): today's missiles, flares and jammer pods "give no real advantage one way or another"; keep only the options that serve a strategy. Round 5 measured them before thirteen rounds of sim and bot changes, so this measures them again on `main` (4598e36, the single fighter with four missiles, before the jet became the pre-match choice; plus a per-plan `NOLOADOUTS`, today `ROLELOADOUTS=<plan>`), each run with `--json`. Wall-clock, on a 2-core cloud container: `loadouts 100 2,4` 352 s, `loadouts 50 1` 33 s, each `plans 200 2,4` 1,898 to 2,076 s (six runs).
 
 **The rule, fixed before the runs** (decisions.md). Missiles x2 stays: it is the baseline. A loadout a plan role carries stays if, for at least one plan carrying it, the plan's overall share with it minus its share without it (then `NOLOADOUTS=<plan>`; today `ROLELOADOUTS=1` against `ROLELOADOUTS=` every other plan: same seeds, every cell without that plan bit for bit the same) is at least +5 points at 2v2 or 4v4, and not below -2 at the other size. A loadout no role carries stays only if it beats Missiles x2 head-to-head by 55% or more at both 2v2 and 4v4.

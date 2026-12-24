@@ -7,8 +7,6 @@ namespace AllTheCircles.Sim.Flight
     /// </summary>
     public sealed class Airframe
     {
-        public string Name = "Light fighter";
-
         // Mass and size
         /// <summary>kg without weapons. There is no fuel in the game (owner, 2026-12-21): this is the old empty jet plus the 1,500 kg it used to start a match with.</summary>
         public float EmptyMass = 9100f;

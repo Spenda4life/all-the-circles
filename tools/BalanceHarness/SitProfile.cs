@@ -201,7 +201,7 @@ static partial class Situations
     static void ProfileRun(int matches, Terrain terrain, Report report)
     {
         Console.WriteLine($"SITUATIONS PROFILE (#188), Pull v Manage, {matches} fights a start: speed as a multiple of each jet's own 1 g stall speed at its height\n");
-        // The reference jet for the bins' m/s and Pa: a Base jet as it spawns (full loadout).
+        // The reference jet for the bins' m/s and Pa: a Base jet as it spawns (four missiles).
         var refBody = All[0].Create(1, terrain).Aircraft[0].Body;
         float cl = refBody.LiftCoefficient(refBody.Fbw.MaxAlpha);
         var refEm = EmDiagram.For(refBody.Frame, refBody.Fbw, 1000f, refBody.StoresMass, refBody.StoresDrag);

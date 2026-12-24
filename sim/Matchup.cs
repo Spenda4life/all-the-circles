@@ -4,9 +4,7 @@ namespace AllTheCircles.Sim
 {
     /// <summary>
     /// How a bot means to fight one enemy, read from the two airframes as built (issue #52): which jet turns better, which
-    /// is faster, and who carries more missiles. A pilot knows the other jet's type, not what it has left, so the edges come
-    /// from the design numbers (mass, wing, engine, drag), never
-    /// from what has been fired: two jets of one type always read exactly even and fight as they always have.
+    /// is faster. A pilot knows the other jet's type, so these come from the design numbers (mass, wing, engine, drag): two jets of one type always read exactly even and fight as they always have.
     /// </summary>
     public readonly struct Matchup
     {
@@ -64,7 +62,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Top speed goes as the square root of this: burner thrust over the drag area at speed (the clean wing's drag and
-        /// the transonic rise). Stores left out: they are the loadout, not the jet.
+        /// the transonic rise). Stores left out: they are what it carries, not the jet.
         /// </summary>
         public static float SpeedFactor(Aircraft a)
         {

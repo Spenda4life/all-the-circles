@@ -38,21 +38,6 @@ namespace AllTheCircles.Sim
         static Tuning()
         {
             AddFlight();
-            {
-                // The same for both jets: read from the rate jet, set on every jet.
-                string p = "Loadout";
-                var d = AircraftDefs.RateJet;
-                Add(p, "Flares in the fuselage", 0, 120, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
-                Add(p, "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
-            }
-
-            var pod = WeaponDefs.Pods;
-            Add("Loadout", "Flares per countermeasure pod", 0, 60, 2, () => pod.FlaresPerPod, v => pod.FlaresPerPod = (int)MathF.Round(v));
-            Add("Loadout", "Countermeasure pod mass (kg)", 0, 300, 5, () => pod.CountermeasureMass, v => pod.CountermeasureMass = v);
-            Add("Loadout", "Jammers: own radar reach, per pair", 1, 2, 0.05f, () => pod.JammerRadarBoost, v => pod.JammerRadarBoost = v);
-            Add("Loadout", "Jammers: enemy radar reach on us, per pair", 0.2f, 1, 0.05f, () => pod.JammerRadarHide, v => pod.JammerRadarHide = v);
-            Add("Loadout", "Jammers: heat a seeker sees, per pair", 0.2f, 1, 0.05f, () => pod.JammerHeatMask, v => pod.JammerHeatMask = v);
-
             var m = WeaponDefs.Missile;
             Add("Missile", "Motor thrust (kN)", 2, 40, 0.5f, () => m.Thrust / 1000f, v => m.Thrust = v * 1000f);
             Add("Missile", "Motor burn time (s)", 1, 20, 0.5f, () => m.BurnTime, v => m.BurnTime = v);
@@ -61,7 +46,6 @@ namespace AllTheCircles.Sim
             Add("Missile", "Max turn (g)", 5, 80, 1, () => m.MaxG, v => m.MaxG = v);
             Add("Missile", "Guidance gain", 2, 6, 0.25f, () => m.NavConstant, v => m.NavConstant = v);
             Add("Missile", "Seeker gimbal (deg)", 10, 90, 1, () => m.GimbalHalfAngle, v => m.GimbalHalfAngle = v);
-            Add("Missile", "Lock cone before launch (deg)", 5, 60, 1, () => m.RailHalfAngle, v => m.RailHalfAngle = v);
             Add("Missile", "Seeker range, jet from behind (m)", 1000, 20000, 250, () => m.RangeAtUnitHeat, v => m.RangeAtUnitHeat = v);
             Add("Missile", "Seeker: nose heat (share of tail)", 0, 0.5f, 0.005f, () => m.NoseHeat, v => m.NoseHeat = v);
             Add("Missile", "Seeker: skin heat at Mach 1", 0, 0.2f, 0.005f, () => m.SkinHeat, v => m.SkinHeat = v);
@@ -87,15 +71,17 @@ namespace AllTheCircles.Sim
             Add("Threat", "Flare stack", 1, 3, 0.05f, () => th.FlareStack, v => th.FlareStack = v);
             Add("Threat", "Flare chunk", 0, 20, 0.25f, () => th.FlareChunk, v => th.FlareChunk = v);
 
+            // What a jet carries, the same for both: read from the rate jet, set on every jet.
+            var d = AircraftDefs.RateJet;
             var fl = WeaponDefs.Flare;
+            Add("Flares", "Carried", 0, 120, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
             Add("Flares", "Heat (jet from behind = 1)", 0.2f, 8, 0.1f, () => fl.Heat, v => fl.Heat = v);
             Add("Flares", "Burn time (s)", 0.5f, 8, 0.25f, () => fl.BurnTime, v => fl.BurnTime = v);
             Add("Flares", "Ejection speed (m/s)", 0, 80, 1, () => fl.Eject, v => fl.Eject = v);
             Add("Flares", "Drag (x0.001)", 1, 100, 1, () => fl.Drag * 1000f, v => fl.Drag = v / 1000f);
             Add("Flares", "Seconds between pairs", 0.05f, 2, 0.05f, () => fl.Interval, v => fl.Interval = v);
-            Add("Flares", "Automatic (1 = on)", 0, 1, 1, () => fl.Auto ? 1f : 0f, v => fl.Auto = v > 0.5f);
-            Add("Flares", "Auto and bots: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.AutoFirst, v => fl.AutoFirst = v);
-            Add("Flares", "Auto and bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.AutoLast, v => fl.AutoLast = v);
+            Add("Flares", "Bots: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.BotFirst, v => fl.BotFirst = v);
+            Add("Flares", "Bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.BotLast, v => fl.BotLast = v);
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
@@ -109,6 +95,7 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
+            Add("General", "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);
             Add("General", "Team start distance (m)", 4000, 50000, 1000, () => SimConfig.SpawnDepth * 2f, v => SimConfig.SpawnDepth = v / 2f);

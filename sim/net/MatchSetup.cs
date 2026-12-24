@@ -4,13 +4,12 @@ using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim.Net
 {
-    /// <summary>A person in an online match: which jet is theirs and what they took.</summary>
+    /// <summary>A person in an online match: which seat is theirs and which jet they fly.</summary>
     public struct MatchHuman
     {
         public int PlayerId;
         public int Slot; // the aircraft id
         public string Name;
-        public Store Outer, Inner;
         public AircraftType Jet;
     }
 
@@ -74,7 +73,7 @@ namespace AllTheCircles.Sim.Net
                 w.U8(h.PlayerId);
                 w.U8(h.Slot);
                 w.Str(h.Name);
-                w.U8(MatchSetup.Pack(h.Outer, h.Inner, h.Jet));
+                w.U8((int)h.Jet);
             }
             // The host's dev-menu values as (index, value): 5 bytes each, so even all of them fit the lobby packet. A byte
             // indexes them while there are fewer than 255 shared values (OnlineTests holds them under that); past that the rest are not sent.
@@ -96,9 +95,7 @@ namespace AllTheCircles.Sim.Net
             if (n > NetConfig.MaxPlayers) { r.Ok = false; return s; }
             for (int i = 0; i < n && r.Ok; i++)
             {
-                var h = new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str() };
-                MatchSetup.Unpack(r.U8(), out h.Outer, out h.Inner, out h.Jet);
-                s.Humans.Add(h);
+                s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Jet = AircraftDefs.TypeOf(r.U8()) });
             }
             int nt = r.U8();
             var pairs = new List<(int, float)>(nt);
@@ -133,19 +130,9 @@ namespace AllTheCircles.Sim.Net
                                     : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
         }
 
-        /// <summary>Pylons and jet in one byte (2 bits each pylon, the jet above): the lobby packet carries a start with every dev-menu value, so bytes count.</summary>
-        public static int Pack(Store outer, Store inner, AircraftType jet) => (int)outer | (int)inner << 2 | (int)jet << 4;
-
-        public static void Unpack(int v, out Store outer, out Store inner, out AircraftType jet)
-        {
-            outer = StoreOf(v & 3); inner = StoreOf(v >> 2 & 3); jet = AircraftDefs.TypeOf(v >> 4);
-        }
-
-        public static Store StoreOf(int v) => v >= 0 && v <= (int)Store.Empty ? (Store)v : Store.Missiles;
-
         /// <summary>
         /// Builds the match. Called with the same <paramref name="s"/> on the host and every client, it gives the same jets with
-        /// the same ids, names, places and loadouts. People's jets get a <see cref="PlayerPilot"/>; the caller swaps in what
+        /// the same ids, names and places. People's jets get a <see cref="PlayerPilot"/>; the caller swaps in what
         /// actually flies them (on a client nothing does: it never ticks the world).
         /// </summary>
         public static World Create(MatchStart s, Terrain terrain)
@@ -161,12 +148,10 @@ namespace AllTheCircles.Sim.Net
                 a.IsPlayer = true;
                 a.Name = h.Name;
                 a.Pilot = new PlayerPilot { HoldCourse = true };
-                a.Apply(Loadouts.Of(h.Outer, h.Inner) ?? Loadouts.Game);
             }
-            // Match rules while the jet is the only choice: two missiles each, bots too; spent is spent. The gun has a drum only if the tuning sets one.
+            // The gun has a drum only if the tuning sets one.
             foreach (var a in w.Aircraft)
             {
-                if (!a.IsPlayer) a.Apply(Loadouts.Game);
                 if (a.Pilot is BotBrain bot) bot.Level = BotLevels.All[s.Level];
                 a.Rounds = WeaponDefs.Gun.Rounds > 0 ? WeaponDefs.Gun.Rounds : -1;
             }

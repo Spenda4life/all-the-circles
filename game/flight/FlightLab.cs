@@ -17,7 +17,6 @@ namespace AllTheCircles.Game
         public Camera3D Cam;
         public bool Paused { get; private set; }
         public bool ShowHelp = true, ShowData;
-        public bool DevOpen => _dev.Open;
         public string Message;
         public double MessageUntil;
 

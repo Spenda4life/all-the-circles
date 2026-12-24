@@ -46,12 +46,7 @@ namespace AllTheCircles.Sim
         public int Team;
         public string Name;
         public AircraftDef Def;
-        /// <summary>What it took into the match (null: the aircraft's defaults).</summary>
-        public Loadout Loadout;
-        /// <summary>Pairs of jammer pods: each makes its radar reach further, enemy radar reach it less far, and seekers see less of its heat.</summary>
-        public int JammerPairs;
-        public int StartFlares;
-        /// <summary>The missile on its pylons: the shared one, which the dev menu tunes. Harness jet variants (#58) may carry another.</summary>
+        /// <summary>The missile it carries: the shared one, which the dev menu tunes. Harness jet variants (#58) may carry another.</summary>
         public MissileDef MissileKind = WeaponDefs.Missile;
         public IPilot Pilot;
         public bool IsPlayer;
@@ -176,16 +171,15 @@ namespace AllTheCircles.Sim
             Body.Fbw = def.Fbw;
             Name = def.Name;
             Health = def.Health;
-            Flares = StartFlares = def.Flares;
+            Missiles = def.Missiles;
+            Flares = def.Flares;
         }
 
-        /// <summary>The weight and drag of what's still on board. Call after anything changes the missile or flare count.</summary>
+        /// <summary>The weight and drag of what's still on board. Call once the jet is made, and after anything changes the missile or flare count.</summary>
         public void UpdateStores()
         {
-            var p = WeaponDefs.Pods;
-            int cm = Loadout != null ? 2 * Loadout.Count(Store.Countermeasures) : 0, jam = 2 * JammerPairs;
-            Body.StoresMass = Missiles * MissileKind.LaunchMass + Flares * WeaponDefs.Flare.Mass + cm * p.CountermeasureMass + jam * p.JammerMass;
-            Body.StoresDrag = Missiles * MissileKind.RailDrag + cm * p.CountermeasureDrag + jam * p.JammerDrag;
+            Body.StoresMass = Missiles * MissileKind.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresDrag = Missiles * MissileKind.RailDrag;
         }
 
         /// <summary>
@@ -201,16 +195,6 @@ namespace AllTheCircles.Sim
             Body.Input = Input.Stick;
             for (int i = 0; i < World.FlightSteps; i++) Body.Step();
             Acceleration = (Velocity - v0) / dt;
-        }
-
-        /// <summary>Arm the jet for the match. Only before it starts: weapons are reset.</summary>
-        public void Apply(Loadout l)
-        {
-            Loadout = l;
-            Missiles = l.Missiles;
-            Flares = StartFlares = Def.Flares + l.ExtraFlares;
-            JammerPairs = l.JammerPairs;
-            UpdateStores();
         }
     }
 
@@ -234,7 +218,6 @@ namespace AllTheCircles.Sim
         // Seeker
         public TrackKind Track = TrackKind.Aircraft;
         public int TrackId;        // aircraft or flare id
-        public Vector3 LastSeen;   // line of sight when the seeker last had something
         public float Blind;        // seconds with nothing in view
         /// <summary>
         /// The missile's threat: at 0 the lock breaks; any left at impact is a kill (WeaponDefs.Threat). A launch sets it; a
@@ -242,7 +225,6 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float Threat = 100f;
         public bool Detected;      // the target's team knows it is there
-        public float LastG;        // lateral g it pulled last step
 
         public bool Tracking => Track != TrackKind.None;
         public float Speed => Velocity.Length();

@@ -9,7 +9,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The energy-maneuverability diagram (<see cref="EmDiagram"/>): turn rate against airspeed with the lift limit, the g
     /// limit, the lift with the limiter off, the sustained turn (Ps = 0), the corner and lines of constant radius. On the
-    /// menu for the picked jet and loadout; in the debrief for the followed (and compared) jet, with a mark where it is now.
+    /// menu for the picked jet; in the debrief for the followed jet, with a mark where it is now.
     /// </summary>
     public partial class Hud
     {
@@ -20,9 +20,8 @@ namespace AllTheCircles.Game
         private static readonly Color OverColour = new Color(1f, 0.75f, 0.3f);
         private readonly List<Vector2> _emLine = new List<Vector2>();
         private readonly EmDiagram _menuEm = new EmDiagram();
-        private readonly EmDiagram[] _debriefEm = { new EmDiagram() };
+        private readonly EmDiagram _debriefEm = new EmDiagram();
         private readonly List<Vector2> _emTrail = new List<Vector2>();
-        private Aircraft _menuJet;
 
         /// <summary>A jet's place on its diagram: speed (m/s), level-turn rate (rad/s) from its g, the last few seconds behind it.</summary>
         private struct EmMark
@@ -63,25 +62,23 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>The picked jet's diagram with the loadout on.</summary>
+        /// <summary>The picked jet's diagram, as it starts a match.</summary>
         private void DrawMenuEm(Rect2 r)
         {
             var picked = AircraftDefs.Get(Root.PlayerJet);
-            // A scratch jet with the loadout on, at the start height so it is what the match starts with.
-            if (_menuJet == null || _menuJet.Def != picked) _menuJet = new Aircraft(0, 0, picked);
-            _menuJet.Apply(Root.PlayerLoadout);
-            _menuJet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
-            EmDiagram.For(_menuJet.Body, _menuEm);
+            var jet = new Aircraft(0, 0, picked); // a scratch one, at the start height with full weapons
+            jet.UpdateStores();
+            jet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
+            EmDiagram.For(jet.Body, _menuEm);
             DrawEmDiagram(r, _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
         }
 
-        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them. Returns the y below it.</summary>
-        private float DrawJetChoice(float x, float y, float w, float diagramHeight)
+        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them.</summary>
+        private void DrawJetChoice(float x, float y, float w, float diagramHeight)
         {
             DrawJetButtons(x, y, w);
             y += (JetTileHeight + 8) * _scale;
             DrawMenuEm(R(x, y, w, diagramHeight));
-            return y + diagramHeight + 10 * _scale;
         }
 
         /// <summary>The followed jet's diagram, with where it is now and its last seconds. Returns the box drawn (empty: none).</summary>
@@ -93,7 +90,7 @@ namespace AllTheCircles.Game
             var track = d.Jets[jet];
             var now = screen.Picture.Jets[jet];
             if (track.Frame == null) return new Rect2();
-            var em = track.EmAt(now, _debriefEm[0]);
+            var em = track.EmAt(now, _debriefEm);
             var colour = HudGreen;
             // The last 5 s behind the mark, on this moment's diagram.
             var trail = new List<Vector2>();
