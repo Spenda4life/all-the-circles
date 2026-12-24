@@ -25,11 +25,11 @@ namespace AllTheCircles.Tests
             Assert.That(m.FuseRadius, Is.EqualTo(14f), "bursts inside 14 m");
             Assert.That(m.LethalRadius, Is.EqualTo(6f), "full damage inside 6 m");
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
-            Assert.That(m.Memory, Is.EqualTo(0.4f), "coasts 0.4 s on the last line of sight");
-            var th = WeaponDefs.Threat;
-            Assert.That((th.Cone, th.BuildAstern, th.Drain, th.MaxBuilt, th.MaxBase, th.ShotLine), Is.EqualTo((12f, 30f, 15f, 100f, 150f, 35f)),
-                "threat: 12° cone, 30 a second from right behind, drains 15 a second, 100 built + 150 base, the tone at 35");
-            Assert.That((th.BuildNose, th.BuildCurve, th.BuildFar), Is.EqualTo((0.05f, 3f, 0.35f)), "a twentieth of that head-on, most of it kept for the rear, about a third at the range limit");
+            var k = WeaponDefs.Lock;
+            Assert.That((k.Build, k.Cone, k.Edge, k.Nose, k.AspectCurve, k.Drain, k.Max, k.Tone), Is.EqualTo((30f, 20f, 0.05f, 0.05f, 3f, 15f, 150f, 35f)), "lock: how it builds");
+            Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed, k.GDrain), Is.EqualTo((3f, 0.1f, 0.1f, 10f, 2f)), "heat, and the drain from g");
+            Assert.That((k.FlareBurst, k.BurstCap), Is.EqualTo((1.7f, 4f)), "each pair in a burst takes 1.7 times the last, up to 4");
+            Assert.That((AircraftDefs.Get(0).Missiles, AircraftDefs.Get(0).Flares), Is.EqualTo((4, 120)));
             Assert.That(WeaponDefs.Flare.BurnTime, Is.EqualTo(3f), "flares burn out over 3 s");
             Assert.That(WeaponDefs.Flare.Interval, Is.EqualTo(0.1f), "a pair every 0.1 s while held");
             var g = WeaponDefs.Gun;
@@ -179,71 +179,18 @@ namespace AllTheCircles.Tests
             finally { d.FuseRadius = keep; }
         }
 
-        // ------------------------------------------------------------------ seeker memory
-
-        /// <summary>
-        /// A missile chasing the target from behind. <paramref name="visible"/> says, tick by tick, whether the target is dead
-        /// ahead of the missile (2.5 km, tail on) or 90° off its nose, far outside the seeker's gimbal.
-        /// </summary>
-        private static (Missile m, List<SimEvent> events, float hiddenAt) Blink(Func<float, bool> visible, float seconds)
-        {
-            var (w, shooter, them) = Range();
-            var m = Launch(w, shooter, them, them.Position - SimMath.Forward * 2500f, SimMath.Forward * 600f, 2f);
-            var events = new List<SimEvent>();
-            float t = 0f, hiddenAt = -1f;
-            int n = (int)MathF.Round(seconds * SimConfig.TickRate);
-            for (int i = 0; i < n; i++)
-            {
-                bool see = visible(t);
-                if (!see && hiddenAt < 0f) hiddenAt = w.Time;
-                Vector3 dir = m.Direction, side = Vector3.Normalize(Vector3.Cross(SimMath.Up, dir));
-                them.Position = m.Position + (see ? dir : side) * 2500f;
-                w.Tick(SimConfig.Dt);
-                events.AddRange(w.Events);
-                w.Events.Clear();
-                t += SimConfig.Dt;
-            }
-            return (m, events, hiddenAt);
-        }
-
-        [Test]
-        public void SeekerCoastsThroughAShortLossAndKeepsTheTarget()
-        {
-            float memory = WeaponDefs.Missile.Memory;
-            var (m, events, _) = Blink(t => t < 0.2f || t >= 0.2f + memory - 0.1f, 1f);
-            Assert.That(m.Alive, Is.True);
-            Assert.That(m.Homing(m.TargetId), Is.True, "picked it up again inside the memory");
-            Assert.That(events.Any(e => e.Type == SimEventType.MissileDefeated), Is.False);
-        }
-
-        [Test]
-        public void SeekerGivesUpAfterItsMemoryAndNeverSearchesAgain()
-        {
-            float memory = WeaponDefs.Missile.Memory;
-            // Hidden for longer than the memory, then dead ahead again.
-            var (m, events, hiddenAt) = Blink(t => t < 0.2f || t >= 0.2f + memory + 0.2f, 1.5f);
-            var lost = events.Where(e => e.Type == SimEventType.MissileDefeated).ToList();
-            Assert.That(lost.Select(e => e.Text), Is.EqualTo(new[] { "lost the target" }));
-            Assert.That(lost[0].Time - hiddenAt, Is.InRange(memory, memory + 3 * SimConfig.Dt), "gives up after the memory, not before");
-            Assert.That(m.Alive, Is.True);
-            Assert.That(m.Tracking, Is.False, "the target came back dead ahead, and it never looked");
-            Assert.That(SimMath.Angle(m.Direction, SimMath.Forward) * SimMath.Rad2Deg, Is.LessThan(0.5f), "it flew on along its last line");
-        }
-
         // ------------------------------------------------------------------ flares
 
         [Test]
-        public void FlareHeatFadesToNothingOverItsBurnTime()
+        public void AFlaresGlowFadesToNothingOverItsBurnTime()
         {
             var d = WeaponDefs.Flare;
             var f = new Flare();
-            Assert.That(f.Heat(d), Is.EqualTo(d.Heat));
+            Assert.That(f.Glow(d), Is.EqualTo(1f));
             f.Age = d.BurnTime * 0.5f;
-            Assert.That(f.Heat(d), Is.EqualTo(d.Heat * 0.5f).Within(1e-4f));
-            f.Age = d.BurnTime;
-            Assert.That(f.Heat(d), Is.EqualTo(0f));
+            Assert.That(f.Glow(d), Is.EqualTo(0.5f).Within(1e-4f));
             f.Age = d.BurnTime + 1f;
-            Assert.That(f.Heat(d), Is.EqualTo(0f));
+            Assert.That(f.Glow(d), Is.EqualTo(0f));
         }
 
         [Test]

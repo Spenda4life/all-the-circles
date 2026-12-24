@@ -356,7 +356,7 @@ namespace AllTheCircles.Tests
         public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
         {
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
-            // out breaks it: 2 seeds of 24 before the threat drain changed on 2026-12-22, and seed 1 too since.
+            // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and seed 1 too since.
             FlaresAreDrawnOnClients(seed: 2);
         }
 

@@ -70,14 +70,14 @@ namespace AllTheCircles.Tests
             }
         }
         [Test]
-        public void AMatchJetCarriesTwoMissilesAndUnlimitedRoundsUnlessADrumIsSet()
+        public void AMatchJetCarriesFourMissilesAndUnlimitedRoundsUnlessADrumIsSet()
         {
             var s = new MatchStart { Seed = 3, TeamSize = 1 };
             s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A" });
             var w = MatchSetup.Create(s, null);
             foreach (var a in w.Aircraft)
             {
-                Assert.That(a.Missiles, Is.EqualTo(2));
+                Assert.That(a.Missiles, Is.EqualTo(4));
                 Assert.That(a.Rounds, Is.EqualTo(-1), "unlimited");
                 a.Pilot = null;
             }

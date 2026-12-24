@@ -194,7 +194,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
             {
                 var c = w.Aircraft[i];
                 if (!c.Alive) continue;
-                trace[i].Add($"    t={w.Time:0.0} h={c.Altitude - w.Surface(c.Position):0} alt={c.Altitude:0} v={c.Speed:0} vy={c.Velocity.Y:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} a={c.Body.Alpha * 57.3f:0} p={c.Input.Pitch:0.00} r={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} extending={(c.Pilot as BotBrain)?.Extending == true} threat={c.Threat != null}");
+                trace[i].Add($"    t={w.Time:0.0} h={c.Altitude - w.Surface(c.Position):0} alt={c.Altitude:0} v={c.Speed:0} vy={c.Velocity.Y:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} a={c.Body.Alpha * 57.3f:0} p={c.Input.Pitch:0.00} r={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} extending={(c.Pilot as BotBrain)?.Extending == true} lock={c.Incoming != null}");
                 if (trace[i].Count > 200) trace[i].RemoveAt(0);
             }
         for (int i = 0; i < w.Aircraft.Count; i++)
@@ -214,7 +214,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                 case SimEventType.MissileLaunched: t.Shots++; break;
                 case SimEventType.MissileHit: t.Hits++; break;
                 case SimEventType.MissileDefeated:
-                    if (e.Text == "flared off" || e.Text == "shaken off") t.Decoyed++; // the threat taken to zero (the column keeps its name)
+                    if (e.Text == "flared off" || e.Text == "shaken off") t.Decoyed++; // the lock taken to zero (the column keeps its name)
                     else if (e.Text == "lost the target") t.Lost++;
                     else t.Spent++;
                     break;
@@ -237,7 +237,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                         if (showCrashes)
                         {
                             if (traceOn) t.CrashLines.AddRange(trace[w.Aircraft.IndexOf(c)]);
-                            t.CrashLines.Add($"  crash seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
+                            t.CrashLines.Add($"  crash seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} lock={(c.Incoming != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
                         }
                     }
                     else if (e.Text.EndsWith("guns")) t.Guns++;

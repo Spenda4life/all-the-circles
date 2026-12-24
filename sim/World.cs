@@ -199,8 +199,8 @@ namespace AllTheCircles.Sim
         {
             if (a.Missiles <= 0) return "NO MISSILES";
             var t = Get(a.LockTargetId);
-            if (t == null || !t.Alive || a.LockThreat <= 0f) return "NO LOCK";
-            return null; // a shot on the growl is allowed: it just leaves with little threat
+            if (t == null || !t.Alive || a.Lock <= 0f) return "NO LOCK";
+            return null; // a shot on the growl is allowed: it just leaves with little lock
         }
 
         // ------------------------------------------------------------------ tick
@@ -226,13 +226,11 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 HandleActions(a, dt);
-                a.ThreatPrevVelocity = a.Velocity;
-                a.ThreatPrevEnergy = SpecificEnergy(a);
                 a.Fly(dt);
             }
 
-            // 3. Everything else that flies. Threat first: what each jet's flying took off the missiles on it.
-            StepMissileThreat(dt);
+            // 3. Everything else that flies. Lock first: what each jet's pull took off the missiles on it.
+            StepMissileLock(dt);
             StepFlares(dt);
             for (int i = 0; i < MissileSteps; i++) StepMissiles(dt / MissileSteps);
             Missiles.RemoveAll(m => !m.Alive);
@@ -258,7 +256,7 @@ namespace AllTheCircles.Sim
             if (Time >= NextSweep) UpdateSweep();
 
             // 5. Seekers and sensors for next tick, then win check.
-            foreach (var a in Aircraft) UpdateBaseThreat(a, dt);
+            foreach (var a in Aircraft) UpdateHeat(a, dt);
             foreach (var a in Aircraft) UpdateLock(a, dt);
             Sensors.Update(this);
             CheckMatchOver();
@@ -294,27 +292,26 @@ namespace AllTheCircles.Sim
             if (c.Flares && a.FlareCooldown <= 0f) DropFlares(a);
         }
 
-        // ------------------------------------------------------------------ threat before the shot
+        // ------------------------------------------------------------------ lock
 
-        /// <summary>A jet's own threat: it builds for as long as the afterburner is held, and cools once off.</summary>
-        private static void UpdateBaseThreat(Aircraft a, float dt)
+        /// <summary>A jet's heat climbs for as long as the afterburner is held, and falls back to 1 once off.</summary>
+        private static void UpdateHeat(Aircraft a, float dt)
         {
-            var th = WeaponDefs.Threat;
-            if (!a.Alive) { a.BaseThreat = 0f; return; }
-            a.BaseThreat = a.Body.Burner
-                ? Math.Min(th.MaxBase, a.BaseThreat + th.BurnerBuild * dt)
-                : Math.Max(0f, a.BaseThreat - th.BurnerCool * dt);
+            var k = WeaponDefs.Lock;
+            if (!a.Alive) { a.Heat = 1f; return; }
+            a.Heat = a.Body.Burner
+                ? Math.Min(Math.Max(k.MaxHeat, 1f), a.Heat + k.HeatBuild * dt)
+                : Math.Max(1f, a.Heat - k.HeatCool * dt);
         }
 
         /// <summary>
-        /// Threat built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
+        /// Lock built by one jet on the enemy it has designated, and on no other (owner, 2026-12-23): while that enemy is
         /// inside the cone off the nose and within range, from any aspect. On anyone else, and out of the cone, it drains.
-        /// A shot fired now would carry it plus what this jet sees of the enemy's base threat (<see cref="BaseSeen"/>).
         /// </summary>
         private void UpdateLock(Aircraft a, float dt)
         {
-            var th = WeaponDefs.Threat;
-            if (!a.Alive) { a.Built.Clear(); a.LockTargetId = -1; a.LockThreat = a.LockProgress = 0f; a.LockInRange = false; return; }
+            var k = WeaponDefs.Lock;
+            if (!a.Alive) { a.Built.Clear(); a.LockTargetId = -1; a.Lock = a.LockProgress = 0f; a.LockInRange = false; return; }
             Aircraft best = null;
             float most = 0f;
             int picked = a.Input.Designated > 0 ? a.ContactId(a.Input.Designated - 1) : -1;
@@ -324,16 +321,16 @@ namespace AllTheCircles.Sim
                 if (!b.Alive) { a.Built.Remove(b.Id); continue; }
                 a.Built.TryGetValue(b.Id, out float built);
                 bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // a tight formation is one contact: designating it means any jet in it
-                float rate = mine ? BuildRate(a, b) : 0f;
-                built = rate > 0f ? Math.Min(th.MaxBuilt, built + rate * dt) : Math.Max(0f, built - th.Drain * dt);
+                float rate = mine ? LockRate(a, b) : 0f;
+                built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }
             }
             if (a.Missiles <= 0) best = null;
             if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best?.Id ?? -1;
-            a.LockThreat = best != null ? Math.Min(th.MaxMissile, BaseSeen(a, best) + most) : 0f;
-            a.LockProgress = SimMath.Clamp01(a.LockThreat / Math.Max(th.ShotLine, 1f));
+            a.Lock = best != null ? most : 0f;
+            a.LockProgress = SimMath.Clamp01(a.Lock / Math.Max(k.Tone, 1f));
             if (best == null) return;
             if (Time >= a.NextEnvelope)
             {
@@ -343,69 +340,55 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Threat per second that <paramref name="a"/> builds on <paramref name="t"/> right now: 0 unless t is in the cone and in
-        /// range. The full rate is from dead astern at no distance; it falls with the angle off the tail, to
-        /// <see cref="ThreatDef.BuildNose"/> of it head-on (<see cref="AspectShare"/>), and in a straight line with distance, to <see cref="ThreatDef.BuildFar"/> of it at the range limit.
+        /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now (owner, 2026-12-24): the rate times
+        /// the aspect, the boresight angle and t's heat. 0 outside the cone or the range; inside, distance makes no difference.
         /// </summary>
-        public static float BuildRate(Aircraft a, Aircraft t)
+        public static float LockRate(Aircraft a, Aircraft t)
         {
-            var th = WeaponDefs.Threat;
+            var k = WeaponDefs.Lock;
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
-            if (d > th.Range || d < 1f || SimMath.Angle(a.Forward, to) > th.Cone * SimMath.Deg2Rad) return 0f;
-            return th.BuildAstern * AspectShare(a, t) * SimMath.Lerp(1f, th.BuildFar, d / th.Range);
+            if (d > k.Range || d < 1f) return 0f;
+            return k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * BoresightShare(SimMath.Angle(a.Forward, to)) * t.Heat;
         }
 
-        /// <summary>1 from dead astern of <paramref name="t"/>, falling along <see cref="ThreatDef.BuildCurve"/> to <see cref="ThreatDef.BuildNose"/> head-on.</summary>
-        private static float AspectShare(Aircraft a, Aircraft t) => AspectShare(SimMath.Angle(t.Forward, a.Position - t.Position));
-
-        /// <summary>The same for an angle off the target's nose, in radians.</summary>
+        /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
         public static float AspectShare(float offNose) =>
-            SimMath.Lerp(WeaponDefs.Threat.BuildNose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Threat.BuildCurve));
+            SimMath.Lerp(WeaponDefs.Lock.Nose, 1f, MathF.Pow(offNose / MathF.PI, WeaponDefs.Lock.AspectCurve));
 
-        /// <summary>
-        /// How much of <paramref name="t"/>'s base threat a shot from <paramref name="a"/> gets: all of it from behind, little
-        /// from ahead, where the flame is hidden. In full from ahead, two jets on the burner would trade missiles before every pass.
-        /// </summary>
-        public static float BaseSeen(Aircraft a, Aircraft t) => t.BaseThreat * AspectShare(a, t);
-
-        /// <summary>Energy per unit mass: speed and height together, so a climb is not counted as energy spent.</summary>
-        private static float SpecificEnergy(Aircraft a) => 0.5f * a.Velocity.LengthSquared() + SimMath.G * a.Position.Y;
-
-        /// <summary>
-        /// Each missile homing on its target: the target's burner feeds it, the target's turning and the energy it bleeds take
-        /// it off. At zero the lock breaks and it misses.
-        /// </summary>
-        private void StepMissileThreat(float dt)
+        /// <summary>1 with the nose right on the target, falling to <see cref="LockDef.Edge"/> at the edge of the cone and 0 past it, for an angle off the shooter's nose in radians.</summary>
+        public static float BoresightShare(float offBoresight)
         {
-            var th = WeaponDefs.Threat;
-            foreach (var a in Aircraft)
-            {
-                a.DefendRate = 0f;
-                if (!a.Alive || dt <= 0f) continue;
-                float turn = SimMath.Angle(a.ThreatPrevVelocity, a.Velocity) * SimMath.Rad2Deg / dt;
-                float bled = Math.Max(0f, (a.ThreatPrevEnergy - SpecificEnergy(a)) / dt) / Math.Max(a.Speed, 50f);
-                bled = Math.Max(0f, bled - a.Body.BrakeDeceleration); // what the speed brake takes shakes nothing off: that is for turning and climbing
-                a.DefendRate = th.TurnDrain * turn + th.EnergyDrain * bled;
-            }
+            var k = WeaponDefs.Lock;
+            float x = 1f - offBoresight * SimMath.Rad2Deg / Math.Max(k.Cone, 0.1f);
+            return x < 0f ? 0f : SimMath.Lerp(k.Edge, 1f, x * x);
+        }
+
+        /// <summary>
+        /// Each missile homing on its target: the target's heat feeds it, the g the target pulls takes it off (owner,
+        /// 2026-12-24). At zero the lock breaks and it misses.
+        /// </summary>
+        private void StepMissileLock(float dt)
+        {
+            var k = WeaponDefs.Lock;
+            foreach (var a in Aircraft) a.LockDrain = a.Alive && !a.Frozen ? k.GDrain * Math.Max(0f, Math.Abs(a.LoadFactor) - 1f) : 0f;
             foreach (var m in Missiles)
             {
                 if (!m.Alive || !m.Homing(m.TargetId)) continue;
                 var t = Get(m.TargetId);
                 if (t == null || !t.Alive) continue;
-                float feed = th.BurnerFeed * t.BaseThreat / Math.Max(th.MaxBase, 1f);
-                m.Threat = Math.Min(th.MaxMissile, m.Threat + (feed - t.DefendRate) * dt);
-                if (m.Threat <= 0f) BreakLock(m, "shaken off");
+                m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (t.Heat - 1f) - t.LockDrain) * dt);
+                if (m.Lock <= 0f) BreakLock(m, "shaken off");
             }
         }
 
         /// <summary>
-        /// The missile's threat is gone. Beaten by a flare, it goes for that flare; turned off, it stops guiding and flies
+        /// The missile's lock is gone. Beaten by a flare, it goes for that flare; turned off, it stops guiding and flies
         /// straight on (owner, 2026-12-23: the two saves look different).
         /// </summary>
         private void BreakLock(Missile m, string why, Flare flare = null)
         {
-            m.Threat = 0f;
+            m.Lock = 0f;
             m.Track = flare != null ? TrackKind.Flare : TrackKind.None;
             if (flare != null) m.TrackId = flare.Id;
             Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, why);
@@ -419,9 +402,6 @@ namespace AllTheCircles.Sim
             a.Missiles--;
             a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;
-            float threat = Math.Max(a.LockThreat, 1f);
-            a.Built.Remove(target.Id); // the shot takes the threat with it: this pair starts again
-            a.LockThreat = a.LockProgress = 0f;
             var m = new Missile
             {
                 Id = _nextId++,
@@ -433,7 +413,7 @@ namespace AllTheCircles.Sim
                 Position = a.Position + a.Forward * 4f - a.Up * 2.5f,
                 Velocity = a.Velocity + a.Forward * 15f,
                 Mass = d.LaunchMass,
-                Threat = threat,
+                Lock = Math.Max(a.Lock, 1f), // and the shooter keeps its own (owner, 2026-12-24)
             };
             m.PrevPosition = m.Position;
             Missiles.Add(m);
@@ -502,17 +482,17 @@ namespace AllTheCircles.Sim
         /// </summary>
         private void FlareChunks(Aircraft a)
         {
-            var th = WeaponDefs.Threat;
+            var k = WeaponDefs.Lock;
             int young = 0;
-            foreach (var f in Flares) if (f.OwnerId == a.Id && f.Age > 0f && f.Age < th.StackWindow) young++;
-            float stack = Math.Min(th.StackCap, MathF.Pow(th.FlareStack, young / 2));
+            foreach (var f in Flares) if (f.OwnerId == a.Id && f.Age > 0f && f.Age < k.BurstWindow) young++;
+            float stack = Math.Min(k.BurstCap, MathF.Pow(k.FlareBurst, young / 2));
             foreach (var m in Missiles)
             {
                 if (!m.Alive || !m.Homing(a.Id) || m.TargetId != a.Id) continue;
                 float tti = m.TimeToImpact(a);
-                float close = 1f + (th.FlareClose - 1f) * SimMath.Clamp01((th.FlareFar - tti) / Math.Max(th.FlareFar - th.FlareNear, 0.01f));
-                m.Threat -= th.FlareChunk * close * stack;
-                if (m.Threat <= 0f) BreakLock(m, "flared off", WiderFlare(m));
+                float close = 1f + (k.FlareClose - 1f) * SimMath.Clamp01((k.FlareFar - tti) / Math.Max(k.FlareFar - k.FlareNear, 0.01f));
+                m.Lock -= k.FlareChunk * close * stack;
+                if (m.Lock <= 0f) BreakLock(m, "flared off", WiderFlare(m));
             }
         }
 
@@ -589,43 +569,16 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ missiles
 
-        /// <summary>Where the source the seeker is following is, and how it moves. False if the seeker can't see it.</summary>
-        private bool Source(Missile m, TrackKind kind, int id, out Vector3 pos, out Vector3 vel)
+        /// <summary>
+        /// Where the thing the missile is after is, and how it moves. A missile with lock left always knows where its jet is
+        /// (owner, 2026-12-24): only its speed, its g limit and the ground hold it back.
+        /// </summary>
+        private bool Source(Missile m, out Vector3 pos, out Vector3 vel)
         {
             pos = vel = Vector3.Zero;
-            float heat;
-            if (kind == TrackKind.Aircraft)
-            {
-                var a = Get(id);
-                if (a == null || !a.Alive) return false;
-                pos = a.Position; vel = a.Velocity; heat = Heat.Of(a, m.Position);
-            }
-            else if (kind == TrackKind.Flare)
-            {
-                var f = GetFlare(id);
-                if (f == null) return false;
-                pos = f.Position; vel = f.Velocity; heat = f.Heat(WeaponDefs.Flare);
-            }
-            else return false;
-            return Vector3.Distance(pos, m.Position) <= Heat.DetectRange(m.Def, heat) &&
-                   SimMath.Angle(m.Direction, pos - m.Position) <= m.Def.GimbalHalfAngle * SimMath.Deg2Rad;
-        }
-
-        /// <summary>
-        /// The seeker: keep following the jet while it can see it (flares take threat off,
-        /// FlareChunks; they don't steal the track). Once it has lost its source it does not search again.
-        /// </summary>
-        private void Seek(Missile m)
-        {
-            if (Source(m, m.Track, m.TrackId, out _, out _)) { m.Blind = 0f; return; }
-
-            // Lost it. A seeker that loses its source flies on the last line of sight for a moment, then gives up.
-            if (m.Track == TrackKind.None) return;
-            m.Blind += SimConfig.Dt / MissileSteps;
-            if (m.Blind <= m.Def.Memory) return;
-            bool hadTarget = m.Homing(m.TargetId);
-            m.Track = TrackKind.None;
-            if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
+            if (m.Track == TrackKind.Aircraft && Get(m.TrackId) is { Alive: true } a) { pos = a.Position; vel = a.Velocity; return true; }
+            if (m.Track == TrackKind.Flare && GetFlare(m.TrackId) is { } f) { pos = f.Position; vel = f.Velocity; return true; }
+            return false;
         }
 
         private void StepMissiles(float dt)
@@ -634,9 +587,15 @@ namespace AllTheCircles.Sim
             {
                 if (!m.Alive) continue;
                 m.PrevPosition = m.Position;
-                Seek(m);
-                Vector3 want = Vector3.Zero;
-                if (Source(m, m.Track, m.TrackId, out Vector3 tp, out Vector3 tv) &&
+                bool sees = Source(m, out Vector3 tp, out Vector3 tv);
+                if (!sees && m.Tracking) // its jet is gone, or its flare has burnt out
+                {
+                    bool jet = m.Homing(m.TargetId);
+                    m.Track = TrackKind.None;
+                    if (jet) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
+                }
+                Vector3 want;
+                if (sees &&
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
                     want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
@@ -665,9 +624,9 @@ namespace AllTheCircles.Sim
                 if (!passing && miss > m.Def.LethalRadius) continue; // still closing: wait for the closest point
                 m.Alive = false;
                 var shooter = Get(m.ShooterId);
-                // A missile still homing with threat left is a kill (owner: "if I still have threat when it gets to zero,
+                // A missile still homing with lock left is a kill (owner: "if I still have threat when it gets to zero,
                 // I'm going to die"); anything else that bursts near a jet hurts by distance as before.
-                bool lethal = a.Id == m.TargetId && m.Homing(a.Id) && m.Threat > 0f;
+                bool lethal = a.Id == m.TargetId && m.Homing(a.Id) && m.Lock > 0f;
                 float hurt = lethal ? Math.Max(m.Def.Damage, a.Health) : m.Def.Damage * (1f - SimMath.InverseLerp(m.Def.LethalRadius, m.Def.BlastRadius, miss));
                 Emit(SimEventType.MissileHit, m.ShooterId, a.Id, m.Position, $"{m.Def.Name} burst {miss:0} m from {a.Name}");
                 Damage(a, hurt, shooter, "missile");
