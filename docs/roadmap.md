@@ -45,9 +45,11 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 One team defends an airfield, the other destroys it ([design.md](design.md#attack-and-defend); owner's ask, 2026-12-24).
 - [x] The rules, the field on the terrain, lock, missiles and guns on it, and the four ways it ends
 - [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
-- [ ] The field drawn in the debrief, with its health and the mark where it was destroyed
-- [ ] Bots that attack and defend it, and their numbers in design.md
+- [x] The field drawn in the debrief, with its health and the mark where it was destroyed
+- [x] Bots that attack and defend it, and their numbers in design.md
 - [ ] A look at South coast's field, which has a 710 m rise beside it
+- [ ] Bots fly into the ground more often here than in other modes (about 1% of jets at 4v4 on Hard)
+- [ ] Attackers' start distance from the field differs by up to 5 km with the end they draw: measure it from the field
 - [ ] Play-tested
 
 ## Paused: find the game
@@ -105,7 +107,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
 - [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in four moving pictures (six at first; winning and the gun taken off 2026-12-24) and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
 - [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
-- [x] Lock rework (owner's asks 2026-12-24): lock from heat, aspect and boresight with no distance effect, missiles that track for as long as they have lock and lose it by how hard they must pull, four missiles, 120 flares, a missile camera, better missiles and smoke; play-test it
+- [x] Lock rework (owner's asks 2026-12-24): lock from heat, aspect and boresight with no distance effect, missiles that track for as long as they have lock and lose it by how hard they must pull, four missiles, 120 flares, better missiles and smoke; play-test it
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map

@@ -53,7 +53,7 @@ namespace AllTheCircles.Game
             LastBytes = null; // a debrief after this match is of this match or none
             if (!Enabled) return;
             var utc = DateTime.UtcNow;
-            _name = $"{Stamp(utc)}-{start.SizeName}";
+            _name = $"{Stamp(utc)}-{start.SizeName.Replace(' ', '-')}";
             _world = world;
             _recorder = new ReplayRecorder(start, world);
             _session = host?.SessionEvents; // the host's list for this match: the next match gets a new one

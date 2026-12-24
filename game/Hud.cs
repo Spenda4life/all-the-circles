@@ -339,12 +339,10 @@ namespace AllTheCircles.Game
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Music {(Music.Volume < 0.01f ? "off" : $"{Music.Volume * 100f:0}%")}</color>", _small);
             Music.Volume = Slider("music", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Music.Volume, 0f, 1f);
             ry += 34 * _scale;
-            float hw = bw / 2f - 4 * _scale;
-            if (Button(R(rx, ry, hw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
+            if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
                 Root.InvertStick = !Root.InvertStick;
-            if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), MissileCam.On ? "Missile camera: on" : "Missile camera: off", _buttonCenter, MissileCam.On))
-                MissileCam.On = !MissileCam.On;
             ry += 48 * _scale;
+            float hw = bw / 2f - 4 * _scale;
             if (Button(R(rx, ry, hw, 40 * _scale), ChaseCamera.InvertLookY ? "Look up/down: inverted" : "Look up/down: normal", _buttonCenter, ChaseCamera.InvertLookY))
                 ChaseCamera.InvertLookY = !ChaseCamera.InvertLookY;
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
@@ -1132,8 +1130,7 @@ namespace AllTheCircles.Game
             float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape
             if (me.Incoming != null)
             {
-                if (flash) CautionIcon(new Vector2(W / 2f, cy + 24 * _scale), 50 * _scale);
-                if (!_view.TsdLarge) DrawMissileCam(me);
+                if (flash) MasterWarning(R(W / 2f - 150 * _scale, cy + 2 * _scale, 300 * _scale, 46 * _scale));
                 Chevron(me.IncomingDirection, Warn, 26 * _scale);
                 // One lock bar per missile homing on us, most urgent on top: get it to zero before the marker gets there.
                 const int maxBars = 4;
@@ -1223,16 +1220,12 @@ namespace AllTheCircles.Game
             right = rel.X * f.Z - rel.Z * f.X;
         }
 
-        /// <summary>The master caution: a yellow triangle with a mark in it.</summary>
-        private void CautionIcon(Vector2 c, float size)
+        /// <summary>The master warning: red words in a red box (the owner's pick), dark behind so it reads on cloud.</summary>
+        private void MasterWarning(Rect2 r)
         {
-            Vector2 a = c + new Vector2(0, -0.5f) * size, b = c + new Vector2(0.58f, 0.5f) * size, d = c + new Vector2(-0.58f, 0.5f) * size;
-            var ink = new Color(0.08f, 0.06f, 0f);
-            DrawPolyline(new[] { a, b, d, a, b }, ink, 0.22f * size, true);
-            DrawPolyline(new[] { a, b, d, a, b }, Amber, 0.12f * size, true);
-            DrawColoredPolygon(new[] { a, b, d }, Amber);
-            DrawLine(c + new Vector2(0, -0.16f) * size, c + new Vector2(0, 0.18f) * size, ink, 0.11f * size, true);
-            DrawCircle(c + new Vector2(0, 0.34f) * size, 0.065f * size, ink);
+            Fill(r, new Color(0f, 0f, 0f, 0.45f));
+            Box(r, Warn, 3 * _scale);
+            Text(r, "MASTER WARNING", _big.With(Warn));
         }
 
         /// <summary>A missile from above: <paramref name="heading"/> in radians, 0 to the right, clockwise.</summary>
@@ -1245,21 +1238,6 @@ namespace AllTheCircles.Game
             DrawColoredPolygon(new[] { P(1.2f, 0), P(0.7f, 0.2f), P(0.7f, -0.2f) }, Warn);
             Fins(-1f, 0.7f, 0.62f);
             Fins(0.2f, 0.4f, 0.42f);
-        }
-
-        /// <summary>Top right: what the most urgent missile sees, with us boxed (<see cref="MissileCam"/>).</summary>
-        private void DrawMissileCam(Aircraft me)
-        {
-            var mc = Root.MissileCam;
-            if (!_view.Live || !mc.Showing) return;
-            var r = R(W - 360 * _scale, 20 * _scale, 340 * _scale, 191 * _scale);
-            DrawTextureRect(mc.GetTexture(), r, false);
-            Box(r, Warn, 2);
-            Vector3 at = Root.InterpPosition(me);
-            if (mc.Cam.IsPositionBehind(at)) return;
-            var p = r.Position + mc.Cam.UnprojectPosition(at) * r.Size / (Vector2)mc.Size;
-            float s = 13 * _scale;
-            if (r.Grow(-s).HasPoint(p)) Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Warn, 2);
         }
 
         private Vector2 ScreenDir(SVec3 dir)
