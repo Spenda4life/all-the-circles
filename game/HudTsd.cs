@@ -84,7 +84,7 @@ namespace AllTheCircles.Game
         {
             bool flying = me == _view.Me;
             bool large = _view.TsdLarge;
-            // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
+            // Large: under the heading tape and own numbers, above the weapon counts and the lock arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
             float z = large ? 1.6f : 1f, down = large ? 0.7f : 0.8f;
             var text = large ? _label : _small;
@@ -195,12 +195,12 @@ namespace AllTheCircles.Game
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
                 bool designated = a.Id == _view.DesignatedId;
-                bool msl = friend && a.Threat != null;
+                bool msl = friend && a.Incoming != null;
                 bool full = designated || a.Id == _tsdHover;
                 if (!full && !msl) continue;
                 string alt = $"{a.Altitude * Conv.Feet / 1000f:0.0}k";
                 string first = friend || w.FreeForAll ? a.Name : a.Def.Name;
-                if (friend && a.Threat != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
+                if (friend && a.Incoming != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
                 // Tags sit right of the mark; near the right edge they move to its left.
                 var tag = R(p.X + 16 * z * _scale, p.Y - 14 * z * _scale, 100 * z * _scale, 14 * z * _scale);
                 if (tag.End.X > _tsdPlot.End.X) tag.Position = new Vector2(p.X - 116 * z * _scale, tag.Position.Y);

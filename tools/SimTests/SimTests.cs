@@ -253,12 +253,12 @@ namespace AllTheCircles.Tests
                     Id = 100, Def = WeaponDefs.Missile, ShooterId = park.Id, Team = 1, TargetId = me.Id, TrackId = me.Id,
                     Position = me.Position - fwd * 1500f, Velocity = fwd * 570f, Mass = 80f, Age = 10f,
                 });
-            bool threatened = false;
+            bool chased = false;
             float lowest = float.MaxValue;
-            T.Run(w, 20f, () => { threatened |= me.Threat != null; lowest = Math.Min(lowest, me.Clearance); });
+            T.Run(w, 20f, () => { chased |= me.Incoming != null; lowest = Math.Min(lowest, me.Clearance); });
             Assert.That(me.Alive, Is.True, me.DeathCause);
             Assert.That(lowest, Is.GreaterThan(200f), "pulls out with room to spare");
-            Assert.That(threatened, Is.EqualTo(missile), "the missile case really defends a missile");
+            Assert.That(chased, Is.EqualTo(missile), "the missile case really defends a missile");
         }
 
         /// <summary>
@@ -527,26 +527,11 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void HeatIsHighestFromBehindAndOnTheBurner()
-        {
-            var (_, _, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0f);
-            Vector3 behind = them.Position - SimMath.Forward * 3000f, ahead = them.Position + SimMath.Forward * 3000f, side = them.Position + SimMath.Right * 3000f;
-            float tail = Heat.Of(them, behind), beam = Heat.Of(them, side), nose = Heat.Of(them, ahead);
-            Assert.That(tail, Is.GreaterThan(beam));
-            Assert.That(beam, Is.GreaterThan(nose));
-            them.Body.Power = 2f;
-            Assert.That(Heat.Of(them, behind), Is.GreaterThan(tail * 3f), "burner");
-            Assert.That(Heat.Of(them, behind), Is.GreaterThan(WeaponDefs.Flare.Heat), "a burner outshines a flare");
-            them.Body.Power = 1f;
-            Assert.That(Heat.Of(them, side), Is.LessThan(WeaponDefs.Flare.Heat), "a jet on the beam is dimmer than a flare");
-        }
-
-        [Test]
         public void ToneFromBehindWithinSeconds()
         {
             var (w, me, _, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0.3f);
-            var th = WeaponDefs.Threat;
-            T.Run(w, th.ShotLine / World.BuildRate(me, them) + 0.3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
+            var th = WeaponDefs.Lock;
+            T.Run(w, th.Tone / World.LockRate(me, them) + 0.3f, () => me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up));
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
             Assert.That(me.LockProgress, Is.EqualTo(1f));
             Assert.That(w.ShotBlocker(me), Is.Null);
@@ -572,7 +557,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void MissileRefusedWithNoThreatBuilt()
+        public void MissileRefusedWithNoLockBuilt()
         {
             var (w, me, pilot, them) = Scene(new Vector3(0, 0, 3000), SimMath.Forward, 0.3f);
             me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up);
@@ -647,7 +632,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void EveryMissileHomingOnYouIsAThreatMostUrgentFirst()
+        public void EveryMissileHomingOnYouIsListedMostUrgentFirst()
         {
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
@@ -660,8 +645,8 @@ namespace AllTheCircles.Tests
             w.Missiles.Add(M(100, 4000f));
             w.Missiles.Add(M(101, 1500f));
             Sensors.Update(w);
-            Assert.That(me.Threats.Select(x => x.Id), Is.EqualTo(new[] { 101, 100 }));
-            Assert.That(me.Threat.Id, Is.EqualTo(101));
+            Assert.That(me.AllIncoming.Select(x => x.Id), Is.EqualTo(new[] { 101, 100 }));
+            Assert.That(me.Incoming.Id, Is.EqualTo(101));
         }
 
         [TestCase(8000f, true, TestName = "AMotorIsSeenFar")]
@@ -680,7 +665,7 @@ namespace AllTheCircles.Tests
                 Age = motor ? 1f : 10f,
             });
             Sensors.Update(w);
-            Assert.That(me.Threat != null, Is.EqualTo(seen));
+            Assert.That(me.Incoming != null, Is.EqualTo(seen));
         }
     }
 
@@ -821,19 +806,16 @@ namespace AllTheCircles.Tests
             Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
         }
 
-        [TestCase(-700f, true, TestName = "ThreatFromASeenJetOnOurTail")]
-        [TestCase(-2500f, false, TestName = "NoThreatShownFromAJetInTheBlindSpot")]
-        public void ThreatOnMeCountsOnlyJetsWeCanSee(float behind, bool seen)
+        [TestCase(-700f, true, TestName = "LockFromASeenJetOnOurTail")]
+        [TestCase(-2500f, false, TestName = "NoLockShownFromAJetInTheBlindSpot")]
+        public void LockOnMeCountsOnlyJetsWeCanSee(float behind, bool seen)
         {
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
             var them = T.Jet(w, 1, me.Position + new Vector3(0, 0, behind), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Throttle = 0.5f } });
-            T.Run(w, WeaponDefs.Threat.ShotLine / WeaponDefs.Threat.BuildAstern + 0.4f);
+            T.Run(w, WeaponDefs.Lock.Tone / WeaponDefs.Lock.Build + 0.4f);
             Assert.That(them.LockTargetId, Is.EqualTo(me.Id), "their seeker has us either way");
-            Assert.That(me.ThreatOnMe, Is.EqualTo(seen ? them.LockThreat : 0f));
-            me.BaseThreat = 20f;
-            Sensors.Update(w);
-            Assert.That(me.ThreatOnMe, seen ? Is.GreaterThan(20f) : Is.EqualTo(20f), "our own burner's threat always shows");
+            Assert.That(me.LockOnMe, Is.EqualTo(seen ? them.Lock : 0f));
         }
 
         [Test]

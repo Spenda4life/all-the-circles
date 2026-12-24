@@ -218,7 +218,7 @@ static partial class Situations
                     next += 1f;
                     var (p, q) = swap ? (w.Aircraft[1], w.Aircraft[0]) : (w.Aircraft[0], w.Aircraft[1]);
                     string S(Aircraft a, Aircraft o) =>
-                        $"off {SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} eh {EnergyHeight(a),5:0} g {a.LoadFactor,4:0.0} a {a.Body.Alpha * SimMath.Rad2Deg,3:0} th {a.Input.Throttle:0.0} pw {a.Body.Power:0.0} m {a.Missiles}{(a.Threat != null ? " DEF" : "    ")}{((a.Pilot as BotBrain)?.Extending == true ? " EXT" : "    ")}";
+                        $"off {SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} eh {EnergyHeight(a),5:0} g {a.LoadFactor,4:0.0} a {a.Body.Alpha * SimMath.Rad2Deg,3:0} th {a.Input.Throttle:0.0} pw {a.Body.Power:0.0} m {a.Missiles}{(a.Incoming != null ? " DEF" : "    ")}{((a.Pilot as BotBrain)?.Extending == true ? " EXT" : "    ")}";
                     lines.Add($"  t {w.Time,4:0} d {Vector3.Distance(p.Position, q.Position),5:0} | {S(p, q)} | {S(q, p)}");
                 }
                 foreach (var e in w.Events)

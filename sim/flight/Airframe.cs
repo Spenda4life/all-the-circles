@@ -73,8 +73,6 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public float BurnerBoost = 0.75f;
         public float BoostFadeAlpha = 0.105f; // rad (6°)
-        /// <summary>Heat a seeker sees from the burner on top of full dry power (1 = full dry from dead astern): a bigger plume is brighter.</summary>
-        public float BurnerHeat = 3f;
 
         /// <summary>A separate copy to change (the harness's jet variants); the shared default stays as it is.</summary>
         public Airframe Clone() => (Airframe)MemberwiseClone();

@@ -143,7 +143,7 @@ static class Duel
                 {
                     var b = (BotBrain)a.Pilot;
                     float off = SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg;
-                    string mode = b.Extending ? "EXT" : b.Jinking ? "JNK" : a.Threat != null ? "DEF" : "   ";
+                    string mode = b.Extending ? "EXT" : b.Jinking ? "JNK" : a.Incoming != null ? "DEF" : "   ";
                     return $"off {off,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} g {a.LoadFactor,4:0.0} hp {a.Health,3:0} m {a.Missiles} {mode}";
                 }
                 lines.Add($"  t {w.Time,5:0} d {Vector3.Distance(p.Position, q.Position),6:0} | {S(p, q)} | {S(q, p)}");
