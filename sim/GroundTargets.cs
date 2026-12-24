@@ -64,9 +64,9 @@ namespace AllTheCircles.Sim
     public sealed class AirfieldDef
     {
         public float HealthPerAttacker = 100f;
-        public float MissileDamage = 25f;
-        public float GunDamage = 0.5f;       // a round
-        public float DefenderDepth = 5000f;  // m behind the arena's middle that the defenders start...
+        public float MissileDamage = 15f;
+        public float GunDamage = 1.5f;       // a round
+        public float DefenderDepth = 4000f;  // m behind the arena's middle that the defenders start...
         public float AttackerDepth = 25000f; // ...and the attackers in front of it: as far apart as in any match
         public const float SearchRadius = 3000f; // m from the arena's middle the field may lie, on the flattest land there
         public const float RunwayLength = 1200f, RunwayWidth = 45f;

@@ -58,6 +58,18 @@ Bot matches, `BalanceHarness -- ffa 200` (seeds 1 to 200 a size):
 
 It plays as a string of duels, about a minute each. The time-outs are two jets left circling. The crashes are a bot bug to fix: a radius jet worn down over several fights stalls nose-high under 400 m; none happened in 120 1v1 or 120 3v3 matches built the same way.
 
+## Attack and defend
+
+One team, drawn from the seed, defends an airfield (`sim/GroundTargets.cs`); the attackers win by destroying it, or when every defender is down. Bots (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they shoot two missiles at the field, keep two for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders circle 4 km out toward the attackers, go for the one nearest the field, and leave alone any more than 12 km from it. A person's wingmen attack the field once their leader is within 6 km. A missile takes 15 of the 100 health each attacker adds and a round 1.5, so a jet's four missiles alone (60) never do it.
+
+`BalanceHarness -- airfield 300`, Hard bots (2026-12-24):
+
+| size | attackers win | field destroyed | defenders all down | attackers all down | time up | mean length | jets crashed |
+|---|---|---|---|---|---|---|---|
+| 1v1 | 53% | 48% | 5% | 47% | 0% | 138 s | 0.2% |
+| 2v2 | 52% | 49% | 3% | 48% | 0% | 180 s | 0.0% |
+| 4v4 | 54% | 43% | 11% | 45% | 1% | 206 s | 0.2% |
+
 ## Measured (bot vs bot)
 
 `dotnet run -c Release --project tools/BalanceHarness -- 100`. A jet that hits the ground is a bot bug. The measurements below from before 2026-12-21 were flown with fuel, so they tell fuelled crashes from empty-tank ones. Set `CRASHES=1` to list each one. "At merge" is the share of matches whose first kill came within 8 s of two enemies first closing inside 1.5 km.
