@@ -981,6 +981,7 @@ namespace AllTheCircles.Game
             if (!covered && InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
             _debrief.Watching = _watching || covered;
             bool end = _debrief.Tick(dt);
+            if (_debrief.Ears != null) foreach (var e in _debrief.Ears.Heard) _sfx.OnEvent(e);
             if (_debrief.HudNow is { } hud)
             {
                 _flightHud.Body = hud.Me.Body;
