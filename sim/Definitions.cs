@@ -163,7 +163,7 @@ namespace AllTheCircles.Sim
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
         /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public float BotFirst = 1.5f, BotLast = 0.3f;
+        public float BotFirst = 2f, BotLast = 0.3f; // from 1.5 s, two missiles in five got through; from 2.5 s, one in ten
     }
 
     /// <summary>
@@ -340,7 +340,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.BotFirst)
+        public static float BotDefendTime = 3f;     // s to impact when a bot that has seen a missile turns across it; the burner goes off as soon as it sees it, the flares go at FlareDef.BotFirst
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)

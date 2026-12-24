@@ -59,7 +59,7 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// Fighter AI on the real flight model. It flies with the same stick and throttle as a player. Priority each tick:
-    ///   1. Survive: the ground, the SAM sites, missiles (cut the burner, put the missile on the wing, flares, break late).
+    ///   1. Survive: the ground, the SAM sites, missiles (off the burner, turn hard across it, flares).
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
@@ -243,9 +243,9 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A heat seeker is beaten late: a burst of flares, and a hard break across its nose in the last moments makes it
-        /// overshoot. Until then the bot keeps fighting: defending early (beaming for seconds) halved its own shots and handed the
-        /// shooter a gun kill, and didn't make the missile miss more. If an enemy is close, the break turns toward it, not away.
+        /// The moment the pilot sees a missile, the burner goes off: heat feeds the missile's lock. A hard turn across it
+        /// follows from <see cref="SimConfig.BotDefendTime"/> out, and a held burst of flares late, when flares count most.
+        /// Between seeing it and turning, the bot fights on. If an enemy is close, the turn goes toward it, not away.
         /// </summary>
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
