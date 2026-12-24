@@ -103,20 +103,18 @@ namespace AllTheCircles.Sim
         public bool GunOverheated;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
-        // Threat (WeaponDefs.Threat). Missiles lock the designated enemy only (ControlInput.Designated): its id once anything is built on it.
+        // Lock (WeaponDefs.Lock). Missiles lock the designated enemy only (ControlInput.Designated): its id once anything is built on it.
         public int LockTargetId = -1;
-        /// <summary>The threat a shot fired now would carry: the lock target's base threat plus what we have built on it.</summary>
-        public float LockThreat;
-        /// <summary>LockThreat over the good-shot line, 0..1: 1 is the lock tone (and when bots fire).</summary>
+        /// <summary>The lock on that enemy: what a missile fired now would carry. Firing does not use it up.</summary>
+        public float Lock;
+        /// <summary>Lock over the tone line, 0..1: 1 is the lock tone (and when bots fire).</summary>
         public float LockProgress;
-        /// <summary>This jet's own base threat, from its afterburner: every enemy sees the same.</summary>
-        public float BaseThreat;
-        /// <summary>The threat this jet has built on each enemy, by id (host only: a client gets LockThreat).</summary>
+        /// <summary>1 when cold, more the longer the afterburner has been held: it multiplies how fast every enemy builds lock on this jet.</summary>
+        public float Heat = 1f;
+        /// <summary>The lock this jet has built on each enemy, by id (host only: a client gets Lock).</summary>
         public readonly Dictionary<int, float> Built = new Dictionary<int, float>();
-        /// <summary>What this jet's flying took off each missile on it this tick, per second (turning plus energy bled).</summary>
-        public float DefendRate;
-        public Vector3 ThreatPrevVelocity;
-        public float ThreatPrevEnergy;
+        /// <summary>What this jet's pull takes off each missile on it, per second.</summary>
+        public float LockDrain;
         /// <summary>Whether a missile fired now would reach the locked jet if it flew straight on.</summary>
         public bool LockInRange;
         public float NextEnvelope;
@@ -137,17 +135,15 @@ namespace AllTheCircles.Sim
         /// aircraft order. A bearing only: no range, no height, no track, and never shared with the team.
         /// </summary>
         public readonly List<Vector3> Heard = new List<Vector3>();
-        public Missile Threat;        // most urgent missile homing on us that we know about
-        public float ThreatTime;      // its seconds to impact
-        public Vector3 ThreatDirection;
-        public readonly List<Missile> Threats = new List<Missile>(); // every one we know of, most urgent first
+        public Missile Incoming;      // most urgent missile homing on us that we know about
+        public float IncomingTime;    // its seconds to impact
+        public Vector3 IncomingDirection;
+        public readonly List<Missile> AllIncoming = new List<Missile>(); // every one we know of, most urgent first
         /// <summary>
-        /// How easy a missile target this jet is right now: the most threat a missile fired at it this moment would carry.
-        /// Its own base threat always, plus what an armed enemy that has its seeker on it has built, but only an enemy our
-        /// team can see: heat seekers give no warning, so a jet sneaking up is not given away. The HUD's threat arc shows it;
-        /// bots do not use it.
+        /// The most lock an armed enemy has on this jet right now, counting only enemies our team can see: heat seekers give no
+        /// warning, so a jet sneaking up is not given away. The HUD's arc under the tail shows it; bots do not use it.
         /// </summary>
-        public float ThreatOnMe;
+        public float LockOnMe;
 
         public ControlInput Input;
 
@@ -218,20 +214,19 @@ namespace AllTheCircles.Sim
         // Seeker
         public TrackKind Track = TrackKind.Aircraft;
         public int TrackId;        // aircraft or flare id
-        public float Blind;        // seconds with nothing in view
         /// <summary>
-        /// The missile's threat: at 0 the lock breaks; any left at impact is a kill (WeaponDefs.Threat). A launch sets it; a
-        /// missile made any other way (tests, the harness) starts at a full built threat.
+        /// The missile's lock: at 0 it stops tracking; any left at impact is a kill (WeaponDefs.Lock). A launch sets it; a
+        /// missile made any other way (tests, the harness) starts at this.
         /// </summary>
-        public float Threat = 100f;
+        public float Lock = 100f;
         public bool Detected;      // the target's team knows it is there
 
         public bool Tracking => Track != TrackKind.None;
         public float Speed => Velocity.Length();
         public Vector3 Direction => SimMath.SafeNormalize(Velocity, SimMath.Forward);
         public bool MotorBurning => Age < Def.BurnTime;
-        /// <summary>Its target took its threat to zero. It can't hurt that jet any more; any other enemy it passes, it can.</summary>
-        public bool Beaten => Threat <= 0f;
+        /// <summary>Its target took its lock to zero. It can't hurt that jet any more; any other enemy it passes, it can.</summary>
+        public bool Beaten => Lock <= 0f;
         /// <summary>Following this target: a jet, or a ground target by its id.</summary>
         public bool Homing(int targetId) => (Track == TrackKind.Aircraft || Track == TrackKind.Ground) && TrackId == targetId;
 
@@ -246,20 +241,20 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// The debrief's: its age and threat when the target was first warned of it. Null in a match, where the HUD notes them
+        /// The debrief's: its age and lock when the target was first warned of it. Null in a match, where the HUD notes them
         /// itself (snapshots don't carry them).
         /// </summary>
-        public (float Age, float Threat)? Warned;
+        public (float Age, float Lock)? Warned;
 
         /// <summary>
-        /// The HUD's time marker, in points of threat: the threat it had when first shown, running down to 0 at impact. Less
-        /// threat than this means that, drained as fast as so far, it is gone before the missile arrives.
+        /// The HUD's time marker, in points of lock: the lock it had when first shown, running down to 0 at impact. Less
+        /// lock than this means that, drained as fast as so far, it is gone before the missile arrives.
         /// </summary>
-        public float ThreatPace(float timeToImpact, float shownAge, float shownThreat) =>
-            shownThreat * timeToImpact / Math.Max(timeToImpact + Math.Max(Age - shownAge, 0f), 0.01f);
+        public float LockPace(float timeToImpact, float shownAge, float shownLock) =>
+            shownLock * timeToImpact / Math.Max(timeToImpact + Math.Max(Age - shownAge, 0f), 0.01f);
     }
 
-    /// <summary>A burning decoy: hot at first, fading out over a few seconds, falling away behind the jet.</summary>
+    /// <summary>A burning decoy: bright at first, fading out over a few seconds, falling away behind the jet.</summary>
     public sealed class Flare
     {
         public int Id;
@@ -269,7 +264,7 @@ namespace AllTheCircles.Sim
         public Vector3 Velocity;
         public float Age;
 
-        public float Heat(FlareDef d) => d.Heat * SimMath.Clamp01(1f - Age / d.BurnTime);
+        public float Glow(FlareDef d) => SimMath.Clamp01(1f - Age / d.BurnTime);
     }
 
     public struct Bullet

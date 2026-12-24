@@ -4,29 +4,6 @@ using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim
 {
-    /// <summary>
-    /// What a heat seeker sees. A jet's heat comes from its engine (the burner is several times hotter than dry power) and
-    /// depends on the angle: the hot nozzle faces backwards, so from behind it is bright and from ahead it is dim.
-    /// A flare is hotter than a jet at dry power but cooler than one on the burner.
-    /// </summary>
-    public static class Heat
-    {
-        /// <summary>A jet's heat seen from <paramref name="from"/>. 1 = full dry power seen from dead astern.</summary>
-        public static float Of(Aircraft t, Vector3 from)
-        {
-            var b = t.Body;
-            float engine = 0.45f + 0.55f * Math.Min(b.Power, 1f) + b.Frame.BurnerHeat * SimMath.Clamp01(b.Power - 1f);
-            // +1 seen from straight ahead, -1 from straight behind.
-            float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
-            var m = WeaponDefs.Missile;
-            float aspect = r < 0f ? SimMath.Lerp(0.5f, 1f, -r) : SimMath.Lerp(0.5f, m.NoseHeat, r);
-            return engine * aspect + m.SkinHeat * b.Mach * b.Mach; // the skin warms with speed
-        }
-
-        /// <summary>How far away a source this hot can be picked up.</summary>
-        public static float DetectRange(MissileDef d, float heat) => d.RangeAtUnitHeat * MathF.Sqrt(Math.Max(heat, 0f));
-    }
-
     /// <summary>The missile's equations of motion, shared by the real thing and the range estimate.</summary>
     public static class MissileFlight
     {
@@ -83,7 +60,14 @@ namespace AllTheCircles.Sim
         {
             Vector3 rel = targetPos - pos;
             Vector3 relVel = targetVel - vel;
-            Vector3 los = SimMath.SafeNormalize(rel, SimMath.SafeNormalize(vel, SimMath.Forward));
+            Vector3 ahead = SimMath.SafeNormalize(vel, SimMath.Forward);
+            Vector3 los = SimMath.SafeNormalize(rel, ahead);
+            if (Vector3.Dot(los, ahead) < 0.5f) // more than 60° off: no course to lead yet, so turn to it as hard as it can
+            {
+                Vector3 round = los - Vector3.Dot(los, ahead) * ahead;
+                if (round.LengthSquared() < 1e-4f) round = Vector3.Cross(ahead, MathF.Abs(ahead.Y) < 0.9f ? SimMath.Up : SimMath.Right);
+                return SimMath.SafeNormalize(round, SimMath.Up) * (d.MaxG * SimMath.G);
+            }
             float closing = Math.Max(50f, -Vector3.Dot(relVel, los));
             float tgo = SimMath.Clamp(rel.Length() / closing, 0.05f, 30f);
             Vector3 zem = rel + relVel * tgo;

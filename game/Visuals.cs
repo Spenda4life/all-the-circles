@@ -66,20 +66,80 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ weapons
 
-        public static Node3D BuildMissile(Missile m)
+        /// <summary>
+        /// A short-range heat seeker, a touch thicker than life so it reads from the cockpit: white body, dark seeker head,
+        /// steering fins forward, bigger ones at the tail, and a flame ("Flame") for while the motor burns. Smoke: <see cref="SmokeFx"/>.
+        /// </summary>
+        public static Node3D BuildMissile(int id)
         {
-            var root = new Node3D { Name = $"Missile {m.Id}" };
-            var body = Part(Shape.Cube, root, Vector3.Zero, new Vector3(0.25f, 0.25f, 3f), Colors.White);
-            body.Name = "Body";
-            root.AddChild(new Trail
+            const float r = 0.11f, half = 1.5f;
+            var white = new Color(0.9f, 0.91f, 0.92f);
+            var dark = new Color(0.1f, 0.11f, 0.13f);
+            var root = new Node3D { Name = $"Missile {id}" };
+            Tube(root, r, r, 2f * half - 0.3f, 0.15f, Material(white, false));
+            Tube(root, r * 0.98f, r * 0.55f, 0.3f, -half + 0.15f, Material(dark, false));       // seeker head
+            Part(Shape.Sphere, root, new Vector3(0, 0, -half), Vector3.One * r * 1.1f, new Color(0.35f, 0.2f, 0.12f)); // its glass
+            Tube(root, r * 1.03f, r * 1.03f, 0.12f, -0.55f, Material(new Color(0.8f, 0.55f, 0.1f), false)); // the warhead's band
+            Tube(root, r * 0.85f, r * 0.6f, 0.1f, half + 0.05f, Material(dark, false));          // nozzle
+            for (int i = 0; i < 4; i++)
             {
-                Name = "Trail",
-                Life = 8f,
-                Width = 3f,
-                StartColor = new Color(0.95f, 0.95f, 0.95f, 0.8f),
-                EndColor = new Color(0.9f, 0.9f, 0.9f, 0f),
+                Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, -0.95f, 0.32f, 0.26f, dark);
+                Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, half - 0.3f, 0.55f, 0.36f, white);
+            }
+            var flame = new Node3D { Name = "Flame", Position = new Vector3(0, 0, half + 0.1f) };
+            root.AddChild(flame);
+            Tube(flame, 0.03f, r * 1.5f, 3.2f, 1.6f, Glow(new Color(1f, 0.5f, 0.15f, 0.55f)));
+            Tube(flame, 0.01f, r * 0.8f, 1.5f, 0.75f, Glow(new Color(1f, 0.95f, 0.8f)));
+            flame.AddChild(new MeshInstance3D
+            {
+                Name = "Halo", Mesh = HaloMesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                MaterialOverride = _halo ??= new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = FlareFx.GlowTexture(), AlbedoColor = new Color(1f, 0.7f, 0.35f),
+                    BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BillboardKeepScale = true,
+                },
             });
             return root;
+        }
+
+        /// <summary>The flame each frame: on with the motor, flickering, its glow never too small to see from <paramref name="eye"/>.</summary>
+        public static void ShowFlame(Node3D missile, bool burning, Vector3 eye)
+        {
+            var flame = missile.GetNode<Node3D>("Flame");
+            flame.Visible = burning;
+            if (!burning) return;
+            flame.Scale = new Vector3(1f, 1f, (float)GD.RandRange(0.8, 1.15));
+            flame.GetNode<Node3D>("Halo").Scale = Vector3.One * 2.5f * Mathf.Max(1f, eye.DistanceTo(missile.Position) / 350f);
+        }
+
+        private static readonly QuadMesh HaloMesh = new QuadMesh();
+        private static StandardMaterial3D _halo;
+
+        private static StandardMaterial3D Glow(Color c) => new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoColor = c,
+        };
+
+        /// <summary>A tube or cone along Z round <paramref name="z"/>, from one radius at its back to another at its front.</summary>
+        private static void Tube(Node3D parent, float back, float front, float length, float z, Material mat) => parent.AddChild(new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = front, BottomRadius = back, Height = length, RadialSegments = 12, Rings = 1 },
+            MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = new Vector3(0, 0, z), Rotation = new Vector3(-Mathf.Pi / 2f, 0, 0), // its top toward the nose
+        });
+
+        /// <summary>A swept fin standing <paramref name="span"/> m off the body, its root <paramref name="chord"/> m long round <paramref name="z"/>.</summary>
+        private static void Fin(Node3D parent, float roll, float r, float z, float chord, float span, Color c)
+        {
+            var out_ = Vector3.Up.Rotated(Vector3.Back, roll);
+            parent.AddChild(new MeshInstance3D
+            {
+                Mesh = new PrismMesh { LeftToRight = 0.9f, Size = new Vector3(chord, span, 0.02f) }, // its tip at the back
+                MaterialOverride = Material(c, false), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Transform = new Transform3D(new Basis(Vector3.Back, out_, Vector3.Back.Cross(out_)), out_ * (r + span / 2f - 0.01f) + Vector3.Back * z),
+            });
         }
     }
 
@@ -160,10 +220,10 @@ namespace AllTheCircles.Game
             _flares.Sync(flares, alpha, dt, draw ? _root.GetViewport()?.GetCamera3D() : null);
         }
 
-        private DamageSmokeFx _damage;
+        private SmokeFx _smoke;
 
-        /// <summary>Smoke from every hit jet, more the more it is hurt (<see cref="DamageSmokeFx"/>).</summary>
-        public DamageSmokeFx DamageSmoke => _damage ??= new DamageSmokeFx(_root);
+        /// <summary>Smoke from hit jets and missile motors.</summary>
+        public SmokeFx Smoke => _smoke ??= new SmokeFx(_root);
 
         public void Clear()
         {
@@ -171,7 +231,7 @@ namespace AllTheCircles.Game
             _fx.Clear();
             foreach (var n in _bulletPool) n.Visible = false;
             _flares?.Clear();
-            _damage?.Clear();
+            _smoke?.Clear();
         }
     }
 }

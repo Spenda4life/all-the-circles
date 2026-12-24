@@ -178,23 +178,22 @@ namespace AllTheCircles.Sim
         // ------------------------------------------------------------------ being shot at
 
         /// <summary>
-        /// Lock on a ground target: it builds as from dead astern, whatever the side, since it has no tail to hide; only the
-        /// cone off the nose and the range count.
+        /// Lock on a ground target: it builds as on a cold jet from dead astern, whatever the side, since a building has no
+        /// tail to hide and no burner; only the angle off the nose counts, out to the range.
         /// </summary>
-        public static float BuildRate(Aircraft a, GroundTarget g)
+        public static float LockRate(Aircraft a, GroundTarget g)
         {
-            var th = WeaponDefs.Threat;
+            var k = WeaponDefs.Lock;
             Vector3 to = g.AimPoint - a.Position;
             float d = to.Length();
-            if (d > th.Range || d < 1f || SimMath.Angle(a.Forward, to) > th.Cone * SimMath.Deg2Rad) return 0f;
-            return th.BuildAstern * SimMath.Lerp(1f, th.BuildFar, d / th.Range);
+            return d > k.Range || d < 1f ? 0f : k.Build * BoresightShare(SimMath.Angle(a.Forward, to));
         }
 
         /// <summary>The ground half of <see cref="UpdateLock"/>. True if this jet's lock is now on a ground target.</summary>
         private bool LockGround(Aircraft a, float dt)
         {
             if (Ground.Count == 0) return false;
-            var th = WeaponDefs.Threat;
+            var k = WeaponDefs.Lock;
             int picked = a.Input.Designated - 1;
             GroundTarget best = null;
             float most = 0f;
@@ -202,16 +201,16 @@ namespace AllTheCircles.Sim
             {
                 if (!Hostile(g, a.Team)) { a.Built.Remove(g.Id); continue; }
                 a.Built.TryGetValue(g.Id, out float built);
-                float rate = g.Id == picked ? BuildRate(a, g) : 0f;
-                built = rate > 0f ? Math.Min(th.MaxBuilt, built + rate * dt) : Math.Max(0f, built - th.Drain * dt);
+                float rate = g.Id == picked ? LockRate(a, g) : 0f;
+                built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
                 if (built > 0f) a.Built[g.Id] = built; else a.Built.Remove(g.Id);
                 if (g.Id == picked && built > 0f) { best = g; most = built; }
             }
             if (best == null || a.Missiles <= 0) return false;
             if (best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best.Id;
-            a.LockThreat = most;
-            a.LockProgress = SimMath.Clamp01(most / Math.Max(th.ShotLine, 1f));
+            a.Lock = most;
+            a.LockProgress = SimMath.Clamp01(most / Math.Max(k.Tone, 1f));
             if (Time >= a.NextEnvelope)
             {
                 a.NextEnvelope = Time + 0.25f;

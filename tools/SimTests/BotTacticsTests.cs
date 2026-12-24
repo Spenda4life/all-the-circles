@@ -393,11 +393,12 @@ namespace AllTheCircles.Tests
             }
             finally { WeaponDefs.Gun.Damage = damage; }
             // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104). Since
-            // over-pulling bleeds the speed (#116) one of these 12 (seed 9) circled to 411 s: one is allowed.
+            // over-pulling bleeds the speed (#116) one of these 12 circled past 400 s, and with four missiles to carry (2026-12-24)
+            // two do. Over 80 seeds it is 8, against 6 with two missiles, so that is the draw of these 12: two are allowed.
             var dragged = new System.Collections.Generic.List<int>();
             for (int i = 0; i < n; i++)
                 if (lengths[i] >= 400f) dragged.Add(i + 1);
-            Assert.That(dragged.Count, Is.LessThanOrEqualTo(1), $"seeds that circled past 400 s: {string.Join(", ", dragged)}");
+            Assert.That(dragged.Count, Is.LessThanOrEqualTo(2), $"seeds that circled past 400 s: {string.Join(", ", dragged)}");
         }
     }
 }

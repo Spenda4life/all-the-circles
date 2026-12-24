@@ -7,10 +7,10 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>The missile game as threat (owner, 2026-12-16): how it builds, what a shot carries, and how it is shaken off.</summary>
-    public class ThreatTests
+    /// <summary>The missile game (owner, 2026-12-16 and 2026-12-24): how it builds, what a shot carries, and how it is shaken off.</summary>
+    public class LockTests
     {
-        private static ThreatDef Th => WeaponDefs.Threat;
+        private static LockDef K => WeaponDefs.Lock;
 
         /// <summary>A shooter at the origin heading +Z, and a target 2 km ahead with its nose <paramref name="offTailDeg"/> off ours.</summary>
         private static (World w, Aircraft me, Aircraft them) Pair(float offTailDeg)
@@ -19,6 +19,7 @@ namespace AllTheCircles.Tests
             var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, new FixedPilot());
             var heading = SimMath.Yaw(SimMath.Forward, offTailDeg * SimMath.Deg2Rad);
             var them = T.Jet(w, 1, new Vector3(0, 5000, 2000), heading, 230f, new FixedPilot());
+            me.Rotation = SimMath.LookRotation(them.Position - me.Position, SimMath.Up); // right on it
             return (w, me, them);
         }
 
@@ -26,86 +27,80 @@ namespace AllTheCircles.Tests
         [TestCase(45f, 0.45f, TestName = "BuildsNearlyHalfHalfwayToTheBeam")]
         [TestCase(90f, 0.17f, TestName = "BuildsSlowlyOnTheBeam")]
         [TestCase(180f, 0.05f, TestName = "BuildsALittleHeadOn")]
-        public void BuildRateFollowsTheAspect(float offTail, float share)
+        public void TheRateFollowsTheAspectAndTheHeatMultipliesIt(float offTail, float share)
         {
             var (_, me, them) = Pair(offTail);
-            float astern = Th.BuildAstern * SimMath.Lerp(1f, Th.BuildFar, 2000f / Th.Range);
-            Assert.That(World.BuildRate(me, them), Is.EqualTo(astern * share).Within(1.8f)); // the jets fly a few degrees nose up
-            them.BaseThreat = 100f;
-            Assert.That(World.BaseSeen(me, them), Is.EqualTo(100f * share).Within(7f), "the burner counts by the same share");
+            float cold = World.LockRate(me, them);
+            Assert.That(cold, Is.EqualTo(K.Build * share).Within(1.8f)); // the jets fly a few degrees nose up
+            them.Heat = 3f;
+            Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
         }
 
         [Test]
-        public void BuildRateFallsWithDistanceButWorksAtTwoToThreeMiles()
+        public void DistanceMakesNoDifferenceInsideTheRange()
         {
             float At(float metres)
             {
                 var (_, me, them) = Pair(0f);
                 them.Body.Position = new Vector3(0, 5000, metres);
-                return World.BuildRate(me, them);
+                return World.LockRate(me, them);
             }
-            float last = float.MaxValue;
-            foreach (float d in new[] { 300f, 1000f, 3000f, 5000f, 9000f })
-            {
-                Assert.That(At(d), Is.LessThan(last).And.GreaterThan(0f), $"{d} m");
-                last = At(d);
-            }
-            Assert.That(Th.ShotLine / At(4600f), Is.LessThan(2f), "a good shot in under 2 s from behind at 2.5 NM");
-            Assert.That(At(Th.Range + 100f), Is.Zero);
+            Assert.That(At(300f), Is.EqualTo(At(9000f)).Within(0.01f).And.GreaterThan(0f));
+            Assert.That(At(K.Range + 100f), Is.Zero);
         }
 
         [Test]
-        public void TheTimeMarkerRunsDownWithTheThreatAndSaysWhoWins()
+        public void TheRateFallsAwayFromTheNoseToNothingPastTheCone()
         {
-            // First shown at 1 s old with 60 threat, 8 s out; a steady drain of 7.5 a second just makes it.
+            float Off(float deg)
+            {
+                var (_, me, them) = Pair(0f);
+                me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad), SimMath.Up);
+                return World.LockRate(me, them);
+            }
+            float on = Off(0f);
+            Assert.That(Off(K.Cone / 2f), Is.InRange(on * 0.2f, on * 0.4f), "halfway out");
+            Assert.That(Off(K.Cone - 0.5f), Is.InRange(on * 0.03f, on * 0.08f), "very slowly at the edge");
+            Assert.That(Off(K.Cone + 0.5f), Is.Zero);
+        }
+
+        [Test]
+        public void TheTimeMarkerRunsDownWithTheLockAndSaysWhoWins()
+        {
+            // First shown at 1 s old with 60 lock, 8 s out; a steady drain of 7.5 a second just makes it.
             const float shown = 1f, start = 60f, flight = 8f;
             float last = float.MaxValue;
             for (float t = 0f; t <= flight; t += 0.5f)
             {
-                float mark = new Missile { Age = shown + t }.ThreatPace(flight - t, shown, start);
+                float mark = new Missile { Age = shown + t }.LockPace(flight - t, shown, start);
                 Assert.That(mark, Is.LessThan(last), "right to left");
-                Assert.That(mark, Is.EqualTo(start - 7.5f * t).Within(0.01f), "level with a threat gone exactly at impact");
+                Assert.That(mark, Is.EqualTo(start - 7.5f * t).Within(0.01f), "level with a lock gone exactly at impact");
                 last = mark;
             }
             Assert.That(last, Is.EqualTo(0f).Within(0.01f), "impact is the left end");
         }
 
         [Test]
-        public void NothingBuildsOutsideTheCone()
-        {
-            var (_, me, them) = Pair(0f);
-            me.Rotation = SimMath.LookRotation(SimMath.Yaw(SimMath.Forward, (Th.Cone + 2f) * SimMath.Deg2Rad), SimMath.Up);
-            Assert.That(World.BuildRate(me, them), Is.Zero);
-        }
-
-        [Test]
-        public void TheBurnerBuildsThreatForAsLongAsItIsHeldAndItCoolsOnceOff()
+        public void HeatClimbsOnTheBurnerAndFallsBackOnceOff()
         {
             var w = new World(1);
             T.Park(w, 0);
             var pilot = new FixedPilot { Input = new ControlInput { Throttle = 1f } };
             var a = T.Jet(w, 1, new Vector3(0, 5000, 0), SimMath.Forward, 250f, pilot);
-            T.Run(w, 2f);
-            Assert.That(a.BaseThreat, Is.InRange(1f, Th.BurnerBuild * 2f), "a short burst is cheap");
-            float last = a.BaseThreat;
-            for (float t = 4f; t <= 24f; t += 2f)
-            {
-                T.Run(w, 2f);
-                Assert.That(a.BaseThreat, Is.EqualTo(last + Th.BurnerBuild * 2f).Within(0.5f), $"still building after {t} s");
-                last = a.BaseThreat;
-            }
-            Assert.That(last, Is.GreaterThan(Th.ShotLine * 2f), "a long burn is far past a good shot by itself");
-            T.Run(w, Th.MaxBase / Th.BurnerBuild);
-            Assert.That(a.BaseThreat, Is.EqualTo(Th.MaxBase).Within(0.01f), "as much as a missile can carry");
+            Assert.That(a.Heat, Is.EqualTo(1f), "cold: locks on it build at their plain rate");
+            T.Run(w, 5f);
+            Assert.That(a.Heat, Is.EqualTo(1f + 5f * K.HeatBuild).Within(0.1f));
+            T.Run(w, (K.MaxHeat - 1f) / K.HeatBuild);
+            Assert.That(a.Heat, Is.EqualTo(K.MaxHeat));
             pilot.Input.Throttle = 0.5f;
-            T.Run(w, Th.MaxBase / Th.BurnerCool / 2f);
-            Assert.That(a.BaseThreat, Is.EqualTo(Th.MaxBase / 2f).Within(Th.BurnerCool), "cooling");
-            T.Run(w, Th.MaxBase / Th.BurnerCool / 2f + 2f);
-            Assert.That(a.BaseThreat, Is.Zero);
+            T.Run(w, 5f);
+            Assert.That(a.Heat, Is.EqualTo(K.MaxHeat - 5f * K.HeatCool).Within(0.1f));
+            T.Run(w, (K.MaxHeat - 1f) / K.HeatCool);
+            Assert.That(a.Heat, Is.EqualTo(1f));
         }
 
         [Test]
-        public void ThreatIsPerPairAndAShotTakesItWithIt()
+        public void LockIsPerPairAndFiringKeepsIt()
         {
             var w = new World(1);
             var p1 = new FixedPilot();
@@ -114,16 +109,14 @@ namespace AllTheCircles.Tests
             var them = T.Jet(w, 1, new Vector3(0, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
             me.Frozen = wing.Frozen = them.Frozen = true;
             T.Run(w, 1.5f);
-            float mine = 1.5f * World.BuildRate(me, them), his = 1.5f * World.BuildRate(wing, them);
+            float mine = 1.5f * World.LockRate(me, them), his = 1.5f * World.LockRate(wing, them);
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
-            Assert.That(me.LockThreat, Is.EqualTo(mine).Within(1f), "1.5 s from dead astern");
-            Assert.That(wing.LockThreat, Is.EqualTo(his).Within(1f), "the wingman builds his own");
+            Assert.That(me.Lock, Is.EqualTo(mine).Within(1f), "1.5 s from dead astern");
+            Assert.That(wing.Lock, Is.EqualTo(his).Within(1f), "the wingman builds his own");
             p1.FireMissile = true;
             w.Tick(SimConfig.Dt);
-            var m = w.Missiles.Single();
-            Assert.That(m.Threat, Is.EqualTo(mine).Within(1f), "the shot carries the threat");
-            Assert.That(me.LockThreat, Is.LessThan(1f), "and this pair starts again");
-            Assert.That(wing.LockThreat, Is.GreaterThan(his - 1f), "the wingman's is untouched");
+            Assert.That(w.Missiles.Single().Lock, Is.EqualTo(mine).Within(1f), "the shot carries the lock");
+            Assert.That(me.Lock, Is.EqualTo(mine).Within(1f), "and the shooter keeps it for the next");
         }
 
         /// <summary>Two enemies in the cone: only the designated one is locked, and with none designated nobody is.</summary>
@@ -181,7 +174,7 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>A target 2 km out flying +Z with a missile closing from behind, so a flare pair's chunk can be measured.</summary>
-        private static (World w, Aircraft them, FixedPilot pilot, Missile m) Incoming(float missileBehind, float threat = 100f)
+        private static (World w, Aircraft them, FixedPilot pilot, Missile m) Incoming(float missileBehind, float hold = 100f)
         {
             var w = new World(1);
             T.Park(w, 0);
@@ -191,7 +184,7 @@ namespace AllTheCircles.Tests
             var m = new Missile
             {
                 Id = 900, Def = WeaponDefs.Missile, ShooterId = 0, Team = 0, TargetId = them.Id, TrackId = them.Id,
-                Position = pos, PrevPosition = pos, Velocity = SimMath.Forward * 700f, Mass = 80f, Age = 2f, Threat = threat,
+                Position = pos, PrevPosition = pos, Velocity = SimMath.Forward * 700f, Mass = 80f, Age = 2f, Lock = hold,
             };
             w.Missiles.Add(m);
             return (w, them, pilot, m);
@@ -206,7 +199,7 @@ namespace AllTheCircles.Tests
                 var (w, _, pilot, m) = Incoming(1800f);
                 pilot.Input.Throttle = throttle;
                 T.Run(w, 2f);
-                return m.Threat;
+                return m.Lock;
             }
             Assert.That(Left(PilotInput.SlowDown), Is.EqualTo(Left(-1f)).Within(1.5f));
         }
@@ -215,18 +208,18 @@ namespace AllTheCircles.Tests
         {
             var (w, _, pilot, m) = Incoming(missileBehind);
             w.Tick(SimConfig.Dt);
-            float before = m.Threat;
+            float before = m.Lock;
             pilot.Input.Flares = true;
             w.Tick(SimConfig.Dt);
-            return before - m.Threat;
+            return before - m.Lock;
         }
 
         [Test]
         public void AFlareTakesMoreTheCloserTheMissile()
         {
             float far = OnePair(3500f), near = OnePair(400f);
-            Assert.That(far, Is.EqualTo(Th.FlareChunk).Within(0.3f), "x1 at 7 s out");
-            Assert.That(near, Is.EqualTo(Th.FlareChunk * Th.FlareClose).Within(0.3f), "x3 under a second out");
+            Assert.That(far, Is.EqualTo(K.FlareChunk).Within(0.3f), "x1 at 7 s out");
+            Assert.That(near, Is.EqualTo(K.FlareChunk * K.FlareClose).Within(0.3f), "x3 under a second out");
         }
 
         [Test]
@@ -234,18 +227,18 @@ namespace AllTheCircles.Tests
         {
             var (w, _, pilot, m) = Incoming(3500f);
             w.Tick(SimConfig.Dt);
-            float start = m.Threat;
+            float start = m.Lock;
             pilot.Input.Flares = true;
             var chunks = new System.Collections.Generic.List<float>();
             for (int i = 0; i < 6; i++)
             {
-                float before = m.Threat;
+                float before = m.Lock;
                 T.Run(w, WeaponDefs.Flare.Interval);
-                chunks.Add(before - m.Threat);
+                chunks.Add(before - m.Lock);
             }
             Assert.That(chunks.Last(), Is.GreaterThan(chunks.First() * 2.5f), "later pairs in the burst take more");
-            Assert.That(chunks.Max(), Is.LessThanOrEqualTo(Th.FlareChunk * Th.StackCap * Th.FlareClose + 0.5f), "capped");
-            Assert.That(start - m.Threat, Is.GreaterThan(10f));
+            Assert.That(chunks.Max(), Is.LessThanOrEqualTo(K.FlareChunk * K.BurstCap * K.FlareClose + 0.5f), "capped");
+            Assert.That(start - m.Lock, Is.GreaterThan(10f));
         }
 
         [Test]
@@ -258,27 +251,63 @@ namespace AllTheCircles.Tests
                 pilot.Input.Pitch = pitch;
                 pilot.Input.OverPull = over;
                 T.Run(w, 2f);
-                return m.Threat;
+                return m.Lock;
             }
             float straight = Left(0f), hard = Left(1f);
             Assert.That(straight, Is.GreaterThan(98f), "straight and level keeps it");
             Assert.That(hard, Is.LessThan(straight - 10f), "a max pull grinds it down");
             float limiter = Left(1f, speed: 300f), over = Left(1f, true, 300f);
-            Assert.That(100f - over, Is.GreaterThan((100f - limiter) * 1.5f), "past the g limit, with the energy it bleeds, far faster");
+            Assert.That(over, Is.LessThan(limiter - 5f), "past the g limit, faster");
         }
 
         [Test]
-        public void TheBurnerFeedsAMissileInFlight()
+        public void TheDrainIsTheGsAndNothingElse()
+        {
+            var (w, them, pilot, m) = Incoming(6000f);
+            pilot.Input.Pitch = 1f;
+            for (int i = 0; i < 120; i++)
+            {
+                float before = m.Lock, g = Math.Abs(them.LoadFactor);
+                w.Tick(SimConfig.Dt);
+                float now = Math.Abs(them.LoadFactor), lost = (before - m.Lock) / SimConfig.Dt;
+                Assert.That(lost, Is.InRange(K.GDrain * (Math.Min(g, now) - 1f) - 0.3f, K.GDrain * (Math.Max(g, now) - 1f) + 0.3f));
+            }
+        }
+
+        /// <summary>Owner, 2026-12-24: a missile with lock tracks as well as it can fly, whatever the angle.</summary>
+        [TestCase(1500f)]
+        [TestCase(5000f)]
+        public void AHeadOnShotWithLockLeftTracksToTheJet(float range)
+        {
+            var (w, them, _, m) = Incoming(-range);
+            m.Velocity = SimMath.Yaw(-SimMath.Forward, 0.25f) * 500f; // not even pointed at it
+            var events = T.Record(w, 15f);
+            Assert.That(events.Any(e => e.Type == SimEventType.MissileHit && e.TargetId == them.Id), Is.True);
+        }
+
+        [Test]
+        public void AMissileThatFliesPastWithLockLeftComesBackRound()
+        {
+            var (w, them, _, m) = Incoming(-600f);
+            m.Velocity = SimMath.Yaw(SimMath.Forward, 0.3f) * 300f;
+            m.Age = 0f; // the motor has all its burn left
+            m.Mass = m.Def.LaunchMass;
+            T.Run(w, 10f);
+            Assert.That(!m.Alive || Vector3.Dot(m.Velocity, them.Position - m.Position) > 0f, "it was flying away, and has turned toward the jet");
+        }
+
+        [Test]
+        public void HeatFeedsAMissileInFlight()
         {
             var (w, them, pilot, m) = Incoming(6000f, 50f);
-            them.BaseThreat = Th.MaxBase;
+            them.Heat = K.MaxHeat;
             pilot.Input.Throttle = 1f;
             T.Run(w, 1f);
-            Assert.That(m.Threat, Is.GreaterThan(50f + Th.BurnerFeed * 0.8f));
+            Assert.That(m.Lock, Is.GreaterThan(50f + K.HeatFeed * (K.MaxHeat - 1f) * 0.8f));
         }
 
         [Test]
-        public void ThreatAtZeroBreaksTheLockAndItMisses()
+        public void LockAtZeroBreaksTheLockAndItMisses()
         {
             var (w, them, pilot, m) = Incoming(1500f, 3f);
             pilot.Input.Pitch = 1f;
@@ -288,7 +317,7 @@ namespace AllTheCircles.Tests
             Assert.That(them.Alive, Is.True);
         }
 
-        /// <summary>Flares take the last of a missile's threat: it goes for one of that pair and bursts there, and the jet is unhurt.</summary>
+        /// <summary>Flares take the last of a missile's lock: it goes for one of that pair and bursts there, and the jet is unhurt.</summary>
         [TestCase(300f)]
         [TestCase(800f)]
         public void AMissileBeatenByAFlareTurnsForItAndBurstsThere(float range)
@@ -323,7 +352,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void ThreatLeftAtImpactKills()
+        public void LockLeftAtImpactKills()
         {
             var (w, them, _, m) = Incoming(1500f, 100f);
             var events = T.Record(w, 6f);
