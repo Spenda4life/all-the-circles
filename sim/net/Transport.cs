@@ -28,7 +28,8 @@ namespace AllTheCircles.Sim.Net
         private readonly byte[] _buf = new byte[65536];
         private readonly Dictionary<IPEndPoint, int> _peerOf = new Dictionary<IPEndPoint, int>();
         private readonly Dictionary<int, IPEndPoint> _endpoint = new Dictionary<int, IPEndPoint>();
-        private readonly IPEndPoint _server; // set on a client
+        private readonly bool _client;
+        private IPEndPoint _server; // a client's host (null until it has the address)
         private int _nextPeer;
         private EndPoint _from = new IPEndPoint(IPAddress.Any, 0);
 
@@ -36,31 +37,53 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Addresses this transport has a peer number for (each is kept until <see cref="Drop"/>).</summary>
         public int PeerCount => _endpoint.Count;
 
-        private UdpTransport(IPEndPoint bind, IPEndPoint server)
+        /// <summary>Asks the internet for this socket's public address, when set (<see cref="AddressLookup"/>).</summary>
+        public AddressLookup Lookup;
+        /// <summary>Host: the friend whose way in is being opened, when set (<see cref="HolePunch"/>).</summary>
+        public HolePunch Punch;
+        private readonly Action<IPEndPoint, byte[], int> _sendTo;
+
+        private UdpTransport(IPEndPoint bind, bool client)
         {
+            _client = client;
+            _sendTo = SendTo;
             _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
             // Windows reports "port unreachable" from a peer that went away as an error on the next receive; turn that off.
             try { _socket.IOControl(-1744830452 /* SIO_UDP_CONNRESET */, new byte[] { 0 }, null); } catch { }
             _socket.ReceiveBufferSize = 1 << 20;
             _socket.SendBufferSize = 1 << 20;
             _socket.Bind(bind);
-            _server = server;
-            if (server != null)
-            {
-                _peerOf[server] = 0;
-                _endpoint[0] = server;
-                _nextPeer = 1;
-            }
         }
 
         /// <summary>Host on a port (0 = any free port).</summary>
-        public static UdpTransport Host(int port) => new UdpTransport(new IPEndPoint(IPAddress.Any, port), null);
+        public static UdpTransport Host(int port) => new UdpTransport(new IPEndPoint(IPAddress.Any, port), false);
 
         /// <summary>Join a host. Throws if the address can't be resolved.</summary>
         public static UdpTransport Join(string address, int defaultPort)
         {
             var ep = ParseAddress(address, defaultPort);
-            return new UdpTransport(new IPEndPoint(IPAddress.Any, 0), ep);
+            var t = new UdpTransport(new IPEndPoint(IPAddress.Any, 0), true);
+            t.SetHost(ep);
+            return t;
+        }
+
+        /// <summary>
+        /// A client that doesn't know its host yet: it finds its own public address first (<see cref="Lookup"/>), on the socket
+        /// it then plays on. It asks for a fixed port, so most routers show the same one each time, and takes any if that is in use.
+        /// </summary>
+        public static UdpTransport JoinLater(int port)
+        {
+            try { return new UdpTransport(new IPEndPoint(IPAddress.Any, port), true); }
+            catch (SocketException) { return new UdpTransport(new IPEndPoint(IPAddress.Any, 0), true); }
+        }
+
+        /// <summary>A client's host, once: from here on it listens to nobody else.</summary>
+        public void SetHost(IPEndPoint host)
+        {
+            if (!_client || _server != null) throw new InvalidOperationException("Only a client without a host");
+            _server = host;
+            _peerOf[host] = 0;
+            _endpoint[0] = host;
         }
 
         /// <summary>"1.2.3.4", "1.2.3.4:5000" or a host name, to an IPv4 endpoint.</summary>
@@ -100,8 +123,10 @@ namespace AllTheCircles.Sim.Net
                 catch (SocketException) { continue; } // one bad datagram; try the next
                 catch (ObjectDisposedException) { return false; }
                 var ep = (IPEndPoint)_from;
+                if (Lookup != null && Lookup.Take(ep, _buf, length)) continue;
+                Punch?.Heard(ep);
                 if (_peerOf.TryGetValue(ep, out peer)) return true;
-                if (_server != null) continue; // a client only listens to its host
+                if (_client) continue; // a client only listens to its host
                 peer = _nextPeer++;
                 var copy = new IPEndPoint(ep.Address, ep.Port);
                 _peerOf[copy] = peer;
@@ -112,7 +137,11 @@ namespace AllTheCircles.Sim.Net
 
         public void Send(int peer, byte[] data, int length)
         {
-            if (!_endpoint.TryGetValue(peer, out var ep)) return;
+            if (_endpoint.TryGetValue(peer, out var ep)) SendTo(ep, data, length);
+        }
+
+        private void SendTo(IPEndPoint ep, byte[] data, int length)
+        {
             try { _socket.SendTo(data, 0, length, SocketFlags.None, ep); }
             catch (SocketException) { } // full buffer or unreachable: it's UDP, the next one will do
             catch (ObjectDisposedException) { }
@@ -120,12 +149,16 @@ namespace AllTheCircles.Sim.Net
 
         public void Drop(int peer)
         {
-            if (_server != null || !_endpoint.TryGetValue(peer, out var ep)) return;
+            if (_client || !_endpoint.TryGetValue(peer, out var ep)) return;
             _endpoint.Remove(peer);
             _peerOf.Remove(ep);
         }
 
-        public void Update(double now) { }
+        public void Update(double now)
+        {
+            Lookup?.Poll(now, _sendTo);
+            Punch?.Poll(now, _sendTo);
+        }
 
         public void Dispose() => _socket.Dispose();
     }

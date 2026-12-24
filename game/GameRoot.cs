@@ -79,6 +79,18 @@ namespace AllTheCircles.Game
         public string JoinAddress = "";
         public List<string> HostAddresses = new List<string>();
         public int Port = NetConfig.DefaultPort;
+        /// <summary>
+        /// The socket whose public address is looked up (docs/network.md): the host's own, or that of a player joining without
+        /// port forwarding, from before they know their host until they leave. Null otherwise.
+        /// </summary>
+        public UdpTransport DirectSocket { get; private set; }
+        /// <summary>That panel is open, in the host's lobby or on the join screen.</summary>
+        public bool DirectOpen { get; private set; }
+        /// <summary>What is typed as the friend's address there, and why it (or the last try) didn't work.</summary>
+        public string FriendAddress = "", DirectNote;
+        private bool _directJoin;
+        private string _directArg, _lastDirectState;
+        private string[] _stunServers;
         /// <summary>Opens the host's port on the router by UPnP, on its own thread (docs/network.md, "Opening the port by itself").</summary>
         private readonly PortMapper _portMapper = new PortMapper(new UpnpGateway());
         /// <summary>The <see cref="PortMapper.Start"/> this hosting made, or 0.</summary>
@@ -89,6 +101,8 @@ namespace AllTheCircles.Game
         private PortMapSession.State? _lastPortState;
         /// <summary>Holds "yes" once the host said open it automatically, so later hostings don't ask again.</summary>
         private const string PortMapPath = "user://open-port.txt";
+        /// <summary>A host looks up the address friends type (not in a test run).</summary>
+        private bool _askAddress;
         private float _netLag, _netLoss;
         private bool _botSeat, _netStats;
         private ulong _tokenOverride;
@@ -157,7 +171,7 @@ namespace AllTheCircles.Game
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
             JetStyle.ReadArgs();
-            if (System.Array.IndexOf(args, "--jetshow") >= 0) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
+            if (System.Array.IndexOf(args, "--jetshow") >= 0 || System.Array.Exists(args, a => a.StartsWith("--vapourclip="))) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
@@ -213,11 +227,12 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
 
-        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched.</summary>
+        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched. Put
+        /// in as tuning.txt is at launch, so a smoke test's host starts with the values a player's does.</summary>
         private static void ReadTuningArg(string file)
         {
             string path = file.StartsWith("user://") || file.StartsWith("res://") ? ProjectSettings.GlobalizePath(file) : file;
-            try { Tuning.ImportShared(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
+            try { Tuning.Import(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
             catch (System.Exception e) { GD.Print($"[tuning] could not read {path}: {e.Message}"); }
         }
 
@@ -230,7 +245,9 @@ namespace AllTheCircles.Game
         /// replay, play its debrief at 8x and quit at its end; issue #139). Offline too: --botseat (a bot flies your jet, for
         /// headless matches), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
         /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test) and --feedbackurl=URL
-        /// (where "Send feedback" goes, for trying a relay).
+        /// (where "Send feedback" goes, for trying a relay). Without port forwarding, by hole punching: --host --direct=ADDRESS (the
+        /// friend's; several with commas), --direct=ADDRESS alone (the host's), and --stun=SERVER,SERVER (ask these for our
+        /// public address; without it --quit and --shot runs ask nobody).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -260,9 +277,13 @@ namespace AllTheCircles.Game
                 else if (a == "--hostdebrief") _hostDebrief = true;
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
                 else if (a.StartsWith("--feedbackurl=")) Feedback.RelayUrl = v;
+                else if (a.StartsWith("--direct=")) _directArg = v;
+                else if (a.StartsWith("--stun=")) { _stunServers = v.Split(','); _askAddress = true; }
             }
+            _askAddress |= _quitAfter <= 0f && _shotDir == null;
             if (host) HostGame();
-            else if (join != null) JoinGame(join);
+            if (_directArg != null) OpenDirect();
+            else if (!host && join != null) JoinGame(join);
         }
 
         /// <summary>Closing the game writes the match being recorded and the net logs (issue #94).</summary>
@@ -291,7 +312,7 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ShareForMatch() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
             if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
@@ -365,7 +386,8 @@ namespace AllTheCircles.Game
             LeaveOnline();
             try
             {
-                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel };
+                DirectSocket = UdpTransport.Host(Port);
+                Server = new OnlineHost(Wrap(DirectSocket), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel };
             }
             catch (System.Exception e)
             {
@@ -373,6 +395,7 @@ namespace AllTheCircles.Game
                 return;
             }
             HostAddresses = LanFinder.LocalAddresses();
+            FindAddress();
             NetOfferUpdate = false;
             if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
             else PortMapAsk = !_noPortMap;
@@ -407,6 +430,25 @@ namespace AllTheCircles.Game
 
         public void DeclinePort() => PortMapAsk = false;
 
+        /// <summary>Ask which address this PC has on the internet. Hosting goes on whatever comes of it.</summary>
+        public void FindAddress() { if (_askAddress && DirectSocket != null) DirectSocket.Lookup = new AddressLookup(_stunServers); }
+        public bool CanFindAddress => DirectSocket?.Lookup != null;
+        public bool FindingAddress => DirectSocket?.Lookup?.Status == AddressLookup.State.Asking;
+
+        /// <summary>
+        /// What friends on the internet type, or null when not known. A router that has the public address itself is believed
+        /// first: with a VPN on this PC, a server outside would see the VPN's.
+        /// </summary>
+        public string FriendsType
+        {
+            get
+            {
+                string address = PortMapStatus is { State: PortMapSession.State.Opened } pm ? pm.Address
+                    : DirectSocket?.Lookup?.Address?.Address.ToString();
+                return address == null || Port == NetConfig.DefaultPort ? address : $"{address}:{Port}";
+            }
+        }
+
         /// <summary>This hosting's port mapping, or null when it didn't ask for one.</summary>
         public PortMapper.Snapshot PortMapStatus => _portMapId != 0 && _portMapper.Status.Id == _portMapId ? _portMapper.Status : null;
 
@@ -417,6 +459,72 @@ namespace AllTheCircles.Game
             try { Finder = new LanFinder(Port); } catch (System.Exception) { Finder = null; }
             Phase = Phase.Join;
             UpdateCursor();
+        }
+
+        /// <summary>
+        /// Connect without port forwarding: find this copy's public address, to swap with the friend's. The host does it on the
+        /// socket it already hosts on; from the join screen a new socket is made, which then plays the match.
+        /// </summary>
+        public void OpenDirect()
+        {
+            if (Server == null)
+            {
+                LeaveOnline();
+                try { DirectSocket = UdpTransport.JoinLater(Port); }
+                catch (System.Exception e) { NetMessage = "Couldn't open a connection: " + e.Message; return; }
+                NetMessage = null;
+                Phase = Phase.Join;
+                UpdateCursor();
+            }
+            DirectSocket.Lookup ??= new AddressLookup(_stunServers);
+            DirectOpen = true;
+            DirectNote = null;
+        }
+
+        /// <summary>Host: hide the panel. A friend already connected stays.</summary>
+        public void CloseDirect()
+        {
+            DirectOpen = false;
+            if (DirectSocket != null) DirectSocket.Punch = null;
+        }
+
+        /// <summary>Both sides press this within <see cref="HolePunch.Window"/> of each other, each with the other's address.</summary>
+        public void ConnectDirect()
+        {
+            if (DirectSocket == null || Client != null) return;
+            var friend = HolePunch.ReadAddress(FriendAddress, DirectSocket.Lookup?.Address, out DirectNote);
+            if (friend == null) return;
+            if (Server != null) { DirectSocket.Punch = new HolePunch(friend); return; }
+            DirectSocket.SetHost(friend);
+            _directJoin = true;
+            BeginClient(DirectSocket);
+            Client.ConnectWindow = HolePunch.Window;
+            Client.NoAnswer = "No answer from your friend in a minute. Check both addresses and that you both pressed Connect, then try again. " +
+                "If it keeps failing, your routers don't allow it: try with the other one of you hosting, or use port forwarding.";
+        }
+
+        private void PollDirect(double now)
+        {
+            // Until it has a host the socket is nobody's: this sends the lookup's questions and takes the answers.
+            if (DirectSocket != null && Server == null && Client == null)
+            {
+                DirectSocket.Update(now);
+                DirectSocket.Receive(out _, out _, out _);
+            }
+            var look = DirectSocket?.Lookup;
+            if (look == null) return;
+            // No addresses in the log: players send it in with their reports.
+            string state = $"lookup {look.Status}, port varies {look.PortVaries?.ToString() ?? "unknown"}, changed {look.Changed}, friend {(Client != null ? Client.State.ToString() : DirectSocket.Punch?.Status.ToString() ?? "not tried")}";
+            if (state != _lastDirectState) GD.Print("[direct] " + state);
+            _lastDirectState = state;
+            if (_directArg != null && look.Status == AddressLookup.State.Found && DirectSocket.Punch?.Status != HolePunch.State.Trying)
+            {
+                int comma = _directArg.IndexOf(','); // the next friend once this one is through
+                FriendAddress = comma < 0 ? _directArg : _directArg.Substring(0, comma);
+                _directArg = comma < 0 ? null : _directArg.Substring(comma + 1);
+                ConnectDirect();
+                if (DirectNote != null) GD.Print("[direct] " + DirectNote);
+            }
         }
 
         /// <summary>
@@ -447,14 +555,18 @@ namespace AllTheCircles.Game
             JoinAddress = address;
             try
             {
-                Client = new OnlineClient(Wrap(UdpTransport.Join(address, Port)), PlayerName, Terrain, PlayerToken()) { BotSeat = _botSeat };
+                BeginClient(UdpTransport.Join(address, Port));
             }
             catch (System.Exception e)
             {
                 NetMessage = $"Couldn't reach {address}: {e.Message}";
                 Phase = Phase.Join;
-                return;
             }
+        }
+
+        private void BeginClient(ITransport transport)
+        {
+            Client = new OnlineClient(Wrap(transport), PlayerName, Terrain, PlayerToken()) { BotSeat = _botSeat };
             NetNotes.Clear();
             NetMessage = null;
             NetOfferUpdate = false;
@@ -516,7 +628,7 @@ namespace AllTheCircles.Game
         /// <summary>Stop hosting or leave the game, and go back to the menu.</summary>
         public void LeaveOnline(string message = null, bool offerUpdate = false)
         {
-            bool was = Online || Finder != null;
+            bool was = Online || Finder != null || DirectSocket != null;
             _evidence.EndMatch();
             _evidence.EndClient();
             Server?.Dispose();
@@ -525,6 +637,10 @@ namespace AllTheCircles.Game
             Client = null;
             Finder?.Dispose();
             Finder = null;
+            DirectSocket?.Dispose();
+            DirectSocket = null;
+            DirectOpen = _directJoin = false;
+            DirectNote = null;
             if (_portMapId != 0) _portMapper.Stop();
             _portMapId = 0;
             PortMapAsk = false;
@@ -536,6 +652,7 @@ namespace AllTheCircles.Game
         {
             double now = Now;
             Finder?.Poll(now);
+            PollDirect(now);
             if (Server != null)
             {
                 Server.HostPlayer.Name = PlayerName;
@@ -554,6 +671,14 @@ namespace AllTheCircles.Game
                 if (Client.State == OnlineClient.Status.Closed)
                 {
                     _evidence.Poll(now);
+                    // Never got through without port forwarding: back to that panel for another try, not to the menu.
+                    if (_directJoin && Client.MyId < 0 && Client.RefusedBy == null)
+                    {
+                        string why = Client.CloseReason;
+                        OpenDirect();
+                        DirectNote = why;
+                        return;
+                    }
                     LeaveOnline(Client.CloseReason, Client.ShouldUpdate); // refused for an older build: the update button too
                     // A lagging client's world runs behind the host's, so the host can reach --quit and close first. A debrief
                     // already open stays (its replay is all here); --fetchdebrief quits at its end.
@@ -564,6 +689,7 @@ namespace AllTheCircles.Game
                 Client.Notices.Clear();
                 // The host started the next match: a debrief still open closes first (before the host's values go in).
                 if (Client.MatchWaiting && Phase == Phase.Debrief) ForceCloseDebrief();
+                if (Client.MatchWaiting && DevOpen) CloseDev(); // saves our own values before the host's go in
                 if (Client.TakeMatch()) StartClientMatch();
                 // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
                 else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
@@ -600,7 +726,7 @@ namespace AllTheCircles.Game
 
         public void StartJetShow()
         {
-            var show = new JetShow();
+            Node3D show = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--jetshow") >= 0 ? new JetShow() : new VapourClip();
             GetTree().Root.AddChild(show);
             GetTree().CurrentScene = show;
             QueueFree();
@@ -915,6 +1041,8 @@ namespace AllTheCircles.Game
 
         public void OpenDev()
         {
+            // Online, everyone flies the host's values as the match started with them: nobody changes them under it.
+            if (Online && World != null) { Note("Dev settings can't change during an online match: use the lobby"); return; }
             if (Phase == Phase.Over || _debrief.HoldsTuning) return; // a debrief of a match flown on other values: not the player's to edit or save
             if (Phase == Phase.Playing) Pause();
             DevOpen = true;
@@ -964,7 +1092,7 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
             if (Phase == Phase.Lobby) Add(Server != null ? "Stop hosting" : "Leave the lobby", () => LeaveOnline());
             if (World != null) Add(Server != null ? "End match, back to lobby" : IsClient ? "Leave the game" : "Main menu", LeaveMatch);
-            if (flying) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
+            if (flying && !Online) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
             Add("Quit game", () => { LeaveOnline(); GetTree().Quit(); });
             string note = null;
             if (flying && Online) note = "The match goes on: your jet holds its course.";

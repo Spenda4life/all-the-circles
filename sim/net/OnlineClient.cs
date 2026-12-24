@@ -37,6 +37,9 @@ namespace AllTheCircles.Sim.Net
         public BuildId? RefusedBy { get; private set; }
         /// <summary>Refused for our build, and we are the one behind (or nobody can tell): offer the update.</summary>
         public bool ShouldUpdate => RefusedBy is BuildId host && SameBuild.FriendShouldUpdate(host, Build);
+        /// <summary>Seconds without an answer before a first connection gives up, and what it says then.</summary>
+        public double ConnectWindow = NetConfig.Timeout;
+        public string NoAnswer = "No answer from the host. Check the address, and that UDP port " + NetConfig.DefaultPort + " is open on the host.";
         /// <summary>This install's seat key, sent with every hello, so the host can give our jet back after a drop (0: none).</summary>
         public readonly ulong Token;
         /// <summary>While <see cref="Status.Reconnecting"/>: seconds left before we give up.</summary>
@@ -145,9 +148,9 @@ namespace AllTheCircles.Sim.Net
             {
                 if (now - _lastHeard > NetConfig.RejoinWindow) { Close("Lost connection to the host"); return; }
             }
-            else if (now - _lastHeard > NetConfig.Timeout)
+            else if (now - _lastHeard > (State == Status.Connecting ? ConnectWindow : NetConfig.Timeout))
             {
-                Close(State == Status.Connecting ? "No answer from the host. Check the address, and that UDP port " + NetConfig.DefaultPort + " is open on the host." : "Lost connection to the host");
+                Close(State == Status.Connecting ? NoAnswer : "Lost connection to the host");
                 return;
             }
             if (State != Status.InMatch && now >= _nextHello) SendHello();
