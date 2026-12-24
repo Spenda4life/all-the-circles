@@ -421,6 +421,25 @@ namespace AllTheCircles.Sim
         public static float BotLimiterOff = 8f;         // s after the first pass a radius fighter may switch its limiter off while the fight is one-circle (0: never)
         public static float BotLimiterFloor = 1.02f;    // x best turn speed: slower than this the limiter goes back on, short of the stall
 
+        // Attack and defend (sim/BotAirfield.cs)
+        public static float BotFieldSpeed = 250f;       // m/s on the way to the field and in a gun run
+        public static float BotFieldEscortSpeed = 300f; // m/s: an escort gets there first, to keep the defenders busy
+        public static float BotFieldFlank = 6000f;      // m to either side of the straight way in that a team of attackers fans out
+        public static float BotFieldHeight = 1000f;     // m over the ground a high attacker comes down to for its dive
+        public static float BotFieldShot = 6000f;       // m: missiles go at the field from inside this
+        public static int BotFieldKeep = 2;             // missiles kept for the defenders while any fly
+        public static float BotFieldDive = 2600f;       // m: the gun run starts here...
+        public static float BotFieldClearance = 120f;   // ...and ends when a pull-out would leave only this much height
+        public static float BotFieldTurnBack = 4000f;   // m past the field before it turns in again
+        public static float BotFieldThreat = 1250f;     // m: a striker turns to fight a defender inside this...
+        public static float BotFieldThreatAngle = 60f;  // deg: ...with its nose this close to it...
+        public static float BotFieldFight = 60f;        // s: ...and for this long, longer while the defender's nose is on it
+        public static float BotFieldJoin = 6000f;       // m: a person's wingmen attack the field once their leader is this near it
+        public static float BotFieldLeash = 12000f;     // m from the field a defender goes after an attacker
+        public static float BotFieldGuard = 1f;         // how much an attacker's distance to the field counts for a defender, against its own to it
+        public static float BotFieldPost = 4000f;       // m from the field, toward the attackers, that defenders wait
+        public static float BotFieldPostHeight = 2500f; // m over the ground there
+
         // Sensors
         public static float VisualRange = 3000f;
         public static float RadarRange = 15000f;

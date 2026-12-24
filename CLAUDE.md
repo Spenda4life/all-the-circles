@@ -17,6 +17,7 @@ dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 s
 dotnet run -c Release --project tools/BalanceHarness -- situations 200  # BFM situations: always pull v always manage v situational (Situations.cs)
 dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/<spec>.json --out docs/sims/<spec>.md  # standard 1v1 run and report (docs/sim-report.md)
 dotnet run -c Release --project tools/BalanceHarness -- levels 200     # bot levels (Easy, Medium, Hard) against each other (LevelsRun.cs)
+dotnet run -c Release --project tools/BalanceHarness -- airfield 100   # attack and defend, Hard bots: who wins, how it ends, what hit the field (AirfieldRun.cs)
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
