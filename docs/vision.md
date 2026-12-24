@@ -42,7 +42,7 @@ Questions to ask of any mechanic:
 
 1. **Simple for the player, complex behind the scenes.** "Arcade" means easy to use, never fake physics. Fewer buttons is better: if the game plays the same with an input automated (like flares), automate it.
 2. **Outcomes come out of the simulation, not rules.** Whether a missile reaches you or a flare fools it follows from heat, energy, geometry and drag. No dice rolls, no hit chances, no scripted counters. If a rock-paper-scissors exists, it should come out of the physics.
-3. **Every advantage has a price.** Speed on the burner costs threat: you become an easier missile target. Altitude costs time. Shooting early costs a missile. Hiding low costs energy and sight.
+3. **Every advantage has a price.** Speed on the burner costs heat: you become an easier missile target. Altitude costs time. Shooting early costs a missile. Hiding low costs energy and sight.
 4. **The SAM ring is the clock.** Time pressure is physical, not a timer: the arena closes in (fuel did this job until 2026-12-21). It is sized for a 5 to 8 minute match.
 5. **Teamwork over heroics.** Mechanics should reward coordination: shared sensors, mutual support, roles that need each other.
 6. **Bots play by the player's rules.** Same physics, same stick, same sensors. No cheating AI.
@@ -62,4 +62,4 @@ The project has changed direction several times in a short time. That is fine wh
 
 ## Where it stands
 
-Bar 1 (look and feel) is largely met for flying; the full match still needs play-testing. Bar 2 (strategy you can simulate) is the open question: the positioning phase, threat, heat and sensors give real decisions, but nobody has yet checked whether they add up to strategies that counter each other. That is the next phase on the [roadmap](roadmap.md).
+Bar 1 (look and feel) is largely met for flying; the full match still needs play-testing. Bar 2 (strategy you can simulate) is the open question: the positioning phase, lock, heat and sensors give real decisions, but nobody has yet checked whether they add up to strategies that counter each other. That is the next phase on the [roadmap](roadmap.md).

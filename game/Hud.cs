@@ -294,7 +294,7 @@ namespace AllTheCircles.Game
                 $"<size={Px(13)}>The pictures on the front page are the short version. A little more:\n\n" +
                 $"<color=white>Lock</color>  Missiles lock only your designated target ({InputReader.Prompt(Bind.NextTarget)}). Holding your nose on them builds lock: fastest with it dead ahead of you, seen from behind, on its burner; slowly from the side or ahead. Distance makes no difference. When the growl turns to a clear tone the shot is good. " +
                 "The missile carries that lock and chases its target until the lock runs out. You keep yours for the next one.\n\n" +
-                $"<color=white>Getting away</color>  Pulling Gs eats a missile's lock, and so do flares: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
+                $"<color=white>Getting away</color>  A missile loses its lock by having to pull hard to follow you, so turn across its path when it is close. Flares take lock too: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
                 "The arc under your own tail is red with the lock an enemy has on you. The orange line round it is your heat: the burner raises it, and it makes locks on you build faster and feeds missiles on their way.\n\n" +
                 "<color=white>Hiding</color>  The ground radar looks 10 seconds in and every 45 seconds after. It misses you under 5,000 ft, and jets flying close together show as one.\n\n" +
                 (InputReader.UsingPad
