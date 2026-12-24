@@ -185,7 +185,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(13));
+            Assert.That(Replay.Version, Is.EqualTo(14));
             foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 12: the sudden stall
             {
                 var bytes = (byte[])_bytes.Clone();

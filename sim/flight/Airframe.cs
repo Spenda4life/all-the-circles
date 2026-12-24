@@ -110,6 +110,7 @@ namespace AllTheCircles.Sim.Flight
 
         // Coordination: there is no yaw input, so the sideslip loop always steers to zero
         public float SlipCorrectionRate = 0.3f; // rad/s: the fastest the nose swings to take out stray sideslip
+        public float YawBrakeShare = 0.5f;  // of the rudder's full yaw acceleration that taking out sideslip plans to stop with
         public float RudderShare = 0.75f;   // of full rudder that starting and stopping rolls may use, with the steady load
         public float MinRollAccel = 1.5f;   // rad/s²: rolls always start at least this briskly
         public float MinCoupledRoll = 0.7f; // rad/s: the roll rate kept however hard the jet is pitching

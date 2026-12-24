@@ -67,8 +67,7 @@ namespace AllTheCircles.Sim.Flight
         public struct ControlState
         {
             public float Elevator, Aileron, Rudder, Pitch, Roll, RollCmd;
-            /// <summary>The stall latch: seconds since the flow separated (0 = attached; below 0, how long the wing has been in the deep
-            /// buffet between the alpha limit and the stall), and the wing that went first (-1 left, +1 right).</summary>
+            /// <summary>The stall latch: seconds since the flow separated (0 = attached), and the wing that went first (-1 left, +1 right).</summary>
             public float StallTime, StallSide;
         }
 
@@ -238,8 +237,6 @@ namespace AllTheCircles.Sim.Flight
             var f = Frame;
             if (_stallTime <= 0f)
             {
-                // The deep buffet's clock, for the wing rock: it runs back from 0 while alpha is past the limit.
-                _stallTime = StallTuning.On && PastLimit > 0f ? _stallTime - dt : 0f;
                 if (a.Alpha > BreakAngle && a.Speed > 1f)
                 {
                     _stallTime = dt;
@@ -329,7 +326,7 @@ namespace AllTheCircles.Sim.Flight
             float aileron = f.AileronPower * Aileron * (stalled ? f.StallAileron : 1f);
             float pitch = qs * f.Chord * (f.PitchStability * MathF.Sin(a.Alpha) + f.PitchDamping * PitchRate * longitudinal + elevator);
             float yaw = qs * f.Span * (f.YawStability * MathF.Sin(a.Beta) + f.YawDamping * YawRate * lateral + f.RudderPower * Rudder);
-            float roll = qs * f.Span * ((stalled ? 0f : f.RollFromSlip) * MathF.Sin(a.Beta) + f.RollDamping * RollRate * lateral + aileron + f.WingDrop * _stallSide * deep * gone + WingRock(a.Alpha));
+            float roll = qs * f.Span * ((stalled ? 0f : f.RollFromSlip) * MathF.Sin(a.Beta) + f.RollDamping * RollRate * lateral + aileron + f.WingDrop * _stallSide * deep * gone);
             moment = new Vector3(-pitch, yaw, -roll);
             if (stalled)
             {
@@ -341,11 +338,6 @@ namespace AllTheCircles.Sim.Flight
                 moment += qs * f.Chord * f.StallPitchBreak * left * gone * Vector3.Cross(SimMath.Forward, down);
             }
         }
-
-        /// <summary>Between the alpha limit and the stall the wings take turns losing lift: a slow rock that grows toward the
-        /// stall, and decides which one goes first.</summary>
-        private float WingRock(float alpha) => _stallTime >= 0f ? 0f
-            : StallTuning.Rock * PastLimit * MathF.Sin(_stallTime * StallTuning.RockRate * MathF.Tau) * Math.Sign(-alpha);
 
         // ------------------------------------------------------------------ engine
 
@@ -502,7 +494,11 @@ namespace AllTheCircles.Sim.Flight
                             * SimMath.Clamp01((f.StallAngle + 0.35f - Math.Abs(a.Alpha)) / 0.25f);
             float sideAccel = -f.SideSlope * MathF.Sin(a.Beta) * qs / Mass - SimMath.G * rightDot;
             // Correcting stray sideslip swings the nose at no more than a steady, readable rate.
-            float betaRateWant = SimMath.Clamp(c.SlipSharpness * 1.5f * -a.Beta, -c.SlipCorrectionRate, c.SlipCorrectionRate);
+            // Slow, the rudder is weak: no faster than it can stop the nose again, as in pitch, or it swings past and wags.
+            float yawBrake = Math.Max(c.YawBrakeShare * rudderMax / f.YawInertia, 1e-3f);
+            float yawSwing = c.YawBrakeShare * f.SurfaceLimit / f.SurfaceRate;
+            float betaRateMax = Math.Min(c.SlipCorrectionRate, yawBrake * (MathF.Sqrt(yawSwing * yawSwing + 2f * Math.Abs(a.Beta) / yawBrake) - yawSwing));
+            float betaRateWant = SimMath.Clamp(c.SlipSharpness * 1.5f * -a.Beta, -betaRateMax, betaRateMax);
             float yawRateWant = authority * (rollWant * cosA * sinA + sideAccel / v - betaRateWant) / Math.Max(cosA, 0.3f);
 
             // --- Inner loop: the deflections that give the wanted angular accelerations.
