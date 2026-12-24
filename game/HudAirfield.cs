@@ -31,7 +31,7 @@ namespace AllTheCircles.Game
             Text(R(bar.End.X + 8 * _scale, y, 60 * _scale, 26 * _scale), $"{Mathf.Ceil(share * 100f):0}%", word);
             // Which side we are on, for the first seconds, clear of the jet and the marks round the nose.
             if (_view.Live && w.Time < 8f && _view.Me.Alive && !_view.TsdLarge)
-                Text(R(0, H * 0.17f, W, 40 * _scale), g.Team == _view.Me.Team ? "DEFEND: protect the airfield" : "ATTACK: destroy the airfield", _big);
+                Text(R(0, H * 0.25f, W, 40 * _scale), g.Team == _view.Me.Team ? "DEFEND: protect the airfield" : "ATTACK: destroy the airfield", _big);
         }
 
         /// <summary>Where the airfield is on the screen, and how far its marks stand off its middle.</summary>

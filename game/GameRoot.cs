@@ -1151,7 +1151,7 @@ namespace AllTheCircles.Game
                 if (IsClient) ClientStep(dt);
                 else StepSim(dt);
             }
-            if (KillCamFrame(dt, covered)) return;
+            if (KillCamFrame(dt, covered)) { if (_shotDir != null && Airfield) RunShots(dt); return; }
             SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
@@ -1611,6 +1611,12 @@ namespace AllTheCircles.Game
             _shotClock += dt;
             bool first = _posed != _shot;
             _posed = _shot;
+            // Without a graphics card drawing is what takes the time: only the frames up to a picture are drawn.
+            RenderingServer.RenderLoopEnabled = _shot switch
+            {
+                5 => _shotClock > 12.2, 6 => KillCamOfField && _killCamClock > 1f, 7 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
+                1 or 8 => _shotClock > 1.7, _ => _shotClock > 0.9,
+            };
             switch (_shot)
             {
                 case 0:

@@ -32,10 +32,6 @@ namespace AllTheCircles.Sim
                     n.Feed = e.Text;
                     if (did && !done) n.Toast = "KILL";
                     break;
-                case SimEventType.GroundKill:
-                    n.Feed = e.Text;
-                    if (did) n.Toast = "TARGET DESTROYED";
-                    break;
                 case SimEventType.MissileHit:
                     n.Hit = did && targetAlive; // the hit circle, no HIT text (owner's ask, 2026-12-21)
                     break;

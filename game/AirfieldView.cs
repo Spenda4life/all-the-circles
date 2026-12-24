@@ -45,7 +45,7 @@ namespace AllTheCircles.Game
             root.AddChild(_root);
             _blast = new BlastFx(_root);
             _smoke = FlareFx.Layer(_root, FlareFx.SmokeTexture(), BaseMaterial3D.BlendModeEnum.Mix);
-            _fire = FlareFx.Layer(_root, FlareFx.GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
+            _fire = FlareFx.Layer(_root, FlareFx.GlowTexture(), BaseMaterial3D.BlendModeEnum.Add, priority: 1); // the flames show through their own smoke
 
             // In here -Z is the way the runway lies and +X its right.
             var place = new Node3D { Position = field.Position.G(), Rotation = new Vector3(0f, -field.Heading, 0f) };
@@ -155,9 +155,9 @@ namespace AllTheCircles.Game
                 {
                     float turn = _clock / 1.1f + (k + Rand(i, k, 4)) / Flames, t = turn - Mathf.Floor(turn);
                     int n = k + 100 * (int)(Mathf.Floor(turn) % 97); // each flame somewhere new
-                    var at = s.At + new Vector3((Rand(i, n, 5) - 0.5f) * s.Spread * 1.3f, 9f * t, (Rand(i, n, 6) - 0.5f) * s.Spread * 1.3f);
-                    float size = Mathf.Lerp(9f, 3f, t) * (0.7f + 0.7f * Rand(i, n, 7));
-                    FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * size), at, new Color(1f, 0.55f - 0.25f * t, 0.12f, 0.9f * Mathf.Sin(t * Mathf.Pi)));
+                    var at = s.At + new Vector3((Rand(i, n, 5) - 0.5f) * s.Spread * 1.3f, 14f * t, (Rand(i, n, 6) - 0.5f) * s.Spread * 1.3f);
+                    float size = Mathf.Lerp(15f, 5f, t) * (0.7f + 0.7f * Rand(i, n, 7));
+                    FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * size), at, new Color(2.2f, 1.1f - 0.5f * t, 0.22f, 0.9f * Mathf.Sin(t * Mathf.Pi)));
                 }
             }
             FlareFx.End(_smoke, _smokeBuf, smoke);
