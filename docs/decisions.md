@@ -1601,7 +1601,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).**
 - **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
-- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **Six pictures** (four since 2026-12-24, see that entry)**:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
 - **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
 - **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
 - **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
@@ -1837,3 +1837,9 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - The online smoke test's friend has different settings of their own.
 
 **Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
+
+## 2026-12-24: Two tiles come off the start screen
+
+**Owner's ask.** Remove the "Last team flying wins" and "Up close, use the gun" tiles from the start screen.
+
+**Calls (agent).** The other four (donuts, fight your fight, missiles, shaking a missile off) fill the same space two by two, so each is wider. Their words and pictures are unchanged. The two removed pictures' code is deleted; git has it.

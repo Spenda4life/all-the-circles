@@ -5,8 +5,8 @@ using Godot;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// How the game works, on the front page (owner's ask, 2026-12-23): six small moving pictures with a line or two each, and
-    /// the controls under them. The pictures use the HUD's own marks (the donut, the threat bars, the gun pip) so
+    /// How the game works, on the front page (owner's ask, 2026-12-23): four small moving pictures with a line or two each, and
+    /// the controls under them. The pictures use the HUD's own marks (the donut, the threat bars) so
     /// a player knows them in flight, and the numbers come from the rules in force. Jets are plain darts: nothing here depends
     /// on how the real ones are drawn.
     /// </summary>
@@ -24,24 +24,20 @@ namespace AllTheCircles.Game
         private void DrawHowTo(Rect2 area)
         {
             float gap = 14 * _scale, stripH = 92 * _scale;
-            float cw = (area.Size.X - 2 * gap) / 3f, ch = (area.Size.Y - stripH - 2 * gap) / 2f;
+            float cw = (area.Size.X - gap) / 2f, ch = (area.Size.Y - stripH - 2 * gap) / 2f;
             if (cw < 150 * _scale || ch < 150 * _scale) return; // a sliver of a window: the menu alone
             _howScale = Mathf.Min(cw / 440f, ch / 372f);
-            string wing = Root.FreeForAll > 0 ? "LAST JET FLYING WINS" : "LAST TEAM FLYING WINS";
-            string gun = Prompt(Bind.Gun), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
-            int hits = Mathf.CeilToInt(AircraftDefs.Get(Root.PlayerJet).Health / Mathf.Max(WeaponDefs.Gun.Damage, 0.01f));
+            string flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
 
-            Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
-            Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
-            Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
-            Card(3, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
-            Card(4, "UP CLOSE, USE THE GUN", $"Put your nose on the small circle, then fire in bursts ({gun}). {hits} hits bring a jet down.", PicGun);
-            Card(5, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
+            Card(0, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
+            Card(1, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
+            Card(2, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
+            Card(3, "SHAKE OFF MISSILES", $"Turn hard, burner off, flares ({flares}) late. Empty the red bar before the missile arrives.", PicDefend);
             DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
 
             void Card(int i, string head, string text, System.Action picture)
             {
-                var r = R(area.Position.X + i % 3 * (cw + gap), area.Position.Y + i / 3 * (ch + gap), cw, ch);
+                var r = R(area.Position.X + i % 2 * (cw + gap), area.Position.Y + i / 2 * (ch + gap), cw, ch);
                 float k = _howScale, pad = 12 * k;
                 Fill(r, new Color(0.03f, 0.06f, 0.09f, 0.82f));
                 Box(r, new Color(1f, 1f, 1f, 0.16f), 1);
@@ -52,7 +48,7 @@ namespace AllTheCircles.Game
                 Pen(true);
                 picture();
                 Pen(false);
-                float tw = Mathf.Min(cw - 2 * pad, 440 * k);
+                float tw = Mathf.Min(cw - 2 * pad, 500 * k);
                 Text(R(r.GetCenter().X - tw / 2f, r.End.Y - textH, tw, textH - 8 * k), text,
                     new TextStyle { Size = size(18), Color = new Color(0.88f, 0.92f, 0.95f), Wrap = true, Center = true, VCenter = true });
             }
@@ -87,40 +83,6 @@ namespace AllTheCircles.Game
         }
 
         // ---- the pictures
-
-        /// <summary>The SAM ring closing over a fight from above; the jet that stays out is shot down.</summary>
-        private void PicRing()
-        {
-            float t = Loop(8f), close = Step(1f, 5.5f, t);
-            var c = new Vector2(PicW / 2f, PicH / 2f);
-            const float full = 104f;
-            float r = Mathf.Lerp(full, 48f, close);
-            // Outside the ring, inside where it began: danger.
-            DrawArc(c, (full + r) / 2f, 0, Mathf.Tau, 64, new Color(Warn, 0.22f), Mathf.Max(full - r, 0.1f));
-            DrawArc(c, full, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.15f), 1.5f, true);
-            DrawArc(c, r, 0, Mathf.Tau, 64, Amber, 3f, true);
-            if (close is > 0f and < 1f)
-                for (int i = 0; i < 4; i++)
-                {
-                    var d = Vector2.FromAngle(Mathf.Pi / 4f + i * Mathf.Pi / 2f);
-                    var n = new Vector2(-d.Y, d.X);
-                    var tip = c + d * (r + 6);
-                    DrawPolyline(new[] { tip + d * 9 + n * 8, tip, tip + d * 9 - n * 8 }, Amber, 3f, true);
-                }
-            float a = t * 0.8f;
-            Dart(c + Vector2.FromAngle(a) * 27f, a + Mathf.Pi / 2f, BlueJet, 10f);
-            Dart(c + Vector2.FromAngle(a + Mathf.Pi) * 27f, a + Mathf.Pi * 1.5f, RedJet, 10f);
-            // One red jet stays where it was as the ring passes it.
-            var late = c + new Vector2(76f, -28f);
-            if (t < 6f) Dart(late, -0.5f, RedJet, 10f);
-            else
-            {
-                float x = 9f;
-                DrawLine(late - new Vector2(x, x), late + new Vector2(x, x), Warn, 4f, true);
-                DrawLine(late - new Vector2(x, -x), late + new Vector2(x, -x), Warn, 4f, true);
-            }
-            if (t is > 4f and < 6f) Word(late.X + 62f, late.Y, "GET INSIDE", Warn, 13f);
-        }
 
         /// <summary>The two readings of a donut, drawn with the sizes it has in flight.</summary>
         private void PicDonuts()
@@ -231,35 +193,6 @@ namespace AllTheCircles.Game
             Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * built / (th.ShotLine * 2f), bar.Size.Y), good ? HudGreen : Amber);
             Fill(R(mark - 1.5f, bar.Position.Y - 6, 3, bar.Size.Y + 12), Colors.White);
             if (good) Word(380f, bar.GetCenter().Y, "FIRE", HudGreen, 18f);
-        }
-
-        /// <summary>The nose coming onto the lead pip, and rounds going out once it is there.</summary>
-        private void PicGun()
-        {
-            float t = Loop(5f);
-            var foe = new Vector2(Mathf.Lerp(90f, 250f, t / 5f), 82f - 18f * Mathf.Sin(t / 5f * Mathf.Pi));
-            var pip = foe + new Vector2(76f, -10f);
-            float lag = 1f - Mathf.SmoothStep(0f, 1f, Step(0.4f, 2.2f, t));
-            var nose = pip + new Vector2(-70f, 62f) * lag;
-            bool on = lag < 0.02f;
-            DrawDashedLine(foe + new Vector2(18, -2), pip - new Vector2(12, 0), new Color(1, 1, 1, 0.3f), 2f, 6f);
-            if (on)
-                for (int i = 0; i < 6; i++) // tracers from the jet below to the pip, small as they go
-                {
-                    float f = (Loop(0.4f) / 0.4f + i) / 6f;
-                    var from = new Vector2(PicW / 2f, PicH + 4f);
-                    DrawLine(from.Lerp(pip, f), from.Lerp(pip, Mathf.Min(f + 0.07f, 1f)), new Color(1f, 0.85f, 0.4f), Mathf.Lerp(5f, 1.5f, f), true);
-                }
-            Dart(foe, -0.12f, RedJet, 17f);
-            if (on && Loop(0.25f) < 0.12f) DrawCircle(foe + new Vector2(6, 0), 5f, new Color(1f, 0.9f, 0.6f));
-            Color c = on ? HudGreen : Amber;
-            Circle(pip, 12f, c, 2.5f);
-            DrawCircle(pip, 2f, c);
-            // The nose mark of the flight HUD.
-            DrawLine(nose - new Vector2(17, 0), nose - new Vector2(6, 0), HudGreen, 2.5f, true);
-            DrawLine(nose + new Vector2(6, 0), nose + new Vector2(17, 0), HudGreen, 2.5f, true);
-            if (!on) Word(nose.X, nose.Y + 20f, "your nose", HudGreen, 13f);
-            Word(pip.X + 10f, pip.Y - 28f, "aim here", c, 13f);
         }
 
         /// <summary>A missile on you: the turn and the flares taking its bar to nothing just before it arrives.</summary>
