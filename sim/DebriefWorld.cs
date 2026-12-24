@@ -70,6 +70,8 @@ namespace AllTheCircles.Sim
         private Flare _now;
         private int _tick;
 
+        public int OwnerId => _born.OwnerId;
+
         public FlareTrack(Flare f, int tick) { _born = Copy(f); _now = Copy(f); BornTick = _tick = tick; }
 
         private static Flare Copy(Flare f) => new Flare { Id = f.Id, OwnerId = f.OwnerId, Position = f.Position, PrevPosition = f.Position, Velocity = f.Velocity, Age = f.Age };
@@ -189,9 +191,12 @@ namespace AllTheCircles.Sim
             foreach (var a in w.Aircraft)
             {
                 var s = StateAt(a.Id, tick, out float g);
+                s.Flares -= FlaresSince(a.Id, f.Tick, tick);
                 s.ApplyTo(a, w);
                 a.Body.Input = new Flight.PilotInput { OverPull = (f.OverPull >> a.Id & 1) != 0, Throttle = (f.Brake >> a.Id & 1) != 0 ? Flight.PilotInput.SlowDown : 0f };
                 a.Input.OverPull = a.Body.Input.OverPull;
+                a.Input.Throttle = a.Body.Input.Throttle;
+                a.Input.FireGun = TriggerHeld(a.Id, tick);
                 a.Body.ReadOut(g);
                 a.RadarOn = (f.RadarOn >> a.Id & 1) != 0;
                 a.OutOfBoundsTime = f.OutOfBounds[a.Id] > 0f ? f.OutOfBounds[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
@@ -267,6 +272,30 @@ namespace AllTheCircles.Sim
             int from = FirstAfter(Debrief.Flares.Count, i => Debrief.Flares[i].BornTick, tick - WeaponDefs.Flare.BurnTime * SimConfig.TickRate - 1);
             for (int i = from; i < Debrief.Flares.Count && Debrief.Flares[i].BornTick <= tick; i++)
                 if (Debrief.Flares[i].At(tick, World, out var f)) into.Add(f);
+        }
+
+        /// <summary>The flares a jet dropped after <paramref name="from"/>, up to <paramref name="to"/>: the frames' count is only as fresh as the frame.</summary>
+        private int FlaresSince(int jet, int from, double to)
+        {
+            int n = 0;
+            for (int i = FirstAfter(Debrief.Flares.Count, k => Debrief.Flares[k].BornTick, from); i < Debrief.Flares.Count && Debrief.Flares[i].BornTick <= to; i++)
+                if (Debrief.Flares[i].OwnerId == jet) n++;
+            return n;
+        }
+
+        private bool TriggerHeld(int jet, double tick)
+        {
+            var held = Debrief.Jets[jet].Trigger;
+            int i = FirstAfter(held.Count, k => held[k].From, tick) - 1;
+            return i >= 0 && tick < held[i].To + 1;
+        }
+
+        /// <summary>Adds the match's events after <paramref name="from"/> seconds, up to <paramref name="to"/>, with the ground radar's sweeps.</summary>
+        public void EventsBetween(double from, double to, List<SimEvent> into)
+        {
+            double a = TickAt(from), b = TickAt(to);
+            foreach (var list in new[] { Debrief.Sweeps, Debrief.SimEvents })
+                for (int i = FirstAfter(list.Count, k => list[k].Tick, a); i < list.Count && list[i].Tick <= b; i++) into.Add(list[i].Event);
         }
 
         /// <summary>Index of the first item (they are in tick order) made after <paramref name="tick"/>.</summary>

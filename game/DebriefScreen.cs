@@ -46,6 +46,9 @@ namespace AllTheCircles.Game
         /// <summary>A friend watching the host's debrief online: no input, the host's viewer is mirrored in.</summary>
         public bool Watching;
 
+        /// <summary>What the followed player heard; <see cref="Sfx"/> plays it. Null unless <see cref="State"/> is Ready.</summary>
+        public DebriefEars Ears { get; private set; }
+
         /// <summary>The dev menu holds the recording's shared values for now, not the player's: they must not be edited or saved.</summary>
         public bool HoldsTuning => _restoreTuning != null;
 
@@ -121,6 +124,7 @@ namespace AllTheCircles.Game
             Cam.SetPerspective(62f, Near, Far); // top-down's near plane is far out
             if (Scenery?.Env != null) { Scenery.Env.FogEnabled = true; Scenery.CloudsVisible = true; }
             _world = null;
+            Ears = null;
             Player = null;
             Picture = null;
             Marks = null;
@@ -175,6 +179,7 @@ namespace AllTheCircles.Game
             Player.Advance(dt);
             Picture = Player.Debrief.At(Player.Time, Picture);
             _world?.Show(Player.Time);
+            Ears.Tick(Player, _world, dt, Watching);
             if (HudJet >= 0) HudTick();
             else
             {
@@ -200,6 +205,7 @@ namespace AllTheCircles.Game
             if (_autoplay) { Player.SetSpeed(_autoSpeed); Player.Play(); }
             Picture = debrief.At(0f);
             _world = DebriefWorld.Can(debrief) ? new DebriefWorld(debrief) : null;
+            Ears = new DebriefEars();
             BuildViews(debrief);
             _headingSet = _topSet = false;
             _lastCamera = Player.Camera;

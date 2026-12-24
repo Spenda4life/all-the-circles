@@ -1771,3 +1771,15 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
+
+## 2026-12-24: The debrief's follow view has the followed player's sounds
+
+**Owner's ask.** "Replays needs to have the sounds from that jet's perspective when using follow."
+
+**Decision (agent).**
+- The match's own sound code plays them, from the debrief's world: one set of rules, so the two can't drift apart. Top-down stays silent, and the final kill's replay is as it was.
+- Silent at 4x and 8x: every pop and bang would land on top of the last. From 0.25x to 2x sounds keep their own pitch; only when they start follows the playhead.
+- At the end of the recording the steady sounds stop and the last explosion rings out.
+- Everything needed was already worked out from the recording, so old files, the replay version and the protocol are untouched.
+
+**Measured.** An 80 s 4v4 with a bot in the player's seat, its sound saved live and again from its debrief at 1x: loudness in quarter seconds correlates at 0.98, and 9 in 10 are within 1.5 dB.
