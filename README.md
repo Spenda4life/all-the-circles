@@ -75,7 +75,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Tab | RB | Designate the next enemy out by range: missiles lock only that one (white speed ring inside corner brackets; on every enemy a bigger ring is a closer jet; the exact range is read off the TSD's rings; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Enlarge the TSD over most of the screen, or shrink it back |
-| F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
+| F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test (not during an online match, which flies the host's settings) |
 | H | Back | Tips |
 | Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet holds its course) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
