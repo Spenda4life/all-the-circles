@@ -724,9 +724,9 @@ namespace AllTheCircles.Game
         private void DrawDirect(float x, float y, float w, bool host)
         {
             var look = Root.DirectSocket?.Lookup;
-            Text(R(x, y, w, 44 * _scale), "<color=white>Without port forwarding (test):</color> " + (host ? "your friend picks this same button under Join online game. " : "your friend hosts and picks this same button in their lobby. ") +
+            Text(R(x, y, w, 66 * _scale), "<color=white>Without port forwarding (test):</color> " + (host ? "your friend picks this same button under Join online game. " : "your friend hosts and picks this same button in their lobby. ") +
                 "Send each other your addresses, then both press Connect within a minute.", _desc);
-            y += 48 * _scale;
+            y += 68 * _scale;
 
             DrawAddress(x, y, "Your address:", look?.Address?.ToString(), Root.FindingAddress);
             y += 42 * _scale;
