@@ -189,7 +189,6 @@ namespace AllTheCircles.Game
             _worldRoot = new Node3D { Name = "MatchObjects" };
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
-            AddChild(MissileCam = new MissileCam());
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
@@ -1272,8 +1271,6 @@ namespace AllTheCircles.Game
             SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
-            var inbound = Player.Alive && Phase == Phase.Playing ? Player.Incoming : null;
-            MissileCam.Follow(inbound, inbound != null && _missileViews.TryGetValue(inbound.Id, out var view) ? view.Position : inbound?.Position.G() ?? Vector3.Zero);
             _fx.Smoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             if (_shotDir != null) RunShots(dt);
         }
@@ -1528,8 +1525,6 @@ namespace AllTheCircles.Game
         public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha).Normalized();
 
         /// <summary>Puts the jets, missiles, rounds and flares of <paramref name="w"/> on screen: the live world, or the final kill's replay.</summary>
-        public MissileCam MissileCam { get; private set; }
-
         private void SyncViews(World w, float dt, bool frozen)
         {
             foreach (var a in w.Aircraft)
