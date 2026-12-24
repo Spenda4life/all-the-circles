@@ -1601,7 +1601,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).**
 - **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
-- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **Six pictures** (four since 2026-12-24, see that entry)**:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
 - **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
 - **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
 - **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
@@ -1849,3 +1849,9 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Done.** The rock is removed (code and F1 slider), not turned down: any size of it is a wobble nobody asked for, and the shake, sound, rumble, vapour and horn already warn. The sideslip correction now plans to stop with half the rudder (`YawBrakeShare`), the rule pitch already had. The stall's timing, break and recovery are otherwise untouched. The wing that drops first is again the way the jet rolls or slips, else chance; the rock used to pick it.
 
 **Measured.** Balance benchmark with Hard bots, 3,000 fights before and after, share the rate jet wins (±3): two-circle 63% and 61%, one-circle 38% and 39%, nothing set 49% and 47%. After a roll at 50 to 80 m/s the sideslip is still within 1° in both jets. Rejected: a smaller rock, and rolling more gently when slow, which would dull the stick to hide the wag. Protocol 31, replay version 14.
+
+## 2026-12-24: Two tiles come off the start screen
+
+**Owner's ask.** Remove the "Last team flying wins" and "Up close, use the gun" tiles from the start screen.
+
+**Calls (agent).** The other four (donuts, fight your fight, missiles, shaking a missile off) fill the same space two by two, so each is wider. Their words and pictures are unchanged. The two removed pictures' code is deleted; git has it.
