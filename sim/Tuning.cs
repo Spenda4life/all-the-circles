@@ -195,6 +195,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
             Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
             Add(feel, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
+            Add(feel, "Rudder braking share", 0.1f, 1, 0.05f, () => c.YawBrakeShare, v => c.YawBrakeShare = v);
             Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
             Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
             Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
@@ -236,7 +237,6 @@ namespace AllTheCircles.Sim
             Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
             Add(stall, "Stalls at alpha (deg; the limit is 24)", 26, 50, 0.5f, () => StallTuning.BreakAlpha * d, v => StallTuning.BreakAlpha = v / d);
             Add(stall, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => StallTuning.Creep * d, v => StallTuning.Creep = v / d);
-            Add(stall, "Wing rock before the stall", 0, 0.1f, 0.005f, () => StallTuning.Rock, v => StallTuning.Rock = v);
             Add(stall, "Stall sets in over (s)", 0.02f, 1, 0.02f, () => StallTuning.Ease, v => StallTuning.Ease = v);
         }
 

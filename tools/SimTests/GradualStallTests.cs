@@ -62,6 +62,23 @@ namespace AllTheCircles.Tests
             Assert.That(back, Is.LessThan(0.8f));
         }
 
+        /// <summary>The buffet shakes the picture, not the jet: past the limit the wings stay where the pilot put them
+        /// (owner, 2026-12-24: of the rock that was here, "It's not fun").</summary>
+        [Test]
+        public void TheWingsDoNotRockInTheDeepBuffet([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(90f, 120f)] float speed)
+        {
+            var b = AtTheLimit(type, speed, 70f, 1f);
+            b.Input = Over;
+            float most = 0f, past = 0f;
+            Fly(b, 4f, () =>
+            {
+                if (b.PastLimit > 0f && !b.InStall) { past += FlightBody.StepTime; most = Math.Max(most, Math.Abs(b.RollRate)); }
+                return b.InStall;
+            });
+            Assert.That(past, Is.GreaterThan(1f));
+            Assert.That(most * SimMath.Rad2Deg, Is.LessThan(3f), "deg/s of roll nobody asked for");
+        }
+
         /// <summary>The band past the limit points the nose but must not be a better turn than the limiter's.</summary>
         [Test]
         public void TheDeepBuffetIsNoFreeTurn([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)

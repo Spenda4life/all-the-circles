@@ -1838,6 +1838,18 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
 
+## No wobble at slow speed (2026-12-24)
+
+**Owner's ask, after flying 0.7.0.** "At slow speeds the jets seem to get into this weird wobble. It's not fun. If we can damp that out somehow or figure out what is causing it that'd be good."
+
+**Found, two causes, both in the flight model and neither in the drawn shake or the online smoothing:**
+1. New in 0.7.0: the wing rock added with the gradual stall, a 1.1 Hz roll push past the alpha limit. Holding the limiter off for 1.3 s of every 2 s at 70 to 140 m/s, the jet spent 7 to 8 of 12 s in that band, rolling left and right at up to 45°/s with 5° of sideslip. In 0.6.0 the same pull was in the band for under 1 s before it stalled.
+2. Older, in 0.6.0 too: below about 60 m/s (117 kt), letting go of a roll left the nose wagging. The computer swung stray sideslip out at up to 0.3 rad/s, but so slow the rudder needs most of a second to stop that, so it overshot each way with the rudder on its stops. The rate jet at 50 m/s still swung 7° of sideslip after 5 s.
+
+**Done.** The rock is removed (code and F1 slider), not turned down: any size of it is a wobble nobody asked for, and the shake, sound, rumble, vapour and horn already warn. The sideslip correction now plans to stop with half the rudder (`YawBrakeShare`), the rule pitch already had. The stall's timing, break and recovery are otherwise untouched. The wing that drops first is again the way the jet rolls or slips, else chance; the rock used to pick it.
+
+**Measured.** Balance benchmark with Hard bots, 3,000 fights before and after, share the rate jet wins (±3): two-circle 63% and 61%, one-circle 38% and 39%, nothing set 49% and 47%. After a roll at 50 to 80 m/s the sideslip is still within 1° in both jets. Rejected: a smaller rock, and rolling more gently when slow, which would dull the stick to hide the wag. Protocol 31, replay version 14.
+
 ## 2026-12-24: Two tiles come off the start screen
 
 **Owner's ask.** Remove the "Last team flying wins" and "Up close, use the gun" tiles from the start screen.
