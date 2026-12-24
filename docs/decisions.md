@@ -1811,6 +1811,21 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - **The joining game also asks for port 47800,** so its address usually stays the same next time.
 - **Not done:** guessing ports for routers that pick a new one each time, and a relay. Both wait for what a try between two homes shows.
 
+## A match's shared values are taken in by the host too (2026-12-23)
+
+**Owner's report.** "Debrief isn't working online"; "it says the fingerprint didn't match" (0.7.0, hosting for one friend).
+
+**Found.** The gun spread slider (#242) shows radians times 1,000. Read and set back, the spread changes by a float's last bit (3.8999999, then 3.9). A friend's game sets every shared value from the host's start; the host, just launched, had never set its own. The two tuning fingerprints differed, so every friend's debrief refused the host's replay. The host's own opened.
+
+**Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
+
+**Rule (owner, 2026-12-24).** "All online matches should always only use the hosts settings." A player's jet, controls, sound and view stay their own. To hold it everywhere:
+- The debrief opens on the recording's own values once they are put in, even if the fingerprint is still off; the state checkpoints say whether the playback is the match (`Replay.TuningInPlace`).
+- F1 is closed to everyone while an online match is on, host included: a friend could change the values under their own copy (and save the host's as theirs), and a host's change never reached the friends and ended the recording. It works in the lobby, for the next match.
+- The online smoke test's friend has different settings of their own.
+
+**Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
+
 ## No wobble at slow speed (2026-12-24)
 
 **Owner's ask, after flying 0.7.0.** "At slow speeds the jets seem to get into this weird wobble. It's not fun. If we can damp that out somehow or figure out what is causing it that'd be good."

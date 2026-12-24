@@ -310,6 +310,18 @@ namespace AllTheCircles.Sim
             Import(text);
         }
 
+        /// <summary>
+        /// The text a match starts with (<see cref="ExportShared"/>), taken in here as every friend and playback will take it.
+        /// Some values change by a float's last bit when set from what they read as (gun spread: 3.8999999, then 3.9), so
+        /// without this a host that never imported anything would fly, and fingerprint, other values than its friends.
+        /// </summary>
+        public static string ShareForMatch()
+        {
+            string text = ExportShared();
+            ImportShared(text);
+            return text;
+        }
+
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
         /// <summary>

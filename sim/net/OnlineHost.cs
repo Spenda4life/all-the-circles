@@ -543,7 +543,7 @@ namespace AllTheCircles.Sim.Net
             for (int t = 0; t < 2; t++) size = Math.Max(size, CountOnTeam(t));
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
-            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Tuning = Tuning.ExportShared() };
+            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Tuning = Tuning.ShareForMatch() };
             if (FreeForAll > 0)
             {
                 s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
