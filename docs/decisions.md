@@ -1738,3 +1738,18 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
+
+## Stall tests: a gradual way into the stall (2026-12-23, branch `stall-tests`, not on main)
+
+**Owner's ask.** "As we approach critical angle of attack it'd be cool to have a more immersive buffering and a little more a warning before a deep stall. I think the stall recovery is pretty good, but entering a stall seems pretty sudden."
+
+**Found.** At the limiter's full pull (24° of alpha), pressing limiter off stalled either jet in 0.2 to 0.25 s: the stall angle is only 3° on and the nose got there at full speed. No horn or shake can warn in that time.
+
+**Tried (agent), three versions on one key** (`Bind.StallVersion`, 4 or controller X, offline only; the parts are on the F1 "Stall entry" page):
+1. The stall as it was.
+2. New buffet only (`StallFeel`): the drawn jet and the camera shake, dull thumps, controller rumble and flickering vapour, growing from 12° of alpha to the limit and much more past it. On the limiter the camera only shifts, never turns, so far targets and the gunsight stay still.
+3. The same, and a gradual stall (`StallTuning`): past 24° the nose creeps on at about 7.5°/s, the wings rock, and the flow lets go at 35° instead of 27°, the loss of lift and the wing drop setting in over 0.2 s. The lift curve is unchanged, so lift already sags on the way there. After 3 s the flow may come back whatever the speed, because a jet stalled slower and nose high could hang on its burner.
+
+**Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
+
+**Online.** Protocol 1028, so this branch never meets a build of main.

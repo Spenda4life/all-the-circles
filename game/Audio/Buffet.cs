@@ -33,7 +33,7 @@ namespace AllTheCircles.Game.Audio
                 _env += (blow - _env) * cEnv;
                 float x = _r.Next();
                 _thump.Tick(x); _air.Tick(x);
-                float s = (_thump.Lp * 5f * _env + _air.Lp * (0.25f + 0.75f * _env)) * (0.10f * _light + 0.34f * _deep) * Level * duck;
+                float s = (_thump.Lp * 5f * _env + _air.Lp * (0.25f + 0.75f * _env)) * (0.16f * _light + 0.34f * _deep) * Level * duck;
                 l[i] += s; r[i] += s;
             }
         }
