@@ -20,7 +20,7 @@ namespace AllTheCircles.Tests
             public int Shots, Flares, Rounds, Kills;
         }
 
-        private static MatchStart Start(int seed, int size) => new MatchStart { Seed = seed, TeamSize = size, Plan = new[] { -1, 0 }, Tuning = Tuning.ExportShared() };
+        private static MatchStart Start(int seed, int size) => new MatchStart { Seed = seed, TeamSize = size, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() };
 
         private static void Fly(World w, Run run, int maxTicks, Action afterTick)
         {

@@ -109,16 +109,15 @@ namespace AllTheCircles.Sim.Net
                 || (b[0] == 169 && b[1] == 254);
         }
 
-        /// <summary>The host lobby's internet line for a state (rich text as the HUD draws it).</summary>
+        /// <summary>The host lobby's internet line for a state. The address friends type has its own line, which can be hidden.</summary>
         public static string Text(State s, string address, int port)
         {
-            string at = port == NetConfig.DefaultPort ? address : $"{address}:{port}";
             switch (s)
             {
                 case State.Working: return $"Asking your router to open UDP port {port}…";
-                case State.Opened: return $"Port {port} is open. Friends on the internet type <b>{at}</b>";
-                case State.OpenedNoAddress: return $"Port {port} is open, but the router didn't say your public address: look it up (search \"what is my IP\") and give it to friends{(port == NetConfig.DefaultPort ? "" : $" with :{port}")}.";
-                case State.DoubleNat: return $"Your router opened port {port}, but it sits behind another router (often the provider's modem). On that one, forward UDP port {port} to this router too (or put one of the two in bridge or access-point mode), then give friends your public address (search \"what is my IP\").";
+                case State.Opened: return $"Port {port} is open. Friends on the internet type your public address.";
+                case State.OpenedNoAddress: return $"Port {port} is open on your router. Friends on the internet type your public address.";
+                case State.DoubleNat: return $"Your router opened port {port}, but it sits behind another router (often the provider's modem). On that one, forward UDP port {port} to this router too (or put one of the two in bridge or access-point mode), then give friends your public address.";
                 case State.SharedAddress: return $"Your router opened the port, but your provider shares one internet address between customers ({address}), so no port forward can reach you. A tool that puts everyone on one network (a VPN such as Tailscale or ZeroTier) works, or ask the provider for a public address.";
                 case State.Conflict: return $"Another device on your network already has UDP port {port} open on the router. Host from that one, or forward the port to this PC by hand.";
                 case State.Refused: return $"Your router said no (UPnP may be off in its settings). Forward UDP port {port} to this PC by hand, or turn UPnP on.";

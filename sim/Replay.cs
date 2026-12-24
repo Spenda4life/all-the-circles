@@ -91,7 +91,7 @@ namespace AllTheCircles.Sim
         public World Build(Terrain terrain)
         {
             ulong now = TuningFingerprint();
-            if (Fingerprint != now)
+            if (!TuningInPlace)
                 throw new ReplayException($"replay was recorded with other tuning (fingerprint {Fingerprint:x16}, this build has {now:x16}); " +
                                           $"its shared tuned values were: {(string.IsNullOrEmpty(Start.Tuning) ? "(none, all defaults)" : Start.Tuning.Replace('\n', ';'))}");
             var w = MatchSetup.Create(Start, terrain);
@@ -108,7 +108,19 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>Puts the recording's shared tuning in place of this process's (as an online client takes the host's).</summary>
-        public void UseItsTuning() => Tuning.ImportShared(Start.Tuning);
+        public void UseItsTuning()
+        {
+            Tuning.ImportShared(Start.Tuning);
+            _taken = TuningFingerprint();
+        }
+        private ulong? _taken;
+
+        /// <summary>
+        /// This process flies the recording's values: the same fingerprint, or its own values as <see cref="UseItsTuning"/>
+        /// put them in. Those are the host's even if a last bit differs, so that never keeps a friend out of a debrief; the
+        /// checkpoints say whether the playback is the match.
+        /// </summary>
+        public bool TuningInPlace => TuningFingerprint() is var now && (now == Fingerprint || now == _taken);
 
         /// <summary>What <see cref="Play"/> found.</summary>
         public sealed class Playback

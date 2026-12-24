@@ -50,8 +50,7 @@ namespace AllTheCircles.Tests
             Assert.That(s.Status, Is.EqualTo(PortMapSession.State.Opened));
             Assert.That(s.Address, Is.EqualTo("203.0.113.7"));
             Assert.That(r.Log, Is.EqualTo(new[] { "discover", $"map 47800 {PortMapSession.LeaseSeconds}" }));
-            Assert.That(PortMapSession.Text(s.Status, s.Address, s.Port), Does.Contain("<b>203.0.113.7</b>"));
-            Assert.That(PortMapSession.Text(s.Status, s.Address, 5000), Does.Contain("<b>203.0.113.7:5000</b>"));
+            Assert.That(PortMapSession.Text(s.Status, s.Address, s.Port), Does.Not.Contain("203.0.113.7"), "the lobby can hide the address; this line may not show it");
         }
 
         [Test]

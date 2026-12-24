@@ -1741,6 +1741,22 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
 
+## Wing vapour as a real cloud (2026-12-23)
+
+**Owner's ask.** "The high G whole wing vapor needs to look much better than it does today", with a few agents on it.
+
+**Decision (agent).** The old vapour was one flat sheet per wing with a noise pattern on it, and read as spots painted on the wing. Three agents each built a replacement, filmed in the same turn on both jets:
+
+- Layered sheets (12 per wing): dramatic, but a combed look, streaks across the Super Hornet's fins, and about 28,500 triangles a jet.
+- Streaming puffs (420 a jet): hid most of the F-16's wing and started at the front as a solid edge.
+- A volume the shader marches through (`game/flight/WingVapour.cs`): **chosen**. It has the most natural shape and light, and the wing, body and fins cut it cleanly because it stops at whatever is already drawn.
+
+**Cost.** One draw call and 24 triangles a jet, nothing when there is no cloud, fewer steps far away, not drawn past 3 km. Per covered pixel it is the heaviest effect on the jet (5 to 20 steps). Not timed on a real graphics card yet; the software renderer showed no difference for one jet filling a third of a 640x360 picture (37.4 s before, 36.0 s after for the same clip).
+
+**When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`, and the build-up to the stall in `JetModel.BuffetLook`.
+
+**Owner's correction (2026-12-24).** "The vapor trial [trail] should be mainly focused on the lex", with a video of a Super Hornet in a hard turn (https://youtube.com/shorts/3IC1dvcb5iQ). The first version covered the whole wing. Now the cloud is a cone from the extension's tip that widens and rises back to the tail, up to 2.8 m tall on the Super Hornet, soft-edged, and the outer wing is nearly clear. The F-16 gets the same from its smaller strakes, scaled to its span.
+
 ## 2026-12-23: The old loadouts are removed
 
 **Owner's ask.** "There is a bunch of dead code from when we had loadouts ... a PR that deletes as much of the dead code as possible". Since 2026-12-12 the jet has been the only pre-match choice and every jet carried the same thing; #163 had measured that no other loadout helped any plan.
@@ -1771,3 +1787,41 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
+
+## 2026-12-24: The host's lobby shows the public address
+
+**Owner's ask.** Find the public address friends type, and show it in the game.
+
+**Decision (agent).** On hosting, the game asks which address it has on the internet, and the lobby shows it with Copy and Hide.
+
+- **Why not the router's answer.** The owner's PC is behind two routers, so its own address and its router's are both home-network ones. The router's is used only when it opened the port and holds a public address itself.
+- **Who is asked.** First built on Amazon's checkip web page; replaced the same day by STUN on the game's own socket, because connecting without port forwarding (below) needs the port too and one lookup is enough. Cloudflare and Google see the host's address, as any site does; nothing about the player or the game is sent.
+- **Shown by default, with a Hide that is remembered.** The owner asked to see it, and it is only on the player's own screen; whoever streams hides it once. The router's line no longer repeats the address, so Hide covers all of it, the direct-connect panel included.
+- **The wording never says the address works.** A right address with a closed port still keeps friends out, and the port's line stays separate.
+
+## 2026-12-24: Connect without port forwarding, as a test
+
+**Owner's ask.** A test option on the online screen: two players talking on Discord swap the addresses their games show and connect by hole punching.
+
+**Decision (agent).** Built as asked, beside port forwarding, which is unchanged ([network.md](network.md), "Without port forwarding").
+
+- **One plays host as before.** Only the host's router needs opening for the friend; the friend's hellos open their own. So the host sends a one-byte packet and nothing else in the protocol changes (no protocol bump: only the same build plays together anyway).
+- **Two STUN servers, from two companies.** One can't tell whether the router uses a port per destination, which is the case where typed addresses can't work.
+- **A minute.** Long enough for two people to press at different moments, short enough that a mistyped address gets about 240 tiny packets and no more.
+- **The joining game also asks for port 47800,** so its address usually stays the same next time.
+- **Not done:** guessing ports for routers that pick a new one each time, and a relay. Both wait for what a try between two homes shows.
+
+## A match's shared values are taken in by the host too (2026-12-23)
+
+**Owner's report.** "Debrief isn't working online"; "it says the fingerprint didn't match" (0.7.0, hosting for one friend).
+
+**Found.** The gun spread slider (#242) shows radians times 1,000. Read and set back, the spread changes by a float's last bit (3.8999999, then 3.9). A friend's game sets every shared value from the host's start; the host, just launched, had never set its own. The two tuning fingerprints differed, so every friend's debrief refused the host's replay. The host's own opened.
+
+**Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
+
+**Rule (owner, 2026-12-24).** "All online matches should always only use the hosts settings." A player's jet, controls, sound and view stay their own. To hold it everywhere:
+- The debrief opens on the recording's own values once they are put in, even if the fingerprint is still off; the state checkpoints say whether the playback is the match (`Replay.TuningInPlace`).
+- F1 is closed to everyone while an online match is on, host included: a friend could change the values under their own copy (and save the host's as theirs), and a host's change never reached the friends and ended the recording. It works in the lobby, for the next match.
+- The online smoke test's friend has different settings of their own.
+
+**Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
