@@ -163,7 +163,7 @@ namespace AllTheCircles.Sim
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
         /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public float BotFirst = 1.5f, BotLast = 0.3f;
+        public float BotFirst = 2f, BotLast = 0.3f; // Hard 2v2s: starting at 1.5 s, 23% of missiles kill; at 2 s, 12%; at 2.5 s, 6%
     }
 
     /// <summary>
@@ -243,8 +243,8 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// How good a pilot a bot is: the match's bot setting (Easy, Medium, Hard). Only flying and shooting differ; the jets,
-    /// weapons, damage and rules are the same at every level. The defaults are Medium, the bots every balance number is
-    /// measured with. What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
+    /// weapons, damage and rules are the same at every level. The defaults are Medium; every balance number is
+    /// measured with Hard bots (owner, 2026-12-24; Medium before). What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
     /// </summary>
     public sealed class BotLevel
     {
@@ -273,7 +273,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
-        public const int Default = 1;
+        public static int Default = 1; // Medium; only the balance harness changes it, to Hard (owner, 2026-12-24)
         /// <summary>Whether a level read from the network or a file is one.</summary>
         public static bool Ok(int level) => level >= 0 && level < All.Count;
     }
@@ -347,7 +347,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.BotFirst)
+        public static float BotDefendTime = 3f;     // s to impact when a bot that has seen a missile turns across it; the burner goes off as soon as it sees it, the flares go at FlareDef.BotFirst
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)

@@ -1833,3 +1833,29 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **The drain: how hard the missile has to pull.** First built as the target's g alone (owner: "why can't this just be a function of pulling Gs?"). He then asked whether a hard pull should count while the missile is still far off, and settled on the missile's own pull against its limit, ignoring the first second. It replaces turn rate plus energy lost. Accepted with it: pulling straight away from a missile does little, and a missile that overshoots spends its lock turning back.
 
 **Numbers chosen by the agent**, all on the F1 Lock page: heat 1 to 3 in 20 s of burner; a twentieth of the rate at the cone's edge, with the square between; the drain 100 a second at the missile's limit; heat still feeds a missile in flight, or the burner would be free once it is fired; the tone and the bots' firing line stay at 35. The orange heat line beside the arc under the tail is the agent's too: heat is no longer lock, and the owner had asked to see his own.
+
+## 2026-12-24: Bots drop the burner for a missile, turn and flare; balance is measured on Hard
+
+**Owner's ask.** "Bots need to stop burner when a missile is tracking them, and prioritize deploying flares and turning. (if hard bots already do this then no change needed)". And, on a call: "All the balancing should just be on hard bots."
+
+**Found.** No level did it. With a missile 3 to 5 s out in bot 2v2s the burner was lit 31% of the time on Easy, 79% on Medium and 73% on Hard. They fought on until about 2 s before impact. The reaction delay also worked backwards: it was taken off the time to impact, so a bot slow to notice turned earlier than an alert one.
+
+**Decision (agent).**
+- All three levels: once the pilot has seen the missile, no burner while it tracks them. The throttle comes right back, because easing it only to dry power leaves the flame lit for 1.6 s; this way it is out in half a second. A bot slow near the ground, or running from the SAM ring, keeps its power.
+- The reaction delay now runs from the warning. Easy still notices late twice as often as Medium and forgets its flares 4 times in 10.
+- The hard turn starts 3 s before impact (was about 2), the flares 2 s (was 1.5).
+
+**Measured** on the new lock and flare rules, Hard 2v2s, 300 matches each against the bots as they were (±6):
+
+| Turn from | Flares from | New bots win | Missiles fired at them that kill |
+|---|---|---|---|
+| 3 s | 1.5 s | 53% | 23% (27% for the old bots) |
+| **3 s** | **2 s** | **62%** | **12%** |
+| 5 s | 2 s | 60% | 11% |
+| 3 s | 2.5 s | 67% | 6% |
+
+The flares do most of it; turning earlier than 3 s adds nothing. 2 s was taken over 2.5 s so that a missile is still worth firing at a bot. `Flares: Bots: start at seconds to impact` on F1 changes it.
+
+**The balance harness flies Hard bots** (`BotLevels.Default`, set in tools/BalanceHarness/Program.cs). The game's menu still starts at Medium. Numbers from before this date are Medium unless they say Hard.
+
+**Balance, Hard bots, rate jet's share of decided matches** (2,000 matches a cell, the new missile rules in both): 1v1 46% before, 43% after; 2v2 47% before, 45% after (±2). In 0.6.0 it was 51% and 59%. So the new missile rules moved it most and this a little more, toward the radius jet: fewer missiles kill, and the radius jet wins the gun fights. Not rebalanced here.
