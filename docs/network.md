@@ -23,14 +23,39 @@ When you host, the lobby asks: *open UDP port 47800 on your router automatically
 
 | Line | Meaning |
 | --- | --- |
-| Port 47800 is open. Friends on the internet type **203.0.113.7** | Done: that is your public address. |
-| Port is open, but the router didn't say your public address | Look it up ("what is my IP") and give it to friends. |
+| Port 47800 is open. Friends on the internet type your public address | Done: give them the address on the line above. |
 | Your router opened the port, but it sits behind another router | Two routers in a row (a mesh or second router behind the provider's modem). Forward UDP 47800 on the outer one to the inner one too, or put one in bridge or access-point mode. |
 | Your provider shares one internet address | Carrier-grade NAT (the router's internet side is in 100.64/10): no port forward reaches you; use a VPN-style tool or ask for a public address. |
 | Another device already has the port open | Another PC on the network holds 47800 on the router. |
 | Your router said no / No router answered | UPnP is off in the router's settings, or the network has none: forward the port by hand. |
 
 How: Godot's built-in UPnP (miniupnpc) finds the router; `sim/net/PortMap.cs` (engine-free, tested against a fake router) runs one hosting's mapping and `PortMapper` runs every request on one background thread, in order, so the frame loop never waits and a re-host never has its new port closed by the old one's late removal. The mapping has a 10-minute lease renewed every 5 minutes, so a crash leaves the port open for at most 10 minutes; leaving the lobby or quitting removes it (quit waits up to a second for that). A router that only takes permanent mappings gets one, removed on leaving as usual. `--portmap` opens it without asking, `--noportmap` never asks, `--netstats` prints each change.
+
+## The address friends type
+
+Above that line the host's lobby shows **Your public address**, with **Copy** and **Hide** (remembered, for streams and screenshots; Copy works while it is hidden). It is only the address: friends get in once the port is open too.
+
+A PC behind a router doesn't know this address, and a router behind another router doesn't either, so on hosting the game asks two servers outside, Cloudflare's and Google's public STUN servers, which address its packets come from (`sim/net/AddressLookup.cs`). It asks over UDP from the socket it hosts on, because the next section needs the port too. The lobby never waits for it, and with no answer in 6 s the line says so with **Try again**. When the home router opened the port and has a public address itself, that one is shown instead: with a VPN running on the PC, the server outside would see the VPN's. It isn't shown behind a provider's shared address, where no address works. `--quit` and `--shot` runs ask nobody; `--stun=SERVER:PORT,SERVER:PORT` asks others.
+
+## Without port forwarding (test)
+
+An experiment (owner's ask, 2026-12-24): two players connect by UDP hole punching, with no server of ours and no port forwarded. Joining by address works as before and is the way to go when this fails.
+
+1. One hosts and picks **No port forwarding? Connect directly (test)** in the lobby; the friend picks the same button on the join screen.
+2. Each sends the other the address their game shows, port included, over Discord or the like, and types the other's.
+3. Both press **Connect** within a minute of each other.
+
+**Why it works.** A home router lets a packet in when it looks like the answer to one that went out. The friend's game says hello to the host's address four times a second, and the host's game sends one-byte packets to the friend's address (`sim/net/HolePunch.cs`), so each router has seen its own side send first. After that it is the ordinary connection on the ordinary socket, and the game's own packets hold it open.
+
+- **The port.** A router may show the internet another port than the PC uses, so it is looked up from the socket the game plays on. A joining game asks Windows for port 47800 too, so on most routers the address stays the same from one evening to the next, until the provider changes it. When it does change the players swap addresses again.
+- **Waiting.** Some routers forget an opening after 30 s, so the servers are asked again every 10 s, which also notices an address that changed.
+- **Routers that can't.** Some use a new port for every destination, so no address read out is right. The two servers then see different ports and the panel says so. If that is the host's router, let the other one host; if it is the friend's, it may still work, depending on the host's router; otherwise forward the port.
+- **Several friends.** Every friend gets the host's one address. The host types one friend's address, waits for "Your friend got through", then types the next.
+- **Dropping out.** A friend whose internet cuts out comes back by themselves, as in "A friend who drops out". One who restarts the game connects from the panel again, and the host must press Connect again unless their router still remembers the opening. The host can only do that from the lobby.
+- **What it sends, and to whom.** The typed address must be a numeric internet address with a port of 1024 or more: no names, home-network, shared, multicast or own addresses. It gets one byte (host) or a hello (friend) four times a second until the friend is heard, for a minute at most per press. An answer from a STUN server counts only from that server's address and with the request's random 96-bit id. Nothing the game takes from strangers changed.
+- **Both in one home**: join from the list instead; the panel says so.
+
+`tools/nat-lab.sh` (Linux, root) plays the real game through Linux NAT in network namespaces: a host behind two routers, a router that changes the port, one that uses a new port for each destination (must fail with the right words), routers that refuse out loud, a 12 s cut, and two friends; and, as a check on the lab itself, that an ordinary join through the same routers fails. It can't show how shop-bought routers behave. `--host --direct=ADDRESS` and `--direct=ADDRESS` connect without the screens; the log gets a `[direct]` line for each step, without addresses.
 
 ## How it works
 
@@ -114,6 +139,7 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 | `sim/KillReplay.cs` | The final kill's replay: a client makes its own from the snapshots, events and flare pairs it received, so nothing more is sent |
 | `sim/net/DebriefSync.cs` | The host's debrief viewer, sent to everyone so they watch it with the host |
 | `sim/net/PortMap.cs`, `game/UpnpGateway.cs` | Opening the host's port on the router by UPnP: the session and its ordered thread, and Godot's UPnP behind them |
+| `sim/net/AddressLookup.cs`, `HolePunch.cs` | Finds the game socket's public address and port (STUN); opens the host's router for a friend without port forwarding |
 | `game/GameRoot.cs`, `game/Hud.cs` | Host, join and lobby screens; plugging the above into the frame loop |
 | `game/PlaytestRecorder.cs` | Writes each hosted match's replay and net log, and a client's net log (#94) |
 
@@ -155,6 +181,6 @@ The host's recording is the whole match (the host is authoritative), and online 
 - **A seat key is only as secret as a friend's PC.** Anyone who has a player's token (and the host's address) can take that player's seat after they drop. Among friends that is fine; it is not authentication.
 - **Missed events are not replayed** after a rejoin: the kill feed starts again from the rejoin.
 - **A join is not a handshake.** A hello from a forged address takes a lobby seat and draws lobby packets (a couple of hundred bytes, four a second) to that address until it times out after 6 s, so the host can be used to send a few KB to someone else. Bounded by the 8 seats; a join cookie would close it.
-- No relay yet: over the internet someone has to forward a port.
+- No relay yet: over the internet someone has to forward a port, or both routers have to allow the direct connection ("Without port forwarding").
 - **A friend's debrief is the host's recording, and the host's to drive.** A friend can't look around on their own while the host shows it. It is fetched, not recorded on the client: what the friend saw (its predicted and interpolated picture) is not recorded, so the follow view shows a friend's HUD with the other jets where the host had them, and the host's file is offered only until the next match starts (or the host leaves). The client keeps the file in memory, not on disk. Drops, bot takeovers, returns and flying again are in the replay and the debrief's event list (#152); lobby joins and refused joins are only in the host's net log.
 - **The download shares the host's upload.** At most 125 KB/s while friends fetch; on an uplink slower than about 1.5 Mbit/s that could crowd the lobby's packets, and seven friends at once wait about 45 s for a full 4v4.

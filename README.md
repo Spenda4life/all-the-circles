@@ -25,7 +25,8 @@ Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://g
 ### Online with friends
 One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and a jet (rate jet or radius jet), the host picks the size and the bots' difficulty and presses **Launch**, and bots fill the empty seats. Up to 8 people. With a **Free for all** size picked there are no teams: everyone in the lobby flies for themselves.
 
-- Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows the address friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
+- Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows your public address, the one friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
+- No port forwarding (a test): the host picks **No port forwarding? Connect directly** in the lobby and the friend picks it on the join screen; send each other the address your game shows, type the other's, and both press **Connect** within a minute. Some routers don't allow it; then forward the port.
 - Two copies on one PC: `godot --path . --windowed -- --host` and `godot --path . --windowed -- --join=127.0.0.1`. The game always opens fullscreen; Godot's own `--windowed` (before the `--`) gives a window instead.
 - Keep up to date: an installed copy asks GitHub once at start whether a newer release is out. If so it updates itself: from the front menu it downloads the release, installs it (say Yes when Windows asks) and opens the new version. It never does that over a match or a lobby, and it starts each release by itself only once: after a No, or when you were already playing, the menu keeps a button for it. The "Get the latest release" buttons shown when a host turns away an older copy do the same. Version 0.4.0 needs a click on that button; copies older than 0.4.0 only open the download page. `--noupdatecheck` skips the question.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
@@ -43,7 +44,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
-**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
+**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
 
 | Controller | Keyboard and mouse | |
 |---|---|---|

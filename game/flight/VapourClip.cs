@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+using Godot;
+using SQuat = System.Numerics.Quaternion;
+using SVec3 = System.Numerics.Vector3;
+
+namespace AllTheCircles.Game
+{
+    /// <summary>
+    /// Films a hard turn frame by frame, for judging the wing vapour in motion:
+    /// <c>godot --path . --fixed-fps 25 --resolution 640x360 -- --vapourclip=DIR --view=chase --jet=0</c>.
+    /// The jet really flies: level, then a full pull, then let go. Views: chase (the player's own camera), close, front, far, above, below.
+    /// <c>--jet=1</c> the radius jet, <c>--overpull</c> a slow limiter-off pull into the stall.
+    /// </summary>
+    public partial class VapourClip : Node3D
+    {
+        private const float WarmUp = 0.6f, PullAt = 1.0f, LetGoAt = 3.2f, End = 4.2f; // s
+
+        private readonly ChaseCamera _chase = new ChaseCamera();
+        private FlightWorld _world;
+        private Camera3D _cam;
+        private readonly Node3D _jet = new Node3D(); // carries the model, which shudders about it
+        private JetModel _model;
+        private FlightBody _body;
+        private string _dir = "/tmp/vapour", _view = "chase";
+        private bool _overPull;
+        private float _time, _acc;
+        private int _frame;
+
+        public override void _Ready()
+        {
+            JetStyle.ReadArgs();
+            int type = 0;
+            foreach (string a in OS.GetCmdlineUserArgs())
+            {
+                if (a.StartsWith("--vapourclip=")) _dir = a.Substring(13);
+                if (a.StartsWith("--view=")) _view = a.Substring(7);
+                if (a.StartsWith("--jet=")) type = int.Parse(a.Substring(6));
+                if (a == "--overpull") _overPull = true;
+            }
+            GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            _world = new FlightWorld { Terrain = Terrain.Shared };
+            AddChild(_world);
+            var def = type == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet;
+            _model = new JetModel { Tint = Visuals.TeamColor(type), Look = def.Look };
+            AddChild(_jet);
+            _jet.AddChild(_model);
+            _cam = new Camera3D { Near = 0.2f, Far = 100000f, Current = true };
+            AddChild(_cam);
+            _body = new FlightBody { Frame = def.Frame, Fbw = def.Fbw, StoresMass = 900f };
+            _body.Reset(new SVec3(0f, 1500f, 0f), SimMath.Forward, _overPull ? 125f : 235f);
+            _body.Rotation = SimMath.RotateLocal(_body.Rotation, SQuat.CreateFromAxisAngle(SimMath.Forward, _overPull ? -0.5f : -1.2f));
+            _chase.Reset(_body.Rotation.G());
+            DirAccess.MakeDirRecursiveAbsolute(_dir);
+        }
+
+        public override void _Process(double delta)
+        {
+            float dt = Mathf.Min((float)delta, 0.1f);
+            _time += dt;
+            bool pull = _time > PullAt && _time < LetGoAt;
+            _body.Input = new PilotInput { Pitch = pull ? 1f : 0f, Throttle = 1f, OverPull = _overPull && pull };
+            for (_acc += dt; _acc >= FlightBody.StepTime; _acc -= FlightBody.StepTime) _body.Step();
+
+            _jet.Position = _body.Position.G();
+            _jet.Quaternion = _body.Rotation.G();
+            _model.Show(_body, dt, false);
+            if (_view == "chase")
+                _chase.Update(_cam, _jet.Position, _jet.Quaternion, _body, Vector2.Zero, dt, false, _world.Terrain.Height);
+            else
+            {
+                var (at, to, fov) = _view switch
+                {
+                    "front" => (new Vector3(-12f, 7f, -13f), new Vector3(0f, 0f, 2f), 50f),
+                    "below" => (new Vector3(3f, -5f, 26f), new Vector3(0f, 0f, 2f), 40f),
+                    "above" => (new Vector3(17f, 25f, -7f), new Vector3(0f, 0f, 0.5f), 36f),
+                    "far" => (new Vector3(35f, 60f, 70f), new Vector3(0f, 0f, 6f), 34f),
+                    _ => (new Vector3(9f, 9f, 16f), new Vector3(0f, 0.5f, 2f), 52f),
+                };
+                _cam.Fov = fov;
+                _cam.Position = _jet.Transform * at;
+                _cam.LookAt(_jet.Transform * to, _jet.Quaternion * Vector3.Up);
+            }
+            _world.Follow(_cam, _body.Velocity.G());
+
+            // The screen still holds the frame before this one; close enough, and the warm-up hides the first.
+            if (_time > WarmUp) GetViewport().GetTexture().GetImage().SaveJpg($"{_dir}/{_frame++:000}.jpg", 0.95f);
+            if (_time < End) return;
+            GD.Print($"[vapourclip] {_view}: {_frame} frames");
+            GetTree().Quit();
+        }
+    }
+}
