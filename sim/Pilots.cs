@@ -217,7 +217,7 @@ namespace AllTheCircles.Sim
             }
             // Stay out of the SAM sites' reach. With a missile about to hit, dodging it comes first.
             float push = SamPush(w, me);
-            if (me.Threat != null && me.ThreatTime < SimConfig.BotDefendTime) push *= 0.3f;
+            if (me.Incoming != null && me.IncomingTime < SimConfig.BotDefendTime) push *= 0.3f;
             if (push > 0f)
             {
                 Vector3 home = SimMath.SafeNormalize(-SimMath.Flat(me.Position), SimMath.Forward);
