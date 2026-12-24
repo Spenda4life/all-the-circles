@@ -50,6 +50,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Decide what forces a team to commit: fuel for now; later SAM sites closing in from the edges (owner, 2026-12-10, [decisions.md](decisions.md))
 - [x] SAM sites move in from the map's edges and shrink the arena: the SAM ring closes from 35 km to 4 km between 1:00 and 5:30; Cap v Cap no longer draws (#113, [strategy.md](strategy.md) round 19)
 - [x] Fuel burn follows the air like thrust: rated at the 4,000 m spawn height, less high up, more low down, no ram factor (#114, [decisions.md](decisions.md))
+- [x] Mobile SAM sites replace the closing ring: trucks spawn at 1:00, drive in and fire real missiles (owner, 2026-12-24, [decisions.md](decisions.md))
 - [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
 - [x] Mid-airs on the drawn jet: wings, fin and fuselage collide when they touch, not only a centre through an ellipsoid (#156); play-test one-circle gun passes
@@ -123,6 +124,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] The jet choice measured as the game ships it (#172, `simrun` match rows): decided for the radius jet, which wins 71% ±2 of bot 1v1s; the one-burst gun alone would bring the rate jet to 47% ±2 ([sims/rate-radius-campaign.md](sims/rate-radius-campaign.md) iteration 15). Which rule, if any, goes into the game is the owner's call
 - [x] Loadouts measured on today's sim (#163): no loadout but Missiles x2 helped any plan (jammers at most +4.4 points, Bait's flare pods -4.5), so hiding the picker loses nothing ([strategy.md](strategy.md) round 18)
 - [x] Debrief: the follow view is the followed player's own HUD, top-down has no clouds (owner's asks, 2026-12-22): `sim/DebriefWorld.cs`, `PilotView` in the replay (format 7) and in online inputs (protocol 17)
+- [x] Debrief: the follow view plays what the followed player heard (owner's ask, 2026-12-24): `sim/DebriefEars.cs`, no change to the recording or the protocol
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
 - [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves, last one flying wins; offline and online ([design.md](design.md#free-for-all))
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
@@ -148,6 +150,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, heat to cost more in a turning fight, or bots that keep their speed
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
+- [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
+- [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

@@ -133,7 +133,7 @@ namespace AllTheCircles.Game
         }
 
         private static bool Burning(MissileTrack m, float time) =>
-            m.LaunchTick <= time * SimConfig.TickRate && time * SimConfig.TickRate < m.EndTick && time < m.LaunchTick / SimConfig.TickRate + WeaponDefs.Missile.BurnTime;
+            m.LaunchTick <= time * SimConfig.TickRate && time * SimConfig.TickRate < m.EndTick && time < m.LaunchTick / SimConfig.TickRate + WeaponDefs.MissileOf(m.ShooterId).BurnTime;
 
         /// <summary>Explosions, sparks, motor and flare smoke and hit jets' smoke from <paramref name="from"/> to <paramref name="to"/>, as the match draws them.</summary>
         private void Effects(float from, float to, bool draw)

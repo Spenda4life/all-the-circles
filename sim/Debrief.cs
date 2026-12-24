@@ -40,6 +40,8 @@ namespace AllTheCircles.Sim
         public int DeathTick = -1;
         /// <summary>From tick 0, every <see cref="Debrief.SampleTicks"/> ticks, plus its death tick or the last tick.</summary>
         public readonly List<JetSample> Samples = new List<JetSample>();
+        /// <summary>When its pilot held the gun trigger, first and last tick of each time (nothing is fired while the gun is too hot).</summary>
+        public readonly List<(int From, int To)> Trigger = new List<(int, int)>();
 
         /// <summary>Its EM diagram as it was at <paramref name="s"/> (that height and stores).</summary>
         public EmDiagram EmAt(JetSample s, EmDiagram into = null) =>
@@ -140,6 +142,8 @@ namespace AllTheCircles.Sim
         public readonly List<(int Tick, int Jet)> RefusedShots = new List<(int, int)>();
         /// <summary>Where each player looked and what they had designated (<see cref="Replay.Views"/>), by jet.</summary>
         public IReadOnlyList<List<PilotView>> Views = Array.Empty<List<PilotView>>();
+        /// <summary>The ticks the ground radar swept on, which the large TSD ticks at.</summary>
+        public readonly List<(int Tick, SimEvent Event)> Sweeps = new List<(int, SimEvent)>();
         /// <summary>The recording's start and ground: with them a <see cref="DebriefWorld"/> can be made. Null for a debrief not made from a replay.</summary>
         public Net.MatchStart Start;
         public bool FreeForAll => Start != null && Start.FreeForAll > 0;
@@ -374,7 +378,14 @@ namespace AllTheCircles.Sim
                     _lastFlare = f.Id;
                     _d.Flares.Add(new FlareTrack(f, tick));
                 }
-                foreach (var e in w.Events) if (e.Type != SimEventType.Sweep) _d.SimEvents.Add((tick, e));
+                foreach (var e in w.Events) (e.Type == SimEventType.Sweep ? _d.Sweeps : _d.SimEvents).Add((tick, e));
+                foreach (var a in w.Aircraft)
+                {
+                    if (!a.Alive || !a.Input.FireGun) continue;
+                    var held = _d.Jets[a.Id].Trigger;
+                    if (held.Count > 0 && held[^1].To == tick - 1) held[^1] = (held[^1].From, tick);
+                    else held.Add((tick, tick));
+                }
                 foreach (var a in w.Aircraft)
                     if (a.Input.FireMissile && _d.Jets[a.Id].DeathTick < 0 && !w.Events.Exists(e => e.Type == SimEventType.MissileLaunched && e.ActorId == a.Id))
                         _d.RefusedShots.Add((tick, a.Id));
@@ -471,7 +482,7 @@ namespace AllTheCircles.Sim
             {
                 string text = e.Text;
                 if (kind == DebriefEventKind.MissileDefeated)
-                    text = $"{Name(e.ActorId)}'s missile at {Name(e.TargetId)}: {text}";
+                    text = $"{(e.ActorId < 0 ? "SAM site" : Name(e.ActorId))}'s missile at {Name(e.TargetId)}: {text}";
                 if (string.IsNullOrEmpty(text))
                 {
                     string who = e.ActorId >= 0 && e.ActorId < _d.Jets.Count ? _d.Jets[e.ActorId].Name : "";
