@@ -15,7 +15,7 @@ namespace AllTheCircles.Sim
     /// The whole simulation. Pure C#, no engine types, fixed timestep. The Godot layer (and later a dedicated server) just
     /// calls <see cref="Tick"/> and reads the state back. Pilots decide at 60 Hz; the jets fly at 240 Hz in between.
     /// </summary>
-    public sealed class World
+    public sealed partial class World
     {
         public const int FlightSteps = 4; // FlightBody steps per tick: 60 Hz x 4 = 240 Hz
         public const int MissileSteps = 2;
@@ -65,6 +65,7 @@ namespace AllTheCircles.Sim
         public float NextSweep = SimConfig.SweepFirst;
 
         private int _nextId;
+        private readonly float?[] _teamDepth = new float?[2]; // m from the arena's middle a team starts, where the mode sets it (attack and defend)
 
         public World(int seed, Terrain terrain = null)
         {
@@ -160,7 +161,7 @@ namespace AllTheCircles.Sim
         {
             float side = team == 0 ? -1f : 1f;
             float lateral = -side * (i - (count - 1) * 0.5f) * SimConfig.SpawnSpacing + jitter;
-            return SimMath.Yaw(new Vector3(lateral, altitude, side * SimConfig.SpawnDepth), StartHeading);
+            return SimMath.Yaw(new Vector3(lateral, altitude, side * (_teamDepth[team] ?? SimConfig.SpawnDepth)), StartHeading);
         }
 
         private void SpawnTeam(IList<AircraftType> types, int team, float altitude)
@@ -199,7 +200,7 @@ namespace AllTheCircles.Sim
         {
             if (a.Missiles <= 0) return "NO MISSILES";
             var t = Get(a.LockTargetId);
-            if (t == null || !t.Alive || a.LockThreat <= 0f) return "NO LOCK";
+            if (!(t != null ? t.Alive : Hostile(GetGround(a.LockTargetId), a.Team)) || a.LockThreat <= 0f) return "NO LOCK";
             return null; // a shot on the growl is allowed: it just leaves with little threat
         }
 
@@ -330,6 +331,7 @@ namespace AllTheCircles.Sim
                 if (mine && built > most) { most = built; best = b; }
             }
             if (a.Missiles <= 0) best = null;
+            if (LockGround(a, dt)) return;
             if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best?.Id ?? -1;
             a.LockThreat = best != null ? Math.Min(th.MaxMissile, BaseSeen(a, best) + most) : 0f;
@@ -415,12 +417,14 @@ namespace AllTheCircles.Sim
         {
             if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
             var target = Get(a.LockTargetId);
+            var ground = GetGround(a.LockTargetId);
+            int targetId = target?.Id ?? ground.Id;
             var d = a.MissileKind;
             a.Missiles--;
             a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;
             float threat = Math.Max(a.LockThreat, 1f);
-            a.Built.Remove(target.Id); // the shot takes the threat with it: this pair starts again
+            a.Built.Remove(targetId); // the shot takes the threat with it: this pair starts again
             a.LockThreat = a.LockProgress = 0f;
             var m = new Missile
             {
@@ -428,8 +432,9 @@ namespace AllTheCircles.Sim
                 Def = d,
                 ShooterId = a.Id,
                 Team = a.Team,
-                TargetId = target.Id,
-                TrackId = target.Id,
+                TargetId = targetId,
+                TrackId = targetId,
+                Track = ground != null ? TrackKind.Ground : TrackKind.Aircraft,
                 Position = a.Position + a.Forward * 4f - a.Up * 2.5f,
                 Velocity = a.Velocity + a.Forward * 15f,
                 Mass = d.LaunchMass,
@@ -437,7 +442,7 @@ namespace AllTheCircles.Sim
             };
             m.PrevPosition = m.Position;
             Missiles.Add(m);
-            Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
+            Emit(SimEventType.MissileLaunched, a.Id, targetId, m.Position, $"{a.Name} fired at {target?.Name ?? "the " + ground.Name.ToLowerInvariant()}");
             return true;
         }
 
@@ -594,6 +599,13 @@ namespace AllTheCircles.Sim
         {
             pos = vel = Vector3.Zero;
             float heat;
+            if (kind == TrackKind.Ground) // no heat to lose: it is a place
+            {
+                var g = GetGround(id);
+                if (g == null || !g.Alive) return false;
+                pos = g.AimPoint; vel = g.Velocity;
+                return SimMath.Angle(m.Direction, pos - m.Position) <= m.Def.GimbalHalfAngle * SimMath.Deg2Rad;
+            }
             if (kind == TrackKind.Aircraft)
             {
                 var a = Get(id);
@@ -644,7 +656,7 @@ namespace AllTheCircles.Sim
                 MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip);
                 m.Age += dt;
 
-                if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m))) continue;
+                if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m) || GroundFuse(m))) continue;
 
                 if (m.Position.Y <= Surface(m.Position)) Expire(m, "hit the ground");
                 else if (m.Age > m.Def.MaxAge) Expire(m, "timed out");
@@ -725,7 +737,7 @@ namespace AllTheCircles.Sim
             {
                 var b = Bullets[i];
                 StepRound(ref b, dt);
-                bool remove = RoundGone(b);
+                bool remove = GunGround(b) || RoundGone(b); // the ground target first: this step may end in the ground behind it
                 if (!remove)
                 {
                     float back = History != null && b.Rewind > 0f ? b.Rewind / SimConfig.Dt : 0f; // ticks
@@ -851,6 +863,7 @@ namespace AllTheCircles.Sim
         private void CheckMatchOver()
         {
             if (FreeForAll) { CheckLastStanding(); return; }
+            if (Airfield != null) { CheckAirfield(); return; }
             int a0 = AliveCount(0), a1 = AliveCount(1);
             bool over = a0 == 0 || a1 == 0 || Time >= TimeLimit;
             if (!over) return;

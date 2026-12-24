@@ -25,6 +25,8 @@ namespace AllTheCircles.Sim.Net
         public int TeamSize = 1;
         /// <summary>Jets in a free-for-all, every one for itself; 0: a team match.</summary>
         public int FreeForAll;
+        /// <summary>Attack and defend: a team match over an airfield (<see cref="World.CreateAirfieldMatch"/>). Never with a free-for-all.</summary>
+        public bool Airfield;
         /// <summary>Jets in the match.</summary>
         public int Jets => FreeForAll > 0 ? FreeForAll : 2 * TeamSize;
         /// <summary>The match's size as people say it: "2v2", "FFA6".</summary>
@@ -42,7 +44,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public bool Valid()
         {
-            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(FreeForAll) || Humans.Count > NetConfig.MaxPlayers) return false;
+            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(FreeForAll) || Airfield && FreeForAll > 0 || Humans.Count > NetConfig.MaxPlayers) return false;
             for (int i = 0; i < Humans.Count; i++)
             {
                 if (Humans[i].Slot < 0 || Humans[i].Slot >= Jets) return false;
@@ -64,6 +66,7 @@ namespace AllTheCircles.Sim.Net
             w.I32(Seed);
             w.U8(TeamSize);
             w.U8(FreeForAll);
+            w.Bool(Airfield);
             w.U8(Level);
             w.I8(Plan[0]);
             w.I8(Plan[1]);
@@ -87,6 +90,7 @@ namespace AllTheCircles.Sim.Net
         {
             var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam), FreeForAll = r.U8() };
             if (!NetConfig.FreeForAllOk(s.FreeForAll)) { r.Ok = false; return s; }
+            s.Airfield = r.Bool();
             s.Level = r.U8();
             if (!BotLevels.Ok(s.Level)) { r.Ok = false; return s; }
             s.Plan[0] = r.I8();
@@ -127,7 +131,8 @@ namespace AllTheCircles.Sim.Net
             var spot = StartSpots.Of(s.Seed);
             terrain = terrain?.At(spot);
             return s.FreeForAll > 0 ? World.CreateFreeForAll(jets, s.Seed, terrain, spot.Heading)
-                                    : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
+                 : s.Airfield ? World.CreateAirfieldMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading)
+                              : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
         }
 
         /// <summary>

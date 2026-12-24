@@ -95,6 +95,13 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
+            var af = GroundDefs.Airfield;
+            Add("Airfield", "Health per attacker", 10, 1000, 10, () => af.HealthPerAttacker, v => af.HealthPerAttacker = v);
+            Add("Airfield", "Damage per missile", 1, 500, 1, () => af.MissileDamage, v => af.MissileDamage = v);
+            Add("Airfield", "Damage per gun hit", 0.05f, 10, 0.05f, () => af.GunDamage, v => af.GunDamage = v);
+            Add("Airfield", "Defenders start behind it (m)", 0, 20000, 500, () => af.DefenderDepth, v => af.DefenderDepth = v);
+            Add("Airfield", "Attackers start this far out (m)", 5000, 33000, 500, () => af.AttackerDepth, v => af.AttackerDepth = v);
+
             Add("General", "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);

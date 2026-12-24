@@ -18,7 +18,7 @@ namespace AllTheCircles.Sim
         public bool FireMissile;
         public bool Flares;
         public bool OverPull;   // limiter off, held: pull past the g limit when fast, past the alpha limit into the stall when slow
-        /// <summary>The enemy the pilot has designated, as its id + 1 (0: none). Missiles lock that one only.</summary>
+        /// <summary>The enemy jet or ground target the pilot has designated, as its id + 1 (0: none). Missiles lock that one only.</summary>
         public int Designated;
 
         public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
@@ -198,7 +198,7 @@ namespace AllTheCircles.Sim
         }
     }
 
-    public enum TrackKind { None, Aircraft, Flare }
+    public enum TrackKind { None, Aircraft, Flare, Ground }
 
     public sealed class Missile
     {
@@ -232,7 +232,8 @@ namespace AllTheCircles.Sim
         public bool MotorBurning => Age < Def.BurnTime;
         /// <summary>Its target took its threat to zero. It can't hurt that jet any more; any other enemy it passes, it can.</summary>
         public bool Beaten => Threat <= 0f;
-        public bool Homing(int aircraftId) => Track == TrackKind.Aircraft && TrackId == aircraftId;
+        /// <summary>Following this target: a jet, or a ground target by its id.</summary>
+        public bool Homing(int targetId) => (Track == TrackKind.Aircraft || Track == TrackKind.Ground) && TrackId == targetId;
 
         /// <summary>Estimated seconds until it reaches the target.</summary>
         public float TimeToImpact(Aircraft target)
@@ -311,6 +312,7 @@ namespace AllTheCircles.Sim
         FlaresEmpty,
         MissileBurst,     // went off at the flare that beat it: hurts nobody
         Sweep,
+        GroundKill,       // a ground target destroyed
         MatchOver,
     }
 

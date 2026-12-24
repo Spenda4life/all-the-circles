@@ -210,6 +210,11 @@ namespace AllTheCircles.Sim
         public float StackCap = 4f;
     }
 
+    public static class GroundDefs
+    {
+        public static readonly AirfieldDef Airfield = new AirfieldDef();
+    }
+
     public static class WeaponDefs
     {
         public static readonly MissileDef Missile = new MissileDef();
