@@ -57,7 +57,7 @@ namespace AllTheCircles.Sim
         /// <summary>Team 0's heading at the start, radians (<see cref="StartSpot"/>).</summary>
         public float StartHeading { get; private set; }
         public float TimeLimit = SimConfig.TimeLimit;
-        /// <summary>The kill cause of a jet that stayed outside the SAM ring too long (#113).</summary>
+        /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
         public const string SamKill = "fell to the SAMs";
 
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
@@ -238,21 +238,14 @@ namespace AllTheCircles.Sim
             Missiles.RemoveAll(m => !m.Alive);
             StepBullets(dt);
 
-            // 4. Mid-airs, ground and boundary.
+            // 4. Mid-airs, ground and SAM sites.
             CheckCollisions();
-            float ring = SimConfig.ArenaRadiusAt(Time);
             foreach (var a in Aircraft)
             {
                 if (!a.Alive) continue;
                 a.Clearance = a.Position.Y - Surface(a.Position);
                 if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f ? "went into the sea" : "hit the ground");
-                float r = SimMath.Flat(a.Position).Length();
-                if (r > ring)
-                {
-                    a.OutOfBoundsTime += dt;
-                    if (a.OutOfBoundsTime > SimConfig.OutOfBoundsKillTime) Kill(a, null, SamKill);
-                }
-                else a.OutOfBoundsTime = 0f;
+                UpdateSams(a, dt);
             }
 
             if (Time >= NextSweep) UpdateSweep();
@@ -399,6 +392,34 @@ namespace AllTheCircles.Sim
             }
         }
 
+        /// <summary>The SAM site nearest a jet in reach fires a first missile soon after it comes in, then one after another.</summary>
+        private void UpdateSams(Aircraft a, float dt)
+        {
+            if (!a.Alive || SamSites.Room(this, a.Position, Time) >= 0f) { a.SamTime = 0f; return; }
+            float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);
+            a.SamTime += dt;
+            float now = before + dt;
+            if (now >= 0f && (before < 0f || MathF.Floor(now / every) > MathF.Floor(before / every))) LaunchSam(a);
+        }
+
+        private void LaunchSam(Aircraft target)
+        {
+            Vector3 from = SamSites.Position(this, SamSites.Nearest(this, target.Position), Time) + new Vector3(0, 5f, 0);
+            Vector3 to = SimMath.SafeNormalize(target.Position - from, SimMath.Up);
+            float up = MathF.Sin(SimConfig.SamLaunchPitch * SimMath.Deg2Rad);
+            if (to.Y < up) to = SimMath.SafeNormalize(SimMath.Flat(to), SimMath.Forward) * MathF.Sqrt(1f - up * up) + new Vector3(0, up, 0);
+            var m = new Missile
+            {
+                Id = _nextId++, Def = WeaponDefs.Sam, ShooterId = SamSites.ShooterId, Team = SamSites.Team, TargetId = target.Id, TrackId = target.Id,
+                Position = from, PrevPosition = from, Velocity = to * 60f, Mass = WeaponDefs.Sam.LaunchMass, Threat = SimConfig.SamThreat,
+            };
+            Missiles.Add(m);
+            Emit(SimEventType.MissileLaunched, -1, target.Id, from, $"SAM site fired at {target.Name}");
+        }
+
+        /// <summary>The jet an event names as a missile's shooter: -1 for a SAM site's.</summary>
+        private static int Actor(Missile m) => m.ShooterId == SamSites.ShooterId ? -1 : m.ShooterId;
+
         /// <summary>
         /// The missile's threat is gone. Beaten by a flare, it goes for that flare; turned off, it stops guiding and flies
         /// straight on (owner, 2026-12-23: the two saves look different).
@@ -408,7 +429,7 @@ namespace AllTheCircles.Sim
             m.Threat = 0f;
             m.Track = flare != null ? TrackKind.Flare : TrackKind.None;
             if (flare != null) m.TrackId = flare.Id;
-            Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, why);
+            Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, why);
         }
 
         public bool TryFireMissile(Aircraft a)
@@ -625,7 +646,7 @@ namespace AllTheCircles.Sim
             if (m.Blind <= m.Def.Memory) return;
             bool hadTarget = m.Homing(m.TargetId);
             m.Track = TrackKind.None;
-            if (hadTarget) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
+            if (hadTarget) Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, "lost the target");
         }
 
         private void StepMissiles(float dt)
@@ -669,8 +690,8 @@ namespace AllTheCircles.Sim
                 // I'm going to die"); anything else that bursts near a jet hurts by distance as before.
                 bool lethal = a.Id == m.TargetId && m.Homing(a.Id) && m.Threat > 0f;
                 float hurt = lethal ? Math.Max(m.Def.Damage, a.Health) : m.Def.Damage * (1f - SimMath.InverseLerp(m.Def.LethalRadius, m.Def.BlastRadius, miss));
-                Emit(SimEventType.MissileHit, m.ShooterId, a.Id, m.Position, $"{m.Def.Name} burst {miss:0} m from {a.Name}");
-                Damage(a, hurt, shooter, "missile");
+                Emit(SimEventType.MissileHit, Actor(m), a.Id, m.Position, $"{m.Def.Name} burst {miss:0} m from {a.Name}");
+                Damage(a, hurt, shooter, m.ShooterId == SamSites.ShooterId ? SamKill : "missile");
                 return true;
             }
             return false;
@@ -683,14 +704,14 @@ namespace AllTheCircles.Sim
             if (f == null || Vector3.Distance(f.Position, m.Position) > m.Def.FuseRadius) return false;
             if (Vector3.Dot(f.Position - m.Position, m.Velocity - f.Velocity) > 0f) return false; // still closing
             m.Alive = false;
-            Emit(SimEventType.MissileBurst, m.ShooterId, -1, m.Position, null);
+            Emit(SimEventType.MissileBurst, Actor(m), -1, m.Position, null);
             return true;
         }
 
         private void Expire(Missile m, string reason)
         {
             m.Alive = false;
-            if (m.Homing(m.TargetId)) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, reason);
+            if (m.Homing(m.TargetId)) Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, reason);
         }
 
         // ------------------------------------------------------------------ guns

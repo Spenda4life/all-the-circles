@@ -706,7 +706,7 @@ static class SimRun
             int n = s.Wins0 + s.Wins1;
             float t0 = n == 0 ? 0.5f : (float)s.Team0Wins.Value / n;
             d.AppendLine($"- Seat check: team 0 wins {t0 * 100f:0}% ±{(n == 0 ? 0f : 1.96f * MathF.Sqrt(t0 * (1f - t0) / n)) * 100f:0} of decided fights, whichever jet it flew. Ended at the time limit: {s.TimeOuts} of {s.Fights}.");
-            d.AppendLine($"- Kills by the arena (the SAM ring): {a} {s.Kills0["arena"]}, {b} {s.Kills1["arena"]}; collisions {s.Kills0["collision"] + s.Kills1["collision"]}.");
+            d.AppendLine($"- Kills by the SAM sites: {a} {s.Kills0["arena"]}, {b} {s.Kills1["arena"]}; collisions {s.Kills0["collision"] + s.Kills1["collision"]}.");
         }
         d.AppendLine();
         return d.ToString();

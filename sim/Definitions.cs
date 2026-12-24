@@ -213,6 +213,13 @@ namespace AllTheCircles.Sim
     public static class WeaponDefs
     {
         public static readonly MissileDef Missile = new MissileDef();
+        /// <summary>A SAM site's: the same seeker and warhead, with a motor that carries it from a standstill to any jet that runs.</summary>
+        public static readonly MissileDef Sam = new MissileDef
+        {
+            Name = "SAM", LaunchMass = 180f, Propellant = 90f, BurnTime = 30f, Thrust = 9000f, MaxAge = 45f,
+        };
+        /// <summary>The missile this shooter fires, for a copy of the world that is only told who fired it.</summary>
+        public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
         public static readonly ThreatDef Threat = new ThreatDef();
@@ -294,36 +301,21 @@ namespace AllTheCircles.Sim
         public const float Dt = 1f / TickRate;
 
         // Match
-        public const float ArenaRadius = 35000f;     // m: the ring's radius until RingStart
-        public const float OutOfBoundsKillTime = 15f; // s outside the ring before the SAMs get you
-        // SAM ring (#113): the arena edge closes in a straight line from ArenaRadius at RingStart to RingEndRadius at RingEnd,
-        // so two teams that both wait at home are pushed into each other's commit range with time left to fight. Outside it
-        // is SAM cover: no missile is flown, nothing beats it (docs/decisions.md 2026-12-12). RingStart at or past TimeLimit
-        // means no ring. Bounds pinned by RingTests: closing at most 0.75 of CruiseSpeed, RingEndRadius at least half of
-        // MergeRange, RingEnd at least 60 s before TimeLimit, and the ring inside 7.5 km (half of Cap's commit range) by
-        // TimeLimit - 180.
-        public static float RingStart = 60f;
-        public static float RingEnd = 330f;
-        public static float RingEndRadius = 4000f;
-
-        /// <summary>The arena's radius (m) at match time <paramref name="time"/>: outside it the SAMs kill in OutOfBoundsKillTime.</summary>
-        public static float ArenaRadiusAt(float time)
-        {
-            if (RingStart >= TimeLimit || time <= RingStart) return ArenaRadius;
-            if (time >= RingEnd || RingEnd <= RingStart) return Math.Min(ArenaRadius, RingEndRadius);
-            return ArenaRadius + (Math.Min(ArenaRadius, RingEndRadius) - ArenaRadius) * (time - RingStart) / (RingEnd - RingStart);
-        }
-
-        /// <summary>The match time the ring reaches <paramref name="radius"/>, or infinity if it never does.</summary>
-        public static float RingTimeAt(float radius)
-        {
-            if (radius >= ArenaRadius) return 0f;
-            if (RingStart >= TimeLimit || radius < Math.Min(ArenaRadius, RingEndRadius)) return float.PositiveInfinity;
-            if (RingEnd <= RingStart) return RingStart;
-            return RingStart + (ArenaRadius - radius) / (ArenaRadius - RingEndRadius) * (RingEnd - RingStart);
-        }
+        // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
+        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight.
+        // SamSpawnTime at or past TimeLimit means none. Bounds pinned by SamTests.
+        public const int SamCount = 10;
+        public static float SamSpawnTime = 60f;       // s
+        public static float SamSpawnRadius = 28000f;  // m from the arena's middle
+        public static float SamStopTime = 330f;       // s
+        public static float SamStopRadius = 13500f;   // m
+        public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
+        public static float SamFirstShot = 4f;        // s in reach before the first missile...
+        public static float SamInterval = 8f;         // ...and between the next ones
+        public static float SamThreat = 100f;         // the threat one leaves with
+        public const float SamLaunchPitch = 35f;      // deg above the horizon at least, to clear the ground round the truck
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 480f;  // backstop; the SAM ring should end matches sooner
+        public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;

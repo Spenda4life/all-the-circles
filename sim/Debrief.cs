@@ -471,7 +471,7 @@ namespace AllTheCircles.Sim
             {
                 string text = e.Text;
                 if (kind == DebriefEventKind.MissileDefeated)
-                    text = $"{Name(e.ActorId)}'s missile at {Name(e.TargetId)}: {text}";
+                    text = $"{(e.ActorId < 0 ? "SAM site" : Name(e.ActorId))}'s missile at {Name(e.TargetId)}: {text}";
                 if (string.IsNullOrEmpty(text))
                 {
                     string who = e.ActorId >= 0 && e.ActorId < _d.Jets.Count ? _d.Jets[e.ActorId].Name : "";

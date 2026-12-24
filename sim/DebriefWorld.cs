@@ -10,8 +10,8 @@ namespace AllTheCircles.Sim
     {
         public int Tick;
         public Snapshot State;
-        /// <summary>By jet: load factor, and seconds outside the SAM ring.</summary>
-        public float[] G, OutOfBounds;
+        /// <summary>By jet: load factor, and seconds in the SAM sites' reach.</summary>
+        public float[] G, SamTimes;
         /// <summary>By jet, as bits: limiter held off, radar on, speed brake out.</summary>
         public int OverPull, RadarOn, Brake;
         /// <summary>By team, as bits: the enemies its sensors held.</summary>
@@ -19,14 +19,14 @@ namespace AllTheCircles.Sim
 
         public static DebriefFrame Of(World w)
         {
-            var f = new DebriefFrame { Tick = w.Ticks, State = Snapshot.Capture(w, w.Ticks), G = new float[w.Aircraft.Count], OutOfBounds = new float[w.Aircraft.Count] };
+            var f = new DebriefFrame { Tick = w.Ticks, State = Snapshot.Capture(w, w.Ticks), G = new float[w.Aircraft.Count], SamTimes = new float[w.Aircraft.Count] };
             f.State.Rounds.Clear(); // kept whole, as tracks
             f.State.Spent.Clear();
             foreach (var a in w.Aircraft)
             {
                 int bit = 1 << a.Id;
                 f.G[a.Id] = a.LoadFactor;
-                f.OutOfBounds[a.Id] = a.OutOfBoundsTime;
+                f.SamTimes[a.Id] = a.SamTime;
                 if (a.Input.OverPull) f.OverPull |= bit;
                 if (a.RadarOn) f.RadarOn |= bit;
                 if (a.Input.Stick.Brake > 0f) f.Brake |= bit;
@@ -194,7 +194,7 @@ namespace AllTheCircles.Sim
                 a.Input.OverPull = a.Body.Input.OverPull;
                 a.Body.ReadOut(g);
                 a.RadarOn = (f.RadarOn >> a.Id & 1) != 0;
-                a.OutOfBoundsTime = f.OutOfBounds[a.Id] > 0f ? f.OutOfBounds[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
+                a.SamTime = f.SamTimes[a.Id] > 0f ? f.SamTimes[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
             }
 
             w.Missiles.Clear();
@@ -215,7 +215,7 @@ namespace AllTheCircles.Sim
                 var at = Debrief.MissileAt(t, tick);
                 w.Missiles.Add(new Missile
                 {
-                    Id = m.Id, Def = WeaponDefs.Missile, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
+                    Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                     Track = m.Track, Position = at, PrevPosition = at, Velocity = m.Velocity, Age = (float)(tick - t.LaunchTick) * SimConfig.Dt,
                     Detected = have && m.Detected, Threat = m.Threat,
                     Warned = WarnedOf(t),
