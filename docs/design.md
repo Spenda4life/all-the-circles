@@ -63,6 +63,8 @@ Bot matches, `BalanceHarness -- ffa 200` (seeds 1 to 200 a size):
 | 5 | 312 s | 83 s | 8 | 21 | 348 / 380 | 20 | 7 | 29 | 51%, 37% |
 | 8 | 388 s | 51 s | 13 | 46 | 569 / 670 | 72 | 15 | 28 | 51%, 29% |
 
+These are from before the lock rework and the SAM trucks, on Medium bots; for the trucks' effect on Hard bots see [decisions.md](decisions.md), "Mobile SAM sites".
+
 It plays as a string of duels, about a minute each. The time-outs are two jets left circling. The crashes are a bot bug to fix: a radius jet worn down over several fights stalls nose-high under 400 m; none happened in 120 1v1 or 120 3v3 matches built the same way.
 
 ## Measured (bot vs bot)

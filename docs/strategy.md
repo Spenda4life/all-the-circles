@@ -1002,3 +1002,16 @@ Guns make 11% of the kills by gun or missile at 2v2 (28% before) and 10% at 4v4 
 | 4v4 after | 43 | 24 | 38 | 48 | 70 | 48 | 48 | 56 | 76 |
 
 No plan moves by more than chance. Pincer still beats every plan at 2v2 (Stack is closest, at 65%), and Cap now edges out Bait at 4v4 (52%, inside the noise). Guns make 4% of the kills by gun or missile at both sizes (11% and 10% before), so the plans are now decided by missiles.
+
+## Mobile SAM sites in place of the closing ring (2026-12-24)
+
+`plans 6`, Hard bots, with the ring and with the trucks ([decisions.md](decisions.md)), both on the lock rework. Overall win %; with six matches a pairing an overall figure moves about ±14 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2, ring | 57 | 70 | 58 | 60 | 50 | 51 | 33 | 45 | 26 |
+| 2v2, SAM trucks | 52 | 65 | 55 | 57 | 50 | 49 | 40 | 50 | 31 |
+| 4v4, ring | 63 | 50 | 57 | 60 | 44 | 25 | 61 | 42 | 49 |
+| 4v4, SAM trucks | 63 | 52 | 58 | 60 | 44 | 25 | 69 | 33 | 46 |
+
+No plan moves by more than chance, and there are still cycles (at 4v4, Rush beats Flank, Flank beats Bait, Bait beats Rush). Time-outs stay the same (12 → 11 of 270 at 2v2, 4 → 4 at 4v4) and the trucks kill nobody: 17% of the decided 2v2s and 11% of the 4v4s still run when they stop at 5:30.

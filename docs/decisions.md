@@ -1871,3 +1871,31 @@ The flares do most of it; turning earlier than 3 s adds nothing. 2 s was taken o
 **The balance harness flies Hard bots** (`BotLevels.Default`, set in tools/BalanceHarness/Program.cs). The game's menu still starts at Medium. Numbers from before this date are Medium unless they say Hard.
 
 **Balance, Hard bots, rate jet's share of decided matches** (2,000 matches a cell, the new missile rules in both): 1v1 46% before, 43% after; 2v2 47% before, 45% after (±2). In 0.6.0 it was 51% and 59%. So the new missile rules moved it most and this a little more, toward the radius jet: fewer missiles kill, and the radius jet wins the gun fights. Not rebalanced here.
+
+## Mobile SAM sites replace the closing ring (2026-12-24)
+
+**Owner's ask.** "The SAM ring should be replaced by mobile SAM sites that spawn outside some radius. And then slowly move towards the center so it'll have the same effect as the SAM ring, but it'll actually be a mobile SAM site that will actually fire missiles." In every mode, apart from the attack and defend idea.
+
+**Decision (agent).** Ten trucks spawn 28 km out at 1:00 and drive to 13.5 km by 5:30, each firing at jets within 9 km ([design.md](design.md), `sim/SamSites.cs`).
+
+- **They can't be destroyed.** The owner didn't say. They are the match's only clock: a gap shot in the circle is a way out and a place to hide. If the owner wants them shot at, the attack and defend mode's ground targets are the way in.
+- **Ten trucks, 9 km.** Together they leave about 19 km free when they spawn and 4.5 km at the end, close to the old ring's last 4 km.
+- **Their missiles follow the ordinary lock rules,** so turns and flares beat one. Each further missile at a jet that stays leaves with 15 more lock, so nobody can sit out there. In tests a jet flying straight on is dead in 15 to 42 s, by where it started; one turning hard with flares was alive after 60 s, having beaten six of seven.
+- **They launch fast (350 m/s), at the point where the jet will be.** Launched slowly and steeply, the pull of their own first turn used up the lock.
+- **Where they are follows from the clock,** so nothing is sent online and a replay needs nothing new.
+- **A SAM kill has a final kill replay now,** as there is a missile to follow.
+
+**Measured,** Hard bots, before (the ring) and after, both on the lock rework and the bots' new missile defense:
+
+| | Matches | Median length | Draws | Time-outs | Rate jet wins |
+|---|--:|---|---|---|---|
+| 1v1, rate jet v radius jet | 800 | 259 → 270 s | 22 → 25% | 21 → 24% | 37 → 38% |
+| Benchmark, two-circle | 800 | 207 → 208 s | 13 → 12% | 13 → 12% | 50 → 51% |
+| Benchmark, one-circle | 800 | 345 → 348 s | 30 → 32% | 30 → 32% | 30 → 32% |
+| Free-for-all, 3 jets | 60 | 252 → 284 s | 1 → 2 | 6 → 9 | 59 → 53% |
+| Free-for-all, 5 jets | 60 | 426 → 405 s | 5 → 4 | 20 → 15 | 53 → 52% |
+| Free-for-all, 8 jets | 60 | 391 → 388 s | 3 → 4 | 22 → 21 | 40 → 50% |
+
+At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-outs, and 4v4 stays at 171 s with none. The jets' balance does not move by more than chance (±4 points in the rows of 800).
+
+**The cost: bots fly into hills more.** Ground crashes go from 11 to 40 over the 180 free-for-alls, and from 16 to 41 in the 2,400 1v1s: slow, low bots turning back for the middle among the mountains. Four other rules for the turn home were tried; each lost as many jets or more. Team matches have almost none.
