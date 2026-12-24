@@ -104,6 +104,7 @@ namespace AllTheCircles.Sim.Net
         Bye = 3,
         Discover = 4,   // broadcast on the LAN: is anyone hosting?
         ReplayAsk = 5,  // chunks of the host's replay of the last match (issue #139)
+        Punch = 6,      // host -> a friend's router (HolePunch): opens the host's router for that friend; whoever gets it ignores it
         // host -> client
         Lobby = 10,
         Snapshot = 11,  // who is a person, events, then a Snapshot

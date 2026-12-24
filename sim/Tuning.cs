@@ -246,7 +246,6 @@ namespace AllTheCircles.Sim
         {
             if (!Pages.Contains(page)) Pages.Add(page);
             All.Add(new Tunable { Key = page + "." + label, Page = page, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
-            apply(All[^1].Default); // a scaled value can come back a hair off: settle it now, so a later reset leaves the same bits (Replay.TuningFingerprint)
         }
 
         public static int ChangedCount
@@ -303,6 +302,18 @@ namespace AllTheCircles.Sim
         {
             foreach (var t in All) if (!t.Local) t.Apply(t.Default);
             Import(text);
+        }
+
+        /// <summary>
+        /// The text a match starts with (<see cref="ExportShared"/>), taken in here as every friend and playback will take it.
+        /// Some values change by a float's last bit when set from what they read as (gun spread: 3.8999999, then 3.9), so
+        /// without this a host that never imported anything would fly, and fingerprint, other values than its friends.
+        /// </summary>
+        public static string ShareForMatch()
+        {
+            string text = ExportShared();
+            ImportShared(text);
+            return text;
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
