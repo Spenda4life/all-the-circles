@@ -16,18 +16,15 @@ namespace AllTheCircles.Sim
         /// <summary>With tactics: when to pull to the limit and when to manage the energy (issue #125).</summary>
         public PullRule Pull = PullRule.Limit;
         /// <summary>
-        /// Which circle to fight on after a pass (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
+        /// Which circle to fight on after a pass, picked once at the pass and held until the nose is back inside
+        /// SimConfig.BotCircleRelease (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
         /// the same way round as the other jet), -1 one-circle (the opposite way round, nose to nose on one circle).
         /// </summary>
         public int Circle;
         /// <summary>Harness probe: a rate fighter's plan. Never sells its speed below the corner: unloads and runs to get it back.</summary>
         public bool RateFight;
-        /// <summary>Harness probe: with <see cref="Circle"/>, pick the way round once at each pass and hold it only until the nose is back inside 90 deg.</summary>
-        public bool CircleOnce;
         /// <summary>Harness probe: a slow jet pointing at us from outside gun range is left on the beam while we climb; we go in once its nose is off.</summary>
         public bool PunishSlow;
-        /// <summary>Harness probe: this bot's own release angle for CircleOnce (deg; 0: SimConfig.BotCircleRelease).</summary>
-        public float CircleRelease;
         /// <summary>Harness probe: always fly the slashing plan (one pass, run, come back), whatever the matchup says.</summary>
         public bool Slash;
         /// <summary>Harness probe: run out on dry power, not the burner (a quarter of the heat for a seeker behind).</summary>
@@ -76,8 +73,7 @@ namespace AllTheCircles.Sim
         /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
         /// </summary>
         public int SetTurn;
-        /// <summary>The team plan and this jet's part in it. Null: the old freelance approach, each bot by its own route.</summary>
-        public TeamPlan Plan;
+        /// <summary>This jet's part in the team plan. Null: the old freelance approach, each bot by its own route.</summary>
         public Role Role;
 
         private readonly SimRandom _rng;
@@ -103,8 +99,8 @@ namespace AllTheCircles.Sim
         private float _jinkUntil;
         // Slashing (Matchup.Slash): has this pass come inside the slash range since the last run out?
         private bool _slashIn, _slashRun;
-        private bool _rebuild;
-        private float _prevClosing = 1f, _circleSense; // CircleOnce: closing last tick, and the way round chosen at the last pass (0: none) // RateFight: unloaded, getting the speed back
+        private bool _rebuild; // RateFight: unloaded, getting the speed back
+        private float _prevClosing = 1f, _circleSense; // BotStyle.Circle: closing last tick, and the way round chosen at the last pass (0: none)
         // Flying our jet's own circle (OwnCircle), all about one opponent: the way round we turn (+1 right, 0 before the first
         // pass), when to answer the way they turned, how much the two of us turn the same way round (1: two circles, -1: one),
         // when we first passed, and how long a rate fighter has been trapped and until when it runs.
@@ -262,9 +258,9 @@ namespace AllTheCircles.Sim
                     _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
             }
             // The flare button: held through a short window late in the shot, as the warning shows it (no reaction delay, since
-            // the HUD calls it), the way the old automatic dispenser did. The break still waits for the bot to look.
+            // the HUD calls it). The break still waits for the bot to look.
             var fl = WeaponDefs.Flare;
-            input.Flares = _seesFlares && me.ThreatTime < fl.AutoFirst && me.ThreatTime > fl.AutoLast && me.Flares > 0;
+            input.Flares = _seesFlares && me.ThreatTime < fl.BotFirst && me.ThreatTime > fl.BotLast && me.Flares > 0;
             float t = me.ThreatTime - _reaction;
             if (t > SimConfig.BotDefendTime) return false;
 
@@ -452,32 +448,18 @@ namespace AllTheCircles.Sim
                 speed = 1000f; burner = true;
                 return SimMath.SafeNormalize(SimMath.SafeNormalize(beam, me.Forward) + new Vector3(0f, SimConfig.BotPunishClimb, 0f), me.Forward);
             }
-            if (Style.Circle != 0 && Style.CircleOnce)
+            if (Style.Circle != 0)
             {
                 // At the pass (closing turns to opening, close in), choose once: two-circle turns toward the side the other
                 // jet passed on (toward its tail), one-circle away from it. Held only until the nose is back within 90 deg.
                 if (_prevClosing > 0f && closing <= 0f && d < 2000f) _circleSense = (Vector3.Dot(me.Right, dir) >= 0f ? 1f : -1f) * Style.Circle;
                 _prevClosing = closing;
-                if (_circleSense != 0f && (offNose < (Style.CircleRelease > 0f ? Style.CircleRelease : SimConfig.BotCircleRelease) * SimMath.Deg2Rad || d > SimConfig.BotCircleRange)) _circleSense = 0f;
+                if (_circleSense != 0f && (offNose < SimConfig.BotCircleRelease * SimMath.Deg2Rad || d > SimConfig.BotCircleRange)) _circleSense = 0f;
                 if (_circleSense != 0f && !nearShot)
                 {
                     float natural = Vector3.Dot(me.Right, aim) >= 0f ? 1f : -1f;
                     if (_circleSense != natural)
                         aim = SimMath.SafeNormalize(SimMath.Flat(me.Right) * _circleSense + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
-                }
-            }
-            else if (Style.Circle != 0 && d < SimConfig.BotCircleRange && offNose > SimConfig.BotCircleOff * SimMath.Deg2Rad && !nearShot)
-            {
-                // Past the pass, with the other jet off our nose: turn the way round the chosen circle asks, level, full pull.
-                Vector3 ta = target.Acceleration;
-                float theirs = Vector3.Cross(target.Velocity, ta).Y; // > 0: they turn right as seen from above
-                float natural = Vector3.Dot(me.Right, aim) >= 0f ? 1f : -1f; // the way the pursuit turns now
-                float sense = Math.Abs(theirs) < 1f ? natural : Math.Sign(theirs) * Style.Circle;
-                // Only the way round is chosen: turning that way already, the fight flies as it would (vertical, nose low and all).
-                if (sense != natural)
-                {
-                    Vector3 side = SimMath.Flat(me.Right) * sense;
-                    aim = SimMath.SafeNormalize(side + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
                 }
             }
             if (ownCircle && _way != 0f && !nearShot && d < SimConfig.BotCircleRange && offNose > SimConfig.BotCircleHold * SimMath.Deg2Rad)

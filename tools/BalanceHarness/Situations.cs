@@ -11,7 +11,7 @@ using AllTheCircles.Sim.Flight;
 /// Scripted BFM situations (issue #125): starting geometries where basic fighter manoeuvring says which way to spend the
 /// energy, flown 1v1 by bots that differ only in their pull rule (<see cref="PullRule"/>). The always-pull bot sells out
 /// every turn, the always-manage bot never does, the situational bot picks. In a sell-out situation the full pull should win;
-/// in a manage situation the jet that holds its energy should. Every jet has the full loadout and the same tactics otherwise.
+/// in a manage situation the jet that holds its energy should. Every jet has four missiles and the same tactics otherwise.
 /// SITGUNS=1 takes the missiles off every jet (the gun fight alone); SITMIRROR=1 flies each rule against itself instead (the
 /// noise floor); SITTRACE=seeds prints those fights second by second; SITPROFILE=1 flies only Pull v Manage on the four
 /// starts and profiles them by speed band (#188, SitProfile.cs).

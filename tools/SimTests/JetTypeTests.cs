@@ -73,7 +73,7 @@ namespace AllTheCircles.Tests
         public void AMatchJetCarriesTwoMissilesAndUnlimitedRoundsUnlessADrumIsSet()
         {
             var s = new MatchStart { Seed = 3, TeamSize = 1 };
-            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A", Outer = Store.Missiles, Inner = Store.Empty });
+            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A" });
             var w = MatchSetup.Create(s, null);
             foreach (var a in w.Aircraft)
             {

@@ -10,7 +10,7 @@ namespace AllTheCircles.Game
     /// All game audio, synthesised: continuous tones from player state, one-shots from sim events.
     /// The weapon sounds (missiles, flares, explosions) are rendered once at startup by
     /// <see cref="SoundBank"/> and played back here with distance; the lock and warning tones are
-    /// <see cref="SeekerTone"/> and <see cref="Rwr"/> through the headset path. Both live in game/Audio,
+    /// <see cref="SeekerTone"/> and <see cref="MasterCaution"/> through the headset path. Both live in game/Audio,
     /// which tools/SoundLab also compiles to render WAVs for auditioning.
     /// </summary>
     public partial class Sfx : Node
@@ -317,29 +317,6 @@ namespace AllTheCircles.Game
                     break;
             }
         }
-
-        /// <summary>
-        /// A dispenser salvo: four cartridges fired in quick succession, alternating sides, each a hard mechanical "chk"
-        /// with a pyro pop and a thump you feel through the seat. A short hiss of burning flares trails off underneath.
-        /// The automatic program fires one every half second, so a missile defence is a staccato burst of these.
-        /// </summary>
-        private void FlarePair()
-        {
-            const int shots = 4;
-            const float gap = 0.055f;
-            for (int k = 0; k < shots; k++)
-            {
-                float d = k * gap + Rand01() * 0.006f, pan = (k % 2 == 0 ? -1f : 1f) * 0.55f;
-                Play(3, 0.34f, 0.006f, noise: 1f, c0: 15000f, c1: 12000f, delay: d, attack: 0.0005f, pan: pan);          // the click
-                Play(3, 0.40f, 0.035f, noise: 1f, c0: 4200f, c1: 900f, delay: d + 0.002f, attack: 0.001f, pan: pan);    // the pop
-                Play(3, 0.50f, 0.05f, tone: 1f, f0: 320f, f1: 70f, delay: d, attack: 0.001f, pan: pan * 0.5f);        // the thump
-            }
-            // The flares burning away, both sides.
-            Play(2, 0.12f, 0.55f, noise: 1f, c0: 7000f, c1: 1500f, delay: 0.05f, attack: 0.03f, pan: -0.6f);
-            Play(2, 0.12f, 0.55f, noise: 1f, c0: 7000f, c1: 1500f, delay: 0.08f, attack: 0.03f, pan: 0.6f);
-        }
-
-        private float Rand01() => 0.5f + 0.5f * Noise();
 
         private void Remaining(Aircraft p, float d)
         {

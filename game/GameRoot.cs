@@ -21,10 +21,7 @@ namespace AllTheCircles.Game
         public int TeamSize = 4;
         /// <summary>Jets in a free-for-all, every one for itself; 0: a team match of <see cref="TeamSize"/> a side.</summary>
         public int FreeForAll;
-        /// <summary>What the player takes into the match, picked on the menu.</summary>
-        /// <summary>Always the match load (two missiles): the pylon picker is hidden while the jet is the only pre-match choice (docs/decisions.md).</summary>
-        public readonly Loadout PlayerLoadout = Loadouts.Game;
-        /// <summary>The jet type picked on the menu. Only the fighter exists, so every match still spawns it; the menu shows its EM diagram.</summary>
+        /// <summary>The jet picked on the menu, the only choice before a match.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
         /// <summary>How good the bots are (index in <see cref="BotLevels.All"/>): offline, and for everyone when hosting.</summary>
         public int BotLevel { get => PlayerSettings.BotLevel; set => PlayerSettings.BotLevel = value; }
@@ -152,7 +149,6 @@ namespace AllTheCircles.Game
         /// <summary>Replays and net logs of every match (issue #94).</summary>
         private readonly PlaytestRecorder _evidence = new PlaytestRecorder();
 
-        public float Alpha => _alpha;
         public static Terrain Terrain => Terrain.Shared;
 
         public override void _Ready()
@@ -296,7 +292,7 @@ namespace AllTheCircles.Game
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
             var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
-            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Outer = PlayerLoadout.Outer, Inner = PlayerLoadout.Inner, Jet = PlayerJet });
+            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
             if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
@@ -543,8 +539,6 @@ namespace AllTheCircles.Game
             if (Server != null)
             {
                 Server.HostPlayer.Name = PlayerName;
-                Server.HostPlayer.Outer = PlayerLoadout.Outer;
-                Server.HostPlayer.Inner = PlayerLoadout.Inner;
                 Server.HostPlayer.Jet = PlayerJet;
                 if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; Server.Level = BotLevel; }
                 Server.Poll(now);
@@ -555,8 +549,6 @@ namespace AllTheCircles.Game
             if (Client != null)
             {
                 Client.Name = PlayerName;
-                Client.Outer = PlayerLoadout.Outer;
-                Client.Inner = PlayerLoadout.Inner;
                 Client.JetType = PlayerJet;
                 Client.Poll(now);
                 if (Client.State == OnlineClient.Status.Closed)
@@ -606,7 +598,6 @@ namespace AllTheCircles.Game
             if (World != null) AddFeed(text);
         }
 
-        /// <summary>The flight model on its own: one jet, no combat.</summary>
         public void StartJetShow()
         {
             Node3D show = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--jetshow") >= 0 ? new JetShow() : new VapourClip();
@@ -615,6 +606,7 @@ namespace AllTheCircles.Game
             QueueFree();
         }
 
+        /// <summary>The flight model on its own: one jet, no combat.</summary>
         public void StartFlightTest() => GetTree().ChangeSceneToFile("res://game/flight/FlightLab.tscn");
 
         public void ReturnToMenu()
@@ -1548,7 +1540,7 @@ namespace AllTheCircles.Game
             {
                 Id = ShotMissileId, Def = d, ShooterId = from.Id, Team = from.Team, TargetId = Player.Id, TrackId = Player.Id,
                 Position = pos, PrevPosition = pos, Velocity = Player.Velocity + Player.Forward * 450f, Mass = d.LaunchMass,
-                Age = 0.5f, Threat = 90f, LastSeen = Player.Forward,
+                Age = 0.5f, Threat = 90f,
             });
         }
 

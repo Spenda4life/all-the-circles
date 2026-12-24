@@ -217,7 +217,7 @@ namespace AllTheCircles.Sim
                 {
                     Id = m.Id, Def = WeaponDefs.Missile, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                     Track = m.Track, Position = at, PrevPosition = at, Velocity = m.Velocity, Age = (float)(tick - t.LaunchTick) * SimConfig.Dt,
-                    Detected = have && m.Detected, Threat = m.Threat, LastSeen = SimMath.SafeNormalize(m.Velocity, SimMath.Forward),
+                    Detected = have && m.Detected, Threat = m.Threat,
                     Warned = WarnedOf(t),
                 });
             }

@@ -6,9 +6,6 @@ namespace AllTheCircles.Sim
     /// <summary>How an event's mark looks on the debrief's timeline: one shape per kind (issue #138).</summary>
     public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow }
 
-    /// <summary>What the debrief's graphs plot for a jet.</summary>
-    public enum DebriefQuantity { Speed, Height, G, Energy }
-
     /// <summary>One line of the event log: time, who, what.</summary>
     public readonly struct DebriefLogLine
     {
@@ -20,15 +17,12 @@ namespace AllTheCircles.Sim
     /// <summary>
     /// What the debrief viewer draws over the playback (issue #138, part 3 of #131), without the engine: the timeline's
     /// event markers and which of them fall under a pixel, the 3D animations each event shows while the playhead is near it,
-    /// the event log's lines and where clicking one goes, and the per-jet graphs (speed, height, g and energy height) with
-    /// their scales. The game's <c>DebriefScreen</c> and HUD only draw what this says.
+    /// and the event log's lines and where clicking one goes. The game's <c>DebriefScreen</c> and HUD only draw what this says.
     /// </summary>
     public sealed class DebriefMarks
     {
         /// <summary>Clicking a log entry or a marker seeks this many seconds before the event, so its animation plays.</summary>
         public const float LeadSeconds = 1f;
-        /// <summary>Columns a graph is sampled at, at most (one value per column; docs/decisions.md, 2026-12-11).</summary>
-        public const int MaxGraphColumns = 400;
 
         public readonly Debrief Debrief;
         /// <summary>Every event of the debrief, each with a marker, in time order.</summary>
@@ -223,102 +217,5 @@ namespace AllTheCircles.Sim
                 if (Showing(e, now, out _)) into.Add(e);
             }
         }
-
-        // ------------------------------------------------------------------ graphs
-
-        public static float Value(JetSample s, DebriefQuantity q) => q switch
-        {
-            DebriefQuantity.Speed => s.Speed,
-            DebriefQuantity.Height => s.Height,
-            DebriefQuantity.G => s.G,
-            _ => s.Energy,
-        };
-
-        /// <summary>The units a quantity is read out in, and the factor from the sim's: speed in knots like the HUD.</summary>
-        public static (string Unit, float Factor) UnitOf(DebriefQuantity q) => q switch
-        {
-            DebriefQuantity.Speed => ("kt", 1.94384f),
-            DebriefQuantity.G => ("g", 1f),
-            _ => ("m", 1f),
-        };
-
-        /// <summary>A readout: the value in its units ("412 kt", "6.3 g", "5,120 m").</summary>
-        public static string Readout(float simValue, DebriefQuantity q)
-        {
-            var (unit, k) = UnitOf(q);
-            float v = simValue * k;
-            return q == DebriefQuantity.G ? $"{v:0.0} {unit}" : $"{v:#,0} {unit}";
-        }
-
-        /// <summary>A round step (1, 2 or 5 times a power of ten) that cuts <paramref name="span"/> into about four.</summary>
-        public static float NiceStep(float span)
-        {
-            if (!(span > 0f) || float.IsInfinity(span)) return 1f;
-            double raw = span / 4.0;
-            double p = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-            double m = raw / p;
-            double step = m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10;
-            return (float)(step * p);
-        }
-
-        /// <summary>
-        /// A graph's scale for the given jets' samples while they flew (in the sim's units): from a round number (in the units
-        /// it is read in) at or under the lowest to one at or over the highest, never flat. g's scale always holds 0 and 1.
-        /// </summary>
-        public (float Min, float Max, float Step) Range(DebriefQuantity q, params int[] jets)
-        {
-            float lo = float.MaxValue, hi = float.MinValue;
-            foreach (int j in jets)
-            {
-                if (j < 0 || j >= Debrief.Jets.Count) continue;
-                foreach (var s in Debrief.Jets[j].Samples)
-                {
-                    float v = Value(s, q);
-                    if (float.IsNaN(v)) continue;
-                    lo = Math.Min(lo, v);
-                    hi = Math.Max(hi, v);
-                }
-            }
-            if (lo > hi) { lo = 0f; hi = 1f; }
-            if (q == DebriefQuantity.G) { lo = Math.Min(lo, 0f); hi = Math.Max(hi, 1f); }
-            // Round in the units it is read in (knots for speed), then back to the sim's.
-            float k = UnitOf(q).Factor;
-            lo *= k; hi *= k;
-            if (hi - lo < 1e-3f) { lo -= 0.5f; hi += 0.5f; }
-            // Rounding out widens the span, and a wider span can call for a coarser step (8,000 ft on 2,000s rounds out to
-            // 10,000, which reads in 5,000s): take the coarser one until the scale and its step agree.
-            float step = NiceStep(hi - lo), bottom = lo, top = hi;
-            for (int i = 0; i < 4; i++)
-            {
-                bottom = (float)Math.Floor(lo / step) * step;
-                top = (float)Math.Ceiling(hi / step) * step;
-                float again = NiceStep((top - bottom) * 0.999f);
-                if (again <= step * 1.001f) break;
-                step = again;
-            }
-            return (bottom / k, top / k, step / k);
-        }
-
-        /// <summary>
-        /// A jet's quantity across the match, one value per column (<paramref name="columns"/>, at most
-        /// <see cref="MaxGraphColumns"/>) at evenly spaced times from 0 to the end; NaN once it is down.
-        /// </summary>
-        public void Graph(int jet, DebriefQuantity q, int columns, List<float> into)
-        {
-            into.Clear();
-            columns = Math.Clamp(columns, 2, MaxGraphColumns);
-            var t = Debrief.Jets[jet];
-            double end = Debrief.Ticks;
-            for (int i = 0; i < columns; i++)
-            {
-                double tick = end * i / (columns - 1);
-                if (t.DeathTick >= 0 && tick > t.DeathTick) { into.Add(float.NaN); continue; }
-                into.Add(Value(Debrief.JetAt(jet, tick), q));
-            }
-        }
-
-        /// <summary>A value's height on a graph <paramref name="height"/> pixels tall: 0 at the scale's bottom, clamped.</summary>
-        public static float GraphY(float v, float min, float max, float height) =>
-            max > min ? Math.Clamp((v - min) / (max - min), 0f, 1f) * height : 0f;
     }
 }

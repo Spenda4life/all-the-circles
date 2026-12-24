@@ -97,19 +97,17 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void AStartCarryingALoadoutTheGameNoLongerFliesStillLoadsAndPlays()
+        public void APersonsJetSurvivesTheWireAndTheReplay()
         {
-            // #163: a start (an older build's lobby, a replay) can carry pylons a match no longer gives; they still build and play.
-            var old = Loadouts.Of(Store.Jammer, Store.Jammer);
             var s = Start(77, 1);
-            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "Old", Outer = old.Outer, Inner = old.Inner });
+            s.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "A", Jet = AircraftType.RadiusJet });
 
             var bw = new ByteWriter();
             s.Write(bw);
             var br = new ByteReader(bw.Buffer, bw.Length);
             var read = MatchStart.Read(ref br);
             Assert.That(br.Ok, Is.True);
-            Assert.That(MatchSetup.Create(read, Terrain.Shared).Get(0).Loadout, Is.SameAs(old), "the match start over the network keeps it");
+            Assert.That(MatchSetup.Create(read, Terrain.Shared).Get(0).Type, Is.EqualTo(AircraftType.RadiusJet), "the match start over the network keeps it");
 
             var w = MatchSetup.Create(s, Terrain.Shared);
             w.Get(0).Pilot = new BotBrain(5);
@@ -118,7 +116,7 @@ namespace AllTheCircles.Tests
             Fly(w, original, 1800, rec.Capture);
             var loaded = Replay.FromBytes(rec.Finish(null).ToBytes());
             var back = loaded.Build(Terrain.Shared);
-            Assert.That(back.Get(0).Loadout, Is.SameAs(old));
+            Assert.That(back.Get(0).Type, Is.EqualTo(AircraftType.RadiusJet));
             var played = new Run();
             Fly(back, played, loaded.Ticks, null);
             Assert.That(FirstDifference(original.Hashes, played.Hashes), Is.EqualTo(-1));
@@ -187,8 +185,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(11));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 10: before missiles chased flares
+            Assert.That(Replay.Version, Is.EqualTo(12));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 11: with pylons in the match start
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

@@ -52,7 +52,7 @@ namespace AllTheCircles.Sim.Net
             _recorder = recorder;
             _toldStop = false;
             var people = new List<string>();
-            foreach (var h in s.Humans) people.Add($"{h.Name} (player {h.PlayerId}) seat {h.Slot}, {AircraftDefs.Get(h.Jet).Name}, {h.Outer}/{h.Inner}");
+            foreach (var h in s.Humans) people.Add($"{h.Name} (player {h.PlayerId}) seat {h.Slot}, {AircraftDefs.Get(h.Jet).Name}");
             _lines.Add($"tick 0: match {s.MatchId}, seed {s.Seed}, {s.SizeName}, plans {s.Plan[0]}/{s.Plan[1]}; " +
                        (people.Count > 0 ? string.Join("; ", people) : "no people"));
             _lines.Add("tick 0: shared tuning " + (string.IsNullOrEmpty(s.Tuning) ? "(all defaults)" : s.Tuning.TrimEnd('\n').Replace('\n', ';')));

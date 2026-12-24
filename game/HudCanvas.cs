@@ -20,13 +20,13 @@ namespace AllTheCircles.Game
 
     /// <summary>
     /// Immediate-mode 2D drawing on a full-screen Control: filled rects, outlines, circles,
-    /// rich text (&lt;color&gt;, &lt;b&gt;, &lt;i&gt;, &lt;size&gt; tags), buttons and a slider.
+    /// rich text (&lt;color&gt;, &lt;b&gt;, &lt;size&gt; tags), buttons and a slider.
     /// Everything is redrawn every frame from game state in <see cref="DrawUi"/>.
     /// Placeholder UI with no theme or scene setup.
     /// </summary>
     public abstract partial class HudCanvas : Control
     {
-        private Font _regular, _italic, _boldItalic;
+        private Font _regular;
         protected Font _bold;
         private Vector2? _click;
         private readonly Dictionary<string, Rect2> _sliderRects = new Dictionary<string, Rect2>();
@@ -66,9 +66,6 @@ namespace AllTheCircles.Game
             FocusMode = FocusModeEnum.None;
             _regular = ThemeDB.FallbackFont;
             _bold = new FontVariation { BaseFont = _regular, VariationEmbolden = 0.8f };
-            var skew = new Transform2D(new Vector2(1, 0), new Vector2(0.2f, 1), Vector2.Zero);
-            _italic = new FontVariation { BaseFont = _regular, VariationTransform = skew };
-            _boldItalic = new FontVariation { BaseFont = _regular, VariationEmbolden = 0.8f, VariationTransform = skew };
         }
 
         /// <summary>Call once per frame after <see cref="InputReader.Poll"/>.</summary>
@@ -172,25 +169,25 @@ namespace AllTheCircles.Game
             public string Text;
             public Color Color;
             public int Size;
-            public bool Bold, Italic;
+            public bool Bold;
         }
 
-        private static readonly Regex TagRx = new Regex(@"<(/?)(color|b|i|size)(?:=([^>]+))?>", RegexOptions.Compiled);
+        private static readonly Regex TagRx = new Regex(@"<(/?)(color|b|size)(?:=([^>]+))?>", RegexOptions.Compiled);
         private static readonly Regex TokenRx = new Regex(@"\s+|\S+", RegexOptions.Compiled);
 
-        private Font FontFor(bool bold, bool italic) => bold ? (italic ? _boldItalic : _bold) : italic ? _italic : _regular;
+        private Font FontFor(bool bold) => bold ? _bold : _regular;
 
         private List<Run> Parse(string text, TextStyle st)
         {
             var runs = new List<Run>();
             var colors = new Stack<Color>(); colors.Push(st.Color);
             var sizes = new Stack<int>(); sizes.Push(st.Size);
-            int bold = st.Bold ? 1 : 0, italic = 0;
+            int bold = st.Bold ? 1 : 0;
             int pos = 0;
             foreach (Match m in TagRx.Matches(text))
             {
                 if (m.Index > pos)
-                    runs.Add(new Run { Text = text.Substring(pos, m.Index - pos), Color = colors.Peek(), Size = sizes.Peek(), Bold = bold > 0, Italic = italic > 0 });
+                    runs.Add(new Run { Text = text.Substring(pos, m.Index - pos), Color = colors.Peek(), Size = sizes.Peek(), Bold = bold > 0 });
                 pos = m.Index + m.Length;
                 bool close = m.Groups[1].Value == "/";
                 string tag = m.Groups[2].Value, arg = m.Groups[3].Value;
@@ -205,15 +202,14 @@ namespace AllTheCircles.Game
                         else sizes.Push(int.TryParse(arg, out var n) ? n : sizes.Peek());
                         break;
                     case "b": bold += close ? -1 : 1; break;
-                    case "i": italic += close ? -1 : 1; break;
                 }
             }
             if (pos < text.Length)
-                runs.Add(new Run { Text = text.Substring(pos), Color = colors.Peek(), Size = sizes.Peek(), Bold = bold > 0, Italic = italic > 0 });
+                runs.Add(new Run { Text = text.Substring(pos), Color = colors.Peek(), Size = sizes.Peek(), Bold = bold > 0 });
             return runs;
         }
 
-        private float Measure(Run r) => FontFor(r.Bold, r.Italic).GetStringSize(r.Text, HorizontalAlignment.Left, -1, r.Size).X;
+        private float Measure(Run r) => FontFor(r.Bold).GetStringSize(r.Text, HorizontalAlignment.Left, -1, r.Size).X;
 
         /// <summary>Draws rich text in a rect. Unwrapped text may overflow the rect, like a HUD label.</summary>
         protected void Text(Rect2 rect, string text, TextStyle st)
@@ -268,7 +264,7 @@ namespace AllTheCircles.Game
                 float baseline = y + _regular.GetAscent(maxSize);
                 foreach (var r in line)
                 {
-                    DrawString(FontFor(r.Bold, r.Italic), new Vector2(lx, baseline), r.Text, HorizontalAlignment.Left, -1, r.Size, r.Color);
+                    DrawString(FontFor(r.Bold), new Vector2(lx, baseline), r.Text, HorizontalAlignment.Left, -1, r.Size, r.Color);
                     lx += Measure(r);
                 }
                 y += lh;

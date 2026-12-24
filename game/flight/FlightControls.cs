@@ -28,9 +28,7 @@ namespace AllTheCircles.Game
             }
         }
 
-        public bool Button(JoyButton b) => Pad >= 0 && Input.IsJoyButtonPressed(Pad, b);
         public float Axis(JoyAxis a) => Pad >= 0 ? Input.GetJoyAxis(Pad, a) : 0f;
-        public static bool Key(Key k) => Input.IsPhysicalKeyPressed(k);
         /// <summary>The action's keys, or its controller button.</summary>
         public bool On(Bind b) => Keybinds.Held(b) || Keybinds.PadHeld(b, Pad);
         private float Pair(Bind plus, Bind minus) => (On(plus) ? 1f : 0f) - (On(minus) ? 1f : 0f);

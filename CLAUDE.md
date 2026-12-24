@@ -12,7 +12,6 @@ dotnet test tools/SimTests                                     # NUnit tests of 
 tools/check-sim-purity.sh                                      # fails if sim/, game/Audio/ or tools/ reference Godot (Git Bash on Windows)
 dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
 dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
-dotnet run -c Release --project tools/BalanceHarness -- loadouts 50  # loadouts against each other
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1   # harness-only airframe variants against each other (Jets.cs)
 dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 style pairing (Full v Classic): kills by phase of the match (Duel.cs)
 dotnet run -c Release --project tools/BalanceHarness -- situations 200  # BFM situations: always pull v always manage v situational (Situations.cs)
@@ -41,7 +40,7 @@ dotnet run -c Release --project tools/BalanceHarness -- --compare /tmp/before.js
 ## Architecture rules
 
 - `sim/` is pure C#: `System.*` only, no Godot types. It is compiled into the game and, separately, into `tools/SimTests`, `tools/BalanceHarness` and `tools/NetTest`, and must stay runnable headless (a future dedicated server). `tools/check-sim-purity.sh` enforces it, and the same for `game/Audio/` (compiled by SoundLab) and the tool projects; SimTests runs the script, so `dotnet test` catches a slip too.
-- Tunable numbers live in `sim/Definitions.cs` (loadout, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
+- Tunable numbers live in `sim/Definitions.cs` (the jets, weapons, `SimConfig`) and `sim/flight/Airframe.cs` (`FlightDefaults`, the airframe). `sim/Tuning.cs` registers the ones the F1 dev menu can change; add a new tunable there too. No magic numbers scattered elsewhere.
 - Sim axes are +X right, +Y up, +Z forward; Godot's forward is -Z. Convert only through `game/Conv.cs` (`.G()` to Godot, `.S()` to sim).
 - Most visuals, the HUD and the world are built in code (`game/GameRoot.cs`, `game/Visuals.cs`, `game/flight/`). `game/Main.tscn` is a single node; no new scenes unless unavoidable. Art assets are allowed when we may pass them on (the repo and the releases are public); each one's source and license go in `docs/decisions.md`. `game/Audio/` is engine-free generated sound. `game/music/` holds recorded music (CC0), played by `game/Music.cs`.
 - Do not bump `Godot.NET.Sdk` (4.7.2) in `AllTheCircles.csproj` or the target framework: it must match the owner's editor.
