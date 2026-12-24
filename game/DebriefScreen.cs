@@ -143,7 +143,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void UseRecordingsTuning()
         {
-            if (_replay.Fingerprint == Replay.TuningFingerprint()) return;
+            if (_replay.TuningInPlace) return;
             _restoreTuning = Tuning.ExportShared();
             _replay.UseItsTuning();
         }

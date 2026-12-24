@@ -227,11 +227,12 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
 
-        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched.</summary>
+        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched. Put
+        /// in as tuning.txt is at launch, so a smoke test's host starts with the values a player's does.</summary>
         private static void ReadTuningArg(string file)
         {
             string path = file.StartsWith("user://") || file.StartsWith("res://") ? ProjectSettings.GlobalizePath(file) : file;
-            try { Tuning.ImportShared(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
+            try { Tuning.Import(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
             catch (System.Exception e) { GD.Print($"[tuning] could not read {path}: {e.Message}"); }
         }
 
@@ -311,7 +312,7 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ShareForMatch() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
             if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
@@ -688,6 +689,7 @@ namespace AllTheCircles.Game
                 Client.Notices.Clear();
                 // The host started the next match: a debrief still open closes first (before the host's values go in).
                 if (Client.MatchWaiting && Phase == Phase.Debrief) ForceCloseDebrief();
+                if (Client.MatchWaiting && DevOpen) CloseDev(); // saves our own values before the host's go in
                 if (Client.TakeMatch()) StartClientMatch();
                 // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
                 else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
@@ -1040,6 +1042,8 @@ namespace AllTheCircles.Game
 
         public void OpenDev()
         {
+            // Online, everyone flies the host's values as the match started with them: nobody changes them under it.
+            if (Online && World != null) { Note("Dev settings can't change during an online match: use the lobby"); return; }
             if (Phase == Phase.Over || _debrief.HoldsTuning) return; // a debrief of a match flown on other values: not the player's to edit or save
             if (Phase == Phase.Playing) Pause();
             DevOpen = true;
@@ -1089,7 +1093,7 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
             if (Phase == Phase.Lobby) Add(Server != null ? "Stop hosting" : "Leave the lobby", () => LeaveOnline());
             if (World != null) Add(Server != null ? "End match, back to lobby" : IsClient ? "Leave the game" : "Main menu", LeaveMatch);
-            if (flying) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
+            if (flying && !Online) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
             Add("Quit game", () => { LeaveOnline(); GetTree().Quit(); });
             string note = null;
             if (flying && Online) note = "The match goes on: your jet holds its course.";

@@ -1788,6 +1788,18 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
 
+## 2026-12-24: The debrief's follow view has the followed player's sounds
+
+**Owner's ask.** "Replays needs to have the sounds from that jet's perspective when using follow."
+
+**Decision (agent).**
+- The match's own sound code plays them, from the debrief's world: one set of rules, so the two can't drift apart. Top-down stays silent, and the final kill's replay is as it was.
+- Silent at 4x and 8x: every pop and bang would land on top of the last. From 0.25x to 2x sounds keep their own pitch; only when they start follows the playhead.
+- At the end of the recording the steady sounds stop and the last explosion rings out.
+- Everything needed was already worked out from the recording, so old files, the replay version and the protocol are untouched.
+
+**Measured.** An 80 s 4v4 with a bot in the player's seat, its sound saved live and again from its debrief at 1x: loudness in quarter seconds correlates at 0.98, and 9 in 10 are within 1.5 dB.
+
 ## 2026-12-24: The host's lobby shows the public address
 
 **Owner's ask.** Find the public address friends type, and show it in the game.
@@ -1811,14 +1823,17 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - **The joining game also asks for port 47800,** so its address usually stays the same next time.
 - **Not done:** guessing ports for routers that pick a new one each time, and a relay. Both wait for what a try between two homes shows.
 
-## 2026-12-24: The debrief's follow view has the followed player's sounds
+## A match's shared values are taken in by the host too (2026-12-23)
 
-**Owner's ask.** "Replays needs to have the sounds from that jet's perspective when using follow."
+**Owner's report.** "Debrief isn't working online"; "it says the fingerprint didn't match" (0.7.0, hosting for one friend).
 
-**Decision (agent).**
-- The match's own sound code plays them, from the debrief's world: one set of rules, so the two can't drift apart. Top-down stays silent, and the final kill's replay is as it was.
-- Silent at 4x and 8x: every pop and bang would land on top of the last. From 0.25x to 2x sounds keep their own pitch; only when they start follows the playhead.
-- At the end of the recording the steady sounds stop and the last explosion rings out.
-- Everything needed was already worked out from the recording, so old files, the replay version and the protocol are untouched.
+**Found.** The gun spread slider (#242) shows radians times 1,000. Read and set back, the spread changes by a float's last bit (3.8999999, then 3.9). A friend's game sets every shared value from the host's start; the host, just launched, had never set its own. The two tuning fingerprints differed, so every friend's debrief refused the host's replay. The host's own opened.
 
-**Measured.** An 80 s 4v4 with a bot in the player's seat, its sound saved live and again from its debrief at 1x: loudness in quarter seconds correlates at 0.98, and 9 in 10 are within 1.5 dB.
+**Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
+
+**Rule (owner, 2026-12-24).** "All online matches should always only use the hosts settings." A player's jet, controls, sound and view stay their own. To hold it everywhere:
+- The debrief opens on the recording's own values once they are put in, even if the fingerprint is still off; the state checkpoints say whether the playback is the match (`Replay.TuningInPlace`).
+- F1 is closed to everyone while an online match is on, host included: a friend could change the values under their own copy (and save the host's as theirs), and a host's change never reached the friends and ended the recording. It works in the lobby, for the next match.
+- The online smoke test's friend has different settings of their own.
+
+**Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.

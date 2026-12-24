@@ -24,7 +24,7 @@ namespace AllTheCircles.Tests
 
         private static Flown Fly(int seed, int size)
         {
-            var f = new Flown { Start = new MatchStart { Seed = seed, TeamSize = size, Plan = new[] { -1, 0 }, Tuning = Tuning.ExportShared() } };
+            var f = new Flown { Start = new MatchStart { Seed = seed, TeamSize = size, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() } };
             f.World = MatchSetup.Create(f.Start, Terrain.Shared);
             while (f.World.State == MatchState.Running)
             {
@@ -133,7 +133,7 @@ namespace AllTheCircles.Tests
 
         private static KillTape TapeOf(params SimEvent[] last)
         {
-            var w = MatchSetup.Create(new MatchStart { Seed = 5, TeamSize = 1, Tuning = Tuning.ExportShared() }, Terrain.Shared);
+            var w = MatchSetup.Create(new MatchStart { Seed = 5, TeamSize = 1, Tuning = Tuning.ShareForMatch() }, Terrain.Shared);
             var tape = new KillTape();
             for (int i = 0; i < 180; i++) { w.Tick(SimConfig.Dt); w.Events.Clear(); tape.Capture(w); }
             w.Ticks++;
@@ -157,7 +157,7 @@ namespace AllTheCircles.Tests
         {
             Assert.That(TapeOf(Down(1, "hit the ground")).FinalKill(out var crash));
             Assert.That(crash.TargetId, Is.EqualTo(1));
-            var start = new MatchStart { Seed = 5, TeamSize = 1, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = 5, TeamSize = 1, Tuning = Tuning.ShareForMatch() };
             var r = TapeOf(Down(0, "collided with B"), Down(1, "collided with A")).Cut(MatchSetup.Create(start, Terrain.Shared));
             Assert.That((r.VictimId, r.KillerId), Is.EqualTo((0, 1)));
         }
@@ -197,7 +197,7 @@ namespace AllTheCircles.Tests
             if (end.Count == 0) Assert.Ignore("this seed ended without a kill");
             foreach (var e in end) tape.Add(e);
             tape.Add(Snapshot.FromBytes(Snapshot.Capture(match.Server, match.Server.Ticks).ToBytes(0, 0))); // the host repeats the last one until it is in
-            var r = tape.Cut(MatchSetup.Create(new MatchStart { Seed = 7, TeamSize = 1, Tuning = Tuning.ExportShared() }, Terrain.Shared));
+            var r = tape.Cut(MatchSetup.Create(new MatchStart { Seed = 7, TeamSize = 1, Tuning = Tuning.ShareForMatch() }, Terrain.Shared));
             Assert.That(r, Is.Not.Null);
             while (r.Tick < r.KillTick - 1.5)
             {
