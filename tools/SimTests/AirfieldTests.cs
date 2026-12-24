@@ -528,14 +528,12 @@ namespace AllTheCircles.Tests
         [OneTimeSetUp]
         public void RecordAMatch()
         {
-            _savedHealth = GroundDefs.Airfield.HealthPerAttacker;
-            GroundDefs.Airfield.HealthPerAttacker = 120f; // more than their eight missiles take: the rest is guns
+            Tuning.Import("Airfield.Health per attacker = 120"); // more than their eight missiles take: the rest is guns
             (_replay, _tape, _end, _health) = Record();
         }
 
-        private static float _savedHealth;
         [OneTimeTearDown]
-        public void PutTheHealthBack() => GroundDefs.Airfield.HealthPerAttacker = _savedHealth;
+        public void PutTheHealthBack() => Tuning.Reset("Airfield");
 
         private static (Replay, KillTape, ulong, List<float>) Record()
         {
