@@ -1771,3 +1771,13 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
+
+## A match's shared values are taken in by the host too (2026-12-23)
+
+**Owner's report.** "Debrief isn't working online"; "it says the fingerprint didn't match" (0.7.0, hosting for one friend).
+
+**Found.** The gun spread slider (#242) shows radians times 1,000. Read and set back, the spread changes by a float's last bit (3.8999999, then 3.9). A friend's game sets every shared value from the host's start; the host, just launched, had never set its own. The two tuning fingerprints differed, so every friend's debrief refused the host's replay. The host's own opened.
+
+**Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
+
+**Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.

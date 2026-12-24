@@ -2266,6 +2266,34 @@ namespace AllTheCircles.Tests
             Assert.That(s.Clients.All(c => c.HostDebrief == null), Is.True, "a new match: the last debrief is gone");
         }
 
+        /// <summary>
+        /// A host just launched, whose gun spread has never been set: its friends' copies of the match's values must have the
+        /// same fingerprint, or their game refuses its replay (0.7.0's debrief online). The same with every value changed.
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AFriendsValuesHaveTheHostsFingerprint(bool changed)
+        {
+            var saved = SaveShared();
+            try
+            {
+                using var host = new OnlineHost(new LoopbackNetwork().Host, "Host");
+                if (changed) foreach (var t in Tuning.All) { if (!t.Local) t.Set(t.Get() + (t.Get() + t.Step <= t.Max ? t.Step : -t.Step)); }
+                WeaponDefs.Gun.SpreadRadians = MathF.BitDecrement(WeaponDefs.Gun.SpreadRadians); // as launched, a last bit off what importing gives
+                var start = host.CreateMatch(5);
+                var w = MatchSetup.Create(start, null);
+                var rec = new ReplayRecorder(start, w);
+                for (int i = 0; i < 120; i++) { w.Tick(SimConfig.Dt); rec.Capture(); w.Events.Clear(); }
+                var bytes = rec.Replay.ToBytes();
+
+                Tuning.ImportShared(start.Tuning); // the friend
+                Assert.That(Replay.TuningFingerprint(), Is.EqualTo(rec.Replay.Fingerprint));
+                Assert.That(Debrief.TryBuild(bytes, null, out var d, out string error), Is.True, error);
+                Assert.That(d.Held, Is.True);
+            }
+            finally { foreach (var (t, v) in saved) t.Apply(v); }
+        }
+
         /// <summary>A friend who dropped out and came back (from a new address) gets the replay of the match they rejoined.</summary>
         [Test]
         public void ARejoinedFriendGetsTheReplayToo()

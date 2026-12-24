@@ -213,11 +213,12 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(args, "--autostart") >= 0 && !Online) StartMatch();
         }
 
-        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched.</summary>
+        /// <summary>--tuning=FILE: shared values (the dev menu's export format) for this run only; tuning.txt is not touched. Put
+        /// in as tuning.txt is at launch, so a smoke test's host starts with the values a player's does.</summary>
         private static void ReadTuningArg(string file)
         {
             string path = file.StartsWith("user://") || file.StartsWith("res://") ? ProjectSettings.GlobalizePath(file) : file;
-            try { Tuning.ImportShared(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
+            try { Tuning.Import(System.IO.File.ReadAllText(path)); GD.Print($"[tuning] {path}: {Tuning.ExportShared().Replace('\n', ';')}"); }
             catch (System.Exception e) { GD.Print($"[tuning] could not read {path}: {e.Message}"); }
         }
 
@@ -291,7 +292,7 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ShareForMatch() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
             if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
