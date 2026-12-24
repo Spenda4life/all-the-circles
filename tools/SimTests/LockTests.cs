@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
@@ -241,37 +242,33 @@ namespace AllTheCircles.Tests
             Assert.That(start - m.Lock, Is.GreaterThan(10f));
         }
 
-        [Test]
-        public void AHardTurnTakesMoreThanFlyingStraight()
+        /// <summary>What a pull of the jet's takes off a missile that far behind in <paramref name="seconds"/>.</summary>
+        private static float Taken(float behind, float pitch, float seconds = 2.2f, float age = 2f)
         {
-            float Left(float pitch, bool over = false, float speed = 230f)
-            {
-                var (w, them, pilot, m) = Incoming(6000f);
-                them.Body.Velocity = SimMath.SafeNormalize(them.Body.Velocity, SimMath.Forward) * speed;
-                pilot.Input.Pitch = pitch;
-                pilot.Input.OverPull = over;
-                T.Run(w, 2f);
-                return m.Lock;
-            }
-            float straight = Left(0f), hard = Left(1f);
-            Assert.That(straight, Is.GreaterThan(98f), "straight and level keeps it");
-            Assert.That(hard, Is.LessThan(straight - 10f), "a max pull grinds it down");
-            float limiter = Left(1f, speed: 300f), over = Left(1f, true, 300f);
-            Assert.That(over, Is.LessThan(limiter - 5f), "past the g limit, faster");
+            var (w, _, pilot, m) = Incoming(behind);
+            m.Age = age;
+            pilot.Input.Pitch = pitch;
+            T.Run(w, seconds);
+            return 100f - m.Lock;
+        }
+
+        /// <summary>Owner, 2026-12-24: the lock goes with how hard the missile has to pull to stay on the jet.</summary>
+        [Test]
+        public void ATurnTheMissileMustFollowTakesLockAndMoreTheCloserItIs()
+        {
+            Assert.That(Taken(1800f, 0f), Is.LessThan(0.5f), "straight and level it has nothing to follow");
+            float close = Taken(1200f, 1f), far = Taken(6000f, 1f);
+            Assert.That(close, Is.GreaterThan(15f));
+            Assert.That(far, Is.LessThan(close / 4f), "far away the same pull is a gentle correction");
+            Assert.That(Taken(1200f, 1f, 0.9f, age: 0f), Is.Zero, "pointing itself at the jet after launch is free");
         }
 
         [Test]
-        public void TheDrainIsTheGsAndNothingElse()
+        public void TheEffortIsAShareOfWhatItsFinsCanDoAtItsSpeed()
         {
-            var (w, them, pilot, m) = Incoming(6000f);
-            pilot.Input.Pitch = 1f;
-            for (int i = 0; i < 120; i++)
-            {
-                float before = m.Lock, g = Math.Abs(them.LoadFactor);
-                w.Tick(SimConfig.Dt);
-                float now = Math.Abs(them.LoadFactor), lost = (before - m.Lock) / SimConfig.Dt;
-                Assert.That(lost, Is.InRange(K.GDrain * (Math.Min(g, now) - 1f) - 0.3f, K.GDrain * (Math.Max(g, now) - 1f) + 0.3f));
-            }
+            float Effort(float speed) => MissileFlight.Effort(WeaponDefs.Missile, new Vector3(0, 5000, 0), SimMath.Forward * speed, 60f, SimMath.Right * 100f);
+            Assert.That(Effort(300f), Is.GreaterThan(Effort(600f)), "a slowed missile strains more for the same turn");
+            Assert.That(Effort(170f), Is.LessThanOrEqualTo(1f));
         }
 
         /// <summary>Owner, 2026-12-24: a missile with lock tracks as well as it can fly, whatever the angle.</summary>
@@ -281,8 +278,16 @@ namespace AllTheCircles.Tests
         {
             var (w, them, _, m) = Incoming(-range);
             m.Velocity = SimMath.Yaw(-SimMath.Forward, 0.25f) * 500f; // not even pointed at it
-            var events = T.Record(w, 15f);
-            Assert.That(events.Any(e => e.Type == SimEventType.MissileHit && e.TargetId == them.Id), Is.True);
+            Assert.That(WithNoDrain(() => T.Record(w, 15f)).Any(e => e.Type == SimEventType.MissileHit && e.TargetId == them.Id), Is.True);
+        }
+
+        /// <summary>To watch the steering alone: pointing itself round this hard would cost the missile its lock.</summary>
+        private static List<SimEvent> WithNoDrain(Func<List<SimEvent>> run)
+        {
+            float saved = K.PullDrain;
+            K.PullDrain = 0f;
+            try { return run(); }
+            finally { K.PullDrain = saved; }
         }
 
         [Test]
@@ -292,7 +297,7 @@ namespace AllTheCircles.Tests
             m.Velocity = SimMath.Yaw(SimMath.Forward, 0.3f) * 300f;
             m.Age = 0f; // the motor has all its burn left
             m.Mass = m.Def.LaunchMass;
-            T.Run(w, 10f);
+            WithNoDrain(() => T.Record(w, 10f));
             Assert.That(!m.Alive || Vector3.Dot(m.Velocity, them.Position - m.Position) > 0f, "it was flying away, and has turned toward the jet");
         }
 
