@@ -2380,7 +2380,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AFull4v4ReplayGoesToSevenFriendsWithinTheRate()
         {
-            var start = new MatchStart { Seed = 1, TeamSize = 4, Plan = new[] { 0, 1 }, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = 1, TeamSize = 4, Plan = new[] { 0, 1 }, Tuning = Tuning.ShareForMatch() };
             var w = MatchSetup.Create(start, null);
             var rec = new ReplayRecorder(start, w);
             while (w.State == MatchState.Running) { w.Tick(SimConfig.Dt); rec.Capture(); w.Events.Clear(); }
