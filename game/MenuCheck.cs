@@ -202,6 +202,21 @@ namespace AllTheCircles.Game
             Need(_hud.ButtonsDrawn.Count > 0, $"nothing drawn on {page}");
         }
 
+        /// <summary>Connecting without port forwarding, on the join screen or in the host's lobby: it takes no home-network address.</summary>
+        private async Task Direct(string name, string line)
+        {
+            Game.OpenDirect();
+            await Frames(60); // the lookup answers, when --stun names a server that does
+            Save(name);
+            Buttons(name);
+            Need(Game.DirectOpen && _hud.ButtonsDrawn.Contains("Connect"), $"no Connect on {name}");
+            Game.FriendAddress = "192.168.1.5:47800";
+            Game.ConnectDirect();
+            Need(Game.DirectNote != null && Game.Client == null && Game.DirectSocket.Punch == null, $"{name} took a home-network address");
+            await Screen(name, line);
+            Need(Game.DirectOpen, $"the menu closed {name}");
+        }
+
         private async Task Walk()
         {
             _hud = Game.FindChildren("*", "", true, false).OfType<Hud>().First();
@@ -230,9 +245,12 @@ namespace AllTheCircles.Game
 
             Game.OpenJoin();
             await Screen("join", "Main menu");
+            await Direct("join-direct", "Main menu");
             Game.HostGame();
             Need(Game.Phase == Phase.Lobby, $"could not host: {Game.NetMessage}");
             await Screen("lobby", "Stop hosting");
+            await Direct("lobby-direct", "Stop hosting");
+            Game.CloseDirect();
             Game.LaunchOnline();
             await Frames(10);
             await Press(Key.Escape);

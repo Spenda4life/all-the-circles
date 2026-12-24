@@ -1772,15 +1772,25 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
 
-## 2026-12-24: The host's lobby shows the public address, asked of Amazon's checkip
+## 2026-12-24: The host's lobby shows the public address
 
 **Owner's ask.** Find the public address friends type, and show it in the game.
 
-**Decision (agent).** On hosting, one GET of `https://checkip.amazonaws.com` over IPv4 (the game's only protocol) says which address the PC has on the internet. The lobby shows it with Copy and Hide.
+**Decision (agent).** On hosting, the game asks which address it has on the internet, and the lobby shows it with Copy and Hide.
 
 - **Why not the router's answer.** The owner's PC is behind two routers, so its own address and its router's are both home-network ones. The router's is used only when it opened the port and holds a public address itself.
-- **Why Amazon, not our feedback relay.** The relay could answer too, but the owner would have to redeploy it, hosting would lean on a service made for something else, and it can be reached over IPv6, where it would see an address the game can't use. checkip needs no key and answers with the address alone. Amazon sees the host's address, as any site does; nothing about the player or the game is sent.
-- **Shown by default, with a Hide that is remembered.** The owner asked to see it, and it is only on the host's own lobby; whoever streams hides it once. The router's line no longer repeats the address, so Hide covers all of it.
+- **Who is asked.** First built on Amazon's checkip web page; replaced the same day by STUN on the game's own socket, because connecting without port forwarding (below) needs the port too and one lookup is enough. Cloudflare and Google see the host's address, as any site does; nothing about the player or the game is sent.
+- **Shown by default, with a Hide that is remembered.** The owner asked to see it, and it is only on the player's own screen; whoever streams hides it once. The router's line no longer repeats the address, so Hide covers all of it, the direct-connect panel included.
 - **The wording never says the address works.** A right address with a closed port still keeps friends out, and the port's line stays separate.
 
-**Alternatives.** ipify (a small company's free service, no better here); STUN (gives the address over UDP, but needs its own protocol code).
+## 2026-12-24: Connect without port forwarding, as a test
+
+**Owner's ask.** A test option on the online screen: two players talking on Discord swap the addresses their games show and connect by hole punching.
+
+**Decision (agent).** Built as asked, beside port forwarding, which is unchanged ([network.md](network.md), "Without port forwarding").
+
+- **One plays host as before.** Only the host's router needs opening for the friend; the friend's hellos open their own. So the host sends a one-byte packet and nothing else in the protocol changes (no protocol bump: only the same build plays together anyway).
+- **Two STUN servers, from two companies.** One can't tell whether the router uses a port per destination, which is the case where typed addresses can't work.
+- **A minute.** Long enough for two people to press at different moments, short enough that a mistyped address gets about 240 tiny packets and no more.
+- **The joining game also asks for port 47800,** so its address usually stays the same next time.
+- **Not done:** guessing ports for routers that pick a new one each time, and a relay. Both wait for what a try between two homes shows.
