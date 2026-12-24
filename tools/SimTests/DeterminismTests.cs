@@ -104,7 +104,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void ASeededMatchReplaysBitForBit()
         {
-            const int seed = 1741; // 1717 fired no missile once seekers went rear-aspect, 1718 none once over-pulling bled speed (#116), 1719 none with eight hits to kill
+            const int seed = 1773; // one whose first minute has shots, flares, hits and kills
             var seen = new Seen();
             var first = RunChain(seed, seen, null, out int matches);
             int ticks = first.Count - matches;

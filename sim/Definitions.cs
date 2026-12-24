@@ -191,7 +191,8 @@ namespace AllTheCircles.Sim
 
         // In flight
         public float HeatFeed = 10f;       // per s added to each missile on you, for each point of heat over 1
-        public float GDrain = 2f;          // per s taken off each missile on you, for each g over 1
+        public float PullDrain = 100f;     // per s taken off a missile pulling as hard as it can to follow you; a quarter of it at half that
+        public float PullFrom = 1f;        // s after launch: until then it only pulls to point at you, and that is free
         public float FlareChunk = 1f;      // a flare pair's chunk before distance and the burst
         public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
         public float FlareClose = 3f;

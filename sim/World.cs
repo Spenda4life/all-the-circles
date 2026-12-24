@@ -229,8 +229,7 @@ namespace AllTheCircles.Sim
                 a.Fly(dt);
             }
 
-            // 3. Everything else that flies. Lock first: what each jet's pull took off the missiles on it.
-            StepMissileLock(dt);
+            // 3. Everything else that flies.
             StepFlares(dt);
             for (int i = 0; i < MissileSteps; i++) StepMissiles(dt / MissileSteps);
             Missiles.RemoveAll(m => !m.Alive);
@@ -358,21 +357,16 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Each missile homing on its target: the target's heat feeds it, the g the target pulls takes it off (owner,
-        /// 2026-12-24). At zero the lock breaks and it misses.
+        /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,
+        /// 2026-12-24): the harder it pulls against the most it can pull at its speed, the faster, by the square. That one number
+        /// covers the jet's g, its direction, the distance and the closing speed. At zero the lock breaks and it misses.
         /// </summary>
-        private void StepMissileLock(float dt)
+        private void StepLock(Missile m, Vector3 steer, float dt)
         {
             var k = WeaponDefs.Lock;
-            foreach (var a in Aircraft) a.LockDrain = a.Alive && !a.Frozen ? k.GDrain * Math.Max(0f, Math.Abs(a.LoadFactor) - 1f) : 0f;
-            foreach (var m in Missiles)
-            {
-                if (!m.Alive || !m.Homing(m.TargetId)) continue;
-                var t = Get(m.TargetId);
-                if (t == null || !t.Alive) continue;
-                m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (t.Heat - 1f) - t.LockDrain) * dt);
-                if (m.Lock <= 0f) BreakLock(m, "shaken off");
-            }
+            float pull = m.Age < k.PullFrom ? 0f : MissileFlight.Effort(m.Def, m.Position, m.Velocity, m.Mass, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
+            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (Get(m.TargetId).Heat - 1f) - k.PullDrain * pull * pull) * dt);
+            if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
 
         /// <summary>The SAM site nearest a jet in reach fires a first missile soon after it comes in, then one after another.</summary>
@@ -620,6 +614,7 @@ namespace AllTheCircles.Sim
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
                     want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
+                if (m.Homing(m.TargetId)) StepLock(m, want, dt);
                 float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
                 MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip);
                 m.Age += dt;
