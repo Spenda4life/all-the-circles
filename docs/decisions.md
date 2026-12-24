@@ -1771,3 +1771,16 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
+
+## 2026-12-24: Attack and defend
+
+**Decision (owner, by voice).** A new mode to start with: attack and defend. One team, chosen at random, defends an airfield on the terrain. The attackers can lock onto it and fire missiles at it, and do gun runs. If they destroy it, they win.
+
+**Decisions (agent).** What the owner left open:
+
+- **Two more ways to win.** The attackers also win when every defender is down, since nothing is left to stop them; the defenders win when every attacker is down, or when time runs out with the field standing. Without these a match could go on with nobody able to end it.
+- **The field is near the arena's middle, on levelled ground.** The SAM ring closes on the middle, so a field anywhere else would end up outside it. The map has few flat places, so the flattest dry strip within 3 km is levelled for it.
+- **The defenders start 5 km behind it and the attackers 25 km out.** The teams are as far apart as in any match, and the defenders reach the field first.
+- **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
+
+**Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
