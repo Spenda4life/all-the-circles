@@ -17,7 +17,6 @@ namespace AllTheCircles.Game
         public Camera3D Cam;
         public bool Paused { get; private set; }
         public bool ShowHelp = true, ShowData;
-        public bool DevOpen => _dev.Open;
         public string Message;
         public double MessageUntil;
 
@@ -69,7 +68,6 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--devmenu") >= 0) OpenDev();
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--shot=")) { _shotDir = a.Substring(7); ShowHelp = false; }
-                else if (a.StartsWith("--stallversion=") && int.TryParse(a.Substring(15), out int version)) StallFeel.Version = version;
                 else if (a == "--stallchase") _clipChase = true;
                 else if (a == "--stallclip") { _clip = 0.0; ShowHelp = false; }
                 else if (a.StartsWith("--hide=")) foreach (string n in a.Substring(7).Split(',')) _world.GetNodeOrNull<Node3D>(n)?.Hide();
@@ -153,7 +151,6 @@ namespace AllTheCircles.Game
                 FlightControls.InvertPitch = !FlightControls.InvertPitch;
                 Say(FlightControls.InvertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
             }
-            if (Edge(9, On(Bind.StallVersion))) StallFeel.Next();
             if (Edge(8, On(Bind.TestCentre))) _chase.CentreLook();
         }
 
@@ -216,7 +213,7 @@ namespace AllTheCircles.Game
         // `godot --path . -- --flight --stallclip` flies a scripted stall and quits (with `--write-movie x.avi --fixed-fps 30`
         // before the `--`, a video): a banked pull on the limiter, limiter off (the horn) into the stall and 0.4 s more,
         // then hands off while the wing and the nose drop and it flies again.
-        // --stallchase films it from the pilot's own view behind the jet, --stallversion=1..3 picks the version (StallFeel).
+        // --stallchase films it from the pilot's own view behind the jet.
         private bool _clipChase;
         private double _clip = -1.0, _stalledAt = -1.0, _clipOut = -1.0;
         private void StallClip(float dt)

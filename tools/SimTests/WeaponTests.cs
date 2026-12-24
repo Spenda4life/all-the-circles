@@ -66,7 +66,6 @@ namespace AllTheCircles.Tests
                 Track = tracking ? TrackKind.Aircraft : TrackKind.None, TrackId = tracking ? target.Id : -1,
                 Position = pos, PrevPosition = pos, Velocity = vel, Age = age,
                 Mass = age < d.BurnTime ? d.LaunchMass - d.Propellant * age / d.BurnTime : d.LaunchMass - d.Propellant,
-                LastSeen = SimMath.SafeNormalize(target.Position - pos, SimMath.Forward),
             };
             w.Missiles.Add(m);
             return m;
@@ -251,32 +250,26 @@ namespace AllTheCircles.Tests
         public void FlaresBurnOutAndFallBehind()
         {
             var fd = WeaponDefs.Flare;
-            bool auto = fd.Auto;
-            try
+            var w = new World(1);
+            T.Park(w, 1);
+            var pilot = new FixedPilot { Input = new ControlInput { Flares = true } };
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, pilot);
+            w.Tick(SimConfig.Dt);
+            pilot.Input.Flares = false;
+            Assert.That(w.Flares.Count, Is.EqualTo(2), "one pair");
+            Assert.That(me.Flares, Is.EqualTo(me.Def.Flares - 2));
+
+            T.Run(w, 1f - SimConfig.Dt);
+            foreach (var f in w.Flares)
             {
-                fd.Auto = false;
-                var w = new World(1);
-                T.Park(w, 1);
-                var pilot = new FixedPilot { Input = new ControlInput { Flares = true } };
-                var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, pilot);
-                w.Tick(SimConfig.Dt);
-                pilot.Input.Flares = false;
-                Assert.That(w.Flares.Count, Is.EqualTo(2), "one pair");
-                Assert.That(me.Flares, Is.EqualTo(me.StartFlares - 2));
-
-                T.Run(w, 1f - SimConfig.Dt);
-                foreach (var f in w.Flares)
-                {
-                    Assert.That(f.Velocity.Length(), Is.LessThan(me.Speed * 0.5f), "drag slows them quickly");
-                    Assert.That(f.Position.Z, Is.LessThan(me.Position.Z - 100f), "and they fall behind");
-                    Assert.That(f.Position.Y, Is.LessThan(me.Position.Y), "and below");
-                }
-
-                float gone = -1f;
-                T.Run(w, fd.BurnTime + 0.5f, () => { if (gone < 0f && w.Flares.Count == 0) gone = w.Time; });
-                Assert.That(gone, Is.EqualTo(fd.BurnTime).Within(2 * SimConfig.Dt), "burnt out after BurnTime, not on the ground");
+                Assert.That(f.Velocity.Length(), Is.LessThan(me.Speed * 0.5f), "drag slows them quickly");
+                Assert.That(f.Position.Z, Is.LessThan(me.Position.Z - 100f), "and they fall behind");
+                Assert.That(f.Position.Y, Is.LessThan(me.Position.Y), "and below");
             }
-            finally { fd.Auto = auto; }
+
+            float gone = -1f;
+            T.Run(w, fd.BurnTime + 0.5f, () => { if (gone < 0f && w.Flares.Count == 0) gone = w.Time; });
+            Assert.That(gone, Is.EqualTo(fd.BurnTime).Within(2 * SimConfig.Dt), "burnt out after BurnTime, not on the ground");
         }
 
         // ------------------------------------------------------------------ gun rounds

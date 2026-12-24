@@ -26,13 +26,7 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(feel, "Final kill replay: seconds before the hit", 0.5f, 5, 0.1f, () => KillReplay.Lead, v => KillReplay.Lead = v);
             Tuning.AddExternal(feel, "Final kill replay: speed (1 = real time)", 0.1f, 1, 0.05f, () => KillReplay.Speed, v => KillReplay.Speed = v);
             const string stall = "Stall entry";
-            const float deg = SimMath.Rad2Deg;
-            // Not sent to other players or kept in a replay (the lobby packet is full): for trying out against bots.
-            Tuning.AddExternal(stall, "Stalls at alpha (deg; the limit is 24)", 26, 50, 0.5f, () => StallTuning.BreakAlpha * deg, v => StallTuning.BreakAlpha = v / deg);
-            Tuning.AddExternal(stall, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => StallTuning.Creep * deg, v => StallTuning.Creep = v / deg);
-            Tuning.AddExternal(stall, "Wing rock before the stall", 0, 0.1f, 0.005f, () => StallTuning.Rock, v => StallTuning.Rock = v);
-            Tuning.AddExternal(stall, "Stall sets in over (s)", 0.02f, 1, 0.02f, () => StallTuning.Ease, v => StallTuning.Ease = v);
-            Tuning.AddExternal(stall, "New buffet and vapour (0 = as on main)", 0, 1, 1, () => StallFeel.New ? 1 : 0, v => StallFeel.New = v >= 0.5f);
+            Tuning.AddExternal(stall, "New buffet and vapour (0 = as before)", 0, 1, 1, () => StallFeel.New ? 1 : 0, v => StallFeel.New = v >= 0.5f);
             Tuning.AddExternal(stall, "Buffet: shake", 0, 3, 0.1f, () => StallFeel.Shake, v => StallFeel.Shake = v);
             Tuning.AddExternal(stall, "Buffet: sound", 0, 3, 0.1f, () => StallFeel.Volume, v => StallFeel.Volume = v);
             Tuning.AddExternal(stall, "Buffet: controller rumble", 0, 1, 0.1f, () => StallFeel.Rumble, v => StallFeel.Rumble = v);

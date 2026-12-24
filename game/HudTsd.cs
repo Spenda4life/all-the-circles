@@ -9,7 +9,7 @@ namespace AllTheCircles.Game
     /// Tactical situation display (owner's ask, 2026-12-13): the panel bottom right, heading up, own ship 80% of the way
     /// down so it shows far ahead and only a little behind. Friendlies: everything. Enemies a teammate's or our own sensors
     /// hold: everything (filled = we hold them ourselves, outline = a teammate does). Enemies only the ground radar saw: a
-    /// single ping that fades. Missiles as on the old scope. The map key enlarges it over most of the screen (owner's ask,
+    /// single ping that fades. The map key enlarges it over most of the screen (owner's ask,
     /// 2026-12-21; it replaced the full-screen map): the player keeps flying, and the gun button on a bandit designates it.
     /// </summary>
     public partial class Hud

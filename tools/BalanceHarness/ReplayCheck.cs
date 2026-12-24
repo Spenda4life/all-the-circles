@@ -30,7 +30,7 @@ static class ReplayCheck
             Console.WriteLine("WARNING: another build. Playback is same-build only: check out that commit to trust the result.");
         Console.WriteLine($"match: seed {s.Seed}, {s.SizeName}, plans {PlanName(s.Plan[0])} / {PlanName(s.Plan[1])}, {replay.Ticks} ticks ({replay.Ticks / SimConfig.TickRate:0.0} s)" +
                           (replay.LagCompensation ? ", recorded on an online host" : ""));
-        foreach (var h in s.Humans) Console.WriteLine($"  person: {h.Name} flies jet {h.Slot} ({h.Outer}/{h.Inner})");
+        foreach (var h in s.Humans) Console.WriteLine($"  person: {h.Name} flies jet {h.Slot} ({AircraftDefs.Get(h.Jet).Name})");
         Console.WriteLine("shared tuning: " + (string.IsNullOrEmpty(s.Tuning) ? "(all defaults)" : s.Tuning.TrimEnd('\n').Replace('\n', ';')));
 
         replay.UseItsTuning();

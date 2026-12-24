@@ -243,29 +243,19 @@ namespace AllTheCircles.Game.Audio
             return m.Finish(0.85f, 0.9f, 0.55f, 0.9f, 2f);
         }
 
-        // ------------------------------------------------------------ countermeasures
+        // ------------------------------------------------------------ flares
 
         /// <summary>
-        /// One dispense of flares and chaff, from the cockpit. A rapid-fire run of cartridge shots, alternating between
-        /// the dispensers on each side: each one a hard pyrotechnic snap, a knock through the airframe, a little metal
-        /// ring, and the flare hissing away. Chaff bursts with a soft puff and a glitter of foil, and the flares burn
-        /// behind us as the salvo ends.
+        /// One pair of flares, from the cockpit: two cartridges fired left and right, each one a hard pyrotechnic snap, a knock
+        /// through the airframe, a little metal ring and the flare hissing away, then a short burn behind. Short enough that a
+        /// held button stays readable.
         /// </summary>
-        public static Buf FlareSalvo(uint seed) => Dispense(seed, 0, true, 2.6f, 1.8f, 0.09f);
-
-        /// <summary>
-        /// One pair of flares, as the flight sim drops them (a pair every half second while the button is held): two
-        /// cartridges left and right, the flares tearing away, and a shorter burn behind. No chaff. Short enough that a
-        /// held button gives one readable dispense per pair instead of a pile of overlapping salvos.
-        /// </summary>
-        public static Buf FlarePair(uint seed) => Dispense(seed, 2, false, 1.3f, 0.9f, 0.07f);
-
-        /// <param name="count">Cartridges fired; 0 picks 6 to 8.</param>
-        private static Buf Dispense(uint seed, int count, bool chaff, float seconds, float burn, float burnGain)
+        public static Buf FlarePair(uint seed)
         {
-            var m = new Mix(seconds, seed);
+            const int shots = 2;
+            const float burn = 0.9f, burnGain = 0.07f;
+            var m = new Mix(1.3f, seed);
             var r = m.R;
-            int shots = count > 0 ? count : 6 + (int)(r.Uni() * 3f);
             float t = 0.004f, side = r.Chance(0.5f) ? -1f : 1f;
             for (int s = 0; s < shots; s++)
             {
@@ -281,24 +271,6 @@ namespace AllTheCircles.Game.Audio
                 FlareWhoosh(m, t + 0.006f, pan, lv);
                 t += r.Range(0.048f, 0.066f);
                 side = -side;
-            }
-
-            // Chaff: a soft puff and a sparkle of foil spreading in the slipstream.
-            if (chaff)
-            {
-                Burst(m, 0.012f, 0.008f, 0.07f, 0.35f, 0f, 0.3f, Band.Lp, 1400f, 500f, 0.7f, 0.5f, 0.8f);
-                Burst(m, 0.03f + t * 0.5f, 0.008f, 0.06f, 0.25f, 0f, 0.3f, Band.Lp, 1200f, 450f, 0.7f, 0.5f, 0.8f);
-                var glit = new Svf(); glit.Set(6500f, 1.2f);
-                int n = At(1.1f);
-                for (int k = 0; k < n; k++)
-                {
-                    float tt = k * Dsp.Inv;
-                    float x = 0f;
-                    if (r.Chance(900f * MathF.Exp(-tt / 0.3f) * Dsp.Inv)) x = r.Range(0.2f, 1f) * (r.Next() < 0f ? -1f : 1f);
-                    glit.Tick(x);
-                    float p = r.Range(-0.9f, 0.9f);
-                    m.Put(k + At(0.025f), glit.BpN * 0.22f, 1f - p * 0.6f, 1f + p * 0.6f, 0.3f);
-                }
             }
 
             // The flares burning behind: a wide, receding sizzle.

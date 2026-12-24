@@ -83,7 +83,7 @@ namespace AllTheCircles.Sim
         {
             var a = new Aircraft(_nextId++, team, AircraftDefs.Get(type)) { Pilot = pilot };
             a.Body.Reset(position, forward, speed);
-            a.Apply(Loadouts.Standard);
+            a.UpdateStores(); // after Reset: every start so far was trimmed without the weapons' weight, and that is what was measured
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
             a.Clearance = position.Y - Surface(position);
@@ -291,12 +291,10 @@ namespace AllTheCircles.Sim
             }
 
             if (c.FireMissile) TryFireMissile(a);
-            var fl = WeaponDefs.Flare;
-            bool autoFlares = fl.Auto && a.Flares > 0 && a.Threat != null && a.ThreatTime < fl.AutoFirst && a.ThreatTime > fl.AutoLast;
-            if ((autoFlares || (!fl.Auto && c.Flares)) && a.FlareCooldown <= 0f) DropFlares(a);
+            if (c.Flares && a.FlareCooldown <= 0f) DropFlares(a);
         }
 
-        // ------------------------------------------------------------------ seeker on the rail
+        // ------------------------------------------------------------------ threat before the shot
 
         /// <summary>A jet's own threat: it builds for as long as the afterburner is held, and cools once off.</summary>
         private static void UpdateBaseThreat(Aircraft a, float dt)
@@ -413,14 +411,6 @@ namespace AllTheCircles.Sim
             Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, why);
         }
 
-        private static bool RailSees(Aircraft a, Aircraft t)
-        {
-            var d = a.MissileKind;
-            Vector3 to = t.Position - a.Position;
-            return SimMath.Angle(a.Forward, to) <= d.RailHalfAngle * SimMath.Deg2Rad &&
-                   to.Length() <= Heat.DetectRange(d, Heat.Of(t, a.Position));
-        }
-
         public bool TryFireMissile(Aircraft a)
         {
             if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
@@ -446,7 +436,6 @@ namespace AllTheCircles.Sim
                 Threat = threat,
             };
             m.PrevPosition = m.Position;
-            m.LastSeen = SimMath.SafeNormalize(target.Position - m.Position, a.Forward);
             Missiles.Add(m);
             Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
             return true;
@@ -600,11 +589,10 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ missiles
 
-        /// <summary>Where the source the seeker is following is, how it moves, and how bright it is from here. False if it is gone.</summary>
-        private bool Source(Missile m, TrackKind kind, int id, out Vector3 pos, out Vector3 vel, out float bright)
+        /// <summary>Where the source the seeker is following is, and how it moves. False if the seeker can't see it.</summary>
+        private bool Source(Missile m, TrackKind kind, int id, out Vector3 pos, out Vector3 vel)
         {
             pos = vel = Vector3.Zero;
-            bright = 0f;
             float heat;
             if (kind == TrackKind.Aircraft)
             {
@@ -619,19 +607,17 @@ namespace AllTheCircles.Sim
                 pos = f.Position; vel = f.Velocity; heat = f.Heat(WeaponDefs.Flare);
             }
             else return false;
-            float dist = Vector3.Distance(pos, m.Position);
-            bright = Heat.Brightness(heat, dist);
-            return dist <= Heat.DetectRange(m.Def, heat) &&
+            return Vector3.Distance(pos, m.Position) <= Heat.DetectRange(m.Def, heat) &&
                    SimMath.Angle(m.Direction, pos - m.Position) <= m.Def.GimbalHalfAngle * SimMath.Deg2Rad;
         }
 
         /// <summary>
-        /// The seeker: keep following the jet while it can see it. Flares no longer steal the track by brightness: they take
-        /// threat off (FlareChunks). Once it has lost its source it does not search again.
+        /// The seeker: keep following the jet while it can see it (flares take threat off,
+        /// FlareChunks; they don't steal the track). Once it has lost its source it does not search again.
         /// </summary>
         private void Seek(Missile m)
         {
-            if (Source(m, m.Track, m.TrackId, out _, out _, out _)) { m.Blind = 0f; return; }
+            if (Source(m, m.Track, m.TrackId, out _, out _)) { m.Blind = 0f; return; }
 
             // Lost it. A seeker that loses its source flies on the last line of sight for a moment, then gives up.
             if (m.Track == TrackKind.None) return;
@@ -650,15 +636,12 @@ namespace AllTheCircles.Sim
                 m.PrevPosition = m.Position;
                 Seek(m);
                 Vector3 want = Vector3.Zero;
-                if (Source(m, m.Track, m.TrackId, out Vector3 tp, out Vector3 tv, out _) &&
+                if (Source(m, m.Track, m.TrackId, out Vector3 tp, out Vector3 tv) &&
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
-                {
                     want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
-                    m.LastSeen = SimMath.SafeNormalize(tp - m.Position, m.LastSeen);
-                }
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
                 float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
-                m.LastG = MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip) / SimMath.G;
+                MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip);
                 m.Age += dt;
 
                 if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m))) continue;

@@ -185,7 +185,6 @@ void fragment() {
             bool limit = b.Buffet > 0.6f, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
-            if (StallFeel.Notice is string notice) Text(R(0, H * 0.72f, W, 30 * s), notice, mid);
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 

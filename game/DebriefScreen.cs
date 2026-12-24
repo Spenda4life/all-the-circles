@@ -17,7 +17,7 @@ namespace AllTheCircles.Game
     /// <see cref="Watching"/> turns its input off and the host's viewer is mirrored into <see cref="Player"/>. The events
     /// play as small animations when the playhead passes them: a burst's tracers, flare puffs,
     /// a flash for a hit, a mid-air or a kill, and a kill's marker that stays. The clock, the camera choice and the geometry
-    /// are <see cref="DebriefPlayer"/>, the events and graphs <see cref="DebriefMarks"/> (both engine-free, tested); this
+    /// are <see cref="DebriefPlayer"/>, the events <see cref="DebriefMarks"/> (both engine-free, tested); this
     /// node only reads input and draws (the HUD draws the timeline's markers, the jet list, the EM diagram and the log). The debrief is built off the main thread from a replay's bytes while a "preparing" line shows.
     /// </summary>
     public partial class DebriefScreen : Node3D
@@ -37,7 +37,7 @@ namespace AllTheCircles.Game
         public float BuildSeconds { get; private set; }
         /// <summary>The picture now, as drawn (the HUD reads names from it).</summary>
         public DebriefPicture Picture { get; private set; }
-        /// <summary>The markers, the log and the graphs' sums (State Ready).</summary>
+        /// <summary>The markers and the log (State Ready).</summary>
         public DebriefMarks Marks { get; private set; }
         /// <summary>The HUD sets this while the mouse is over its event log, so the wheel scrolls the log, not the camera.</summary>
         public bool WheelTaken;

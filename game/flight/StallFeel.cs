@@ -1,38 +1,17 @@
-using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
 
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// The stall-tests branch: what the pilot sees, hears and feels as the wing nears its limit, and the switch between the
-    /// versions under test (<see cref="Bind.StallVersion"/>). The two halves of the buffet: light from where the wing starts
+    /// What the pilot sees, hears and feels as the wing nears its limit (owner's ask, 2026-12-23). The two halves of the buffet: light from where the wing starts
     /// losing its suction (12°) to the alpha limit (24°), deep from there to the stall, which only the limiter off reaches.
     /// </summary>
     public static class StallFeel
     {
-        /// <summary>The new shake, sound, controller rumble and vapour build-up; false: as on main.</summary>
+        /// <summary>The new shake, sound, controller rumble and vapour build-up; false: as it was before.</summary>
         public static bool New = true;
         public static float Shake = 1f, Volume = 1f, Rumble = 1f; // shares, on the F1 page
-
-        public const int Versions = 3;
-        public static int Version
-        {
-            get => StallTuning.On ? 3 : New ? 2 : 1;
-            set { New = value >= 2; StallTuning.Gradual = value >= 3 ? 1f : 0f; _noticeUntil = Now + 4.0; }
-        }
-
-        public static void Next() => Version = Version % Versions + 1;
-
-        private static double _noticeUntil;
-        private static double Now => Time.GetTicksMsec() / 1000.0;
-        /// <summary>The line on the HUD for a few seconds after a switch; null when there is none.</summary>
-        public static string Notice => Now > _noticeUntil ? null : Version switch
-        {
-            1 => "Stall 1 of 3: as it was",
-            2 => "Stall 2 of 3: new buffet, old stall",
-            _ => "Stall 3 of 3: new buffet, gradual stall",
-        };
 
         /// <summary>0..1: the light buffet, on the limiter. Squared, so it creeps in.</summary>
         public static float Light(FlightBody b) => b.InStall ? 0f : b.Buffet * b.Buffet;

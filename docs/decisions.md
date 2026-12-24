@@ -890,6 +890,8 @@ The owner asked for a parameter set that fully defines a sim run, in three parts
 
 ## 2026-12-12: the jet is the only pre-match choice; two missiles and a drum of rounds
 
+*Superseded in part by 2026-12-23 below: the pylon code and its harness modes are removed.*
+
 **Call.** Asked whether to replace the loadout system with the two jets for now, Michael chose to hide the pylon picker (GOALS.md 5: cutting options is fine). Then he asked for two missiles on each jet and a set number of gun rounds, with nothing left once they are spent. Every jet in a match, people and bots, now carries `Loadouts.Game` (one missile pair, the other pylons a new `Store.Empty`: no weight or drag) and 300 rounds (10 s of trigger at 30 a second, tunable). Bots' plan roles no longer take pods. The pylon code, the loadout harness mode and `ROLELOADOUTS=1` stay, so loadouts can come back. Pylons and jet share one byte in the lobby packet: with every dev-menu value changed the lobby-with-start packet is 1,171 of 1,200 bytes.
 
 **Measured.** 40 bot matches each through `MatchSetup` (1v1 and 4v4): none reach the time limit, median 99 s and 121 s (108 s and 111 s with four missiles and unlimited rounds). Plan matrix with no role pods (`plans 50` against main): overall win shares move by up to 10 points (Stack 2v2 47 to 57%, Low 4v4 39 to 45%), no new cycles at 4v4.
@@ -1739,17 +1741,33 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
 
-## Stall tests: a gradual way into the stall (2026-12-23, branch `stall-tests`, not on main)
+## 2026-12-23: The old loadouts are removed
+
+**Owner's ask.** "There is a bunch of dead code from when we had loadouts ... a PR that deletes as much of the dead code as possible". Since 2026-12-12 the jet has been the only pre-match choice and every jet carried the same thing; #163 had measured that no other loadout helped any plan.
+
+**Decision (agent).**
+- Gone: pylons, the six loadouts, flare pods, jammer pods (their weight, drag, radar and heat effects), the pods plan roles asked for, the harness's `loadouts` mode and `ROLELOADOUTS`, and the pylon bytes in the hello, the lobby, the match start and each jet's state.
+- What a jet carries is `AircraftDef.Missiles` and `Flares`: 2 and 60 for the rate and radius jets. The base jet, which only the harness and tests fly, carries 4 missiles, as when its numbers were measured.
+- Gone too, retired or never used: the automatic flare dispenser (a dev-menu switch, off since flares became a button), the lock cone before launch (threat replaced it), the seeker comparing a flare's brightness with the jet's, the debrief's graphs (off the screen since 2026-12-13), the flares-and-chaff sound, and helpers nothing called.
+- The F1 menu loses its Loadout page. Flares carried is on Flares and Health on General; a saved change to either goes back to the default.
+- Protocol 29 and replay version 12: everyone needs the same build, and older recordings are refused.
+- Kept: the limited gun drum, the radar warning with silent roles, the looks built in code and the harness's bot probes. Each is a switch or a tool that works, not a leftover.
+
+**Measured.** 48 bot matches (1v1, 2v2, 4v4 and a free-for-all of six, all three bot levels, with and without a person's seat), 795,656 ticks: the state hash is the same on every tick before and after (`LastSeen` and the jammer count, which are gone, left out of both).
+
+**Trap.** `World.Spawn` sets the stores' weight after `FlightBody.Reset`, which trims the nose for the jet's weight. Setting it first starts every jet at a slightly different angle, and every match comes out different.
+
+## A gradual way into the stall, and a buffet you can feel (2026-12-23)
 
 **Owner's ask.** "As we approach critical angle of attack it'd be cool to have a more immersive buffering and a little more a warning before a deep stall. I think the stall recovery is pretty good, but entering a stall seems pretty sudden."
 
 **Found.** At the limiter's full pull (24° of alpha), pressing limiter off stalled either jet in 0.2 to 0.25 s: the stall angle is only 3° on and the nose got there at full speed. No horn or shake can warn in that time.
 
-**Tried (agent), three versions on one key** (`Bind.StallVersion`, 4 or controller X, offline only; the parts are on the F1 "Stall entry" page):
+**Tried (agent), three versions on the branch `stall-tests`:**
 1. The stall as it was.
 2. New buffet only (`StallFeel`): the drawn jet and the camera shake, dull thumps, controller rumble and flickering vapour, growing from 12° of alpha to the limit and much more past it. On the limiter the camera only shifts, never turns, so far targets and the gunsight stay still.
 3. The same, and a gradual stall (`StallTuning`): past 24° the nose creeps on at about 7.5°/s, the wings rock, and the flow lets go at 35° instead of 27°, the loss of lift and the wing drop setting in over 0.2 s. The lift curve is unchanged, so lift already sags on the way there. After 3 s the flow may come back whatever the speed, because a jet stalled slower and nose high could hang on its burner.
 
 **Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
 
-**Online.** Protocol 1028, so this branch never meets a build of main.
+**Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.

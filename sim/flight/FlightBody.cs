@@ -131,9 +131,9 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>m/s²: what the speed brake alone takes off the speed right now.</summary>
         public float BrakeDeceleration => Input.Brake <= 0f ? 0f
             : 0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared() * Frame.BrakeArea * Input.Brake / Mass;
-        /// <summary>kg of weapons on board (missiles, flares). The match sets it from the loadout; it drops as they're used.</summary>
         /// <summary>Harness probe: seconds left of a departure (SimConfig.DepartSpeed).</summary>
         public float Departed;
+        /// <summary>kg of weapons on board (missiles, flares); it drops as they're used (Aircraft.UpdateStores).</summary>
         public float StoresMass;
         /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
         public float StoresDrag;

@@ -59,7 +59,6 @@ namespace AllTheCircles.Sim.Net
         // ---- what we ask for in the lobby
         public string Name;
         public int WantTeam = -1;
-        public Store Outer = Store.Missiles, Inner = Store.Missiles;
         public AircraftType JetType = AircraftType.RateJet;
 
         // ---- the match
@@ -263,8 +262,6 @@ namespace AllTheCircles.Sim.Net
             Build.Write(_w); // the frozen prefix (protocol 7 on), so any later host can name our build when it refuses it
             _w.Str(Name);
             _w.I8(WantTeam);
-            _w.U8((int)Outer);
-            _w.U8((int)Inner);
             _w.U8((int)JetType);
             _w.U64(Token);
             Send();

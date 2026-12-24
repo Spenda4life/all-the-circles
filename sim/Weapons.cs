@@ -20,15 +20,11 @@ namespace AllTheCircles.Sim
             float r = Vector3.Dot(t.Forward, SimMath.SafeNormalize(from - t.Position, t.Forward));
             var m = WeaponDefs.Missile;
             float aspect = r < 0f ? SimMath.Lerp(0.5f, 1f, -r) : SimMath.Lerp(0.5f, m.NoseHeat, r);
-            float heat = engine * aspect + m.SkinHeat * b.Mach * b.Mach; // the skin warms with speed
-            return t.JammerPairs > 0 ? heat * MathF.Pow(WeaponDefs.Pods.JammerHeatMask, t.JammerPairs) : heat;
+            return engine * aspect + m.SkinHeat * b.Mach * b.Mach; // the skin warms with speed
         }
 
         /// <summary>How far away a source this hot can be picked up.</summary>
         public static float DetectRange(MissileDef d, float heat) => d.RangeAtUnitHeat * MathF.Sqrt(Math.Max(heat, 0f));
-
-        /// <summary>How bright it looks: heat over distance squared.</summary>
-        public static float Brightness(float heat, float distance) => heat / Math.Max(distance * distance, 100f);
     }
 
     /// <summary>The missile's equations of motion, shared by the real thing and the range estimate.</summary>

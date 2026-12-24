@@ -11,7 +11,6 @@ namespace AllTheCircles.Game.Audio
         public const int Sr = 44100;
         public const float Inv = 1f / Sr, Tau = MathF.PI * 2f;
 
-        public static float Db(float db) => MathF.Pow(10f, db / 20f);
         public static float Clamp01(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
         public static float Smooth(float x) { x = Clamp01(x); return x * x * (3f - 2f * x); }
         /// <summary>One-pole smoothing coefficient for a time constant in seconds.</summary>
@@ -55,9 +54,6 @@ namespace AllTheCircles.Game.Audio
             v -= Blep(p2, dt);
             return v - (2f * duty - 1f); // remove DC
         }
-
-        /// <summary>Band-limited saw, -1..1.</summary>
-        public static float Saw(float ph, float dt) => 2f * ph - 1f - Blep(ph, dt);
 
         public static float Adv(ref float ph, float f)
         {
@@ -128,18 +124,6 @@ namespace AllTheCircles.Game.Audio
         public Buf(int n) { L = new float[n]; R = new float[n]; }
         public Buf(float seconds) : this((int)(seconds * Dsp.Sr)) { }
 
-        public void Add(int i, float s, float gl, float gr)
-        {
-            if ((uint)i >= (uint)L.Length) return;
-            L[i] += s * gl; R[i] += s * gr;
-        }
-
-        public void Mix(Buf src, float gain = 1f)
-        {
-            int n = Math.Min(Length, src.Length);
-            for (int i = 0; i < n; i++) { L[i] += src.L[i] * gain; R[i] += src.R[i] * gain; }
-        }
-
         public float Peak()
         {
             float p = 0f;
@@ -183,8 +167,9 @@ namespace AllTheCircles.Game.Audio
 
         /// <param name="size">0..1, tail length.</param>
         /// <param name="damp">0..1, how fast the highs die.</param>
-        public Reverb(float size = 0.82f, float damp = 0.45f, float scale = 1.4f)
+        public Reverb(float size = 0.82f, float damp = 0.45f)
         {
+            const float scale = 1.4f;
             for (int i = 0; i < 8; i++)
             {
                 _cL[i] = new float[(int)(CombT[i] * scale)];

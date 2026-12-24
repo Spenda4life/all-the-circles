@@ -244,21 +244,6 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheHostFliesEveryFriendOnTheMatchLoadoutWhateverTheyPicked()
-        {
-            // #163: while the jet is the only pre-match choice, a friend's other pylons (an older build, broken bytes) aren't flown.
-            using var s = new Session(1);
-            s.Clients[0].Outer = Store.Jammer;
-            s.Clients[0].Inner = Store.Jammer;
-            s.Run(1f);
-            var p = s.Server.Players.First(q => q.Id == s.Clients[0].MyId);
-            Assert.That(p.Loadout, Is.SameAs(Loadouts.Game));
-            s.Launch();
-            s.Run(0.5f);
-            Assert.That(s.World.Get(s.Server.Match.SlotOf(p.Id)).Loadout, Is.SameAs(Loadouts.Game));
-        }
-
-        [Test]
         public void TooManyPlayersAreTurnedAway()
         {
             using var s = new Session(NetConfig.MaxPlayers);
@@ -370,13 +355,9 @@ namespace AllTheCircles.Tests
         [Test]
         public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
         {
-            var fl = WeaponDefs.Flare;
-            bool auto = fl.Auto;
-            fl.Auto = false; // the button releases flares: the script's, and the bots' own
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
             // out breaks it: 2 seeds of 24 before the threat drain changed on 2026-12-22, and seed 1 too since.
-            try { FlaresAreDrawnOnClients(seed: 2); }
-            finally { fl.Auto = auto; }
+            FlaresAreDrawnOnClients(seed: 2);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)
@@ -472,36 +453,29 @@ namespace AllTheCircles.Tests
         [Test]
         public void EnvelopeBytesWithAndWithoutFlares()
         {
-            var fl = WeaponDefs.Flare;
-            bool auto = fl.Auto;
-            try
-            {
-                using var s = new Session(1);
-                s.Run(0.5f);
-                s.Launch(seed: 5, teamSize: 4);
-                s.Run(3f);
-                int without = 0, n = 0;
-                for (int k = 0; k < 60; k++) { s.Frame(); if (s.World.Ticks % SimConfig.SnapshotInterval == 0) { without += s.Server.LastPacketBytes; n++; } }
-                float meanWithout = (float)without / n;
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 5, teamSize: 4);
+            s.Run(3f);
+            int without = 0, n = 0;
+            for (int k = 0; k < 60; k++) { s.Frame(); if (s.World.Ticks % SimConfig.SnapshotInterval == 0) { without += s.Server.LastPacketBytes; n++; } }
+            float meanWithout = (float)without / n;
 
-                fl.Auto = false;
-                foreach (var a in s.World.Aircraft) a.Pilot = new HoldFlares(a.Pilot);
-                int with = 0, max = 0, maxFlares = 0;
-                n = 0;
-                for (int k = 0; k < 120; k++)
-                {
-                    s.Frame();
-                    if (s.World.Ticks % SimConfig.SnapshotInterval != 0) continue;
-                    with += s.Server.LastPacketBytes; n++;
-                    max = Math.Max(max, s.Server.LastPacketBytes);
-                    maxFlares = Math.Max(maxFlares, s.World.Flares.Count);
-                }
-                float meanWith = (float)with / n;
-                TestContext.WriteLine($"4v4 envelope: {meanWithout:0} B without flares; every jet flaring: {meanWith:0} B mean, {max} B at most ({maxFlares} flares in the air)");
-                Assert.That(s.Clients[0].World.Flares.Count, Is.GreaterThan(0));
-                Assert.That(max - meanWithout, Is.LessThan(8 * 100), "at most one pair a jet in an envelope, each under 100 B");
+            foreach (var a in s.World.Aircraft) a.Pilot = new HoldFlares(a.Pilot);
+            int with = 0, max = 0, maxFlares = 0;
+            n = 0;
+            for (int k = 0; k < 120; k++)
+            {
+                s.Frame();
+                if (s.World.Ticks % SimConfig.SnapshotInterval != 0) continue;
+                with += s.Server.LastPacketBytes; n++;
+                max = Math.Max(max, s.Server.LastPacketBytes);
+                maxFlares = Math.Max(maxFlares, s.World.Flares.Count);
             }
-            finally { fl.Auto = auto; }
+            float meanWith = (float)with / n;
+            TestContext.WriteLine($"4v4 envelope: {meanWithout:0} B without flares; every jet flaring: {meanWith:0} B mean, {max} B at most ({maxFlares} flares in the air)");
+            Assert.That(s.Clients[0].World.Flares.Count, Is.GreaterThan(0));
+            Assert.That(max - meanWithout, Is.LessThan(8 * 100), "at most one pair a jet in an envelope, each under 100 B");
         }
 
         /// <summary>
@@ -575,15 +549,12 @@ namespace AllTheCircles.Tests
         public void EverySnapshotFitsOneDatagramAt4v4(int missiles, bool backlog, int freeForAll = 0)
         {
             var gun = WeaponDefs.Gun;
-            var fl = WeaponDefs.Flare;
             var def = AircraftDefs.Base;
             float overheat = gun.SecondsToOverheat, health = def.Health;
-            bool auto = fl.Auto;
             try
             {
                 gun.SecondsToOverheat = 1e6f;
                 def.Health = 1e5f;
-                fl.Auto = false;
                 using var s = new Session(NetConfig.MaxPlayers - 1, lag: 0.06f, loss: 0.05f);
                 s.Run(1f);
                 Assert.That(s.Server.Players.Count, Is.EqualTo(NetConfig.MaxPlayers));
@@ -603,7 +574,7 @@ namespace AllTheCircles.Tests
                 int frames = (int)(25f * SimConfig.TickRate);
                 for (int k = 0; k < frames && s.World.State == MatchState.Running; k++)
                 {
-                    // Missiles in the air: 32, the most eight jets can carry, flying on without a seeker so the match goes on.
+                    // Missiles in the air: 32, twice what eight jets carry, flying on without a seeker so the match goes on.
                     for (int id = 20000; s.World.Missiles.Count < missiles; id++)
                         if (!s.World.Missiles.Exists(m => m.Id == id))
                         {
@@ -709,7 +680,6 @@ namespace AllTheCircles.Tests
             {
                 gun.SecondsToOverheat = overheat;
                 def.Health = health;
-                fl.Auto = auto;
             }
         }
 
@@ -1042,8 +1012,6 @@ namespace AllTheCircles.Tests
             (build ?? BuildInfo.Current).Write(w);
             w.Str(name);
             w.I8(team);
-            w.U8(0);
-            w.U8(0);
             w.U8(0); // the rate jet
             w.U64(token);
             return w.Buffer.AsSpan(0, w.Length).ToArray();
@@ -1268,8 +1236,7 @@ namespace AllTheCircles.Tests
             w.U32(0);
             w.Str("Eve");
             w.I8(0);
-            w.U8(0);
-            w.U8(0);
+            w.U8(0); // the rate jet
             w.U64(0);
             wire.Send(0, w.Buffer, w.Length);
             int dropped = s.Server.Dropped;

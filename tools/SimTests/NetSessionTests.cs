@@ -143,11 +143,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void FlaresAreDrawnAndHeardOnTheClockTheirJetIsDrawnOn()
         {
-            var fl = WeaponDefs.Flare;
-            bool auto = fl.Auto;
-            fl.Auto = false; // the button releases flares: the script's, and the bots' own
-            try { FlaresAreDrawnAndHeard(seed: 1); }
-            finally { fl.Auto = auto; }
+            FlaresAreDrawnAndHeard(seed: 1);
         }
 
         private static void FlaresAreDrawnAndHeard(int seed)
@@ -227,7 +223,7 @@ namespace AllTheCircles.Tests
             // One Flares event per pair the server released (each releases two, the last maybe one), heard when it is drawn.
             foreach (var a in n.Server.Aircraft)
             {
-                int pairs = (a.StartFlares - a.Flares + 1) / 2;
+                int pairs = (a.Def.Flares - a.Flares + 1) / 2;
                 Assert.That(heard.Count(h => h.Actor == a.Id), Is.EqualTo(pairs), $"flare events of jet {a.Id}");
             }
             var shownPairs = log.Released.Where(kv => firstShown.ContainsKey(kv.Key))

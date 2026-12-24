@@ -2,7 +2,7 @@ using Godot;
 
 namespace AllTheCircles.Game
 {
-    public enum GameKey { S, Tab, F, Space, Shift, Ctrl, H, R, T, Enter, Escape, Alpha1, Alpha2, Alpha3, F1, W, A, D, Q, E, C, Left, Right, BracketLeft, BracketRight, Alpha4, Up, Down }
+    public enum GameKey { Shift, Enter, Escape, Up, Down }
 
     /// <summary>What the controller's buttons mean right now.</summary>
     public enum PadMode { Fly, Dead, Tsd, Menu, Over }
@@ -14,12 +14,8 @@ namespace AllTheCircles.Game
     /// </summary>
     public static class InputReader
     {
-        private static readonly Key[] Map =
-        {
-            Key.S, Key.Tab, Key.F, Key.Space, Key.Shift, Key.Ctrl, Key.H, Key.R, Key.T,
-            Key.Enter, Key.Escape, Key.Key1, Key.Key2, Key.Key3, Key.F1,
-            Key.W, Key.A, Key.D, Key.Q, Key.E, Key.C, Key.Left, Key.Right, Key.Bracketleft, Key.Bracketright, Key.Key4, Key.Up, Key.Down,
-        };
+        /// <summary>The key of each <see cref="GameKey"/>, in its order. Everything else is a <see cref="Bind"/>.</summary>
+        private static readonly Key[] Map = { Key.Shift, Key.Enter, Key.Escape, Key.Up, Key.Down };
 
         private static readonly bool[] _held = new bool[Map.Length];
         private static readonly bool[] _prev = new bool[Map.Length];

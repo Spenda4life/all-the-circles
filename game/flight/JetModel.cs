@@ -8,7 +8,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// A jet at true size with the nose toward -Z. The rate jet (<see cref="JetLook.F16Model"/>, 15 m long, 10 m span) and
     /// the radius jet (<see cref="JetLook.SuperHornetModel"/>, 18.3 m, 13 m) come from model files (<see cref="JetMesh"/>).
-    /// The looks built in code are kept but unused since 2026-12-23: <see cref="JetLook.F16"/>,
+    /// The looks built in code are kept, though no jet in a match has used them since 2026-12-23 (the flight test still flies the F-16): <see cref="JetLook.F16"/>,
     /// <see cref="JetLook.Mirage2000"/> and <see cref="JetLook.SuperHornet"/>.
     /// The control surfaces move with the flight computer's commands, the nozzles glow with power, and the burner, wingtip
     /// vortices, wing vapour and the vapour cone near Mach 1 come and go with the flight state.

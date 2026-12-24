@@ -18,9 +18,9 @@ static class Jets
         public Func<Airframe, Airframe> Change = f => f;
         /// <summary>Changes to the flight computer's limits for this jet (null: the shared, tunable one itself).</summary>
         public Func<FlyByWire, FlyByWire> ChangeFbw;
-        /// <summary>Missiles on the pylons (the standard loadout carries 4: two pairs).</summary>
+        /// <summary>Missiles carried (<see cref="AircraftDefs.Base"/> carries 4).</summary>
         public int Missiles = 4;
-        /// <summary>Changes to the shared missile for this jet's pylons (null: the shared missile itself).</summary>
+        /// <summary>Changes to the shared missile for this jet (null: the shared missile itself).</summary>
         public Func<MissileDef, MissileDef> ChangeMissile;
 
         /// <summary>A copy of the shared airframe with this variant's changes.</summary>
@@ -59,8 +59,8 @@ static class Jets
         },
         new Variant
         {
-            // A third pair of pylons on a heavier airframe: two more shots, more weight and rail drag on the same wing.
-            Name = "Carrier", Buys = "6 missiles (third pylon pair)", Pays = "+500 kg structure, +2 missiles' weight and rail drag",
+            // A third pair of missiles on a heavier airframe: two more shots, more weight and rail drag on the same wing.
+            Name = "Carrier", Buys = "6 missiles (a third pair)", Pays = "+500 kg structure, +2 missiles' weight and rail drag",
             Change = f => { f.EmptyMass += 500f; return f; }, Missiles = 6,
         },
         // The candidates of #58: each changes one physics or weapon number the #52 decision named.
@@ -80,7 +80,7 @@ static class Jets
         },
         new Variant
         {
-            // Per-jet missile energy instead of more missiles: the same four pylons, a motor that burns 60% longer at the same
+            // Per-jet missile energy instead of more missiles: the same four, with a motor that burns 60% longer at the same
             // thrust, so its missiles keep their speed on a tail chase. Paid in the missiles' weight and drag on the rails.
             Name = "Striker", Buys = "missiles burn 60% longer (8.8 s)", Pays = "+16 kg propellant a missile (102 kg each), rail drag x1.2",
             ChangeMissile = LongBurn,
