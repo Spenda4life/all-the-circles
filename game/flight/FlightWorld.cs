@@ -258,7 +258,7 @@ vec3 paved(vec3 col, vec2 p, float blur, float fine, float grain, float snow) {
     vec3 white = vec3(0.85), yellow = vec3(0.8, 0.6, 0.08);
     // Mown grass round it all, or snow rolled flat.
     vec3 lawn = mix(vec3(0.27, 0.34, 0.13), vec3(0.62, 0.65, 0.70), snow);
-    col = mix(col, lawn * (0.94 + 0.12 * step(0.5, fract(p.y / 60.0))), 0.8 * slab(p, vec2(RUN + 45.0, 0.0), vec2(125.0, L + 60.0), 40.0));
+    col = mix(col, lawn * (0.94 + 0.12 * step(0.5, fract(p.y / 60.0))), 0.7 * slab(p, vec2(RUN + 45.0, 0.0), vec2(125.0, L + 60.0), 40.0));
     // Taxiway, its links to the runway, and the apron the hangars stand on.
     float taxi = slab(p, vec2(TAXI, 0.0), vec2(9.0, L - 8.0), blur);
     vec2 q = vec2(p.x, abs(p.y)); // links at both ends and either side of the middle

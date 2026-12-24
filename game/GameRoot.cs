@@ -1624,6 +1624,7 @@ namespace AllTheCircles.Game
                     Save("menu");
                     while (World.DefenderOf(_seed + 1) == 0) _seed++; // blue, so us, attacks
                     StartMatch();
+                    foreach (var a in World.Aircraft) if (a != Player) a.Pilot = null; // nobody comes for us while we pose
                     if (_shotAt > 0f) _shot = (int)_shotAt; // --shotat=N: from the Nth picture on
                     break;
                 case 1: if (_shotClock > 2.0) Save("attack-start"); break;
@@ -1645,11 +1646,11 @@ namespace AllTheCircles.Game
                     if (_shotClock > 12.5) Save("damaged");
                     break;
                 case 6:
-                    if (first) { PoseOverField(-420f, -1250f, 330f, true); World.Airfield.Health = 0.3f; }
+                    if (first) { PoseOverField(-200f, -700f, 200f, true); World.Airfield.Health = 0.3f; }
                     if (KillCamOfField && _killCamClock > 1.3f) Save("destroyed");
-                    else if (_shotClock > 20.0) GetTree().Quit(1);
+                    else if (_shotClock > 20.0) { GD.Print($"[shot] the field did not fall: {Phase}, health {World.Airfield.Health}, our jet {(Player.Alive ? "up" : Player.DeathCause)}, {World.Winner}"); GetTree().Quit(1); }
                     break;
-                case 7: if (Phase == Phase.Over && !KillCamOn && _shotClock > 1.0) Save("results"); break;
+                case 7: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
                 case 8:
                     if (first) { while (World.DefenderOf(_seed + 1) == 1) _seed++; StartMatch(); _shotClock = 0; }
                     if (_shotClock > 2.0) Save("defend-start");

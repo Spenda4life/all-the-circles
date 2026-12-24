@@ -183,11 +183,6 @@ namespace AllTheCircles.Game
                 h.DesignatedPoint = at.G();
                 h.DesignationLost = lost;
             }
-            else if (_world.World.GetGround(view.DesignatedId) is { Alive: true } g)
-            {
-                h.DesignatedId = g.Id;
-                h.DesignatedPoint = g.AimPoint.G();
-            }
             h.Padlock = view.Padlock;
             h.TsdLarge = view.TsdLarge;
             h.TsdZoom = view.TsdZoom;

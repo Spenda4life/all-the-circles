@@ -11,7 +11,7 @@ namespace AllTheCircles.Game
     /// </summary>
     public sealed class BlastFx
     {
-        private struct Bit { public Vector3 Pos, Vel; public float Age, Life, Size0, Size1, Spin, Drag, Fall; public bool Ember, Cold; }
+        private struct Bit { public Vector3 Pos, Vel; public float Age, Life, Size0, Size1, Spin, Drag, Fall, Hot; public bool Ember, Cold; }
 
         private readonly MultiMesh _smoke, _fire;
         private float[] _smokeBuf = new float[0], _fireBuf = new float[0];
@@ -45,7 +45,7 @@ namespace AllTheCircles.Game
                 _bits.Add(new Bit
                 {
                     Pos = at + Way() * 2f * size, Vel = drift * _rng.RandfRange(0.1f, 0.5f) + Way() * _rng.RandfRange(5f, 55f) * size, Drag = 4f / last,
-                    Life = _rng.RandfRange(0.7f, 1.6f) * last, Size0 = _rng.RandfRange(3f, 6f) * size, Size1 = _rng.RandfRange(9f, 17f) * size, Spin = _rng.RandfRange(0f, Mathf.Tau),
+                    Life = _rng.RandfRange(0.7f, 1.6f) * last, Size0 = _rng.RandfRange(3f, 6f) * size, Size1 = _rng.RandfRange(9f, 17f) * size, Spin = _rng.RandfRange(0f, Mathf.Tau), Hot = 0.6f * last,
                 });
             for (int i = 0; i < 45; i++)
                 _bits.Add(new Bit
@@ -89,7 +89,7 @@ namespace AllTheCircles.Game
             foreach (var b in _bits)
             {
                 float t = b.Age / b.Life, size = Mathf.Lerp(b.Size0, b.Size1, Mathf.Sqrt(t));
-                float heat = b.Cold ? 0f : Mathf.Clamp(1f - b.Age / (b.Ember ? b.Life : 0.6f), 0f, 1f);
+                float heat = b.Cold ? 0f : Mathf.Clamp(1f - b.Age / (b.Ember ? b.Life : b.Hot), 0f, 1f);
                 var turned = face * new Basis(Vector3.Back, b.Spin + t);
                 if (!b.Ember)
                 {

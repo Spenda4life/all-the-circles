@@ -110,6 +110,7 @@ namespace AllTheCircles.Game
             Cam.Fov = view.Fov;
             _fx.Smoke.Draw(Cam);
             _blast.Draw(slow, Cam);
+            _field?.Update(FieldShare, slow, Cam);
             _scenery.Follow(Cam, Vector3.Zero);
             _flightHud.Visible = false;
             if (_killReplay.Done) EndKillCam();
@@ -121,11 +122,16 @@ namespace AllTheCircles.Game
         {
             var f = World.Airfield;
             float round = f.Heading + Mathf.DegToRad(3f * _killCamClock - 62f); // off the way the runway lies, over to its left
-            var off = new Vector3(Mathf.Sin(round), 0f, -Mathf.Cos(round))* 430f;
-            Cam.Position = f.Position.G() + off + Vector3.Up * 120f;
-            Cam.LookAt(f.Position.G() + Vector3.Up * 45f, Vector3.Up);
+            var off = new Vector3(Mathf.Sin(round), 0f, -Mathf.Cos(round))* 300f;
+            Cam.Position = f.Position.G() + off + Vector3.Up * 75f;
+            Cam.LookAt(f.Position.G() + Vector3.Up * 38f, Vector3.Up);
             Cam.Fov = 55f;
-            SyncViews(World, dt, true);
+            // Just the field: the jets, missiles and rounds of the last tick would hang still in the air.
+            foreach (var v in _aircraftViews.Values) v.Visible = false;
+            foreach (var v in _missileViews.Values) v.Visible = false;
+            _fx.SyncBullets(new List<Bullet>());
+            _fx.SyncFlares(new List<Flare>(), 1f, dt);
+            _fx.Smoke.Age(dt);
             _fx.Update(dt);
             _field.Update(FieldShare, dt, Cam);
             _fx.Smoke.Draw(Cam);

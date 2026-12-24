@@ -94,7 +94,7 @@ namespace AllTheCircles.Game
                 {
                     // The end of it: the tanks and the hangars go up one after another.
                     float t = _clock;
-                    foreach (var s in _sites) { _due.Add((t, s.At, 3.2f)); t += 0.35f; }
+                    foreach (var s in _sites) { _due.Add((t, s.At, 3.6f)); t += 0.4f; }
                     _due.Add((_clock + 0.15f, _field.Position.G(), 5f));
                 }
                 foreach (var s in _sites)
@@ -128,7 +128,7 @@ namespace AllTheCircles.Game
         /// <summary>The smoke columns and flames, worked out from the clock alone: nothing to catch up when the debrief jumps.</summary>
         private void DrawFires(Camera3D cam)
         {
-            const int Puffs = 70, Flames = 12;
+            const int Puffs = 70, Flames = 26;
             var face = cam.GlobalTransform.Basis;
             Vector3 eye = cam.GlobalPosition;
             int smoke = 0, fire = 0;
@@ -157,7 +157,7 @@ namespace AllTheCircles.Game
                     int n = k + 100 * (int)(Mathf.Floor(turn) % 97); // each flame somewhere new
                     var at = s.At + new Vector3((Rand(i, n, 5) - 0.5f) * s.Spread * 1.3f, 14f * t, (Rand(i, n, 6) - 0.5f) * s.Spread * 1.3f);
                     float size = Mathf.Lerp(15f, 5f, t) * (0.7f + 0.7f * Rand(i, n, 7));
-                    FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * size), at, new Color(2.2f, 1.1f - 0.5f * t, 0.22f, 0.9f * Mathf.Sin(t * Mathf.Pi)));
+                    FlareFx.Put(_fireBuf, fire++, face * Basis.FromScale(new Vector3(size, size * 1.7f, size)), at, new Color(1.5f, 0.62f - 0.3f * t, 0.07f, 0.8f * Mathf.Sin(t * Mathf.Pi)));
                 }
             }
             FlareFx.End(_smoke, _smokeBuf, smoke);
