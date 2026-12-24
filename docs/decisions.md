@@ -1601,7 +1601,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).**
 - **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
-- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **Six pictures** (four since 2026-12-24, see that entry)**:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
 - **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
 - **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
 - **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
@@ -1899,3 +1899,21 @@ The flares do most of it; turning earlier than 3 s adds nothing. 2 s was taken o
 At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-outs, and 4v4 stays at 171 s with none. The jets' balance does not move by more than chance (±4 points in the rows of 800).
 
 **The cost: bots fly into hills more.** Ground crashes go from 11 to 40 over the 180 free-for-alls, and from 16 to 41 in the 2,400 1v1s: slow, low bots turning back for the middle among the mountains. Four other rules for the turn home were tried; each lost as many jets or more. Team matches have almost none.
+
+## No wobble at slow speed (2026-12-24)
+
+**Owner's ask, after flying 0.7.0.** "At slow speeds the jets seem to get into this weird wobble. It's not fun. If we can damp that out somehow or figure out what is causing it that'd be good."
+
+**Found, two causes, both in the flight model and neither in the drawn shake or the online smoothing:**
+1. New in 0.7.0: the wing rock added with the gradual stall, a 1.1 Hz roll push past the alpha limit. Holding the limiter off for 1.3 s of every 2 s at 70 to 140 m/s, the jet spent 7 to 8 of 12 s in that band, rolling left and right at up to 45°/s with 5° of sideslip. In 0.6.0 the same pull was in the band for under 1 s before it stalled.
+2. Older, in 0.6.0 too: below about 60 m/s (117 kt), letting go of a roll left the nose wagging. The computer swung stray sideslip out at up to 0.3 rad/s, but so slow the rudder needs most of a second to stop that, so it overshot each way with the rudder on its stops. The rate jet at 50 m/s still swung 7° of sideslip after 5 s.
+
+**Done.** The rock is removed (code and F1 slider), not turned down: any size of it is a wobble nobody asked for, and the shake, sound, rumble, vapour and horn already warn. The sideslip correction now plans to stop with half the rudder (`YawBrakeShare`), the rule pitch already had. The stall's timing, break and recovery are otherwise untouched. The wing that drops first is again the way the jet rolls or slips, else chance; the rock used to pick it.
+
+**Measured.** Balance benchmark with Hard bots, 3,000 fights before and after, share the rate jet wins (±3): two-circle 63% and 61%, one-circle 38% and 39%, nothing set 49% and 47%. After a roll at 50 to 80 m/s the sideslip is still within 1° in both jets. Rejected: a smaller rock, and rolling more gently when slow, which would dull the stick to hide the wag. Protocol 31, replay version 14.
+
+## 2026-12-24: Two tiles come off the start screen
+
+**Owner's ask.** Remove the "Last team flying wins" and "Up close, use the gun" tiles from the start screen.
+
+**Calls (agent).** The other four (donuts, fight your fight, missiles, shaking a missile off) fill the same space two by two, so each is wider. Their words and pictures are unchanged. The two removed pictures' code is deleted; git has it.

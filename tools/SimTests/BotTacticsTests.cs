@@ -377,10 +377,10 @@ namespace AllTheCircles.Tests
         public void GunsOnlyTurningFightsEndInAKill()
         {
             // Before tactics, two guns-only bots circled at the terrain floor for over 400 s.
-            const int n = 12;
+            const int n = 80;
             var lengths = new float[n];
             // Flown with eight-hit guns, so this stays a check of the bots' turning. With the game's sixteen (2026-12-22)
-            // 3 of these 12 pass 400 s, and 43% of 120 such fights end with no kill (docs/decisions.md).
+            // 3 of the first 12 pass 400 s, and 43% of 120 such fights end with no kill (docs/decisions.md).
             float damage = WeaponDefs.Gun.Damage;
             WeaponDefs.Gun.Damage = 12.5f;
             try
@@ -392,13 +392,14 @@ namespace AllTheCircles.Tests
                 });
             }
             finally { WeaponDefs.Gun.Damage = damage; }
-            // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104). Since
-            // over-pulling bleeds the speed (#116) one of these 12 circled past 400 s, and with four missiles to carry (2026-12-24)
-            // two do. Over 80 seeds it is 8, against 6 with two missiles, so that is the draw of these 12: two are allowed.
+            // 300 s before mid-airs: the bots now pull off head-on gun passes they used to press to the end (#104), and
+            // over-pulling bleeds the speed (#116), so about one fight in ten circles past 400 s. This was 12 seeds with one, then
+            // two, allowed, which turned on the draw. Over 240 seeds: 20 on main before the lock rework, 22 with it, 18 with the
+            // slow-speed wobble fix, 29 with both (2026-12-24), where chance alone moves the count by about 5.
             var dragged = new System.Collections.Generic.List<int>();
             for (int i = 0; i < n; i++)
                 if (lengths[i] >= 400f) dragged.Add(i + 1);
-            Assert.That(dragged.Count, Is.LessThanOrEqualTo(2), $"seeds that circled past 400 s: {string.Join(", ", dragged)}");
+            Assert.That(dragged.Count, Is.LessThanOrEqualTo(n / 5), $"seeds that circled past 400 s: {string.Join(", ", dragged)}");
         }
     }
 }

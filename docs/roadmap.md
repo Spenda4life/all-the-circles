@@ -94,7 +94,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Limiter off when fast pulls to 1.5 times the g limit, energy for turn, and hard turns take a third more threat off a missile (owner's asks 2026-12-22); bots don't use it yet
 - [x] Over-g slowly blacks out the screen from the edges in, and clears when you ease off (owner's ask 2026-12-22)
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
-- [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in six moving pictures and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
+- [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in four moving pictures (six at first; winning and the gun taken off 2026-12-24) and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
 - [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
 - [x] Lock rework (owner's asks 2026-12-24): lock from heat, aspect and boresight with no distance effect, missiles that track for as long as they have lock and lose it by how hard they must pull, four missiles, 120 flares, a missile camera, better missiles and smoke; play-test it
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
