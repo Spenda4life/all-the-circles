@@ -382,10 +382,10 @@ namespace AllTheCircles.Sim
             float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);
             a.SamTime += dt;
             float now = before + dt;
-            if (now >= 0f && (before < 0f || MathF.Floor(now / every) > MathF.Floor(before / every))) LaunchSam(a);
+            if (now >= 0f && (before < 0f || MathF.Floor(now / every) > MathF.Floor(before / every))) LaunchSam(a, (int)(now / every));
         }
 
-        private void LaunchSam(Aircraft target)
+        private void LaunchSam(Aircraft target, int before)
         {
             Vector3 from = SamSites.Position(this, SamSites.Nearest(this, target.Position), Time) + new Vector3(0, 5f, 0);
             Vector3 to = SimMath.SafeNormalize(target.Position - from, SimMath.Up);
@@ -394,7 +394,7 @@ namespace AllTheCircles.Sim
             var m = new Missile
             {
                 Id = _nextId++, Def = WeaponDefs.Sam, ShooterId = SamSites.ShooterId, Team = SamSites.Team, TargetId = target.Id, TrackId = target.Id,
-                Position = from, PrevPosition = from, Velocity = to * 60f, Mass = WeaponDefs.Sam.LaunchMass, Lock = SimConfig.SamLock,
+                Position = from, PrevPosition = from, Velocity = to * 60f, Mass = WeaponDefs.Sam.LaunchMass, Lock = Math.Min(WeaponDefs.Lock.Max, SimConfig.SamLock + before * SimConfig.SamLockStep),
             };
             Missiles.Add(m);
             Emit(SimEventType.MissileLaunched, -1, target.Id, from, $"SAM site fired at {target.Name}");

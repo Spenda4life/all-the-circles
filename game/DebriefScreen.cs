@@ -62,6 +62,7 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _jetModels = new List<Node3D>();
         private readonly List<Label3D> _labels = new List<Label3D>();
         private readonly List<Label3D> _values = new List<Label3D>();
+        private SamTrucks _samTrucks;
         private readonly Dictionary<MissileTrack, Node3D> _missiles = new Dictionary<MissileTrack, Node3D>();
         private ImmediateMesh _paths;
         private StandardMaterial3D _pathMaterial;
@@ -340,6 +341,7 @@ namespace AllTheCircles.Game
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
             _fx = new FxSystem(_root);
+            _root.AddChild(_samTrucks = new SamTrucks());
             _paths = new ImmediateMesh();
             _root.AddChild(new MeshInstance3D { Name = "Paths", Mesh = _paths, MaterialOverride = _pathMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             foreach (var j in d.Jets)
@@ -450,6 +452,7 @@ namespace AllTheCircles.Game
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
             }
 
+            if (_world != null) _samTrucks.Show(_world.World, now);
             var seen = new HashSet<MissileTrack>();
             foreach (var (m, at) in p.Missiles)
             {

@@ -1031,19 +1031,18 @@ namespace AllTheCircles.Game
                 Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
-            if (me.OutOfBoundsTime > 0)
-            {
-                Text(R(0, cy, W, 40 * _scale), $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Warn));
-                return;
-            }
-            // The SAM ring (#113): one quiet line, only when it is close in time or distance.
-            float toStart = SimConfig.RingStart - w.Time;
-            float gap = SimConfig.ArenaRadiusAt(w.Time) - Mathf.Sqrt(me.Position.X * me.Position.X + me.Position.Z * me.Position.Z);
-            if (SimConfig.RingStart < w.TimeLimit && toStart > 0f && toStart < 30f)
-                Text(R(0, cy, W, 26 * _scale), $"SAM ring closes in {toStart:0}s", _labelCenter.With(Amber));
-            else if (gap < 3000f)
-                Text(R(0, cy, W, 26 * _scale), $"SAM ring {Conv.Nm(gap)}", _labelCenter.With(Amber));
+            // The SAM sites: one quiet line as they come, and when their reach is close; a loud one inside it.
+            float toSpawn = SimConfig.SamSpawnTime - w.Time, room = SamSites.Room(w, me.Position, w.Time);
+            if (room < 0f)
+                Text(R(0, cy, W, 40 * _scale), "IN SAM RANGE: TURN BACK", _big.With(Warn));
+            else if (SamSites.Used && toSpawn > 0f && toSpawn < SamWarnTime)
+                Text(R(0, cy, W, 26 * _scale), $"SAM trucks arrive in {toSpawn:0}s", _labelCenter.With(Amber));
+            else if (room < 3000f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM range {Conv.Nm(room)}", _labelCenter.With(Amber));
         }
+
+        /// <summary>Seconds before the SAM trucks spawn that the HUD and the TSD say so.</summary>
+        private const float SamWarnTime = 30f;
 
         private void DrawTeamStatus(World w)
         {

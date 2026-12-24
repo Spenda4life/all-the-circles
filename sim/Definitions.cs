@@ -302,7 +302,8 @@ namespace AllTheCircles.Sim
         public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
         public static float SamFirstShot = 4f;        // s in reach before the first missile...
         public static float SamInterval = 8f;         // ...and between the next ones
-        public static float SamLock = 100f;           // the lock one leaves with
+        public static float SamLock = 100f;           // the lock the first one leaves with...
+        public static float SamLockStep = 15f;        // ...and how much more each one after it has, so nobody can sit out there dodging
         public const float SamLaunchPitch = 35f;      // deg above the horizon at least, to clear the ground round the truck
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner

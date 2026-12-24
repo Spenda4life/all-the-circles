@@ -144,6 +144,7 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
+        private readonly SamTrucks _samTrucks = new SamTrucks();
         private FxSystem _fx;
         private Hud _hud;
         /// <summary>Replays and net logs of every match (issue #94).</summary>
@@ -175,6 +176,7 @@ namespace AllTheCircles.Game
             _worldRoot = new Node3D { Name = "MatchObjects" };
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
+            _worldRoot.AddChild(_samTrucks);
             AddChild(MissileCam = new MissileCam());
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
@@ -1439,6 +1441,7 @@ namespace AllTheCircles.Game
                 _fx.Smoke.LayRocket(id, false, Vector3.Zero, 0f);
             }
 
+            _samTrucks.Show(w, w.Time + (_alpha - 1f) * SimConfig.Dt);
             _fx.SyncBullets(w.Bullets, w == World ? 0.6f : KillCamTracer);
             _fx.SyncFlares(w.Flares, _alpha, frozen ? 0f : dt);
             _fx.Smoke.Age(frozen ? 0f : dt);

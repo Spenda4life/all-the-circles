@@ -31,7 +31,7 @@ namespace AllTheCircles.Game
             string gun = Prompt(Bind.Gun), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
             int hits = Mathf.CeilToInt(AircraftDefs.Get(Root.PlayerJet).Health / Mathf.Max(WeaponDefs.Gun.Damage, 0.01f));
 
-            Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
+            Card(0, wing, "Shoot them all down. SAM trucks drive in from all sides: stay clear, they fire missiles.", PicSams);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
             Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
             Card(3, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
@@ -88,38 +88,42 @@ namespace AllTheCircles.Game
 
         // ---- the pictures
 
-        /// <summary>The SAM ring closing over a fight from above; the jet that stays out is shot down.</summary>
-        private void PicRing()
+        /// <summary>SAM trucks closing on a fight from above; the jet that stays out is shot down by one's missile.</summary>
+        private void PicSams()
         {
             float t = Loop(8f), close = Step(1f, 5.5f, t);
             var c = new Vector2(PicW / 2f, PicH / 2f);
-            const float full = 104f;
-            float r = Mathf.Lerp(full, 48f, close);
-            // Outside the ring, inside where it began: danger.
-            DrawArc(c, (full + r) / 2f, 0, Mathf.Tau, 64, new Color(Warn, 0.22f), Mathf.Max(full - r, 0.1f));
-            DrawArc(c, full, 0, Mathf.Tau, 64, new Color(1, 1, 1, 0.15f), 1.5f, true);
-            DrawArc(c, r, 0, Mathf.Tau, 64, Amber, 3f, true);
-            if (close is > 0f and < 1f)
-                for (int i = 0; i < 4; i++)
-                {
-                    var d = Vector2.FromAngle(Mathf.Pi / 4f + i * Mathf.Pi / 2f);
-                    var n = new Vector2(-d.Y, d.X);
-                    var tip = c + d * (r + 6);
-                    DrawPolyline(new[] { tip + d * 9 + n * 8, tip, tip + d * 9 - n * 8 }, Amber, 3f, true);
-                }
-            float a = t * 0.8f;
-            Dart(c + Vector2.FromAngle(a) * 27f, a + Mathf.Pi / 2f, BlueJet, 10f);
-            Dart(c + Vector2.FromAngle(a + Mathf.Pi) * 27f, a + Mathf.Pi * 1.5f, RedJet, 10f);
-            // One red jet stays where it was as the ring passes it.
-            var late = c + new Vector2(76f, -28f);
-            if (t < 6f) Dart(late, -0.5f, RedJet, 10f);
-            else
+            const int trucks = 8;
+            float r = Mathf.Lerp(108f, 72f, close), clear = r - 26f;
+            DrawArc(c, clear + 32f, 0, Mathf.Tau, 64, new Color(Warn, 0.18f), 64f); // what they reach
+            DrawArc(c, clear, 0, Mathf.Tau, 64, new Color(Amber, 0.7f), 2f, true);
+            for (int i = 0; i < trucks; i++)
             {
-                float x = 9f;
+                float at = (i + 0.5f) * Mathf.Tau / trucks;
+                DrawSetTransform(_picAt + (c + Vector2.FromAngle(at) * r) * _howScale, at + Mathf.Pi, Vector2.One * _howScale);
+                DrawRect(new Rect2(-9f, -5f, 13f, 10f), Amber);        // the launcher
+                DrawRect(new Rect2(5f, -4f, 5f, 8f), Amber.Darkened(0.25f)); // the cab
+            }
+            Pen(true);
+            float a = t * 0.8f;
+            Dart(c + Vector2.FromAngle(a) * 24f, a + Mathf.Pi / 2f, BlueJet, 9f);
+            Dart(c + Vector2.FromAngle(a + Mathf.Pi) * 24f, a + Mathf.Pi * 1.5f, RedJet, 9f);
+            // One red jet stays where it was as their reach passes it, and the nearest truck fires.
+            var late = c + new Vector2(64f, -8f);
+            var from = c + Vector2.FromAngle(-0.5f * Mathf.Tau / trucks) * r;
+            if (t < 6f) Dart(late, -0.5f, RedJet, 9f);
+            if (t is > 5f and < 6f)
+            {
+                var tip = from.Lerp(late, Step(5f, 6f, t));
+                DrawLine(from, tip, new Color(1, 1, 1, 0.6f), 2f, true);
+                DrawCircle(tip, 2.5f, Colors.White);
+            }
+            if (t >= 6f)
+            {
+                const float x = 8f;
                 DrawLine(late - new Vector2(x, x), late + new Vector2(x, x), Warn, 4f, true);
                 DrawLine(late - new Vector2(x, -x), late + new Vector2(x, -x), Warn, 4f, true);
             }
-            if (t is > 4f and < 6f) Word(late.X + 62f, late.Y, "GET INSIDE", Warn, 13f);
         }
 
         /// <summary>The two readings of a donut, drawn with the sizes it has in flight.</summary>
