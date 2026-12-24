@@ -110,7 +110,7 @@ namespace AllTheCircles.Game
             flame.Visible = burning;
             if (!burning) return;
             flame.Scale = new Vector3(1f, 1f, (float)GD.RandRange(0.8, 1.15));
-            flame.GetNode<Node3D>("Halo").Scale = Vector3.One * 2.5f * Mathf.Max(1f, eye.DistanceTo(missile.Position) / 350f);
+            flame.GetNode<Node3D>("Halo").Scale = Vector3.One * 3f * Mathf.Max(1f, eye.DistanceTo(missile.Position) / 150f);
         }
 
         private static readonly QuadMesh HaloMesh = new QuadMesh();

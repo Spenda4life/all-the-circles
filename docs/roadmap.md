@@ -37,6 +37,8 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] Every packet fits one 1,200-byte datagram at 4v4, gun rounds included: snapshots made per client and packed, rounds named and flown by the client (#76)
 - [x] The host survives garbage, hostile and badly ordered packets: every receive path checked and bounded, packets speak only for their own address, strangers forgotten, a fuzz and forged-packet tests (#77)
 - [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
+- [x] The host's lobby shows the public address friends type, with Copy and Hide (owner's ask, 2026-12-24)
+- [ ] Connect without port forwarding, by swapping addresses (owner's ask, 2026-12-24): built as a test and passes through simulated routers; still to try between two homes
 - [ ] A relay or rented server, so nobody has to forward a port
 
 ## Paused: find the game
@@ -93,6 +95,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
 - [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in six moving pictures and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
 - [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
+- [x] Lock rework (owner's asks 2026-12-24): lock from heat, aspect and boresight with no distance effect, missiles that track for as long as they have lock and lose it by how hard they must pull, four missiles, 120 flares, a missile camera, better missiles and smoke; play-test it
 - [x] Speed donut on every enemy (owner's pick 2026-12-19): ring fill = speed from stall to top speed, range the only number, the designated one white with corner brackets
 - [x] HUD situational awareness (owner's ask 2026-12-12): heading tape at the top, enemy tags cut to range and airspeed, altitudes in feet, distances in NM, the lock-cone ring around the nose removed
 - [x] Tactical situation display (owner's ask 2026-12-13): the radar scope is a heading-up TSD (own ship low, auto range 20 to 2.5 NM; friendlies and held enemies in full, ground-radar pings that fade), and a match starts flying instead of on the map
@@ -142,7 +145,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
 - [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
 - [x] A stronger burner boost for the radius jet, so it gets its speed back (owner's ask, 2026-12-23)
-- [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, threat to cost more in a turning fight, or bots that keep their speed
+- [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, heat to cost more in a turning fight, or bots that keep their speed
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)

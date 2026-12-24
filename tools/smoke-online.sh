@@ -9,7 +9,7 @@
 # again with the same --token, it must take its jet back); 4 the debrief online (issue #139): a short match (--tuning puts
 # the teams 4 km apart) that the host records; the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
 # results screen, the host opens its debrief at 8x a few seconds later (--hostdebrief), and the join copy watches it
-# (--fetchdebrief): its debrief opens when the host's does, follows it to the end, and must still be in the game then.
+# (--fetchdebrief), its own dev settings differing from the host's: its debrief opens when the host's does, follows it to the end, and must still be in the game then.
 # Exit: 0 all pass; 1 a failure (both outputs printed); 2 could not run (names what is missing); 3 only known failures.
 set -u
 
@@ -151,16 +151,19 @@ rejoin() {
 # The debrief online: the host shares its replay when the match ends, opens its debrief at 8x 4 s later and stays 3 s past
 # its end; the join copy fetches the replay, watches the host's debrief to the end and quits.
 debrief() {
-    local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp hk jk tune="$TMP/short-match.txt" m
+    local run=4 h="$TMP/run4-host.log" j="$TMP/run4-join.log" hp jp hk jk tune="$TMP/short-match.txt" own="$TMP/friends-own.txt" m
     say "run 4: the debrief online"
     printf 'General.Team start distance (m) = 4000\n' >"$tune"
-    command -v cygpath >/dev/null && tune="$(cygpath -m "$tune")" # Git Bash: Godot wants a Windows path
+    # The friend's own dev settings differ: an online match flies the host's only, and so does its debrief.
+    printf 'General.Team start distance (m) = 20000\nGun.Damage per hit = 50\nGun.Spread (x0.001 rad, 0 = none) = 10\nFlight feel.Max g = 5\n' >"$own"
+    command -v cygpath >/dev/null && { tune="$(cygpath -m "$tune")"; own="$(cygpath -m "$own")"; } # Git Bash: Godot wants a Windows path
     RECORD=1 start "$h" 300 --host --autostart=2 --quit=240 --hostdebrief --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED
     sleep 2
-    start "$j" 300 --join=127.0.0.1 --quit=240 --fetchdebrief --netlag=50 --netloss=5 --token=5A0A0A0A0A0A0006; jp=$STARTED
+    start "$j" 300 --join=127.0.0.1 --quit=240 --fetchdebrief --tuning="$own" --netlag=50 --netloss=5 --token=5A0A0A0A0A0A0006; jp=$STARTED
     finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
     host_ok "$run" "$h"; client_ok "$run" "$j" join
     clean "$run" "$h" host; clean "$run" "$j" join
+    grep -q '^\[tuning\] .*Damage per hit = 50' "$j" || fail "$run" "the join copy never took its own different settings"
     grep -q '^\[debrief\] fetched the host.s replay: .*hash ok' "$j" || fail "$run" "join never printed '[debrief] fetched the host's replay ... hash ok'"
     grep -q '^\[debrief\] reached the end: ' "$j" || fail "$run" "join's debrief never printed '[debrief] reached the end'"
     grep -q '^\[debrief\] reached the end: .*held yes' "$j" || fail "$run" "the host's replay did not hold on the join copy"

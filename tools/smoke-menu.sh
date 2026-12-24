@@ -28,7 +28,7 @@ if [ ! -d .godot ]; then
     [ -d .godot ] || { cat "$TMP/import.log"; cannot "Godot import made no .godot/"; }
 fi
 
-timeout -s KILL 180 "$GODOT" --headless --path "$ROOT" -- --menu-dump --noupdatecheck --noportmap --port=$((47970 + RANDOM % 20)) >"$TMP/menu.log" 2>&1
+timeout -s KILL 180 "$GODOT" --headless --path "$ROOT" -- --menu-dump --noupdatecheck --noportmap --stun=127.0.0.1:9 --port=$((47970 + RANDOM % 20)) >"$TMP/menu.log" 2>&1
 rc=$?
 if [ "$rc" -eq 0 ] && grep -q '^\[menu\] ok' "$TMP/menu.log" && ! grep -qE 'Unhandled exception|ERROR:' "$TMP/menu.log"; then
     grep '^\[menu\]' "$TMP/menu.log"; say "PASS: the Esc menu on every screen"; exit 0

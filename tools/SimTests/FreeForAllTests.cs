@@ -13,7 +13,7 @@ namespace AllTheCircles.Tests
     [TestFixture]
     public class FreeForAllTests
     {
-        private static MatchStart Start(int jets, int seed = 77) => new MatchStart { Seed = seed, FreeForAll = jets, Tuning = Tuning.ExportShared() };
+        private static MatchStart Start(int jets, int seed = 77) => new MatchStart { Seed = seed, FreeForAll = jets, Tuning = Tuning.ShareForMatch() };
 
         private static World Parked(int jets)
         {

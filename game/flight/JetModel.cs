@@ -19,7 +19,8 @@ namespace AllTheCircles.Game
         private Quaternion _aileronAxisL, _aileronAxisR;
         private readonly List<(Node3D pivot, Quaternion axis)> _rudders = new List<(Node3D, Quaternion)>();
         private readonly List<Node3D> _flames = new List<Node3D>();
-        private ShaderMaterial _flameMat, _vapourMat, _coneMat, _stallMat;
+        private ShaderMaterial _flameMat, _coneMat;
+        private WingVapour _vapour;
         private StandardMaterial3D _nozzleGlow;
         private OmniLight3D _burnerLight;
         private VortexTrail _tipL, _tipR;
@@ -31,7 +32,7 @@ namespace AllTheCircles.Game
         /// <summary>Set before adding to the tree: which jet to draw.</summary>
         public JetLook Look = JetLook.F16;
 
-        // Wing planform of the built look (right side), for the vapour sheets.
+        // Wing planform of the built look (right side), for the wing vapour.
         private Vector3 _wingRootLE, _wingTipLE;
         private float _wingRootChord, _wingTipChord;
 
@@ -58,6 +59,8 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ from model files
 
+        private const string F16File = "res://game/models/f16.jet", HornetFile = "res://game/models/f18f.jet";
+
         private void BuildFromFile()
         {
             bool f18 = Look == JetLook.SuperHornetModel;
@@ -70,7 +73,7 @@ namespace AllTheCircles.Game
                 JetMesh.Paint.Frame => dark, JetMesh.Paint.Seat => new Color(0.24f, 0.24f, 0.25f), JetMesh.Paint.DarkMetal => dark, _ => paint,
             };
             var glass = JetStyle.Glass(f18 ? new Color(0.08f, 0.1f, 0.12f) : new Color(0.32f, 0.26f, 0.12f));
-            foreach (var part in JetMesh.Load(f18 ? "res://game/models/f18f.jet" : "res://game/models/f16.jet"))
+            foreach (var part in JetMesh.Load(f18 ? HornetFile : F16File))
             {
                 var pivot = new Node3D { Position = part.Pivot, Name = part.Name.Length > 0 ? part.Name : "airframe" };
                 AddChild(pivot);
@@ -502,40 +505,17 @@ void fragment() {
 
         private void BuildVapour(float size)
         {
-            // A sheet over each wing that clouds up when pulling hard in damp air.
-            _vapourMat = new ShaderMaterial { Shader = new Shader { Code = VapourShader } };
-            _vapourMat.SetShaderParameter("noise", new NoiseTexture2D
+            string file = Look == JetLook.SuperHornetModel ? HornetFile : Look == JetLook.F16Model ? F16File : null;
+            _vapour = WingVapour.Create(file, _wingRootLE, _wingRootChord, _wingTipLE, _wingTipChord);
+            AddChild(_vapour);
+
+            // The vapour cone: a shell around the middle of the jet near Mach 1.
+            _coneMat = new ShaderMaterial { Shader = new Shader { Code = ConeShader } };
+            _coneMat.SetShaderParameter("noise", new NoiseTexture2D
             {
                 Width = 128, Height = 128, Seamless = true,
                 Noise = new FastNoiseLite { Frequency = 0.05f, FractalOctaves = 3 },
             });
-            float y = _wingRootLE.Y;
-            foreach (int side in new[] { -1, 1 })
-            {
-                var sheet = new MeshBuilder();
-                Vector3 r = M(_wingRootLE + new Vector3(0f, 0.17f, 0.4f), side), t = M(_wingTipLE + new Vector3(-0.5f, 0.11f, 0.1f), side);
-                sheet.Sheet(r, r + Vector3.Back * _wingRootChord * 0.85f, t + Vector3.Back * _wingTipChord, t);
-                AddChild(new MeshInstance3D { Mesh = sheet.Build(), MaterialOverride = _vapourMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            }
-
-            // Past the limit, into the stall: a thick cloud standing up off each wing and rolling back, as a jet makes
-            // at a very high angle of attack. Big on purpose: it says from far off that this jet is dumping its energy.
-            _stallMat = new ShaderMaterial { Shader = _vapourMat.Shader };
-            _stallMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
-            float rx = _wingRootLE.X, tx = _wingTipLE.X + 0.3f, mx = Mathf.Lerp(rx, tx, 0.4f), z = _wingRootLE.Z;
-            foreach (int side in new[] { -1, 1 })
-            {
-                var cloud = new MeshBuilder();
-                cloud.Sheet(new Vector3(rx * side, y + 0.6f, z - 0.1f), new Vector3(rx * side, y + 2.3f * size, z + 6.8f * size),
-                            new Vector3(tx * side, y + 1.3f * size, z + 4.7f * size), new Vector3(tx * side, y + 0.4f, z + 0.7f));
-                cloud.Sheet(new Vector3(mx * side, y + 0.2f, z + 0.4f), new Vector3(mx * side, y + 0.3f, z + 5.9f * size),
-                            new Vector3((mx + 0.4f) * side, y + 3.3f * size, z + 7.1f * size), new Vector3((mx + 0.4f) * side, y + 2f * size, z + 1.1f));
-                AddChild(new MeshInstance3D { Mesh = cloud.Build(), MaterialOverride = _stallMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            }
-
-            // The vapour cone: a shell around the middle of the jet near Mach 1.
-            _coneMat = new ShaderMaterial { Shader = new Shader { Code = ConeShader } };
-            _coneMat.SetShaderParameter("noise", _vapourMat.GetShaderParameter("noise"));
             AddChild(new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = 1.2f * size, BottomRadius = 4.6f * size, Height = 6f * size, RadialSegments = 40, Rings = 6, CapTop = false, CapBottom = false },
@@ -545,19 +525,6 @@ void fragment() {
                 Position = new Vector3(0f, 0f, _wingRootLE.Z + 2.1f),
             });
         }
-
-        private const string VapourShader = @"
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform sampler2D noise : repeat_enable, filter_linear;
-uniform float amount = 0.0;
-void fragment() {
-    float n = texture(noise, UV * vec2(1.0, 0.7) + vec2(0.0, TIME * 2.5)).r;
-    float edge = smoothstep(0.0, 0.25, UV.x) * smoothstep(1.0, 0.6, UV.x) * smoothstep(0.0, 0.15, UV.y) * smoothstep(1.0, 0.8, UV.y);
-    ALBEDO = vec3(0.95, 0.97, 1.0);
-    ALPHA = clamp((n - 0.35) * 2.0, 0.0, 1.0) * edge * amount * 0.75;
-}
-";
 
         private const string ConeShader = @"
 shader_type spatial;
@@ -580,10 +547,10 @@ void fragment() {
 
         /// <summary>
         /// The build-up to the stall, for every jet in view (<see cref="StallFeel"/>): the drawn jet shudders on its flight path, and
-        /// the vapour comes on in steps that can be read: a flickering sheet over the wings from the buffet's onset to the limit,
+        /// the vapour comes on in steps that can be read: a flickering plume over the wings from the buffet's onset to the limit,
         /// then the cloud off the wings from just short of the limit, thickest at the stall.
         /// </summary>
-        private void BuffetLook(FlightBody b, float damp, float air, float dt, bool frozen)
+        private (float wing, float stall) BuffetLook(FlightBody b, float damp, float air, float dt, bool frozen)
         {
             if (!frozen) _shudder += dt * 24f;
             float light = StallFeel.Light(b), deep = StallFeel.Deep(b);
@@ -594,10 +561,10 @@ void fragment() {
             float alpha = Mathf.Abs(b.Alpha), limit = b.Fbw.MaxAlpha;
             float sheet = Mathf.Clamp((alpha - b.Frame.SuctionLossStart) / Mathf.Max(limit - b.Frame.SuctionLossStart, 0.01f), 0f, 1f);
             float puff = 1f - 0.45f * Mathf.Clamp(0.5f + N(40f), 0f, 1f); // it tears off in gusts, not as a steady film
-            _vapourMat.SetShaderParameter("amount", Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), Mathf.Pow(sheet, 1.5f) * air * puff) * damp);
+            float wing = Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), Mathf.Pow(sheet, 1.5f) * air * puff) * damp;
             float from = limit - 0.06f; // 3.5° short of the limit
             float cloud = Mathf.Clamp((alpha - from) / Mathf.Max(b.BreakAngle - from, 0.01f), 0f, 1f);
-            _stallMat.SetShaderParameter("amount", Mathf.Pow(cloud, 1.3f) * (0.4f + 0.6f * puff) * air * Mathf.Max(damp, 0.6f));
+            return (wing, Mathf.Pow(cloud, 1.3f) * (0.4f + 0.6f * puff) * air * Mathf.Max(damp, 0.6f));
         }
 
         /// <summary>Show the flight state: surfaces, power, vapour. Called every drawn frame.</summary>
@@ -645,10 +612,10 @@ void fragment() {
             float q = 0.5f * Atmosphere.Density(b.Position.Y) * b.Speed * b.Speed;
             float air = Mathf.Clamp(q / 2500f, 0f, 1f);
             float bleed = Mathf.Clamp((Mathf.Abs(b.Alpha) - b.Frame.SuctionLossStart) / Mathf.Max(b.Frame.StallAngle - b.Frame.SuctionLossStart, 0.01f), 0f, 1f) * air;
-            _vapourMat.SetShaderParameter("amount", Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp);
-            _stallMat.SetShaderParameter("amount", Mathf.Max(b.PastLimit, b.Stall) * air * Mathf.Max(damp, 0.6f));
-            if (StallFeel.New) BuffetLook(b, damp, air, dt, frozen);
+            float wing = Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp, stall = Mathf.Max(b.PastLimit, b.Stall) * air * Mathf.Max(damp, 0.6f);
+            if (StallFeel.New) (wing, stall) = BuffetLook(b, damp, air, dt, frozen);
             else Rotation = Vector3.Zero;
+            _vapour.Set(wing, stall, dt, frozen);
             float m = b.Mach;
             _coneMat.SetShaderParameter("amount", Mathf.Clamp(1f - Mathf.Abs(m - 0.99f) / 0.05f, 0f, 1f) * damp);
             float vortex = Mathf.Clamp((b.G - 3f) / 3f, 0f, 1f) * damp;
@@ -811,14 +778,6 @@ void fragment() {
                 int a = start + s * ring, b = start + s * ring + ring - 1;
                 Quad(a, a + ring, b + ring, b, chordDir);
             }
-        }
-
-        /// <summary>A flat quad with UVs 0..1, double-sided by its material.</summary>
-        public void Sheet(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-        {
-            int i0 = Add(a, Colors.White, new Vector2(0, 0)), i1 = Add(b, Colors.White, new Vector2(0, 1));
-            int i2 = Add(c, Colors.White, new Vector2(1, 1)), i3 = Add(d, Colors.White, new Vector2(1, 0));
-            Quad(i0, i1, i2, i3, Vector3.Up);
         }
 
         public ArrayMesh Build()
