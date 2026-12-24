@@ -246,7 +246,6 @@ namespace AllTheCircles.Sim
         {
             if (!Pages.Contains(page)) Pages.Add(page);
             All.Add(new Tunable { Key = page + "." + label, Page = page, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
-            apply(All[^1].Default); // a scaled value can come back a hair off: settle it now, so a later reset leaves the same bits (Replay.TuningFingerprint)
         }
 
         public static int ChangedCount

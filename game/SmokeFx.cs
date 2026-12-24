@@ -86,7 +86,7 @@ namespace AllTheCircles.Game
                 {
                     Pos = from.Lerp(at, k / (float)n) + Scatter(0.35f), Vel = Scatter(1.8f), Along = along,
                     Age = -dt * k / n, Life = 6.5f * r, Size0 = 1.5f * r, Size1 = 9f * r,
-                    Shade = _rng.RandfRange(0.8f, 1f), Alpha = 0.8f, Spin = _rng.RandfRange(0f, Mathf.Tau),
+                    Shade = _rng.RandfRange(0.95f, 1.15f), Alpha = 0.85f, Spin = _rng.RandfRange(0f, Mathf.Tau),
                 });
             }
         }
