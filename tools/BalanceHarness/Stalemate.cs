@@ -150,7 +150,7 @@ static class Stalemate
             {
                 next += 1f;
                 string S(Aircraft a, Aircraft o) =>
-                    $"off {SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} g {a.LoadFactor,4:0.0} m {a.Missiles}{(a.Threat != null ? " DEF" : "    ")}{((a.Pilot as BotBrain)?.Extending == true ? " EXT" : "    ")}";
+                    $"off {SimMath.Angle(a.Forward, o.Position - a.Position) * SimMath.Rad2Deg,3:0} v {a.Speed,3:0} h {a.Altitude,5:0} g {a.LoadFactor,4:0.0} m {a.Missiles}{(a.Incoming != null ? " DEF" : "    ")}{((a.Pilot as BotBrain)?.Extending == true ? " EXT" : "    ")}";
                 lines.Add($"  t {w.Time,4:0} d {Vector3.Distance(p.Position, q.Position),5:0} ang {Angle(),4:0}{(float.IsPositiveInfinity(f.Broke) ? "       " : " broken")} | {S(p, q)} | {S(q, p)}");
             }
             if (trace) foreach (var e in w.Events)

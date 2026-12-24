@@ -17,26 +17,12 @@ namespace AllTheCircles.Tests
         [Test]
         public void AVariantIsACopyAndLeavesTheSharedJetAlone()
         {
-            float area = FlightDefaults.Frame.WingArea, heat = FlightDefaults.Frame.BurnerHeat;
+            float area = FlightDefaults.Frame.WingArea;
             var f = Get("Turner").Frame();
             Assert.That(f, Is.Not.SameAs(FlightDefaults.Frame));
             Assert.That(f.WingArea, Is.EqualTo(area * 1.25f).Within(1e-3f));
             Get("Burner").Frame();
             Assert.That(FlightDefaults.Frame.WingArea, Is.EqualTo(area));
-            Assert.That(FlightDefaults.Frame.BurnerHeat, Is.EqualTo(heat));
-        }
-
-        [Test]
-        public void TheBurnerHeatIsTheAirframes()
-        {
-            var w = new World(1);
-            var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
-            a.Body.Power = 2f;
-            Vector3 behind = a.Position - a.Forward * 1000f;
-            Assert.That(Heat.Of(a, behind), Is.EqualTo(4f).Within(1e-4f), "the default: full dry 1, plus 3 for the burner");
-            Get("Burner").Apply(a);
-            a.Body.Power = 2f;
-            Assert.That(Heat.Of(a, behind), Is.EqualTo(5.5f).Within(1e-4f));
         }
 
         [Test]
@@ -76,7 +62,7 @@ namespace AllTheCircles.Tests
             var t = w.Spawn(AircraftType.Base, 1, new Vector3(0f, 4000f, 3000f), SimMath.Forward, 250f, null);
             Get("Striker").Apply(a);
             a.LockTargetId = t.Id;
-            a.LockThreat = 50f;
+            a.Lock = 50f;
             a.LockProgress = 1f;
             Assert.That(w.TryFireMissile(a), Is.True);
             Assert.That(w.Missiles.Single().Def, Is.SameAs(a.MissileKind));
@@ -112,7 +98,6 @@ namespace AllTheCircles.Tests
             Assert.That(std.TopSpeed, Is.InRange(380f, 430f), "the default's top speed at 4 km, as docs/strategy.md states");
 
             Assert.That(burner.TopSpeed, Is.GreaterThan(std.TopSpeed + 30f), "burner: faster");
-            Assert.That(burner.BurnerHeat, Is.GreaterThan(std.BurnerHeat), "burner: hotter");
 
             Assert.That(turner.BestTurn, Is.GreaterThan(std.BestTurn + 2f), "turner: tighter");
             Assert.That(turner.BestTurnSpeed, Is.LessThan(std.BestTurnSpeed), "turner: turns best slower");
@@ -142,7 +127,6 @@ namespace AllTheCircles.Tests
 
             var area = Jets.Measure(Get("AreaRule"));
             Assert.That(area.TopSpeed, Is.GreaterThan(std.TopSpeed + 30f), "area rule: faster");
-            Assert.That(area.BurnerHeat, Is.EqualTo(std.BurnerHeat), "area rule: no hotter");
         }
     }
 }

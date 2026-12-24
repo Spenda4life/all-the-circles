@@ -65,6 +65,7 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _jetModels = new List<Node3D>();
         private readonly List<Label3D> _labels = new List<Label3D>();
         private readonly List<Label3D> _values = new List<Label3D>();
+        private SamTrucks _samTrucks;
         private readonly Dictionary<MissileTrack, Node3D> _missiles = new Dictionary<MissileTrack, Node3D>();
         private ImmediateMesh _paths;
         private StandardMaterial3D _pathMaterial;
@@ -346,6 +347,7 @@ namespace AllTheCircles.Game
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
             _fx = new FxSystem(_root);
+            _root.AddChild(_samTrucks = new SamTrucks());
             _paths = new ImmediateMesh();
             _root.AddChild(new MeshInstance3D { Name = "Paths", Mesh = _paths, MaterialOverride = _pathMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             foreach (var j in d.Jets)
@@ -456,14 +458,14 @@ namespace AllTheCircles.Game
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
             }
 
+            if (_world != null) _samTrucks.Show(_world.World, now);
             var seen = new HashSet<MissileTrack>();
             foreach (var (m, at) in p.Missiles)
             {
                 seen.Add(m);
                 if (!_missiles.TryGetValue(m, out var mv))
                 {
-                    mv = new Node3D { Name = $"Missile {m.Id}" };
-                    Visuals.Part(Shape.Cube, mv, Vector3.Zero, new Vector3(0.4f, 0.4f, 3f), Colors.White, unshaded: true);
+                    mv = Visuals.BuildMissile(m.Id);
                     _root.AddChild(mv);
                     _missiles[m] = mv;
                 }
@@ -471,13 +473,13 @@ namespace AllTheCircles.Game
                 Vector3 ahead = Debrief.MissileAt(m, now * SimConfig.TickRate + 1).G() - pos;
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
-                mv.Scale = hud ? new Vector3(0.625f, 0.625f, 1f) : Vector3.One * Enlarge(pos, 0.006f);
+                mv.Scale = Vector3.One * (hud ? 1f : Enlarge(pos, 0.006f));
+                Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;
             if (hud)
             {
-                MotorSmoke(now, camPos, Begin);
                 foreach (var mark in _killMarks.Values) mark.Visible = false;
                 if (begun) _paths.SurfaceEnd();
                 return;

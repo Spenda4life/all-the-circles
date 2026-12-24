@@ -301,10 +301,10 @@ namespace AllTheCircles.Game
             Text(R(lx, y, lw, 24 * _scale), "<color=white>How to play</color>", _label);
             Text(R(lx, y + 30 * _scale, lw, 420 * _scale),
                 $"<size={Px(13)}>The pictures on the front page are the short version. A little more:\n\n" +
-                $"<color=white>Lock</color>  Missiles lock only your designated target ({InputReader.Prompt(Bind.NextTarget)}). Holding your nose on them builds lock: fast from close behind, slowly from the side or ahead. Past the white mark on the bar the lock tone sounds and the shot is good. " +
-                "The missile carries that lock, and hits if any of it is left when it arrives.\n\n" +
-                $"<color=white>Getting away</color>  Turning hard and losing speed eat a missile's lock, and so do flares: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
-                "The burner feeds it. The arc under your own tail is the lock a missile fired at you now would have.\n\n" +
+                $"<color=white>Lock</color>  Missiles lock only your designated target ({InputReader.Prompt(Bind.NextTarget)}). Holding your nose on them builds lock: fastest with it dead ahead of you, seen from behind, on its burner; slowly from the side or ahead. Distance makes no difference. When the growl turns to a clear tone the shot is good. " +
+                "The missile carries that lock and chases its target until the lock runs out. You keep yours for the next one.\n\n" +
+                $"<color=white>Getting away</color>  A missile loses its lock by having to pull hard to follow you, so turn across its path when it is close. Flares take lock too: hold {InputReader.Prompt(Bind.Flares)} late, when it is about 1.5 s out, for the biggest bites. " +
+                "The arc under your own tail is red with the lock an enemy has on you. The orange line round it is your heat: the burner raises it, and it makes locks on you build faster and feeds missiles on their way.\n\n" +
                 "<color=white>Hiding</color>  The ground radar looks 10 seconds in and every 45 seconds after. It misses you under 5,000 ft, and jets flying close together show as one.\n\n" +
                 (InputReader.UsingPad
                     ? $"<color=white>Controls</color>  {Keybinds.FlyStickName}: pitch and roll · {Keybinds.ThrottleName}: power, then burner · {P(Bind.SlowDown)}: slow down · {Keybinds.LookStickName.ToLower()}: look · {P(Bind.ZoomIn)}/{P(Bind.ZoomOut)}: zoom · {P(Bind.LimiterOff)}: limiter off (past the G limit) · {P(Bind.Gun)}: gun · {P(Bind.Missile)}: missile · {P(Bind.Flares)}: flares · {P(Bind.NextTarget)}: next target · {P(Bind.LookAtTarget)}: lock view on it · {P(Bind.Map)}: large TSD · {P(Bind.Pause)}: menu\n"
@@ -325,10 +325,12 @@ namespace AllTheCircles.Game
             Text(R(rx, ry, 200 * _scale, 24 * _scale), $"<color=white>Music {(Music.Volume < 0.01f ? "off" : $"{Music.Volume * 100f:0}%")}</color>", _small);
             Music.Volume = Slider("music", R(rx + 200 * _scale, ry + 4 * _scale, 200 * _scale, 16 * _scale), Music.Volume, 0f, 1f);
             ry += 34 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
-                Root.InvertStick = !Root.InvertStick;
-            ry += 48 * _scale;
             float hw = bw / 2f - 4 * _scale;
+            if (Button(R(rx, ry, hw, 40 * _scale), Root.InvertStick ? "Pitch: inverted" : "Pitch: pull back = climb", _buttonCenter, Root.InvertStick))
+                Root.InvertStick = !Root.InvertStick;
+            if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), MissileCam.On ? "Missile camera: on" : "Missile camera: off", _buttonCenter, MissileCam.On))
+                MissileCam.On = !MissileCam.On;
+            ry += 48 * _scale;
             if (Button(R(rx, ry, hw, 40 * _scale), ChaseCamera.InvertLookY ? "Look up/down: inverted" : "Look up/down: normal", _buttonCenter, ChaseCamera.InvertLookY))
                 ChaseCamera.InvertLookY = !ChaseCamera.InvertLookY;
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
@@ -849,7 +851,7 @@ namespace AllTheCircles.Game
             {
                 _missileBars.Clear();
                 _donutSpan.Clear();
-                _threatShown = view.Me.ThreatOnMe;
+                _lockOnMeShown = view.Me.LockOnMe;
             }
             var w = view.World;
             var me = view.Me;
@@ -887,12 +889,12 @@ namespace AllTheCircles.Game
                 DrawLockMeter(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
                 DrawGunPipper(w, me, mePos);
             }
-            DrawThreatArc(me);
+            DrawLockArc(me);
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
             // Close enough to a teammate that enemy radar shows us as one (owner's ask, 2026-12-22). A missile warning takes its place.
-            if (me.FormationSize > 1 && me.Threat == null)
+            if (me.FormationSize > 1 && me.Incoming == null)
                 Text(R(0, (FlightHud.TapeBottom + 6f) * _scale, W, 24 * _scale), "IN FORMATION", _labelCenter.With(TsdFriend));
             if (view.Toast != null) Text(R(0, H * 0.62f, W, 40 * _scale), view.Toast, _big.With(view.ToastColor));
             if (_showHelp && view.Live) DrawHelp(me);
@@ -987,26 +989,11 @@ namespace AllTheCircles.Game
             var p3 = Root.InterpPosition(w.Get(me.ContactId(t.Id)));
             if (!Project(p3, out var p)) return;
             float ring = DonutSize.Radius(p3.DistanceTo(Root.InterpPosition(me)));
-            DrawShotThreat(me, t, new Vector2(p.X, p.Y + (Mathf.Max(ring + 11, 15) + 12) * _scale)); // clear of the ring's brackets
+            DrawLockBar(me, new Vector2(p.X, p.Y + (Mathf.Max(ring + 11, 15) + 12) * _scale)); // clear of the ring's brackets
         }
 
-        /// <summary>
-        /// The threat a shot fired now would carry: the target's own burner threat as seen from here (red) and what we have built (amber, green
-        /// past the line), with a white mark at the good-shot line.
-        /// </summary>
-        private void DrawShotThreat(Aircraft me, Aircraft t, Vector2 at)
-        {
-            var th = WeaponDefs.Threat;
-            float full = th.MaxMissile, bw = 120 * _scale, bh = 7 * _scale;
-            var bar = R(at.X - bw / 2f, at.Y, bw, bh);
-            Fill(bar, new Color(1, 1, 1, 0.15f));
-            float baseT = Mathf.Min(World.BaseSeen(me, t), me.LockThreat), built = me.LockThreat - baseT;
-            float x = bar.Position.X;
-            Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(baseT / full, 0f, 1f), bh), Warn);
-            x += bw * Mathf.Clamp(baseT / full, 0f, 1f);
-            Fill(R(x, bar.Position.Y, bw * Mathf.Clamp(built / full, 0f, 1f - (x - bar.Position.X) / bw), bh), me.LockProgress >= 1f ? HudGreen : Amber);
-            Fill(R(bar.Position.X + bw * th.ShotLine / full - 1, bar.Position.Y - 3, 2, bh + 6), Colors.White);
-        }
+        /// <summary>The lock we have on it, which a shot fired now would carry: plain red (owner, 2026-12-24).</summary>
+        private void DrawLockBar(Aircraft me, Vector2 at) => Bar(R(at.X - 60 * _scale, at.Y, 120 * _scale, 7 * _scale), me.Lock / Mathf.Max(WeaponDefs.Lock.Max, 1f), Warn);
 
         /// <summary>
         /// Lead pip on the nearest enemy in gun range: where the nose has to point for rounds fired now to meet it.
@@ -1038,7 +1025,7 @@ namespace AllTheCircles.Game
                 Text(R(x + i * col, y + 46 * _scale, col, 18 * _scale), label, _small.With(c).Centered());
             }
             Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
-            Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 20 ? Amber : HudGreen);
+            Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 40 ? Amber : HudGreen);
             Color gun = me.GunOverheated || me.Rounds == 0 ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
             string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
             Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
@@ -1049,24 +1036,24 @@ namespace AllTheCircles.Game
         private sealed class MissileBarState
         {
             public float Last = -1f, Pending, Seen;
-            public float ShownAge, ShownThreat; // when the bar first showed: where the time marker starts
+            public float ShownAge, ShownLock; // when the bar first showed: where the time marker starts
             public readonly System.Collections.Generic.List<(float From, float To, float Born)> Chunks = new();
         }
         private readonly System.Collections.Generic.Dictionary<int, MissileBarState> _missileBars = new();
 
         /// <summary>
-        /// One missile's threat bar: the fill is its threat now, each chunk taken off breaks away white with its size and
-        /// fades, the burner's feed shows as a red edge, and a marker with the seconds left runs down the bar
-        /// with it, from the threat the missile first showed to 0 at impact: the fill short of the marker is on pace to be gone in time.
+        /// One missile's lock bar: the fill is its lock now, each chunk taken off breaks away white with its size and
+        /// fades, what our heat feeds it shows as a red edge, and a white marker, the time left, runs down the bar
+        /// with it, from the lock the missile first showed to 0 at impact: the fill short of the marker is on pace to be gone in time.
         /// </summary>
-        private void DrawMissileThreat(Missile m, Aircraft me, Rect2 bar)
+        private void DrawIncomingBar(Missile m, Aircraft me, Rect2 bar)
         {
-            var th = WeaponDefs.Threat;
-            float full = th.MaxMissile, now = Now;
-            if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState { ShownAge = m.Age, ShownThreat = m.Threat };
+            var th = WeaponDefs.Lock;
+            float full = th.Max, now = Now;
+            if (!_missileBars.TryGetValue(m.Id, out var st)) _missileBars[m.Id] = st = new MissileBarState { ShownAge = m.Age, ShownLock = m.Lock };
             st.Seen = now;
-            if (m.Warned is { } warned) (st.ShownAge, st.ShownThreat) = warned;
-            float cur = Mathf.Max(m.Threat, 0f);
+            if (m.Warned is { } warned) (st.ShownAge, st.ShownLock) = warned;
+            float cur = Mathf.Max(m.Lock, 0f);
             if (st.Last >= 0f && cur < st.Last) st.Pending += st.Last - cur;
             // A sudden drop (a flare pair) breaks off at once; a turn's steady drain breaks off every 5 points.
             if (st.Pending >= 5f || (st.Last - cur >= 0.75f && st.Pending > 0f))
@@ -1080,10 +1067,10 @@ namespace AllTheCircles.Game
             float X(float v) => bar.Position.X + bar.Size.X * Mathf.Clamp(v / full, 0f, 1f);
             Fill(bar, new Color(1, 1, 1, 0.15f));
             Fill(R(bar.Position.X, bar.Position.Y, X(cur) - bar.Position.X, bar.Size.Y), Warn);
-            if (me.BaseThreat >= 1f)
+            if (me.Heat > 1.02f)
             {
-                float feed = th.BurnerFeed * me.BaseThreat / Mathf.Max(th.MaxBase, 1f); // a second's worth
-                Fill(R(X(cur), bar.Position.Y - 2, X(cur + feed) - X(cur), bar.Size.Y + 4), new Color(1f, 0.2f, 0.1f, 0.35f + 0.2f * Mathf.Sin(now * 12f))); // never as solid as the threat: its edge is read against the marker
+                float feed = th.HeatFeed * (me.Heat - 1f); // a second's worth
+                Fill(R(X(cur), bar.Position.Y - 2, X(cur + feed) - X(cur), bar.Size.Y + 4), new Color(1f, 0.2f, 0.1f, 0.35f + 0.2f * Mathf.Sin(now * 12f))); // never as solid as the lock: its edge is read against the marker
             }
             foreach (var c in st.Chunks)
             {
@@ -1092,13 +1079,12 @@ namespace AllTheCircles.Game
                 Fill(r, new Color(1, 1, 1, 0.9f * a));
                 Text(R(r.Position.X, r.Position.Y - 16 * _scale, Mathf.Max(r.Size.X, 30 * _scale), 14 * _scale), $"-{c.To - c.From:0}", _small.With(new Color(1, 1, 1, a)));
             }
-            // The clock runs right to left like the threat (owner's ask, 2026-12-22): impact is the bar's left end.
+            // The clock runs right to left like the lock (owner's ask, 2026-12-22): impact is the bar's left end.
             float tti = m.TimeToImpact(me);
             if (tti < 99f)
             {
-                float mx = X(m.ThreatPace(tti, st.ShownAge, st.ShownThreat));
+                float mx = X(m.LockPace(tti, st.ShownAge, st.ShownLock));
                 Fill(R(mx - 1.5f, bar.Position.Y - 5 * _scale, 3, bar.Size.Y + 10 * _scale), Colors.White);
-                Text(R(mx - 20 * _scale, bar.End.Y + 4 * _scale, 40 * _scale, 16 * _scale), $"{Mathf.CeilToInt(tti)}", _small.With(Colors.White).Centered());
             }
         }
 
@@ -1112,27 +1098,28 @@ namespace AllTheCircles.Game
                 foreach (int id in gone) _missileBars.Remove(id);
             }
             float cy = (FlightHud.TapeBottom + 34f) * _scale; // under the heading tape
-            if (me.Threat != null)
+            if (me.Incoming != null)
             {
-                float t = me.ThreatTime;
-                if (flash)
-                    Text(R(0, cy, W, 40 * _scale), $"MISSILE {ClockHour(me, me.ThreatDirection)} O'CLOCK{(t < 99f ? $"  {t:0.0}s" : "")}", _big.With(Warn));
-                Chevron(me.ThreatDirection, Warn, 26 * _scale);
-                // One threat bar per missile homing on us, most urgent on top: get it to zero before the marker gets there.
+                if (flash) CautionIcon(new Vector2(W / 2f, cy + 24 * _scale), 50 * _scale);
+                if (!_view.TsdLarge) DrawMissileCam(me);
+                Chevron(me.IncomingDirection, Warn, 26 * _scale);
+                // One lock bar per missile homing on us, most urgent on top: get it to zero before the marker gets there.
                 const int maxBars = 4;
-                float barY = cy + 62 * _scale;
-                for (int i = 0; i < Mathf.Min(me.Threats.Count, maxBars); i++)
+                float barY = cy + 74 * _scale;
+                for (int i = 0; i < Mathf.Min(me.AllIncoming.Count, maxBars); i++)
                 {
-                    var m = me.Threats[i];
+                    var m = me.AllIncoming[i];
                     if (!_view.TsdLarge && Project(m.Position.G(), out var mp)) Diamond(mp, 9 * _scale, Warn);
                     var bar = R((W - 360 * _scale) / 2f, barY, 360 * _scale, 12 * _scale);
-                    DrawMissileThreat(m, me, bar);
-                    // No clock label or threat number beside the bar (owner's ask, 2026-12-21): the seconds under the marker stay.
-                    barY += 46 * _scale;
+                    DrawIncomingBar(m, me, bar);
+                    // Which way it is flying at us, our nose up: from dead astern it points up, from off the right wing left (owner, 2026-12-24).
+                    Relative(me, me.Position - m.Position, out float along, out float right);
+                    MissileIcon(new Vector2(bar.Position.X - 24 * _scale, bar.GetCenter().Y), new Vector2(right, -along).Angle(), 13 * _scale);
+                    barY += 36 * _scale;
                 }
-                if (me.Threats.Count > maxBars)
+                if (me.AllIncoming.Count > maxBars)
                 {
-                    Text(R(0, barY - 4 * _scale, W, 20 * _scale), $"+{me.Threats.Count - maxBars} more", _labelCenter.With(Warn));
+                    Text(R(0, barY - 4 * _scale, W, 20 * _scale), $"+{me.AllIncoming.Count - maxBars} more", _labelCenter.With(Warn));
                     barY += 20 * _scale;
                 }
                 cy = barY + 4 * _scale; // no "break hard / flares" line under the bars (owner's ask, 2026-12-21): the bars say it
@@ -1148,19 +1135,18 @@ namespace AllTheCircles.Game
                 Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
-            if (me.OutOfBoundsTime > 0)
-            {
-                Text(R(0, cy, W, 40 * _scale), $"SAM: GET INSIDE THE RING  {SimConfig.OutOfBoundsKillTime - me.OutOfBoundsTime:0}s", _big.With(Warn));
-                return;
-            }
-            // The SAM ring (#113): one quiet line, only when it is close in time or distance.
-            float toStart = SimConfig.RingStart - w.Time;
-            float gap = SimConfig.ArenaRadiusAt(w.Time) - Mathf.Sqrt(me.Position.X * me.Position.X + me.Position.Z * me.Position.Z);
-            if (SimConfig.RingStart < w.TimeLimit && toStart > 0f && toStart < 30f)
-                Text(R(0, cy, W, 26 * _scale), $"SAM ring closes in {toStart:0}s", _labelCenter.With(Amber));
-            else if (gap < 3000f)
-                Text(R(0, cy, W, 26 * _scale), $"SAM ring {Conv.Nm(gap)}", _labelCenter.With(Amber));
+            // The SAM sites: one quiet line as they come, and when their reach is close; a loud one inside it.
+            float toSpawn = SimConfig.SamSpawnTime - w.Time, room = SamSites.Room(w, me.Position, w.Time);
+            if (room < 0f)
+                Text(R(0, cy, W, 40 * _scale), "IN SAM RANGE: TURN BACK", _big.With(Warn));
+            else if (SamSites.Used && toSpawn > 0f && toSpawn < SamWarnTime)
+                Text(R(0, cy, W, 26 * _scale), $"SAM trucks arrive in {toSpawn:0}s", _labelCenter.With(Amber));
+            else if (room < 3000f)
+                Text(R(0, cy, W, 26 * _scale), $"SAM range {Conv.Nm(room)}", _labelCenter.With(Amber));
         }
+
+        /// <summary>Seconds before the SAM trucks spawn that the HUD and the TSD say so.</summary>
+        private const float SamWarnTime = 30f;
 
         private void DrawTeamStatus(World w)
         {
@@ -1205,11 +1191,43 @@ namespace AllTheCircles.Game
             right = rel.X * f.Z - rel.Z * f.X;
         }
 
-        private static int ClockHour(Aircraft me, SVec3 rel)
+        /// <summary>The master caution: a yellow triangle with a mark in it.</summary>
+        private void CautionIcon(Vector2 c, float size)
         {
-            Relative(me, rel, out var f, out var r);
-            int h = Mathf.PosMod(Mathf.RoundToInt(Mathf.Atan2(r, f) / (Mathf.Pi / 6f)), 12);
-            return h == 0 ? 12 : h;
+            Vector2 a = c + new Vector2(0, -0.5f) * size, b = c + new Vector2(0.58f, 0.5f) * size, d = c + new Vector2(-0.58f, 0.5f) * size;
+            var ink = new Color(0.08f, 0.06f, 0f);
+            DrawPolyline(new[] { a, b, d, a, b }, ink, 0.22f * size, true);
+            DrawPolyline(new[] { a, b, d, a, b }, Amber, 0.12f * size, true);
+            DrawColoredPolygon(new[] { a, b, d }, Amber);
+            DrawLine(c + new Vector2(0, -0.16f) * size, c + new Vector2(0, 0.18f) * size, ink, 0.11f * size, true);
+            DrawCircle(c + new Vector2(0, 0.34f) * size, 0.065f * size, ink);
+        }
+
+        /// <summary>A missile from above: <paramref name="heading"/> in radians, 0 to the right, clockwise.</summary>
+        private void MissileIcon(Vector2 at, float heading, float size)
+        {
+            Vector2 P(float x, float y) => at + new Vector2(x, y).Rotated(heading) * size;
+            void Fins(float x, float chord, float span) => DrawColoredPolygon(new[] { P(x + chord, 0), P(x, span), P(x, -span) }, Warn);
+            DrawLine(P(-1.05f, 0), P(1.05f, 0), new Color(0, 0, 0, 0.5f), 0.6f * size, true);
+            DrawLine(P(-1f, 0), P(0.75f, 0), Warn, 0.3f * size, true);
+            DrawColoredPolygon(new[] { P(1.2f, 0), P(0.7f, 0.2f), P(0.7f, -0.2f) }, Warn);
+            Fins(-1f, 0.7f, 0.62f);
+            Fins(0.2f, 0.4f, 0.42f);
+        }
+
+        /// <summary>Top right: what the most urgent missile sees, with us boxed (<see cref="MissileCam"/>).</summary>
+        private void DrawMissileCam(Aircraft me)
+        {
+            var mc = Root.MissileCam;
+            if (!_view.Live || !mc.Showing) return;
+            var r = R(W - 360 * _scale, 20 * _scale, 340 * _scale, 191 * _scale);
+            DrawTextureRect(mc.GetTexture(), r, false);
+            Box(r, Warn, 2);
+            Vector3 at = Root.InterpPosition(me);
+            if (mc.Cam.IsPositionBehind(at)) return;
+            var p = r.Position + mc.Cam.UnprojectPosition(at) * r.Size / (Vector2)mc.Size;
+            float s = 13 * _scale;
+            if (r.Grow(-s).HasPoint(p)) Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Warn, 2);
         }
 
         private Vector2 ScreenDir(SVec3 dir)

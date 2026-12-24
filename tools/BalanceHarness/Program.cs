@@ -93,6 +93,7 @@ bool levelsMode = argList.Count > 0 && argList[0] == "levels";
 bool ffaMode = argList.Count > 0 && argList[0] == "ffa";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
+BotLevels.Default = 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
@@ -193,7 +194,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
             {
                 var c = w.Aircraft[i];
                 if (!c.Alive) continue;
-                trace[i].Add($"    t={w.Time:0.0} h={c.Altitude - w.Surface(c.Position):0} alt={c.Altitude:0} v={c.Speed:0} vy={c.Velocity.Y:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} a={c.Body.Alpha * 57.3f:0} p={c.Input.Pitch:0.00} r={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} extending={(c.Pilot as BotBrain)?.Extending == true} threat={c.Threat != null}");
+                trace[i].Add($"    t={w.Time:0.0} h={c.Altitude - w.Surface(c.Position):0} alt={c.Altitude:0} v={c.Speed:0} vy={c.Velocity.Y:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} a={c.Body.Alpha * 57.3f:0} p={c.Input.Pitch:0.00} r={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} extending={(c.Pilot as BotBrain)?.Extending == true} lock={c.Incoming != null}");
                 if (trace[i].Count > 200) trace[i].RemoveAt(0);
             }
         for (int i = 0; i < w.Aircraft.Count; i++)
@@ -213,7 +214,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                 case SimEventType.MissileLaunched: t.Shots++; break;
                 case SimEventType.MissileHit: t.Hits++; break;
                 case SimEventType.MissileDefeated:
-                    if (e.Text == "flared off" || e.Text == "shaken off") t.Decoyed++; // the threat taken to zero (the column keeps its name)
+                    if (e.Text == "flared off" || e.Text == "shaken off") t.Decoyed++; // the lock taken to zero (the column keeps its name)
                     else if (e.Text == "lost the target") t.Lost++;
                     else t.Spent++;
                     break;
@@ -222,7 +223,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                     if (e.ActorId < 0 && e.Text.Contains("collided with")) t.MidAirs++; // a jet killed in a mid-air
                     else if (e.ActorId < 0 && w.Get(e.TargetId)?.DeathCause == World.SamKill)
                     {
-                        // Killed by the SAM ring (#113): a bot that let the ring catch it.
+                        // Killed by a SAM site.
                         t.RingKills++;
                         if (showCrashes) t.CrashLines.Add($"  ring seed={seed} t={w.Time:0}");
                     }
@@ -236,7 +237,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
                         if (showCrashes)
                         {
                             if (traceOn) t.CrashLines.AddRange(trace[w.Aircraft.IndexOf(c)]);
-                            t.CrashLines.Add($"  crash seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} threat={(c.Threat != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
+                            t.CrashLines.Add($"  crash seed={seed} t={w.Time:0} v={c.Speed:0} best={c.BestTurnSpeed:0} fwdY={c.Forward.Y:0.00} upY={c.Up.Y:0.00} g={c.LoadFactor:0.0} lock={(c.Incoming != null)} pitch={c.Input.Pitch:0.00} roll={c.Input.Roll:0.00} thr={c.Input.Throttle:0.0} alpha={c.Body.Alpha * 57.3f:0} extending={(c.Pilot as BotBrain)?.Extending == true}");
                         }
                     }
                     else if (e.Text.EndsWith("guns")) t.Guns++;
@@ -261,8 +262,8 @@ Tally RunMatch(World w, bool swap, int seed = 0)
     if (winner >= 0)
     {
         t.Decided++;
-        if (w.Time >= SimConfig.RingStart) t.DecidedAtRingStart++;
-        if (w.Time >= SimConfig.RingTimeAt(23000f)) t.DecidedAtRing23++;
+        if (w.Time >= SimConfig.SamSpawnTime) t.DecidedAtSamStart++;
+        if (w.Time >= SimConfig.SamStopTime) t.DecidedAtSamStop++;
     }
     int row = swap ? 1 : 0;
     t.RowSurvivors += w.AliveCount(row);
@@ -304,7 +305,7 @@ void RunStandard()
         }
         Console.WriteLine();
     }
-    Console.WriteLine($"\nstyle matrix crashes: {matrix.Crashes}; killed by the ring: {matrix.RingKills}; jets lost in mid-airs: {matrix.MidAirs}; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
+    Console.WriteLine($"\nstyle matrix crashes: {matrix.Crashes}; killed by the SAMs: {matrix.RingKills}; jets lost in mid-airs: {matrix.MidAirs}; stalemate extensions: {matrix.Extensions} in {matrix.Matches} matches; first kill within {Tally.MergeWindow:0} s of the first merge: {matrix.AtMergePct:0}%");
     report.Add("styles 1v1", "all", matrix);
     PrintCrashes(matrix);
 
@@ -427,8 +428,8 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
             for (int r = 0; r < plans.Length; r++) for (int c = r; c < plans.Length; c++) all.Add(cells[r, c]);
             report.Add($"{title} {size}v{size}", "all pairings", all);
             float Pct(int n) => all.Decided == 0 ? 0f : 100f * n / all.Decided;
-            Console.WriteLine($"all pairings: {all.TimedOut} timeouts in {all.Matches}; killed by the ring {all.RingKills}; " +
-                $"decided matches still running at the ring's start ({SimConfig.RingStart:0} s) {Pct(all.DecidedAtRingStart):0}%, at 23 km ({SimConfig.RingTimeAt(23000f):0} s) {Pct(all.DecidedAtRing23):0}%");
+            Console.WriteLine($"all pairings: {all.TimedOut} timeouts in {all.Matches}; killed by the SAMs {all.RingKills}; " +
+                $"decided matches still running when the SAM sites spawn ({SimConfig.SamSpawnTime:0} s) {Pct(all.DecidedAtSamStart):0}%, when they stop ({SimConfig.SamStopTime:0} s) {Pct(all.DecidedAtSamStop):0}%");
         }
 
         // CRASHES=1: every crash, under the pairing it happened in (#60).
@@ -462,7 +463,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
 sealed class Tally
 {
     public int Matches, Wins, Losses, Draws, Merged, TimedOut, Guns, MissileKills, Crashes, MidAirs, Shots, Hits, Decoyed, Lost, Spent, FlaresUsed, Extensions, Extended, AtMerge;
-    public int RingKills, Decided, DecidedAtRingStart, DecidedAtRing23;
+    public int RingKills, Decided, DecidedAtSamStart, DecidedAtSamStop;
     public int RowSurvivors, ColSurvivors;
     public float Time, MergeTime;
     /// <summary>s after the first merge within which a first kill counts as decided at the merge.</summary>
@@ -479,7 +480,7 @@ sealed class Tally
         Matches += o.Matches; Wins += o.Wins; Losses += o.Losses; Draws += o.Draws; Merged += o.Merged; TimedOut += o.TimedOut;
         Guns += o.Guns; MissileKills += o.MissileKills; Crashes += o.Crashes; MidAirs += o.MidAirs; Shots += o.Shots; Hits += o.Hits;
         Decoyed += o.Decoyed; Lost += o.Lost; Spent += o.Spent; FlaresUsed += o.FlaresUsed; Extensions += o.Extensions; Extended += o.Extended; AtMerge += o.AtMerge;
-        RingKills += o.RingKills; Decided += o.Decided; DecidedAtRingStart += o.DecidedAtRingStart; DecidedAtRing23 += o.DecidedAtRing23;
+        RingKills += o.RingKills; Decided += o.Decided; DecidedAtSamStart += o.DecidedAtSamStart; DecidedAtSamStop += o.DecidedAtSamStop;
         RowSurvivors += o.RowSurvivors; ColSurvivors += o.ColSurvivors;
         Time += o.Time; MergeTime += o.MergeTime;
         foreach (var kv in o.CrashText) CrashText[kv.Key] = CrashText.GetValueOrDefault(kv.Key) + kv.Value;

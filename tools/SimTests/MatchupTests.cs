@@ -118,7 +118,7 @@ namespace AllTheCircles.Tests
         public void ABotStaysOffTheBurnerWithAnArmedNoseOnItsTail()
         {
             Assert.That(BurnsWithANoseOnIt(0), Is.True, "slow, with nothing to lock on to it");
-            Assert.That(BurnsWithANoseOnIt(2), Is.False, "the burner would hand their lock its threat");
+            Assert.That(BurnsWithANoseOnIt(2), Is.False, "the burner would hand their lock more heat");
         }
 
         /// <summary>The game's own 1v1s, rate jet against radius jet: seconds each flies with the limiter off, and how many first turns go two-circle.</summary>

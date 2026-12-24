@@ -1838,6 +1838,68 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
 
+## 2026-12-24: The lock rework: one lock, and missiles that keep it
+
+**Decision (owner, 2026-12-24).** "Threat" is called lock everywhere. Lock builds at a rate times the target's aspect, the angle off your nose and the target's heat; distance no longer counts. The cone is 20° instead of 12°, very slow at its edge. Heat is a multiplier, not a number added on top. Firing keeps the lock. A missile with lock left tracks its target as well as it can fly: before this a head-on shot from past about 0.5 NM went blind in half a second, because the old heat seeker's range still applied in flight. Four missiles, 120 flares, a burst grows ×1.7 per pair. The HUD's lock bars are plain red with no mark, a caution triangle replaces "MISSILE 3 O'CLOCK 8.0s", a missile at the end of each bar shows where it comes from, and there is a trial picture from the missile's own view.
+
+**The drain: how hard the missile has to pull.** First built as the target's g alone (owner: "why can't this just be a function of pulling Gs?"). He then asked whether a hard pull should count while the missile is still far off, and settled on the missile's own pull against its limit, ignoring the first second. It replaces turn rate plus energy lost. Accepted with it: pulling straight away from a missile does little, and a missile that overshoots spends its lock turning back.
+
+**Numbers chosen by the agent**, all on the F1 Lock page: heat 1 to 3 in 20 s of burner; a twentieth of the rate at the cone's edge, with the square between; the drain 100 a second at the missile's limit; heat still feeds a missile in flight, or the burner would be free once it is fired; the tone and the bots' firing line stay at 35. The orange heat line beside the arc under the tail is the agent's too: heat is no longer lock, and the owner had asked to see his own.
+
+## 2026-12-24: Bots drop the burner for a missile, turn and flare; balance is measured on Hard
+
+**Owner's ask.** "Bots need to stop burner when a missile is tracking them, and prioritize deploying flares and turning. (if hard bots already do this then no change needed)". And, on a call: "All the balancing should just be on hard bots."
+
+**Found.** No level did it. With a missile 3 to 5 s out in bot 2v2s the burner was lit 31% of the time on Easy, 79% on Medium and 73% on Hard. They fought on until about 2 s before impact. The reaction delay also worked backwards: it was taken off the time to impact, so a bot slow to notice turned earlier than an alert one.
+
+**Decision (agent).**
+- All three levels: once the pilot has seen the missile, no burner while it tracks them. The throttle comes right back, because easing it only to dry power leaves the flame lit for 1.6 s; this way it is out in half a second. A bot slow near the ground, or running from the SAM ring, keeps its power.
+- The reaction delay now runs from the warning. Easy still notices late twice as often as Medium and forgets its flares 4 times in 10.
+- The hard turn starts 3 s before impact (was about 2), the flares 2 s (was 1.5).
+
+**Measured** on the new lock and flare rules, Hard 2v2s, 300 matches each against the bots as they were (±6):
+
+| Turn from | Flares from | New bots win | Missiles fired at them that kill |
+|---|---|---|---|
+| 3 s | 1.5 s | 53% | 23% (27% for the old bots) |
+| **3 s** | **2 s** | **62%** | **12%** |
+| 5 s | 2 s | 60% | 11% |
+| 3 s | 2.5 s | 67% | 6% |
+
+The flares do most of it; turning earlier than 3 s adds nothing. 2 s was taken over 2.5 s so that a missile is still worth firing at a bot. `Flares: Bots: start at seconds to impact` on F1 changes it.
+
+**The balance harness flies Hard bots** (`BotLevels.Default`, set in tools/BalanceHarness/Program.cs). The game's menu still starts at Medium. Numbers from before this date are Medium unless they say Hard.
+
+**Balance, Hard bots, rate jet's share of decided matches** (2,000 matches a cell, the new missile rules in both): 1v1 46% before, 43% after; 2v2 47% before, 45% after (±2). In 0.6.0 it was 51% and 59%. So the new missile rules moved it most and this a little more, toward the radius jet: fewer missiles kill, and the radius jet wins the gun fights. Not rebalanced here.
+
+## Mobile SAM sites replace the closing ring (2026-12-24)
+
+**Owner's ask.** "The SAM ring should be replaced by mobile SAM sites that spawn outside some radius. And then slowly move towards the center so it'll have the same effect as the SAM ring, but it'll actually be a mobile SAM site that will actually fire missiles." In every mode, apart from the attack and defend idea.
+
+**Decision (agent).** Ten trucks spawn 28 km out at 1:00 and drive to 13.5 km by 5:30, each firing at jets within 9 km ([design.md](design.md), `sim/SamSites.cs`).
+
+- **They can't be destroyed.** The owner didn't say. They are the match's only clock: a gap shot in the circle is a way out and a place to hide. If the owner wants them shot at, the attack and defend mode's ground targets are the way in.
+- **Ten trucks, 9 km.** Together they leave about 19 km free when they spawn and 4.5 km at the end, close to the old ring's last 4 km.
+- **Their missiles follow the ordinary lock rules,** so turns and flares beat one. Each further missile at a jet that stays leaves with 15 more lock, so nobody can sit out there. In tests a jet flying straight on is dead in 15 to 42 s, by where it started; one turning hard with flares was alive after 60 s, having beaten six of seven.
+- **They launch fast (350 m/s), at the point where the jet will be.** Launched slowly and steeply, the pull of their own first turn used up the lock.
+- **Where they are follows from the clock,** so nothing is sent online and a replay needs nothing new.
+- **A SAM kill has a final kill replay now,** as there is a missile to follow.
+
+**Measured,** Hard bots, before (the ring) and after, both on the lock rework and the bots' new missile defense:
+
+| | Matches | Median length | Draws | Time-outs | Rate jet wins |
+|---|--:|---|---|---|---|
+| 1v1, rate jet v radius jet | 800 | 259 → 270 s | 22 → 25% | 21 → 24% | 37 → 38% |
+| Benchmark, two-circle | 800 | 207 → 208 s | 13 → 12% | 13 → 12% | 50 → 51% |
+| Benchmark, one-circle | 800 | 345 → 348 s | 30 → 32% | 30 → 32% | 30 → 32% |
+| Free-for-all, 3 jets | 60 | 252 → 284 s | 1 → 2 | 6 → 9 | 59 → 53% |
+| Free-for-all, 5 jets | 60 | 426 → 405 s | 5 → 4 | 20 → 15 | 53 → 52% |
+| Free-for-all, 8 jets | 60 | 391 → 388 s | 3 → 4 | 22 → 21 | 40 → 50% |
+
+At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-outs, and 4v4 stays at 171 s with none. The jets' balance does not move by more than chance (±4 points in the rows of 800).
+
+**The cost: bots fly into hills more.** Ground crashes go from 11 to 40 over the 180 free-for-alls, and from 16 to 41 in the 2,400 1v1s: slow, low bots turning back for the middle among the mountains. Four other rules for the turn home were tried; each lost as many jets or more. Team matches have almost none.
+
 ## No wobble at slow speed (2026-12-24)
 
 **Owner's ask, after flying 0.7.0.** "At slow speeds the jets seem to get into this weird wobble. It's not fun. If we can damp that out somehow or figure out what is causing it that'd be good."

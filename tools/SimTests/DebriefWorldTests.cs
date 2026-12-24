@@ -23,7 +23,7 @@ namespace AllTheCircles.Tests
         [OneTimeSetUp]
         public void RecordMatch()
         {
-            var start = new MatchStart { Seed = 1, TeamSize = 2, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() };
+            var start = new MatchStart { Seed = 16, TeamSize = 2, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() };
             var w = MatchSetup.Create(start, Terrain.Shared);
             var rec = new ReplayRecorder(start, w);
             while (w.State == MatchState.Running)
@@ -65,9 +65,9 @@ namespace AllTheCircles.Tests
                     Assert.That(b.Body.Mach, Is.EqualTo(a.Body.Mach).Within(0.002f), who);
                     Assert.That((b.Missiles, b.Flares, b.RadarOn), Is.EqualTo((a.Missiles, a.Flares, a.RadarOn)), who);
                     Assert.That(b.KnownContacts, Is.EquivalentTo(a.KnownContacts), who + ": the enemies it could see");
-                    Assert.That(b.ThreatOnMe, Is.EqualTo(a.ThreatOnMe).Within(0.5f), who + ": the threat arc");
+                    Assert.That(b.LockOnMe, Is.EqualTo(a.LockOnMe).Within(0.5f), who + ": the lock arc");
                     Saw("contacts", a.KnownContacts.Count);
-                    Saw("threat", a.ThreatOnMe > 0f ? 1 : 0);
+                    Saw("lock", a.LockOnMe > 0f ? 1 : 0);
                 }
                 Assert.That(s.Missiles.Select(m => m.Id), Is.EquivalentTo(w.Missiles.Select(m => m.Id)), at);
                 foreach (var m in w.Missiles)
@@ -75,7 +75,7 @@ namespace AllTheCircles.Tests
                     var n = s.Missiles.First(x => x.Id == m.Id);
                     Near(n.Position, m.Position, 0.5f, at + " missile");
                     Assert.That((n.TargetId, n.Detected), Is.EqualTo((m.TargetId, m.Detected)), at + " missile");
-                    Assert.That(n.Threat, Is.EqualTo(m.Threat).Within(0.01f), at + ": the missile's threat bar");
+                    Assert.That(n.Lock, Is.EqualTo(m.Lock).Within(0.01f), at + ": the missile's lock bar");
                     Saw("missiles", 1);
                 }
                 Assert.That(s.Bullets.Count, Is.EqualTo(w.Bullets.Count), at);
@@ -87,25 +87,25 @@ namespace AllTheCircles.Tests
                 Assert.That(s.Flares.Select(f => f.Id), Is.EquivalentTo(w.Flares.Select(f => f.Id)), at);
                 foreach (var f in w.Flares) { Near(s.Flares.First(x => x.Id == f.Id).Position, f.Position, 0.5f, at + " flare"); Saw("flares", 1); }
             });
-            foreach (string what in new[] { "contacts", "threat", "missiles", "rounds", "flares", "hurt jets" })
+            foreach (string what in new[] { "contacts", "lock", "missiles", "rounds", "flares", "hurt jets" })
                 Assert.That(seen.GetValueOrDefault(what), Is.GreaterThan(0), $"the seeded match should have {what} to compare");
         }
 
         [Test]
         public void TheTimeMarkerStartsWhereItDidForThePlayer()
         {
-            var first = new Dictionary<int, (float Age, float Threat)>();
+            var first = new Dictionary<int, (float Age, float Lock)>();
             int compared = 0;
             _replay.Play(Terrain.Shared, w =>
             {
-                foreach (var a in w.Aircraft) foreach (var m in a.Threats) first.TryAdd(m.Id, (m.Age, m.Threat));
+                foreach (var a in w.Aircraft) foreach (var m in a.AllIncoming) first.TryAdd(m.Id, (m.Age, m.Lock));
                 if (w.Ticks % Debrief.SampleTicks != 0) return;
                 _shown.Show(w.Ticks / SimConfig.TickRate);
                 foreach (var m in _shown.World.Missiles)
                 {
                     if (!first.TryGetValue(m.Id, out var at) || m.Warned is not { } warned) continue;
                     Assert.That(warned.Age, Is.EqualTo(at.Age).Within(Debrief.SampleTicks * SimConfig.Dt + 0.01f), $"missile {m.Id}: age");
-                    Assert.That(warned.Threat, Is.EqualTo(at.Threat).Within(5f), $"missile {m.Id}: threat");
+                    Assert.That(warned.Lock, Is.EqualTo(at.Lock).Within(5f), $"missile {m.Id}: lock");
                     compared++;
                 }
             });

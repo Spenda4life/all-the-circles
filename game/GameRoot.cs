@@ -158,6 +158,7 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, JetModel> _jets = new Dictionary<int, JetModel>();
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
+        private readonly SamTrucks _samTrucks = new SamTrucks();
         private FxSystem _fx;
         private Hud _hud;
         /// <summary>Replays and net logs of every match (issue #94).</summary>
@@ -189,6 +190,8 @@ namespace AllTheCircles.Game
             _worldRoot = new Node3D { Name = "MatchObjects" };
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
+            _worldRoot.AddChild(_samTrucks);
+            AddChild(MissileCam = new MissileCam());
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
@@ -1272,7 +1275,9 @@ namespace AllTheCircles.Game
             SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
-            _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
+            var inbound = Player.Alive && Phase == Phase.Playing ? Player.Incoming : null;
+            MissileCam.Follow(inbound, inbound != null && _missileViews.TryGetValue(inbound.Id, out var view) ? view.Position : inbound?.Position.G() ?? Vector3.Zero);
+            _fx.Smoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             if (_shotDir != null) RunShots(dt);
         }
 
@@ -1526,6 +1531,8 @@ namespace AllTheCircles.Game
         public Quaternion InterpRotation(Aircraft a) => a.PrevRotation.G().Slerp(a.Rotation.G(), _alpha).Normalized();
 
         /// <summary>Puts the jets, missiles, rounds and flares of <paramref name="w"/> on screen: the live world, or the final kill's replay.</summary>
+        public MissileCam MissileCam { get; private set; }
+
         private void SyncViews(World w, float dt, bool frozen)
         {
             foreach (var a in w.Aircraft)
@@ -1535,7 +1542,7 @@ namespace AllTheCircles.Game
                 view.Visible = true;
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
-                _fx.DamageSmoke.Lay(a, view.Position, view.Quaternion, frozen ? 0f : dt);
+                _fx.Smoke.Lay(a, view.Position, view.Quaternion, frozen ? 0f : dt);
                 _jets[a.Id].Show(a.Body, dt, frozen);
             }
 
@@ -1545,32 +1552,28 @@ namespace AllTheCircles.Game
                 seen.Add(m.Id);
                 if (!_missileViews.TryGetValue(m.Id, out var mv))
                 {
-                    mv = Visuals.BuildMissile(m);
+                    mv = Visuals.BuildMissile(m.Id);
                     _worldRoot.AddChild(mv);
                     _missileViews[m.Id] = mv;
                 }
                 mv.Position = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
                 mv.Quaternion = Conv.Look(m.Velocity.G());
-                var trail = mv.GetNodeOrNull<Trail>("Trail");
-                if (trail != null) trail.Emitting = m.MotorBurning;
+                Visuals.ShowFlame(mv, m.MotorBurning, Cam.Position);
+                _fx.Smoke.LayRocket(m.Id, m.MotorBurning, mv.Position + mv.Quaternion * Vector3.Back * 1.6f, frozen ? 0f : dt);
             }
             var dead = new List<int>();
             foreach (var kv in _missileViews) if (!seen.Contains(kv.Key)) dead.Add(kv.Key);
             foreach (var id in dead)
             {
-                var node = _missileViews[id];
+                _missileViews[id].QueueFree();
                 _missileViews.Remove(id);
-                // Let the smoke trail linger.
-                node.GetNodeOrNull<Node3D>("Body")?.QueueFree();
-                var trail = node.GetNodeOrNull<Trail>("Trail");
-                if (trail != null) trail.Emitting = false;
-                node.AddToGroup(SpentMissiles);
-                GetTree().CreateTimer(8.0).Timeout += () => { if (IsInstanceValid(node)) node.QueueFree(); };
+                _fx.Smoke.LayRocket(id, false, Vector3.Zero, 0f);
             }
 
+            _samTrucks.Show(w, w.Time + (_alpha - 1f) * SimConfig.Dt);
             _fx.SyncBullets(w.Bullets, w == World ? 0.6f : KillCamTracer);
             _fx.SyncFlares(w.Flares, _alpha, frozen ? 0f : dt);
-            _fx.DamageSmoke.Age(frozen ? 0f : dt);
+            _fx.Smoke.Age(frozen ? 0f : dt);
         }
 
         /// <summary>How far out the player's nose mark, flight path mark and gun pip are drawn (<see cref="HudView.EaseMark"/>).</summary>
@@ -1609,7 +1612,7 @@ namespace AllTheCircles.Game
         // ------------------------------------------------------------------ screenshots
 
         // `godot --path . -- --shot=C:/somewhere` saves the menu, then starts a match with a bot in your seat and saves the start,
-        // a missile on us (its threat bar), the first merge, the enlarged TSD and the first missile in the air, the view held on the target, a held
+        // a missile on us (its lock bar), the first merge, the enlarged TSD and the first missile in the air, the view held on the target, a held
         // flare button, then quits. For checking the look without playing.
         private string _shotDir;
         private ShotPilot _shotPilot;
@@ -1658,7 +1661,7 @@ namespace AllTheCircles.Game
         private bool _shotMissile;
         private const int ShotMissileId = 60000;
 
-        /// <summary>The screenshot run's missile: an enemy's shot from 3 km behind the player, carrying a strong threat.</summary>
+        /// <summary>The screenshot run's missile: an enemy's shot from 3 km behind the player, carrying a strong lock.</summary>
         private void ShotMissileOnUs()
         {
             Aircraft from = null;
@@ -1670,7 +1673,7 @@ namespace AllTheCircles.Game
             {
                 Id = ShotMissileId, Def = d, ShooterId = from.Id, Team = from.Team, TargetId = Player.Id, TrackId = Player.Id,
                 Position = pos, PrevPosition = pos, Velocity = Player.Velocity + Player.Forward * 450f, Mass = d.LaunchMass,
-                Age = 0.5f, Threat = 90f,
+                Age = 0.5f, Lock = 90f,
             });
         }
 
@@ -1683,12 +1686,12 @@ namespace AllTheCircles.Game
                 case 0: if (_shotClock > 1.5) { Save("menu"); _hud.SettingsOpen = _hud.KeybindsOpen = true; } break;
                 case 1: if (_shotClock > 1.0) { Save("keybinds"); _hud.SettingsOpen = false; StartMatch(); } break;
                 case 2: if (_shotClock > 3.0) Save("start"); break;
-                case 3: // a missile on us: its threat bar, the flare chunks breaking off it, and the clock to impact
+                case 3: // a missile on us: its lock bar, the flare chunks breaking off it, and the clock to impact
                     if (!_shotMissile) { _shotMissile = true; ShotMissileOnUs(); }
                     _shotPilot.HoldFlares = _shotClock > 0.5;
                     if (_shotClock > 0.9)
                     {
-                        Save("threat");
+                        Save("missile");
                         _shotPilot.HoldFlares = false;
                         World.Missiles.RemoveAll(m => m.Id == ShotMissileId); // the run goes on to the merge
                         TimeScale = 6f;

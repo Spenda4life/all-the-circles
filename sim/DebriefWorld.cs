@@ -10,8 +10,8 @@ namespace AllTheCircles.Sim
     {
         public int Tick;
         public Snapshot State;
-        /// <summary>By jet: load factor, and seconds outside the SAM ring.</summary>
-        public float[] G, OutOfBounds;
+        /// <summary>By jet: load factor, and seconds in the SAM sites' reach.</summary>
+        public float[] G, SamTimes;
         /// <summary>By jet, as bits: limiter held off, radar on, speed brake out.</summary>
         public int OverPull, RadarOn, Brake;
         /// <summary>By team, as bits: the enemies its sensors held.</summary>
@@ -19,14 +19,14 @@ namespace AllTheCircles.Sim
 
         public static DebriefFrame Of(World w)
         {
-            var f = new DebriefFrame { Tick = w.Ticks, State = Snapshot.Capture(w, w.Ticks), G = new float[w.Aircraft.Count], OutOfBounds = new float[w.Aircraft.Count] };
+            var f = new DebriefFrame { Tick = w.Ticks, State = Snapshot.Capture(w, w.Ticks), G = new float[w.Aircraft.Count], SamTimes = new float[w.Aircraft.Count] };
             f.State.Rounds.Clear(); // kept whole, as tracks
             f.State.Spent.Clear();
             foreach (var a in w.Aircraft)
             {
                 int bit = 1 << a.Id;
                 f.G[a.Id] = a.LoadFactor;
-                f.OutOfBounds[a.Id] = a.OutOfBoundsTime;
+                f.SamTimes[a.Id] = a.SamTime;
                 if (a.Input.OverPull) f.OverPull |= bit;
                 if (a.RadarOn) f.RadarOn |= bit;
                 if (a.Input.Stick.Brake > 0f) f.Brake |= bit;
@@ -199,7 +199,7 @@ namespace AllTheCircles.Sim
                 a.Input.FireGun = TriggerHeld(a.Id, tick);
                 a.Body.ReadOut(g);
                 a.RadarOn = (f.RadarOn >> a.Id & 1) != 0;
-                a.OutOfBoundsTime = f.OutOfBounds[a.Id] > 0f ? f.OutOfBounds[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
+                a.SamTime = f.SamTimes[a.Id] > 0f ? f.SamTimes[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
             }
 
             w.Missiles.Clear();
@@ -215,14 +215,14 @@ namespace AllTheCircles.Sim
                     float u = SimMath.Clamp01((float)(tick - f.Tick) / (next.Tick - f.Tick));
                     m.Velocity = Vector3.Lerp(m.Velocity, n.Velocity, u);
                     // Down in a line, but a flare's chunk goes at once: keep the drop for the frame it is seen in.
-                    if (n.Threat > m.Threat - 5f) m.Threat += (n.Threat - m.Threat) * u;
+                    if (n.Lock > m.Lock - 5f) m.Lock += (n.Lock - m.Lock) * u;
                 }
                 var at = Debrief.MissileAt(t, tick);
                 w.Missiles.Add(new Missile
                 {
-                    Id = m.Id, Def = WeaponDefs.Missile, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
+                    Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                     Track = m.Track, Position = at, PrevPosition = at, Velocity = m.Velocity, Age = (float)(tick - t.LaunchTick) * SimConfig.Dt,
-                    Detected = have && m.Detected, Threat = m.Threat,
+                    Detected = have && m.Detected, Lock = m.Lock,
                     Warned = WarnedOf(t),
                 });
             }
@@ -239,10 +239,10 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A missile's age and threat in the first frame its target was warned of it: the HUD's time marker starts there, and
+        /// A missile's age and lock in the first frame its target was warned of it: the HUD's time marker starts there, and
         /// playback can start anywhere.
         /// </summary>
-        private (float Age, float Threat)? WarnedOf(MissileTrack t)
+        private (float Age, float Lock)? WarnedOf(MissileTrack t)
         {
             if (_warned.TryGetValue(t, out var at)) return at;
             at = null;
@@ -250,12 +250,12 @@ namespace AllTheCircles.Sim
             for (; i < Debrief.Frames.Count && Debrief.Frames[i].Tick <= t.EndTick; i++)
             {
                 if (!Find(Debrief.Frames[i], t.Id, out var m) || !m.Detected || m.Track != TrackKind.Aircraft) continue;
-                at = ((Debrief.Frames[i].Tick - t.LaunchTick) * SimConfig.Dt, m.Threat);
+                at = ((Debrief.Frames[i].Tick - t.LaunchTick) * SimConfig.Dt, m.Lock);
                 break;
             }
             return _warned[t] = at;
         }
-        private readonly Dictionary<MissileTrack, (float Age, float Threat)?> _warned = new();
+        private readonly Dictionary<MissileTrack, (float Age, float Lock)?> _warned = new();
 
         private static bool Find(DebriefFrame f, int id, out MissileState m)
         {

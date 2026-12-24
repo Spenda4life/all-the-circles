@@ -84,7 +84,7 @@ namespace AllTheCircles.Game
         {
             bool flying = me == _view.Me;
             bool large = _view.TsdLarge;
-            // Large: under the heading tape and own numbers, above the weapon counts and the threat arc. Marks grow with it; own ship sits higher, so
+            // Large: under the heading tape and own numbers, above the weapon counts and the lock arc. Marks grow with it; own ship sits higher, so
             // there is more to see (and pick) behind.
             float z = large ? 1.6f : 1f, down = large ? 0.7f : 0.8f;
             var text = large ? _label : _small;
@@ -146,8 +146,7 @@ namespace AllTheCircles.Game
             for (int i = 31; i >= 0; i--) _tsdLine.Add(_tsdOwn + rightEdge * reach * i / 32f);
             TsdPolyline(radar, 1f);
 
-            // The arena edge (the SAM ring as it closes).
-            TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
+            DrawTsdSams(w, me, z);
 
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
             foreach (var e in w.Aircraft)
@@ -195,12 +194,12 @@ namespace AllTheCircles.Game
                 // Text only on the designated enemy, and the one under the cursor (owner's ask, 2026-12-21: the tags piled up in a fight); a teammate with a
                 // missile on him still flashes MSL.
                 bool designated = a.Id == _view.DesignatedId;
-                bool msl = friend && a.Threat != null;
+                bool msl = friend && a.Incoming != null;
                 bool full = designated || a.Id == _tsdHover;
                 if (!full && !msl) continue;
                 string alt = $"{a.Altitude * Conv.Feet / 1000f:0.0}k";
                 string first = friend || w.FreeForAll ? a.Name : a.Def.Name;
-                if (friend && a.Threat != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
+                if (friend && a.Incoming != null) first += Mathf.PosMod(Now, 0.5f) < 0.3f ? "  <color=#ff5540>MSL</color>" : "";
                 // Tags sit right of the mark; near the right edge they move to its left.
                 var tag = R(p.X + 16 * z * _scale, p.Y - 14 * z * _scale, 100 * z * _scale, 14 * z * _scale);
                 if (tag.End.X > _tsdPlot.End.X) tag.Position = new Vector2(p.X - 116 * z * _scale, tag.Position.Y);
@@ -302,6 +301,35 @@ namespace AllTheCircles.Game
             if (d.Y < 0) t = Mathf.Min(t, (inner.Position.Y - _tsdOwn.Y) / d.Y);
             p = _tsdOwn + d * t;
             return false;
+        }
+
+        /// <summary>
+        /// The SAM sites: a square with a cross in it for each truck, and the line their missiles reach to. Before they spawn, the
+        /// line fades in where it will be, so nobody is caught beyond it.
+        /// </summary>
+        private void DrawTsdSams(World w, Aircraft me, float z)
+        {
+            if (!SamSites.Used) return;
+            float time = Mathf.Max(w.Time, SimConfig.SamSpawnTime), soon = SimConfig.SamSpawnTime - w.Time;
+            if (soon > SamWarnTime) return;
+            _tsdLine.Clear();
+            const int n = 240;
+            for (int i = 0; i <= n; i++)
+            {
+                var dir = SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n);
+                Relative(me, SimMath.Flat(dir * SamSites.Edge(w, dir, time) - me.Position), out var fwd, out var right);
+                _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+            }
+            TsdPolyline(new Color(Amber, soon > 0f ? 0.25f : 0.6f), 2f);
+            if (soon > 0f) return;
+            for (int i = 0; i < SimConfig.SamCount; i++)
+            {
+                if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue; // the line says where they are
+                float s = 5f * z * _scale;
+                Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Amber, 1.5f);
+                DrawLine(p + new Vector2(-s, -s), p + new Vector2(s, s), Amber, 1.5f, true);
+                DrawLine(p + new Vector2(-s, s), p + new Vector2(s, -s), Amber, 1.5f, true);
+            }
         }
 
         /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>

@@ -24,8 +24,8 @@ namespace AllTheCircles.Game.Audio
     }
 
     /// <summary>
-    /// The missile's seeker tone, driven by the threat we have built. Below the good-shot line it growls: a low, rough,
-    /// wandering buzz chopped by the seeker's reticle and smeared by background noise, steadier and higher as threat
+    /// The missile's seeker tone, driven by the lock we have built. Below the good-shot line it growls: a low, rough,
+    /// wandering buzz chopped by the seeker's reticle and smeared by background noise, steadier and higher as lock
     /// builds. At the line it becomes a loud, clean, high tone, which keeps climbing in pitch and loudness the better the
     /// shot gets (owner, 2026-12-16). A shot that is blocked (a friend in the way) stutters.
     /// </summary>
@@ -33,8 +33,8 @@ namespace AllTheCircles.Game.Audio
     {
         // Inputs, set each frame.
         public bool Active;
-        public float Progress;   // 0..1: threat up to the good-shot line
-        public float Excess;     // 0..1: threat past the line, up to the most a shot can carry
+        public float Progress;   // 0..1: lock up to the good-shot line
+        public float Excess;     // 0..1: lock past the line, up to the most a shot can carry
         public bool Locked, Blocked;
         public float Level = 1f;
 
@@ -64,9 +64,9 @@ namespace AllTheCircles.Game.Audio
                 _jit2 += (_r.Next() - _jit2) * cJit2;
                 _rough += (_r.Next() - _rough) * cRough;
 
-                // Pitch: a growl near 300 Hz that climbs as threat builds (0.1 octave on the owner's growl builder page,
-                // 2026-12-10; now 0.3 so the threat can be heard rising), then jumps to the high lock tone, which climbs up
-                // to half an octave more with the threat past the line.
+                // Pitch: a growl near 300 Hz that climbs as lock builds (0.1 octave on the owner's growl builder page,
+                // 2026-12-10; now 0.3 so the lock can be heard rising), then jumps to the high lock tone, which climbs up
+                // to half an octave more with the lock past the line.
                 float growlF = 300f * MathF.Pow(2f, 0.3f * _q);
                 float lockF = 1210f * MathF.Pow(2f, 0.5f * _x);
                 float f = growlF + (lockF - growlF) * _lock;
@@ -108,7 +108,7 @@ namespace AllTheCircles.Game.Audio
 
     /// <summary>
     /// Master caution: the one defensive alarm. It plays while an enemy heat-seeker we have seen is homing on us
-    /// (<c>Aircraft.Threat</c>) and stops when it is gone; nothing in the cockpit silences it. A short phrase of
+    /// (<c>Aircraft.Incoming</c>) and stops when it is gone; nothing in the cockpit silences it. A short phrase of
     /// alternating notes, repeated, through the same box resonance as a cockpit speaker. The owner picked the sound by
     /// ear from rendered takes, in the style of a fighter's missile warning.
     /// </summary>

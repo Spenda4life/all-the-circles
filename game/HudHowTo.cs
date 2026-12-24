@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// How the game works, on the front page (owner's ask, 2026-12-23): four small moving pictures with a line or two each, and
-    /// the controls under them. The pictures use the HUD's own marks (the donut, the threat bars) so
+    /// the controls under them. The pictures use the HUD's own marks (the donut, the lock bars) so
     /// a player knows them in flight, and the numbers come from the rules in force. Jets are plain darts: nothing here depends
     /// on how the real ones are drawn.
     /// </summary>
@@ -146,13 +146,13 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Behind the picked enemy, the lock bar filling to a shot; it fills from anywhere, but slowly from the side and ahead.</summary>
+        /// <summary>Behind the picked enemy, the lock bar filling; it fills from anywhere, but slowly from the side and ahead.</summary>
         private void PicMissile()
         {
-            var th = WeaponDefs.Threat;
+            var k = WeaponDefs.Lock;
             var foe = new Vector2(262f, 80f);
             float t = Loop(6f);
-            // How fast threat builds from each side: brightest dead astern, faint ahead.
+            // How fast lock builds from each side: brightest dead astern, faint ahead.
             const int slices = 48;
             for (int i = 0; i < slices; i++)
             {
@@ -166,12 +166,11 @@ namespace AllTheCircles.Game
             float slide = Mathf.SmoothStep(0f, 1f, Step(0f, 1f, t));
             var me = new Vector2(62f, Mathf.Lerp(150f, foe.Y, slide));
             float toFoe = (foe - me).Angle(), aim = Mathf.Lerp(-0.9f, 0f, slide) + toFoe * slide;
-            float cone = Mathf.DegToRad(th.Cone);
-            DrawColoredPolygon(new[] { me, me + Vector2.FromAngle(aim - cone) * 205f, me + Vector2.FromAngle(aim + cone) * 205f }, new Color(BlueJet, 0.16f));
+            float cone = Mathf.DegToRad(k.Cone);
+            DrawColoredPolygon(new[] { me, me + Vector2.FromAngle(aim - cone) * 205f, me + Vector2.FromAngle(aim + cone) * 205f }, new Color(BlueJet, 0.1f));
+            DrawColoredPolygon(new[] { me, me + Vector2.FromAngle(aim - cone / 3f) * 205f, me + Vector2.FromAngle(aim + cone / 3f) * 205f }, new Color(BlueJet, 0.2f)); // fastest near the nose
             Dart(me, aim, BlueJet);
-            // The bar, as the HUD draws it: amber, green past the mark. Filled here in 3 s to the mark and a bit past.
-            float built = th.ShotLine * 1.9f * Step(1f, 4.4f, t);
-            bool good = built >= th.ShotLine;
+            float built = 0.9f * Step(1f, 4.4f, t); // the bar, as the HUD draws it
             const float fireAt = 4.6f;
             float fly = Step(fireAt, 5.5f, t);
             if (fly < 1f) Dart(foe, 0f, RedJet);
@@ -188,11 +187,9 @@ namespace AllTheCircles.Game
                 DrawCircle(m, 4f, Colors.White);
             }
             var bar = R(80f, 184f, 260f, 13f);
-            float mark = bar.Position.X + bar.Size.X * th.ShotLine / (th.ShotLine * 2f);
             Fill(bar, new Color(1, 1, 1, 0.15f));
-            Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * built / (th.ShotLine * 2f), bar.Size.Y), good ? HudGreen : Amber);
-            Fill(R(mark - 1.5f, bar.Position.Y - 6, 3, bar.Size.Y + 12), Colors.White);
-            if (good) Word(380f, bar.GetCenter().Y, "FIRE", HudGreen, 18f);
+            Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * built, bar.Size.Y), Warn);
+            if (t > 4.2f) Word(380f, bar.GetCenter().Y, "FIRE", HudGreen, 18f);
         }
 
         /// <summary>A missile on you: the turn and the flares taking its bar to nothing just before it arrives.</summary>
@@ -240,10 +237,10 @@ namespace AllTheCircles.Game
             Dart(me, mineHeading, BlueJet);
             // Its bar and the clock, both running to the left end.
             var bar = R(60f, 186f, 300f, 13f);
-            float threat = t < 1f ? 0.8f - 0.05f * t : t < flareFrom ? Mathf.Lerp(0.75f, 0.52f, Step(1f, flareFrom, t)) : Mathf.Lerp(0.52f, 0f, Step(flareFrom, gone, t));
+            float hold = t < 1f ? 0.8f - 0.05f * t : t < flareFrom ? Mathf.Lerp(0.75f, 0.52f, Step(1f, flareFrom, t)) : Mathf.Lerp(0.52f, 0f, Step(flareFrom, gone, t));
             float clock = 0.8f * (1f - Step(0f, impact, t));
             if (t < gone) Fill(bar, new Color(1, 1, 1, 0.15f));
-            Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * threat, bar.Size.Y), Warn);
+            Fill(R(bar.Position.X, bar.Position.Y, bar.Size.X * hold, bar.Size.Y), Warn);
             if (t < gone) Fill(R(bar.Position.X + bar.Size.X * clock - 1.5f, bar.Position.Y - 6, 3, bar.Size.Y + 12), Colors.White);
             else Word(PicW / 2f, bar.GetCenter().Y, "SHAKEN OFF", HudGreen, 16f);
         }

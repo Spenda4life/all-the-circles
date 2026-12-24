@@ -146,10 +146,10 @@ namespace AllTheCircles.Tests
         private static SimEvent Down(int target, string how, int by = -1) => new SimEvent { Type = SimEventType.Kill, ActorId = by, TargetId = target, Text = $"Jet [Red] {how}" };
 
         [Test]
-        public void TimeRunningOutAndTheRingHaveNoReplay()
+        public void TimeRunningOutHasNoReplay()
         {
             Assert.That(TapeOf().FinalKill(out _), Is.False, "time ran out");
-            Assert.That(TapeOf(Down(1, World.SamKill)).FinalKill(out _), Is.False, "the ring");
+            Assert.That(TapeOf(Down(1, World.SamKill)).FinalKill(out _), "a SAM site's missile is there to see");
         }
 
         [Test]

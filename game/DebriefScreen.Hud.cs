@@ -95,7 +95,7 @@ namespace AllTheCircles.Game
             else Effects(_hudTime, now, draw: true);
             Chase(jet, me.Body, now, jumped ? 0f : dt);
             _fx.SyncBullets(_world.World.Bullets);
-            _fx.DamageSmoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
+            _fx.Smoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
             Frame();
             Scenery.CloudsVisible = true;
             if (Scenery.Env != null) Scenery.Env.FogEnabled = true;
@@ -132,7 +132,10 @@ namespace AllTheCircles.Game
             Cam.SetFrustum(size, new Vector2(-off.X, off.Y), Near, Far);
         }
 
-        /// <summary>Explosions, sparks, flare smoke and hit jets' smoke from <paramref name="from"/> to <paramref name="to"/>, as the match draws them.</summary>
+        private static bool Burning(MissileTrack m, float time) =>
+            m.LaunchTick <= time * SimConfig.TickRate && time * SimConfig.TickRate < m.EndTick && time < m.LaunchTick / SimConfig.TickRate + WeaponDefs.MissileOf(m.ShooterId).BurnTime;
+
+        /// <summary>Explosions, sparks, motor and flare smoke and hit jets' smoke from <paramref name="from"/> to <paramref name="to"/>, as the match draws them.</summary>
         private void Effects(float from, float to, bool draw)
         {
             foreach (var (tick, e) in _world.Debrief.SimEvents)
@@ -150,23 +153,17 @@ namespace AllTheCircles.Game
             for (int i = 0; i < _jets.Count; i++)
             {
                 float hurt = _world.Fly(i, to, _body);
-                _fx.DamageSmoke.Lay(i, hurt, _body.Position.G(), _body.Rotation.G(), to - from);
+                _fx.Smoke.Lay(i, hurt, _body.Position.G(), _body.Rotation.G(), to - from);
             }
-            _fx.DamageSmoke.Age(to - from);
-        }
-
-        /// <summary>The smoke a missile's motor leaves, as the match's trails: it stops with the motor and hangs 8 s.</summary>
-        private void MotorSmoke(float now, Vector3 camPos, Action begin)
-        {
-            const float life = 8f;
-            float burn = WeaponDefs.Missile.BurnTime;
-            foreach (var m in Player.Debrief.MissileTracks)
+            foreach (var m in _world.Debrief.MissileTracks)
             {
-                float launch = m.LaunchTick / SimConfig.TickRate;
-                if (launch > now || launch + burn < now - life) continue;
-                DebriefPlayer.MissilePath(m, now - life, Mathf.Min(now, launch + burn), _path);
-                if (_path.Count >= 2) { begin(); Ribbon(_path, now, new Color(0.93f, 0.93f, 0.93f), camPos, 0f, 3f, life); }
+                bool burning = Burning(m, to);
+                float tick = to * SimConfig.TickRate;
+                Vector3 at = burning ? Debrief.MissileAt(m, tick).G() : Vector3.Zero;
+                if (burning) at += (at - Debrief.MissileAt(m, tick + 1).G()).Normalized() * 1.6f; // its nozzle
+                _fx.Smoke.LayRocket(m.Id, burning, at, to - from);
             }
+            _fx.Smoke.Age(to - from);
         }
 
         private void ReadHud(Aircraft me, float now)

@@ -185,7 +185,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(14));
+            Assert.That(Replay.Version, Is.EqualTo(15));
             foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 12: the sudden stall
             {
                 var bytes = (byte[])_bytes.Clone();
@@ -279,15 +279,15 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
-        /// A play-test file is recorded with the dev menu's values changed, one of them three steps of 0.1 (not a number "0.###"
-        /// text writes back exactly). A process at defaults takes the file's own values and plays it true.
+        /// A play-test file is recorded with the dev menu's values changed, one of them to a number "0.###" text does not
+        /// write back exactly. A process at defaults takes the file's own values and plays it true.
         /// </summary>
         [Test]
         public void AMatchRecordedWithTunedValuesPlaysAtDefaultsAfterImportingThem()
         {
-            var steps = Tuning.All.First(x => x.Key == "Threat.Turn drain");
+            var steps = Tuning.All.First(x => x.Key == "Missile.Fin lift area (m2 x100)");
             var big = Tuning.All.First(x => x.Key == "Missile.Max turn (g)");
-            Assert.That(steps.Step, Is.EqualTo(0.05f));
+            Assert.That(steps.Step, Is.EqualTo(0.5f));
             try
             {
                 for (int i = 0; i < 3; i++) steps.Set(steps.Get() + steps.Step); // three clicks on the dev menu

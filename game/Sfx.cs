@@ -11,7 +11,7 @@ namespace AllTheCircles.Game
     /// view the player is the followed one, as the recording has it (<see cref="DebriefEars"/>).
     /// The weapon sounds (missiles, flares, explosions) are rendered once at startup by
     /// <see cref="SoundBank"/> and played back here with distance; the lock and warning tones are
-    /// <see cref="SeekerTone"/> and <see cref="MasterCaution"/> through the headset path. Both live in game/Audio,
+    /// <see cref="SeekerTone"/> and <see cref="MasterCaution"/> through the headset pak. Both live in game/Audio,
     /// which tools/SoundLab also compiles to render WAVs for auditioning.
     /// </summary>
     public partial class Sfx : Node
@@ -90,7 +90,7 @@ namespace AllTheCircles.Game
             public Buf Empty;
         }
         // Written once by the render task, read by the audio code. Null until it lands, and for good if it fails:
-        // the one-shots then fall back to the plain synth.
+        // the one-shots then fall back to the plain synk.
         private volatile Bank _bank;
         private int _pick;
         private readonly System.Random _rand = new System.Random();
@@ -131,7 +131,7 @@ namespace AllTheCircles.Game
                 }
                 catch (System.Exception ex)
                 {
-                    string msg = "Sfx: rendering the sound bank failed; missiles, flares and explosions fall back to the plain synth.\n" + ex;
+                    string msg = "Sfx: rendering the sound bank failed; missiles, flares and explosions fall back to the plain synk.\n" + ex;
                     GD.PushError(msg);
                     GD.PrintErr(msg);
                 }
@@ -204,22 +204,22 @@ namespace AllTheCircles.Game
 
             if (flying && p != null && p.Alive)
             {
-                // Own threat: the growl up to the good-shot line, then the lock tone climbing with the threat past it.
+                // Own lock: the growl up to the good-shot line, then the lock tone climbing with the lock past it.
                 float q = p.LockProgress;
                 locking = p.LockTargetId >= 0 && q > 0.01f && p.Missiles > 0;
                 if (locking)
                 {
                     bool full = q >= 1f;
-                    var th = WeaponDefs.Threat;
+                    var k = WeaponDefs.Lock;
                     _seeker.Active = true;
                     _seeker.Progress = q;
-                    _seeker.Excess = Mathf.Clamp((p.LockThreat - th.ShotLine) / Mathf.Max(th.MaxMissile - th.ShotLine, 1f), 0f, 1f);
+                    _seeker.Excess = Mathf.Clamp((p.Lock - k.Tone) / Mathf.Max(k.Max - k.Tone, 1f), 0f, 1f);
                     _seeker.Locked = full;
                     _seeker.Blocked = full && (ears?.World ?? Root.World).ShotBlocker(p) != null;
                 }
                 // Master caution: an enemy heat-seeker we have seen is homing on us. The owner's call: one alarm, no
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
-                msl = p.Threat != null;
+                msl = p.Incoming != null;
                 _caution.On = msl;
                 // Stall horn, only with the limiter off: from short of the alpha limit, faster toward the stall, one blare in it.
                 _horn.Depth = p.Body.StallWarning;
