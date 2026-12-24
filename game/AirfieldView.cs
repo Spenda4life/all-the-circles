@@ -157,7 +157,7 @@ namespace AllTheCircles.Game
                     int n = k + 100 * (int)(Mathf.Floor(turn) % 97); // each flame somewhere new
                     var at = s.At + new Vector3((Rand(i, n, 5) - 0.5f) * s.Spread * 1.3f, 14f * t, (Rand(i, n, 6) - 0.5f) * s.Spread * 1.3f);
                     float size = Mathf.Lerp(15f, 5f, t) * (0.7f + 0.7f * Rand(i, n, 7));
-                    FlareFx.Put(_fireBuf, fire++, face * Basis.FromScale(new Vector3(size, size * 1.7f, size)), at, new Color(1.5f, 0.62f - 0.3f * t, 0.07f, 0.8f * Mathf.Sin(t * Mathf.Pi)));
+                    FlareFx.Put(_fireBuf, fire++, face * Basis.FromScale(new Vector3(size, size * 1.7f, size)), at, new Color(1.15f, 0.42f - 0.2f * t, 0.03f, 0.65f * Mathf.Sin(t * Mathf.Pi)));
                 }
             }
             FlareFx.End(_smoke, _smokeBuf, smoke);

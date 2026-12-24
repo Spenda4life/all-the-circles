@@ -1588,12 +1588,21 @@ namespace AllTheCircles.Game
                 input = new ControlInput { Throttle = 0.5f, FireGun = Fire, Designated = Pick + 1 };
         }
 
-        /// <summary>Puts our jet <paramref name="off"/> (m: along the runway, to its right) from the airfield and this high over it, nose on it.</summary>
+        /// <summary>Puts our jet <paramref name="off"/> (m: along the runway, to its right; turned about the field if a hill is in the way) from the airfield and this high over it, nose on it.</summary>
         private void PoseOverField(float along, float right, float up, bool fire, float aimUp = 0f, float aimAlong = 0f)
         {
             var f = World.Airfield;
             var way = SimMath.Yaw(SimMath.Forward, f.Heading);
-            var at = f.Position + way * along + SimMath.Yaw(way, Mathf.Pi / 2f) * right + SimMath.Up * up;
+            var off = way * along + SimMath.Yaw(way, Mathf.Pi / 2f) * right;
+            var at = f.Position;
+            float best = float.MinValue;
+            for (int k = 0; k < 12 && best < 60f; k++) // the first side with no hill in the way
+            {
+                var try_ = f.Position + SimMath.Yaw(off, k * Mathf.Pi / 6f) + SimMath.Up * up;
+                float clear = float.MaxValue;
+                for (float u = 0f; u < 0.8f; u += 0.02f) { var p = System.Numerics.Vector3.Lerp(try_, f.AimPoint, u); clear = Mathf.Min(clear, (p.Y - World.Surface(p)) / (1f - u)); }
+                if (clear > best) { best = clear; at = try_; }
+            }
             Player.Body.Reset(at, f.AimPoint + SimMath.Up * aimUp + way * aimAlong - at, 200f);
             Player.PrevPosition = at;
             Player.PrevRotation = Player.Rotation;

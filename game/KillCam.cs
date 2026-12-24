@@ -156,6 +156,7 @@ namespace AllTheCircles.Game
         public void EndKillCam()
         {
             bool shown = KillCamPlaying;
+            if (KillCamOfField) Toast = null; // the match's clock has stopped: it would stand over the results for good
             StopKillCam();
             if (!shown) return;
             ClearMatchFx();
