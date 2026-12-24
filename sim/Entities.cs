@@ -113,8 +113,6 @@ namespace AllTheCircles.Sim
         public float Heat = 1f;
         /// <summary>The lock this jet has built on each enemy, by id (host only: a client gets Lock).</summary>
         public readonly Dictionary<int, float> Built = new Dictionary<int, float>();
-        /// <summary>What this jet's pull takes off each missile on it, per second.</summary>
-        public float LockDrain;
         /// <summary>Whether a missile fired now would reach the locked jet if it flew straight on.</summary>
         public bool LockInRange;
         public float NextEnvelope;
