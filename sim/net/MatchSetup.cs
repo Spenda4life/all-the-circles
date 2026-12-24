@@ -30,7 +30,7 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Jets in the match.</summary>
         public int Jets => FreeForAll > 0 ? FreeForAll : 2 * TeamSize;
         /// <summary>The match's size as people say it: "2v2", "FFA6".</summary>
-        public string SizeName => FreeForAll > 0 ? $"FFA{FreeForAll}" : $"{TeamSize}v{TeamSize}";
+        public string SizeName => FreeForAll > 0 ? $"FFA{FreeForAll}" : Airfield ? $"{TeamSize}v{TeamSize} airfield" : $"{TeamSize}v{TeamSize}";
         /// <summary>How good every bot in the match is, wingmen too: an index in <see cref="BotLevels.All"/>.</summary>
         public int Level = BotLevels.Default;
         /// <summary>Per team: the plan its bots fly (index in <see cref="Plans.All"/>), or -1 when people lead it.</summary>

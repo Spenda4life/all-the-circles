@@ -94,6 +94,8 @@ namespace AllTheCircles.Sim.Net
         public int TeamSize = 4;
         /// <summary>Jets in a free-for-all, raised to one each if more people are here; 0: a team match, on the teams picked.</summary>
         public int FreeForAll;
+        /// <summary>A team match is attack and defend, over an airfield. A free-for-all has no airfield, whatever this says.</summary>
+        public bool Airfield;
         /// <summary>How good the bots are, for everyone: an index in <see cref="BotLevels.All"/>.</summary>
         public int Level = BotLevels.Default;
         /// <summary>The match being played, or null in the lobby.</summary>
@@ -283,6 +285,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(Players.Count);
             _w.U8(TeamSize);
             _w.U8(FreeForAll);
+            _w.Bool(Airfield && FreeForAll == 0);
             _w.Bool(Match != null);
             Send(peerId);
             if (known == null) _transport.Drop(peerId);
@@ -543,7 +546,7 @@ namespace AllTheCircles.Sim.Net
             for (int t = 0; t < 2; t++) size = Math.Max(size, CountOnTeam(t));
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
-            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Tuning = Tuning.ExportShared() };
+            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Airfield = Airfield && FreeForAll == 0, Tuning = Tuning.ExportShared() };
             if (FreeForAll > 0)
             {
                 s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
@@ -774,6 +777,7 @@ namespace AllTheCircles.Sim.Net
             _w.U8(p.Player.Id);
             _w.U8(TeamSize);
             _w.U8(FreeForAll);
+            _w.Bool(Airfield && FreeForAll == 0);
             _w.U8(Level);
             _w.Bool(Match != null);
             _w.Str(HostPlayer.Name);
