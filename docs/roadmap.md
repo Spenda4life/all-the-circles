@@ -47,7 +47,7 @@ One team defends an airfield, the other destroys it ([design.md](design.md#attac
 - [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
 - [ ] The field drawn in the debrief, with its health and the mark where it was destroyed
 - [ ] Bots that attack and defend it, and their numbers in design.md
-- [ ] A look at South coast's field, which lies under a 1,160 m rise
+- [ ] A look at South coast's field, which has a 710 m rise beside it
 - [ ] Play-tested
 
 ## Paused: find the game

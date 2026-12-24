@@ -1925,7 +1925,7 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Decisions (agent).** What the owner left open:
 
 - **Two more ways to win.** The attackers also win when every defender is down, since nothing is left to stop them; the defenders win when every attacker is down, or when time runs out with the field standing. Without these a match could go on with nobody able to end it.
-- **The field is near the arena's middle, on levelled ground.** The SAM sites drive for the middle, so a field anywhere else would end up under their missiles. The map has few flat places, so the flattest dry strip within 3 km is levelled for it.
+- **The field is near the arena's middle, on levelled ground.** The SAM sites drive for the middle, so a field anywhere else would end up under their missiles. The map has few flat places, so the best dry strip within 4 km (flat, few hills, low enough to sneak up on under the radar) is levelled for it.
 - **The defenders start 4 km behind it and the attackers 25 km out.** The teams are about as far apart as in any match, and the defenders reach the field first.
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
