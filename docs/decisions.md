@@ -1753,7 +1753,7 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Cost.** One draw call and 24 triangles a jet, nothing when there is no cloud, fewer steps far away, not drawn past 3 km. Per covered pixel it is the heaviest effect on the jet (5 to 20 steps). Not timed on a real graphics card yet; the software renderer showed no difference for one jet filling a third of a 640x360 picture (37.4 s before, 36.0 s after for the same clip).
 
-**When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`.
+**When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`, and the build-up to the stall in `JetModel.BuffetLook`.
 
 **Owner's correction (2026-12-24).** "The vapor trial [trail] should be mainly focused on the lex", with a video of a Super Hornet in a hard turn (https://youtube.com/shorts/3IC1dvcb5iQ). The first version covered the whole wing. Now the cloud is a cone from the extension's tip that widens and rises back to the tail, up to 2.8 m tall on the Super Hornet, soft-edged, and the outer wing is nearly clear. The F-16 gets the same from its smaller strakes, scaled to its span.
 
@@ -1772,3 +1772,18 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Measured.** 48 bot matches (1v1, 2v2, 4v4 and a free-for-all of six, all three bot levels, with and without a person's seat), 795,656 ticks: the state hash is the same on every tick before and after (`LastSeen` and the jammer count, which are gone, left out of both).
 
 **Trap.** `World.Spawn` sets the stores' weight after `FlightBody.Reset`, which trims the nose for the jet's weight. Setting it first starts every jet at a slightly different angle, and every match comes out different.
+
+## A gradual way into the stall, and a buffet you can feel (2026-12-23)
+
+**Owner's ask.** "As we approach critical angle of attack it'd be cool to have a more immersive buffering and a little more a warning before a deep stall. I think the stall recovery is pretty good, but entering a stall seems pretty sudden."
+
+**Found.** At the limiter's full pull (24° of alpha), pressing limiter off stalled either jet in 0.2 to 0.25 s: the stall angle is only 3° on and the nose got there at full speed. No horn or shake can warn in that time.
+
+**Tried (agent), three versions on the branch `stall-tests`:**
+1. The stall as it was.
+2. New buffet only (`StallFeel`): the drawn jet and the camera shake, dull thumps, controller rumble and flickering vapour, growing from 12° of alpha to the limit and much more past it. On the limiter the camera only shifts, never turns, so far targets and the gunsight stay still.
+3. The same, and a gradual stall (`StallTuning`): past 24° the nose creeps on at about 7.5°/s, the wings rock, and the flow lets go at 35° instead of 27°, the loss of lift and the wing drop setting in over 0.2 s. The lift curve is unchanged, so lift already sags on the way there. After 3 s the flow may come back whatever the speed, because a jet stalled slower and nose high could hang on its burner.
+
+**Measured.** Limiter off to stall: 1.5 s instead of 0.2 to 0.25. In 1.2 s past the limit the path turns less than on the limiter (rate jet 22° against 24°, radius jet 26° against 29°), so it is no free turn. A pull on the limiter flies exactly the same.
+
+**Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.

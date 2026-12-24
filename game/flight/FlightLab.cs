@@ -68,6 +68,7 @@ namespace AllTheCircles.Game
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--devmenu") >= 0) OpenDev();
             foreach (string a in OS.GetCmdlineUserArgs())
                 if (a.StartsWith("--shot=")) { _shotDir = a.Substring(7); ShowHelp = false; }
+                else if (a == "--stallchase") _clipChase = true;
                 else if (a == "--stallclip") { _clip = 0.0; ShowHelp = false; }
                 else if (a.StartsWith("--hide=")) foreach (string n in a.Substring(7).Split(',')) _world.GetNodeOrNull<Node3D>(n)?.Hide();
         }
@@ -212,6 +213,8 @@ namespace AllTheCircles.Game
         // `godot --path . -- --flight --stallclip` flies a scripted stall and quits (with `--write-movie x.avi --fixed-fps 30`
         // before the `--`, a video): a banked pull on the limiter, limiter off (the horn) into the stall and 0.4 s more,
         // then hands off while the wing and the nose drop and it flies again.
+        // --stallchase films it from the pilot's own view behind the jet.
+        private bool _clipChase;
         private double _clip = -1.0, _stalledAt = -1.0, _clipOut = -1.0;
         private void StallClip(float dt)
         {
@@ -225,7 +228,8 @@ namespace AllTheCircles.Game
                 : _stalledAt < 0 || t < _stalledAt + 0.4 ? new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }
                 : new PilotInput { Throttle = 1f };
             if (_stalledAt > 0) _scriptLook = new Vector2(Mathf.Lerp(75f, 25f, Mathf.Clamp((float)(t - _stalledAt) / 3f, 0f, 1f)), -6f);
-            if (_clipOut > 0 && t > _clipOut + 3.0) GetTree().Quit();
+            if (_clipChase) _scriptLook = Vector2.Zero;
+            if (_clipOut > 0 && t > _clipOut + (_clipChase ? 1.5 : 3.0)) GetTree().Quit();
         }
 
         // ------------------------------------------------------------------ frame
@@ -261,6 +265,7 @@ namespace AllTheCircles.Game
             _view.Position = _prevPos.G().Lerp(Body.Position.G(), _alpha);
             _view.Quaternion = _prevRot.G().Slerp(Body.Rotation.G(), _alpha).Normalized();
             _jet.Show(Body, dt, Paused);
+            StallFeel.RumblePad(Body, !Paused && _scriptInput == null);
             MoveCamera(dt);
             _world.Follow(Cam, Body.Velocity.G());
             _hud.Visible = !_dev.Open;

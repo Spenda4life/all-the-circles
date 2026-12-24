@@ -20,7 +20,8 @@ namespace AllTheCircles.Game
         private readonly ChaseCamera _chase = new ChaseCamera();
         private FlightWorld _world;
         private Camera3D _cam;
-        private JetModel _jet;
+        private readonly Node3D _jet = new Node3D(); // carries the model, which shudders about it
+        private JetModel _model;
         private FlightBody _body;
         private string _dir = "/tmp/vapour", _view = "chase";
         private bool _overPull;
@@ -42,8 +43,9 @@ namespace AllTheCircles.Game
             _world = new FlightWorld { Terrain = Terrain.Shared };
             AddChild(_world);
             var def = type == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet;
-            _jet = new JetModel { Tint = Visuals.TeamColor(type), Look = def.Look };
+            _model = new JetModel { Tint = Visuals.TeamColor(type), Look = def.Look };
             AddChild(_jet);
+            _jet.AddChild(_model);
             _cam = new Camera3D { Near = 0.2f, Far = 100000f, Current = true };
             AddChild(_cam);
             _body = new FlightBody { Frame = def.Frame, Fbw = def.Fbw, StoresMass = 900f };
@@ -63,7 +65,7 @@ namespace AllTheCircles.Game
 
             _jet.Position = _body.Position.G();
             _jet.Quaternion = _body.Rotation.G();
-            _jet.Show(_body, dt, false);
+            _model.Show(_body, dt, false);
             if (_view == "chase")
                 _chase.Update(_cam, _jet.Position, _jet.Quaternion, _body, Vector2.Zero, dt, false, _world.Terrain.Height);
             else

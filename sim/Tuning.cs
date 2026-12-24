@@ -232,6 +232,12 @@ namespace AllTheCircles.Sim
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
             Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
+            const string stall = "Stall entry";
+            Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
+            Add(stall, "Stalls at alpha (deg; the limit is 24)", 26, 50, 0.5f, () => StallTuning.BreakAlpha * d, v => StallTuning.BreakAlpha = v / d);
+            Add(stall, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => StallTuning.Creep * d, v => StallTuning.Creep = v / d);
+            Add(stall, "Wing rock before the stall", 0, 0.1f, 0.005f, () => StallTuning.Rock, v => StallTuning.Rock = v);
+            Add(stall, "Stall sets in over (s)", 0.02f, 1, 0.02f, () => StallTuning.Ease, v => StallTuning.Ease = v);
         }
 
         /// <summary>Extra values owned by the game layer (the camera).</summary>
