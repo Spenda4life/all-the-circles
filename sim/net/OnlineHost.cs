@@ -68,6 +68,8 @@ namespace AllTheCircles.Sim.Net
         private readonly List<Peer> _peers = new List<Peer>();
         private readonly List<LoggedEvent> _events = new List<LoggedEvent>();
         private readonly List<Departed> _departed = new List<Departed>();
+        /// <summary>By jet: the tick of its last gun hit on a ground target that went out as an event (<see cref="NetConfig.GroundHitTicks"/>).</summary>
+        private readonly Dictionary<int, int> _groundHits = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _acks = new Dictionary<int, int>();
         private readonly List<InputMessage> _inputs = new List<InputMessage>(NetConfig.MaxInputsPerPacket);
         private uint _nextEventSeq = 1;
@@ -577,6 +579,7 @@ namespace AllTheCircles.Sim.Net
             SessionEvents = new List<SessionRecord>();
             _lastSnapshot = null;
             _departed.Clear();
+            _groundHits.Clear();
             _replayFile = null; // the last match's replay is no longer offered
             _replayMatch = -1;
             _debrief = null;
@@ -631,6 +634,11 @@ namespace AllTheCircles.Sim.Net
             History.Record();
             foreach (var e in _world.Events)
             {
+                if (e.Type == SimEventType.GunHit && World.IsGround(e.TargetId))
+                {
+                    if (_groundHits.TryGetValue(e.ActorId, out int last) && _world.Ticks - last < NetConfig.GroundHitTicks) continue;
+                    _groundHits[e.ActorId] = _world.Ticks;
+                }
                 string cause = e.Type == SimEventType.Kill ? _world.Get(e.TargetId)?.DeathCause : null;
                 var le = new LoggedEvent { Seq = _nextEventSeq++, Event = e, Cause = cause };
                 if (e.Type == SimEventType.Flares) { le.FlareTick = _world.Ticks; le.Flares = NetClient.ReleasedFlares(_world, e.ActorId); }

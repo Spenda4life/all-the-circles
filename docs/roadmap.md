@@ -39,6 +39,15 @@ The only milestone for now (2026-12-07): one player hosts a match on their own P
 - [x] The host's lobby offers to open UDP 47800 on the router by UPnP while hosting (10-minute lease, renewed, removed on leaving) and says what the router answered, double NAT included (#102)
 - [ ] A relay or rented server, so nobody has to forward a port
 
+## Attack and defend
+One team defends an airfield, the other destroys it ([design.md](design.md#attack-and-defend); owner's ask, 2026-12-24).
+- [x] The rules, the field on the terrain, lock, missiles and guns on it, and the four ways it ends
+- [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
+- [ ] The field drawn in the debrief, with its health and the mark where it was destroyed
+- [ ] Bots that attack and defend it, and their numbers in design.md
+- [ ] A look at South coast's field, which lies under a 1,160 m rise
+- [ ] Play-tested
+
 ## Paused: find the game
 Test both bars from the vision before building more. Resumes after online play.
 

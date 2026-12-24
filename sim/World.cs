@@ -661,7 +661,7 @@ namespace AllTheCircles.Sim
         // ------------------------------------------------------------------ guns
 
         /// <summary>
-        /// Rounds that hit a jet in the last second: owner, serial and the tick. Online, a client flies the rounds itself and
+        /// Rounds that hit a jet or a ground target in the last second: owner, serial and the tick. Online, a client flies the rounds itself and
         /// learns from this where one stopped (the host decides hits).
         /// </summary>
         public readonly List<(int OwnerId, int Serial, int Tick)> SpentRounds = new List<(int, int, int)>();

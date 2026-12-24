@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AllTheCircles.Sim
 {
     /// <summary>How an event's mark looks on the debrief's timeline: one shape per kind (issue #138).</summary>
-    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow }
+    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow, Block }
 
     /// <summary>One line of the event log: time, who, what.</summary>
     public readonly struct DebriefLogLine
@@ -50,6 +50,7 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => MarkShape.Square,
             DebriefEventKind.Kill => MarkShape.Cross,
             DebriefEventKind.Collision => MarkShape.Star,
+            DebriefEventKind.GroundKill => MarkShape.Block,
             DebriefEventKind.Dropped => MarkShape.Break,
             DebriefEventKind.BotTakeover => MarkShape.HollowDiamond,
             DebriefEventKind.Rejoined => MarkShape.Plus,
@@ -68,6 +69,7 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => "out of flares",
             DebriefEventKind.Kill => "kill",
             DebriefEventKind.Collision => "mid-air",
+            DebriefEventKind.GroundKill => "target destroyed",
             DebriefEventKind.Dropped => "dropped out",
             DebriefEventKind.BotTakeover => "bot flies",
             DebriefEventKind.Rejoined => "back",
@@ -174,7 +176,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// How long an event's 3D animation lasts after its end, in match seconds: a burst's tracers while it fires and a
-        /// moment after, a flash, flare puffs. A kill's marker stays to the end (infinity); an event with no animation, 0.
+        /// moment after, a flash, flare puffs. A kill's marker, a jet's or a ground target's, stays to the end (infinity); an event with no animation, 0.
         /// </summary>
         public static float EffectSeconds(DebriefEventKind kind) => kind switch
         {
@@ -183,6 +185,7 @@ namespace AllTheCircles.Sim
             DebriefEventKind.MissileDefeated => 1.5f,
             DebriefEventKind.Flares => 3f,
             DebriefEventKind.Kill => float.PositiveInfinity,
+            DebriefEventKind.GroundKill => float.PositiveInfinity,
             DebriefEventKind.Collision => 2f,
             _ => 0f,
         };
