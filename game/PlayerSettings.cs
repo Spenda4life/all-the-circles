@@ -16,11 +16,11 @@ namespace AllTheCircles.Game
         public static int BotLevel = BotLevels.Default; // index in BotLevels.All
 
         private static bool _loaded;
-        private static (float, float, float, bool, bool, bool, int) _saved, _last;
+        private static (float, float, float, bool, bool, bool, bool, int) _saved, _last;
         private static float _still;
 
-        private static (float, float, float, bool, bool, bool, int) Now =>
-            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, BotLevel);
+        private static (float, float, float, bool, bool, bool, bool, int) Now =>
+            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, MissileCam.On, BotLevel);
 
         /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
         public static void Load()
@@ -36,6 +36,7 @@ namespace AllTheCircles.Game
                 FlightControls.InvertPitch = Flag(f, "invert_pitch", FlightControls.InvertPitch);
                 ChaseCamera.InvertLookX = Flag(f, "invert_look_x", ChaseCamera.InvertLookX);
                 ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
+                MissileCam.On = Flag(f, "missile_camera", MissileCam.On);
                 BotLevel = Level(f, BotLevel);
             }
             _saved = _last = Now;
@@ -82,6 +83,7 @@ namespace AllTheCircles.Game
             f.SetValue(Section, "invert_pitch", FlightControls.InvertPitch);
             f.SetValue(Section, "invert_look_x", ChaseCamera.InvertLookX);
             f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);
+            f.SetValue(Section, "missile_camera", MissileCam.On);
             f.SetValue(Section, "bots", BotLevels.All[BotLevel].Name);
             var err = f.Save(SavePath);
             if (err != Error.Ok) GD.PushWarning($"Could not save {SavePath}: {err}");

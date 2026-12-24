@@ -279,7 +279,7 @@ namespace AllTheCircles.Sim
                     w.Missiles.Add(new Missile
                     {
                         Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
-                        Track = m.Track, Position = m.Position, PrevPosition = m.Position, Velocity = m.Velocity, Age = m.Age, Threat = m.Threat,
+                        Track = m.Track, Position = m.Position, PrevPosition = m.Position, Velocity = m.Velocity, Age = m.Age, Lock = m.Lock,
                     });
 
             // Rounds and flares fly tick by tick as they did, and are drawn part-way into the next one.

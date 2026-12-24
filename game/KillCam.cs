@@ -21,7 +21,6 @@ namespace AllTheCircles.Game
         private const float KillCamTracer = 0.2f;
 
         /// <summary>The group of missiles that are gone but whose smoke still hangs in the air.</summary>
-        private const string SpentMissiles = "spent-missiles";
 
         private enum KillCamState { None, Waiting, Playing }
         private KillCamState _killCam;
@@ -84,7 +83,6 @@ namespace AllTheCircles.Game
                     float s = Mathf.Min(step, (float)(_killReplay.StartTick - _killReplay.Tick) * SimConfig.Dt + 1e-4f);
                     _killReplay.Advance(s);
                     SyncViews(_killReplay.Stage, s, false);
-                    foreach (var mv in _missileViews.Values) mv.GetNodeOrNull<Trail>("Trail")?.Advance(s);
                 }
                 dt = 0f;
             }
@@ -99,7 +97,7 @@ namespace AllTheCircles.Game
             Cam.Position = view.Eye.G();
             Cam.Quaternion = Conv.Look(view.Look.G());
             Cam.Fov = view.Fov;
-            _fx.DamageSmoke.Draw(Cam);
+            _fx.Smoke.Draw(Cam);
             _blast.Draw(slow, Cam);
             _scenery.Follow(Cam, Vector3.Zero);
             _flightHud.Visible = false;
@@ -173,7 +171,6 @@ namespace AllTheCircles.Game
         {
             foreach (var v in _missileViews.Values) if (IsInstanceValid(v)) v.QueueFree();
             _missileViews.Clear();
-            foreach (var spent in GetTree().GetNodesInGroup(SpentMissiles)) spent.QueueFree(); // the smoke of the ones that are gone
             foreach (var j in _jets.Values) j.ClearTrails();
             _fx.Clear();
             _blast?.Clear();

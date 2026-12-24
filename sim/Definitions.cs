@@ -86,13 +86,13 @@ namespace AllTheCircles.Sim
 
         // What every jet of this type takes into a match. Each one is weight, and a missile on its rail is drag too: the jet
         // gets lighter and cleaner as they go.
-        public int Missiles = 2;
-        public int Flares = 60;   // dropped in pairs (a held button empties it in 3 s)
+        public int Missiles = 4;
+        public int Flares = 120;  // dropped in pairs (a held button empties it in 6 s)
         public float Health = 100f;
     }
 
     /// <summary>
-    /// A heat-seeking missile, flown as a point mass: a motor that burns for a few seconds, drag that rises through the sound
+    /// A heat-seeking missile. While it has any lock left (LockDef) it steers for its target from any angle, flown as a point mass: a motor that burns for a few seconds, drag that rises through the sound
     /// barrier, and fins whose turning force grows with dynamic pressure, so it is agile fast and low and sluggish slow and high.
     /// Range is whatever it has the energy for.
     /// </summary>
@@ -112,14 +112,6 @@ namespace AllTheCircles.Sim
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
         public float ArmTime = 0.6f;       // s before the fuse is live
-
-        // Seeker
-        public float GimbalHalfAngle = 40f;   // degrees the seeker head can look off the missile's nose
-        public float RangeAtUnitHeat = 7000f; // m: a full-dry-power jet seen from behind is detected this far out
-        // In flight the seeker sees the hot tailpipe, barely the nose or the warm skin. The lock before launch is threat (ThreatDef).
-        public float NoseHeat = 0.005f;       // heat seen from dead ahead, as a share of the tail's
-        public float SkinHeat = 0.01f;        // skin heat at Mach 1 (grows with Mach squared)
-        public float Memory = 0.4f;           // s it keeps flying on the last line of sight after losing everything
 
         /// <summary>
         /// A missile a flare has beaten turns for that flare this many times harder than its fins allow, and only once it is
@@ -161,12 +153,11 @@ namespace AllTheCircles.Sim
 
     public sealed class FlareDef
     {
-        public float Heat = 1.2f;     // a jet at full dry power seen from behind is 1, on full burner about 4
-        public float BurnTime = 3f;   // s; heat falls to nothing over this
+        public float BurnTime = 3f;   // s; the glow falls to nothing over this
         public float Eject = 30f;     // m/s, out of the jet in a fan (World.DropFlares)
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
         public float Interval = 0.1f; // s between pairs while the button is held: a rapid stream, 20 flares a second
-        public float Mass = 0.5f;     // kg each, in the dispenser (60 weigh about what the old 24 did)
+        public float Mass = 0.5f;     // kg each, in the dispenser (120 of them: 60 kg)
 
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
@@ -176,38 +167,37 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// The missile game as one number, threat (owner, 2026-12-16; docs/decisions.md). A jet builds threat on one enemy by
-    /// holding it in a cone off the nose, faster the further behind it; the enemy's own afterburner adds a base threat everyone sees.
-    /// A shot carries its threat, and the defender must take it to zero by turning hard, bleeding energy and flaring, or be hit.
+    /// The missile game as one number, lock (owner, 2026-12-24; docs/decisions.md). A jet builds it on the enemy it has
+    /// designated, at a rate that is one product: Build x aspect x boresight x the target's heat (<see cref="World.LockRate"/>).
+    /// A missile leaves with the lock its shooter has, and tracks for as long as any is left. The defender must take it to zero
+    /// by pulling g and flaring, or be hit.
     /// </summary>
-    public sealed class ThreatDef
+    public sealed class LockDef
     {
-        public float Cone = 12f;           // deg off the shooter's nose where threat builds
-        public float Range = 10000f;       // m: farther than this, nothing builds (a burner seen from behind is in reach to ~14 km)
-        public float BuildAstern = 30f;    // per s from dead astern, right behind
-        public float BuildNose = 0.05f;    // share of it from head-on; the target's burner counts by the same share
-        public float BuildCurve = 3f;      // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear (17% on the beam, 45% at 45° off the tail)
-        public float BuildFar = 0.35f;     // share of it at Range, in a straight line with distance between: 21 a second at 2.5 NM
-        public float Drain = 15f;          // per s once the target is out of the cone
-        public float MaxBuilt = 100f;
-        // Base threat: the afterburner's, the same for every enemy. It builds for as long as the burner is held (owner, 2026-12-22):
-        // a burst is cheap, a long burn hands any jet behind a shot that can't be shaken.
-        public float MaxBase = 150f;       // as much as a missile can carry, so there is no early limit
-        public float BurnerBuild = 5f;     // per s on the burner: the good-shot line after 7 s, all of it after 30
-        public float BurnerCool = 5f;      // per s off it
-        public float ShotLine = 35f;       // the growl turns to the lock tone here; bots fire from here
-        public float MaxMissile = 150f;    // a shot's or missile's threat never passes this: the full length of the HUD's threat bars
+        public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance does not matter
+        public float Range = 10000f;       // m: farther than this, nothing builds
+        public float Cone = 20f;           // deg off the nose: lock builds out to here...
+        public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
+        public float Nose = 0.05f;         // share of the rate from head-on the target
+        public float AspectCurve = 3f;     // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear
+        public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one
+        public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
+        public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
+
+        // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.
+        public float MaxHeat = 3f;
+        public float HeatBuild = 0.1f;     // per s on the burner: 20 s from cold to the most
+        public float HeatCool = 0.1f;      // per s off it
 
         // In flight
-        public float BurnerFeed = 30f;     // per s added to each missile on you at full base threat, less in proportion below it
-        public float TurnDrain = 0.4f;     // per s for each degree a second of turn
-        public float EnergyDrain = 0.35f;  // per s for each m/s a second of energy bled (speed lost, climbs counted as speed)
-        public float FlareChunk = 1f;      // a flare pair's chunk before distance and stacking
+        public float HeatFeed = 10f;       // per s added to each missile on you, for each point of heat over 1
+        public float GDrain = 2f;          // per s taken off each missile on you, for each g over 1
+        public float FlareChunk = 1f;      // a flare pair's chunk before distance and the burst
         public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
         public float FlareClose = 3f;
-        public float FlareStack = 1.3f;    // each of your flare pairs still burning in the last StackWindow multiplies a new one's chunk by this
-        public float StackWindow = 1f;     // s
-        public float StackCap = 4f;
+        public float FlareBurst = 1.7f;    // each of your flare pairs dropped in the last BurstWindow multiplies a new one's chunk by this
+        public float BurstWindow = 1f;     // s
+        public float BurstCap = 4f;
     }
 
     public static class WeaponDefs
@@ -222,7 +212,7 @@ namespace AllTheCircles.Sim
         public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
-        public static readonly ThreatDef Threat = new ThreatDef();
+        public static readonly LockDef Lock = new LockDef();
     }
 
     public static class AircraftDefs
@@ -312,7 +302,7 @@ namespace AllTheCircles.Sim
         public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
         public static float SamFirstShot = 4f;        // s in reach before the first missile...
         public static float SamInterval = 8f;         // ...and between the next ones
-        public static float SamThreat = 100f;         // the threat one leaves with
+        public static float SamLock = 100f;           // the lock one leaves with
         public const float SamLaunchPitch = 35f;      // deg above the horizon at least, to clear the ground round the truck
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner

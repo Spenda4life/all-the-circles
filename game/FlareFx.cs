@@ -37,7 +37,7 @@ namespace AllTheCircles.Game
             _core = Layer(root, GlowTexture(), BaseMaterial3D.BlendModeEnum.Add);
         }
 
-        /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="DamageSmokeFx"/> and <see cref="BlastFx"/>.</summary>
+        /// <summary>A MultiMesh of camera-facing quads. The layer helpers and the smoke puff are shared with <see cref="SmokeFx"/> and <see cref="BlastFx"/>.</summary>
         internal static MultiMesh Layer(Node3D root, Texture2D tex, BaseMaterial3D.BlendModeEnum blend, int priority = 0)
         {
             var mat = new StandardMaterial3D
@@ -93,7 +93,7 @@ namespace AllTheCircles.Game
                 var f = flares[i];
                 _alive.Add(f.Id);
                 Vector3 at = f.PrevPosition.G().Lerp(f.Position.G(), alpha);
-                float burn = f.Heat(def) / Mathf.Max(def.Heat, 0.01f);
+                float burn = f.Glow(def);
                 if (!_last.TryGetValue(f.Id, out var from)) { _last[f.Id] = at; continue; }
                 if (dt <= 0f) continue;
                 float d = from.DistanceTo(at);
@@ -130,7 +130,7 @@ namespace AllTheCircles.Game
             {
                 var f = flares[i];
                 Vector3 at = f.PrevPosition.G().Lerp(f.Position.G(), alpha);
-                float burn = f.Heat(def) / Mathf.Max(def.Heat, 0.01f);
+                float burn = f.Glow(def);
                 float flicker = 0.85f + 0.15f * _rng.Randf();
                 // Far away the glow keeps a minimum size on screen, so a burst still reads from a mile off.
                 float far = Mathf.Max(1f, camPos.DistanceTo(at) / 600f);

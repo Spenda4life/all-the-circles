@@ -98,7 +98,7 @@ namespace AllTheCircles.Tests
             var cm = client.Missiles.Single();
             Assert.That(cm.Position, Is.EqualTo(new Vector3(1, 2, 3)));
             Assert.That(cm.Homing(1), Is.True);
-            Assert.That(client.Aircraft[1].Threat, Is.SameAs(cm), "sensors are rebuilt from the snapshot");
+            Assert.That(client.Aircraft[1].Incoming, Is.SameAs(cm), "sensors are rebuilt from the snapshot");
             Assert.That(client.Bullets, Is.Empty, "rounds are the NetClient's to fly");
 
             // Made for jet 0: its own jet exact, the other packed (close, for drawing), its team's radar only.

@@ -48,8 +48,8 @@ static class Jets
         new Variant
         {
             // The bigger plume is hotter.
-            Name = "Burner", Buys = "+25% burner thrust", Pays = "+300 kg engine, burner heat 3 -> 4.5",
-            Change = f => { f.BurnerThrust *= 1.25f; f.BurnerHeat = 4.5f; f.EmptyMass += 300f; return f; },
+            Name = "Burner", Buys = "+25% burner thrust", Pays = "+300 kg engine",
+            Change = f => { f.BurnerThrust *= 1.25f; f.EmptyMass += 300f; return f; },
         },
         new Variant
         {
@@ -141,7 +141,7 @@ static class Jets
     /// <summary>What the physics makes of a variant, at 4,000 m, full burner.</summary>
     public struct Performance
     {
-        public float Mass, WingLoading, TopSpeed, DryTopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, RollRate, BurnerHeat, SeekerRange;
+        public float Mass, WingLoading, TopSpeed, DryTopSpeed, SustainedTurn, SustainedSpeed, BestTurn, BestTurnSpeed, RollRate;
     }
 
     public const float TestAltitude = 4000f;
@@ -156,10 +156,6 @@ static class Jets
         float n = b.Fbw.MaxG;
         p.BestTurnSpeed = b.BestTurnSpeed;
         p.BestTurn = SimMath.G * MathF.Sqrt(n * n - 1f) / p.BestTurnSpeed * SimMath.Rad2Deg;
-        // Full burner seen from dead astern, standing still (no skin heating): what a seeker behind it gets.
-        b.Power = 2f;
-        p.BurnerHeat = Heat.Of(a, a.Position - a.Forward * 1000f);
-        p.SeekerRange = Heat.DetectRange(WeaponDefs.Missile, p.BurnerHeat);
 
         // Top speed: level, full burner, until the speed stops changing.
         a = Jet(v, 250f);
@@ -377,17 +373,16 @@ static class Jets
     public static void PrintPerformance(Report report, IReadOnlyList<Variant> jets)
     {
         Console.WriteLine($"JETS: what the physics makes of each variant at {TestAltitude:0} m, its missiles and 24 flares, full burner\n");
-        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"dry m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"roll deg/s",11} {"heat",5} {"seeker m",9}");
+        Console.WriteLine($"{"jet",-9} {"mass",6} {"kg/m2",6} {"top m/s",8} {"dry m/s",8} {"sust deg/s",11} {"at m/s",7} {"best deg/s",11} {"at m/s",7} {"roll deg/s",11}");
         foreach (var v in jets)
         {
             var p = Measure(v);
-            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.DryTopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.RollRate,11:0} {p.BurnerHeat,5:0.0} {p.SeekerRange,9:0}");
+            Console.WriteLine($"{v.Name,-9} {p.Mass,6:0} {p.WingLoading,6:0} {p.TopSpeed,8:0} {p.DryTopSpeed,8:0} {p.SustainedTurn,11:0.0} {p.SustainedSpeed,7:0} {p.BestTurn,11:0.0} {p.BestTurnSpeed,7:0} {p.RollRate,11:0}");
             report.Add("jets performance", v.Name, "", new Dictionary<string, double>
             {
                 ["massKg"] = p.Mass, ["wingLoading"] = p.WingLoading, ["topSpeed"] = p.TopSpeed, ["dryTopSpeed"] = p.DryTopSpeed,
                 ["sustainedTurnDeg"] = p.SustainedTurn, ["sustainedSpeed"] = p.SustainedSpeed,
                 ["bestTurnDeg"] = p.BestTurn, ["bestTurnSpeed"] = p.BestTurnSpeed, ["rollRateDeg"] = p.RollRate,
-                ["burnerHeat"] = p.BurnerHeat, ["seekerRange"] = p.SeekerRange,
             });
         }
         Console.WriteLine();

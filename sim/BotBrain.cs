@@ -146,7 +146,7 @@ namespace AllTheCircles.Sim
             if (SimConfig.RadarWarning)
                 me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < SimConfig.SilentUntil;
 
-            if (Style.Defend && me.Threat != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
+            if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
             {
@@ -165,7 +165,7 @@ namespace AllTheCircles.Sim
             }
 
             maxG = Math.Min(maxG, Level.MaxG); // before the safety below: near the ground every bot pulls all it has
-            if (SetTurn != 0 && me.Threat == null)
+            if (SetTurn != 0 && me.Incoming == null)
             {
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
                 maxG = 9f;
@@ -193,7 +193,7 @@ namespace AllTheCircles.Sim
         // ---------------------------------------------------------------- survival
 
         /// <summary>
-        /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is threat handed to its lock
+        /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is heat, and heat is a faster lock for it
         /// (a few seconds of it are a lock tone by themselves), so a pilot who sees it stays on dry power.
         /// </summary>
         private static bool LiningUp(Aircraft enemy, Aircraft me)
@@ -243,7 +243,7 @@ namespace AllTheCircles.Sim
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
             desired = me.Forward;
-            var m = me.Threat;
+            var m = me.Incoming;
             if (_reactingTo != m.Id)
             {
                 _reactingTo = m.Id;
@@ -259,8 +259,8 @@ namespace AllTheCircles.Sim
             // The flare button: held through a short window late in the shot, as the warning shows it (no reaction delay, since
             // the HUD calls it). The break still waits for the bot to look.
             var fl = WeaponDefs.Flare;
-            input.Flares = _seesFlares && me.ThreatTime < fl.BotFirst && me.ThreatTime > fl.BotLast && me.Flares > 0;
-            float t = me.ThreatTime - _reaction;
+            input.Flares = _seesFlares && me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast && me.Flares > 0;
+            float t = me.IncomingTime - _reaction;
             if (t > SimConfig.BotDefendTime) return false;
 
             speed = me.BestTurnSpeed * 0.9f; // and no burner: HoldSpeed is called without it

@@ -120,16 +120,16 @@ namespace AllTheCircles.Sim
 
             foreach (var a in all)
             {
-                a.Threat = null;
-                a.Threats.Clear();
-                a.ThreatTime = float.MaxValue;
-                a.ThreatOnMe = a.Alive ? a.BaseThreat : 0f;
+                a.Incoming = null;
+                a.AllIncoming.Clear();
+                a.IncomingTime = float.MaxValue;
+                a.LockOnMe = 0f;
                 if (!a.Alive) continue;
                 foreach (var b in all)
                 {
-                    if (!b.Alive || b.Team == a.Team || b.LockTargetId != a.Id || b.LockThreat <= a.ThreatOnMe) continue;
+                    if (!b.Alive || b.Team == a.Team || b.LockTargetId != a.Id || b.Missiles <= 0 || b.Lock <= a.LockOnMe) continue;
                     if (!a.KnownContacts.Contains(a.ContactId(b.Id))) continue; // an unseen jet's seeker gives nothing away
-                    a.ThreatOnMe = b.LockThreat;
+                    a.LockOnMe = b.Lock;
                 }
                 foreach (var m in w.Missiles)
                 {
@@ -139,13 +139,13 @@ namespace AllTheCircles.Sim
                     if (!m.Detected && ((m.MotorBurning && d <= SimConfig.WarnMotorRange) || d <= SimConfig.WarnVisualRange)) m.Detected = true;
                     if (!m.Detected) continue;
                     float t = m.TimeToImpact(a);
-                    a.Threats.Add(m);
-                    if (a.Threat != null && t >= a.ThreatTime) continue;
-                    a.Threat = m;
-                    a.ThreatTime = t;
-                    a.ThreatDirection = SimMath.SafeNormalize(m.Position - a.Position, SimMath.Forward);
+                    a.AllIncoming.Add(m);
+                    if (a.Incoming != null && t >= a.IncomingTime) continue;
+                    a.Incoming = m;
+                    a.IncomingTime = t;
+                    a.IncomingDirection = SimMath.SafeNormalize(m.Position - a.Position, SimMath.Forward);
                 }
-                a.Threats.Sort((x, y) => x.TimeToImpact(a) != y.TimeToImpact(a) ? x.TimeToImpact(a).CompareTo(y.TimeToImpact(a)) : x.Id.CompareTo(y.Id));
+                a.AllIncoming.Sort((x, y) => x.TimeToImpact(a) != y.TimeToImpact(a) ? x.TimeToImpact(a).CompareTo(y.TimeToImpact(a)) : x.Id.CompareTo(y.Id));
             }
         }
     }

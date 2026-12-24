@@ -45,37 +45,32 @@ namespace AllTheCircles.Sim
             Add("Missile", "Fin lift area (m2 x100)", 1, 60, 0.5f, () => m.LiftArea * 100f, v => m.LiftArea = v / 100f);
             Add("Missile", "Max turn (g)", 5, 80, 1, () => m.MaxG, v => m.MaxG = v);
             Add("Missile", "Guidance gain", 2, 6, 0.25f, () => m.NavConstant, v => m.NavConstant = v);
-            Add("Missile", "Seeker gimbal (deg)", 10, 90, 1, () => m.GimbalHalfAngle, v => m.GimbalHalfAngle = v);
-            Add("Missile", "Seeker range, jet from behind (m)", 1000, 20000, 250, () => m.RangeAtUnitHeat, v => m.RangeAtUnitHeat = v);
-            Add("Missile", "Seeker: nose heat (share of tail)", 0, 0.5f, 0.005f, () => m.NoseHeat, v => m.NoseHeat = v);
-            Add("Missile", "Seeker: skin heat at Mach 1", 0, 0.2f, 0.005f, () => m.SkinHeat, v => m.SkinHeat = v);
             Add("Missile", "Fuse radius (m)", 2, 40, 1, () => m.FuseRadius, v => m.FuseRadius = v);
             Add("Missile", "Blast radius (m)", 5, 60, 1, () => m.BlastRadius, v => m.BlastRadius = v);
             Add("Missile", "Damage", 10, 300, 5, () => m.Damage, v => m.Damage = v);
+            Add("Missile", "Carried", 0, 12, 1, () => AircraftDefs.RateJet.Missiles, v => { foreach (var j in Jets()) j.Missiles = (int)MathF.Round(v); });
             Add("Missile", "Time between shots (s)", 0.1f, 10, 0.1f, () => SimConfig.MissileLaunchCooldown, v => SimConfig.MissileLaunchCooldown = v);
 
-            // The threat's main levers only: every shared value costs 5 bytes of the lobby packet (OnlineTests).
-            var th = WeaponDefs.Threat;
-            Add("Threat", "Cone (deg)", 2, 40, 1, () => th.Cone, v => th.Cone = v);
-            Add("Threat", "Build close behind (/s)", 1, 100, 1, () => th.BuildAstern, v => th.BuildAstern = v);
-            Add("Threat", "Build head-on (share)", 0, 1, 0.05f, () => th.BuildNose, v => th.BuildNose = v);
-            Add("Threat", "Build curve (1 even, more: rear)", 1, 6, 0.5f, () => th.BuildCurve, v => th.BuildCurve = v);
-            Add("Threat", "Build far, 5.4 NM (share)", 0, 1, 0.05f, () => th.BuildFar, v => th.BuildFar = v);
-            Add("Threat", "Shot line", 1, 150, 1, () => th.ShotLine, v => th.ShotLine = v);
-            Add("Threat", "Burner feed (/s)", 0, 60, 1, () => th.BurnerFeed, v => th.BurnerFeed = v);
-            Add("Threat", "Turn drain", 0, 2, 0.05f, () => th.TurnDrain, v => th.TurnDrain = v);
-            Add("Threat", "Energy drain", 0, 2, 0.05f, () => th.EnergyDrain, v => th.EnergyDrain = v);
-            Add("Threat", "Burner max", 0, 150, 1, () => th.MaxBase, v => th.MaxBase = v);
-            Add("Threat", "Burner build while held (/s)", 0, 40, 0.5f, () => th.BurnerBuild, v => th.BurnerBuild = v);
-            Add("Threat", "Burner cool once off (/s)", 0, 40, 0.5f, () => th.BurnerCool, v => th.BurnerCool = v);
-            Add("Threat", "Flare stack", 1, 3, 0.05f, () => th.FlareStack, v => th.FlareStack = v);
-            Add("Threat", "Flare chunk", 0, 20, 0.25f, () => th.FlareChunk, v => th.FlareChunk = v);
+            // The lock's main levers only: every shared value costs 5 bytes of the lobby packet (OnlineTests).
+            var k = WeaponDefs.Lock;
+            Add("Lock", "Build: astern, on the nose, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
+            Add("Lock", "Aspect: head-on (share)", 0, 1, 0.05f, () => k.Nose, v => k.Nose = v);
+            Add("Lock", "Aspect curve (1 even, more: rear)", 1, 6, 0.5f, () => k.AspectCurve, v => k.AspectCurve = v);
+            Add("Lock", "Boresight: cone (deg)", 2, 60, 1, () => k.Cone, v => k.Cone = v);
+            Add("Lock", "Boresight: at the edge (share)", 0, 1, 0.05f, () => k.Edge, v => k.Edge = v);
+            Add("Lock", "Heat: the most (x the rate)", 1, 5, 0.1f, () => k.MaxHeat, v => k.MaxHeat = v);
+            Add("Lock", "Heat: build on the burner (/s)", 0, 1, 0.01f, () => k.HeatBuild, v => k.HeatBuild = v);
+            Add("Lock", "Heat: cool once off (/s)", 0, 1, 0.01f, () => k.HeatCool, v => k.HeatCool = v);
+            Add("Lock", "Tone at", 1, 150, 1, () => k.Tone, v => k.Tone = v);
+            Add("Lock", "In flight: added by heat (/s per point)", 0, 60, 1, () => k.HeatFeed, v => k.HeatFeed = v);
+            Add("Lock", "In flight: taken by each g over 1 (/s)", 0, 10, 0.1f, () => k.GDrain, v => k.GDrain = v);
+            Add("Lock", "Flare chunk", 0, 20, 0.25f, () => k.FlareChunk, v => k.FlareChunk = v);
+            Add("Lock", "Flare burst (x per pair)", 1, 3, 0.05f, () => k.FlareBurst, v => k.FlareBurst = v);
 
             // What a jet carries, the same for both: read from the rate jet, set on every jet.
             var d = AircraftDefs.RateJet;
             var fl = WeaponDefs.Flare;
-            Add("Flares", "Carried", 0, 120, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
-            Add("Flares", "Heat (jet from behind = 1)", 0.2f, 8, 0.1f, () => fl.Heat, v => fl.Heat = v);
+            Add("Flares", "Carried", 0, 240, 2, () => d.Flares, v => { foreach (var j in Jets()) j.Flares = (int)MathF.Round(v); });
             Add("Flares", "Burn time (s)", 0.5f, 8, 0.25f, () => fl.BurnTime, v => fl.BurnTime = v);
             Add("Flares", "Ejection speed (m/s)", 0, 80, 1, () => fl.Eject, v => fl.Eject = v);
             Add("Flares", "Drag (x0.001)", 1, 100, 1, () => fl.Drag * 1000f, v => fl.Drag = v / 1000f);
@@ -230,7 +225,6 @@ namespace AllTheCircles.Sim
             Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
             Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
-            Add(jet, "Burner heat (full dry = 1)", 0, 10, 0.1f, () => f.BurnerHeat, v => f.BurnerHeat = v);
             Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
             const string stall = "Stall entry";
             Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
@@ -252,6 +246,7 @@ namespace AllTheCircles.Sim
         {
             if (!Pages.Contains(page)) Pages.Add(page);
             All.Add(new Tunable { Key = page + "." + label, Page = page, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
+            apply(All[^1].Default); // a scaled value can come back a hair off: settle it now, so a later reset leaves the same bits (Replay.TuningFingerprint)
         }
 
         public static int ChangedCount

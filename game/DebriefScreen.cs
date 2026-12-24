@@ -456,8 +456,7 @@ namespace AllTheCircles.Game
                 seen.Add(m);
                 if (!_missiles.TryGetValue(m, out var mv))
                 {
-                    mv = new Node3D { Name = $"Missile {m.Id}" };
-                    Visuals.Part(Shape.Cube, mv, Vector3.Zero, new Vector3(0.4f, 0.4f, 3f), Colors.White, unshaded: true);
+                    mv = Visuals.BuildMissile(m.Id);
                     _root.AddChild(mv);
                     _missiles[m] = mv;
                 }
@@ -465,13 +464,13 @@ namespace AllTheCircles.Game
                 Vector3 ahead = Debrief.MissileAt(m, now * SimConfig.TickRate + 1).G() - pos;
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
-                mv.Scale = hud ? new Vector3(0.625f, 0.625f, 1f) : Vector3.One * Enlarge(pos, 0.006f);
+                mv.Scale = Vector3.One * (hud ? 1f : Enlarge(pos, 0.006f));
+                Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;
             if (hud)
             {
-                MotorSmoke(now, camPos, Begin);
                 foreach (var mark in _killMarks.Values) mark.Visible = false;
                 if (begun) _paths.SurfaceEnd();
                 return;
