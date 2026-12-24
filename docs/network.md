@@ -23,14 +23,19 @@ When you host, the lobby asks: *open UDP port 47800 on your router automatically
 
 | Line | Meaning |
 | --- | --- |
-| Port 47800 is open. Friends on the internet type **203.0.113.7** | Done: that is your public address. |
-| Port is open, but the router didn't say your public address | Look it up ("what is my IP") and give it to friends. |
+| Port 47800 is open. Friends on the internet type your public address | Done: give them the address on the line above. |
 | Your router opened the port, but it sits behind another router | Two routers in a row (a mesh or second router behind the provider's modem). Forward UDP 47800 on the outer one to the inner one too, or put one in bridge or access-point mode. |
 | Your provider shares one internet address | Carrier-grade NAT (the router's internet side is in 100.64/10): no port forward reaches you; use a VPN-style tool or ask for a public address. |
 | Another device already has the port open | Another PC on the network holds 47800 on the router. |
 | Your router said no / No router answered | UPnP is off in the router's settings, or the network has none: forward the port by hand. |
 
 How: Godot's built-in UPnP (miniupnpc) finds the router; `sim/net/PortMap.cs` (engine-free, tested against a fake router) runs one hosting's mapping and `PortMapper` runs every request on one background thread, in order, so the frame loop never waits and a re-host never has its new port closed by the old one's late removal. The mapping has a 10-minute lease renewed every 5 minutes, so a crash leaves the port open for at most 10 minutes; leaving the lobby or quitting removes it (quit waits up to a second for that). A router that only takes permanent mappings gets one, removed on leaving as usual. `--portmap` opens it without asking, `--noportmap` never asks, `--netstats` prints each change.
+
+## The address friends type
+
+Above that line the host's lobby shows **Your public address**, with **Copy** and **Hide** (remembered, for streams and screenshots; Copy works while it is hidden). It is only the address: friends get in once the port is open too.
+
+A PC behind a router doesn't know this address, and a router behind another router doesn't either, so on hosting the game asks a server outside, `https://checkip.amazonaws.com`, which address the call came from (`sim/net/PublicAddress.cs`). Only a host asks, once per hosting; the lobby never waits for it, and when it fails (8 s at most) the line says so with **Try again**. When the home router opened the port and has a public address itself, that one is shown instead: with a VPN running on the PC, the server outside would see the VPN's. It isn't shown behind a provider's shared address, where no address works. `--quit` and `--shot` runs ask nobody; `--addressurl=URL` asks another server.
 
 ## How it works
 
@@ -114,6 +119,7 @@ All of it is plain UDP from `System.Net.Sockets`, with no Godot code and no wall
 | `sim/KillReplay.cs` | The final kill's replay: a client makes its own from the snapshots, events and flare pairs it received, so nothing more is sent |
 | `sim/net/DebriefSync.cs` | The host's debrief viewer, sent to everyone so they watch it with the host |
 | `sim/net/PortMap.cs`, `game/UpnpGateway.cs` | Opening the host's port on the router by UPnP: the session and its ordered thread, and Godot's UPnP behind them |
+| `sim/net/PublicAddress.cs` | Asks which address the host has on the internet |
 | `game/GameRoot.cs`, `game/Hud.cs` | Host, join and lobby screens; plugging the above into the frame loop |
 | `game/PlaytestRecorder.cs` | Writes each hosted match's replay and net log, and a client's net log (#94) |
 
