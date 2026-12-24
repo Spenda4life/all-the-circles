@@ -202,7 +202,7 @@ namespace AllTheCircles.Sim
         public MissileDef Def;
         public int ShooterId;
         public int Team;
-        public int TargetId;       // the jet it was fired at
+        public int TargetId;       // the jet or ground target it was fired at
 
         public Vector3 Position;
         public Vector3 PrevPosition;
@@ -213,7 +213,7 @@ namespace AllTheCircles.Sim
 
         // Seeker
         public TrackKind Track = TrackKind.Aircraft;
-        public int TrackId;        // aircraft or flare id
+        public int TrackId;        // aircraft, flare or ground target id
         /// <summary>
         /// The missile's lock: at 0 it stops tracking; any left at impact is a kill (WeaponDefs.Lock). A launch sets it; a
         /// missile made any other way (tests, the harness) starts at this.

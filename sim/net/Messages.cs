@@ -184,7 +184,7 @@ namespace AllTheCircles.Sim.Net
         public readonly List<GroundState> Ground = new List<GroundState>();
         public readonly List<MissileState> Missiles = new List<MissileState>();
         public readonly List<RoundState> Rounds = new List<RoundState>();
-        /// <summary>Rounds that hit a jet lately: owner, serial and the host tick (the client stops flying them there).</summary>
+        /// <summary>Rounds that hit a jet or a ground target lately: owner, serial and the host tick (the client stops flying them there).</summary>
         public readonly List<(int OwnerId, int Serial, int Tick)> Spent = new List<(int, int, int)>();
         public readonly List<(int Team, int Id, SweepBlip Blip)> Sweep = new List<(int, int, SweepBlip)>();
         /// <summary>Missiles and rounds the last <see cref="Write"/> left out for want of room.</summary>
@@ -240,13 +240,7 @@ namespace AllTheCircles.Sim.Net
             w.State = State;
             w.Winner = Winner;
             foreach (var s in Aircraft) { var a = w.Get(s.Id); if (a != null) s.ApplyTo(a, w); }
-            foreach (var s in Ground)
-            {
-                var g = w.GetGround(s.Id);
-                if (g == null) continue;
-                g.PrevPosition = g.Position = s.Position;
-                g.Health = s.Share * g.MaxHealth;
-            }
+            ApplyGround(w);
             w.Missiles.Clear();
             foreach (var s in Missiles)
             {
@@ -260,6 +254,18 @@ namespace AllTheCircles.Sim.Net
             foreach (var blips in w.Sweep) blips.Clear();
             foreach (var (team, id, blip) in Sweep) if (team >= 0 && team < w.Sweep.Length) w.Sweep[team][id] = blip;
             Sensors.Update(w);
+        }
+
+        /// <summary>Puts the ground targets where this snapshot has them, with the health they have in it.</summary>
+        public void ApplyGround(World w)
+        {
+            foreach (var s in Ground)
+            {
+                var g = w.GetGround(s.Id);
+                if (g == null) continue;
+                g.PrevPosition = g.Position = s.Position;
+                g.Health = s.Share * g.MaxHealth;
+            }
         }
 
         /// <summary>The bytes <see cref="Write"/> always writes for this client, whatever the budget.</summary>

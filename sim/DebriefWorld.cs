@@ -197,6 +197,8 @@ namespace AllTheCircles.Sim
                 a.OutOfBoundsTime = f.OutOfBounds[a.Id] > 0f ? f.OutOfBounds[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
             }
 
+            foreach (var g in w.Ground) g.Health = Debrief.GroundOf(g.Id).HealthAt(tick);
+
             w.Missiles.Clear();
             foreach (var t in Debrief.MissileTracks)
             {
@@ -306,12 +308,17 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// Where the enemy <paramref name="id"/> is at the time shown as far as <paramref name="me"/>'s team knew: where it is
         /// while they hold it, else (<paramref name="lost"/>) its last seen track run on, as the player's HUD had it. False if
-        /// it is down, or was never seen.
+        /// it is down, or was never seen. A ground target is where it is: everyone knows.
         /// </summary>
         public bool Designated(Aircraft me, int id, out Vector3 position, out bool lost)
         {
             position = default;
             lost = false;
+            if (World.GetGround(id) is { } g)
+            {
+                position = g.AimPoint;
+                return World.Hostile(g, me.Team);
+            }
             var t = World.Get(id);
             if (t == null || !t.Alive || t.Team == me.Team) return false;
             position = t.Position;

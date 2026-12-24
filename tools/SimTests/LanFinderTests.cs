@@ -15,7 +15,7 @@ namespace AllTheCircles.Tests
         private static readonly IPEndPoint Loop = new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort);
         private static readonly IPEndPoint Lan = new IPEndPoint(IPAddress.Parse("192.168.1.20"), NetConfig.DefaultPort);
 
-        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false, BuildId? build = null, int freeForAll = 0)
+        private static byte[] Reply(int version, string name = "Mike", int players = 2, int teamSize = 2, bool inMatch = false, bool cut = false, BuildId? build = null, int freeForAll = 0, bool airfield = false)
         {
             var w = new ByteWriter();
             w.U8((int)PacketType.DiscoverReply);
@@ -25,6 +25,7 @@ namespace AllTheCircles.Tests
             w.U8(players);
             w.U8(teamSize);
             w.U8(freeForAll);
+            w.Bool(airfield);
             if (!cut) w.Bool(inMatch);
             var b = new byte[w.Length];
             System.Array.Copy(w.Buffer, b, w.Length);
@@ -37,7 +38,7 @@ namespace AllTheCircles.Tests
         public void FindsAHostOverLoopback()
         {
             var socket = UdpTransport.Host(0);
-            var host = new OnlineHost(socket, "Mike") { TeamSize = 3 };
+            var host = new OnlineHost(socket, "Mike") { TeamSize = 3, Airfield = true };
             using var finder = new LanFinder(socket.LocalPort);
             try
             {
@@ -55,6 +56,7 @@ namespace AllTheCircles.Tests
                 Assert.That(g.Players, Is.EqualTo(1));
                 Assert.That(g.TeamSize, Is.EqualTo(3));
                 Assert.That(g.InMatch, Is.False);
+                Assert.That(g.Airfield, Is.True);
                 Assert.That(g.Port, Is.EqualTo(socket.LocalPort));
                 Assert.That(finder.OtherVersion(now), Is.EqualTo(LanFinder.VersionNotice.None));
             }
@@ -74,6 +76,9 @@ namespace AllTheCircles.Tests
             Assert.That(g.FreeForAll, Is.Zero, "a team match");
             Feed(f, Reply(NetConfig.ProtocolVersion, "Ace", freeForAll: 6), Lan, 0);
             Assert.That(f.Games[0].FreeForAll, Is.EqualTo(6));
+            Assert.That(f.Games[0].Airfield, Is.False);
+            Feed(f, Reply(NetConfig.ProtocolVersion, "Ace", 5, 4, true, airfield: true), Lan, 0);
+            Assert.That((f.Games[0].Airfield, f.Games[0].TeamSize, f.Games[0].InMatch), Is.EqualTo((true, 4, true)), "attack and defend");
             Feed(f, Reply(NetConfig.ProtocolVersion, "Broken", freeForAll: 9), Lan, 0);
             Assert.That(f.Games.Exists(x => x.HostName == "Broken"), Is.False, "no such free-for-all");
         }

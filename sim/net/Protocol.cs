@@ -45,6 +45,12 @@ namespace AllTheCircles.Sim.Net
         public const int MaxDatagram = 1200;
         /// <summary>Bytes of a snapshot envelope the events may take; the first unconfirmed event always goes if it fits at all.</summary>
         public const int EventBytes = 240;
+        /// <summary>
+        /// Ticks between two gun hits by one jet on a ground target that are sent as events: ten a second, enough to keep its hit
+        /// circle on. A jet is down after a few hits; a field takes hundreds, and four guns on it make events faster than a
+        /// link confirms them, which would hold up every event behind them by seconds. The health is in the snapshot.
+        /// </summary>
+        public const int GroundHitTicks = 6;
         /// <summary>Longest event text or cause sent, in bytes (they are names and short phrases).</summary>
         public const int MaxEventText = 64;
         /// <summary>
