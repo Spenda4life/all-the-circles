@@ -162,14 +162,18 @@ namespace AllTheCircles.Game
                     float x = X(i), z = Z(j), out01 = Mathf.Clamp((x - 0.9f) / (tipX - 0.9f), 0f, 1f);
                     float back = z - le[i], chord = Mathf.Max(te[i] - le[i], 0.5f), past = z - te[i];
                     float grown = Mathf.Clamp(back / Mathf.Min(chord, 3.2f), 0f, 1f);
-                    // Thickest where the strake's vortex rides over the wing root, a cone that widens as it goes back.
-                    float cone = Mathf.Clamp((z - apex) / 6f, 0f, 1f), core = (x - Mathf.Lerp(1.0f, 1.75f, cone)) / Mathf.Lerp(0.25f, 0.8f, cone);
-                    float vortex = Mathf.Exp(-core * core) * Mathf.Sqrt(cone);
-                    thick[i, j] = 0.13f + Mathf.Lerp(0.62f, 0.46f, out01) * Mathf.Pow(grown, 0.65f) + 0.55f * vortex;
-                    float tail = Mathf.Lerp(4.8f, 3.4f, out01);
-                    dens[i, j] = Step(0.02f, 0.45f, back) * (1f - Step(0f, tail, past))
+                    // Nearly all of it is the vortex off the leading edge extension: a cone from the extension's tip that widens
+                    // and rises as it goes back over the inner wing. The rest of the wing gets a thin film.
+                    float cone = Mathf.Clamp((z - apex) / (rootTE - apex), 0f, 1.35f), size = tipX / 6.3f;
+                    float core = x - Mathf.Lerp(1.0f, rootLE.X + 0.3f, Mathf.Min(cone * 1.3f, 1f));
+                    core /= Mathf.Lerp(0.28f, 1.55f, cone) * size * (core < 0f ? 0.7f : 1f);
+                    float vortex = Mathf.Exp(-core * core);
+                    float film = Mathf.Lerp(0.36f, 0.2f, out01);
+                    thick[i, j] = 0.13f + 0.35f * Mathf.Pow(grown, 0.65f) + 2.3f * size * Mathf.Pow(cone, 0.75f) * Mathf.Sqrt(vortex);
+                    float tail = Mathf.Lerp(1.6f, 5.4f, vortex);
+                    dens[i, j] = Step(0.02f, 0.45f, back) * (1f - Step(-0.6f, tail, past))
                                * (1f - Step(tipX - 0.7f, tipX + 0.15f, x)) * Step(0.15f, 1.0f, x)
-                               * Mathf.Lerp(0.88f, 1.04f, out01) * (1f + 0.16f * vortex);
+                               * Mathf.Lerp(film, 1.25f, vortex);
                 }
                 for (int i = 0; i < W; i++)
                 for (int j = 0; j < H; j++)
@@ -233,7 +237,7 @@ namespace AllTheCircles.Game
 
             // These two repeat the shader's stall lines (see density there).
             private static float StallDensity(float x, float back, float tipX) => Step(0f, 0.8f, back) * (1f - Step(4f, 8.5f, back)) * Step(0.1f, 1.1f, x) * (1f - Step(tipX - 0.7f, tipX + 0.5f, x));
-            private static float StallTop(float thick, float back) => thick * 1.8f + 0.5f + 1.9f * Step(0f, 6f, back);
+            private static float StallTop(float thick, float back) => thick * 1.25f + 0.6f + 1.3f * Step(0f, 6f, back);
 
             private static float Step(float a, float b, float t)
             {
@@ -328,7 +332,7 @@ varying vec3 ray;
 varying flat vec2 side;            // which wing, widest x of the hull
 
 const float TILE = 3.4;            // m, as NoiseTile
-const float THICKNESS = 3.6;       // how fast the cloud swallows light, per metre
+const float THICKNESS = 2.4;       // how fast the cloud swallows light, per metre
 const vec3 SUNLIT = vec3(1.42, 1.38, 1.3);
 const vec3 SHADE = vec3(0.46, 0.55, 0.68);
 
@@ -342,7 +346,7 @@ void vertex() {
 // The map at p, and how tall the cloud stands there: the stall lifts it off the wing and lets it run on behind.
 vec4 plan(vec3 p, out float tall) {
     vec4 m = textureLod(map, vec2(p.x / map_box.x, (p.z - map_box.y) / (map_box.z - map_box.y)), 0.0);
-    tall = mix(m.g, m.g * 1.8 + 0.5 + 1.9 * smoothstep(0.0, 6.0, m.a), dose.y);
+    tall = mix(m.g, m.g * 1.25 + 0.6 + 1.3 * smoothstep(0.0, 6.0, m.a), dose.y);
     return m;
 }
 
@@ -355,7 +359,7 @@ float density(vec3 p, out float up) {
         * smoothstep(0.1, 1.1, p.x) * (1.0 - smoothstep(map_box.x - 1.6, map_box.x - 0.4, p.x)));
     up = h / tall;
     if (body < 0.004 || up > 1.0 || h < -0.08) return 0.0;
-    float env = body * (1.0 - smoothstep(0.35, 1.0, up)) * smoothstep(-0.08, 0.02, h);
+    float env = body * (1.0 - smoothstep(0.2, 1.0, up)) * smoothstep(-0.08, 0.02, h);
     // It spreads out from the root as the dose grows.
     float have = max(clamp(dose.x * 1.95 - 0.65 * p.x / map_box.x, 0.0, 1.05), dose.y * 1.1);
     env *= have;
@@ -363,10 +367,10 @@ float density(vec3 p, out float up) {
     // Long along the wing's chord, short across it: streaks; rounder, tumbling lumps in the stall. The fine set streams faster.
     float s = side.x * 0.37;
     vec3 q = vec3(p.x, h * 1.1, p.z) / TILE;
-    float n = textureLod(noise, q * vec3(1.0, 1.0, mix(0.36, 0.75, dose.y)) + vec3(s, flow * 0.125, -flow * 0.375), 0.0).r;
+    float n = textureLod(noise, q * vec3(1.0, 1.0, mix(0.5, 0.75, dose.y)) + vec3(s, flow * 0.125, -flow * 0.375), 0.0).r;
     float fine = textureLod(noise, q * vec3(3.0, 2.0, mix(0.42, 1.3, dose.y)) + vec3(n * 0.12, s, -flow * 0.75), 0.0).r;
-    n = mix(n, fine, 0.5);
-    return smoothstep(0.0, 0.9, env * 1.12 - (1.0 - n) * mix(1.15, 1.18, dose.y)) * mix(0.2, 1.0, n);
+    n = mix(n, fine, 0.38);
+    return smoothstep(0.0, 0.9, env * 1.12 - (1.0 - n) * mix(0.85, 1.1, dose.y)) * mix(0.2, 1.0, n);
 }
 
 void fragment() {
@@ -409,7 +413,7 @@ void fragment() {
 
     // Steps fit the length of the way through, fewer from far off. The start is scattered so the steps don't show as bands.
     float span = end - begin;
-    float count = ceil(clamp(span / 0.1, 5.0, 20.0) * mix(1.0, 0.5, smoothstep(80.0, 400.0, t0)));
+    float count = ceil(clamp(span / 0.14, 5.0, 20.0) * mix(1.0, 0.5, smoothstep(80.0, 400.0, t0)));
     float len = span / count;
     float t = begin + len * fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
     float through = 1.0, bright = 0.0;

@@ -10,7 +10,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// Films a hard turn frame by frame, for judging the wing vapour in motion:
     /// <c>godot --path . --fixed-fps 25 --resolution 640x360 -- --vapourclip=DIR --view=chase --jet=0</c>.
-    /// The jet really flies: level, then a full pull, then let go. Views: chase (the player's own camera), close, front, far, below.
+    /// The jet really flies: level, then a full pull, then let go. Views: chase (the player's own camera), close, front, far, above, below.
     /// <c>--jet=1</c> the radius jet, <c>--overpull</c> a slow limiter-off pull into the stall.
     /// </summary>
     public partial class VapourClip : Node3D
@@ -72,6 +72,7 @@ namespace AllTheCircles.Game
                 {
                     "front" => (new Vector3(-12f, 7f, -13f), new Vector3(0f, 0f, 2f), 50f),
                     "below" => (new Vector3(3f, -5f, 26f), new Vector3(0f, 0f, 2f), 40f),
+                    "above" => (new Vector3(17f, 25f, -7f), new Vector3(0f, 0f, 0.5f), 36f),
                     "far" => (new Vector3(35f, 60f, 70f), new Vector3(0f, 0f, 6f), 34f),
                     _ => (new Vector3(9f, 9f, 16f), new Vector3(0f, 0.5f, 2f), 52f),
                 };

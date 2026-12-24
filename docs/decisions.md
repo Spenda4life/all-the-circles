@@ -1755,6 +1755,8 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`.
 
+**Owner's correction (2026-12-24).** "The vapor trial [trail] should be mainly focused on the lex", with a video of a Super Hornet in a hard turn (https://youtube.com/shorts/3IC1dvcb5iQ). The first version covered the whole wing. Now the cloud is a cone from the extension's tip that widens and rises back to the tail, up to 2.8 m tall on the Super Hornet, soft-edged, and the outer wing is nearly clear. The F-16 gets the same from its smaller strakes, scaled to its span.
+
 ## 2026-12-23: The old loadouts are removed
 
 **Owner's ask.** "There is a bunch of dead code from when we had loadouts ... a PR that deletes as much of the dead code as possible". Since 2026-12-12 the jet has been the only pre-match choice and every jet carried the same thing; #163 had measured that no other loadout helped any plan.
