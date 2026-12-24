@@ -505,8 +505,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnAirfieldMatchOverABadLinkEndsTheSameOnEveryEnd()
         {
-            float saved = GroundDefs.Airfield.HealthPerAttacker;
-            GroundDefs.Airfield.HealthPerAttacker = 110f; // the host's value: missiles alone don't do it
+            Tuning.Import("Airfield.Health per attacker = 110"); // the host's value: missiles alone don't do it
             try
             {
                 using var s = new Session(3, lag: 0.08f, loss: 0.05f, duplicate: 0.05f, reorder: 0.05f);
@@ -576,7 +575,7 @@ namespace AllTheCircles.Tests
                 Assert.That((p.Held, p.World.Winner, p.World.Airfield.Alive), Is.EqualTo((true, 1, false)));
                 Assert.That(StateHash.Of(p.World), Is.EqualTo(StateHash.Of(s.World)));
             }
-            finally { GroundDefs.Airfield.HealthPerAttacker = saved; }
+            finally { Tuning.Reset("Airfield"); }
         }
 
         /// <summary>
@@ -586,8 +585,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AFieldFullOfGunHitsDoesNotHoldUpTheNews()
         {
-            float overheat = WeaponDefs.Gun.SecondsToOverheat;
-            WeaponDefs.Gun.SecondsToOverheat = 1e6f;
+            Tuning.Import("Gun.Seconds to overheat = 15"); // the most there is
             try
             {
                 using var s = new Session(1, lag: 0.15f, loss: 0.05f);
@@ -629,7 +627,7 @@ namespace AllTheCircles.Tests
                 Assert.That(s.Now - from, Is.LessThan(1.0));
                 Assert.That(got, Is.GreaterThanOrEqualTo(4 * 3 * 5), "each shooter still sees it is hitting");
             }
-            finally { WeaponDefs.Gun.SecondsToOverheat = overheat; }
+            finally { Tuning.Reset("Gun"); }
         }
 
         [Test]
