@@ -63,8 +63,7 @@ namespace AllTheCircles.Sim
         public bool HasEnd => Shots.Count > 0 && Shots[Shots.Count - 1].State == MatchState.Over;
 
         /// <summary>
-        /// The kill that ended the match: a jet shot down, a mid-air, or a jet flown into the ground or sea. None when time ran
-        /// out or the last jet fell to the SAM ring, as there is nothing to see in either.
+        /// The kill that ended the match: a jet shot down (by a SAM site too), a mid-air, or a jet flown into the ground or sea. None when time ran out.
         /// </summary>
         public bool FinalKill(out SimEvent kill)
         {
@@ -75,7 +74,6 @@ namespace AllTheCircles.Sim
             foreach (var e in Events)
             {
                 if (e.Type != SimEventType.Kill || TickOf(e) != end) continue;
-                if (e.ActorId < 0 && e.Text != null && e.Text.EndsWith(World.SamKill, StringComparison.Ordinal)) continue;
                 if (found && (e.ActorId < 0 || kill.ActorId >= 0)) continue; // two on one tick: the first, a shot before a crash
                 kill = e;
                 found = true;
@@ -177,7 +175,7 @@ namespace AllTheCircles.Sim
                     foreach (var kv in _missiles)
                     {
                         var (t, m) = kv.Value.At[kv.Value.At.Count - 1];
-                        if (m.ShooterId != KillerId || KillTick - t > MissileGap || t >= KillTick) continue;
+                        if ((m.ShooterId == SamSites.ShooterId ? -1 : m.ShooterId) != KillerId || KillTick - t > MissileGap || t >= KillTick) continue;
                         float d = Vector3.Distance(m.Position + m.Velocity * ((KillTick - t) * SimConfig.Dt), h.Position);
                         if (d < best) { best = d; MissileId = kv.Key; }
                     }
@@ -280,7 +278,7 @@ namespace AllTheCircles.Sim
                 if (MissileAt(kv.Key, Tick, out var m))
                     w.Missiles.Add(new Missile
                     {
-                        Id = m.Id, Def = WeaponDefs.Missile, ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
+                        Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                         Track = m.Track, Position = m.Position, PrevPosition = m.Position, Velocity = m.Velocity, Age = m.Age, Lock = m.Lock,
                     });
 

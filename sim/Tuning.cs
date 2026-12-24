@@ -155,11 +155,11 @@ namespace AllTheCircles.Sim
             Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
             Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
 
-            // SAM ring (#113). Last, so the shared values before them keep their wire index.
-            Add("General", "SAM ring: starts closing at (s)", 0, 600, 5, () => SimConfig.RingStart, v => SimConfig.RingStart = v);
-            Add("General", "SAM ring: stops closing at (s)", 0, 600, 5, () => SimConfig.RingEnd, v => SimConfig.RingEnd = v);
-            Add("General", "SAM ring: final radius (m)", 1000, 35000, 500, () => SimConfig.RingEndRadius, v => SimConfig.RingEndRadius = v);
-            // Each jet's own circle. After the ring for the same reason, and the main levers only: every shared value costs lobby bytes.
+            // SAM sites. Last, so the shared values before them keep their wire index.
+            Add("General", "SAM sites: spawn at (s)", 0, 600, 5, () => SimConfig.SamSpawnTime, v => SimConfig.SamSpawnTime = v);
+            Add("General", "SAM sites: stop driving at (s)", 0, 600, 5, () => SimConfig.SamStopTime, v => SimConfig.SamStopTime = v);
+            Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
+            // Each jet's own circle. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
             Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v);
             Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v);
             Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);

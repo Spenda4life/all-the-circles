@@ -59,7 +59,7 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// Fighter AI on the real flight model. It flies with the same stick and throttle as a player. Priority each tick:
-    ///   1. Survive: the ground, the arena edge, missiles (off the burner, turn hard across it, flares).
+    ///   1. Survive: the ground, the SAM sites, missiles (off the burner, turn hard across it, flares).
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
@@ -183,10 +183,9 @@ namespace AllTheCircles.Sim
                 input.Pitch = 1f;
             }
             _limiterOff = false;
-            // At the SAM ring's edge, or outside it, run for home on the burner: a slow jet after a
-            // fight is caught by a ring closing faster than it flies (#113).
-            if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
-                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, true);
+            // In a SAM site's reach, or about to be, run for the middle: on the burner until a missile is on the way.
+            if (me.SamTime > 0f || Autopilot.SamPush(w, me) >= 1f)
+                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
             else
             {
                 bool power = Autopilot.NeedsPower(w, me);
@@ -346,8 +345,8 @@ namespace AllTheCircles.Sim
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
             // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge. With tactics
-            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when the SAM ring
-            // closes), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
+            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when the SAM sites
+            // close in), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
             bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
