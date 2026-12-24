@@ -252,8 +252,8 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// How good a pilot a bot is: the match's bot setting (Easy, Medium, Hard). Only flying and shooting differ; the jets,
-    /// weapons, damage and rules are the same at every level. The defaults are Medium, the bots every balance number is
-    /// measured with. What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
+    /// weapons, damage and rules are the same at every level. The defaults are Medium; every balance number is
+    /// measured with Hard bots (owner, 2026-12-24; Medium before). What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
     /// </summary>
     public sealed class BotLevel
     {
@@ -282,7 +282,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
-        public const int Default = 1;
+        public static int Default = 1; // Medium; only the balance harness changes it, to Hard (owner, 2026-12-24)
         /// <summary>Whether a level read from the network or a file is one.</summary>
         public static bool Ok(int level) => level >= 0 && level < All.Count;
     }

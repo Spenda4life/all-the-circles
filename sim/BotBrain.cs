@@ -67,7 +67,7 @@ namespace AllTheCircles.Sim
     {
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.Level"/>).</summary>
-        public BotLevel Level = BotLevels.Medium;
+        public BotLevel Level = BotLevels.All[BotLevels.Default];
         /// <summary>
         /// Harness only (the balance benchmark's set first turn): +1 pulls round to the right, -1 to the left, level, whatever
         /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
