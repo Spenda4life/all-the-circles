@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 14; // 14: the lock rework, four missiles, 120 flares; 13: the gradual stall; 12: no pylons in the match start; 11: a missile beaten by a flare flies at it, and can't hurt the jet that beat it; 10: an input names the designated enemy, the only one missiles lock; 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
+        public const int Version = 15; // 15: mobile SAM sites; 14: the lock rework, four missiles, 120 flares; 13: the gradual stall; 12: no pylons in the match start; 11: a missile beaten by a flare flies at it, and can't hurt the jet that beat it; 10: an input names the designated enemy, the only one missiles lock; 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;

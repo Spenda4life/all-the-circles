@@ -1,6 +1,6 @@
 # All the Circles *(codename)*
 
-Online dogfighting on real flight physics, 1v1 to 4v4 or a free-for-all of up to eight, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close, then fight the merge. The closing SAM ring is the clock.
+Online dogfighting on real flight physics, 1v1 to 4v4 or a free-for-all of up to eight, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close, then fight the merge. Mobile SAM sites driving in are the clock.
 
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
@@ -88,7 +88,7 @@ Flares are yours to fire: hold the flare button late in the shot, when the missi
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 ### The final kill
-When a match ends with a jet going down, the last two seconds before it play again in slow motion before the results screen. **Enter** (X on a controller), or a click on the line at the bottom, skips it; online that skips only yours. A match that ends on time or with the SAM ring goes straight to the results. Its length and speed are in the dev menu (F1, Flight feel).
+When a match ends with a jet going down, the last two seconds before it play again in slow motion before the results screen. **Enter** (X on a controller), or a click on the line at the bottom, skips it; online that skips only yours. A match that ends on time goes straight to the results. Its length and speed are in the dev menu (F1, Flight feel).
 
 `godot --path . --fixed-fps 30 -- --killshots=DIR --seed=3 --size=1` flies a bot match at speed and saves its final kill as numbered pictures.
 
