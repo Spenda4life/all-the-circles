@@ -548,7 +548,7 @@ namespace AllTheCircles.Sim.Net
             for (int t = 0; t < 2; t++) size = Math.Max(size, CountOnTeam(t));
             size = Math.Clamp(size, 1, NetConfig.MaxPerTeam);
             _matchCounter = (_matchCounter + 1) & 255;
-            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Airfield = Airfield && FreeForAll == 0, Tuning = Tuning.ExportShared() };
+            var s = new MatchStart { MatchId = _matchCounter, Seed = seed, TeamSize = size, Level = Level, Airfield = Airfield && FreeForAll == 0, Tuning = Tuning.ShareForMatch() };
             if (FreeForAll > 0)
             {
                 s.FreeForAll = Math.Clamp(Math.Max(FreeForAll, Players.Count), NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
@@ -566,7 +566,7 @@ namespace AllTheCircles.Sim.Net
                 onTeam.Sort((a, b) => a.Id.CompareTo(b.Id));
                 foreach (var p in onTeam)
                     s.Humans.Add(new MatchHuman { PlayerId = p.Id, Slot = t * size + k++, Name = p.Name, Jet = p.Jet });
-                s.Plan[t] = onTeam.Count > 0 ? -1 : (int)(pick.NextUInt() % (uint)Plans.All.Count);
+                s.Plan[t] = onTeam.Count > 0 || s.Airfield ? -1 : (int)(pick.NextUInt() % (uint)Plans.All.Count);
             }
             return s;
         }

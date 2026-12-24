@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim
     public sealed class Replay
     {
         /// <summary>Format version, first thing after the magic. A change to the bytes or to what a tick means bumps it.</summary>
-        public const int Version = 15; // 15: the match start says attack and defend; 14: the lock rework, four missiles, 120 flares; 13: the gradual stall; 12: no pylons in the match start; 11: a missile beaten by a flare flies at it, and can't hurt the jet that beat it; 10: an input names the designated enemy, the only one missiles lock; 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
+        public const int Version = 16; // 16: the match start says attack and defend; 15: the lock rework, four missiles, 120 flares; and mobile SAM sites; 14: no wing rock, and the slow rudder does not overshoot; 13: the gradual stall; 12: no pylons in the match start; 11: a missile beaten by a flare flies at it, and can't hurt the jet that beat it; 10: an input names the designated enemy, the only one missiles lock; 9: the match start says how good the bots are; 8: the match start says a free-for-all's size; 7: where each player looked and what they designated (Views); 6: the match start names each person's jet
         private const uint Magic = 0x52435441; // "ATCR"
         /// <summary>Ticks between two <see cref="Checkpoints"/>: one a second.</summary>
         public const int CheckpointTicks = (int)SimConfig.TickRate;
@@ -91,7 +91,7 @@ namespace AllTheCircles.Sim
         public World Build(Terrain terrain)
         {
             ulong now = TuningFingerprint();
-            if (Fingerprint != now)
+            if (!TuningInPlace)
                 throw new ReplayException($"replay was recorded with other tuning (fingerprint {Fingerprint:x16}, this build has {now:x16}); " +
                                           $"its shared tuned values were: {(string.IsNullOrEmpty(Start.Tuning) ? "(none, all defaults)" : Start.Tuning.Replace('\n', ';'))}");
             var w = MatchSetup.Create(Start, terrain);
@@ -108,7 +108,19 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>Puts the recording's shared tuning in place of this process's (as an online client takes the host's).</summary>
-        public void UseItsTuning() => Tuning.ImportShared(Start.Tuning);
+        public void UseItsTuning()
+        {
+            Tuning.ImportShared(Start.Tuning);
+            _taken = TuningFingerprint();
+        }
+        private ulong? _taken;
+
+        /// <summary>
+        /// This process flies the recording's values: the same fingerprint, or its own values as <see cref="UseItsTuning"/>
+        /// put them in. Those are the host's even if a last bit differs, so that never keeps a friend out of a debrief; the
+        /// checkpoints say whether the playback is the match.
+        /// </summary>
+        public bool TuningInPlace => TuningFingerprint() is var now && (now == Fingerprint || now == _taken);
 
         /// <summary>What <see cref="Play"/> found.</summary>
         public sealed class Playback

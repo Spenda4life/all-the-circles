@@ -63,12 +63,14 @@ namespace AllTheCircles.Sim
     /// </summary>
     public sealed class AirfieldDef
     {
-        public float HealthPerAttacker = 100f;
+        public float HealthPerAttacker = 130f;
         public float MissileDamage = 15f;
         public float GunDamage = 1.5f;       // a round
         public float DefenderDepth = 4000f;  // m behind the arena's middle that the defenders start...
         public float AttackerDepth = 25000f; // ...and the attackers in front of it: as far apart as in any match
-        public const float SearchRadius = 3000f; // m from the arena's middle the field may lie, on the flattest land there
+        public const float SearchRadius = 4000f; // m from the arena's middle the field may lie: inside what the SAM sites leave clear at the end
+        public const float RiseWeight = 0.15f;    // a metre of hill close round it counts as this much rough ground: hills block a low attack
+        public const float HighWeight = 0.5f, LowRun = 600f; // and a metre the field stands too high to be reached under the radar floor, with this much room under it, as this much
         public const float RunwayLength = 1200f, RunwayWidth = 45f;
         public const float PadRadius = 750f, PadBlend = 1500f; // m: levelled ground round the field, and where it is the map's own again
         public const float HitRadius = 70f, HitHeight = 16f; // the hangars and fuel tanks beside the runway's middle
@@ -135,7 +137,23 @@ namespace AllTheCircles.Sim
             return w;
         }
 
-        /// <summary>The flattest dry strip near the arena's middle, and which way its runway lies.</summary>
+        /// <summary>How far the highest ground 1.5 km round a place stands over it (m).</summary>
+        public static float Rise(Terrain terrain, Vector3 at)
+        {
+            float high = terrain.Height(at.X, at.Z), here = high;
+            for (int k = 0; k < 12; k++)
+            {
+                Vector3 p = at + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 6f) * AirfieldDef.PadBlend;
+                high = Math.Max(high, terrain.Height(p.X, p.Z));
+            }
+            return high - here;
+        }
+
+        /// <summary>What counts against a place whichever way its runway lies: the hills round it, and its own height.</summary>
+        public static float SiteCost(Terrain terrain, Vector3 p) => AirfieldDef.RiseWeight * Rise(terrain, p)
+            + AirfieldDef.HighWeight * Math.Max(0f, terrain.Height(p.X, p.Z) + AirfieldDef.LowRun - SimConfig.SweepFloor);
+
+        /// <summary>The flattest dry strip near the arena's middle with the lowest hills round it, low enough to sneak up on, and which way its runway lies.</summary>
         public static (Vector3 Position, float Heading) FindField(Terrain terrain)
         {
             if (terrain == null) return (Vector3.Zero, 0f);
@@ -148,10 +166,11 @@ namespace AllTheCircles.Sim
             {
                 var p = new Vector3(i * step, 0f, j * step);
                 if (p.Length() > AirfieldDef.SearchRadius) continue;
+                float site = SiteCost(terrain, p);
                 for (int k = 0; k < 6; k++)
                 {
                     float h = k * MathF.PI / 6f;
-                    float cost = Roughness(terrain, p, h);
+                    float cost = Roughness(terrain, p, h) + site;
                     if (cost >= best) continue;
                     best = cost; at = p; heading = h;
                 }
@@ -222,6 +241,7 @@ namespace AllTheCircles.Sim
         /// <summary>A missile's step through a hostile ground target, or its burst on the ground beside it.</summary>
         private bool GroundFuse(Missile m)
         {
+            if (m.ShooterId == SamSites.ShooterId) return false; // the SAM sites are after jets: a stray one does the field no harm
             foreach (var g in Ground)
             {
                 if (!Hostile(g, m.Team) || !g.Hit(m.PrevPosition, m.Position)) continue;

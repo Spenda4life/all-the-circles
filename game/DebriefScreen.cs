@@ -46,6 +46,9 @@ namespace AllTheCircles.Game
         /// <summary>A friend watching the host's debrief online: no input, the host's viewer is mirrored in.</summary>
         public bool Watching;
 
+        /// <summary>What the followed player heard; <see cref="Sfx"/> plays it. Null unless <see cref="State"/> is Ready.</summary>
+        public DebriefEars Ears { get; private set; }
+
         /// <summary>The dev menu holds the recording's shared values for now, not the player's: they must not be edited or saved.</summary>
         public bool HoldsTuning => _restoreTuning != null;
 
@@ -62,6 +65,7 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _jetModels = new List<Node3D>();
         private readonly List<Label3D> _labels = new List<Label3D>();
         private readonly List<Label3D> _values = new List<Label3D>();
+        private SamTrucks _samTrucks;
         private readonly Dictionary<MissileTrack, Node3D> _missiles = new Dictionary<MissileTrack, Node3D>();
         private ImmediateMesh _paths;
         private StandardMaterial3D _pathMaterial;
@@ -121,6 +125,7 @@ namespace AllTheCircles.Game
             Cam.SetPerspective(62f, Near, Far); // top-down's near plane is far out
             if (Scenery?.Env != null) { Scenery.Env.FogEnabled = true; Scenery.CloudsVisible = true; }
             _world = null;
+            Ears = null;
             Player = null;
             Picture = null;
             Marks = null;
@@ -139,7 +144,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void UseRecordingsTuning()
         {
-            if (_replay.Fingerprint == Replay.TuningFingerprint()) return;
+            if (_replay.TuningInPlace) return;
             _restoreTuning = Tuning.ExportShared();
             _replay.UseItsTuning();
         }
@@ -175,6 +180,7 @@ namespace AllTheCircles.Game
             Player.Advance(dt);
             Picture = Player.Debrief.At(Player.Time, Picture);
             _world?.Show(Player.Time);
+            Ears.Tick(Player, _world, dt, Watching);
             if (HudJet >= 0) HudTick();
             else
             {
@@ -200,6 +206,7 @@ namespace AllTheCircles.Game
             Picture = debrief.At(0f);
             _world = DebriefWorld.Can(debrief) ? new DebriefWorld(debrief) : null;
             Scenery.Show(debrief.Terrain, _world?.World.Airfield);
+            Ears = new DebriefEars();
             BuildViews(debrief);
             _headingSet = _topSet = false;
             _lastCamera = Player.Camera;
@@ -341,6 +348,7 @@ namespace AllTheCircles.Game
             };
             _fx = new FxSystem(_root);
             if (_world?.World.Airfield is { } field) _field = new AirfieldView(_root, Scenery, field);
+            _root.AddChild(_samTrucks = new SamTrucks());
             _paths = new ImmediateMesh();
             _root.AddChild(new MeshInstance3D { Name = "Paths", Mesh = _paths, MaterialOverride = _pathMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             foreach (var j in d.Jets)
@@ -453,6 +461,7 @@ namespace AllTheCircles.Game
                 if (_path.Count >= 2) { Begin(); Ribbon(_path, now, Visuals.TeamColor(Player.Debrief.Jets[i].Team), camPos, 0.004f, 2f); }
             }
 
+            if (_world != null) _samTrucks.Show(_world.World, now);
             var seen = new HashSet<MissileTrack>();
             foreach (var (m, at) in p.Missiles)
             {

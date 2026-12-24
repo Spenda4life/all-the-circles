@@ -307,6 +307,8 @@ namespace AllTheCircles.Tests
         /// <summary>Every event the host had reached every client once, in the host's order (a flare pair's when it is drawn).</summary>
         private static void AssertEveryEventOnce(Session s)
         {
+            // A match still running can make an event in its last moment, too late to have crossed the link: run on until it has.
+            for (int i = 0; i < 20 && s.World.State == MatchState.Running && s.World.Time - s.HostEvents[^1].Time < 1f; i++) s.Run(1f);
             TestContext.WriteLine($"host events {s.HostEvents.Count}, state {s.World.State}");
             Assert.That(s.HostEvents.Count, Is.GreaterThan(5));
             for (int i = 0; i < s.Clients.Count; i++)
@@ -357,8 +359,8 @@ namespace AllTheCircles.Tests
         public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
         {
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
-            // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and seed 1 too since.
-            FlaresAreDrawnOnClients(seed: 2);
+            // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and seeds 1 and 2 too since (3 to 6 hold).
+            FlaresAreDrawnOnClients(seed: 3);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)
@@ -2416,6 +2418,50 @@ namespace AllTheCircles.Tests
             Assert.That(s.Clients.All(c => c.HostDebrief == null), Is.True, "a new match: the last debrief is gone");
         }
 
+        /// <summary>
+        /// A host just launched, whose gun spread has never been set: its friends' copies of the match's values must have the
+        /// same fingerprint, or their game refuses its replay (0.7.0's debrief online). The same with every value changed.
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AFriendsValuesHaveTheHostsFingerprint(bool changed)
+        {
+            var saved = SaveShared();
+            try
+            {
+                using var host = new OnlineHost(new LoopbackNetwork().Host, "Host");
+                if (changed) foreach (var t in Tuning.All) { if (!t.Local) t.Set(t.Get() + (t.Get() + t.Step <= t.Max ? t.Step : -t.Step)); }
+                WeaponDefs.Gun.SpreadRadians = MathF.BitDecrement(WeaponDefs.Gun.SpreadRadians); // as launched, a last bit off what importing gives
+                var start = host.CreateMatch(5);
+                var w = MatchSetup.Create(start, null);
+                var rec = new ReplayRecorder(start, w);
+                for (int i = 0; i < 120; i++) { w.Tick(SimConfig.Dt); rec.Capture(); w.Events.Clear(); }
+                var bytes = rec.Replay.ToBytes();
+
+                Tuning.ImportShared(start.Tuning); // the friend
+                Assert.That(Replay.TuningFingerprint(), Is.EqualTo(rec.Replay.Fingerprint));
+                Assert.That(Debrief.TryBuild(bytes, null, out var d, out string error), Is.True, error);
+                Assert.That(d.Held, Is.True);
+            }
+            finally { foreach (var (t, v) in saved) t.Apply(v); }
+        }
+
+        /// <summary>A recording whose fingerprint is a last bit off what its own values give still opens once they are in place.</summary>
+        [Test]
+        public void AFingerprintOffByABitDoesNotKeepAFriendOutOfTheDebrief()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 61, record: true);
+            s.Run(3f);
+            var replay = Replay.FromBytes(EndAndShare(s));
+            replay.Fingerprint ^= 1;
+            Assert.That(Debrief.TryBuild(replay, null, out _, out _), Is.False, "values nobody vouches for are still refused");
+            replay.UseItsTuning();
+            Assert.That(Debrief.TryBuild(replay, null, out var d, out string error), Is.True, error);
+            Assert.That(d.Held, Is.True);
+        }
+
         /// <summary>A friend who dropped out and came back (from a new address) gets the replay of the match they rejoined.</summary>
         [Test]
         public void ARejoinedFriendGetsTheReplayToo()
@@ -2486,7 +2532,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AFull4v4ReplayGoesToSevenFriendsWithinTheRate()
         {
-            var start = new MatchStart { Seed = 1, TeamSize = 4, Plan = new[] { 0, 1 }, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = 1, TeamSize = 4, Plan = new[] { 0, 1 }, Tuning = Tuning.ShareForMatch() };
             var w = MatchSetup.Create(start, null);
             var rec = new ReplayRecorder(start, w);
             while (w.State == MatchState.Running) { w.Tick(SimConfig.Dt); rec.Capture(); w.Events.Clear(); }

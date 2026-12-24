@@ -146,8 +146,7 @@ namespace AllTheCircles.Game
             for (int i = 31; i >= 0; i--) _tsdLine.Add(_tsdOwn + rightEdge * reach * i / 32f);
             TsdPolyline(radar, 1f);
 
-            // The arena edge (the SAM ring as it closes).
-            TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
+            DrawTsdSams(w, me, z);
 
             DrawTsdField(w, me, z, text, large);
 
@@ -304,6 +303,35 @@ namespace AllTheCircles.Game
             if (d.Y < 0) t = Mathf.Min(t, (inner.Position.Y - _tsdOwn.Y) / d.Y);
             p = _tsdOwn + d * t;
             return false;
+        }
+
+        /// <summary>
+        /// The SAM sites: a square with a cross in it for each truck, and the line their missiles reach to. Before they spawn, the
+        /// line fades in where it will be, so nobody is caught beyond it.
+        /// </summary>
+        private void DrawTsdSams(World w, Aircraft me, float z)
+        {
+            if (!SamSites.Used) return;
+            float time = Mathf.Max(w.Time, SimConfig.SamSpawnTime), soon = SimConfig.SamSpawnTime - w.Time;
+            if (soon > SamWarnTime) return;
+            _tsdLine.Clear();
+            const int n = 240;
+            for (int i = 0; i <= n; i++)
+            {
+                var dir = SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n);
+                Relative(me, SimMath.Flat(dir * SamSites.Edge(w, dir, time) - me.Position), out var fwd, out var right);
+                _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+            }
+            TsdPolyline(new Color(Amber, soon > 0f ? 0.25f : 0.6f), 2f);
+            if (soon > 0f) return;
+            for (int i = 0; i < SimConfig.SamCount; i++)
+            {
+                if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue; // the line says where they are
+                float s = 5f * z * _scale;
+                Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Amber, 1.5f);
+                DrawLine(p + new Vector2(-s, -s), p + new Vector2(s, s), Amber, 1.5f, true);
+                DrawLine(p + new Vector2(-s, s), p + new Vector2(s, -s), Amber, 1.5f, true);
+            }
         }
 
         /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>

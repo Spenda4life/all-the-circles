@@ -246,7 +246,7 @@ namespace AllTheCircles.Sim.Net
             {
                 w.Missiles.Add(new Missile
                 {
-                    Id = s.Id, Def = WeaponDefs.Missile, ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
+                    Id = s.Id, Def = WeaponDefs.MissileOf(s.ShooterId), ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
                     TrackId = s.TrackId, Track = s.Track, Position = s.Position, PrevPosition = s.Position, Velocity = s.Velocity,
                     Age = s.Age, Detected = s.Detected, Lock = s.Lock,
                 });
@@ -511,7 +511,7 @@ namespace AllTheCircles.Sim.Net
             {
                 var m = new MissileState { Id = r.U16(), ShooterId = r.U8(), TargetId = r.I8(), TrackId = r.I16() };
                 int bits = r.U8();
-                m.Track = (TrackKind)(bits & 0x0F); m.Team = bits >> 4 & 7; m.Detected = (bits & 0x80) != 0;
+                m.Track = (TrackKind)(bits & 0x0F); m.Team = m.ShooterId == SamSites.ShooterId ? SamSites.Team : bits >> 4 & 7; m.Detected = (bits & 0x80) != 0;
                 m.Position = r.Vec3();
                 m.Velocity = r.Vec16(FastVelUnit);
                 m.Age = r.U16() / 1000f;

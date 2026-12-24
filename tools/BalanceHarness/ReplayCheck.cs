@@ -101,7 +101,7 @@ static class ReplayCheck
         {
             var start = new MatchStart
             {
-                Seed = k * 7919, TeamSize = size, Tuning = Tuning.ExportShared(),
+                Seed = k * 7919, TeamSize = size, Tuning = Tuning.ShareForMatch(),
                 Plan = new[] { k % plans.Count, (3 * k + 1) % plans.Count },
             };
             var w = MatchSetup.Create(start, terrain);

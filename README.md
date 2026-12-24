@@ -1,6 +1,6 @@
 # All the Circles *(codename)*
 
-Online dogfighting on real flight physics, 1v1 to 4v4 or a free-for-all of up to eight, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares that only work if they outshine you, a gun that needs lead. Choose how to close, then fight the merge. The closing SAM ring is the clock.
+Online dogfighting on real flight physics, 1v1 to 4v4 or a free-for-all of up to eight, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares and hard turns that shake them off, a gun that needs lead. Choose how to close, then fight the merge. Mobile SAM sites driving in are the clock.
 
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
@@ -25,7 +25,8 @@ Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://g
 ### Online with friends
 One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and a jet (rate jet or radius jet), the host picks the size and the bots' difficulty and presses **Launch**, and bots fill the empty seats. Up to 8 people. With a **Free for all** size picked there are no teams: everyone in the lobby flies for themselves.
 
-- Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows the address friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
+- Over the internet the host's lobby offers to open **UDP port 47800** on the router by itself (UPnP) while hosting, and shows your public address, the one friends type; if the router won't, forward the port to the host's PC by hand. The installer lets the game through the Windows firewall; running from source, Windows asks the first time: allow it.
+- No port forwarding (a test): the host picks **No port forwarding? Connect directly** in the lobby and the friend picks it on the join screen; send each other the address your game shows, type the other's, and both press **Connect** within a minute. Some routers don't allow it; then forward the port.
 - Two copies on one PC: `godot --path . --windowed -- --host` and `godot --path . --windowed -- --join=127.0.0.1`. The game always opens fullscreen; Godot's own `--windowed` (before the `--`) gives a window instead.
 - Keep up to date: an installed copy asks GitHub once at start whether a newer release is out. If so it updates itself: from the front menu it downloads the release, installs it (say Yes when Windows asks) and opens the new version. It never does that over a match or a lobby, and it starts each release by itself only once: after a No, or when you were already playing, the menu keeps a button for it. The "Get the latest release" buttons shown when a host turns away an older copy do the same. Version 0.4.0 needs a click on that button; copies older than 0.4.0 only open the download page. `--noupdatecheck` skips the question.
 - Try a bad connection: add `--netlag=100 --netloss=5` (100 ms on each packet this copy sends, 5% lost).
@@ -44,7 +45,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 ### Flight test
 **Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
 
-**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
+**Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
@@ -64,23 +65,23 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Keyboard and mouse | Controller | |
 |---|---|---|
 | WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull stops where the buffet starts, the hardest turn that doesn't bleed speed; hold Ctrl to pull to the limit and trade speed for turn |
-| Shift | LB | Limiter off, held: fast, the pull goes half as far again past the G limit, a harder turn paid for in speed, which shakes a missile off sooner; held, it slowly blacks out the screen. Below the corner speed the pull goes past the alpha limit: about a second of heavy buffet and wing rock, then the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
+| Shift | LB | Limiter off, held: fast, the pull goes half as far again past the G limit, a harder turn paid for in speed, which strains a missile close behind you more; held, it slowly blacks out the screen. Below the corner speed the pull goes past the alpha limit: about a second and a half of heavy buffet, then the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
 | Space | RT | Power, then burner (the key is full burner) |
 | C | D-pad left | Slow down, held: the engine goes to idle and the speed brake opens (BRAKE shows by the speed), about 110 to 140 kt off in 5 s. Let go for cruise power |
 | Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Mouse wheel | D-pad up, down | Zoom: move the camera closer or farther (16 to 90 m, 36 to start with; also while spectating). **Settings → Camera distance** is the same number, and it is remembered |
 | Left mouse | A | Gun (put the nose on the lead pip) |
-| Right mouse | B | Missile, at the enemy you have designated and no other. Keep the nose on them: the bar under their ring fills from any side, fastest close behind; past the white mark it is a good shot and you hear the lock tone |
-| E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 60 in the fuselage, about 3 s of holding |
+| Right mouse | B | Missile, at the enemy you have designated and no other. Keep the nose on them: the red bar under their ring fills from any side, fastest from behind with your nose right on them and their burner lit; when the growl turns to a clear tone it is a good shot |
+| E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 120 in the fuselage, about 6 s of holding |
 | Tab | RB | Designate the next enemy out by range: missiles lock only that one (white speed ring inside corner brackets; on every enemy a bigger ring is a closer jet; the exact range is read off the TSD's rings; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
 | V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
 | M | Y | Enlarge the TSD over most of the screen, or shrink it back |
-| F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test |
+| F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test (not during an online match, which flies the host's settings) |
 | H | Back | Tips |
 | Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet holds its course) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
-Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out (the seconds under the missile's threat bar count it down), and throttle back and put the missile on your beam so they outshine you. A second of holding is about 20 flares.
+Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out, and turn hard across its path: the harder it has to pull to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares.
 
 **High, low or together.** The ground radar looks 10 seconds into a match and every 45 seconds after; the TSD counts down to it. Under 5,000 ft it misses you. Within about 650 ft of a teammate (IN FORMATION shows) you are one dot to enemy radar, until someone gets within sight, about 1.6 NM.
 
@@ -89,12 +90,12 @@ Flares are yours to fire: hold the flare button late in the shot, when the missi
 **Play-testing the network:** F1, the Network test page: set "Simulated network" to 1, pick the delay each way, jitter and loss, close the menu and start a match (on or off applies from the next match; the delay, jitter and loss sliders apply at once). You then fly as an online client would: your jet is predicted, the others are shown a trip plus 100 ms in the past, and hits, kills and missiles come from the server a trip late. An amber line at the bottom of the screen shows the link and the measured round trip while it is on. Set it back to 0 (or "Reset this page") to play locally; the setting is saved with the other sliders.
 
 ### The final kill
-When a match ends with a jet going down, the last two seconds before it play again in slow motion before the results screen. **Enter** (X on a controller), or a click on the line at the bottom, skips it; online that skips only yours. A match that ends on time or with the SAM ring goes straight to the results. Its length and speed are in the dev menu (F1, Flight feel).
+When a match ends with a jet going down, the last two seconds before it play again in slow motion before the results screen. **Enter** (X on a controller), or a click on the line at the bottom, skips it; online that skips only yours. A match that ends on time goes straight to the results. Its length and speed are in the dev menu (F1, Flight feel).
 
 `godot --path . --fixed-fps 30 -- --killshots=DIR --seed=3 --size=1` flies a bot match at speed and saves its final kill as numbered pictures.
 
 ### Debrief
-After a match, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then opens on the **follow** view: what that player saw, their own view and HUD at that moment, in a frame beside the controls. A bot has no HUD of its own, so it gets one looking straight ahead with no target picked. Once the jet is down you see the spot from outside. **C** switches to **top-down**: every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain, without clouds. Under each jet's name are its speed (kt), height (ft), g and energy height (**1** or Values switches them off and on). Every event has a mark on the timeline, always shown (guns, missile launches, hits and misses, flares, kills, mid-airs; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The list of jets on the left follows the one you click. Under it the followed jet's EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) has a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Backspace or B goes back to where you opened it. It opens with the values, the log and the EM diagram off (1, 2 and 3 switch them on).
+After a match, **D** (or the Debrief button) on the results screen plays it back; the menu's **Debrief last match** opens the newest replay on disk. It takes a moment to prepare (the match is played through once), then opens on the **follow** view: what that player saw, their own view and HUD at that moment, in a frame beside the controls. A bot has no HUD of its own, so it gets one looking straight ahead with no target picked. You hear what that player heard, too: engine, guns, lock tone, missile warning and the rest (not while paused, nor at 4x and 8x). Once the jet is down you see the spot from outside. **C** switches to **top-down**: every jet with its name and a fading flight path in its team colour, and missiles with their tracks, over the terrain, without clouds. Under each jet's name are its speed (kt), height (ft), g and energy height (**1** or Values switches them off and on). Every event has a mark on the timeline, always shown (guns, missile launches, hits and misses, flares, kills, mid-airs; shape by kind, colour by team; hover to read them, click to go there), and plays as a small animation as the playhead passes it: tracers, flare puffs, a flash for a hit, a mid-air or a kill, and a red X where a jet went down. The list of jets on the left follows the one you click. Under it the followed jet's EM diagram (turn rate against speed: lift limit, g limit, sustained turn, corner, radius lines) has a dot where it is at the playhead and its last 5 s behind it. The event log on the right follows the playhead (the wheel scrolls it); click a line to go there and follow that jet. Backspace or B goes back to where you opened it. It opens with the values, the log and the EM diagram off (1, 2 and 3 switch them on).
 
 **Online, the host drives the debrief and everyone watches.** A friend's game fetches the host's recording as soon as the match ends (the results screen shows the download). When the host opens the debrief, it opens for every friend who has the file, and they see what the host shows: the same moment, speed, camera, jet and switches. Friends have no controls; Backspace stops watching (it opens again when the host next opens it), and when the host closes it, theirs closes too.
 
@@ -121,7 +122,7 @@ In menus either stick moves the cursor and A clicks. The front page shows how th
 
 ```
 sim/      Pure C# simulation, no engine types (only System.*).
-          Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (heat, missile flight, gun lead),
+          Fixed 60 Hz tick, jets at 240 Hz. flight/ (FlightBody, fly-by-wire, terrain), World (match), Weapons (missile flight, gun lead),
           Sensors, Pilots (autopilot), Formation (bot wingmen), BotBrain, Definitions (all stats), Replay (recordings), BuildInfo (the commit built from).
           net/ (input and snapshot messages, a simulated link with delay, jitter and loss, a server and predicting, interpolating clients;
           online play over plain UDP: host, client, lobby, LAN search; net log lines).

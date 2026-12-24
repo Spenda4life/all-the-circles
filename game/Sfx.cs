@@ -7,7 +7,8 @@ using MathF = System.MathF;
 namespace AllTheCircles.Game
 {
     /// <summary>
-    /// All game audio, synthesised: continuous tones from player state, one-shots from sim events.
+    /// All game audio, synthesised: continuous tones from player state, one-shots from sim events. In the debrief's follow
+    /// view the player is the followed one, as the recording has it (<see cref="DebriefEars"/>).
     /// The weapon sounds (missiles, flares, explosions) are rendered once at startup by
     /// <see cref="SoundBank"/> and played back here with distance; the lock and warning tones are
     /// <see cref="SeekerTone"/> and <see cref="MasterCaution"/> through the headset pak. Both live in game/Audio,
@@ -43,6 +44,7 @@ namespace AllTheCircles.Game
             public float Tone, Harm, Phase, F, FMul;   // Harm = 3rd/5th harmonic amount
             public float Noise, Lp, A, AStep;          // one-pole coefficient sweep
             public float GL, GR;
+            public int Fade;     // samples left in a fade-out once cut (0 = not cut)
         }
 
         private readonly Voice[] _v = new Voice[MaxVoices];
@@ -92,6 +94,13 @@ namespace AllTheCircles.Game
         private volatile Bank _bank;
         private int _pick;
         private readonly System.Random _rand = new System.Random();
+
+        /// <summary>The debrief is open, so what is heard is the match it shows, not our own.</summary>
+        private bool InDebrief => Root.Phase == Phase.Debrief;
+        /// <summary>Whose ears: the player's, or the followed one's. Null when the debrief lets no sound through.</summary>
+        private Aircraft Me => InDebrief ? Root.DebriefView.Ears?.Me : Root.Player;
+        private bool _wasDebrief;
+        private float _ringOut; // seconds the sounds still run on under a closed gate, so none is left over for later
 
         private World _seenWorld;
         private Aircraft _seenPlayer;
@@ -161,8 +170,10 @@ namespace AllTheCircles.Game
 
         private void UpdateTargets(float dt)
         {
-            var p = Root.Player;
-            bool running = Root.World != null && (Root.Phase == Phase.Playing || Root.Phase == Phase.Over);
+            var p = Me;
+            var ears = InDebrief ? Root.DebriefView.Ears : null;
+            bool running = InDebrief ? ears != null && ears.On : Root.World != null && (Root.Phase == Phase.Playing || Root.Phase == Phase.Over);
+            bool flying = InDebrief ? running && ears.Playing : running && Root.Phase == Phase.Playing;
             _gate.Target = running ? 1f : 0f;
             if (Root.Phase == Phase.Menu && _gate.Cur == 0f)
             {
@@ -176,6 +187,14 @@ namespace AllTheCircles.Game
                 _wasHot = false; _lastChime = -1f; _cueDuck = 0f;
             }
 
+            if (InDebrief != _wasDebrief || (ears != null && ears.Cut))
+            {
+                CutAll();
+                _wasHot = p != null && p.GunOverheated;
+                _wasDebrief = InDebrief;
+            }
+            _ringOut -= dt;
+
             _seeker.Active = false;
             _caution.On = false;
             _horn.Depth = 0f;
@@ -183,7 +202,7 @@ namespace AllTheCircles.Game
             _engG.Target = _burnG.Target = _windG.Target = _gunG.Target = 0f;
             bool msl = false, locking = false;
 
-            if (running && Root.Phase == Phase.Playing && p != null && p.Alive)
+            if (flying && p != null && p.Alive)
             {
                 // Own lock: the growl up to the good-shot line, then the lock tone climbing with the lock past it.
                 float q = p.LockProgress;
@@ -196,7 +215,7 @@ namespace AllTheCircles.Game
                     _seeker.Progress = q;
                     _seeker.Excess = Mathf.Clamp((p.Lock - k.Tone) / Mathf.Max(k.Max - k.Tone, 1f), 0f, 1f);
                     _seeker.Locked = full;
-                    _seeker.Blocked = full && Root.World.ShotBlocker(p) != null;
+                    _seeker.Blocked = full && (ears?.World ?? Root.World).ShotBlocker(p) != null;
                 }
                 // Master caution: an enemy heat-seeker we have seen is homing on us. The owner's call: one alarm, no
                 // "tracked" tone and no countdown in the sound (see docs/decisions.md, 2026-12-10).
@@ -246,8 +265,8 @@ namespace AllTheCircles.Game
 
         public void OnEvent(SimEvent e)
         {
-            if (Root?.World == null) return;
-            var p = Root.Player;
+            if (Root == null || (Root.World == null && !InDebrief)) return;
+            var p = Me;
             bool mine = p != null && e.ActorId == p.Id;
             bool onMe = p != null && e.TargetId == p.Id;
             Vector3 pos = e.Position.G();
@@ -325,7 +344,7 @@ namespace AllTheCircles.Game
                     if (World.IsGround(e.TargetId)) WorldNoise(pos, 0.3f, 0.16f, 3200f, 400f, 500f, mine ? 0.12f : 0f); // rounds thudding into it
                     break;
                 case SimEventType.Sweep:
-                    if (Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
+                    if (InDebrief ? Root.DebriefView.Ears.TsdLarge && p.Alive : Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
                     break;
             }
         }
@@ -380,10 +399,28 @@ namespace AllTheCircles.Game
             }
         }
 
+        /// <summary>The picture has jumped to another moment: every one-shot fades out at once, and the tones run out unheard if need be.</summary>
+        private void CutAll()
+        {
+            for (int i = 0; i < MaxVoices; i++)
+            {
+                if (_v[i].Delay > 0f) _v[i].On = false;
+                else if (_v[i].Fade == 0) _v[i].Fade = FadeLen;
+            }
+            for (int i = 0; i < MaxSamples; i++)
+            {
+                if (_sv[i].Delay > 0) _sv[i].B = null;
+                else if (_sv[i].Fade == 0) _sv[i].Fade = FadeLen;
+            }
+            _cueDuck = 0f;
+            _lastChime = -1f;
+            _ringOut = 1f;
+        }
+
         /// <summary>The plain synth's distant noise burst: the fallback while the sound bank is missing.</summary>
         private void WorldNoise(Vector3 pos, float gain, float dur, float c0, float c1, float refDist, float floor)
         {
-            var p = Root.Player;
+            var p = Me;
             var cam = Cam();
             Vector3 ear = p != null && p.Alive ? p.Position.G() : cam != null ? cam.GlobalPosition : pos;
             Vector3 to = pos - ear;
@@ -401,7 +438,7 @@ namespace AllTheCircles.Game
         private void WorldSample(Buf b, Vector3 pos, float gain, float refDist, float floor = 0f, int kind = KindOther, float late = 0f)
         {
             if (b == null) return;
-            var p = Root.Player;
+            var p = Me;
             var cam = Cam();
             Vector3 ear = p != null && p.Alive ? p.Position.G() : cam != null ? cam.GlobalPosition : pos;
             Vector3 to = pos - ear;
@@ -488,7 +525,7 @@ namespace AllTheCircles.Game
         {
             _gate.Begin(0.03f); _under.Begin(0.01f);
             System.Array.Clear(_l); System.Array.Clear(_r);
-            if (_gate.Silent) { System.Array.Clear(_out); return; }
+            if (_gate.Silent && _ringOut <= 0f) { System.Array.Clear(_out); return; }
 
             _bed.Begin(0.06f);
             _engG.Begin(0.2f); _engF.Begin(0.2f); _burnG.Begin(0.12f); _windG.Begin(0.2f);
@@ -546,6 +583,11 @@ namespace AllTheCircles.Game
                 if (v.Delay > 0f) { v.Delay -= Inv; continue; }
                 if (v.T >= v.Dur) { v.On = false; return; }
                 float env = MathF.Min(1f, v.T / v.Attack);
+                if (v.Fade > 0)
+                {
+                    env *= v.Fade / (float)FadeLen;
+                    if (--v.Fade == 0) { v.On = false; return; }
+                }
                 if (v.Flat) env *= MathF.Min(1f, (v.Dur - v.T) / 0.008f);
                 else { float x = 1f - v.T / v.Dur; env *= x * x; }
                 float s = 0f;

@@ -163,7 +163,7 @@ namespace AllTheCircles.Sim
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
         /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public float BotFirst = 1.5f, BotLast = 0.3f;
+        public float BotFirst = 2f, BotLast = 0.3f; // Hard 2v2s: starting at 1.5 s, 23% of missiles kill; at 2 s, 12%; at 2.5 s, 6%
     }
 
     /// <summary>
@@ -191,7 +191,8 @@ namespace AllTheCircles.Sim
 
         // In flight
         public float HeatFeed = 10f;       // per s added to each missile on you, for each point of heat over 1
-        public float GDrain = 2f;          // per s taken off each missile on you, for each g over 1
+        public float PullDrain = 100f;     // per s taken off a missile pulling as hard as it can to follow you; a quarter of it at half that
+        public float PullFrom = 1f;        // s after launch: until then it only pulls to point at you, and that is free
         public float FlareChunk = 1f;      // a flare pair's chunk before distance and the burst
         public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
         public float FlareClose = 3f;
@@ -208,6 +209,13 @@ namespace AllTheCircles.Sim
     public static class WeaponDefs
     {
         public static readonly MissileDef Missile = new MissileDef();
+        /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
+        public static readonly MissileDef Sam = new MissileDef
+        {
+            Name = "SAM", LaunchMass = 180f, Propellant = 80f, BurnTime = 35f, Thrust = 8000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 60f,
+        };
+        /// <summary>The missile this shooter fires, for a copy of the world that is only told who fired it.</summary>
+        public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
         public static readonly LockDef Lock = new LockDef();
@@ -247,8 +255,8 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// How good a pilot a bot is: the match's bot setting (Easy, Medium, Hard). Only flying and shooting differ; the jets,
-    /// weapons, damage and rules are the same at every level. The defaults are Medium, the bots every balance number is
-    /// measured with. What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
+    /// weapons, damage and rules are the same at every level. The defaults are Medium; every balance number is
+    /// measured with Hard bots (owner, 2026-12-24; Medium before). What each value is worth in bot matches is in docs/decisions.md (2026-12-22, bot difficulty).
     /// </summary>
     public sealed class BotLevel
     {
@@ -277,7 +285,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
-        public const int Default = 1;
+        public static int Default = 1; // Medium; only the balance harness changes it, to Hard (owner, 2026-12-24)
         /// <summary>Whether a level read from the network or a file is one.</summary>
         public static bool Ok(int level) => level >= 0 && level < All.Count;
     }
@@ -289,36 +297,23 @@ namespace AllTheCircles.Sim
         public const float Dt = 1f / TickRate;
 
         // Match
-        public const float ArenaRadius = 35000f;     // m: the ring's radius until RingStart
-        public const float OutOfBoundsKillTime = 15f; // s outside the ring before the SAMs get you
-        // SAM ring (#113): the arena edge closes in a straight line from ArenaRadius at RingStart to RingEndRadius at RingEnd,
-        // so two teams that both wait at home are pushed into each other's commit range with time left to fight. Outside it
-        // is SAM cover: no missile is flown, nothing beats it (docs/decisions.md 2026-12-12). RingStart at or past TimeLimit
-        // means no ring. Bounds pinned by RingTests: closing at most 0.75 of CruiseSpeed, RingEndRadius at least half of
-        // MergeRange, RingEnd at least 60 s before TimeLimit, and the ring inside 7.5 km (half of Cap's commit range) by
-        // TimeLimit - 180.
-        public static float RingStart = 60f;
-        public static float RingEnd = 330f;
-        public static float RingEndRadius = 4000f;
-
-        /// <summary>The arena's radius (m) at match time <paramref name="time"/>: outside it the SAMs kill in OutOfBoundsKillTime.</summary>
-        public static float ArenaRadiusAt(float time)
-        {
-            if (RingStart >= TimeLimit || time <= RingStart) return ArenaRadius;
-            if (time >= RingEnd || RingEnd <= RingStart) return Math.Min(ArenaRadius, RingEndRadius);
-            return ArenaRadius + (Math.Min(ArenaRadius, RingEndRadius) - ArenaRadius) * (time - RingStart) / (RingEnd - RingStart);
-        }
-
-        /// <summary>The match time the ring reaches <paramref name="radius"/>, or infinity if it never does.</summary>
-        public static float RingTimeAt(float radius)
-        {
-            if (radius >= ArenaRadius) return 0f;
-            if (RingStart >= TimeLimit || radius < Math.Min(ArenaRadius, RingEndRadius)) return float.PositiveInfinity;
-            if (RingEnd <= RingStart) return RingStart;
-            return RingStart + (ArenaRadius - radius) / (ArenaRadius - RingEndRadius) * (RingEnd - RingStart);
-        }
+        // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
+        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight.
+        // SamSpawnTime at or past TimeLimit means none. Bounds pinned by SamTests.
+        public const int SamCount = 10;
+        public static float SamSpawnTime = 60f;       // s
+        public static float SamSpawnRadius = 28000f;  // m from the arena's middle
+        public static float SamStopTime = 330f;       // s
+        public static float SamStopRadius = 13500f;   // m
+        public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
+        public static float SamFirstShot = 4f;        // s in reach before the first missile...
+        public static float SamInterval = 8f;         // ...and between the next ones
+        public static float SamLock = 100f;           // the lock the first one leaves with...
+        public static float SamLockStep = 15f;        // ...and how much more each one after it has, so nobody can sit out there dodging
+        public const float SamLaunchPitch = 10f;      // deg above the horizon at least, to clear the ground round the truck
+        public const float SamLaunchSpeed = 350f;     // m/s its booster gives it: slow off the truck, the first turn would cost it its lock
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 480f;  // backstop; the SAM ring should end matches sooner
+        public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
@@ -351,7 +346,7 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 1.5f;   // s to impact when a bot breaks across a missile; before that it keeps fighting (the flare button goes down at FlareDef.BotFirst)
+        public static float BotDefendTime = 3f;     // s to impact when a bot that has seen a missile turns across it; the burner goes off as soon as it sees it, the flares go at FlareDef.BotFirst
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)

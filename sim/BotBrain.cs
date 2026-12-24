@@ -59,7 +59,7 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// Fighter AI on the real flight model. It flies with the same stick and throttle as a player. Priority each tick:
-    ///   1. Survive: the ground, the arena edge, missiles (cut the burner, put the missile on the wing, flares, break late).
+    ///   1. Survive: the ground, the SAM sites, missiles (off the burner, turn hard across it, flares).
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
@@ -67,7 +67,7 @@ namespace AllTheCircles.Sim
     {
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="Net.MatchStart.Level"/>).</summary>
-        public BotLevel Level = BotLevels.Medium;
+        public BotLevel Level = BotLevels.All[BotLevels.Default];
         /// <summary>
         /// Harness only (the balance benchmark's set first turn): +1 pulls round to the right, -1 to the left, level, whatever
         /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
@@ -78,7 +78,8 @@ namespace AllTheCircles.Sim
 
         private readonly SimRandom _rng;
         private int _reactingTo = -1;
-        private float _reaction;
+        private float _noticeAt;      // when the pilot looks round and sees the missile (sim time)
+        private bool _evading;        // a seen missile is on us: no burner this tick
         private float _breakSide = 1f;
         private float _fireAt;
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
@@ -152,6 +153,8 @@ namespace AllTheCircles.Sim
             if (SimConfig.RadarWarning)
                 me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < SimConfig.SilentUntil;
 
+            _evading = false;
+            if (me.Incoming == null) _reactingTo = -1;
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
@@ -188,14 +191,17 @@ namespace AllTheCircles.Sim
                 input.Pitch = 1f;
             }
             _limiterOff = false;
-            // At the SAM ring's edge, or outside it, run for home on the burner: a slow jet after a
-            // fight is caught by a ring closing faster than it flies (#113).
-            if (me.OutOfBoundsTime > 0f || Autopilot.RingPush(w, me) >= 1f)
-                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, true);
+            // In a SAM site's reach, or about to be, run for the middle: on the burner until a missile is on the way.
+            if (me.SamTime > 0f || Autopilot.SamPush(w, me) >= 1f)
+                Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
             else
             {
-                if (Autopilot.NeedsPower(w, me)) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
+                bool power = Autopilot.NeedsPower(w, me);
+                if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
+                if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && target != null && LiningUp(target, me)));
+                // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
+                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
         }
 
@@ -245,9 +251,9 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A heat seeker is beaten late: a burst of flares, and a hard break across its nose in the last moments makes it
-        /// overshoot. Until then the bot keeps fighting: defending early (beaming for seconds) halved its own shots and handed the
-        /// shooter a gun kill, and didn't make the missile miss more. If an enemy is close, the break turns toward it, not away.
+        /// The moment the pilot sees a missile, the burner goes off: heat feeds the missile's lock. A hard turn across it
+        /// follows from <see cref="SimConfig.BotDefendTime"/> out, and a held burst of flares late, when flares count most.
+        /// Between seeing it and turning, the bot fights on. If an enemy is close, the turn goes toward it, not away.
         /// </summary>
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
@@ -255,10 +261,12 @@ namespace AllTheCircles.Sim
             var m = me.Incoming;
             if (_reactingTo != m.Id)
             {
+                bool alert = _reactingTo >= 0; // already looking at another one
                 _reactingTo = m.Id;
                 _seesFlares = Level.FlareChance >= 1f || _rng.Chance(Level.FlareChance);
-                _reaction = _rng.Range(0.2f, 0.8f);
-                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) _reaction = _rng.Range(1.5f, 4f); // looking the other way
+                float reaction = _rng.Range(0.2f, 0.8f);
+                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) reaction = _rng.Range(1.5f, 4f); // looking the other way
+                if (!alert) _noticeAt = w.Time + reaction;
                 Vector3 seen = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
                 var near = PickTarget(w, me);
@@ -269,10 +277,12 @@ namespace AllTheCircles.Sim
             // the HUD calls it). The break still waits for the bot to look.
             var fl = WeaponDefs.Flare;
             input.Flares = _seesFlares && me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast && me.Flares > 0;
-            float t = me.IncomingTime - _reaction;
+            if (w.Time < _noticeAt) return false;
+            _evading = true;
+            float t = me.IncomingTime;
             if (t > SimConfig.BotDefendTime) return false;
 
-            speed = me.BestTurnSpeed * 0.9f; // and no burner: HoldSpeed is called without it
+            speed = me.BestTurnSpeed * 0.9f; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
             Vector3 beam = SimMath.Yaw(from, _breakSide * MathF.PI * 0.5f);
             Vector3 way = t < 1.3f ? SimMath.SafeNormalize(from * 0.7f + beam, beam) : beam; // at the end, break across its nose
@@ -343,8 +353,8 @@ namespace AllTheCircles.Sim
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
             // speed back, then turn in again: a chasing enemy shows its nose, one that stays shows a fresh merge. With tactics
-            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when the SAM ring
-            // closes), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
+            // a bot with only its gun does it too (a fresh merge is a fresh gun pass; circling ends only when the SAM sites
+            // close in), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
             bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad

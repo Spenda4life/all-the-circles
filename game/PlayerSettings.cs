@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// What the Settings page sets, kept between launches in user://settings.cfg: camera distance, mouse look sensitivity,
-    /// music volume, and the pitch and look inverts; and the bots' difficulty, picked where a match is set up. (Keybinds saves its own page.)
+    /// music volume, and the pitch and look inverts; and the bots' difficulty, picked where a match is set up, and whether the host's lobby covers the public address. (Keybinds saves its own page.)
     /// </summary>
     public static class PlayerSettings
     {
@@ -15,12 +15,14 @@ namespace AllTheCircles.Game
 
         public static int BotLevel = BotLevels.Default; // index in BotLevels.All
 
+        public static bool HideAddress; // the host lobby's public address, for streams and screenshots
+
         private static bool _loaded;
-        private static (float, float, float, bool, bool, bool, bool, int) _saved, _last;
+        private static (float, float, float, bool, bool, bool, bool, int, bool) _saved, _last;
         private static float _still;
 
-        private static (float, float, float, bool, bool, bool, bool, int) Now =>
-            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, MissileCam.On, BotLevel);
+        private static (float, float, float, bool, bool, bool, bool, int, bool) Now =>
+            (CameraTuning.Distance, MouseSensitivity, Music.Volume, FlightControls.InvertPitch, ChaseCamera.InvertLookX, ChaseCamera.InvertLookY, MissileCam.On, BotLevel, HideAddress);
 
         /// <summary>Once per launch; coming back from the flight test keeps what is set.</summary>
         public static void Load()
@@ -38,6 +40,7 @@ namespace AllTheCircles.Game
                 ChaseCamera.InvertLookY = Flag(f, "invert_look_y", ChaseCamera.InvertLookY);
                 MissileCam.On = Flag(f, "missile_camera", MissileCam.On);
                 BotLevel = Level(f, BotLevel);
+                HideAddress = Flag(f, "hide_address", HideAddress);
             }
             _saved = _last = Now;
         }
@@ -85,6 +88,7 @@ namespace AllTheCircles.Game
             f.SetValue(Section, "invert_look_y", ChaseCamera.InvertLookY);
             f.SetValue(Section, "missile_camera", MissileCam.On);
             f.SetValue(Section, "bots", BotLevels.All[BotLevel].Name);
+            f.SetValue(Section, "hide_address", HideAddress);
             var err = f.Save(SavePath);
             if (err != Error.Ok) GD.PushWarning($"Could not save {SavePath}: {err}");
         }

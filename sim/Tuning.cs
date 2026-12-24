@@ -63,7 +63,7 @@ namespace AllTheCircles.Sim
             Add("Lock", "Heat: cool once off (/s)", 0, 1, 0.01f, () => k.HeatCool, v => k.HeatCool = v);
             Add("Lock", "Tone at", 1, 150, 1, () => k.Tone, v => k.Tone = v);
             Add("Lock", "In flight: added by heat (/s per point)", 0, 60, 1, () => k.HeatFeed, v => k.HeatFeed = v);
-            Add("Lock", "In flight: taken by each g over 1 (/s)", 0, 10, 0.1f, () => k.GDrain, v => k.GDrain = v);
+            Add("Lock", "In flight: taken at its hardest pull (/s)", 0, 300, 5, () => k.PullDrain, v => k.PullDrain = v);
             Add("Lock", "Flare chunk", 0, 20, 0.25f, () => k.FlareChunk, v => k.FlareChunk = v);
             Add("Lock", "Flare burst (x per pair)", 1, 3, 0.05f, () => k.FlareBurst, v => k.FlareBurst = v);
 
@@ -162,11 +162,11 @@ namespace AllTheCircles.Sim
             Add("Bots", "Slash: fight speed x best turn", 1, 3, 0.05f, () => SimConfig.BotSlashSpeed, v => SimConfig.BotSlashSpeed = v);
             Add("Bots", "Slash: climb as it runs (share)", 0, 2, 0.05f, () => SimConfig.BotSlashClimb, v => SimConfig.BotSlashClimb = v);
 
-            // SAM ring (#113). Last, so the shared values before them keep their wire index.
-            Add("General", "SAM ring: starts closing at (s)", 0, 600, 5, () => SimConfig.RingStart, v => SimConfig.RingStart = v);
-            Add("General", "SAM ring: stops closing at (s)", 0, 600, 5, () => SimConfig.RingEnd, v => SimConfig.RingEnd = v);
-            Add("General", "SAM ring: final radius (m)", 1000, 35000, 500, () => SimConfig.RingEndRadius, v => SimConfig.RingEndRadius = v);
-            // Each jet's own circle. After the ring for the same reason, and the main levers only: every shared value costs lobby bytes.
+            // SAM sites. Last, so the shared values before them keep their wire index.
+            Add("General", "SAM sites: spawn at (s)", 0, 600, 5, () => SimConfig.SamSpawnTime, v => SimConfig.SamSpawnTime = v);
+            Add("General", "SAM sites: stop driving at (s)", 0, 600, 5, () => SimConfig.SamStopTime, v => SimConfig.SamStopTime = v);
+            Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
+            // Each jet's own circle. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
             Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v);
             Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v);
             Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);
@@ -200,6 +200,7 @@ namespace AllTheCircles.Sim
             Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
             Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
             Add(feel, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
+            Add(feel, "Rudder braking share", 0.1f, 1, 0.05f, () => c.YawBrakeShare, v => c.YawBrakeShare = v);
             Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
             Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
             Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
@@ -240,7 +241,6 @@ namespace AllTheCircles.Sim
             Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
             Add(stall, "Stalls at alpha (deg; the limit is 24)", 26, 50, 0.5f, () => StallTuning.BreakAlpha * d, v => StallTuning.BreakAlpha = v / d);
             Add(stall, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => StallTuning.Creep * d, v => StallTuning.Creep = v / d);
-            Add(stall, "Wing rock before the stall", 0, 0.1f, 0.005f, () => StallTuning.Rock, v => StallTuning.Rock = v);
             Add(stall, "Stall sets in over (s)", 0.02f, 1, 0.02f, () => StallTuning.Ease, v => StallTuning.Ease = v);
         }
 
@@ -256,7 +256,6 @@ namespace AllTheCircles.Sim
         {
             if (!Pages.Contains(page)) Pages.Add(page);
             All.Add(new Tunable { Key = page + "." + label, Page = page, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
-            apply(All[^1].Default); // a scaled value can come back a hair off: settle it now, so a later reset leaves the same bits (Replay.TuningFingerprint)
         }
 
         public static int ChangedCount
@@ -313,6 +312,18 @@ namespace AllTheCircles.Sim
         {
             foreach (var t in All) if (!t.Local) t.Apply(t.Default);
             Import(text);
+        }
+
+        /// <summary>
+        /// The text a match starts with (<see cref="ExportShared"/>), taken in here as every friend and playback will take it.
+        /// Some values change by a float's last bit when set from what they read as (gun spread: 3.8999999, then 3.9), so
+        /// without this a host that never imported anything would fly, and fingerprint, other values than its friends.
+        /// </summary>
+        public static string ShareForMatch()
+        {
+            string text = ExportShared();
+            ImportShared(text);
+            return text;
         }
 
         public static string Format(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);

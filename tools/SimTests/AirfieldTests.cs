@@ -153,7 +153,7 @@ namespace AllTheCircles.Tests
                 var t = land.Levelled(at.X, at.Z, at.Y, AirfieldDef.PadRadius, AirfieldDef.PadBlend);
                 float before = World.Roughness(land, at, heading), after = World.Roughness(t, at, heading);
                 TestContext.WriteLine($"REPORT {spot.Name}: field {SimMath.Flat(at).Length():0} m from the middle at {at.Y:0} m, heading {heading * SimMath.Rad2Deg:0}, ground under the runway {before:0.0} m rough, {after:0.00} m levelled");
-                Assert.That(SimMath.Flat(at).Length(), Is.LessThanOrEqualTo(AirfieldDef.SearchRadius).And.LessThan(SimConfig.RingEndRadius), "inside the ring at its smallest");
+                Assert.That(SimMath.Flat(at).Length(), Is.LessThanOrEqualTo(AirfieldDef.SearchRadius).And.LessThan(SimConfig.SamStopRadius - SimConfig.SamReach), "outside every SAM site's reach at the end");
                 Assert.That(at.Y, Is.GreaterThan(3f), "dry");
                 Assert.That(before, Is.LessThan(200f), "how much of the hill the pad takes: the worst is South coast");
                 Assert.That(after, Is.LessThan(0.01f), "level under the runway and the buildings");
@@ -184,15 +184,15 @@ namespace AllTheCircles.Tests
             {
                 var land = Terrain.Shared.At(spot);
                 var (at, heading) = World.FindField(land);
-                float best = World.Roughness(land, at, heading), second = float.MaxValue;
-                for (int i = -15; i <= 15; i++)
-                    for (int j = -15; j <= 15; j++)
+                float best = World.Roughness(land, at, heading) + World.SiteCost(land, at), second = float.MaxValue;
+                for (int i = -20; i <= 20; i++)
+                    for (int j = -20; j <= 20; j++)
                         for (int k = 0; k < 6; k++)
                         {
                             var p = new Vector3(i * 200f, 0f, j * 200f);
                             float h = k * MathF.PI / 6f;
                             if (p.Length() > AirfieldDef.SearchRadius || (p == SimMath.Flat(at) && h == heading)) continue;
-                            second = Math.Min(second, World.Roughness(land, p, h));
+                            second = Math.Min(second, World.Roughness(land, p, h) + World.SiteCost(land, p));
                         }
                 TestContext.WriteLine($"REPORT {spot.Name}: {best:0.000} m, the next best {second:0.000} m");
                 Assert.That(second - best, Is.GreaterThan(0.005f), spot.Name);

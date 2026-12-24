@@ -1601,7 +1601,7 @@ The game's own bot matches, any two jets (800, 400 and 200 matches, same seeds):
 
 **Calls (agent).**
 - **The pictures are on the front page itself,** not behind a How to play button: a friend's first screen is that one. The match choices and buttons moved to a column on the left; the EM diagram stays under them.
-- **Six pictures:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
+- **Six pictures** (four since 2026-12-24, see that entry)**:** winning and the SAM ring, the donut, one circle or two, missiles, the gun, shaking a missile off. They use the HUD's own marks, take their numbers and key names from the game, and draw jets as plain darts, so new jet models don't touch them. Left out: ground radar sweeps, formation, the limiter and the stall (Settings has a few lines on hiding).
 - **The jet buttons show each jet from above** (owner's ask, same day): outlines traced from the F-16 and F/A-18F model files (`tools/JetModels/outline.py`), both to one scale. The circle picture is headed "Fight your fight" (his words) and plays one-circle and two-circle flow, drawn after two pictures he sent.
 - **Donut size follows a power of distance,** so the same ratio of distances is the same ratio of sizes at any range (half as far, 1.6 times as big). True perspective would be twice as big, too much over 0.3 to 5 NM; a straight line would hide the difference between two far jets.
 - **The designated donut is no longer bigger or heavier** than the others, or its size would lie about its distance. White and the brackets mark it.
@@ -1741,6 +1741,22 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
 
+## Wing vapour as a real cloud (2026-12-23)
+
+**Owner's ask.** "The high G whole wing vapor needs to look much better than it does today", with a few agents on it.
+
+**Decision (agent).** The old vapour was one flat sheet per wing with a noise pattern on it, and read as spots painted on the wing. Three agents each built a replacement, filmed in the same turn on both jets:
+
+- Layered sheets (12 per wing): dramatic, but a combed look, streaks across the Super Hornet's fins, and about 28,500 triangles a jet.
+- Streaming puffs (420 a jet): hid most of the F-16's wing and started at the front as a solid edge.
+- A volume the shader marches through (`game/flight/WingVapour.cs`): **chosen**. It has the most natural shape and light, and the wing, body and fins cut it cleanly because it stops at whatever is already drawn.
+
+**Cost.** One draw call and 24 triangles a jet, nothing when there is no cloud, fewer steps far away, not drawn past 3 km. Per covered pixel it is the heaviest effect on the jet (5 to 20 steps). Not timed on a real graphics card yet; the software renderer showed no difference for one jet filling a third of a 640x360 picture (37.4 s before, 36.0 s after for the same clip).
+
+**When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`, and the build-up to the stall in `JetModel.BuffetLook`.
+
+**Owner's correction (2026-12-24).** "The vapor trial [trail] should be mainly focused on the lex", with a video of a Super Hornet in a hard turn (https://youtube.com/shorts/3IC1dvcb5iQ). The first version covered the whole wing. Now the cloud is a cone from the extension's tip that widens and rises back to the tail, up to 2.8 m tall on the Super Hornet, soft-edged, and the outer wing is nearly clear. The F-16 gets the same from its smaller strakes, scaled to its span.
+
 ## 2026-12-23: The old loadouts are removed
 
 **Owner's ask.** "There is a bunch of dead code from when we had loadouts ... a PR that deletes as much of the dead code as possible". Since 2026-12-12 the jet has been the only pre-match choice and every jet carried the same thing; #163 had measured that no other loadout helped any plan.
@@ -1772,6 +1788,136 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Merged as version 3** at the owner's word (2026-12-24: "merge the stall behavior and cut the release"). The key that switched versions is gone; on the F1 "Stall entry" page, "Gradual stall" at 0 brings back the old stall and "New buffet and vapour" at 0 the old look and feel. Balance benchmark, 9,000 fights before and after: identical, since bots never pull past the limit. The numbers are shared with the other players online, so protocol 30 and replay version 13.
 
+## 2026-12-24: The debrief's follow view has the followed player's sounds
+
+**Owner's ask.** "Replays needs to have the sounds from that jet's perspective when using follow."
+
+**Decision (agent).**
+- The match's own sound code plays them, from the debrief's world: one set of rules, so the two can't drift apart. Top-down stays silent, and the final kill's replay is as it was.
+- Silent at 4x and 8x: every pop and bang would land on top of the last. From 0.25x to 2x sounds keep their own pitch; only when they start follows the playhead.
+- At the end of the recording the steady sounds stop and the last explosion rings out.
+- Everything needed was already worked out from the recording, so old files, the replay version and the protocol are untouched.
+
+**Measured.** An 80 s 4v4 with a bot in the player's seat, its sound saved live and again from its debrief at 1x: loudness in quarter seconds correlates at 0.98, and 9 in 10 are within 1.5 dB.
+
+## 2026-12-24: The host's lobby shows the public address
+
+**Owner's ask.** Find the public address friends type, and show it in the game.
+
+**Decision (agent).** On hosting, the game asks which address it has on the internet, and the lobby shows it with Copy and Hide.
+
+- **Why not the router's answer.** The owner's PC is behind two routers, so its own address and its router's are both home-network ones. The router's is used only when it opened the port and holds a public address itself.
+- **Who is asked.** First built on Amazon's checkip web page; replaced the same day by STUN on the game's own socket, because connecting without port forwarding (below) needs the port too and one lookup is enough. Cloudflare and Google see the host's address, as any site does; nothing about the player or the game is sent.
+- **Shown by default, with a Hide that is remembered.** The owner asked to see it, and it is only on the player's own screen; whoever streams hides it once. The router's line no longer repeats the address, so Hide covers all of it, the direct-connect panel included.
+- **The wording never says the address works.** A right address with a closed port still keeps friends out, and the port's line stays separate.
+
+## 2026-12-24: Connect without port forwarding, as a test
+
+**Owner's ask.** A test option on the online screen: two players talking on Discord swap the addresses their games show and connect by hole punching.
+
+**Decision (agent).** Built as asked, beside port forwarding, which is unchanged ([network.md](network.md), "Without port forwarding").
+
+- **One plays host as before.** Only the host's router needs opening for the friend; the friend's hellos open their own. So the host sends a one-byte packet and nothing else in the protocol changes (no protocol bump: only the same build plays together anyway).
+- **Two STUN servers, from two companies.** One can't tell whether the router uses a port per destination, which is the case where typed addresses can't work.
+- **A minute.** Long enough for two people to press at different moments, short enough that a mistyped address gets about 240 tiny packets and no more.
+- **The joining game also asks for port 47800,** so its address usually stays the same next time.
+- **Not done:** guessing ports for routers that pick a new one each time, and a relay. Both wait for what a try between two homes shows.
+
+## A match's shared values are taken in by the host too (2026-12-23)
+
+**Owner's report.** "Debrief isn't working online"; "it says the fingerprint didn't match" (0.7.0, hosting for one friend).
+
+**Found.** The gun spread slider (#242) shows radians times 1,000. Read and set back, the spread changes by a float's last bit (3.8999999, then 3.9). A friend's game sets every shared value from the host's start; the host, just launched, had never set its own. The two tuning fingerprints differed, so every friend's debrief refused the host's replay. The host's own opened.
+
+**Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
+
+**Rule (owner, 2026-12-24).** "All online matches should always only use the hosts settings." A player's jet, controls, sound and view stay their own. To hold it everywhere:
+- The debrief opens on the recording's own values once they are put in, even if the fingerprint is still off; the state checkpoints say whether the playback is the match (`Replay.TuningInPlace`).
+- F1 is closed to everyone while an online match is on, host included: a friend could change the values under their own copy (and save the host's as theirs), and a host's change never reached the friends and ended the recording. It works in the lobby, for the next match.
+- The online smoke test's friend has different settings of their own.
+
+**Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
+
+## 2026-12-24: The lock rework: one lock, and missiles that keep it
+
+**Decision (owner, 2026-12-24).** "Threat" is called lock everywhere. Lock builds at a rate times the target's aspect, the angle off your nose and the target's heat; distance no longer counts. The cone is 20° instead of 12°, very slow at its edge. Heat is a multiplier, not a number added on top. Firing keeps the lock. A missile with lock left tracks its target as well as it can fly: before this a head-on shot from past about 0.5 NM went blind in half a second, because the old heat seeker's range still applied in flight. Four missiles, 120 flares, a burst grows ×1.7 per pair. The HUD's lock bars are plain red with no mark, a caution triangle replaces "MISSILE 3 O'CLOCK 8.0s", a missile at the end of each bar shows where it comes from, and there is a trial picture from the missile's own view.
+
+**The drain: how hard the missile has to pull.** First built as the target's g alone (owner: "why can't this just be a function of pulling Gs?"). He then asked whether a hard pull should count while the missile is still far off, and settled on the missile's own pull against its limit, ignoring the first second. It replaces turn rate plus energy lost. Accepted with it: pulling straight away from a missile does little, and a missile that overshoots spends its lock turning back.
+
+**Numbers chosen by the agent**, all on the F1 Lock page: heat 1 to 3 in 20 s of burner; a twentieth of the rate at the cone's edge, with the square between; the drain 100 a second at the missile's limit; heat still feeds a missile in flight, or the burner would be free once it is fired; the tone and the bots' firing line stay at 35. The orange heat line beside the arc under the tail is the agent's too: heat is no longer lock, and the owner had asked to see his own.
+
+## 2026-12-24: Bots drop the burner for a missile, turn and flare; balance is measured on Hard
+
+**Owner's ask.** "Bots need to stop burner when a missile is tracking them, and prioritize deploying flares and turning. (if hard bots already do this then no change needed)". And, on a call: "All the balancing should just be on hard bots."
+
+**Found.** No level did it. With a missile 3 to 5 s out in bot 2v2s the burner was lit 31% of the time on Easy, 79% on Medium and 73% on Hard. They fought on until about 2 s before impact. The reaction delay also worked backwards: it was taken off the time to impact, so a bot slow to notice turned earlier than an alert one.
+
+**Decision (agent).**
+- All three levels: once the pilot has seen the missile, no burner while it tracks them. The throttle comes right back, because easing it only to dry power leaves the flame lit for 1.6 s; this way it is out in half a second. A bot slow near the ground, or running from the SAM ring, keeps its power.
+- The reaction delay now runs from the warning. Easy still notices late twice as often as Medium and forgets its flares 4 times in 10.
+- The hard turn starts 3 s before impact (was about 2), the flares 2 s (was 1.5).
+
+**Measured** on the new lock and flare rules, Hard 2v2s, 300 matches each against the bots as they were (±6):
+
+| Turn from | Flares from | New bots win | Missiles fired at them that kill |
+|---|---|---|---|
+| 3 s | 1.5 s | 53% | 23% (27% for the old bots) |
+| **3 s** | **2 s** | **62%** | **12%** |
+| 5 s | 2 s | 60% | 11% |
+| 3 s | 2.5 s | 67% | 6% |
+
+The flares do most of it; turning earlier than 3 s adds nothing. 2 s was taken over 2.5 s so that a missile is still worth firing at a bot. `Flares: Bots: start at seconds to impact` on F1 changes it.
+
+**The balance harness flies Hard bots** (`BotLevels.Default`, set in tools/BalanceHarness/Program.cs). The game's menu still starts at Medium. Numbers from before this date are Medium unless they say Hard.
+
+**Balance, Hard bots, rate jet's share of decided matches** (2,000 matches a cell, the new missile rules in both): 1v1 46% before, 43% after; 2v2 47% before, 45% after (±2). In 0.6.0 it was 51% and 59%. So the new missile rules moved it most and this a little more, toward the radius jet: fewer missiles kill, and the radius jet wins the gun fights. Not rebalanced here.
+
+## Mobile SAM sites replace the closing ring (2026-12-24)
+
+**Owner's ask.** "The SAM ring should be replaced by mobile SAM sites that spawn outside some radius. And then slowly move towards the center so it'll have the same effect as the SAM ring, but it'll actually be a mobile SAM site that will actually fire missiles." In every mode, apart from the attack and defend idea.
+
+**Decision (agent).** Ten trucks spawn 28 km out at 1:00 and drive to 13.5 km by 5:30, each firing at jets within 9 km ([design.md](design.md), `sim/SamSites.cs`).
+
+- **They can't be destroyed.** The owner didn't say. They are the match's only clock: a gap shot in the circle is a way out and a place to hide. If the owner wants them shot at, the attack and defend mode's ground targets are the way in.
+- **Ten trucks, 9 km.** Together they leave about 19 km free when they spawn and 4.5 km at the end, close to the old ring's last 4 km.
+- **Their missiles follow the ordinary lock rules,** so turns and flares beat one. Each further missile at a jet that stays leaves with 15 more lock, so nobody can sit out there. In tests a jet flying straight on is dead in 15 to 42 s, by where it started; one turning hard with flares was alive after 60 s, having beaten six of seven.
+- **They launch fast (350 m/s), at the point where the jet will be.** Launched slowly and steeply, the pull of their own first turn used up the lock.
+- **Where they are follows from the clock,** so nothing is sent online and a replay needs nothing new.
+- **A SAM kill has a final kill replay now,** as there is a missile to follow.
+
+**Measured,** Hard bots, before (the ring) and after, both on the lock rework and the bots' new missile defense:
+
+| | Matches | Median length | Draws | Time-outs | Rate jet wins |
+|---|--:|---|---|---|---|
+| 1v1, rate jet v radius jet | 800 | 259 → 270 s | 22 → 25% | 21 → 24% | 37 → 38% |
+| Benchmark, two-circle | 800 | 207 → 208 s | 13 → 12% | 13 → 12% | 50 → 51% |
+| Benchmark, one-circle | 800 | 345 → 348 s | 30 → 32% | 30 → 32% | 30 → 32% |
+| Free-for-all, 3 jets | 60 | 252 → 284 s | 1 → 2 | 6 → 9 | 59 → 53% |
+| Free-for-all, 5 jets | 60 | 426 → 405 s | 5 → 4 | 20 → 15 | 53 → 52% |
+| Free-for-all, 8 jets | 60 | 391 → 388 s | 3 → 4 | 22 → 21 | 40 → 50% |
+
+At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-outs, and 4v4 stays at 171 s with none. The jets' balance does not move by more than chance (±4 points in the rows of 800).
+
+**The cost: bots fly into hills more.** Ground crashes go from 11 to 40 over the 180 free-for-alls, and from 16 to 41 in the 2,400 1v1s: slow, low bots turning back for the middle among the mountains. Four other rules for the turn home were tried; each lost as many jets or more. Team matches have almost none.
+
+## No wobble at slow speed (2026-12-24)
+
+**Owner's ask, after flying 0.7.0.** "At slow speeds the jets seem to get into this weird wobble. It's not fun. If we can damp that out somehow or figure out what is causing it that'd be good."
+
+**Found, two causes, both in the flight model and neither in the drawn shake or the online smoothing:**
+1. New in 0.7.0: the wing rock added with the gradual stall, a 1.1 Hz roll push past the alpha limit. Holding the limiter off for 1.3 s of every 2 s at 70 to 140 m/s, the jet spent 7 to 8 of 12 s in that band, rolling left and right at up to 45°/s with 5° of sideslip. In 0.6.0 the same pull was in the band for under 1 s before it stalled.
+2. Older, in 0.6.0 too: below about 60 m/s (117 kt), letting go of a roll left the nose wagging. The computer swung stray sideslip out at up to 0.3 rad/s, but so slow the rudder needs most of a second to stop that, so it overshot each way with the rudder on its stops. The rate jet at 50 m/s still swung 7° of sideslip after 5 s.
+
+**Done.** The rock is removed (code and F1 slider), not turned down: any size of it is a wobble nobody asked for, and the shake, sound, rumble, vapour and horn already warn. The sideslip correction now plans to stop with half the rudder (`YawBrakeShare`), the rule pitch already had. The stall's timing, break and recovery are otherwise untouched. The wing that drops first is again the way the jet rolls or slips, else chance; the rock used to pick it.
+
+**Measured.** Balance benchmark with Hard bots, 3,000 fights before and after, share the rate jet wins (±3): two-circle 63% and 61%, one-circle 38% and 39%, nothing set 49% and 47%. After a roll at 50 to 80 m/s the sideslip is still within 1° in both jets. Rejected: a smaller rock, and rolling more gently when slow, which would dull the stick to hide the wag. Protocol 31, replay version 14.
+
+## 2026-12-24: Two tiles come off the start screen
+
+**Owner's ask.** Remove the "Last team flying wins" and "Up close, use the gun" tiles from the start screen.
+
+**Calls (agent).** The other four (donuts, fight your fight, missiles, shaking a missile off) fill the same space two by two, so each is wider. Their words and pictures are unchanged. The two removed pictures' code is deleted; git has it.
+
 ## 2026-12-24: Attack and defend
 
 **Decision (owner, by voice).** A new mode to start with: attack and defend. One team, chosen at random, defends an airfield on the terrain. The attackers can lock onto it and fire missiles at it, and do gun runs. If they destroy it, they win.
@@ -1779,8 +1925,8 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 **Decisions (agent).** What the owner left open:
 
 - **Two more ways to win.** The attackers also win when every defender is down, since nothing is left to stop them; the defenders win when every attacker is down, or when time runs out with the field standing. Without these a match could go on with nobody able to end it.
-- **The field is near the arena's middle, on levelled ground.** The SAM ring closes on the middle, so a field anywhere else would end up outside it. The map has few flat places, so the flattest dry strip within 3 km is levelled for it.
-- **The defenders start 5 km behind it and the attackers 25 km out.** The teams are as far apart as in any match, and the defenders reach the field first.
+- **The field is near the arena's middle, on levelled ground.** The SAM sites drive for the middle, so a field anywhere else would end up under their missiles. The map has few flat places, so the flattest dry strip within 3 km is levelled for it.
+- **The defenders start 4 km behind it and the attackers 25 km out.** The teams are about as far apart as in any match, and the defenders reach the field first.
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).

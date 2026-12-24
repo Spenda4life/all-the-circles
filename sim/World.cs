@@ -57,7 +57,7 @@ namespace AllTheCircles.Sim
         /// <summary>Team 0's heading at the start, radians (<see cref="StartSpot"/>).</summary>
         public float StartHeading { get; private set; }
         public float TimeLimit = SimConfig.TimeLimit;
-        /// <summary>The kill cause of a jet that stayed outside the SAM ring too long (#113).</summary>
+        /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
         public const string SamKill = "fell to the SAMs";
 
         /// <summary>Per team: last ground-radar return on each enemy.</summary>
@@ -230,28 +230,20 @@ namespace AllTheCircles.Sim
                 a.Fly(dt);
             }
 
-            // 3. Everything else that flies. Lock first: what each jet's pull took off the missiles on it.
-            StepMissileLock(dt);
+            // 3. Everything else that flies.
             StepFlares(dt);
             for (int i = 0; i < MissileSteps; i++) StepMissiles(dt / MissileSteps);
             Missiles.RemoveAll(m => !m.Alive);
             StepBullets(dt);
 
-            // 4. Mid-airs, ground and boundary.
+            // 4. Mid-airs, ground and SAM sites.
             CheckCollisions();
-            float ring = SimConfig.ArenaRadiusAt(Time);
             foreach (var a in Aircraft)
             {
                 if (!a.Alive) continue;
                 a.Clearance = a.Position.Y - Surface(a.Position);
                 if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f ? "went into the sea" : "hit the ground");
-                float r = SimMath.Flat(a.Position).Length();
-                if (r > ring)
-                {
-                    a.OutOfBoundsTime += dt;
-                    if (a.OutOfBoundsTime > SimConfig.OutOfBoundsKillTime) Kill(a, null, SamKill);
-                }
-                else a.OutOfBoundsTime = 0f;
+                UpdateSams(a, dt);
             }
 
             if (Time >= NextSweep) UpdateSweep();
@@ -367,22 +359,48 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Each missile homing on its target: the target's heat feeds it, the g the target pulls takes it off (owner,
-        /// 2026-12-24). At zero the lock breaks and it misses.
+        /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,
+        /// 2026-12-24): the harder it pulls against the most it can pull at its speed, the faster, by the square. That one number
+        /// covers the jet's g, its direction, the distance and the closing speed. At zero the lock breaks and it misses.
         /// </summary>
-        private void StepMissileLock(float dt)
+        private void StepLock(Missile m, Vector3 steer, float dt)
         {
+            if (m.Track == TrackKind.Ground) return; // it doesn't turn, and steering onto it costs nothing
             var k = WeaponDefs.Lock;
-            foreach (var a in Aircraft) a.LockDrain = a.Alive && !a.Frozen ? k.GDrain * Math.Max(0f, Math.Abs(a.LoadFactor) - 1f) : 0f;
-            foreach (var m in Missiles)
-            {
-                if (!m.Alive || !m.Homing(m.TargetId)) continue;
-                var t = Get(m.TargetId);
-                if (t == null || !t.Alive) continue;
-                m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (t.Heat - 1f) - t.LockDrain) * dt);
-                if (m.Lock <= 0f) BreakLock(m, "shaken off");
-            }
+            float pull = m.Age < k.PullFrom ? 0f : MissileFlight.Effort(m.Def, m.Position, m.Velocity, m.Mass, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
+            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (Get(m.TargetId).Heat - 1f) - k.PullDrain * pull * pull) * dt);
+            if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
+
+        /// <summary>The SAM site nearest a jet in reach fires a first missile soon after it comes in, then one after another.</summary>
+        private void UpdateSams(Aircraft a, float dt)
+        {
+            if (!a.Alive || SamSites.Room(this, a.Position, Time) >= 0f) { a.SamTime = 0f; return; }
+            float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);
+            a.SamTime += dt;
+            float now = before + dt;
+            if (now >= 0f && (before < 0f || MathF.Floor(now / every) > MathF.Floor(before / every))) LaunchSam(a, (int)(now / every));
+        }
+
+        private void LaunchSam(Aircraft target, int before)
+        {
+            Vector3 from = SamSites.Position(this, SamSites.Nearest(this, target.Position), Time) + new Vector3(0, 5f, 0);
+            // At where the jet will be, so there is little left to steer.
+            float time = Vector3.Distance(target.Position, from) / (2f * SimConfig.SamLaunchSpeed);
+            Vector3 to = SimMath.SafeNormalize(target.Position + target.Velocity * time - from, SimMath.Up);
+            float up = MathF.Sin(SimConfig.SamLaunchPitch * SimMath.Deg2Rad);
+            if (to.Y < up) to = SimMath.SafeNormalize(SimMath.Flat(to), SimMath.Forward) * MathF.Sqrt(1f - up * up) + new Vector3(0, up, 0);
+            var m = new Missile
+            {
+                Id = _nextId++, Def = WeaponDefs.Sam, ShooterId = SamSites.ShooterId, Team = SamSites.Team, TargetId = target.Id, TrackId = target.Id,
+                Position = from, PrevPosition = from, Velocity = to * SimConfig.SamLaunchSpeed, Mass = WeaponDefs.Sam.LaunchMass, Lock = Math.Min(WeaponDefs.Lock.Max, SimConfig.SamLock + before * SimConfig.SamLockStep),
+            };
+            Missiles.Add(m);
+            Emit(SimEventType.MissileLaunched, -1, target.Id, from, $"SAM site fired at {target.Name}");
+        }
+
+        /// <summary>The jet an event names as a missile's shooter: -1 for a SAM site's.</summary>
+        private static int Actor(Missile m) => m.ShooterId == SamSites.ShooterId ? -1 : m.ShooterId;
 
         /// <summary>
         /// The missile's lock is gone. Beaten by a flare, it goes for that flare; turned off, it stops guiding and flies
@@ -393,7 +411,7 @@ namespace AllTheCircles.Sim
             m.Lock = 0f;
             m.Track = flare != null ? TrackKind.Flare : TrackKind.None;
             if (flare != null) m.TrackId = flare.Id;
-            Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, why);
+            Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, why);
         }
 
         public bool TryFireMissile(Aircraft a)
@@ -605,6 +623,7 @@ namespace AllTheCircles.Sim
                     (m.Track != TrackKind.Flare || Vector3.Distance(tp, m.Position) < m.Def.FlareSnap * m.Speed))
                     want = MissileFlight.Guidance(m.Def, m.Position, m.Velocity, tp, tv);
                 else want = new Vector3(0, SimMath.G, 0); // hold the line it was on
+                if (m.Homing(m.TargetId)) StepLock(m, want, dt);
                 float whip = m.Track == TrackKind.Flare ? m.Def.FlareWhip : 1f;
                 MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip);
                 m.Age += dt;
@@ -634,8 +653,8 @@ namespace AllTheCircles.Sim
                 // I'm going to die"); anything else that bursts near a jet hurts by distance as before.
                 bool lethal = a.Id == m.TargetId && m.Homing(a.Id) && m.Lock > 0f;
                 float hurt = lethal ? Math.Max(m.Def.Damage, a.Health) : m.Def.Damage * (1f - SimMath.InverseLerp(m.Def.LethalRadius, m.Def.BlastRadius, miss));
-                Emit(SimEventType.MissileHit, m.ShooterId, a.Id, m.Position, $"{m.Def.Name} burst {miss:0} m from {a.Name}");
-                Damage(a, hurt, shooter, "missile");
+                Emit(SimEventType.MissileHit, Actor(m), a.Id, m.Position, $"{m.Def.Name} burst {miss:0} m from {a.Name}");
+                Damage(a, hurt, shooter, m.ShooterId == SamSites.ShooterId ? SamKill : "missile");
                 return true;
             }
             return false;
@@ -648,14 +667,14 @@ namespace AllTheCircles.Sim
             if (f == null || Vector3.Distance(f.Position, m.Position) > m.Def.FuseRadius) return false;
             if (Vector3.Dot(f.Position - m.Position, m.Velocity - f.Velocity) > 0f) return false; // still closing
             m.Alive = false;
-            Emit(SimEventType.MissileBurst, m.ShooterId, -1, m.Position, null);
+            Emit(SimEventType.MissileBurst, Actor(m), -1, m.Position, null);
             return true;
         }
 
         private void Expire(Missile m, string reason)
         {
             m.Alive = false;
-            if (m.Homing(m.TargetId)) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, reason);
+            if (m.Homing(m.TargetId)) Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, reason);
         }
 
         // ------------------------------------------------------------------ guns

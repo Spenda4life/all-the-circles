@@ -53,6 +53,32 @@ namespace AllTheCircles.Game
             return Loaded[path] = parts;
         }
 
+        /// <summary>
+        /// Raises <paramref name="top"/> (|x| from 0 to <paramref name="maxX"/>, z from <paramref name="z0"/> to <paramref name="z1"/>,
+        /// NaN where empty) to this part's highest surface, fins left out.
+        /// </summary>
+        public void TopHeights(float[,] top, float maxX, float z0, float z1)
+        {
+            int w = top.GetLength(0), h = top.GetLength(1);
+            for (int i = 0; i < _i.Length; i += 3)
+            {
+                if (_paint[_i[i]] is Paint.Fin or Paint.Rudder) continue;
+                Vector3 G(int k) { Vector3 v = _v[_i[i + k]] + Pivot; return new Vector3(v.X / maxX * w - 0.5f, v.Y, (v.Z - z0) / (z1 - z0) * h - 0.5f); }
+                Vector3 a = G(0), b = G(1), c = G(2);
+                float area = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
+                if (Mathf.Abs(area) < 1e-9f) continue;
+                int x1 = Mathf.Min(w - 1, Mathf.FloorToInt(Mathf.Max(a.X, Mathf.Max(b.X, c.X)))), y1 = Mathf.Min(h - 1, Mathf.FloorToInt(Mathf.Max(a.Z, Mathf.Max(b.Z, c.Z))));
+                for (int x = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.X, Mathf.Min(b.X, c.X)))); x <= x1; x++)
+                for (int y = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.Z, Mathf.Min(b.Z, c.Z)))); y <= y1; y++)
+                {
+                    float u = ((b.Z - c.Z) * (x - c.X) + (c.X - b.X) * (y - c.Z)) / area, v = ((c.Z - a.Z) * (x - c.X) + (a.X - c.X) * (y - c.Z)) / area;
+                    if (u < 0f || v < 0f || u + v > 1f) continue;
+                    float at = u * a.Y + v * b.Y + (1f - u - v) * c.Y;
+                    if (float.IsNaN(top[x, y]) || at > top[x, y]) top[x, y] = at;
+                }
+            }
+        }
+
         public ArrayMesh Build(System.Func<Paint, Color> colour)
         {
             var c = new Color[_v.Length];
