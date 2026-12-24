@@ -32,8 +32,8 @@ namespace AllTheCircles.Game
         private static float Now => Time.GetTicksMsec() / 1000f;
 
         // Text boxes for the online screens (a Godot LineEdit each, placed where the screen was drawn last frame).
-        private LineEdit _nameEdit, _addressEdit;
-        private Rect2? _nameRect, _addressRect;
+        private LineEdit _nameEdit, _addressEdit, _friendEdit;
+        private Rect2? _nameRect, _addressRect, _friendRect;
 
         private LineEdit MakeEdit(string placeholder, int maxLength)
         {
@@ -47,7 +47,9 @@ namespace AllTheCircles.Game
         {
             _nameEdit ??= MakeEdit("Your name", NetConfig.MaxNameLength);
             _addressEdit ??= MakeEdit("Host address, e.g. 192.168.1.20", 64);
+            _friendEdit ??= MakeEdit("The one their game shows", 32);
             Place(_nameEdit, _nameRect);
+            Place(_friendEdit, _friendRect);
             Place(_addressEdit, _addressRect);
             if (_nameEdit.Visible)
             {
@@ -59,7 +61,12 @@ namespace AllTheCircles.Game
                 if (_addressEdit.HasFocus()) Root.JoinAddress = _addressEdit.Text;
                 else if (_addressEdit.Text != Root.JoinAddress) _addressEdit.Text = Root.JoinAddress;
             }
-            _nameRect = _addressRect = null; // the screens set them again while drawing
+            if (_friendEdit.Visible)
+            {
+                if (_friendEdit.HasFocus()) Root.FriendAddress = _friendEdit.Text;
+                else if (_friendEdit.Text != Root.FriendAddress) _friendEdit.Text = Root.FriendAddress;
+            }
+            _nameRect = _addressRect = _friendRect = null; // the screens set them again while drawing
         }
 
         private void Place(LineEdit e, Rect2? r)
@@ -77,13 +84,13 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>A name or address is being typed.</summary>
-        public bool Typing => (_nameEdit?.HasFocus() ?? false) || (_addressEdit?.HasFocus() ?? false);
+        public bool Typing => (_nameEdit?.HasFocus() ?? false) || (_addressEdit?.HasFocus() ?? false) || (_friendEdit?.HasFocus() ?? false);
 
         /// <summary>In place of <see cref="Tick"/> while the Esc menu is over this screen: it is still drawn, but reads nothing.</summary>
         public void TickCovered()
         {
             Muted = true;
-            _nameRect = _addressRect = null; // the text boxes would draw over the menu and take its keys
+            _nameRect = _addressRect = _friendRect = null; // the text boxes would draw over the menu and take its keys
             TickEdits();
             QueueRedraw();
         }
@@ -115,10 +122,11 @@ namespace AllTheCircles.Game
             {
                 if (InputReader.ActPressed(Bind.Confirm)) Root.StartMatch();
             }
+            else if (Root.DirectOpen && (_friendEdit?.HasFocus() ?? false) && InputReader.ActPressed(Bind.Confirm)) _pending = Root.ConnectDirect;
             else if (Root.Phase == Phase.Join)
             {
                 if (InputReader.ActPressed(Bind.Confirm) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
-                else if (InputReader.ActPressed(Bind.Back) && (!Typing || InputReader.UsingPad)) _pending = () => Root.LeaveOnline();
+                else if (InputReader.ActPressed(Bind.Back) && (!Typing || InputReader.UsingPad)) _pending = Root.DirectOpen ? Root.OpenJoin : () => Root.LeaveOnline();
             }
             else if (Root.Phase == Phase.Lobby)
             {
@@ -446,6 +454,11 @@ namespace AllTheCircles.Game
             Text(R(x, y + 6 * _scale, 140 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
             _nameRect = R(x + 150 * _scale, y, 300 * _scale, 34 * _scale);
             y += 56 * _scale;
+            if (Root.DirectOpen)
+            {
+                DrawDirect(x, y, w, false);
+                return;
+            }
 
             Text(R(x, y, w, 24 * _scale), "<color=white>Games on your network</color>", _label);
             y += 30 * _scale;
@@ -500,7 +513,9 @@ namespace AllTheCircles.Game
             Text(R(x, y, w, 60 * _scale),
                 $"<color=#aaaaaa><size={Px(12)}>Over the internet type the address the host's lobby shows (their game can open the port on their router, or they forward UDP port {NetConfig.DefaultPort} to their PC by hand). " +
                 "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
-            y += 64 * _scale;
+            y += 58 * _scale;
+            if (Button(R(x, y, 420 * _scale, 36 * _scale), "No port forwarding? Connect directly (test)", _buttonCenter)) _pending = Root.OpenDirect;
+            y += 50 * _scale;
             if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 64 * _scale; }
             if (Root.NetOfferUpdate && !string.IsNullOrEmpty(Root.NetMessage))
             {
@@ -525,6 +540,12 @@ namespace AllTheCircles.Game
             if (client != null && client.State == OnlineClient.Status.Connecting)
             {
                 Text(R(x, y, w, 30 * _scale), $"<color=white>Connecting to {Root.JoinAddress}…</color>", _labelCenter);
+                if (Root.DirectOpen)
+                {
+                    string mine = Root.DirectSocket?.Lookup?.Address?.ToString();
+                    Text(R(x, y + 34 * _scale, w, 30 * _scale), $"<color=#aaaaaa>Your friend has to type yours{(mine != null ? $", <b>{mine}</b>," : "")} and press Connect too. This gives up after a minute.</color>", _labelCenter);
+                    y += 40 * _scale;
+                }
                 if (Button(R(W / 2f - 100 * _scale, y + 50 * _scale, 200 * _scale, 40 * _scale), "Cancel", _buttonCenter)) _pending = () => Root.LeaveOnline();
                 return;
             }
@@ -593,7 +614,12 @@ namespace AllTheCircles.Game
                 Text(R(rx, ry, w / 2f, 44 * _scale),
                     $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).", _desc);
                 ry += 48 * _scale;
-                DrawInternetLine(rx, ry, w / 2f);
+                if (Root.DirectOpen) DrawDirect(rx, ry, w / 2f, true);
+                else
+                {
+                    DrawInternetLine(rx, ry, w / 2f);
+                    if (Button(R(rx, ry + 116 * _scale, 420 * _scale, 32 * _scale), "No port forwarding? Connect directly (test)", _buttonCenter)) _pending = Root.OpenDirect;
+                }
             }
             else
             {
@@ -654,6 +680,54 @@ namespace AllTheCircles.Game
             }
             else if (pm.State != PortMapSession.State.Working && Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Try again", _buttonCenter))
                 _pending = () => Root.OpenPort(false);
+        }
+
+        /// <summary>
+        /// Connecting without port forwarding (docs/network.md): our public address to read out, the friend's to type, and how it
+        /// is going. In the host's lobby under the match choices, or as the join screen.
+        /// </summary>
+        private void DrawDirect(float x, float y, float w, bool host)
+        {
+            var look = Root.DirectSocket?.Lookup;
+            Text(R(x, y, w, 44 * _scale), "<color=white>Without port forwarding (test):</color> send your friend your address and type theirs. " +
+                "Then both press Connect within a minute of each other.", _desc);
+            y += 48 * _scale;
+
+            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your address</color>", _label);
+            string mine = look?.Address?.ToString();
+            string shown = mine != null ? $"<color=#66ff88><b>{mine}</b></color>"
+                : look?.Status == AddressLookup.State.NoAnswer ? "<color=#ffcc66>couldn't find it: no answer</color>" : "<color=#aaaaaa>looking it up…</color>";
+            Text(R(x + 130 * _scale, y + 6 * _scale, 250 * _scale, 24 * _scale), shown, _label);
+            if (mine != null && Button(R(x + 390 * _scale, y, 110 * _scale, 34 * _scale), "Copy", _buttonCenter)) _pending = () => DisplayServer.ClipboardSet(mine);
+            y += 42 * _scale;
+
+            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your friend's</color>", _label);
+            _friendRect = R(x + 130 * _scale, y, 250 * _scale, 34 * _scale);
+            if (Button(R(x + 390 * _scale, y, 110 * _scale, 34 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = Root.ConnectDirect;
+            y += 42 * _scale;
+
+            Text(R(x, y, w, 88 * _scale), DirectStatus(look, host), _desc);
+            y += 92 * _scale;
+            if (Button(R(x, y, 200 * _scale, 34 * _scale), "Back", _buttonCenter)) _pending = host ? Root.CloseDirect : Root.OpenJoin;
+        }
+
+        private string DirectStatus(AddressLookup look, bool host)
+        {
+            if (Root.DirectNote != null) return $"<color=#ffcc66>{Root.DirectNote}</color>";
+            switch (Root.DirectSocket?.Punch?.Status)
+            {
+                case HolePunch.State.Trying: return $"<color=#cccccc>Trying to reach {Root.DirectSocket.Punch.Friend}… Your friend has to press Connect too.</color>";
+                case HolePunch.State.Reached: return "<color=#66ff88>Your friend got through.</color> To add another friend, send them the same address and type theirs here.";
+                case HolePunch.State.NoAnswer:
+                    return "<color=#ffcc66>Nothing from your friend in a minute. Check both addresses and press Connect again, both of you. If it keeps failing, your routers don't allow it: " +
+                        "try with your friend hosting, or use port forwarding (Back).</color>";
+            }
+            if (look?.PortVaries == true)
+                return "<color=#ffcc66>Your router uses a different port for every connection, so this will probably fail. " +
+                    (host ? "Try with your friend hosting, or use port forwarding (Back).</color>" : "The host can use port forwarding instead.</color>");
+            if (look?.Status == AddressLookup.State.NoAnswer) return "<color=#ffcc66>No answer from the internet. A firewall may be blocking the game. It keeps trying.</color>";
+            if (look?.Changed == true) return "<color=#ffcc66>Your address just changed: send your friend the new one.</color>";
+            return "";
         }
 
         /// <summary>The lobby of a free-for-all: everyone in one list, in the colours they will fly in, four to a column.</summary>
