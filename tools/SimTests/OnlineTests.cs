@@ -306,6 +306,8 @@ namespace AllTheCircles.Tests
         /// <summary>Every event the host had reached every client once, in the host's order (a flare pair's when it is drawn).</summary>
         private static void AssertEveryEventOnce(Session s)
         {
+            // A match still running can make an event in its last moment, too late to have crossed the link: run on until it has.
+            for (int i = 0; i < 20 && s.World.State == MatchState.Running && s.World.Time - s.HostEvents[^1].Time < 1f; i++) s.Run(1f);
             TestContext.WriteLine($"host events {s.HostEvents.Count}, state {s.World.State}");
             Assert.That(s.HostEvents.Count, Is.GreaterThan(5));
             for (int i = 0; i < s.Clients.Count; i++)

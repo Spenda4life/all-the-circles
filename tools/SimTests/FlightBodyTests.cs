@@ -43,6 +43,27 @@ namespace AllTheCircles.Tests
             Assert.That(b.G, Is.EqualTo(1f).Within(0.1f));
         }
 
+        /// <summary>
+        /// Slow, the rudder is too weak to stop the nose as fast as it swings it: letting go of a roll used to leave the nose
+        /// wagging from side to side, up to 9° for as long as the jet stayed slow (2026-12-24).
+        /// </summary>
+        [Test]
+        public void SlowTheNoseSettlesAfterARoll([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
+            [Values(50f, 60f, 80f)] float speed, [Values(0f, 1f)] float pull)
+        {
+            var def = AircraftDefs.Get(type);
+            var b = new FlightBody { StoresMass = 200f, Frame = def.Frame, Fbw = def.Fbw };
+            b.Reset(new Vector3(0, 3000f, 0), SimMath.Forward, speed);
+            void Hold() { b.Velocity *= speed / b.Speed; b.Position.Y = 3000f; } // kept slow, or it flies out of it
+            Fly(b, 2f, new PilotInput { Pitch = pull }, Hold);
+            Fly(b, 0.5f, new PilotInput { Pitch = pull, Roll = 1f }, Hold);
+            Fly(b, 4f, new PilotInput { Pitch = pull }, Hold);
+            float low = float.MaxValue, high = float.MinValue;
+            Fly(b, 2f, new PilotInput { Pitch = pull }, () => { Hold(); low = MathF.Min(low, b.Beta * Deg); high = MathF.Max(high, b.Beta * Deg); });
+            TestContext.WriteLine($"REPORT slow roll {type} {speed} m/s pull {pull}: sideslip still swings {high - low:0.00} deg");
+            Assert.That(high - low, Is.LessThan(1f));
+        }
+
         [Test]
         public void AGlideNeverGainsEnergy()
         {

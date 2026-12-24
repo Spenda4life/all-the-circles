@@ -20,7 +20,7 @@ namespace AllTheCircles.Tests
         [OneTimeSetUp]
         public void RecordMatch()
         {
-            var start = new MatchStart { Seed = 4243, TeamSize = 2, Plan = new[] { -1, 1 }, Tuning = Tuning.ShareForMatch() };
+            var start = new MatchStart { Seed = 3, TeamSize = 2, Plan = new[] { -1, 1 }, Tuning = Tuning.ShareForMatch() };
             var w = MatchSetup.Create(start, Terrain.Shared);
             var rec = new ReplayRecorder(start, w);
             while (w.State == MatchState.Running)
