@@ -2294,6 +2294,22 @@ namespace AllTheCircles.Tests
             finally { foreach (var (t, v) in saved) t.Apply(v); }
         }
 
+        /// <summary>A recording whose fingerprint is a last bit off what its own values give still opens once they are in place.</summary>
+        [Test]
+        public void AFingerprintOffByABitDoesNotKeepAFriendOutOfTheDebrief()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 61, record: true);
+            s.Run(3f);
+            var replay = Replay.FromBytes(EndAndShare(s));
+            replay.Fingerprint ^= 1;
+            Assert.That(Debrief.TryBuild(replay, null, out _, out _), Is.False, "values nobody vouches for are still refused");
+            replay.UseItsTuning();
+            Assert.That(Debrief.TryBuild(replay, null, out var d, out string error), Is.True, error);
+            Assert.That(d.Held, Is.True);
+        }
+
         /// <summary>A friend who dropped out and came back (from a new address) gets the replay of the match they rejoined.</summary>
         [Test]
         public void ARejoinedFriendGetsTheReplayToo()

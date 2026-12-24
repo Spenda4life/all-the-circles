@@ -565,6 +565,7 @@ namespace AllTheCircles.Game
                 Client.Notices.Clear();
                 // The host started the next match: a debrief still open closes first (before the host's values go in).
                 if (Client.MatchWaiting && Phase == Phase.Debrief) ForceCloseDebrief();
+                if (Client.MatchWaiting && DevOpen) CloseDev(); // saves our own values before the host's go in
                 if (Client.TakeMatch()) StartClientMatch();
                 // While reconnecting the last picture of the match stays on screen (the client's own world is gone until the start).
                 else if (World != null && Client.State != OnlineClient.Status.InMatch && Client.State != OnlineClient.Status.Reconnecting) BackToLobby();
@@ -916,6 +917,8 @@ namespace AllTheCircles.Game
 
         public void OpenDev()
         {
+            // Online, everyone flies the host's values as the match started with them: nobody changes them under it.
+            if (Online && World != null) { Note("Dev settings can't change during an online match: use the lobby"); return; }
             if (Phase == Phase.Over || _debrief.HoldsTuning) return; // a debrief of a match flown on other values: not the player's to edit or save
             if (Phase == Phase.Playing) Pause();
             DevOpen = true;
@@ -965,7 +968,7 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
             if (Phase == Phase.Lobby) Add(Server != null ? "Stop hosting" : "Leave the lobby", () => LeaveOnline());
             if (World != null) Add(Server != null ? "End match, back to lobby" : IsClient ? "Leave the game" : "Main menu", LeaveMatch);
-            if (flying) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
+            if (flying && !Online) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
             Add("Quit game", () => { LeaveOnline(); GetTree().Quit(); });
             string note = null;
             if (flying && Online) note = "The match goes on: your jet holds its course.";

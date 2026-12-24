@@ -1780,4 +1780,9 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 **Decision (agent).** Whoever starts a match, host or offline, takes in the same text it hands out (`Tuning.ShareForMatch`), so both ends run the same code on the same text. Comparing fingerprints loosely was rejected: a last bit is enough to make a playback part from the match.
 
+**Rule (owner, 2026-12-24).** "All online matches should always only use the hosts settings." A player's jet, controls, sound and view stay their own. To hold it everywhere:
+- The debrief opens on the recording's own values once they are put in, even if the fingerprint is still off; the state checkpoints say whether the playback is the match (`Replay.TuningInPlace`).
+- F1 is closed to everyone while an online match is on, host included: a friend could change the values under their own copy (and save the host's as theirs), and a host's change never reached the friends and ended the recording. It works in the lobby, for the next match.
+- The online smoke test's friend has different settings of their own.
+
 **Why the smoke test missed it.** Its host was given `--tuning`, which set every value as a friend's game does. `--tuning` now goes in as `tuning.txt` does at launch.
