@@ -382,13 +382,15 @@ namespace AllTheCircles.Sim
         private void LaunchSam(Aircraft target, int before)
         {
             Vector3 from = SamSites.Position(this, SamSites.Nearest(this, target.Position), Time) + new Vector3(0, 5f, 0);
-            Vector3 to = SimMath.SafeNormalize(target.Position - from, SimMath.Up);
+            // At where the jet will be, so there is little left to steer.
+            float time = Vector3.Distance(target.Position, from) / (2f * SimConfig.SamLaunchSpeed);
+            Vector3 to = SimMath.SafeNormalize(target.Position + target.Velocity * time - from, SimMath.Up);
             float up = MathF.Sin(SimConfig.SamLaunchPitch * SimMath.Deg2Rad);
             if (to.Y < up) to = SimMath.SafeNormalize(SimMath.Flat(to), SimMath.Forward) * MathF.Sqrt(1f - up * up) + new Vector3(0, up, 0);
             var m = new Missile
             {
                 Id = _nextId++, Def = WeaponDefs.Sam, ShooterId = SamSites.ShooterId, Team = SamSites.Team, TargetId = target.Id, TrackId = target.Id,
-                Position = from, PrevPosition = from, Velocity = to * 60f, Mass = WeaponDefs.Sam.LaunchMass, Lock = Math.Min(WeaponDefs.Lock.Max, SimConfig.SamLock + before * SimConfig.SamLockStep),
+                Position = from, PrevPosition = from, Velocity = to * SimConfig.SamLaunchSpeed, Mass = WeaponDefs.Sam.LaunchMass, Lock = Math.Min(WeaponDefs.Lock.Max, SimConfig.SamLock + before * SimConfig.SamLockStep),
             };
             Missiles.Add(m);
             Emit(SimEventType.MissileLaunched, -1, target.Id, from, $"SAM site fired at {target.Name}");

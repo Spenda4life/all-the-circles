@@ -204,10 +204,10 @@ namespace AllTheCircles.Sim
     public static class WeaponDefs
     {
         public static readonly MissileDef Missile = new MissileDef();
-        /// <summary>A SAM site's: the same seeker and warhead, with a motor that carries it from a standstill to any jet that runs.</summary>
+        /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
         public static readonly MissileDef Sam = new MissileDef
         {
-            Name = "SAM", LaunchMass = 180f, Propellant = 90f, BurnTime = 30f, Thrust = 9000f, MaxAge = 45f,
+            Name = "SAM", LaunchMass = 180f, Propellant = 80f, BurnTime = 35f, Thrust = 8000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 60f,
         };
         /// <summary>The missile this shooter fires, for a copy of the world that is only told who fired it.</summary>
         public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
@@ -305,7 +305,8 @@ namespace AllTheCircles.Sim
         public static float SamInterval = 8f;         // ...and between the next ones
         public static float SamLock = 100f;           // the lock the first one leaves with...
         public static float SamLockStep = 15f;        // ...and how much more each one after it has, so nobody can sit out there dodging
-        public const float SamLaunchPitch = 35f;      // deg above the horizon at least, to clear the ground round the truck
+        public const float SamLaunchPitch = 10f;      // deg above the horizon at least, to clear the ground round the truck
+        public const float SamLaunchSpeed = 350f;     // m/s its booster gives it: slow off the truck, the first turn would cost it its lock
         public const float ServiceCeiling = 12000f;
         public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
