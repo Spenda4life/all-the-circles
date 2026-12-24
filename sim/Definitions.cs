@@ -163,7 +163,7 @@ namespace AllTheCircles.Sim
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
         /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f; // from 1.5 s, two missiles in five got through; from 2.5 s, one in ten
+        public float BotFirst = 2f, BotLast = 0.3f; // Hard 2v2s: starting at 1.5 s, 23% of missiles kill; at 2 s, 12%; at 2.5 s, 6%
     }
 
     /// <summary>
