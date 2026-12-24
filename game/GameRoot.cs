@@ -161,7 +161,7 @@ namespace AllTheCircles.Game
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
             JetStyle.ReadArgs();
-            if (System.Array.IndexOf(args, "--jetshow") >= 0) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
+            if (System.Array.IndexOf(args, "--jetshow") >= 0 || System.Array.Exists(args, a => a.StartsWith("--vapourclip="))) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
@@ -609,7 +609,7 @@ namespace AllTheCircles.Game
         /// <summary>The flight model on its own: one jet, no combat.</summary>
         public void StartJetShow()
         {
-            var show = new JetShow();
+            Node3D show = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--jetshow") >= 0 ? new JetShow() : new VapourClip();
             GetTree().Root.AddChild(show);
             GetTree().CurrentScene = show;
             QueueFree();

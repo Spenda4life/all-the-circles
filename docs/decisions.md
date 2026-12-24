@@ -1738,3 +1738,17 @@ The pack says each page was read and says CC0 (2026-12-22). The agent could not 
 
 - The thin white box round the enemy being locked is back. The lock works only on the designated enemy now, so it sits inside the designation's brackets, and shows only while there is a lock on it and a missile left.
 - A missile going for a flare stays bright on the TSD until it stops chasing anything. This replaces the faint mark in the entry on beaten missiles above.
+
+## Wing vapour as a real cloud (2026-12-23)
+
+**Owner's ask.** "The high G whole wing vapor needs to look much better than it does today", with a few agents on it.
+
+**Decision (agent).** The old vapour was one flat sheet per wing with a noise pattern on it, and read as spots painted on the wing. Three agents each built a replacement, filmed in the same turn on both jets:
+
+- Layered sheets (12 per wing): dramatic, but a combed look, streaks across the Super Hornet's fins, and about 28,500 triangles a jet.
+- Streaming puffs (420 a jet): hid most of the F-16's wing and started at the front as a solid edge.
+- A volume the shader marches through (`game/flight/WingVapour.cs`): **chosen**. It has the most natural shape and light, and the wing, body and fins cut it cleanly because it stops at whatever is already drawn.
+
+**Cost.** One draw call and 24 triangles a jet, nothing when there is no cloud, fewer steps far away, not drawn past 3 km. Per covered pixel it is the heaviest effect on the jet (5 to 20 steps). Not timed on a real graphics card yet; the software renderer showed no difference for one jet filling a third of a 640x360 picture (37.4 s before, 36.0 s after for the same clip).
+
+**When it shows is unchanged**: the same g, angle of attack and altitude rules in `JetModel.Show`.
