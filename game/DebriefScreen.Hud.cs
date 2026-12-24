@@ -28,6 +28,7 @@ namespace AllTheCircles.Game
         private readonly List<JetModel> _jets = new List<JetModel>();
         private readonly List<Flare> _flares = new List<Flare>();
         private FxSystem _fx;
+        private AirfieldView _field;
         private int _hudJet = -1;
         private float _hudTime;
 
@@ -104,7 +105,7 @@ namespace AllTheCircles.Game
             _hudTime = now;
             ReadHud(me, now);
             _hud.Jumped = jumped;
-            _hud.AimRange = HudView.EaseMark(_world.World, me, _hud.AimRange, dt);
+            _hud.AimRange = HudView.EaseMark(_world.World, me, _hud.DesignatedId, _hud.AimRange, dt);
         }
 
         /// <summary>How far over-g had blacked out the followed player's view.</summary>
@@ -181,6 +182,11 @@ namespace AllTheCircles.Game
                 h.DesignatedId = view.DesignatedId;
                 h.DesignatedPoint = at.G();
                 h.DesignationLost = lost;
+            }
+            else if (_world.World.GetGround(view.DesignatedId) is { Alive: true } g)
+            {
+                h.DesignatedId = g.Id;
+                h.DesignatedPoint = g.AimPoint.G();
             }
             h.Padlock = view.Padlock;
             h.TsdLarge = view.TsdLarge;

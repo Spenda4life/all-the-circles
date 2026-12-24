@@ -197,6 +197,9 @@ namespace AllTheCircles.Sim
                 a.OutOfBoundsTime = f.OutOfBounds[a.Id] > 0f ? f.OutOfBounds[a.Id] + (float)(tick - f.Tick) * SimConfig.Dt : 0f;
             }
 
+            foreach (var s in f.State.Ground)
+                if (w.GetGround(s.Id) is { } ground) ground.Health = s.Share * ground.MaxHealth;
+
             w.Missiles.Clear();
             foreach (var t in Debrief.MissileTracks)
             {

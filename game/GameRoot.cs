@@ -21,6 +21,8 @@ namespace AllTheCircles.Game
         public int TeamSize = 4;
         /// <summary>Jets in a free-for-all, every one for itself; 0: a team match of <see cref="TeamSize"/> a side.</summary>
         public int FreeForAll;
+        /// <summary>Attack and defend: a team match over an airfield. Never with a free-for-all: picking one drops the other.</summary>
+        public bool Airfield;
         /// <summary>The jet picked on the menu, the only choice before a match.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
         /// <summary>How good the bots are (index in <see cref="BotLevels.All"/>): offline, and for everyone when hosting.</summary>
@@ -42,8 +44,8 @@ namespace AllTheCircles.Game
         public readonly List<string> KillFeed = new List<string>();
         public Aircraft SpectateTarget;
         /// <summary>
-        /// The enemy the player has designated with Tab (-1: none). The HUD frames it and points to it; V holds the view on it.
-        /// Only the HUD and camera use it; the missile seeker still picks its own target, so nothing goes over the network.
+        /// What the player has designated with Tab (-1: none): an enemy jet, or the airfield they attack (<see cref="World.IsGround"/>).
+        /// The HUD frames it and points to it; V holds the view on it; missiles lock it and nothing else.
         /// </summary>
         public int DesignatedId = -1;
         /// <summary>The view is locked on the designated target (V): it stays there until V again, or the target is gone.</summary>
@@ -145,6 +147,8 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
         private FxSystem _fx;
+        private AirfieldView _field;
+        private bool _fieldFell; // heard from the sim: a client's picture of its health can come a moment later
         private Hud _hud;
         /// <summary>Replays and net logs of every match (issue #94).</summary>
         private readonly PlaytestRecorder _evidence = new PlaytestRecorder();
@@ -248,6 +252,7 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--netloss=") && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loss)) _netLoss = loss / 100f;
                 else if (a == "--botseat") _botSeat = true;
                 else if (a.StartsWith("--ffa=") && int.TryParse(v, out int ffa)) FreeForAll = Mathf.Clamp(ffa, NetConfig.MinFreeForAll, NetConfig.MaxFreeForAll);
+                else if (a == "--airfield") Airfield = true;
                 else if (a == "--jet=radius") PlayerJet = AircraftType.RadiusJet; // the smoke test flies one of each
                 else if (a == "--jet=rate") PlayerJet = AircraftType.RateJet;
                 else if (a == "--netstats") _netStats = true;
@@ -262,6 +267,7 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
                 else if (a.StartsWith("--feedbackurl=")) Feedback.RelayUrl = v;
             }
+            if (FreeForAll > 0) Airfield = false;
             if (host) HostGame();
             else if (join != null) JoinGame(join);
         }
@@ -292,9 +298,9 @@ namespace AllTheCircles.Game
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
             // in formation on it, the enemy on a plan.
-            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel, Tuning = Tuning.ExportShared() };
+            var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Airfield = Airfield && FreeForAll == 0, Level = BotLevel, Tuning = Tuning.ExportShared() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
-            if (FreeForAll == 0) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
+            if (FreeForAll == 0 && !start.Airfield) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
@@ -320,7 +326,9 @@ namespace AllTheCircles.Game
         private void BeginMatchViews(MatchStart start)
         {
             _matchLevel = start.Level;
-            _scenery.Show(World.Terrain);
+            _scenery.Show(World.Terrain, World.Airfield);
+            _fieldFell = false;
+            if (World.Airfield != null) _field = new AirfieldView(_worldRoot, _scenery, World.Airfield);
             foreach (var a in World.Aircraft)
             {
                 var view = new Node3D { Name = $"Jet {a.Id}" };
@@ -366,7 +374,7 @@ namespace AllTheCircles.Game
             LeaveOnline();
             try
             {
-                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll, Level = BotLevel };
+                Server = new OnlineHost(Wrap(UdpTransport.Host(Port)), PlayerName) { TeamSize = TeamSize, FreeForAll = FreeForAll, Airfield = Airfield, Level = BotLevel };
             }
             catch (System.Exception e)
             {
@@ -472,6 +480,7 @@ namespace AllTheCircles.Game
             KillFeed.Clear();
             Server.TeamSize = TeamSize;
             Server.FreeForAll = FreeForAll;
+            Server.Airfield = Airfield;
             Server.Level = BotLevel;
             var s = Server.CreateMatch(++_seed);
             World = MatchSetup.Create(s, Terrain);
@@ -480,7 +489,7 @@ namespace AllTheCircles.Game
             Player.Pilot = _botSeat ? new BotBrain(1) : (IPilot)Pilot;
             Server.BeginMatch(World, s);
             _evidence.BeginMatch(s, World, Server);
-            EnemyPlan = s.FreeForAll > 0 ? null : PlanOf(s, 1 - Player.Team);
+            EnemyPlan = s.FreeForAll > 0 || s.Airfield ? null : PlanOf(s, 1 - Player.Team);
             BeginMatchViews(s);
         }
 
@@ -494,7 +503,7 @@ namespace AllTheCircles.Game
             World = Client.World;
             Player = Client.Jet;
             Pilot = Client.Pilot;
-            EnemyPlan = Client.Match.FreeForAll > 0 ? null : PlanOf(Client.Match, 1 - Player.Team);
+            EnemyPlan = Client.Match.FreeForAll > 0 || Client.Match.Airfield ? null : PlanOf(Client.Match, 1 - Player.Team);
             BeginMatchViews(Client.Match);
         }
 
@@ -541,7 +550,7 @@ namespace AllTheCircles.Game
             {
                 Server.HostPlayer.Name = PlayerName;
                 Server.HostPlayer.Jet = PlayerJet;
-                if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; Server.Level = BotLevel; }
+                if (Phase == Phase.Lobby) { Server.TeamSize = TeamSize; Server.FreeForAll = FreeForAll; Server.Airfield = Airfield; Server.Level = BotLevel; }
                 Server.Poll(now);
                 foreach (var n in Server.Notices) Note(n);
                 Server.Notices.Clear();
@@ -817,7 +826,7 @@ namespace AllTheCircles.Game
             _watching = false;
             ShareDebrief(false);
             _debrief.Close();
-            if (World != null) _scenery.Show(World.Terrain); // the debrief may have been of a match somewhere else
+            if (World != null) _scenery.Show(World.Terrain, World.Airfield); // the debrief may have been of a match somewhere else
             _worldRoot.Visible = true;
             Phase = _debriefFrom == Phase.Over && World != null ? Phase.Over : _debriefFrom == Phase.Lobby && Online ? Phase.Lobby : Phase.Menu;
             if (Phase == Phase.Menu)
@@ -987,7 +996,7 @@ namespace AllTheCircles.Game
             if (World != null)
             {
                 int jets = World.Aircraft.Count, bots = World.Aircraft.FindAll(a => !a.IsPlayer).Count;
-                s.Add(World.FreeForAll ? $"free-for-all of {jets}" : $"{jets / 2}v{jets / 2}");
+                s.Add(World.FreeForAll ? $"free-for-all of {jets}" : $"{jets / 2}v{jets / 2}{(World.Airfield != null ? " attack and defend" : "")}");
                 s.Add(bots == 0 ? "no bots" : $"{bots} {BotLevels.All[_matchLevel].Name.ToLowerInvariant()} bots");
                 s.Add(Player.Def.Name.ToLowerInvariant());
                 s.Add($"{(int)World.Time / 60}:{(int)World.Time % 60:00} into the match");
@@ -1074,6 +1083,8 @@ namespace AllTheCircles.Game
             _jets.Clear();
             _missileViews.Clear();
             _fx?.Clear();
+            _field?.Free();
+            _field = null;
         }
 
         // ------------------------------------------------------------------ frame
@@ -1144,6 +1155,7 @@ namespace AllTheCircles.Game
             SyncViews(World, dt, Phase == Phase.Paused || World.State == MatchState.Over);
             _fx.Update(Phase == Phase.Paused ? 0f : dt);
             UpdateCamera(dt);
+            _field?.Update(FieldShare, Phase == Phase.Paused ? 0f : dt, Cam);
             var inbound = Player.Alive && Phase == Phase.Playing ? Player.Incoming : null;
             MissileCam.Follow(inbound, inbound != null && _missileViews.TryGetValue(inbound.Id, out var view) ? view.Position : inbound?.Position.G() ?? Vector3.Zero);
             _fx.Smoke.Draw(Cam); // after the camera has moved: it thins by where the camera is
@@ -1215,8 +1227,11 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Enemies the player can see (own radar or a teammate's), nearest first.</summary>
-        private List<Aircraft> DesignationCandidates()
+        /// <summary>What the airfield has left, 0 to 1.</summary>
+        public float FieldShare => _fieldFell || World?.Airfield == null ? 0f : World.Airfield.Share;
+
+        /// <summary>What the player may designate: enemies they can see (own radar or a teammate's), nearest first, then the airfield they attack.</summary>
+        private List<int> DesignationCandidates()
         {
             var list = new List<Aircraft>();
             foreach (var id in Player.KnownContacts)
@@ -1226,32 +1241,35 @@ namespace AllTheCircles.Game
             }
             var at = Player.Position;
             list.Sort((x, y) => System.Numerics.Vector3.DistanceSquared(x.Position, at).CompareTo(System.Numerics.Vector3.DistanceSquared(y.Position, at)));
-            return list;
+            var ids = list.ConvertAll(a => a.Id);
+            foreach (var g in World.Ground) if (World.Hostile(g, Player.Team)) ids.Add(g.Id);
+            return ids;
         }
 
-        /// <summary>Tab: the next enemy out by range after the designated one, round to the nearest again.</summary>
+        /// <summary>Tab: the next enemy out by range after the designated one, then the airfield, round to the nearest again.</summary>
         private void CycleDesignation()
         {
             var list = DesignationCandidates();
             if (list.Count == 0) { DesignatedId = -1; return; }
-            int idx = list.FindIndex(a => a.Id == DesignatedId);
+            int idx = list.IndexOf(DesignatedId);
             Designate(list[(idx + 1) % list.Count]);
         }
 
-        /// <summary>A bandit picked on the large TSD. Only one the player can see can be designated.</summary>
+        /// <summary>Picked on the large TSD. Only an enemy the player can see, or the airfield they attack, can be designated.</summary>
         public void PickTarget(int id)
         {
-            var t = World?.Get(id);
-            if (t != null && t.Alive && t.Team != Player.Team && Player.KnownContacts.Contains(id)) Designate(t);
+            if (World != null && DesignationCandidates().Contains(id)) Designate(id);
         }
 
-        private void Designate(Aircraft t)
+        private void Designate(int id)
         {
-            DesignatedId = t.Id;
+            DesignatedId = id;
+            DesignationLost = false;
+            var t = World.Get(id);
+            if (t == null) return; // the airfield: it stays where it is, in plain sight
             _desigSeenPos = t.Position;
             _desigSeenVel = t.Velocity;
             _desigSeenAt = World.Time;
-            DesignationLost = false;
         }
 
         /// <summary>
@@ -1261,11 +1279,15 @@ namespace AllTheCircles.Game
         private void KeepDesignation()
         {
             if (DesignatedId < 0) return;
-            if (Player != null) DesignatedId = Player.ContactId(DesignatedId); // it closed up with others: the designation goes to their one contact
+            if (World.IsGround(DesignatedId))
+            {
+                if (Player is { Alive: true } && World.Hostile(World?.GetGround(DesignatedId), Player.Team)) return;
+            }
+            else if (Player != null) DesignatedId = Player.ContactId(DesignatedId); // it closed up with others: the designation goes to their one contact
             var t = World?.Get(DesignatedId);
             if (Player != null && Player.Alive && t != null && t.Alive)
             {
-                if (Player.KnownContacts.Contains(DesignatedId)) { Designate(t); return; }
+                if (Player.KnownContacts.Contains(DesignatedId)) { Designate(DesignatedId); return; }
                 DesignationLost = true;
                 if (World.Time - _desigSeenAt <= CameraTuning.LostHold) return;
             }
@@ -1275,11 +1297,12 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// Where the designated jet is as far as the player knows (Godot space): where it is drawn while seen, else its last
+        /// Where the designated target is as far as the player knows (Godot space): where it is drawn while seen, else its last
         /// seen track run on, so the lock never shows what the team can't see. Null when nothing is designated.
         /// </summary>
         public Vector3? DesignatedPoint()
         {
+            if (World?.GetGround(DesignatedId) is { } g) return g.AimPoint.G();
             var t = DesignatedId >= 0 ? World?.Get(DesignatedId) : null;
             if (t == null) return null;
             if (!DesignationLost) return InterpPosition(t);
@@ -1352,8 +1375,10 @@ namespace AllTheCircles.Game
                 _sfx.OnEvent(e);
                 var pos = e.Position.G();
                 var target = World.Get(e.TargetId);
+                var ground = World.GetGround(e.TargetId);
+                if (ground != null && _field != null && e.Type != SimEventType.GroundKill) pos = _field.Struck(pos, World.Get(e.ActorId)?.Position.G());
                 // What it says on the player's HUD: the same rule the debrief replays it by.
-                var news = HudNews.Of(e, Player.Id, target != null && target.Alive);
+                var news = HudNews.Of(e, Player.Id, target != null ? target.Alive : ground != null && ground.Alive);
                 AddFeed(news.Feed);
                 if (news.Toast != null) ShowToast(news.Toast, news.Bad ? Hud.Warn : Hud.HudGreen, news.Seconds);
                 if (news.Hit) HitMarkerUntil = World.Time + HudNews.HitSeconds;
@@ -1362,6 +1387,15 @@ namespace AllTheCircles.Game
                     case SimEventType.Kill:
                         _fx.Explosion(pos, 40f);
                         if (target == Player) SetTsdLarge(false);
+                        break;
+                    case SimEventType.GroundKill:
+                        _fieldFell = true;
+                        break;
+                    case SimEventType.MissileHit when ground != null:
+                        _field?.MissileHit(pos);
+                        break;
+                    case SimEventType.GunHit when ground != null:
+                        _field?.RoundHit(pos);
                         break;
                     case SimEventType.MissileHit:
                     case SimEventType.MissileBurst:
@@ -1449,7 +1483,7 @@ namespace AllTheCircles.Game
 
         private void UpdateCamera(float dt)
         {
-            _aimRange = HudView.EaseMark(World, Player, _aimRange, dt);
+            _aimRange = HudView.EaseMark(World, Player, DesignatedId, _aimRange, dt);
             _flightHud.MarkRange = _aimRange;
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
@@ -1545,9 +1579,83 @@ namespace AllTheCircles.Game
             });
         }
 
+        /// <summary>The screenshot run's pilot over the airfield: hands off, the gun if asked.</summary>
+        private sealed class PosedPilot : IPilot
+        {
+            public bool Fire;
+            public int Pick = -1;
+            public void Think(World world, Aircraft self, float dt, ref ControlInput input) =>
+                input = new ControlInput { Throttle = 0.5f, FireGun = Fire, Designated = Pick + 1 };
+        }
+
+        /// <summary>Puts our jet <paramref name="off"/> (m: along the runway, to its right) from the airfield and this high over it, nose on it.</summary>
+        private void PoseOverField(float along, float right, float up, bool fire, float aimUp = 0f, float aimAlong = 0f)
+        {
+            var f = World.Airfield;
+            var way = SimMath.Yaw(SimMath.Forward, f.Heading);
+            var at = f.Position + way * along + SimMath.Yaw(way, Mathf.Pi / 2f) * right + SimMath.Up * up;
+            Player.Body.Reset(at, f.AimPoint + SimMath.Up * aimUp + way * aimAlong - at, 200f);
+            Player.PrevPosition = at;
+            Player.PrevRotation = Player.Rotation;
+            Player.Pilot = new PosedPilot { Fire = fire, Pick = f.Id };
+            Designate(f.Id);
+            _chase.Reset(Player.Rotation.G());
+            _shotClock = 0;
+        }
+
+        private int _posed = -1;
+
+        /// <summary>--shot with --airfield: the menu, the field from 2.5 km and in a gun run, the TSD, the damage, its end and the results, then a defender's start.</summary>
+        private void RunFieldShots(float dt)
+        {
+            _shotClock += dt;
+            bool first = _posed != _shot;
+            _posed = _shot;
+            switch (_shot)
+            {
+                case 0:
+                    if (_shotClock < 1.5) break;
+                    Save("menu");
+                    while (World.DefenderOf(_seed + 1) == 0) _seed++; // blue, so us, attacks
+                    StartMatch();
+                    if (_shotAt > 0f) _shot = (int)_shotAt; // --shotat=N: from the Nth picture on
+                    break;
+                case 1: if (_shotClock > 2.0) Save("attack-start"); break;
+                case 2:
+                    if (first) PoseOverField(-1500f, -2000f, 700f, false);
+                    if (_shotClock > 1.2) Save("field-designated");
+                    break;
+                case 3:
+                    if (first) PoseOverField(-300f, -950f, 270f, true);
+                    if (_shotClock > 1.4) Save("gun-run");
+                    break;
+                case 4:
+                    if (first) { PoseOverField(-6000f, -7000f, 1500f, false); SetTsdLarge(true); }
+                    if (_shotClock > 1.0) { Save("tsd-large"); SetTsdLarge(false); }
+                    break;
+                case 5:
+                    if (first) { PoseOverField(-3500f, -4500f, 1300f, false); World.Airfield.Health = 0.42f * World.Airfield.MaxHealth; }
+                    if (_shotClock > 12.0 && _shotClock < 12.0 + 1.01 * dt) { double t = _shotClock; PoseOverField(-250f, -650f, 130f, false, 130f, -150f); _shotClock = t; }
+                    if (_shotClock > 12.5) Save("damaged");
+                    break;
+                case 6:
+                    if (first) { PoseOverField(-420f, -1250f, 330f, true); World.Airfield.Health = 0.3f; }
+                    if (KillCamOfField && _killCamClock > 1.3f) Save("destroyed");
+                    else if (_shotClock > 20.0) GetTree().Quit(1);
+                    break;
+                case 7: if (Phase == Phase.Over && !KillCamOn && _shotClock > 1.0) Save("results"); break;
+                case 8:
+                    if (first) { while (World.DefenderOf(_seed + 1) == 1) _seed++; StartMatch(); _shotClock = 0; }
+                    if (_shotClock > 2.0) Save("defend-start");
+                    break;
+                default: GetTree().Quit(); break;
+            }
+        }
+
         private void RunShots(float dt)
         {
             if (Online) { RunNetShots(dt); return; }
+            if (Airfield) { RunFieldShots(dt); return; }
             _shotClock += dt;
             switch (_shot)
             {

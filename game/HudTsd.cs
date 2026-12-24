@@ -149,6 +149,8 @@ namespace AllTheCircles.Game
             // The arena edge (the SAM ring as it closes).
             TsdCircle(me, SVec3.Zero, SimConfig.ArenaRadiusAt(w.Time), new Color(Amber, 0.55f), 2f);
 
+            DrawTsdField(w, me, z, text, large);
+
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
             foreach (var e in w.Aircraft)
             {

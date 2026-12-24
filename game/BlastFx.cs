@@ -7,18 +7,18 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The final kill close up: a flash, a fireball that breaks up and cools into dark smoke, and burning pieces thrown out
     /// of it. The match's own explosion is two plain balls, made to be seen for a moment from far off; in slow motion from
-    /// 50 m it is the whole picture. Drawn as <see cref="FlareFx"/> draws: layers of camera-facing quads.
+    /// 50 m it is the whole picture. The airfield's hits and its end use it too (<see cref="AirfieldView"/>). Drawn as <see cref="FlareFx"/> draws: layers of camera-facing quads.
     /// </summary>
     public sealed class BlastFx
     {
-        private struct Bit { public Vector3 Pos, Vel; public float Age, Life, Size0, Size1, Spin, Drag, Fall; public bool Ember; }
+        private struct Bit { public Vector3 Pos, Vel; public float Age, Life, Size0, Size1, Spin, Drag, Fall; public bool Ember, Cold; }
 
         private readonly MultiMesh _smoke, _fire;
         private float[] _smokeBuf = new float[0], _fireBuf = new float[0];
         private readonly List<Bit> _bits = new List<Bit>();
         private readonly RandomNumberGenerator _rng = new RandomNumberGenerator();
         private Vector3 _flashAt;
-        private float _flashAge = 1f;
+        private float _flashAge = 1f, _flashSize = 1f;
         private const float FlashLife = 0.12f;
 
         public BlastFx(Node3D root)
@@ -34,22 +34,32 @@ namespace AllTheCircles.Game
         }
 
         /// <param name="drift">The jet's velocity: the wreck carries on along it.</param>
-        public void Burst(Vector3 at, Vector3 drift)
+        /// <param name="size">How many times a jet's explosion it is.</param>
+        public void Burst(Vector3 at, Vector3 drift, float size = 1f)
         {
             _flashAt = at;
             _flashAge = 0f;
+            _flashSize = size;
+            float last = Mathf.Sqrt(size); // a bigger one hangs longer
             for (int i = 0; i < 70; i++)
                 _bits.Add(new Bit
                 {
-                    Pos = at + Way() * 2f, Vel = drift * _rng.RandfRange(0.1f, 0.5f) + Way() * _rng.RandfRange(5f, 55f), Drag = 4f,
-                    Life = _rng.RandfRange(0.7f, 1.6f), Size0 = _rng.RandfRange(3f, 6f), Size1 = _rng.RandfRange(9f, 17f), Spin = _rng.RandfRange(0f, Mathf.Tau),
+                    Pos = at + Way() * 2f * size, Vel = drift * _rng.RandfRange(0.1f, 0.5f) + Way() * _rng.RandfRange(5f, 55f) * size, Drag = 4f / last,
+                    Life = _rng.RandfRange(0.7f, 1.6f) * last, Size0 = _rng.RandfRange(3f, 6f) * size, Size1 = _rng.RandfRange(9f, 17f) * size, Spin = _rng.RandfRange(0f, Mathf.Tau),
                 });
             for (int i = 0; i < 45; i++)
                 _bits.Add(new Bit
                 {
-                    Pos = at, Vel = drift * _rng.RandfRange(0.4f, 0.9f) + Way() * _rng.RandfRange(25f, 110f), Drag = 0.6f, Fall = SimMath.G,
-                    Life = _rng.RandfRange(0.5f, 1.4f), Size0 = _rng.RandfRange(0.7f, 1.8f), Size1 = 0.3f, Ember = true,
+                    Pos = at, Vel = drift * _rng.RandfRange(0.4f, 0.9f) + Way() * _rng.RandfRange(25f, 110f) * last, Drag = 0.6f, Fall = SimMath.G,
+                    Life = _rng.RandfRange(0.5f, 1.4f) * last, Size0 = _rng.RandfRange(0.7f, 1.8f) * last, Size1 = 0.3f, Ember = true,
                 });
+        }
+
+        /// <summary>Earth and grit thrown up where a round struck the ground.</summary>
+        public void Dust(Vector3 at)
+        {
+            for (int i = 0; i < 4; i++)
+                _bits.Add(new Bit { Pos = at, Vel = new Vector3(_rng.RandfRange(-5f, 5f), _rng.RandfRange(6f, 22f), _rng.RandfRange(-5f, 5f)), Drag = 1.6f, Fall = 6f, Life = _rng.RandfRange(0.7f, 1.4f), Size0 = 2f, Size1 = _rng.RandfRange(6f, 10f), Spin = _rng.RandfRange(0f, Mathf.Tau), Cold = true });
         }
 
         /// <summary>A round striking a jet that flies at <paramref name="drift"/>: a handful of sparks off it.</summary>
@@ -79,13 +89,13 @@ namespace AllTheCircles.Game
             foreach (var b in _bits)
             {
                 float t = b.Age / b.Life, size = Mathf.Lerp(b.Size0, b.Size1, Mathf.Sqrt(t));
-                float heat = Mathf.Clamp(1f - b.Age / (b.Ember ? b.Life : 0.6f), 0f, 1f);
+                float heat = b.Cold ? 0f : Mathf.Clamp(1f - b.Age / (b.Ember ? b.Life : 0.6f), 0f, 1f);
                 var turned = face * new Basis(Vector3.Back, b.Spin + t);
                 if (!b.Ember)
                 {
                     // Lit from inside at first, soot after.
                     float soot = 0.2f + 0.14f * t;
-                    var c = new Color(soot, soot, soot).Lerp(new Color(1f, 0.5f, 0.12f), heat * heat);
+                    var c = b.Cold ? new Color(0.5f, 0.45f, 0.36f) : new Color(soot, soot, soot).Lerp(new Color(1f, 0.5f, 0.12f), heat * heat);
                     FlareFx.Put(_smokeBuf, smoke++, turned.Scaled(Vector3.One * size), b.Pos, new Color(c, 0.65f * (1f - t * t)));
                 }
                 if (heat > 0f) FlareFx.Put(_fireBuf, fire++, turned.Scaled(Vector3.One * size * (b.Ember ? 1.4f : 1f)), b.Pos, new Color(1f, 0.35f + 0.4f * heat, 0.1f + 0.2f * heat, heat * (b.Ember ? 1f : 0.55f)));
@@ -93,7 +103,7 @@ namespace AllTheCircles.Game
             if (_flashAge < FlashLife)
             {
                 float t = _flashAge / FlashLife;
-                FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * Mathf.Lerp(25f, 60f, t)), _flashAt, new Color(1f, 0.92f, 0.75f, 1f - t));
+                FlareFx.Put(_fireBuf, fire++, face.Scaled(Vector3.One * Mathf.Lerp(25f, 60f, t) * _flashSize), _flashAt, new Color(1f, 0.92f, 0.75f, 1f - t));
             }
             FlareFx.End(_smoke, _smokeBuf, smoke);
             FlareFx.End(_fire, _fireBuf, fire);

@@ -38,10 +38,20 @@ namespace AllTheCircles.Game
         public float AimRange = FarMark;
 
         /// <summary><see cref="AimRange"/> a moment later: eased, so the marks don't jump.</summary>
-        public static float EaseMark(World w, Aircraft me, float range, float dt)
+        public static float EaseMark(World w, Aircraft me, int designated, float range, float dt)
         {
-            float mark = me.Alive && GunTarget(w, me, out float target) != null ? Mathf.Max(target, 100f) : FarMark;
+            float mark = me.Alive && (GunField(w, me, designated, out float target) != null || GunTarget(w, me, out target) != null) ? Mathf.Max(target, 100f) : FarMark;
             return range * Mathf.Pow(mark / range, 1f - Mathf.Exp(-6f * dt));
+        }
+
+        /// <summary>The airfield, for a gun run on it: when it is what this jet has designated, within the reach of the rounds and 40° of the nose.</summary>
+        public static GroundTarget GunField(World w, Aircraft me, int designated, out float range)
+        {
+            range = 0f;
+            var g = w.GetGround(designated);
+            if (!World.Hostile(g, me.Team)) return null;
+            range = System.Numerics.Vector3.Distance(me.Position, g.AimPoint);
+            return range < 2000f && SimMath.Angle(me.Forward, g.AimPoint - me.Position) < Mathf.DegToRad(40f) ? g : null;
         }
 
         /// <summary>The enemy the gun pip is worked out for: the nearest one seen within 1,800 m and 40° of the nose.</summary>

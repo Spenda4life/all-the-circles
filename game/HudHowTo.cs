@@ -31,7 +31,8 @@ namespace AllTheCircles.Game
             string gun = Prompt(Bind.Gun), flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
             int hits = Mathf.CeilToInt(AircraftDefs.Get(Root.PlayerJet).Health / Mathf.Max(WeaponDefs.Gun.Damage, 0.01f));
 
-            Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
+            if (Root.Airfield) Card(0, "DESTROY IT OR DEFEND IT", "One team, drawn at random, defends the airfield. Attackers win by destroying it, defenders if it still stands at the end.", PicField);
+            else Card(0, wing, $"Shoot them all down. Outside the closing ring, ground missiles get you in {SimConfig.OutOfBoundsKillTime:0} seconds.", PicRing);
             Card(1, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
             Card(2, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
             Card(3, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
