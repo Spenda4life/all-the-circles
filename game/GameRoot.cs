@@ -80,8 +80,8 @@ namespace AllTheCircles.Game
         public List<string> HostAddresses = new List<string>();
         public int Port = NetConfig.DefaultPort;
         /// <summary>
-        /// Connecting without port forwarding (docs/network.md): the socket whose public address is looked up. The host's own,
-        /// or a joining player's from before they know their host until they leave. Null: not that way (or not hosting).
+        /// The socket whose public address is looked up (docs/network.md): the host's own, or that of a player joining without
+        /// port forwarding, from before they know their host until they leave. Null otherwise.
         /// </summary>
         public UdpTransport DirectSocket { get; private set; }
         /// <summary>That panel is open, in the host's lobby or on the join screen.</summary>
@@ -101,6 +101,8 @@ namespace AllTheCircles.Game
         private PortMapSession.State? _lastPortState;
         /// <summary>Holds "yes" once the host said open it automatically, so later hostings don't ask again.</summary>
         private const string PortMapPath = "user://open-port.txt";
+        /// <summary>A host looks up the address friends type (not in a test run).</summary>
+        private bool _askAddress;
         private float _netLag, _netLoss;
         private bool _botSeat, _netStats;
         private ulong _tokenOverride;
@@ -243,7 +245,8 @@ namespace AllTheCircles.Game
         /// headless matches), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
         /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test) and --feedbackurl=URL
         /// (where "Send feedback" goes, for trying a relay). Without port forwarding, by hole punching: --host --direct=ADDRESS (the
-        /// friend's), --direct=ADDRESS alone (the host's), and --stun=SERVER,SERVER (ask these for our public address).
+        /// friend's; several with commas), --direct=ADDRESS alone (the host's), and --stun=SERVER,SERVER (ask these for our
+        /// public address; without it --quit and --shot runs ask nobody).
         /// </summary>
         private void ReadNetArgs(string[] args)
         {
@@ -274,8 +277,9 @@ namespace AllTheCircles.Game
                 else if (a.StartsWith("--tuning=")) ReadTuningArg(v);
                 else if (a.StartsWith("--feedbackurl=")) Feedback.RelayUrl = v;
                 else if (a.StartsWith("--direct=")) _directArg = v;
-                else if (a.StartsWith("--stun=")) _stunServers = v.Split(',');
+                else if (a.StartsWith("--stun=")) { _stunServers = v.Split(','); _askAddress = true; }
             }
+            _askAddress |= _quitAfter <= 0f && _shotDir == null;
             if (host) HostGame();
             if (_directArg != null) OpenDirect();
             else if (!host && join != null) JoinGame(join);
@@ -390,6 +394,7 @@ namespace AllTheCircles.Game
                 return;
             }
             HostAddresses = LanFinder.LocalAddresses();
+            FindAddress();
             NetOfferUpdate = false;
             if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
             else PortMapAsk = !_noPortMap;
@@ -423,6 +428,25 @@ namespace AllTheCircles.Game
         }
 
         public void DeclinePort() => PortMapAsk = false;
+
+        /// <summary>Ask which address this PC has on the internet. Hosting goes on whatever comes of it.</summary>
+        public void FindAddress() { if (_askAddress && DirectSocket != null) DirectSocket.Lookup = new AddressLookup(_stunServers); }
+        public bool CanFindAddress => DirectSocket?.Lookup != null;
+        public bool FindingAddress => DirectSocket?.Lookup?.Status == AddressLookup.State.Asking;
+
+        /// <summary>
+        /// What friends on the internet type, or null when not known. A router that has the public address itself is believed
+        /// first: with a VPN on this PC, a server outside would see the VPN's.
+        /// </summary>
+        public string FriendsType
+        {
+            get
+            {
+                string address = PortMapStatus is { State: PortMapSession.State.Opened } pm ? pm.Address
+                    : DirectSocket?.Lookup?.Address?.Address.ToString();
+                return address == null || Port == NetConfig.DefaultPort ? address : $"{address}:{Port}";
+            }
+        }
 
         /// <summary>This hosting's port mapping, or null when it didn't ask for one.</summary>
         public PortMapper.Snapshot PortMapStatus => _portMapId != 0 && _portMapper.Status.Id == _portMapId ? _portMapper.Status : null;
@@ -460,7 +484,7 @@ namespace AllTheCircles.Game
         public void CloseDirect()
         {
             DirectOpen = false;
-            if (DirectSocket != null) { DirectSocket.Lookup = null; DirectSocket.Punch = null; }
+            if (DirectSocket != null) DirectSocket.Punch = null;
         }
 
         /// <summary>Both sides press this within <see cref="HolePunch.Window"/> of each other, each with the other's address.</summary>
@@ -471,7 +495,6 @@ namespace AllTheCircles.Game
             if (friend == null) return;
             if (Server != null) { DirectSocket.Punch = new HolePunch(friend); return; }
             DirectSocket.SetHost(friend);
-            JoinAddress = friend.ToString();
             _directJoin = true;
             BeginClient(DirectSocket);
             Client.ConnectWindow = HolePunch.Window;
@@ -493,10 +516,11 @@ namespace AllTheCircles.Game
             string state = $"lookup {look.Status}, port varies {look.PortVaries?.ToString() ?? "unknown"}, changed {look.Changed}, friend {(Client != null ? Client.State.ToString() : DirectSocket.Punch?.Status.ToString() ?? "not tried")}";
             if (state != _lastDirectState) GD.Print("[direct] " + state);
             _lastDirectState = state;
-            if (_directArg != null && look.Status == AddressLookup.State.Found)
+            if (_directArg != null && look.Status == AddressLookup.State.Found && DirectSocket.Punch?.Status != HolePunch.State.Trying)
             {
-                FriendAddress = _directArg;
-                _directArg = null;
+                int comma = _directArg.IndexOf(','); // the next friend once this one is through
+                FriendAddress = comma < 0 ? _directArg : _directArg.Substring(0, comma);
+                _directArg = comma < 0 ? null : _directArg.Substring(comma + 1);
                 ConnectDirect();
                 if (DirectNote != null) GD.Print("[direct] " + DirectNote);
             }

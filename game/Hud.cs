@@ -63,6 +63,7 @@ namespace AllTheCircles.Game
             }
             if (_friendEdit.Visible)
             {
+                _friendEdit.Secret = PlayerSettings.HideAddress;
                 if (_friendEdit.HasFocus()) Root.FriendAddress = _friendEdit.Text;
                 else if (_friendEdit.Text != Root.FriendAddress) _friendEdit.Text = Root.FriendAddress;
             }
@@ -539,12 +540,12 @@ namespace AllTheCircles.Game
 
             if (client != null && client.State == OnlineClient.Status.Connecting)
             {
-                Text(R(x, y, w, 30 * _scale), $"<color=white>Connecting to {Root.JoinAddress}…</color>", _labelCenter);
+                Text(R(x, y, w, 30 * _scale), $"<color=white>Connecting to {(Root.DirectOpen ? "your friend" : Root.JoinAddress)}…</color>", _labelCenter);
                 if (Root.DirectOpen)
                 {
-                    string mine = Root.DirectSocket?.Lookup?.Address?.ToString();
-                    Text(R(x, y + 34 * _scale, w, 30 * _scale), $"<color=#aaaaaa>Your friend has to type yours{(mine != null ? $", <b>{mine}</b>," : "")} and press Connect too. This gives up after a minute.</color>", _labelCenter);
-                    y += 40 * _scale;
+                    Text(R(x, y + 34 * _scale, w, 30 * _scale), "<color=#aaaaaa>They have to type your address and press Connect too. This gives up after a minute.</color>", _labelCenter);
+                    DrawAddress(W / 2f - 280 * _scale, y + 76 * _scale, "Your address:", Root.DirectSocket?.Lookup?.Address?.ToString(), Root.FindingAddress);
+                    y += 80 * _scale;
                 }
                 if (Button(R(W / 2f - 100 * _scale, y + 50 * _scale, 200 * _scale, 40 * _scale), "Cancel", _buttonCenter)) _pending = () => Root.LeaveOnline();
                 return;
@@ -617,6 +618,7 @@ namespace AllTheCircles.Game
                 if (Root.DirectOpen) DrawDirect(rx, ry, w / 2f, true);
                 else
                 {
+                    if (DrawPublicAddress(rx, ry)) ry += 42 * _scale;
                     DrawInternetLine(rx, ry, w / 2f);
                     if (Button(R(rx, ry + 116 * _scale, 420 * _scale, 32 * _scale), "No port forwarding? Connect directly (test)", _buttonCenter)) _pending = Root.OpenDirect;
                 }
@@ -643,6 +645,39 @@ namespace AllTheCircles.Game
             }
         }
 
+        private float _copiedUntil;
+
+        /// <summary>The address friends on the internet type, with a copy button; it can be covered (streams, screenshots). False when there is nothing to show.</summary>
+        private bool DrawPublicAddress(float rx, float ry)
+        {
+            string address = Root.FriendsType;
+            // Behind a provider's shared address no forward reaches this PC, so there is no address to give.
+            if (Root.PortMapStatus?.State == PortMapSession.State.SharedAddress || (address == null && !Root.CanFindAddress)) return false;
+            DrawAddress(rx, ry, "Your public address:", address, Root.FindingAddress);
+            return true;
+        }
+
+        /// <summary>One address with Copy, Hide or Try again. Every place an address is shown goes through here, so Hide covers them all.</summary>
+        private void DrawAddress(float rx, float ry, string label, string address, bool finding)
+        {
+            string shown = address != null ? (PlayerSettings.HideAddress ? "<color=#aaaaaa>hidden</color>" : $"<color=white><b>{address}</b></color>")
+                : finding ? "<color=#cccccc>looking it up…</color>" : "<color=#ffcc66>couldn't find it</color>";
+            Text(R(rx, ry + 6 * _scale, 370 * _scale, 24 * _scale), $"<color=white>{label}</color> {shown}", _label);
+            float bx = rx + 380 * _scale;
+            if (address != null)
+            {
+                bool copied = Time.GetTicksMsec() / 1000f < _copiedUntil;
+                if (Button(R(bx, ry, 90 * _scale, 32 * _scale), copied ? "Copied" : "Copy", _buttonCenter))
+                {
+                    DisplayServer.ClipboardSet(address);
+                    _copiedUntil = Time.GetTicksMsec() / 1000f + 2f;
+                }
+                if (Button(R(bx + 100 * _scale, ry, 80 * _scale, 32 * _scale), PlayerSettings.HideAddress ? "Show" : "Hide", _buttonCenter))
+                    PlayerSettings.HideAddress = !PlayerSettings.HideAddress;
+            }
+            else if (!finding && Button(R(bx, ry, 120 * _scale, 32 * _scale), "Try again", _buttonCenter)) _pending = Root.FindAddress;
+        }
+
         /// <summary>
         /// The host lobby's internet part: first the question whether to open the port by UPnP, then what the router said
         /// (docs/network.md, "Opening the port by itself").
@@ -665,7 +700,7 @@ namespace AllTheCircles.Game
             if (pm == null)
             {
                 Text(R(rx, ry, w, 44 * _scale),
-                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address.", _desc);
+                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address. It only works once the port is open.", _desc);
                 if (Button(R(rx, ry + 48 * _scale, 240 * _scale, 32 * _scale), "Open the port automatically", _buttonCenter)) _pending = () => Root.OpenPort(false);
                 return;
             }
@@ -689,21 +724,16 @@ namespace AllTheCircles.Game
         private void DrawDirect(float x, float y, float w, bool host)
         {
             var look = Root.DirectSocket?.Lookup;
-            Text(R(x, y, w, 44 * _scale), "<color=white>Without port forwarding (test):</color> send your friend your address and type theirs. " +
-                "Then both press Connect within a minute of each other.", _desc);
+            Text(R(x, y, w, 44 * _scale), "<color=white>Without port forwarding (test):</color> " + (host ? "your friend picks this same button under Join online game. " : "your friend hosts and picks this same button in their lobby. ") +
+                "Send each other your addresses, then both press Connect within a minute.", _desc);
             y += 48 * _scale;
 
-            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your address</color>", _label);
-            string mine = look?.Address?.ToString();
-            string shown = mine != null ? $"<color=#66ff88><b>{mine}</b></color>"
-                : look?.Status == AddressLookup.State.NoAnswer ? "<color=#ffcc66>couldn't find it: no answer</color>" : "<color=#aaaaaa>looking it up…</color>";
-            Text(R(x + 130 * _scale, y + 6 * _scale, 250 * _scale, 24 * _scale), shown, _label);
-            if (mine != null && Button(R(x + 390 * _scale, y, 110 * _scale, 34 * _scale), "Copy", _buttonCenter)) _pending = () => DisplayServer.ClipboardSet(mine);
+            DrawAddress(x, y, "Your address:", look?.Address?.ToString(), Root.FindingAddress);
             y += 42 * _scale;
 
-            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your friend's</color>", _label);
-            _friendRect = R(x + 130 * _scale, y, 250 * _scale, 34 * _scale);
-            if (Button(R(x + 390 * _scale, y, 110 * _scale, 34 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = Root.ConnectDirect;
+            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your friend's:</color>", _label);
+            _friendRect = R(x + 130 * _scale, y, 240 * _scale, 34 * _scale);
+            if (Button(R(x + 380 * _scale, y, 180 * _scale, 34 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = Root.ConnectDirect;
             y += 42 * _scale;
 
             Text(R(x, y, w, 88 * _scale), DirectStatus(look, host), _desc);
@@ -716,7 +746,7 @@ namespace AllTheCircles.Game
             if (Root.DirectNote != null) return $"<color=#ffcc66>{Root.DirectNote}</color>";
             switch (Root.DirectSocket?.Punch?.Status)
             {
-                case HolePunch.State.Trying: return $"<color=#cccccc>Trying to reach {Root.DirectSocket.Punch.Friend}… Your friend has to press Connect too.</color>";
+                case HolePunch.State.Trying: return $"<color=#cccccc>Trying to reach your friend… They have to press Connect too.</color>";
                 case HolePunch.State.Reached: return "<color=#66ff88>Your friend got through.</color> To add another friend, send them the same address and type theirs here.";
                 case HolePunch.State.NoAnswer:
                     return "<color=#ffcc66>Nothing from your friend in a minute. Check both addresses and press Connect again, both of you. If it keeps failing, your routers don't allow it: " +

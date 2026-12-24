@@ -152,7 +152,18 @@ s7() { # the friend's internet drops for 12 s in the match: the seat comes back 
     tail -n 3 "$TMP/7friend.log" | grep -q 'client: InMatch' || { fail 7 "the friend didn't get back in"; tail -n 12 "$TMP/7friend.log"; }
 }
 
-[ $# -gt 0 ] || set -- 1 2 3 4 5 6 7
+s8() { # two friends in different homes: the host types one address, then the other
+    world 8 plain plain
+    new 8r3; new 8pc3
+    join_ns 8r3 203.0.114.30/24 8net 203.0.114.1/24; router 8r3 "$WAN" port
+    join_ns 8pc3 192.168.1.5/24 8r3 192.168.1.1/24
+    play 8host 8pc2 70 --host --direct=$HOME1:47800,203.0.114.30:60001 --autostart=3 --quit=22 & sleep 2
+    play 8friend 8pc1 60 --direct=$HOME2:47800 --quit=18 &
+    play 8other 8pc3 60 --direct=$HOME2:47800 --quit=18; wait
+    has 8 8host 'host: 2 remote'; flew 8 8friend; flew 8 8other
+}
+
+[ $# -gt 0 ] || set -- 1 2 3 4 5 6 7 8
 PIDS=()
 for k in "$@"; do
     # Two at a time: each is two copies of the game.
