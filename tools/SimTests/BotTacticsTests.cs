@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Net;
 using AllTheCircles.Sim.Flight;
 using NUnit.Framework;
 
@@ -126,6 +127,46 @@ namespace AllTheCircles.Tests
             float right = Vector3.Dot(SimMath.Flat(me.Velocity) / me.Speed, SimMath.Right);
             if (turn == 0) Assert.That(System.Math.Abs(right), Is.LessThan(0.2f));
             else Assert.That(right * turn, Is.GreaterThan(0.4f));
+        }
+
+        /// <summary>
+        /// Seconds the two jets of a real 1v1 turn the same way round and opposite ways after the first pass, over a few seeds,
+        /// each told which way round to go (<see cref="BotBrain.SetWay"/>): what the benchmark's set fights rest on.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void BotsToldWhichWayRoundKeepTheFightInOneKindOfCircle(bool two)
+        {
+            float same = 0f, opposite = 0f;
+            for (int seed = 1, flown = 0; flown < 16; seed++)
+            {
+                var start = new MatchStart { Seed = seed, TeamSize = 1 };
+                var types = MatchSetup.Jets(start);
+                if (types[0] == types[1]) continue;
+                flown++;
+                var w = MatchSetup.Create(start, Terrain.Shared);
+                Aircraft a = w.Aircraft[0], b = w.Aircraft[1];
+                float passed = -1f, closingWas = 0f;
+                while (w.State == MatchState.Running && (passed < 0f || w.Time < passed + 90f))
+                {
+                    w.Tick(SimConfig.Dt);
+                    w.Events.Clear();
+                    Vector3 gap = b.Position - a.Position;
+                    float closing = -Vector3.Dot(b.Velocity - a.Velocity, gap);
+                    if (passed < 0f && closingWas > 0f && closing <= 0f && gap.Length() < 1500f)
+                    {
+                        passed = w.Time;
+                        ((BotBrain)a.Pilot).SetWay = 1;
+                        ((BotBrain)b.Pilot).SetWay = two ? 1 : -1;
+                    }
+                    closingWas = closing;
+                    if (passed < 0f || w.Time < passed + 5f || gap.Length() > 3000f) continue;
+                    if (Vector3.Cross(a.Velocity, a.Acceleration).Y * Vector3.Cross(b.Velocity, b.Acceleration).Y > 0f) same += SimConfig.Dt; else opposite += SimConfig.Dt;
+                }
+            }
+            float share = (two ? same : opposite) / (same + opposite);
+            TestContext.WriteLine($"{share * 100f:0}% of {same + opposite:0} s in the set circle");
+            Assert.That(share, Is.GreaterThan(0.65f));
         }
 
         /// <summary>Whether the bot jinks within a second, nose to nose (900 m by default) with a still enemy whose nose is this far off its lead on us.</summary>

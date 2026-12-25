@@ -228,7 +228,7 @@ namespace AllTheCircles.Sim
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
             // Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.
-            WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
+            WingScale = 0.85f, ThrustScale = 1.47f, ExtraG = 1.5f,
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef

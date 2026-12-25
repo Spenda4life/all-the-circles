@@ -1930,3 +1930,27 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
+
+## 2026-12-25: Bots keep fighting for their own circle, and the rate jet gets 5% more thrust
+
+**Owner's ask.** Hard bots in 1v1 are the balance benchmark. Bots should always try to maneuver into the fight that suits their jet; improve that first, then balance the jets with the smartest bots, starting with the rate jet's thrust. Every balance run measures three sets: unrestricted, all two-circle and all one-circle, with every turn set.
+
+**Found.** In 0.7.1 each bot chose its circle once, at the first pass. Whichever chose last got its fight, so the first turn was a coin toss (50 / 50), and the fight then stayed that kind to the end. The rate jet also wasted its own fight: below 1.1 times its best turn speed it eased the pull to save speed, and lost the angles.
+
+**Bots (agent's calls, one rule for both jets).**
+- They choose again at every pass, and between passes reverse out of the other jet's kind of fight after 2 s of it, with no shot near and the other nose at least 100° off them (`BotCircleSwitch`, `BotCircleSwitchNose`). At 60° or less the reversal costs the rate jet more than the right circle gives it.
+- The rate jet arrives faster (1.5 times its best turn speed, 1.3 before), pulls to the limit down to 0.75 times (1.1 before) and tilts the turn uphill more steeply (`BotRateZoom` 1, 0.6 before).
+
+**Jets.** Rate jet thrust x1.4 to x1.47 (+5%). With the new bots, unrestricted fights (1,200 each) went 44% at no change, 49% at +3% and 50% at +6%. Protocol 34, replay version 17.
+
+**Measured** (Hard, 1v1, fresh seeds from 90001; 2,000 fights a set before, 3,000 after; ±2):
+
+| Set | Rate jet wins | Draws |
+|---|---|---|
+| Unrestricted | 43% → 49% (goal 50) | 22% → 10% |
+| Two-circle, every turn | 54% → 83% (goal 70) | 12% → 12% |
+| One-circle, every turn | 31% → 36% (goal 30) | 32% → 34% |
+
+2v2, rate pair against radius pair, 1,000 each: 44% → 54% (±3). The benchmark on its own seeds ([sims/balance-benchmark.md](sims/balance-benchmark.md), 3,000 a set) agrees: 52 / 82 / 34. Head-on gun kills stay at 27% of kills in unrestricted fights.
+
+**What it leaves.** The rate jet is over its goal in two circles, and the radius jet under its own in one (64%, goal 70). One-circle fights held to one circle still draw a third of the time.
