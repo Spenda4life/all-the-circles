@@ -104,7 +104,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void ASeededMatchReplaysBitForBit()
         {
-            const int seed = 1785; // one whose first minute has shots, flares, hits and kills
+            const int seed = 1797; // one whose first minute has shots, flares, hits and kills
             var seen = new Seen();
             var first = RunChain(seed, seen, null, out int matches);
             int ticks = first.Count - matches;
