@@ -113,7 +113,7 @@ namespace AllTheCircles.Sim
         // trapped and until when it runs.
         private int _circleFoe = -1;
         private float _way, _settleAt, _same, _firstPass, _wasClosing, _wrongFor, _trappedFor, _escapeUntil;
-        private bool _limiterOff;
+        private bool _limiterOff, _point;
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
         private float _tallySeen = float.MinValue;
@@ -196,7 +196,8 @@ namespace AllTheCircles.Sim
                 input.OverPull = true;
                 input.Pitch = 1f;
             }
-            _limiterOff = false;
+            if (_point && !me.Body.InStall && input.Pitch > 0.4f) { input.OverPull = true; input.Pitch = 1f; }
+            _limiterOff = _point = false;
             // In a SAM site's reach, or about to be, run for the middle: on the burner until a missile is on the way.
             if (me.SamTime > 0f || Autopilot.SamPush(w, me) >= 1f)
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
@@ -365,6 +366,11 @@ namespace AllTheCircles.Sim
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
             bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
                 || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotNearShot * SimMath.Deg2Rad);
+            if (SimConfig.XPoint > 0f && edge.Tight && d < SimConfig.XPointRange && me.Speed < best && Autopilot.Room(w, me) > 300f)
+            {
+                float leadOff = SimMath.Angle(me.Forward, lead) * SimMath.Rad2Deg;
+                _point = leadOff > SimConfig.XPointMin && leadOff < SimConfig.XPoint;
+            }
             if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
             if (edge.Slash && me.KnownContacts.Contains(target.Id)) { _tally = target; _tallySeen = w.Time; }
@@ -792,7 +798,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static float EnergyAlpha(Aircraft me)
         {
-            float onset = me.Body.Frame.SuctionLossStart, limit = me.Body.Fbw.MaxAlpha;
+            float onset = me.Body.Frame.LeadingEdgeStart, limit = me.Body.Fbw.MaxAlpha;
             return SimMath.Lerp(Math.Min(onset, limit), limit, SimConfig.BotPullDepth);
         }
 

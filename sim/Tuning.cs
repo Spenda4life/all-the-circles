@@ -18,12 +18,13 @@ namespace AllTheCircles.Sim
 
         public bool Changed => Math.Abs(Get() - Default) > Step * 0.01f;
 
-        public void Set(float v)
-        {
-            // Snap to whole steps, counted from the default so the default is always reachable.
-            v = Default + MathF.Round((v - Default) / Step) * Step;
-            Apply(Math.Clamp(v, Min, Max));
-        }
+        /// <summary>Snaps to whole steps, counted from the default so the default is always reachable.</summary>
+        public void Set(float v) => Apply(At(StepsOf(v)));
+
+        /// <summary><paramref name="v"/> as whole steps from the default: what goes to a friend's PC (MatchStart), and exact there.</summary>
+        public int StepsOf(float v) => (int)Math.Clamp(MathF.Round((v - Default) / Step), -1e6f, 1e6f);
+        /// <summary><paramref name="n"/> steps from the default, the same float on every PC.</summary>
+        public float At(int n) => n == 0 ? Default : Math.Clamp(Default + n * Step, Min, Max);
     }
 
     /// <summary>
@@ -37,7 +38,7 @@ namespace AllTheCircles.Sim
 
         static Tuning()
         {
-            AddFlight();
+            foreach (var jet in AircraftDefs.All) AddJet(jet);
             var m = WeaponDefs.Missile;
             Add("Missile", "Motor thrust (kN)", 2, 40, 0.5f, () => m.Thrust / 1000f, v => m.Thrust = v * 1000f);
             Add("Missile", "Motor burn time (s)", 1, 20, 0.5f, () => m.BurnTime, v => m.BurnTime = v);
@@ -51,7 +52,7 @@ namespace AllTheCircles.Sim
             Add("Missile", "Carried", 0, 12, 1, () => AircraftDefs.RateJet.Missiles, v => { foreach (var j in Jets()) j.Missiles = (int)MathF.Round(v); });
             Add("Missile", "Time between shots (s)", 0.1f, 10, 0.1f, () => SimConfig.MissileLaunchCooldown, v => SimConfig.MissileLaunchCooldown = v);
 
-            // The lock's main levers only: every shared value costs 5 bytes of the lobby packet (OnlineTests).
+            // The lock's main levers only: every shared value costs a byte or two of the lobby packet (OnlineTests).
             var k = WeaponDefs.Lock;
             Add("Lock", "Build: astern, on the nose, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
             Add("Lock", "Aspect: head-on (share)", 0, 1, 0.05f, () => k.Nose, v => k.Nose = v);
@@ -183,66 +184,115 @@ namespace AllTheCircles.Sim
             yield return AircraftDefs.Base;
         }
 
-        private static void AddFlight()
-        {
-            var c = FlightDefaults.Fbw;
-            const float d = SimMath.Rad2Deg;
-            const string feel = "Flight feel", jet = "Flight jet";
-            Add(feel, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
-            Add(feel, "Limiter-off g (x max g)", 1, 2, 0.05f, () => c.OverG, v => c.OverG = v);
-            Add(feel, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
-            Add(feel, "Max angle of attack (deg)", 8, 40, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
-            Add(feel, "Limiter-off angle of attack (deg)", 25, 90, 1f, () => c.OverAlpha * d, v => c.OverAlpha = v / d);
-            Add(feel, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
-            Add(feel, "Pitch sharpness", 1, 15, 0.25f, () => c.PitchSharpness, v => c.PitchSharpness = v);
-            Add(feel, "Pitch braking share", 0.1f, 1, 0.05f, () => c.PitchBrakeShare, v => c.PitchBrakeShare = v);
-            Add(feel, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
-            Add(feel, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
-            Add(feel, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
-            Add(feel, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
-            Add(feel, "Rudder braking share", 0.1f, 1, 0.05f, () => c.YawBrakeShare, v => c.YawBrakeShare = v);
-            Add(feel, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
-            Add(feel, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
-            Add(feel, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
+        /// <summary>The dev menu page of a jet's own numbers of one kind: "Rate lift".</summary>
+        public static string JetPage(AircraftDef jet, string kind) => jet.Name.Split(' ')[0] + " " + kind;
 
-            var f = FlightDefaults.Frame;
-            Add(jet, "Mass without weapons (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
-            Add(jet, "Wing area (m2)", 15, 120, 1, () => f.WingArea, v => f.WingArea = v);
-            Add(jet, "Length (m), for gun hits", 5, 30, 0.5f, () => f.Length, v => f.Length = v);
-            Add(jet, "Height (m), for gun hits", 1, 8, 0.25f, () => f.Height, v => f.Height = v);
-            Add(jet, "Lift slope (per rad)", 1, 6, 0.1f, () => f.LiftSlope, v => f.LiftSlope = v);
-            Add(jet, "Stall angle (deg)", 10, 45, 0.5f, () => f.StallAngle * d, v => f.StallAngle = v / d);
-            Add(jet, "Clean drag (x0.001)", 5, 60, 0.5f, () => f.ZeroLiftDrag * 1000f, v => f.ZeroLiftDrag = v / 1000f);
-            Add(jet, "Speed brake (m2 of drag)", 0, 20, 0.5f, () => f.BrakeArea, v => f.BrakeArea = v);
-            Add(jet, "Turning drag", 0.02f, 0.5f, 0.01f, () => f.InducedDrag, v => f.InducedDrag = v);
-            Add(jet, "Over-pull: suction loss starts (deg)", 5, 40, 0.5f, () => f.SuctionLossStart * d, v => f.SuctionLossStart = v / d);
-            Add(jet, "Over-pull: suction all lost (deg)", 5, 45, 0.5f, () => f.SuctionLossFull * d, v => f.SuctionLossFull = v / d);
-            Add(jet, "Stall horn from alpha, limiter off (deg)", 5, 45, 0.5f, () => FlightDefaults.Fbw.StallWarnAlpha * d, v => FlightDefaults.Fbw.StallWarnAlpha = v / d);
-            Add(jet, "Stall: lift left (share of flat plate)", 0, 1, 0.05f, () => f.StallLift, v => f.StallLift = v);
-            Add(jet, "Stall: elevator left (share)", 0.05f, 1, 0.05f, () => f.StallElevator, v => f.StallElevator = v);
-            Add(jet, "Stall: ailerons left (share)", 0, 1, 0.05f, () => f.StallAileron, v => f.StallAileron = v);
-            Add(jet, "Stall: nose-down break", 0, 0.5f, 0.01f, () => f.StallPitchBreak, v => f.StallPitchBreak = v);
-            Add(jet, "Stall: nose falls to (deg below the horizon)", 10, 90, 1, () => f.StallDive * d, v => f.StallDive = v / d);
-            Add(jet, "Stall: wing drop (roll)", 0, 0.2f, 0.005f, () => f.WingDrop, v => f.WingDrop = v);
-            Add(jet, "Stall: flow back below alpha (deg)", 2, 26, 0.5f, () => f.RecoverAlpha * d, v => f.RecoverAlpha = v / d);
-            Add(jet, "Stall: flow back above x stall speed", 0.8f, 4, 0.05f, () => f.RecoverSpeed, v => f.RecoverSpeed = v);
-            Add(jet, "Stall: flow back no sooner than (s)", 0, 10, 0.1f, () => f.StallMinTime, v => f.StallMinTime = v);
-            Add(jet, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
-            Add(jet, "Dry thrust (kN)", 10, 300, 1, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
-            Add(jet, "Burner thrust (kN)", 10, 500, 1, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
-            Add(jet, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
-            Add(jet, "Burner boost: climb and speed up (0 = the old burner)", 0, 2, 0.05f, () => f.BurnerBoost, v => f.BurnerBoost = v);
-            Add(jet, "Radius jet: more burner boost on top", 0, 3, 0.05f, () => AircraftDefs.RadiusJet.ExtraBoost, v => AircraftDefs.RadiusJet.ExtraBoost = v);
-            Add(jet, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
-            Add(jet, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
-            Add(jet, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
-            Add(jet, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
-            const string stall = "Stall entry";
-            Add(stall, "Gradual stall (0 = the stall as it was)", 0, 1, 1, () => StallTuning.Gradual, v => StallTuning.Gradual = v);
-            Add(stall, "Stalls at alpha (deg; the limit is 24)", 26, 50, 0.5f, () => StallTuning.BreakAlpha * d, v => StallTuning.BreakAlpha = v / d);
-            Add(stall, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => StallTuning.Creep * d, v => StallTuning.Creep = v / d);
-            Add(stall, "Stall sets in over (s)", 0.02f, 1, 0.02f, () => StallTuning.Ease, v => StallTuning.Ease = v);
+        /// <summary>One jet's every flight number, on its own pages: "Rate lift", "Rate drag"...</summary>
+        private static void AddJet(AircraftDef def)
+        {
+            const float d = SimMath.Rad2Deg;
+            var f = def.Frame;
+            var c = def.Fbw;
+            void On(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply) => Add(JetPage(def, page), label, min, max, step, get, apply);
+
+            const string lift = LiftPage;
+            On(lift, "Lift slope, flow attached (CL per rad)", 1, 7, 0.05f, () => f.Lift.Slope, v => f.Lift.Slope = v);
+            for (int i = 0; i < LiftCurve.PointAngles.Length; i++)
+            {
+                int k = i;
+                On(lift, $"CL at {LiftCurve.PointAngles[k]:0} deg", 0, 3, 0.01f, () => f.Lift[k], v => f.Lift[k] = v);
+            }
+            On(lift, "CL of the separated wing (x sin 2 alpha)", 0, 1.2f, 0.01f, () => f.Lift.SeparatedLift, v => f.Lift.SeparatedLift = v);
+            On(lift, "CLq: lift from pitch rate", -10, 40, 0.5f, () => f.CLq, v => f.CLq = v);
+            On(lift, "CLde: lift from elevator (/rad)", -2, 2, 0.05f, () => f.CLde, v => f.CLde = v);
+            On(lift, "Wing area (m2)", 15, 120, 0.2f, () => f.WingArea, v => f.WingArea = v);
+
+            const string drag = "drag, thrust";
+            On(drag, "CD0: clean drag (x0.001)", 5, 60, 0.5f, () => f.CD0 * 1000f, v => f.CD0 = v / 1000f);
+            On(drag, "K: turning drag (x CL squared)", 0.02f, 0.6f, 0.001f, () => f.InducedDrag, v => f.InducedDrag = v);
+            On(drag, "Sound barrier drag (x0.001)", 0, 80, 1, () => f.WaveDrag * 1000f, v => f.WaveDrag = v / 1000f);
+            On(drag, "Drag from sideslip (/rad2)", 0, 3, 0.05f, () => f.CDb2, v => f.CDb2 = v);
+            On(drag, "Drag of the separated wing (x sin2 alpha)", 0, 3, 0.05f, () => f.SeparatedDrag, v => f.SeparatedDrag = v);
+            On(drag, "Speed brake (m2 of drag)", 0, 20, 0.5f, () => f.BrakeArea, v => f.BrakeArea = v);
+            On(drag, "Mass without weapons (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
+            On(drag, "Dry thrust (kN)", 10, 300, 0.2f, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
+            On(drag, "Burner thrust (kN)", 10, 500, 0.2f, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
+            On(drag, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
+            On(drag, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
+            On(drag, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
+            On(drag, "Burner boost: climb and speed up", 0, 4, 0.05f, () => f.BurnerBoost, v => f.BurnerBoost = v);
+            On(drag, "Burner boost fades from alpha (deg)", 0, 20, 0.5f, () => f.BoostFadeAlpha * d, v => f.BoostFadeAlpha = v / d);
+            On(drag, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
+
+            const string moments = "moments";
+            On(moments, "CYb: side force from sideslip (/rad)", -3, 0, 0.05f, () => f.CYb, v => f.CYb = v);
+            On(moments, "CYp: from roll rate", -2, 2, 0.05f, () => f.CYp, v => f.CYp = v);
+            On(moments, "CYr: from yaw rate", -2, 2, 0.05f, () => f.CYr, v => f.CYr = v);
+            On(moments, "CYda: from ailerons (/rad)", -1, 1, 0.01f, () => f.CYda, v => f.CYda = v);
+            On(moments, "CYdr: from rudder (/rad)", -1, 1, 0.01f, () => f.CYdr, v => f.CYdr = v);
+            On(moments, "Clb: roll from sideslip (/rad)", -0.4f, 0.2f, 0.005f, () => f.Clb, v => f.Clb = v);
+            On(moments, "Clp: roll damping", -1.5f, 0, 0.01f, () => f.Clp, v => f.Clp = v);
+            On(moments, "Clr: roll from yaw rate", -1, 1, 0.01f, () => f.Clr, v => f.Clr = v);
+            On(moments, "Clda: aileron power (/rad)", 0.02f, 1, 0.01f, () => f.Clda, v => f.Clda = v);
+            On(moments, "Cldr: roll from rudder (/rad)", -0.2f, 0.2f, 0.005f, () => f.Cldr, v => f.Cldr = v);
+            On(moments, "Cm0: nose-up trim", -0.1f, 0.1f, 0.002f, () => f.Cm0, v => f.Cm0 = v);
+            On(moments, "Cma: pitch stability (/rad, - is stable)", -2, 0.5f, 0.01f, () => f.Cma, v => f.Cma = v);
+            On(moments, "Cmq: pitch damping", -20, 0, 0.1f, () => f.Cmq, v => f.Cmq = v);
+            On(moments, "Cmde: elevator power (/rad)", 0.1f, 3, 0.05f, () => f.Cmde, v => f.Cmde = v);
+            On(moments, "Cnb: yaw stability (/rad, + is stable)", -0.1f, 0.6f, 0.01f, () => f.Cnb, v => f.Cnb = v);
+            On(moments, "Cnp: yaw from roll rate", -1, 1, 0.01f, () => f.Cnp, v => f.Cnp = v);
+            On(moments, "Cnr: yaw damping", -3, 0, 0.05f, () => f.Cnr, v => f.Cnr = v);
+            On(moments, "Cnda: yaw from ailerons (/rad)", -0.2f, 0.2f, 0.005f, () => f.Cnda, v => f.Cnda = v);
+            On(moments, "Cndr: rudder power (/rad)", 0.02f, 0.5f, 0.01f, () => f.Cndr, v => f.Cndr = v);
+            On(moments, "Roll inertia (t m2)", 2, 100, 0.5f, () => f.RollInertia / 1000f, v => f.RollInertia = v * 1000f);
+            On(moments, "Pitch inertia (t m2)", 10, 400, 1, () => f.PitchInertia / 1000f, v => f.PitchInertia = v * 1000f);
+            On(moments, "Yaw inertia (t m2)", 10, 400, 1, () => f.YawInertia / 1000f, v => f.YawInertia = v * 1000f);
+            On(moments, "Control surface travel (deg)", 5, 45, 0.5f, () => f.SurfaceLimit * d, v => f.SurfaceLimit = v / d);
+            On(moments, "Control surface speed (deg/s)", 20, 300, 5, () => f.SurfaceRate * d, v => f.SurfaceRate = v / d);
+
+            const string stall = "stall";
+            On(stall, "Leading edge starts to separate (deg)", 2, 40, 0.5f, () => f.LeadingEdgeStart * d, v => f.LeadingEdgeStart = v / d);
+            On(stall, "Leading edge all separated (deg)", 3, 45, 0.5f, () => f.LeadingEdgeFull * d, v => f.LeadingEdgeFull = v / d);
+            On(stall, "Suction lost by then (share)", 0, 1, 0.05f, () => f.SuctionLost, v => f.SuctionLost = v);
+            On(stall, "The wing lets go at (deg)", 15, 80, 0.5f, () => f.BreakAngle * d, v => f.BreakAngle = v / d);
+            On(stall, "Flow comes back below (deg)", 2, 60, 0.5f, () => f.ReattachAngle * d, v => f.ReattachAngle = v / d);
+            On(stall, "The wing lets go over (s)", 0.02f, 1, 0.02f, () => f.BreakTime, v => f.BreakTime = v);
+            On(stall, "Flow back above x stall speed", 0.8f, 4, 0.05f, () => f.RecoverSpeed, v => f.RecoverSpeed = v);
+            On(stall, "Flow back no sooner than (s)", 0, 10, 0.1f, () => f.StallMinTime, v => f.StallMinTime = v);
+            On(stall, "Flow back at any speed after (s)", 0.5f, 15, 0.5f, () => f.LongestHang, v => f.LongestHang = v);
+            On(stall, "Separation lag (chords flown)", 0, 20, 0.2f, () => f.SeparationLag, v => f.SeparationLag = v);
+            On(stall, "Separation delay in a pull (chords flown)", 0, 20, 0.2f, () => f.SeparationDelay, v => f.SeparationDelay = v);
+            On(stall, "Tail power left, stalled (share)", 0.05f, 1, 0.05f, () => f.StallElevator, v => f.StallElevator = v);
+            On(stall, "Aileron power left, stalled (share)", 0.05f, 1, 0.05f, () => f.StallAileron, v => f.StallAileron = v);
+            On(stall, "Computer flies the stall (0: the stick)", 0, 1, 1, () => c.StallControl, v => c.StallControl = v);
+            On(stall, "Nose-down break", 0, 1, 0.01f, () => f.StallPitchBreak, v => f.StallPitchBreak = v);
+            On(stall, "Nose falls to (deg below the horizon)", 10, 90, 1, () => f.StallDive * d, v => f.StallDive = v / d);
+            On(stall, "Wing drop (roll)", 0, 0.2f, 0.005f, () => f.WingDrop, v => f.WingDrop = v);
+            On(stall, "Wing drop dies away over (s)", 0.05f, 3, 0.05f, () => f.WingDropTime, v => f.WingDropTime = v);
+            On(stall, "Stall horn from alpha, limiter off (deg)", 5, 60, 0.5f, () => c.StallWarnAlpha * d, v => c.StallWarnAlpha = v / d);
+
+            const string computer = "computer";
+            On(computer, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
+            On(computer, "Limiter-off g (x max g)", 1, 2, 0.05f, () => c.OverG, v => c.OverG = v);
+            On(computer, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
+            On(computer, "Max angle of attack (deg)", 8, 60, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
+            On(computer, "Limiter-off angle of attack (deg)", 25, 90, 1f, () => c.OverAlpha * d, v => c.OverAlpha = v / d);
+            On(computer, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => c.PastLimitRate * d, v => c.PastLimitRate = v / d);
+            On(computer, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
+            On(computer, "Pitch sharpness", 1, 15, 0.25f, () => c.PitchSharpness, v => c.PitchSharpness = v);
+            On(computer, "Pitch braking share", 0.1f, 1, 0.05f, () => c.PitchBrakeShare, v => c.PitchBrakeShare = v);
+            On(computer, "Roll sharpness", 2, 25, 0.5f, () => c.RollSharpness, v => c.RollSharpness = v);
+            On(computer, "Stick curve (1 = linear)", 1, 3, 0.1f, () => c.StickExpo, v => c.StickExpo = v);
+            On(computer, "Stick smoothing (ms)", 0, 300, 5, () => c.StickSmoothing * 1000f, v => c.StickSmoothing = v / 1000f);
+            On(computer, "Sideslip correction sharpness", 0.5f, 8, 0.1f, () => c.SlipSharpness, v => c.SlipSharpness = v);
+            On(computer, "Rudder braking share", 0.1f, 1, 0.05f, () => c.YawBrakeShare, v => c.YawBrakeShare = v);
+            On(computer, "Self-levelling strength", 0, 5, 0.1f, () => c.LevelStrength, v => c.LevelStrength = v);
+            On(computer, "Self-levelling up to bank (deg)", 5, 180, 5, () => c.LevelMaxBank * d, v => c.LevelMaxBank = v / d);
+            On(computer, "Cruise power, triggers released", 0, 1, 0.02f, () => c.CruiseThrottle, v => c.CruiseThrottle = v);
         }
+
+        /// <summary>The name, after the jet's, of the page that sets its lift plot (the dev menu draws the plot there).</summary>
+        public const string LiftPage = "lift";
 
         /// <summary>Extra values owned by the game layer (the camera).</summary>
         public static void AddExternal(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
@@ -303,7 +353,7 @@ namespace AllTheCircles.Sim
         {
             var sb = new StringBuilder();
             foreach (var t in All)
-                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(FormatExact(t.Get())).Append('\n');
+                if (!t.Local && t.Changed) sb.Append(t.Key).Append(" = ").Append(FormatExact(t.At(t.StepsOf(t.Get())))).Append('\n');
             return sb.ToString();
         }
 
@@ -335,37 +385,38 @@ namespace AllTheCircles.Sim
         public static string FormatExact(float v) => v.ToString("R", CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// <see cref="ExportShared"/> text as (index, value) pairs, the index counting only the shared values in registration
-        /// order (the same in every copy of one build), so the host's values fit one packet however many it changed.
+        /// <see cref="ExportShared"/> text as (index, steps from the default) pairs in index order, the index counting only the
+        /// shared values in registration order (the same in every copy of one build), so the host's values fit one packet
+        /// however many it changed.
         /// </summary>
-        public static List<(int Index, float Value)> SharedPairs(string text)
+        public static List<(int Index, int Steps)> SharedPairs(string text)
         {
-            var pairs = new List<(int, float)>();
+            var values = new Dictionary<string, float>();
             foreach (var line in (text ?? "").Split('\n'))
             {
                 int eq = line.LastIndexOf('=');
-                if (eq < 0) continue;
-                string key = line.Substring(0, eq).Trim();
-                if (!float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v)) continue;
-                int i = 0;
-                foreach (var t in All)
-                {
-                    if (t.Local) continue;
-                    if (t.Key == key) { pairs.Add((i, v)); break; }
-                    i++;
-                }
+                if (eq >= 0 && float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && float.IsFinite(v))
+                    values[line.Substring(0, eq).Trim()] = v;
+            }
+            var pairs = new List<(int, int)>();
+            int i = 0;
+            foreach (var t in All)
+            {
+                if (t.Local) continue;
+                if (values.TryGetValue(t.Key, out float v)) pairs.Add((i, t.StepsOf(v)));
+                i++;
             }
             return pairs;
         }
 
         /// <summary>The <see cref="ExportShared"/> text <see cref="SharedPairs"/> came from. Unknown indexes are skipped.</summary>
-        public static string SharedText(IEnumerable<(int Index, float Value)> pairs)
+        public static string SharedText(IEnumerable<(int Index, int Steps)> pairs)
         {
             var shared = new List<Tunable>();
             foreach (var t in All) if (!t.Local) shared.Add(t);
             var sb = new StringBuilder();
-            foreach (var (i, v) in pairs)
-                if (i >= 0 && i < shared.Count && float.IsFinite(v)) sb.Append(shared[i].Key).Append(" = ").Append(FormatExact(v)).Append('\n');
+            foreach (var (i, n) in pairs)
+                if (i >= 0 && i < shared.Count) sb.Append(shared[i].Key).Append(" = ").Append(FormatExact(shared[i].At(n))).Append('\n');
             return sb.ToString();
         }
     }

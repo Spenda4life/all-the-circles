@@ -559,11 +559,12 @@ void fragment() {
             Rotation = new Vector3(N(10f), N(20f) * 0.5f, N(30f) * 1.6f) * size;
 
             float alpha = Mathf.Abs(b.Alpha), limit = b.Fbw.MaxAlpha;
-            float sheet = Mathf.Clamp((alpha - b.Frame.SuctionLossStart) / Mathf.Max(limit - b.Frame.SuctionLossStart, 0.01f), 0f, 1f);
+            float sheet = Mathf.Clamp((alpha - b.Frame.LeadingEdgeStart) / Mathf.Max(limit - b.Frame.LeadingEdgeStart, 0.01f), 0f, 1f);
             float puff = 1f - 0.45f * Mathf.Clamp(0.5f + N(40f), 0f, 1f); // it tears off in gusts, not as a steady film
             float wing = Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), Mathf.Pow(sheet, 1.5f) * air * puff) * damp;
-            float from = limit - 0.06f; // 3.5° short of the limit
-            float cloud = Mathf.Clamp((alpha - from) / Mathf.Max(b.BreakAngle - from, 0.01f), 0f, 1f);
+            // The cloud is the flow leaving the wing: from what has separated just short of the limit (3.5°) to where the wing lets go.
+            float from = 1f - b.Frame.Lift.SteadyAttached(limit - 0.06f);
+            float cloud = Mathf.Clamp((b.Separated - from) / Mathf.Max(1f - b.Frame.Lift.SteadyAttached(b.Frame.BreakAngle) - from, 0.01f), 0f, 1f);
             return (wing, Mathf.Pow(cloud, 1.3f) * (0.4f + 0.6f * puff) * air * Mathf.Max(damp, 0.6f));
         }
 
@@ -611,8 +612,8 @@ void fragment() {
             // rise) to the stall it thickens, whatever the g, as long as the air is moving fast enough to show it.
             float q = 0.5f * Atmosphere.Density(b.Position.Y) * b.Speed * b.Speed;
             float air = Mathf.Clamp(q / 2500f, 0f, 1f);
-            float bleed = Mathf.Clamp((Mathf.Abs(b.Alpha) - b.Frame.SuctionLossStart) / Mathf.Max(b.Frame.StallAngle - b.Frame.SuctionLossStart, 0.01f), 0f, 1f) * air;
-            float wing = Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp, stall = Mathf.Max(b.PastLimit, b.Stall) * air * Mathf.Max(damp, 0.6f);
+            float bleed = Mathf.Clamp((Mathf.Abs(b.Alpha) - b.Frame.LeadingEdgeStart) / Mathf.Max(b.Frame.Lift.CriticalAngle - b.Frame.LeadingEdgeStart, 0.01f), 0f, 1f) * air;
+            float wing = Mathf.Max(Mathf.Clamp((b.G - 4.5f) / 3f, 0f, 1f), bleed) * damp, stall = Mathf.Max(b.PastLimit, b.Separated) * air * Mathf.Max(damp, 0.6f);
             if (StallFeel.New) (wing, stall) = BuffetLook(b, damp, air, dt, frozen);
             else Rotation = Vector3.Zero;
             _vapour.Set(wing, stall, dt, frozen);

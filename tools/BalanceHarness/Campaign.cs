@@ -36,6 +36,7 @@ static class Campaign
             char op = p.Name[^1];
             if (op != '*' && op != '+' && op != '=') throw new ArgumentException($"{p.Name}: end the key with *, + or =");
             string name = p.Name[..^1];
+            if (name == "LiftFlat") { list.Add(new Tweak { Op = op, Value = p.Value.GetSingle() }); continue; }
             var f = typeof(Airframe).GetField(name) ?? typeof(FlyByWire).GetField(name) ?? throw new ArgumentException($"{name}: no such Airframe or FlyByWire field");
             if (f.FieldType != typeof(float)) throw new ArgumentException($"{name}: not a number");
             list.Add(new Tweak { Field = f, Op = op, Value = p.Value.GetSingle() });
@@ -47,6 +48,7 @@ static class Campaign
     {
         foreach (var t in tweaks)
         {
+            if (t.Field == null) { if (o is Airframe af) { var pts = af.Lift.Points; for (int i = 6; i < pts.Length; i++) pts[i] = pts[5] * t.Value; af.Lift.Points = pts; } continue; }
             if (t.Field.DeclaringType != o.GetType()) continue;
             float v = (float)t.Field.GetValue(o);
             t.Field.SetValue(o, t.Op == '*' ? v * t.Value : t.Op == '+' ? v + t.Value : t.Value);
@@ -55,9 +57,9 @@ static class Campaign
 
     static void SetJet(AircraftDef def, List<Tweak> tweaks)
     {
-        if (tweaks.Count == 0) { def.FrameTweak = null; def.FbwTweak = null; return; }
-        def.FrameTweak = f => Apply(f, tweaks);
-        def.FbwTweak = c => Apply(c, tweaks);
+        bool rate = def.Type == AircraftType.RateJet;
+        def.Frame = rate ? JetAero.RateJet() : JetAero.RadiusJet(); def.Fbw = rate ? JetAero.RateJetComputer() : JetAero.RadiusJetComputer();
+        Apply(def.Frame, tweaks); Apply(def.Fbw, tweaks);
     }
 
     /// <summary>Sets SimConfig (or "Gun.x", "Threat.x", "Missile.x") values by name; returns what they were, to put back.</summary>
@@ -156,6 +158,7 @@ static class Campaign
                     });
                     foreach (var l in lines) sb.AppendLine(l);
                     int w0 = lines.Count(l => l.Split(',')[3] == "0"), w1 = lines.Count(l => l.Split(',')[3] == "1");
+                    note.Append($" [radius past 27 deg {HighTicks / 60.0 / lines.Length:0.0} s a fight, its gun kills within 2.5 s of it {HighKills}]"); HighTicks = HighKills = 0;
                     note.Append($" {row} {w0}/{w1}/{lines.Length - w0 - w1}");
                 }
             }
@@ -173,6 +176,7 @@ static class Campaign
     }
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Why = Environment.GetEnvironmentVariable("WHY") != null ? new() : null;
+    static long HighTicks, HighKills;
     static string F(float x) => float.IsNaN(x) ? "" : x.ToString("0.###", CultureInfo.InvariantCulture);
 
     /// <summary>Flies the match and writes the fight's line (after trial,row,seed). Jet 0 is the rate jet, 1 the radius jet. Times after the pass are from the first pass.</summary>
@@ -187,11 +191,12 @@ static class Campaign
         float eh0 = nan, eh1 = nan;
         int shot = -1, six = -1; float shotT = nan, sixT = nan; var hold = new float[2];
         int m0 = jet[0].Missiles, m1 = jet[1].Missiles;
-        float turnSame = 0f, turnOpp = 0f;
+        float turnSame = 0f, turnOpp = 0f, lastHigh = -99f; int highA = 0;
         while (w.State == MatchState.Running)
         {
             w.Tick(SimConfig.Dt);
             w.Events.Clear();
+            if (jet[1].Body.Alpha > 0.47f) { lastHigh = w.Time; highA++; }
             if (!jet[0].Alive || !jet[1].Alive) continue;
             var gap = jet[1].Position - jet[0].Position;
             float d = gap.Length();
@@ -242,6 +247,7 @@ static class Campaign
                 }
             }
         }
+        System.Threading.Interlocked.Add(ref HighTicks, highA);
         int ft = turnSame + turnOpp < 1f ? 0 : turnSame > turnOpp ? 1 : -1;
         int win = w.Winner;
         int winner = win < 0 ? -1 : jet[0].Team == win ? 0 : 1;
@@ -253,6 +259,7 @@ static class Campaign
             var loser = jet[1 - winner];
             string cause = loser.DeathCause ?? "";
             kill = cause.EndsWith("(guns)") ? "gun" : cause.EndsWith("(missile)") ? "missile" : cause.StartsWith("collided") ? "collision" : cause == World.SamKill ? "arena" : "ground";
+            if (winner == 1 && kill == "gun" && w.Time - lastHigh < 2.5f) System.Threading.Interlocked.Increment(ref HighKills);
             if (kill == "gun") headOn = SimMath.Angle(loser.Forward, jet[winner].Position - loser.Position) < 60f * SimMath.Deg2Rad;
         }
         var c = new List<string>

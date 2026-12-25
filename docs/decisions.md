@@ -1930,3 +1930,22 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
+
+## 2026-12-25: Each jet its own aerodynamics; the stall and the buffet come from flow separation
+
+**Owner's ask (by voice).** Each jet gets its own full flight characteristics, tuned independently, as the six classical force and moment coefficients and the rates. The critical angle of attack comes from the jet's CL against alpha plot and the hysteresis; the buffet is a result of flow separating off the wing, the same separation that stalls it. Start as close to today as possible, then tune. The flight computer can still control the jet past the stall.
+
+**Decisions (agent).**
+
+- **Two complete jets, not one airframe with multipliers** (`JetAero`). Shared sliders and the `Extra*` offsets are gone; each jet has five F1 pages. A test moves every slider of one jet and checks that the other's stay put.
+- **The plot is 12 points a jet**, and the critical angle is its peak. The share of attached flow is worked back from the plot with Kirchhoff's relation, `CL = CLalpha alpha ((1 + sqrt x) / 2)^2`, so lift, buffet, horn and drag can't disagree about where the wing separates. A formula with an angle and a steepness would have been fewer numbers, but could not follow today's curve or a real jet's plot.
+- **Two separations.** The leading edge's from 12° (drag rise and light buffet, lift kept, as on a thin swept wing with a strake) and the wing's own from about 16° (lift lost, buffet to full).
+- **The hysteresis is a latch at 35°, back under 12°.** Goman and Khrabrov's model gives a loop only in quick motions; with their time constants at a real wing's 4 chords the loop here is a few hundredths of a second. They are in, as sliders, at 0, because more adds 5 to 10% lift in a quick pull inside the limit, which is balance.
+- **Drag no longer dips past the peak.** Between 24° and 30° the old drag fell by 12% while the wing stalled. Now it keeps rising or stays level. At the 24° limit the rate jet's drag is within 1% of before and the radius jet's within 2%.
+- **`StallTuning` and the switch back to the old sudden stall are removed.** Each number is the jet's own now.
+- **Kept, though not physics:** at least 1.2 s stalled, the nose pushed toward the ground, one wing dropping. Without them the recovery the owner liked is gone. The wing drop is 0.095, from 0.06, because the flight computer now fights it.
+- **The lobby packet.** About twice as many shared values, so they go as whole slider steps from the default instead of floats. Protocol 34, replay version 17.
+
+**Sources.** [Goman-Khrabrov, generalised 2021](https://arxiv.org/pdf/2110.08516); F-16 wind tunnel, [NASA TP-1538](https://ntrs.nasa.gov/citations/19800005879); F/A-18 lift, [NASA](https://ntrs.nasa.gov/api/citations/19970012895/downloads/19970012895.pdf); F/A-18E wing stall, [NASA](https://ntrs.nasa.gov/api/citations/20030007921/downloads/20030007921.pdf); F/A-18 fin buffet from burst vortices, [NASA](https://ntrs.nasa.gov/api/citations/20040087341/downloads/20040087341.pdf).
+
+**Measured** (before and after). Best turn: rate jet 29.5°/s at 199 m/s, radius jet 28.1°/s at 128 m/s, unchanged; held turns 19.7 and 17.2°/s, unchanged; top speeds unchanged. Ten seconds of full pull ends within 2° of heading and 2 m/s. Limiter off to stall: 1.5 s, unchanged. Roll as the wing drops: 74 to 102°/s before, 77 to 106 after. From level flight the rate jet is out of the stall in 1.2 s where it took 2.1; from a 70° bank both take 1.7 to 1.9 s (1.8 to 2.1 before). Balance benchmark, 3,000 Hard bot fights a row, share the rate jet wins (±2): two-circle 53% and 55%, one-circle 31% and 31%, nothing set 41% and 42%.

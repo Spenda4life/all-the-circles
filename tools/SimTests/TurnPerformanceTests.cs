@@ -73,15 +73,16 @@ namespace AllTheCircles.Tests
         public void TheBuffetStartsWithTheDragRise()
         {
             var b = new FlightBody();
-            float onset = b.Frame.SuctionLossStart;
+            float onset = b.Frame.LeadingEdgeStart;
             Assert.That(b.BuffetAt(onset - 0.01f), Is.EqualTo(0f));
             Assert.That(b.BuffetAt(onset + 0.02f), Is.GreaterThan(0f));
             Assert.That(b.BuffetAt(b.Fbw.MaxAlpha), Is.EqualTo(1f).Within(1e-4f), "full shake at the alpha limit");
             float cl = b.LiftCoefficient(onset - 0.01f);
-            Assert.That(b.LiftDragCoefficient(onset - 0.01f, cl), Is.EqualTo(b.Frame.InducedDrag * cl * cl).Within(1e-6f), "below the onset: the parabola");
-            float a = b.Frame.SuctionLossFull;
-            cl = b.LiftCoefficient(a);
-            Assert.That(b.LiftDragCoefficient(a, cl), Is.EqualTo(cl * MathF.Tan(a)).Within(1e-4f), "suction all gone: CL tan(alpha)");
+            Assert.That(b.Frame.LiftDrag(onset - 0.01f, 1f), Is.EqualTo(b.Frame.InducedDrag * cl * cl).Within(1e-6f), "below the onset: the parabola");
+            float a = b.Frame.LeadingEdgeFull;
+            b.Frame.SuctionLost = 1f;
+            cl = b.Frame.Lift.Slope * a;
+            Assert.That(b.Frame.LiftDrag(a, 1f), Is.EqualTo(cl * MathF.Tan(a)).Within(1e-4f), "suction all gone: CL tan(alpha)");
         }
 
         /// <summary>The keyboard's pull (<see cref="FlightBody.BuffetStick"/>) holds the wing at the buffet onset, under the g limit.</summary>
@@ -98,9 +99,9 @@ namespace AllTheCircles.Tests
                 b.Step();
                 if (i > FlightBody.StepRate / 2) { peakAlpha = Math.Max(peakAlpha, b.Alpha); peakG = Math.Max(peakG, b.G); }
             }
-            Assert.That(peakAlpha, Is.LessThan(b.Frame.SuctionLossStart + 1f * SimMath.Deg2Rad), "no deeper than the onset");
+            Assert.That(peakAlpha, Is.LessThan(b.Frame.LeadingEdgeStart + 1f * SimMath.Deg2Rad), "no deeper than the onset");
             Assert.That(peakG, Is.LessThan(b.Fbw.MaxG + 0.3f));
-            if (speed < 220f) Assert.That(peakAlpha, Is.GreaterThan(b.Frame.SuctionLossStart - 2f * SimMath.Deg2Rad), "slow, it pulls right up to the onset");
+            if (speed < 220f) Assert.That(peakAlpha, Is.GreaterThan(b.Frame.LeadingEdgeStart - 2f * SimMath.Deg2Rad), "slow, it pulls right up to the onset");
         }
     }
 }

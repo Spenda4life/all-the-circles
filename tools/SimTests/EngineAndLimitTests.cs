@@ -49,7 +49,7 @@ namespace AllTheCircles.Tests
         {
             var b = new FlightBody { Power = 2f };
             var f = b.Frame;
-            float pulling = f.SuctionLossStart;
+            float pulling = f.LeadingEdgeStart;
             float rho = Atmosphere.SeaLevelDensity;
             float still = f.DryThrust * f.StaticDryShare + (f.BurnerThrust - f.DryThrust) * f.StaticBurnerShare;
             Assert.That(b.Thrust(rho, 0f, pulling), Is.EqualTo(still).Within(1f), "standing still: the static shares");
@@ -69,12 +69,12 @@ namespace AllTheCircles.Tests
             var b = new FlightBody { Power = 2f };
             var f = b.Frame;
             float rho = Atmosphere.SeaLevelDensity, mid = f.RamMach / 2f, all = f.BurnerThrust - f.DryThrust;
-            float clean = b.Thrust(rho, mid, 0.05f), hard = b.Thrust(rho, mid, f.SuctionLossStart);
+            float clean = b.Thrust(rho, mid, 0.05f), hard = b.Thrust(rho, mid, f.LeadingEdgeStart);
             Assert.That(clean - hard, Is.EqualTo(f.BurnerBoost * all).Within(1f), "all of it climbing, none at the buffet onset");
-            Assert.That(b.Thrust(rho, 0f, 0f), Is.EqualTo(b.Thrust(rho, 0f, f.SuctionLossStart)).Within(1f), "none standing still");
+            Assert.That(b.Thrust(rho, 0f, 0f), Is.EqualTo(b.Thrust(rho, 0f, f.LeadingEdgeStart)).Within(1f), "none standing still");
             Assert.That(b.Thrust(rho, f.RamMach, 0f), Is.EqualTo(f.BurnerThrust).Within(1f), "none at RamMach: top speed is unchanged");
             b.Power = 1f;
-            Assert.That(b.Thrust(rho, mid, 0.05f), Is.EqualTo(b.Thrust(rho, mid, f.SuctionLossStart)).Within(1f), "none on dry power");
+            Assert.That(b.Thrust(rho, mid, 0.05f), Is.EqualTo(b.Thrust(rho, mid, f.LeadingEdgeStart)).Within(1f), "none on dry power");
         }
 
         /// <summary>Low and slow, the burner gets a radius jet its speed back (owner's ask, 2026-12-23), still later than a rate jet.</summary>
@@ -195,7 +195,7 @@ namespace AllTheCircles.Tests
             float alpha = 0f;
             Fly(b, 3f, new PilotInput { Pitch = 1f, Throttle = 1f }, () => alpha = MathF.Max(alpha, b.Alpha));
             Assert.That(alpha, Is.EqualTo(b.Fbw.MaxAlpha).Within(0.04f), "flies at the alpha limit");
-            Assert.That(alpha, Is.LessThan(b.Frame.StallAngle), "short of the stall");
+            Assert.That(alpha, Is.LessThan(b.Frame.BreakAngle), "short of where the wing lets go");
         }
 
         [Test]
@@ -240,7 +240,7 @@ namespace AllTheCircles.Tests
             var c = new FlyByWire();
             Assert.That(c.MaxG, Is.EqualTo(9f));
             Assert.That(c.MinG, Is.EqualTo(-3f));
-            Assert.That(c.MaxAlpha, Is.LessThan(new Airframe().StallAngle), "the alpha limit sits short of the stall");
+            Assert.That(c.MaxAlpha, Is.LessThan(new Airframe().BreakAngle), "the alpha limit sits short of the stall");
         }
     }
 }
