@@ -73,6 +73,9 @@ using AllTheCircles.Sim.Flight;
 //   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
 //   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
 
+Campaign.ApplyEnv();
+if (args.Length > 0 && args[0] == "nose") return NoseProbe.Run();
+if (args.Length > 0 && args[0] == "teamjets") return TeamJets.Run(args[1..]);
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
 if (compareAt >= 0)
@@ -99,6 +102,7 @@ bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 BotLevels.Default = 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
+if (argList.Count > 1 && argList[0] == "camp") return Campaign.Run(argList[1], argList.Count > 2 ? argList[2] : ".");
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");

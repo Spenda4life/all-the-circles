@@ -56,6 +56,8 @@ namespace AllTheCircles.Sim
         public float ExtraBoost = 0f;
         /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
         public float ExtraG = 0f;
+        public System.Action<Flight.Airframe> FrameTweak;
+        public System.Action<Flight.FlyByWire> FbwTweak;
 
         /// <summary>
         /// How it flies: a fresh copy of the shared airframe with this jet's changes. Built each time it is asked for, so dev-menu
@@ -68,6 +70,7 @@ namespace AllTheCircles.Sim
                 var f = Flight.FlightDefaults.Frame.Clone();
                 f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
                 f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale; f.BurnerBoost += ExtraBoost;
+                FrameTweak?.Invoke(f);
                 return f;
             }
         }
@@ -77,9 +80,10 @@ namespace AllTheCircles.Sim
         {
             get
             {
-                if (ExtraG == 0f) return Flight.FlightDefaults.Fbw;
+                if (ExtraG == 0f && FbwTweak == null) return Flight.FlightDefaults.Fbw;
                 var c = Flight.FlightDefaults.Fbw.Clone();
                 c.MaxG += ExtraG;
+                FbwTweak?.Invoke(c);
                 return c;
             }
         }
@@ -364,6 +368,7 @@ namespace AllTheCircles.Sim
         public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
+        public static bool BotPinRoles = false;
         public static bool BotMatchupRate = true; // read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed
         public static float BotRateFloor = 0.85f, BotRateResume = 1.05f; // harness probe: x corner speed where a rate fighter unloads, and where it fights again
         public static float SlowAlphaQ0 = 2000f, SlowAlphaQ1 = 0f, SlowAlphaShare = 0.5f; // harness probe: slow-flight alpha limit (Q1 0: off)

@@ -36,6 +36,8 @@ namespace AllTheCircles.Sim
             float edge = SimConfig.BotEdge;
             bool slash = turn < 1f - edge && speed > 1f + edge;
             bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
+            if (SimConfig.BotPinRoles && me.Type != them.Type && me.Type != AircraftType.Base && them.Type != AircraftType.Base)
+                return new Matchup(turn, speed, false, ripple, me.Type == AircraftType.RateJet, me.Type == AircraftType.RadiusJet);
             float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs: corner speed over best rate
             return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge && !slash, speed < 1f - edge && wide < 1f - edge);
         }

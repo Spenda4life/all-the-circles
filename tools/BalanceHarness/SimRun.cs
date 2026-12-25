@@ -412,7 +412,7 @@ static class SimRun
     /// The game's 1v1 bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
     /// <see cref="OnlineHost.CreateMatch"/> draws it for a team with no people (same stream, same order).
     /// </summary>
-    static MatchStart GameStart(int seed)
+    internal static MatchStart GameStart(int seed)
     {
         var s = new MatchStart { Seed = seed, TeamSize = 1 };
         var pick = new SimRandom(seed ^ 0x5bd1e995);
@@ -421,7 +421,7 @@ static class SimRun
     }
 
     /// <summary>The first <paramref name="n"/> seeds from <paramref name="first"/> whose 1v1 jet draw is one rate jet against one radius jet.</summary>
-    static int[] MatchSeeds(int first, int n)
+    internal static int[] MatchSeeds(int first, int n)
     {
         var seeds = new List<int>(n);
         for (int seed = first; seeds.Count < n; seed++)
@@ -572,7 +572,7 @@ static class SimRun
     /// turning the same way round, each across the other's tail; one-circle is one turning each way, both to the same side
     /// of the pass, nose to nose. Which way round is the seed's, so neither jet nor side gets the better half.
     /// </summary>
-    sealed class FirstTurnSteer
+    internal sealed class FirstTurnSteer
     {
         const float Turned = 90f, GiveUpS = 8f;
         readonly Aircraft[] _jet;
@@ -582,6 +582,7 @@ static class SimRun
         readonly float[] _turned = new float[2];
         bool _started;
 
+        public static FirstTurnSteer For(string t, Aircraft[] jet, int seed) => For(new Condition { FirstTurn = t, EveryTurn = t != null }, jet, seed);
         FirstTurnSteer(Aircraft[] jet, bool two, int side, bool every) { _jet = jet; _two = two; _side = side; _every = every; }
 
         public static FirstTurnSteer For(Condition c, Aircraft[] jet, int seed) => c.FirstTurn switch
