@@ -1930,3 +1930,17 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
+
+## 2026-12-25: Attack and defend on an island, in two rounds
+
+**Decision (owner).** "Attack and defend needs a different map. The attackers should spawn farther out in a random direction each time (20 miles) and the airbase should be on an island That the defenders spawn at. No SAM sites for attack and defend, instead it should be a timer for reinforcements to show up ( a carrier battle group is moving in to help defend). After the first round it should immediately switch attack/defend roles to complete a match". This replaces the field near the arena's middle, the levelled ground, the starts and the 8-minute limit of the entry above.
+
+**Decisions (agent).** What the owner left open:
+
+- **20 miles is 20 nautical miles** (37 km), as the TSD's rings are.
+- **The carrier group takes 6 minutes, replaces the 8-minute limit too, and can be seen**: on the water and on the TSD. It only ends the round. Ships that shoot would decide fights before they arrive.
+- **What wins a match when each team won one round:** both took the base, the sooner; both held it, the more damage done; then who shot the attackers down sooner; else a draw. When the first attackers take the base the second round stops at their time, since it is decided then.
+- **One fixed island**, not one per seed: the ground is the same on every machine without sending it, and the attackers' direction already changes the approach.
+- **Each round is its own match underneath** (its own seed, replay and match start, which says how the first ended). A friend who left between the rounds keeps a bot in the seat.
+- **110 health per attacker (was 130), one missile kept for the defenders (was two).** These are the numbers that put matches near even between Hard bots.
+- **Bot defenders patrol toward the attackers and turn back when the base is hit.** Circling as before, a lone defender was often pointing away when the attacker came by, and attackers won 95% of 1v1s.

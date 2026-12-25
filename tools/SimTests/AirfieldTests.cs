@@ -99,21 +99,17 @@ namespace AllTheCircles.Tests
         [Test]
         public void WhoDefendsIsAFairDrawAndTheSameOnBothEnds()
         {
-            int blue = 0, runs = 0, swappedBlue = 0, swapped = 0;
+            int blue = 0, runs = 0;
             const int n = 7000;
             for (int seed = 1; seed <= n; seed++)
             {
                 int d = World.DefenderOf(seed);
                 if (d == 0) blue++;
                 if (seed > 1 && d != World.DefenderOf(seed - 1)) runs++;
-                // Not tied to which end of the spot team 0 has, which is drawn from the same seed.
-                var spot = StartSpots.Of(seed);
-                if (!StartSpots.All.Any(s => s.Name == spot.Name && s.Heading == spot.Heading)) { swapped++; if (d == 0) swappedBlue++; }
             }
-            TestContext.WriteLine($"REPORT blue defends {blue} of {n}, changes from one seed to the next {runs}, blue with the ends swapped {swappedBlue} of {swapped}");
+            TestContext.WriteLine($"REPORT blue defends {blue} of {n}, changes from one seed to the next {runs}");
             Assert.That(blue, Is.InRange(n * 0.47f, n * 0.53f));
             Assert.That(runs, Is.InRange(n * 0.47f, n * 0.53f), "a host plays seeds in a row");
-            Assert.That(swappedBlue, Is.InRange(swapped * 0.46f, swapped * 0.54f));
 
             for (int seed = 1; seed <= 20; seed++)
             {
@@ -128,7 +124,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void DefendersStartBehindTheFieldAndAttackersAcrossTheArena([Values(0, 1)] int defenders)
+        public void DefendersStartOverTheIslandAndAttackersFarOut([Values(0, 1)] int defenders)
         {
             var w = MatchSetup.Create(Start(SeedFor(defenders), 4), Terrain.Shared);
             var ahead = new[] { SimMath.Flat(w.Aircraft[0].Forward), SimMath.Flat(w.Aircraft[4].Forward) };
@@ -143,59 +139,175 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void EveryStartSpotHasADryLevelFieldWithinReach()
+        public void AttackersComeFromAnyDirectionAndAnotherEachRound()
         {
-            var map = Terrain.Shared;
-            foreach (var spot in StartSpots.All)
+            var from = new int[8];
+            int same = 0;
+            for (int seed = 1; seed <= 400; seed++)
             {
-                var land = map.At(spot);
-                var (at, heading) = World.FindField(land);
-                var t = land.Levelled(at.X, at.Z, at.Y, AirfieldDef.PadRadius, AirfieldDef.PadBlend);
-                float before = World.Roughness(land, at, heading), after = World.Roughness(t, at, heading);
-                TestContext.WriteLine($"REPORT {spot.Name}: field {SimMath.Flat(at).Length():0} m from the middle at {at.Y:0} m, heading {heading * SimMath.Rad2Deg:0}, ground under the runway {before:0.0} m rough, {after:0.00} m levelled");
-                Assert.That(SimMath.Flat(at).Length(), Is.LessThanOrEqualTo(AirfieldDef.SearchRadius).And.LessThan(SimConfig.SamStopRadius - SimConfig.SamReach), "outside every SAM site's reach at the end");
-                Assert.That(at.Y, Is.GreaterThan(3f), "dry");
-                Assert.That(before, Is.LessThan(200f), "how much of the hill the pad takes: the worst is South coast");
-                Assert.That(after, Is.LessThan(0.01f), "level under the runway and the buildings");
-                for (float r = 0; r <= 600f; r += 50f)
-                    for (int k = 0; k < 16; k++)
-                    {
-                        Vector3 p = at + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 8f) * r;
-                        Assert.That(t.Surface(p.X, p.Z), Is.EqualTo(at.Y).Within(0.01f), $"{spot.Name} {r} m out");
-                    }
-                Vector3 far = at + new Vector3(AirfieldDef.PadBlend + 2f * Terrain.Cell, 0f, 0f);
-                Assert.That(t.Height(far.X, far.Z), Is.EqualTo(land.Height(far.X, far.Z)), "the map's own past the blend");
-                Assert.That(t.Heights, Is.SameAs(map.Heights));
-
-                // The same from ground that has the pad already (the debrief builds its world so), and with the ends swapped.
-                Assert.That(World.FindField(t.At(spot)), Is.EqualTo((at, heading)));
-                Assert.That(World.FindField(map.At(spot.Swapped())), Is.EqualTo((at, heading)));
+                var start = Start(seed, 1);
+                var one = MatchSetup.Create(start, null);
+                one.State = MatchState.Over;
+                one.Winner = 0;
+                one.Ticks = 9000;
+                var two = MatchSetup.Create(start.NextRound(one), null);
+                float Bearing(World w)
+                {
+                    var p = w.Aircraft.Single(a => a.Team != w.DefendingTeam).Position;
+                    Assert.That(SimMath.Flat(p).Length(), Is.EqualTo(20f * 1852f).Within(50f), "20 nautical miles");
+                    return (MathF.Atan2(p.X, p.Z) / (2f * MathF.PI) + 1f) % 1f;
+                }
+                float b1 = Bearing(one), b2 = Bearing(two);
+                from[(int)(b1 * 8f) % 8]++;
+                from[(int)(b2 * 8f) % 8]++;
+                if (MathF.Abs(b1 - b2) < 0.02f) same++;
             }
+            TestContext.WriteLine($"REPORT attackers from each eighth of the compass: {string.Join(", ", from)}; two rounds from the same side {same} of 400");
+            Assert.That(from.Min(), Is.GreaterThan(70), "100 expected");
+            Assert.That(same, Is.LessThan(40));
         }
 
-        /// <summary>
-        /// Each end finds the field for itself, so two machines whose sines differ in the last bit must not pick two places. The
-        /// map and its spots are fixed: at every one the best place must beat every other by far more than rounding.
-        /// </summary>
         [Test]
-        public void TheFieldsPlaceDoesNotHangOnRounding()
+        public void TheBaseIsOnALevelPlainOfAnIslandWithSeaRoundIt()
         {
-            foreach (var spot in StartSpots.All)
+            var t = Terrain.Island;
+            float peak = 0f;
+            for (int k = 0; k < 180; k++)
             {
-                var land = Terrain.Shared.At(spot);
-                var (at, heading) = World.FindField(land);
-                float best = World.Roughness(land, at, heading) + World.SiteCost(land, at), second = float.MaxValue;
-                for (int i = -20; i <= 20; i++)
-                    for (int j = -20; j <= 20; j++)
-                        for (int k = 0; k < 6; k++)
-                        {
-                            var p = new Vector3(i * 200f, 0f, j * 200f);
-                            float h = k * MathF.PI / 6f;
-                            if (p.Length() > AirfieldDef.SearchRadius || (p == SimMath.Flat(at) && h == heading)) continue;
-                            second = Math.Min(second, World.Roughness(land, p, h) + World.SiteCost(land, p));
-                        }
-                TestContext.WriteLine($"REPORT {spot.Name}: {best:0.000} m, the next best {second:0.000} m");
-                Assert.That(second - best, Is.GreaterThan(0.005f), spot.Name);
+                Vector3 way = SimMath.Yaw(SimMath.Forward, k * MathF.PI / 90f);
+                for (float r = 0; r < Terrain.OpenSea; r += 100f)
+                {
+                    float h = t.Height(way.X * r, way.Z * r);
+                    if (r <= 900f) Assert.That(h, Is.EqualTo(Terrain.PlainHeight).Within(0.01f), $"level {r} m out, {k * 2} degrees");
+                    if (r >= Terrain.IslandReach + 100f) Assert.That(h, Is.LessThan(-100f), $"deep water {r} m out, {k * 2} degrees");
+                    peak = Math.Max(peak, h);
+                }
+            }
+            TestContext.WriteLine($"REPORT the island's highest point: {peak:0} m");
+            Assert.That(peak, Is.InRange(500f, SimConfig.SweepFloor - 300f), "hills to hide behind, all of them under the radar floor");
+            var w = MatchSetup.Create(Start(3), Terrain.Shared);
+            Assert.That(w.Terrain, Is.SameAs(t));
+            Assert.That(w.Airfield.Position, Is.EqualTo(new Vector3(0f, Terrain.PlainHeight, 0f)));
+            Assert.That(MatchSetup.Create(new MatchStart { Seed = 3 }, Terrain.Shared).Terrain.Heights, Is.SameAs(Terrain.Shared.Heights), "every other mode keeps its map");
+        }
+
+        [Test]
+        public void NoSamSitesComeHoweverLongOrFar()
+        {
+            var w = Parked();
+            w.TimeLimit = 1000f;
+            w.Time = 400f;
+            foreach (var a in w.Aircraft) a.Body.Reset(new Vector3(60000f, 3000f, a.Id * 500f), SimMath.Forward, 250f);
+            var seen = Run(w, 30f);
+            Assert.That(seen.Any(e => e.Type == SimEventType.MissileLaunched), Is.False);
+            Assert.That(SamSites.Room(w, w.Get(0).Position, w.Time), Is.EqualTo(float.PositiveInfinity));
+        }
+
+        [Test]
+        public void TheCarrierGroupIsThereWhenTheTimeIsUpAndNeverAground([Values(1, 2, 3, 4, 5, 6)] int seed)
+        {
+            var w = MatchSetup.Create(Start(seed), Terrain.Shared);
+            Assert.That(w.TimeLimit, Is.EqualTo(GroundDefs.Airfield.Reinforcements).And.EqualTo(w.ReinforcementsAt));
+            var attackers = SimMath.Flat(w.Aircraft.First(a => a.Team != w.DefendingTeam).Position);
+            for (int i = 0; i < CarrierGroup.Places.Length; i++)
+                for (float t = 0f; t <= w.TimeLimit; t += 10f)
+                {
+                    Vector3 p = CarrierGroup.Position(w, i, t);
+                    Assert.That(w.Terrain.Height(p.X, p.Z), Is.LessThan(-50f), $"ship {i} at {t} s");
+                    Assert.That(Vector3.Dot(p, attackers), Is.LessThan(0f), "from the side the attackers don't come from");
+                }
+            Assert.That(CarrierGroup.Position(w, 0, w.TimeLimit).Length(), Is.EqualTo(CarrierGroup.Arrives).Within(1f));
+        }
+
+        // ------------------------------------------------------------------ two rounds
+
+        private static World Ended(MatchStart s, int winner, float seconds, float left)
+        {
+            var w = MatchSetup.Create(s, null);
+            w.State = MatchState.Over;
+            w.Winner = winner;
+            w.Time = seconds;
+            w.Airfield.Health = left * w.Airfield.MaxHealth;
+            return w;
+        }
+
+        [Test]
+        public void TheSecondRoundChangesSidesAndNothingElse()
+        {
+            var start = Start(SeedFor(0), 3);
+            start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 1, Name = "Ann", Jet = AircraftType.RadiusJet });
+            var one = Ended(start, 1, 200f, 0f);
+            Assert.That((one.Round, one.RoundToCome, one.DefendingTeam), Is.EqualTo((0, true, 0)));
+            var next = start.NextRound(one);
+            Assert.That((start.Round, next.Round, next.Valid()), Is.EqualTo((0, 1, true)), "the first round's own start is left alone");
+            var b = new ByteWriter();
+            next.Write(b);
+            var r = new ByteReader(b.Buffer, b.Length);
+            var two = MatchSetup.Create(MatchStart.Read(ref r), null);
+            Assert.That((r.Ok, r.Remaining), Is.EqualTo((true, 0)));
+            Assert.That((two.Round, two.RoundToCome, two.DefendingTeam), Is.EqualTo((1, false, 1)));
+            Assert.That(two.FirstRound, Is.EqualTo(RoundResult.Of(one)));
+            Assert.That(two.Aircraft.Select(a => (a.Id, a.Team, a.Type, a.Name)), Is.EqualTo(one.Aircraft.Select(a => (a.Id, a.Team, a.Type, a.Name))));
+            two.State = MatchState.Over;
+            Assert.That(two.RoundToCome, Is.False);
+            Assert.That(MatchSetup.Create(new MatchStart { Seed = 1 }, null).RoundToCome, Is.False);
+        }
+
+        [Test]
+        public void TheSecondAttackersHaveOnlyAsLongAsTheFirstOnesTook()
+        {
+            var start = Start(SeedFor(0));
+            var beaten = MatchSetup.Create(start.NextRound(Ended(start, 1, 200f, 0f)), null);
+            Assert.That((beaten.TimeToBeat, beaten.TimeLimit), Is.EqualTo((true, 200f)));
+            var held = MatchSetup.Create(start.NextRound(Ended(start, 0, 200f, 0.3f)), null);
+            Assert.That((held.TimeToBeat, held.TimeLimit), Is.EqualTo((false, GroundDefs.Airfield.Reinforcements)));
+        }
+
+        /// <summary>Team 0 defends the first round and attacks the second.</summary>
+        [TestCase(0, 300, 0.5f, 0, 100, 0f, 0, "won both")]
+        [TestCase(1, 300, 0f, 1, 300, 1f, 1, "won both")]
+        [TestCase(1, 200, 0f, 0, 199, 0f, 0, "both took it, the second sooner")]
+        [TestCase(1, 200, 0f, 0, 200, 0f, -1, "both took it in the same time")]
+        [TestCase(0, 360, 0.5f, 1, 360, 0.4f, 0, "both held, more damage in the second")]
+        [TestCase(0, 360, 0.3f, 1, 200, 0.4f, 1, "both held, more damage in the first")]
+        [TestCase(0, 200, 1f, 1, 190, 1f, 1, "no damage: the second defenders were done sooner")]
+        [TestCase(0, 360, 1f, 1, 360, 1f, -1, "nothing between them")]
+        public void WhoWinsTheMatch(int winner1, int s1, float left1, int winner2, int s2, float left2, int match, string why)
+        {
+            var start = Start(SeedFor(0));
+            var one = Ended(start, winner1, s1, left1);
+            Assert.That(one.FinalWinner, Is.EqualTo(winner1), "a first round's winner is the round's");
+            Assert.That(Ended(start.NextRound(one), winner2, s2, left2).FinalWinner, Is.EqualTo(match), why);
+        }
+
+        [Test]
+        public void ABrokenRoundIsRefused()
+        {
+            foreach (var (round, winner, ticks) in new[] { (2, 0, 100), (1, 2, 100), (1, 0, 0), (1, 1, -5) })
+            {
+                var s = Start(1);
+                s.Round = round;
+                s.First = new RoundResult { Winner = winner, Ticks = ticks };
+                var b = new ByteWriter();
+                s.Write(b);
+                var r = new ByteReader(b.Buffer, b.Length);
+                MatchStart.Read(ref r);
+                Assert.That(r.Ok, Is.False, $"{round} {winner} {ticks}");
+            }
+            Assert.That(new MatchStart { Round = 1 }.Valid(), Is.False, "only attack and defend has rounds");
+        }
+
+        /// <summary>A base's health survives the trip to a client as the same number of steps, or the two could name different winners.</summary>
+        [Test]
+        public void AClientReckonsWithTheHostsDamage()
+        {
+            var w = Parked();
+            var there = MatchSetup.Create(Start(SeedFor(0)), null);
+            for (float h = 0f; h <= w.Airfield.MaxHealth; h += 0.37f)
+            {
+                w.Airfield.Health = h;
+                Snapshot.FromBytes(Snapshot.Capture(w, 1).ToBytes(-1, -1)).ApplyTo(there);
+                Assert.That(RoundResult.Of(there).Left, Is.EqualTo(RoundResult.Of(w).Left), $"health {h}");
             }
         }
 
@@ -267,7 +379,7 @@ namespace AllTheCircles.Tests
             seen.AddRange(Run(w, 40f));
             Assert.That(seen.Where(e => e.Type != SimEventType.Sweep).Select(e => (e.Type, e.ActorId, e.TargetId)), Is.EqualTo(new[]
                 { (SimEventType.MissileLaunched, 2, Field), (SimEventType.MissileHit, 2, Field) }), string.Join("; ", seen.Select(e => $"{e.Type} {e.Text}")));
-            Assert.That(seen[0].Text, Does.EndWith("fired at the airfield"));
+            Assert.That(seen[0].Text, Does.EndWith("fired at the airbase"));
             Assert.That(w.Airfield.Health, Is.EqualTo(w.Airfield.MaxHealth - GroundDefs.Airfield.MissileDamage));
         }
 
@@ -290,25 +402,23 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
-        /// Shots from every side at every spot: with the field in plain sight a missile arrives; with a hill in the way it
+        /// Shots from every side: with the field in plain sight a missile arrives; with a hill in the way it
         /// flies into the hill and does nothing.
         /// </summary>
         [Test]
         public void AHillInFrontOfTheFieldStopsAMissile()
         {
             int blocked = 0, clear = 0;
-            foreach (var spot in StartSpots.All)
             {
-                int seed = 1;
-                while (StartSpots.Of(seed).Name != spot.Name || World.DefenderOf(seed) != 0) seed++;
-                for (int k = 0; k < 12; k++)
+                int seed = SeedFor(0);
+                for (int k = 0; k < 36; k++)
                     foreach (float height in new[] { 80f, 2500f })
                     {
                         var w = MatchSetup.Create(Start(seed), Terrain.Shared);
                         foreach (var j in w.Aircraft) { j.Pilot = null; j.Frozen = true; }
                         var g = w.Airfield;
                         var a = w.Get(2);
-                        Vector3 p = g.Position + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 6f) * 6000f;
+                        Vector3 p = g.Position + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 18f) * 6000f;
                         p.Y = w.Surface(p) + height;
                         float room = float.MaxValue; // the least the straight line to the field clears the ground by, short of the pad
                         for (float u = 0f; u < 0.87f; u += 0.004f) { Vector3 q = Vector3.Lerp(p, g.AimPoint, u); room = Math.Min(room, q.Y - w.Surface(q)); }
@@ -319,7 +429,7 @@ namespace AllTheCircles.Tests
                         Assert.That(w.TryFireMissile(a), Is.True);
                         w.Events.Clear();
                         var seen = Run(w, 35f);
-                        string what = $"{spot.Name}, from {k * 30}, {height} m up, room {room:0}: {string.Join("; ", seen.Select(e => e.Text))}";
+                        string what = $"from {k * 10}, {height} m up, room {room:0}: {string.Join("; ", seen.Select(e => e.Text))}";
                         if (room > 0f) { clear++; Assert.That(g.Health, Is.LessThan(g.MaxHealth), what); }
                         else
                         {
@@ -330,7 +440,7 @@ namespace AllTheCircles.Tests
                     }
             }
             TestContext.WriteLine($"REPORT {clear} shots in the clear, {blocked} behind a hill");
-            Assert.That(clear, Is.GreaterThan(40));
+            Assert.That(clear, Is.GreaterThan(30));
             Assert.That(blocked, Is.GreaterThan(5));
         }
 
@@ -406,9 +516,9 @@ namespace AllTheCircles.Tests
             Assert.That(w.Airfield.Health, Is.Zero);
             var kill = seen.Single(e => e.Type == SimEventType.GroundKill);
             Assert.That((kill.ActorId, kill.TargetId), Is.EqualTo((2, Field)));
-            Assert.That(kill.Text, Is.EqualTo("Red 1 [Red] destroyed the airfield with guns"));
+            Assert.That(kill.Text, Is.EqualTo("Red 1 [Red] destroyed the airbase with guns"));
             Assert.That(seen[^1].Type, Is.EqualTo(SimEventType.MatchOver));
-            Assert.That(seen[^1].Text, Is.EqualTo("Red team wins"));
+            Assert.That(seen[^1].Text, Is.EqualTo("Red team wins the first round"));
             Assert.That(w.Get(2).Kills, Is.Zero, "kills are jets");
         }
 
@@ -587,7 +697,7 @@ namespace AllTheCircles.Tests
             var d = Debrief.Build(_replay, Terrain.Shared);
             Assert.That((d.Held, d.Winner), Is.EqualTo((true, 1)));
             var g = d.Ground.Single();
-            Assert.That((g.Id, g.Team, g.Kind, g.Name, g.DestroyedTick), Is.EqualTo((Field, 0, GroundKind.Airfield, "Airfield", d.Ticks)));
+            Assert.That((g.Id, g.Team, g.Kind, g.Name, g.DestroyedTick), Is.EqualTo((Field, 0, GroundKind.Airfield, "Airbase", d.Ticks)));
             Assert.That(d.GroundOf(Field), Is.SameAs(g));
             Assert.That(d.GroundOf(0), Is.Null);
             for (int t = 0; t <= d.Ticks; t++) Assert.That(g.HealthAt(t), Is.EqualTo(_health[t]), $"tick {t}");
@@ -596,12 +706,12 @@ namespace AllTheCircles.Tests
             var lines = d.Events.Select(marks.LogLine).ToList();
             foreach (var l in lines) TestContext.WriteLine(l);
             Assert.That(lines.Any(l => l.What.Contains('?')), Is.False, "everything has a name");
-            Assert.That(lines.Any(l => l.What == "fired at the airfield"), Is.True);
-            Assert.That(lines.Any(l => l.What == "missile hit the airfield"), Is.True);
-            Assert.That(d.Events.Any(e => e.Kind == DebriefEventKind.GunBurst && e.TargetId == Field && e.Text.EndsWith("on the airfield")), Is.True, "a gun run");
+            Assert.That(lines.Any(l => l.What == "fired at the airbase"), Is.True);
+            Assert.That(lines.Any(l => l.What == "missile hit the airbase"), Is.True);
+            Assert.That(d.Events.Any(e => e.Kind == DebriefEventKind.GunBurst && e.TargetId == Field && e.Text.EndsWith("on the airbase")), Is.True, "a gun run");
             var gone = d.Events.Single(e => e.Kind == DebriefEventKind.GroundKill);
             Assert.That((gone.Tick, gone.TargetId, marks.TeamOf(gone)), Is.EqualTo((d.Ticks, Field, 1)));
-            Assert.That(marks.LogLine(gone).What, Does.StartWith("destroyed the airfield with "));
+            Assert.That(marks.LogLine(gone).What, Does.StartWith("destroyed the airbase with "));
             Assert.That(d.Kills, Is.Empty);
         }
 
@@ -632,7 +742,7 @@ namespace AllTheCircles.Tests
             shown.Show(d.Duration);
             Assert.That(shown.World.Airfield.Alive, Is.False);
             shown.News(2, d.Duration, feed, out _, out _, out _);
-            Assert.That(feed.Any(l => l.Contains("destroyed the airfield")), Is.True);
+            Assert.That(feed.Any(l => l.Contains("destroyed the airbase")), Is.True);
             Assert.That(flying, Is.True, "missiles after it");
         }
 

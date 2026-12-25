@@ -161,6 +161,7 @@ namespace AllTheCircles.Game
         private readonly Dictionary<int, Node3D> _missileViews = new Dictionary<int, Node3D>();
         private Node3D _worldRoot;
         private readonly SamTrucks _samTrucks = new SamTrucks();
+        private readonly CarrierShips _ships = new CarrierShips();
         private FxSystem _fx;
         private AirfieldView _field;
         private bool _fieldFell; // heard from the sim: a client's picture of its health can come a moment later
@@ -183,6 +184,7 @@ namespace AllTheCircles.Game
                 CallDeferred(MethodName.StartFlightTest);
             }
             GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
+            System.Threading.Tasks.Task.Run(() => Terrain.Island); // made ahead: a client that stops to make it at the start falls behind
             _scenery = new FlightWorld { Name = "Scenery", Terrain = Terrain };
             AddChild(_scenery);
 
@@ -195,6 +197,7 @@ namespace AllTheCircles.Game
             AddChild(_worldRoot);
             _fx = new FxSystem(_worldRoot);
             _worldRoot.AddChild(_samTrucks);
+            _worldRoot.AddChild(_ships);
 
             var hudLayer = new CanvasLayer { Name = "HudLayer" };
             AddChild(hudLayer);
@@ -314,8 +317,6 @@ namespace AllTheCircles.Game
 
         public void StartMatch()
         {
-            ClearViews();
-            KillFeed.Clear();
             _seed++;
 
             // Built from a match start as online, so a replay can build it again (issue #94): our jet first, our wingmen
@@ -323,6 +324,13 @@ namespace AllTheCircles.Game
             var start = new MatchStart { Seed = _seed, TeamSize = TeamSize, FreeForAll = FreeForAll, Airfield = Airfield && FreeForAll == 0, Level = BotLevel, Tuning = Tuning.ShareForMatch() };
             start.Humans.Add(new MatchHuman { PlayerId = 0, Slot = 0, Name = "You", Jet = PlayerJet });
             if (FreeForAll == 0 && !start.Airfield) start.Plan[1] = (int)(new SimRandom(_seed ^ 0x5bd1e995).NextUInt() % (uint)Plans.All.Count);
+            FlyOffline(start);
+        }
+
+        private void FlyOffline(MatchStart start)
+        {
+            ClearViews();
+            KillFeed.Clear();
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
@@ -376,6 +384,18 @@ namespace AllTheCircles.Game
             Phase = Phase.Playing;
             SetTsdLarge(false);
             BeginTape(start);
+        }
+
+        /// <summary>Attack and defend's first round is over, and the second is about to begin with the sides changed over.</summary>
+        public bool RoundBreak => Phase == Phase.Over && World != null && World.RoundToCome;
+        /// <summary>Seconds the first round's result is up before the second begins.</summary>
+        private const double RoundBreakSeconds = 4.0;
+
+        /// <summary>The second round, straight away: offline here, online the host begins it for everyone.</summary>
+        private void NextRound()
+        {
+            if (Server != null) FlyHosted(Server.CreateRound(World));
+            else if (!IsClient) FlyOffline(_matchStart.NextRound(World));
         }
 
         /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
@@ -589,13 +609,17 @@ namespace AllTheCircles.Game
         public void LaunchOnline()
         {
             if (Server == null) return;
-            ClearViews();
-            KillFeed.Clear();
             Server.TeamSize = TeamSize;
             Server.FreeForAll = FreeForAll;
             Server.Airfield = Airfield;
             Server.Level = BotLevel;
-            var s = Server.CreateMatch(++_seed);
+            FlyHosted(Server.CreateMatch(++_seed));
+        }
+
+        private void FlyHosted(MatchStart s)
+        {
+            ClearViews();
+            KillFeed.Clear();
             World = MatchSetup.Create(s, Terrain);
             Player = World.Get(s.SlotOf(0));
             Pilot = Player.Pilot as PlayerPilot ?? new PlayerPilot();
@@ -778,7 +802,7 @@ namespace AllTheCircles.Game
         /// The results screen can open this match's debrief: offline or hosted here and recorded, or on a client the host's
         /// (issue #139): a client fetches the host's replay as soon as the match ends, and watches the host's debrief.
         /// </summary>
-        public bool CanDebriefMatch => Phase == Phase.Over && !KillCamOn && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
+        public bool CanDebriefMatch => Phase == Phase.Over && !RoundBreak && !KillCamOn && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
 
         /// <summary>On a client: the download of this match's replay from the host, once asked for (null otherwise).</summary>
         public ReplayDownload DebriefDownload => IsClient && Client.Replay != null && Client.Replay.MatchId == Client.LastMatchId ? Client.Replay : null;
@@ -867,7 +891,7 @@ namespace AllTheCircles.Game
             if (Server != null && _hostDebrief && Phase == Phase.Over && CanDebriefMatch && Now - _overSince > 4.0) OpenMatchDebrief();
             if (!IsClient) return;
             var d = DebriefDownload;
-            if (Phase == Phase.Over && Client.LastMatchId >= 0 && d == null) { Client.FetchReplay(); d = DebriefDownload; }
+            if (Phase == Phase.Over && !RoundBreak && Client.LastMatchId >= 0 && d == null) { Client.FetchReplay(); d = DebriefDownload; }
             if (_fetchDebrief && d != null && !_fetchReported && !d.Active)
             {
                 _fetchReported = true;
@@ -1277,6 +1301,7 @@ namespace AllTheCircles.Game
                 return;
             }
 
+            if (RoundBreak && !IsClient && !KillCamOn && Now - _overSince > RoundBreakSeconds) NextRound();
             HandleGlobalKeys(covered || KillCamOn);
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
@@ -1333,7 +1358,7 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) OpenMatchDebrief();
             if (Phase == Phase.Over && !IsClient)
             {
-                if (InputReader.ActPressed(Bind.Restart)) Restart();
+                if (InputReader.ActPressed(Bind.Restart)) { if (RoundBreak) NextRound(); else Restart(); }
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
@@ -1604,6 +1629,7 @@ namespace AllTheCircles.Game
             }
 
             _samTrucks.Show(w, w.Time + (_alpha - 1f) * SimConfig.Dt);
+            _ships.Show(w, w.Time + (_alpha - 1f) * SimConfig.Dt);
             _fx.SyncBullets(w.Bullets, w == World ? 0.6f : KillCamTracer);
             _fx.SyncFlares(w.Flares, _alpha, frozen ? 0f : dt);
             _fx.Smoke.Age(frozen ? 0f : dt);
@@ -1754,7 +1780,7 @@ namespace AllTheCircles.Game
             // Without a graphics card drawing is what takes the time: only the frames up to a picture are drawn.
             RenderingServer.RenderLoopEnabled = _shot switch
             {
-                5 => _shotClock > 12.2, 6 => KillCamOfField && _killCamClock > 1f, 7 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
+                5 => _shotClock > 12.2, 6 => KillCamOfField && _killCamClock > 1f, 7 or 11 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
                 1 or 8 => _shotClock > 1.7, _ => _shotClock > 0.9,
             };
             switch (_shot)
@@ -1790,11 +1816,37 @@ namespace AllTheCircles.Game
                     if (KillCamOfField && _killCamClock > 1.3f) Save("destroyed");
                     else if (_shotClock > 20.0) { GD.Print($"[shot] the field did not fall: {Phase}, health {World.Airfield.Health}, our jet {(Player.Alive ? "up" : Player.DeathCause)}, {World.Winner}"); GetTree().Quit(1); }
                     break;
-                case 7: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
+                case 7: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("round-over"); break;
                 case 8:
-                    if (first) { while (World.DefenderOf(_seed + 1) == 1) _seed++; StartMatch(); _shotClock = 0; }
+                    if (RoundBreak) { _shotClock = 0; break; } // the game goes on to the second round by itself
                     if (_shotClock > 2.0) Save("defend-start");
                     break;
+                case 9: // the carrier group, from low over its quarter
+                    if (first)
+                    {
+                        Player.Pilot = new PosedPilot();
+                        var sail = CarrierGroup.Course(World);
+                        var at = CarrierGroup.Position(World, 0, World.Time);
+                        Player.Body.Reset(at - sail * 900f + SimMath.Yaw(sail, 1.57f) * 500f + SimMath.Up * 260f, sail * 0.9f - SimMath.Yaw(sail, 1.57f) * 0.5f - SimMath.Up * 0.2f, 200f);
+                        Player.PrevPosition = Player.Position;
+                        Player.PrevRotation = Player.Rotation;
+                        _chase.Reset(Player.Rotation.G());
+                        _shotClock = 0;
+                    }
+                    if (_shotClock > 1.0) Save("carrier-group");
+                    break;
+                case 10: // the whole island
+                    if (first)
+                    {
+                        Player.Body.Reset(new System.Numerics.Vector3(-6500f, 3000f, -8500f), new System.Numerics.Vector3(6500f, -2300f, 8500f), 200f);
+                        Player.PrevPosition = Player.Position;
+                        Player.PrevRotation = Player.Rotation;
+                        _chase.Reset(Player.Rotation.G());
+                        _shotClock = 0;
+                    }
+                    if (_shotClock > 1.0) { Save("island"); World.TimeLimit = World.Time; }
+                    break;
+                case 11: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
                 default: GetTree().Quit(); break;
             }
         }

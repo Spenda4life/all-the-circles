@@ -47,9 +47,8 @@ One team defends an airfield, the other destroys it ([design.md](design.md#attac
 - [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
 - [x] The field drawn in the debrief, with its health and the mark where it was destroyed
 - [x] Bots that attack and defend it, and their numbers in design.md
-- [ ] A look at South coast's field, which has a 710 m rise beside it
-- [ ] Bots fly into the ground more often here than in other modes (about 1% of jets at 4v4 on Hard)
-- [ ] Attackers' start distance from the field differs by up to 5 km with the end they draw: measure it from the field
+- [x] Its own island map, attackers 20 NM out in a random direction, a carrier group as the clock in place of the SAM trucks, two rounds with the sides changed over (owner, 2026-12-25)
+- [ ] Even out attacking by team size with Hard bots (71% at 2v2, 41% at 4v4)
 - [ ] Play-tested
 
 ## Paused: find the game

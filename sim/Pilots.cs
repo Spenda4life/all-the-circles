@@ -252,7 +252,7 @@ namespace AllTheCircles.Sim
         {
             Vector3 flat = SimMath.Flat(me.Position);
             float r = flat.Length();
-            if (r < 1f || !SamSites.Out(w.Time + SamLookAhead)) return 0f;
+            if (r < 1f || !SamSites.Out(w, w.Time + SamLookAhead)) return 0f;
             float edge = SamSites.Edge(w, flat / r, w.Time + SamLookAhead);
             Vector3 vel = SimMath.Flat(me.Velocity);
             float outward = Math.Max(0f, Vector3.Dot(vel, flat / r));

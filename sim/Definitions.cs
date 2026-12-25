@@ -422,7 +422,7 @@ namespace AllTheCircles.Sim
         public static float BotFieldFlank = 6000f;      // m to either side of the straight way in that a team of attackers fans out
         public static float BotFieldHeight = 1000f;     // m over the ground a high attacker comes down to for its dive
         public static float BotFieldShot = 6000f;       // m: missiles go at the field from inside this
-        public static int BotFieldKeep = 2;             // missiles kept for the defenders while any fly
+        public static int BotFieldKeep = 1;             // missiles kept for the defenders while any fly
         public static float BotFieldDive = 2600f;       // m: the gun run starts here...
         public static float BotFieldClearance = 120f;   // ...and ends when a pull-out would leave only this much height
         public static float BotFieldTurnBack = 4000f;   // m past the field before it turns in again
@@ -432,7 +432,9 @@ namespace AllTheCircles.Sim
         public static float BotFieldJoin = 6000f;       // m: a person's wingmen attack the field once their leader is this near it
         public static float BotFieldLeash = 12000f;     // m from the field a defender goes after an attacker
         public static float BotFieldGuard = 1f;         // how much an attacker's distance to the field counts for a defender, against its own to it
-        public static float BotFieldPost = 4000f;       // m from the field, toward the attackers, that defenders wait
+        public static float BotFieldPost = 6000f;       // m from the field, toward the attackers, that waiting defenders fly out to and turn back from
+        public static float BotFieldAlarm = 20f;        // s after the field is hit that every defender knows...
+        public static float BotFieldSeen = 6000f;       // ...of the attackers this near it (m)
         public static float BotFieldPostHeight = 2500f; // m over the ground there
 
         // Sensors

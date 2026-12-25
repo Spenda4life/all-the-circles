@@ -188,6 +188,8 @@ namespace AllTheCircles.Sim
         /// <summary>The last tick played.</summary>
         public int Ticks;
         public int Winner = -1;
+        /// <summary>Attack and defend's round (0 or 1).</summary>
+        public int Round;
         /// <summary>The playback's state hash held at every checkpoint (false: the debrief after the first miss is not the match).</summary>
         public bool Held;
 
@@ -472,6 +474,7 @@ namespace AllTheCircles.Sim
                 int tick = w.Ticks;
                 _d.Ticks = tick;
                 SessionUpTo(w, int.MaxValue); // any left (a playback that stopped early): where the jets are now
+                _d.Round = w.Round;
                 _d.Winner = w.State == MatchState.Over ? w.Winner : -1;
                 if (_d.Frames[_d.Frames.Count - 1].Tick != tick) _d.Frames.Add(DebriefFrame.Of(w));
                 foreach (var a in w.Aircraft)

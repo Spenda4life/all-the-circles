@@ -148,6 +148,7 @@ namespace AllTheCircles.Game
 
             DrawTsdSams(w, me, z);
 
+            DrawTsdShips(w, me, z, text, large);
             DrawTsdField(w, me, z, text, large);
 
             // Enemies only the ground radar saw: a ping where it saw them, fading as it ages. No type, height or track.
@@ -311,7 +312,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawTsdSams(World w, Aircraft me, float z)
         {
-            if (!SamSites.Used) return;
+            if (!SamSites.Used(w)) return;
             float time = Mathf.Max(w.Time, SimConfig.SamSpawnTime), soon = SimConfig.SamSpawnTime - w.Time;
             if (soon > SamWarnTime) return;
             _tsdLine.Clear();

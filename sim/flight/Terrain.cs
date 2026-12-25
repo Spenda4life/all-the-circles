@@ -25,38 +25,31 @@ namespace AllTheCircles.Sim.Flight
         public float Min { get; private set; }
         public float Max { get; private set; }
 
+        private static readonly Lazy<Terrain> _island = new Lazy<Terrain>(() => new Terrain(IslandSeed, -1, true));
+        /// <summary>
+        /// Attack and defend's own map (owner, 2026-12-25): one island with the airbase on its plain at the map's middle, open
+        /// sea round it for ships, and small islands farther out so nobody crosses 20 miles of bare water.
+        /// </summary>
+        public static Terrain Island => _island.Value;
+        private const int IslandSeed = 11;
+
         public Terrain(int seed = 7) : this(seed, -1) { }
 
         /// <summary>Builds with at most <paramref name="threads"/> worker threads (-1: as many as the machine has).
         /// Every cell is computed on its own, so the heights are the same whatever the thread count.</summary>
-        public Terrain(int seed, int threads)
+        public Terrain(int seed, int threads, bool island = false)
         {
             Seed = seed;
             Heights = new float[Size * Size];
             Parallel.For(0, Size, new ParallelOptions { MaxDegreeOfParallelism = threads }, j =>
             {
                 for (int i = 0; i < Size; i++)
-                    Heights[j * Size + i] = Generate(i / (float)Size, j / (float)Size);
+                    Heights[j * Size + i] = island ? GenerateIsland(i / (float)Size, j / (float)Size) : Generate(i / (float)Size, j / (float)Size);
             });
             Min = float.MaxValue;
             Max = float.MinValue;
             foreach (float h in Heights) { Min = Math.Min(Min, h); Max = Math.Max(Max, h); }
         }
-
-        /// <summary>
-        /// Ground levelled for an airfield (<see cref="Levelled"/>), in the sim's metres: flat at <see cref="PadHeight"/>
-        /// inside <see cref="PadRadius"/>, back to the map's own by <see cref="PadBlend"/>. No pad: the radius is 0.
-        /// The game's ground shader does the same sum on the same samples, so what you see is still what you hit.
-        /// </summary>
-        public float PadX { get; private set; }
-        public float PadZ { get; private set; }
-        public float PadHeight { get; private set; }
-        public float PadRadius { get; private set; }
-        public float PadBlend { get; private set; }
-
-        /// <summary>The same ground with a level round pad in it; the map itself is not changed.</summary>
-        public Terrain Levelled(float x, float z, float height, float radius, float blend) =>
-            new Terrain(this, OriginI, OriginJ) { PadX = x, PadZ = z, PadHeight = height, PadRadius = radius, PadBlend = blend };
 
         private Terrain(Terrain map, int i, int j)
         {
@@ -75,11 +68,7 @@ namespace AllTheCircles.Sim.Flight
 
         public float Sample(int i, int j)
         {
-            float h = Heights[Wrap(j + OriginJ) * Size + Wrap(i + OriginI)];
-            if (PadRadius <= 0f) return h;
-            float dx = i * Cell - PadX, dz = j * Cell - PadZ, d2 = dx * dx + dz * dz;
-            if (d2 >= PadBlend * PadBlend) return h;
-            return PadHeight + (h - PadHeight) * SmoothStep(PadRadius, PadBlend, MathF.Sqrt(d2));
+            return Heights[Wrap(j + OriginJ) * Size + Wrap(i + OriginI)];
         }
 
         /// <summary>Ground height at sim x, z (metres), bilinear between samples. Water is not included.</summary>
@@ -116,6 +105,31 @@ namespace AllTheCircles.Sim.Flight
             h += (1f - land) * isle * (280f + ridges * 1300f);
             return h;
         }
+
+        public const float PlainHeight = 22f, PlainRadius = 1000f; // m: the airbase's level ground, round the map's middle
+        /// <summary>The island ends inside this and the small ones begin outside <see cref="OpenSea"/>: between them ships have deep water (m from the middle).</summary>
+        public const float IslandReach = 7500f, OpenSea = 17500f;
+
+        /// <summary>The island map's height at a point of the tile, its middle at (0, 0).</summary>
+        private float GenerateIsland(float x, float y)
+        {
+            float east = (x < 0.5f ? x : x - 1f) * Tile, north = (y < 0.5f ? y : y - 1f) * Tile;
+            float fromBase = MathF.Sqrt(east * east + north * north);
+            if (fromBase > IslandReach)
+            {
+                float isle = SmoothStep(0.22f, 0.5f, Fbm(x, y, 11, 3, 0.45f, 71)) * SmoothStep(OpenSea, OpenSea + 2500f, fromBase);
+                return -SeaDepth + (isle > 0f ? isle * (SeaDepth + 90f + Ridged(x, y, 14, 6, 51) * 900f) : 0f);
+            }
+            // The plain lies to one side: the land's own middle, and its mountain, are north-east of it.
+            float de = east - 1400f, dn = north - 1700f;
+            float inland = 1f - MathF.Sqrt(de * de + dn * dn) / 5000f + 0.3f * Fbm(x, y, 28, 4, 0.5f, 11);
+            inland = SimMath.Lerp(-1f, inland, SmoothStep(IslandReach, IslandReach - 1500f, fromBase)); // no shore of the noise's reaches the ships
+            float land = SmoothStep(-0.08f, 0.16f, inland);
+            float h = -SeaDepth + land * (SeaDepth + 18f + 60f * SmoothStep(0.1f, 0.6f, inland) * (1f + Fbm(x, y, 40, 4, 0.5f, 23)));
+            h += SmoothStep(0.2f, 0.75f, inland) * (100f + Ridged(x, y, 22, 6, 51) * 1100f) * SmoothStep(1500f, 4200f, fromBase);
+            return PlainHeight + (h - PlainHeight) * SmoothStep(PlainRadius, 2200f, fromBase);
+        }
+        private const float SeaDepth = 200f;
 
         private float Fbm(float x, float y, int cells, int octaves, float gain, int salt)
         {
