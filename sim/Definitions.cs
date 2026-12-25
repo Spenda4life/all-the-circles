@@ -4,16 +4,15 @@ using System.Collections.Generic;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// The two jets: the rate jet turns faster on a bigger circle, the radius jet tighter and slower (docs/sims). Each is the
-    /// shared default airframe (<see cref="Flight.FlightDefaults"/>) with the numbers of the standard sim spec
-    /// (tools/BalanceHarness/sims/rate-radius-circles.json) applied, so the game flies what the sim measured.
+    /// The two jets: the rate jet turns faster on a bigger circle, the radius jet tighter and slower (docs/sims). Each has a
+    /// complete set of flight numbers of its own (<see cref="Flight.JetAero"/>).
     /// </summary>
     public enum AircraftType
     {
         RateJet = 0,
         RadiusJet = 1,
         /// <summary>
-        /// Not flown in the game: the shared default airframe itself, both jets' starting point. The harness's general modes
+        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's general modes
         /// and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
         /// </summary>
         Base = 2,
@@ -49,40 +48,12 @@ namespace AllTheCircles.Sim
         public string Name;
         public JetLook Look = JetLook.F16;
 
-        // How it differs from the shared default airframe, as the sim spec writes it (tools/BalanceHarness/SimRun.cs JetSpec).
-        public float WingScale = 1f, ThrustScale = 1f, InducedDragScale = 1f;
-        public float ExtraMass = 0f;   // kg on the empty jet
-        /// <summary>Burner boost on top of the shared <see cref="Flight.Airframe.BurnerBoost"/>, so the dev menu's slider still moves both jets.</summary>
-        public float ExtraBoost = 0f;
-        /// <summary>g on top of the shared flight computer's limit (9 g by default), so the dev menu's Max g still moves both jets.</summary>
-        public float ExtraG = 0f;
-
         /// <summary>
-        /// How it flies: a fresh copy of the shared airframe with this jet's changes. Built each time it is asked for, so dev-menu
-        /// and host tuning of the shared airframe reaches both jets (the EM diagram follows from it).
+        /// How it flies: this jet's own airframe, aerodynamics and engine, and its own flight computer (<see cref="Flight.JetAero"/>).
+        /// Every jet of the type in a match flies these very objects, so the dev menu's changes are felt at once.
         /// </summary>
-        public Flight.Airframe Frame
-        {
-            get
-            {
-                var f = Flight.FlightDefaults.Frame.Clone();
-                f.WingArea *= WingScale; f.InducedDrag *= InducedDragScale; f.EmptyMass += ExtraMass;
-                f.DryThrust *= ThrustScale; f.BurnerThrust *= ThrustScale; f.BurnerBoost += ExtraBoost;
-                return f;
-            }
-        }
-
-        /// <summary>The flight computer: the shared one, or a copy with this jet's g limit.</summary>
-        public Flight.FlyByWire Fbw
-        {
-            get
-            {
-                if (ExtraG == 0f) return Flight.FlightDefaults.Fbw;
-                var c = Flight.FlightDefaults.Fbw.Clone();
-                c.MaxG += ExtraG;
-                return c;
-            }
-        }
+        public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
+        public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
 
         // What every jet of this type takes into a match. Each one is weight, and a missile on its rail is drag too: the jet
         // gets lighter and cleaner as they go.
@@ -223,24 +194,21 @@ namespace AllTheCircles.Sim
 
     public static class AircraftDefs
     {
-        // The standard sim spec's two jets (campaign iteration 13): change them there and here together.
         public static readonly AircraftDef RateJet = new AircraftDef
         {
             Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
-            // Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.
-            WingScale = 0.85f, ThrustScale = 1.4f, ExtraG = 1.5f,
+            Frame = Flight.JetAero.RateJet(), Fbw = Flight.JetAero.RateJetComputer(),
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
             Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
-            // Big wing, smaller engine, 6.5 g: turns on the tightest circle, slower. Wins one-circle fights.
-            WingScale = 1.3f, ThrustScale = 0.8f, InducedDragScale = 1.3f, ExtraMass = 300f, ExtraG = -2.5f, ExtraBoost = 1f,
+            Frame = Flight.JetAero.RadiusJet(), Fbw = Flight.JetAero.RadiusJetComputer(),
         };
 
         public static readonly AircraftDef Base = new AircraftDef
         {
-            // The default airframe both jets are built from (harness and tests only). Four missiles, as when its numbers were measured.
+            // The default airframe both jets started from (harness and tests only). Four missiles, as when its numbers were measured.
             Type = AircraftType.Base, Name = "Base jet", Look = JetLook.F16, Missiles = 4,
         };
 

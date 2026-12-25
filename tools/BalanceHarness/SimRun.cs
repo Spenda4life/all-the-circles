@@ -75,6 +75,8 @@ static class SimRun
     public sealed class JetSpec
     {
         public string Name = "jet";
+        /// <summary>"RateJet" or "RadiusJet": the game's own jet as it is, and the changes to the default airframe below are not used.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter))] public AircraftType? Game = null;
         /// <summary>x the default wing area.</summary>
         public float Wing = 1f;
         /// <summary>x the default dry and burner thrust.</summary>
@@ -83,7 +85,7 @@ static class SimRun
         public float InducedDrag = 1f;
         /// <summary>kg on top of the default empty mass.</summary>
         public float ExtraMass = 0f;
-        /// <summary>Burner boost on top of the default (AircraftDef.ExtraBoost).</summary>
+        /// <summary>Burner boost on top of the default.</summary>
         public float ExtraBoost = 0f;
         /// <summary>The flight computer's g limit (null: the default).</summary>
         public float? MaxG;
@@ -243,7 +245,7 @@ static class SimRun
         var spec = JsonSerializer.Deserialize<Spec>(File.ReadAllText(specPath), Json);
         if (fights.HasValue) spec.Restrictions.Fights = fights.Value;
         if (spec.Aircraft.Jets.Count != 2) throw new ArgumentException("aircraft.jets must list exactly two jets");
-        foreach (var j in spec.Aircraft.Jets) j.MaxG ??= FlightDefaults.Fbw.MaxG;
+        foreach (var j in spec.Aircraft.Jets) j.MaxG ??= j.Game is AircraftType game ? AircraftDefs.Get(game).Fbw.MaxG : FlightDefaults.Fbw.MaxG;
         foreach (var j in spec.Aircraft.Jets) if (!spec.Strategy.Jets.ContainsKey(j.Name)) spec.Strategy.Jets[j.Name] = new BotPlan();
         if (spec.Conditions.Count == 0) spec.Conditions.Add(new Condition { Label = spec.Restrictions.Circle });
         foreach (var c in spec.Conditions) { c.Circle ??= spec.Restrictions.Circle; c.Weapons ??= spec.Restrictions.Weapons; c.Label ??= c.FirstTurn ?? c.Circle; CheckFirstTurn(c); }
@@ -445,7 +447,11 @@ static class SimRun
         return res;
     }
 
-    static Jets.Variant ToVariant(JetSpec j) => new Jets.Variant
+    static Jets.Variant ToVariant(JetSpec j) => j.Game is AircraftType game ? new Jets.Variant
+    {
+        Name = j.Name, Buys = "", Pays = "", Missiles = j.Missiles,
+        Change = _ => AircraftDefs.Get(game).Frame.Clone(), ChangeFbw = _ => AircraftDefs.Get(game).Fbw.Clone(),
+    } : new Jets.Variant
     {
         Name = j.Name, Buys = "", Pays = "", Missiles = j.Missiles,
         Change = f =>
@@ -721,7 +727,7 @@ static class SimRun
         md.AppendLine();
         md.AppendLine("| Jet | Wing area | Thrust | Induced drag | Extra mass kg | Extra burner boost | g limit | Missiles |");
         md.AppendLine("|---|---|---|---|---|---|---|---|");
-        foreach (var j in spec.Aircraft.Jets) md.AppendLine($"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.ExtraBoost:0.##} | {j.MaxG:0.#} | {j.Missiles} |");
+        foreach (var j in spec.Aircraft.Jets) md.AppendLine(j.Game != null ? $"| {j.Name} | the game's own (sim/flight/JetAero.cs) | | | | | {j.MaxG:0.#} | {j.Missiles} |" : $"| {j.Name} | x{j.Wing:0.##} | x{j.Thrust:0.##} | x{j.InducedDrag:0.##} | {j.ExtraMass:0} | {j.ExtraBoost:0.##} | {j.MaxG:0.#} | {j.Missiles} |");
         var fr = spec.Aircraft.Common;
         md.AppendLine();
         md.AppendLine($"Both jets: departure {(fr.DepartBelowStall > 0f ? $"below {fr.DepartBelowStall:0.##} x the 1 g stall speed, {fr.DepartSeconds:0.#} s" : "off")}; slow-flight alpha cut {(fr.SlowAlphaFromPa > 0f ? $"from {fr.SlowAlphaFromPa:0} Pa to {fr.SlowAlphaShare:0.##} of the limit at {fr.SlowAlphaToPa:0} Pa" : "off")}.");

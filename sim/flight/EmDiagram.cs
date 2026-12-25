@@ -131,7 +131,7 @@ namespace AllTheCircles.Sim.Flight
             float qs = 0.5f * rho * speed * speed * b.Frame.WingArea;
             float cl = Math.Abs(g) * _weight / qs;
             // Invert the lift curve on its rising side (up to the stall), where it is monotonic.
-            float lo = 0f, hi = b.Frame.StallAngle;
+            float lo = 0f, hi = b.Frame.Lift.CriticalAngle;
             if (b.LiftCoefficient(hi) <= cl) lo = hi;
             else
                 for (int i = 0; i < 30; i++)
@@ -139,7 +139,7 @@ namespace AllTheCircles.Sim.Flight
                     float mid = 0.5f * (lo + hi);
                     if (b.LiftCoefficient(mid) < cl) lo = mid; else hi = mid;
                 }
-            float drag = qs * b.DragCoefficient(lo, 0f, mach, b.LiftCoefficient(lo));
+            float drag = qs * b.DragCoefficient(lo, 0f, mach);
             return speed * (b.Thrust(rho, mach, lo) - drag) / _weight;
         }
 
@@ -150,7 +150,7 @@ namespace AllTheCircles.Sim.Flight
         private static float SustainedG(FlightBody b, float v, float qs, float weight, float mach)
         {
             float rho = Atmosphere.Density(b.Position.Y);
-            float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach, b.LiftCoefficient(alpha));
+            float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach);
             float lo = 0f, hi = b.Fbw.MaxAlpha;
             if (Excess(lo) < 0f) return 0f;
             if (Excess(hi) < 0f)

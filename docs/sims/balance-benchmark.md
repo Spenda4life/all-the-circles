@@ -8,8 +8,8 @@ The game's own 1v1 bot match, rate jet against radius jet. In the first two rows
 
 | Jet | Wing area | Thrust | Induced drag | Extra mass kg | Extra burner boost | g limit | Missiles |
 |---|---|---|---|---|---|---|---|
-| rate jet | x0.85 | x1.4 | x1 | 0 | 0 | 10.5 | 2 |
-| radius jet | x1.3 | x0.8 | x1.3 | 300 | 1 | 6.5 | 2 |
+| rate jet | the game's own (sim/flight/JetAero.cs) | | | | | 10.5 | 2 |
+| radius jet | the game's own (sim/flight/JetAero.cs) | | | | | 6.5 | 2 |
 
 Both jets: departure off; slow-flight alpha cut off.
 
@@ -28,7 +28,7 @@ Both bots: matchup read from the best turn rate; a chosen circle is held until t
 - Gun damage 4 a hit (25 hits kill); head-on gun shots allowed.
 - Start: opposite headings 150-400 m abeam, 3000-6000 m up (±30 m each), entry 1.1 x each jet's own corner speed.
 - 3,000 fights a row, seeds from 10001; time limit 480 s (draw).
-- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as rate jet) against its radius jet (as radius jet), the game's bot defaults (`BotStyle.Full`), loadout (`Loadouts.Game`: two missiles) and rounds, its spawn 30 km apart, its time limit (480 s) and the SAM ring, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.
+- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as rate jet) against its radius jet (as radius jet), the game's bot defaults (`BotStyle.Full`), two missiles each and rounds, its spawn 30 km apart, its time limit (480 s) and the SAM sites, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.
 
 <details><summary>Spec file (resolved)</summary>
 
@@ -47,8 +47,9 @@ Both bots: matchup read from the best turn rate; a chosen circle is held until t
     "jets": [
       {
         "name": "rate jet",
-        "wing": 0.85,
-        "thrust": 1.4,
+        "game": "RateJet",
+        "wing": 1,
+        "thrust": 1,
         "inducedDrag": 1,
         "extraMass": 0,
         "extraBoost": 0,
@@ -57,11 +58,12 @@ Both bots: matchup read from the best turn rate; a chosen circle is held until t
       },
       {
         "name": "radius jet",
-        "wing": 1.3,
-        "thrust": 0.8,
-        "inducedDrag": 1.3,
-        "extraMass": 300,
-        "extraBoost": 1,
+        "game": "RadiusJet",
+        "wing": 1,
+        "thrust": 1,
+        "inducedDrag": 1,
+        "extraMass": 0,
+        "extraBoost": 0,
         "maxG": 6.5,
         "missiles": 2
       }
@@ -151,8 +153,8 @@ Both bots: matchup read from the best turn rate; a chosen circle is held until t
 
 | Jet | Mass kg | Wing loading kg/m2 | g limit | Corner m/s | Best turn deg/s | Sustained deg/s at m/s | Top speed m/s |
 |---|---|---|---|---|---|---|
-| rate jet | 9302 | 210 | 10.5 | 197 | 29.9 | 20.7 at 220 | 551 |
-| radius jet | 9602 | 142 | 6.5 | 127 | 28.4 | 18.1 at 190 | 341 |
+| rate jet | 9332 | 211 | 10.5 | 197 | 29.8 | 20.6 at 225 | 551 |
+| radius jet | 9632 | 142 | 6.5 | 127 | 28.3 | 18.0 at 190 | 341 |
 
 ## Results
 
@@ -162,9 +164,9 @@ Each row is 3,000 fights: the first 3,000 seeds from 10001 whose jet draw is one
 
 | Condition | rate jet wins | Draws | Kills by rate jet: gun / missile / ground | Kills by radius jet: gun / missile / ground | First shot: rate jet / radius jet / none | First to the six: rate jet / radius jet / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Set to two-circle | **61%** ±2 | 5% | 114 / 1613 / 13 | 133 / 967 / 0 | 53% / 47% / 1 | 35% / 65% / 1167 | 22% | 178 / 215 | 96% | 77% |
-| Set to one-circle | **42%** ±2 | 27% | 49 / 848 / 19 | 286 / 987 / 3 | 46% / 54% / 1 | 14% / 86% / 1532 | 36% | 335 / 315 | 6% | 24% |
-| Today's game, nothing set | **47%** ±2 | 18% | 70 / 1066 / 17 | 231 / 1063 / 2 | 51% / 49% / 2 | 21% / 79% / 1311 | 31% | 238 / 273 | 50% | 38% |
+| Set to two-circle | **55%** ±2 | 13% | 964 / 439 / 44 | 766 / 408 / 1 | 77% / 23% / 1 | 43% / 57% / 992 | 31% | 210 / 250 | 98% | 80% |
+| Set to one-circle | **31%** ±2 | 35% | 345 / 203 / 64 | 1099 / 247 / 4 | 76% / 24% / 1 | 26% / 74% / 1927 | 60% | 352 / 331 | 5% | 23% |
+| Today's game, nothing set | **42%** ±2 | 24% | 610 / 296 / 56 | 991 / 321 / 7 | 75% / 25% / 0 | 31% / 69% / 1354 | 40% | 272 / 290 | 57% | 43% |
 
 ## Benchmark
 
@@ -172,34 +174,34 @@ The first turn is set, half the fights to each kind; the bots fly everything aft
 
 | Fights | rate jet wins | Goal | Went as set, of decided | rate jet wins, went as set or not |
 |---|---|---|---|---|
-| All | **51%** | 50% | | 52% |
-| Two-circle | **62%** ±2 | 70% | 96% (2,735) | 61% |
-| One-circle | **41%** ±2 | 30% | 93% (2,050) | 42% |
+| All | **42%** | 50% | | 43% |
+| Two-circle | **55%** ±2 | 70% | 96% (2,518) | 55% |
+| One-circle | **29%** ±2 | 30% | 93% (1,831) | 31% |
 
 ## Detail by row
 
-**Set to two-circle**: rate jet 1741, radius jet 1100, draws 159.
-- Kills: rate jet gun 114, missile 1613, ground 13, arena 1; radius jet gun 133, missile 967.
-- First shot after a median 73 s; first to the six after a median 151 s. Match length median 178 s, mean 215 s.
-- Wins by the circle the first pass went into: two-circle 2735 decided fights, rate jet wins 62%; one-circle 101, radius jet wins 57%; no clear first turn 5.
-- Seat check: team 0 wins 49% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 143 of 3000.
-- Kills by the arena (the SAM ring): rate jet 1, radius jet 0; collisions 0.
+**Set to two-circle**: rate jet 1449, radius jet 1175, draws 376.
+- Kills: rate jet gun 964, missile 439, ground 44, arena 2; radius jet gun 766, missile 408, ground 1.
+- First shot after a median 71 s; first to the six after a median 167 s. Match length median 210 s, mean 250 s.
+- Wins by the circle the first pass went into: two-circle 2518 decided fights, rate jet wins 55%; one-circle 61, radius jet wins 59%; no clear first turn 45.
+- Seat check: team 0 wins 49% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 369 of 3000.
+- Kills by the SAM sites: rate jet 2, radius jet 0; collisions 0.
 
 
-**Set to one-circle**: rate jet 919, radius jet 1276, draws 805.
-- Kills: rate jet gun 49, missile 848, ground 19, arena 3; radius jet gun 286, missile 987, ground 3.
-- First shot after a median 72 s; first to the six after a median 159 s. Match length median 335 s, mean 315 s.
-- Wins by the circle the first pass went into: two-circle 141 decided fights, rate jet wins 52%; one-circle 2050, radius jet wins 59%; no clear first turn 4.
-- Seat check: team 0 wins 50% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 763 of 3000.
-- Kills by the arena (the SAM ring): rate jet 3, radius jet 0; collisions 0.
+**Set to one-circle**: rate jet 612, radius jet 1351, draws 1037.
+- Kills: rate jet gun 345, missile 203, ground 64; radius jet gun 1099, missile 247, ground 4, arena 1.
+- First shot after a median 71 s; first to the six after a median 186 s. Match length median 352 s, mean 331 s.
+- Wins by the circle the first pass went into: two-circle 87 decided fights, rate jet wins 43%; one-circle 1831, radius jet wins 71%; no clear first turn 45.
+- Seat check: team 0 wins 48% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 1007 of 3000.
+- Kills by the SAM sites: rate jet 0, radius jet 1; collisions 0.
 
 
-**Today's game, nothing set**: rate jet 1155, radius jet 1296, draws 549.
-- Kills: rate jet gun 70, missile 1066, ground 17, arena 2; radius jet gun 231, missile 1063, ground 2.
-- First shot after a median 72 s; first to the six after a median 153 s. Match length median 238 s, mean 273 s.
-- Wins by the circle the first pass went into: two-circle 1232 decided fights, rate jet wins 55%; one-circle 1213, radius jet wins 62%; no clear first turn 6.
-- Seat check: team 0 wins 51% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 530 of 3000.
-- Kills by the arena (the SAM ring): rate jet 2, radius jet 0; collisions 0.
+**Today's game, nothing set**: rate jet 963, radius jet 1320, draws 717.
+- Kills: rate jet gun 610, missile 296, ground 56, arena 1; radius jet gun 991, missile 321, ground 7, arena 1.
+- First shot after a median 71 s; first to the six after a median 161 s. Match length median 272 s, mean 290 s.
+- Wins by the circle the first pass went into: two-circle 1272 decided fights, rate jet wins 48%; one-circle 965, radius jet wins 68%; no clear first turn 46.
+- Seat check: team 0 wins 49% ±2 of decided fights, whichever jet it flew. Ended at the time limit: 701 of 3000.
+- Kills by the SAM sites: rate jet 1, radius jet 1; collisions 0.
 
 
 ## Definitions

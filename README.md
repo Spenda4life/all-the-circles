@@ -43,7 +43,7 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Flight test
-**Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet on the new physics model, no combat.
+**Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet, no combat: the rate jet, or the radius jet with `--radius` or from the pause menu. F1 there has every number of both jets, five pages each, applied as you fly.
 
 **Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
 
@@ -222,4 +222,4 @@ dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarn
 dotnet run -c Release --project tools/SoundLab     # WAVs in tools/SoundLab/out
 ```
 
-Tuning: every number lives in `sim/Definitions.cs`. Change it, rerun the harness with `--json`, and `--compare` the two runs.
+Tuning: the jets' numbers live in `sim/flight/JetAero.cs`, the rest in `sim/Definitions.cs`. Change it, rerun the harness with `--json`, and `--compare` the two runs.
