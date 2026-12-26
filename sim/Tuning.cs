@@ -172,9 +172,10 @@ namespace AllTheCircles.Sim
             Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);
             Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v);
             Add("Bots", "No burner with an armed nose behind within (deg)", 0, 90, 5, () => SimConfig.BotBurnerOff, v => SimConfig.BotBurnerOff = v);
-            // Attack and defend: the bots' two main levers (sim/BotAirfield.cs), and no more: the lobby packet has room for one more shared value (OnlineTests).
+            // Attack and defend: the bots' two main levers (sim/BotAirfield.cs), and one for each jet's own circle. No more: the lobby packet is full (OnlineTests).
             Add("Airfield", "Bots: missiles kept for the defenders", 0, 12, 1, () => SimConfig.BotFieldKeep, v => SimConfig.BotFieldKeep = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
+            Add("Bots", "Reverse out of the other jet's circle after (s)", 0, 60, 0.5f, () => SimConfig.BotCircleSwitch, v => SimConfig.BotCircleSwitch = v);
         }
 
         private static IEnumerable<AircraftDef> Jets()

@@ -1940,6 +1940,7 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Bots (agent's calls, one rule for both jets).**
 - They choose again at every pass, and between passes reverse out of the other jet's kind of fight after 2 s of it, with no shot near and the other nose at least 100° off them (`BotCircleSwitch`, `BotCircleSwitchNose`). At 60° or less the reversal costs the rate jet more than the right circle gives it.
 - The rate jet arrives faster (1.5 times its best turn speed, 1.3 before), pulls to the limit down to 0.75 times (1.1 before) and tilts the turn uphill more steeply (`BotRateZoom` 1, 0.6 before).
+- Only the 2 s joins the F1 menu (with the arrival speed, already there): the lobby packet that carries every shared value is now full, so the next one needs room made first.
 
 **Jets.** Rate jet thrust x1.4 to x1.47 (+5%). With the new bots, unrestricted fights (1,200 each) went 44% at no change, 49% at +3% and 50% at +6%. Protocol 34, replay version 17.
 
@@ -1954,3 +1955,5 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 2v2, rate pair against radius pair, 1,000 each: 44% → 54% (±3). The benchmark on its own seeds ([sims/balance-benchmark.md](sims/balance-benchmark.md), 3,000 a set) agrees: 52 / 82 / 34. Head-on gun kills stay at 27% of kills in unrestricted fights.
 
 **What it leaves.** The rate jet is over its goal in two circles, and the radius jet under its own in one (64%, goal 70). One-circle fights held to one circle still draw a third of the time.
+
+**Online.** Harder, longer turning puts the worst-drawn gun round of the worst-case free-for-all test at up to 10.5 m from the host's (8.2 m before, six seeds each); 99% are still within a metre. Its limit goes from 10 to 12 m (owner approved, 2026-12-26).
