@@ -185,8 +185,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(17));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 16: the rate jet before its stronger engine
+            Assert.That(Replay.Version, Is.EqualTo(18));
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 17: the rate jet before its stronger engine
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

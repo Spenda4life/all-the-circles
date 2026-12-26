@@ -17,10 +17,10 @@ namespace AllTheCircles.Sim
         /// <summary>The team of a truck's missile: nobody's, so it can hurt any jet.</summary>
         public const int Team = -1;
 
-        /// <summary>A match has them (a spawn time at or past the time limit means none).</summary>
-        public static bool Used => SimConfig.SamSpawnTime < SimConfig.TimeLimit;
+        /// <summary>A match has them: not attack and defend, whose clock is the carrier group (a spawn time at or past the time limit means none).</summary>
+        public static bool Used(World w) => w.Airfield == null && SimConfig.SamSpawnTime < SimConfig.TimeLimit;
         /// <summary>The trucks are out at this time.</summary>
-        public static bool Out(float time) => Used && time >= SimConfig.SamSpawnTime;
+        public static bool Out(World w, float time) => Used(w) && time >= SimConfig.SamSpawnTime;
 
         /// <summary>How far the trucks are from the arena's middle (m).</summary>
         public static float Distance(float time)
@@ -46,7 +46,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static float Edge(World w, Vector3 direction, float time)
         {
-            if (!Out(time)) return float.PositiveInfinity;
+            if (!Out(w, time)) return float.PositiveInfinity;
             float d = Distance(time), edge = d;
             for (int i = 0; i < SimConfig.SamCount; i++)
             {

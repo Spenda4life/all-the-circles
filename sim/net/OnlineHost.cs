@@ -571,6 +571,17 @@ namespace AllTheCircles.Sim.Net
             return s;
         }
 
+        /// <summary>
+        /// Attack and defend's second round, straight after the first: the same seats with the sides changed over. Whoever dropped
+        /// out keeps theirs, flown by a bot until they are back; whoever came in meanwhile waits for the next match.
+        /// </summary>
+        public MatchStart CreateRound(World over)
+        {
+            var s = Match.NextRound(over);
+            s.MatchId = _matchCounter = (_matchCounter + 1) & 255;
+            return s;
+        }
+
         /// <summary>The game built <paramref name="world"/> from <paramref name="s"/> (with <see cref="MatchSetup.Create"/>): hand the remote seats to the network.</summary>
         public void BeginMatch(World world, MatchStart s)
         {
@@ -578,7 +589,7 @@ namespace AllTheCircles.Sim.Net
             _world = world;
             SessionEvents = new List<SessionRecord>();
             _lastSnapshot = null;
-            _departed.Clear();
+            if (s.Round == 0) _departed.Clear();
             _groundHits.Clear();
             _replayFile = null; // the last match's replay is no longer offered
             _replayMatch = -1;
@@ -598,6 +609,13 @@ namespace AllTheCircles.Sim.Net
                 p.Jet = a;
                 p.Pilot = new RemotePilot();
                 a.Pilot = p.Pilot;
+            }
+            foreach (var d in _departed) // a round went by without them
+            {
+                var a = world.Get(d.Slot);
+                a.IsPlayer = false;
+                a.Pilot = new BotBrain(a.Id * 7919) { Level = BotLevels.All[s.Level] };
+                RecordSeat(SessionEventKind.Drop, a.Id, d.Player.Name, true);
             }
         }
 

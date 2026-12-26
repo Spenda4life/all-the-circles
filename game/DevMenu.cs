@@ -22,7 +22,7 @@ namespace AllTheCircles.Game
             Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
             Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
             Tuning.AddExternal(feel, "Over-g: seconds to black out", 0.5f, 20, 0.5f, () => Blackout.FadeTime, v => Blackout.FadeTime = v);
-            Tuning.AddExternal(feel, "Over-g: seconds to see again", 0.25f, 10, 0.25f, () => Blackout.ClearTime, v => Blackout.ClearTime = v);
+            Tuning.AddExternal(feel, "Over-g: seconds to see again", 0.5f, 30, 0.5f, () => Blackout.ClearTime, v => Blackout.ClearTime = v);
             Tuning.AddExternal(feel, "Final kill replay: seconds before the hit", 0.5f, 5, 0.1f, () => KillReplay.Lead, v => KillReplay.Lead = v);
             Tuning.AddExternal(feel, "Final kill replay: speed (1 = real time)", 0.1f, 1, 0.05f, () => KillReplay.Speed, v => KillReplay.Speed = v);
             const string stall = "Stall entry";

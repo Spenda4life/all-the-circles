@@ -644,7 +644,7 @@ namespace AllTheCircles.Game
                 string status = client.HostInMatch ? "A match is on. You'll be in the next one." : $"Waiting for {client.HostName} to launch.";
                 Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>{status}</color>", _label);
                 ry += 28 * _scale;
-                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Match</color> <color=#aaaaaa>{(ffa > 0 ? $"free for all, {ffa} jets" : client.Airfield ? $"{size}v{size}, attack and defend an airfield" : $"{size}v{size}")}</color>", _label);
+                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Match</color> <color=#aaaaaa>{(ffa > 0 ? $"free for all, {ffa} jets" : client.Airfield ? $"{size}v{size}, attack and defend an airbase" : $"{size}v{size}")}</color>", _label);
                 ry += 28 * _scale;
                 Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Bots</color> <color=#aaaaaa>{BotLevels.All[client.Level].Name}, the host's pick</color>", _label);
                 ry += 36 * _scale;
@@ -817,7 +817,7 @@ namespace AllTheCircles.Game
                 Text(R(x + 1.5f * _scale, y + 1.5f * _scale, w, h), $"<color=#000000>{killer.Name}</color>", _labelCenter); // a shadow, to be read over a cloud
                 Text(R(x, y, w, h), $"<color=#{Visuals.TeamColor(killer.Team).Lightened(0.35f).ToHtml(false)}>{killer.Name}</color>", _labelCenter);
             }
-            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"{(Root.KillCamOfField ? "Airfield destroyed" : "Final kill")} · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
+            if (Button(R(W / 2f - 110 * _scale, H - 54 * _scale, 220 * _scale, 34 * _scale), $"{(Root.KillCamOfField ? "Airbase destroyed" : "Final kill")} · {InputReader.Prompt(Bind.Confirm)}: skip", _buttonCenter))
                 _pending = Root.EndKillCam;
         }
 
@@ -825,14 +825,24 @@ namespace AllTheCircles.Game
         {
             var w = Root.World;
             Fill(R(0, H * 0.3f, W, 170 * _scale), new Color(0, 0, 0, 0.6f));
-            string result = w.Winner < 0 ? "DRAW" : w.Winner == Root.Player.Team ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
+            int winner = w.FinalWinner;
+            bool won = winner == Root.Player.Team;
+            string result = Root.RoundBreak ? won ? "<color=#66ff88>ROUND 1 WON</color>" : "<color=#ff6655>ROUND 1 LOST</color>"
+                : winner < 0 ? "DRAW" : won ? "<color=#66ff88>VICTORY</color>" : "<color=#ff6655>DEFEAT</color>";
             Text(R(0, H * 0.3f + 10, W, 60 * _scale), result, _title);
             Text(R(0, H * 0.3f + 80 * _scale, W, 30 * _scale),
-                $"<color=white>{(w.Airfield != null ? $"{FieldOutcome(w)} · " : "")}{World.WinnerText(w.FreeForAll, w.Winner, id => w.Get(id).Name)} · {w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
+                $"<color=white>{(w.Airfield != null ? $"{FieldOutcome(w)} · " : "")}{(Root.RoundBreak ? "" : $"{World.WinnerText(w.FreeForAll, winner, id => w.Get(id).Name)} · ")}{w.Time:0}s · your kills: {Root.Player.Kills}{(Root.EnemyPlan != null ? $" · they flew {Root.EnemyPlan.Name}" : "")}</color>", _labelCenter);
+            if (Root.RoundBreak)
+            {
+                bool defend = w.DefendingTeam != Root.Player.Team; // the sides change over
+                Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=white>Round 2 is next: you {(defend ? "defend" : "attack")} now</color>", _labelCenter);
+                return;
+            }
             string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt(Bind.ToMenu)}: leave the game"
                 : $"{InputReader.Prompt(Bind.Restart)}: fly again · {InputReader.Prompt(Bind.ToMenu)}: {(Root.Server != null ? "lobby" : "menu")}") +
                   (Root.CanDebriefMatch ? $" · {InputReader.Prompt(Bind.OpenDebrief)}: debrief" : "");
             Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=#cccccc>{next}</color>", _labelCenter);
+            if (w.Airfield != null) Text(R(0, H * 0.3f + 141 * _scale, W, 26 * _scale), $"<color=#cccccc>{RoundsSummary(w)}</color>", _labelCenter);
             if (w.FreeForAll) Text(R(0, H * 0.3f + 141 * _scale, W, 26 * _scale), KillTable(w), _labelCenter);
             if (!Root.CanDebriefMatch) return;
             // On a client the button shows the download of the host's replay (issue #139); the host's debrief opens for
@@ -874,6 +884,7 @@ namespace AllTheCircles.Game
 
             DrawTeamStatus(w);
             DrawFieldStatus(w);
+            if (w.Airfield != null) DrawRound(w);
             DrawFeed();
             if (view.Live && Root.Client != null && Root.Client.State == OnlineClient.Status.Reconnecting)
                 Text(R(0, H * 0.3f, W, 40 * _scale), $"<color=#ffcc66>Lost the host, reconnecting… {Root.Client.ReconnectSecondsLeft:0} s</color>", _labelCenter);
@@ -1168,7 +1179,7 @@ namespace AllTheCircles.Game
             float toSpawn = SimConfig.SamSpawnTime - w.Time, room = SamSites.Room(w, me.Position, w.Time);
             if (room < 0f)
                 Text(R(0, cy, W, 40 * _scale), "IN SAM RANGE: TURN BACK", _big.With(Warn));
-            else if (SamSites.Used && toSpawn > 0f && toSpawn < SamWarnTime)
+            else if (SamSites.Used(w) && toSpawn > 0f && toSpawn < SamWarnTime)
                 Text(R(0, cy, W, 26 * _scale), $"SAM trucks arrive in {toSpawn:0}s", _labelCenter.With(Amber));
             else if (room < 3000f)
                 Text(R(0, cy, W, 26 * _scale), $"SAM range {Conv.Nm(room)}", _labelCenter.With(Amber));

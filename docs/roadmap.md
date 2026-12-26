@@ -47,9 +47,8 @@ One team defends an airfield, the other destroys it ([design.md](design.md#attac
 - [x] Online: lobby, LAN list, snapshots and events; replays, the debrief's track of its health, no final kill replay when the field ends it
 - [x] The field drawn in the debrief, with its health and the mark where it was destroyed
 - [x] Bots that attack and defend it, and their numbers in design.md
-- [ ] A look at South coast's field, which has a 710 m rise beside it
-- [ ] Bots fly into the ground more often here than in other modes (about 1% of jets at 4v4 on Hard)
-- [ ] Attackers' start distance from the field differs by up to 5 km with the end they draw: measure it from the field
+- [x] Its own island map, attackers 20 NM out in a random direction, a carrier group as the clock in place of the SAM trucks, two rounds with the sides changed over (owner, 2026-12-25)
+- [ ] Even out attacking by team size with Hard bots (71% at 2v2, 41% at 4v4)
 - [ ] Play-tested
 
 ## Paused: find the game
@@ -103,7 +102,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Limiter off (owner's ask 2026-12-12): Space or LB held lets the pull go past the 24° alpha limit to 70°, into an accelerated stall, below the corner speed only (the g limit stays): a cobra that brings the nose round 95° in 2 s from 110 m/s (59° on the limiter) for three times the energy, with a stall horn, STALL on the HUD and a big wing vapour cloud. Bots don't use it yet
 - [x] Stalls (owner's asks 2026-12-15): the stall horn starts at 21° of alpha, short of the limit; past the 27° stall the flow stays separated, the flight computer drops out, the nose breaks down and a wing drops, and the jet dives until alpha is under 12° and the speed is back (2.4 x the stall speed); hands off flies out, holding the pull keeps it stalled; HUD STALL; bots let go
 - [x] Limiter off when fast pulls to 1.5 times the g limit, energy for turn, and hard turns take a third more threat off a missile (owner's asks 2026-12-22); bots don't use it yet
-- [x] Over-g slowly blacks out the screen from the edges in, and clears when you ease off (owner's ask 2026-12-22)
+- [x] Over-g slowly blacks out the screen from the edges in, and clears when you ease off, slowly since 2026-12-25 (owner's asks 2026-12-22, 2026-12-25)
 - [x] Quick stall, horn only with the limiter off (owner's asks 2026-12-22): a wing drops at once, the nose falls about 40° below the horizon, control is back in about 2 s; a full pull on the limiter is quiet
 - [x] Clear rules (owner's ask 2026-12-23): the front page explains the game in four moving pictures (six at first; winning and the gun taken off 2026-12-24) and a controls strip, and the jet buttons show each jet from above; a donut's size shows its distance, adjustable on F1
 - [x] Range read off the TSD only (owner's ask 2026-12-22): no range on the HUD's enemy marks; round-number labelled range rings on the TSD, and a written range on enemies off its edge
