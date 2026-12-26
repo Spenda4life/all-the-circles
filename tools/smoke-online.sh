@@ -10,6 +10,7 @@
 # the teams 4 km apart) that the host records; the join copy (--netlag=50 --netloss=5) fetches the host's replay at the
 # results screen, the host opens its debrief at 8x a few seconds later (--hostdebrief), and the join copy watches it
 # (--fetchdebrief), its own dev settings differing from the host's: its debrief opens when the host's does, follows it to the end, and must still be in the game then.
+# 5 no match: --quit copies that get none (the port is taken, nobody is hosting, nobody joins) must close themselves, exit 1.
 # Exit: 0 all pass; 1 a failure (both outputs printed); 2 could not run (names what is missing); 3 only known failures.
 set -u
 
@@ -181,16 +182,38 @@ debrief() {
     RUNLOGS+=("$h" "$j")
 }
 
+# gave_up <pid> <log> <who> <why>: the copy must quit by itself with exit 1, saying why.
+gave_up() {
+    local rc; wait "$1"; rc=$?
+    [ "$rc" -eq 1 ] || fail 5 "$3 exited $rc, not 1 (137: it never quit)"
+    grep -qF "[quit] no match started ($4" "$2" || fail 5 "$3 never printed '[quit] no match started ($4'"
+    clean 5 "$2" "$3"
+}
+
+nomatch() {
+    local w="$TMP/run5-waiting.log" p="$TMP/run5-port-taken.log" j="$TMP/run5-no-host.log" wp pp jp
+    say "run 5: no match starts"
+    start "$w" 100 --host --autostart=2 --quit=5 --token=5A0A0A0A0A0A0007; wp=$STARTED
+    for _ in $(seq 1 30); do grep -q '^\[net\] host: ' "$w" && break; sleep 1; done # it has the port now
+    start "$p" 45 --host --autostart=1 --quit=5 --token=5A0A0A0A0A0A0008; pp=$STARTED
+    start "$j" 45 --join=127.0.0.1:$((PORT + 150)) --quit=5 --token=5A0A0A0A0A0A0009; jp=$STARTED
+    gave_up "$pp" "$p" "the host without a port" "Menu): Couldn't host on port"
+    gave_up "$jp" "$j" "the join copy without a host" "Menu): "
+    gave_up "$wp" "$w" "the host nobody joined" "Lobby): "
+    RUNLOGS+=("$w" "$p" "$j")
+}
+
 RUNLOGS=()
 RUN3_CANNOT=0
 pair 1
 pair 2 --netlag=100 --netloss=5
 rejoin
 debrief
+nomatch
 
 # --- Verdict ------------------------------------------------------------------------------------------------------
-for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|debrief)\]' "$f" | tail -n 4; done
-if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 4 runs (port $PORT)"; exit 0; fi
+for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|debrief|quit)\]' "$f" | tail -n 4; done
+if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 5 runs (port $PORT)"; exit 0; fi
 unknown=0
 for x in "${FAILS[@]}"; do
     known=""

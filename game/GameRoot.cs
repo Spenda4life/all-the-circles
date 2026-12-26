@@ -111,6 +111,8 @@ namespace AllTheCircles.Game
         private const string TokenPath = "user://player-token.txt";
         private int _autoLaunchPlayers;
         private float _quitAfter;
+        /// <summary>--quit: how long after launch a copy waits in the lobby (or to connect) for a match, in seconds.</summary>
+        private const double QuitWait = 60.0;
         private double _nextStats, _overSince;
         private bool _quitArmed; // --quit: a match has started, so leaving it (e.g. the host quit first) also quits
         /// <summary>--fetchdebrief (a client): watch the host's debrief, quit at its end.</summary>
@@ -247,7 +249,7 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// Online launch options: --host, --join=ADDRESS, --port=N, --name=NAME, --netlag=MS, --netloss=PERCENT, --botseat,
-        /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match), --token=HEX
+        /// --netstats, --autostart=N (host: launch once N people are in), --quit=S (quit S seconds into a match; exit 1 if none starts), --token=HEX
         /// (this copy's seat key instead of the install's, so two copies on one PC can each rejoin), --norecord (no replays or
         /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask), --noupdatecheck (don't
         /// ask GitHub whether a newer release is out, issue #127), --fetchdebrief (a client: at the results screen fetch the host's
@@ -755,6 +757,13 @@ namespace AllTheCircles.Game
             bool sharing = Server != null && now - Server.LastReplayAsk < 3.0;
             if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !sharing && !_hostDebrief && (!IsClient || !_fetchDebrief))))
             { LeaveOnline(); GetTree().Quit(); }
+            // No match, so the clock above never runs (e.g. the port was taken): don't leave the copy running for good.
+            else if (_quitAfter > 0f && !_quitArmed && _debriefArg == null && ((Phase == Phase.Menu && !Online && _shotDir == null) || now > QuitWait))
+            {
+                GD.Print($"[quit] no match started ({Phase}): {NetMessage ?? DirectNote ?? "nobody launched one"}");
+                LeaveOnline();
+                GetTree().Quit(1);
+            }
         }
 
         private void Note(string text)
