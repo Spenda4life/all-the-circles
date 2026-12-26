@@ -330,6 +330,7 @@ namespace AllTheCircles.Sim
         public static float BotExtendDryRange = 0f; // m: the run stays on dry power (no plume for a seeker) until this far from the enemy, then the burner
         public static float BotExtendG = 4f;        // g: the most the run pulls
         public static float BotExtendRunRange = 4000f; // m: the run turns back in at this range (or after ExtendTime)
+        public const float BotDeepFloor = 0.6f;     // x best turn speed: slower than this, no pull past WorkAlpha even for a shot
         public static float BotSlowShare = 0.85f;   // x best turn speed: slower than this, with no shot near, the nose goes low
         public static float BotPullDepth = 0f;      // a managed turn pulls this share of the way from the buffet onset to the alpha limit (PullRule.Manage, #125)
         public static bool BotMatchupRate = true; // read the turn edge from the best rate (Matchup.BestRate), not 1 / corner speed

@@ -85,6 +85,7 @@ namespace AllTheCircles.Sim
         private int _reactingTo = -1;
         private float _noticeAt;      // when the pilot looks round and sees the missile (sim time)
         private bool _evading;        // a seen missile is on us: no burner this tick
+        private bool _deep;           // this tick's pull is for a gun nearly on: past FlyByWire.WorkAlpha if need be
         private float _breakSide = 1f;
         private float _fireAt;
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
@@ -159,7 +160,7 @@ namespace AllTheCircles.Sim
             if (SimConfig.RadarWarning)
                 me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < SimConfig.SilentUntil;
 
-            _evading = false;
+            _evading = _deep = false;
             if (me.Incoming == null) _reactingTo = -1;
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
@@ -189,7 +190,8 @@ namespace AllTheCircles.Sim
             }
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
-            Autopilot.Steer(me, desired, ref input, maxG);
+            // Past WorkAlpha only to bring the gun on, and only with speed to spend.
+            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * SimConfig.BotDeepFloor);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
             if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * SimConfig.BotLimiterFloor)
             {
@@ -452,7 +454,7 @@ namespace AllTheCircles.Sim
                 burner = me.Speed < speed;
                 maxG = me.Body.Fbw.MaxG;
             }
-            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Pull, ref speed, ref burner, ref maxG);
+            else if (Style.Tactics) aim = Tactics(w, me, target, aim, lead, d, closing, Style.Pull, ref speed, ref burner, ref maxG, ref _deep);
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
@@ -705,13 +707,14 @@ namespace AllTheCircles.Sim
         /// nose goes a little low (the vertical, while there is height) to get the speed back.
         /// </summary>
         private static Vector3 Tactics(World w, Aircraft me, Aircraft target, Vector3 aim, Vector3 lead, float d, float closing,
-            PullRule rule, ref float speed, ref bool burner, ref float maxG)
+            PullRule rule, ref float speed, ref bool burner, ref float maxG, ref bool deep)
         {
             Vector3 dir = (target.Position - me.Position) / Math.Max(d, 1f);
             float best = me.BestTurnSpeed;
             float tail = Vector3.Dot(target.Forward, dir); // 1: dead astern of them, -1: head on
             float leadOff = SimMath.Angle(me.Forward, lead);
             bool shot = leadOff < SimConfig.BotShotCone * SimMath.Deg2Rad && d < 1600f; // the gun is nearly there: take it
+            deep = shot;
 
             if (tail > 0.2f && d < SimConfig.BotLagRange)
             {
@@ -736,7 +739,7 @@ namespace AllTheCircles.Sim
             // Pointing first matters more than speed with a gun nearly on or their nose coming round, whatever the rule.
             if (shot || Remerge(target, dir, d) || rule != PullRule.Limit && sellOut) return aim;
             // As before #125: no more g asked than the wing makes at the alpha limit (it shapes how the stick shares roll and pull).
-            if (rule == PullRule.Limit) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, me.Body.Fbw.MaxAlpha)));
+            if (rule == PullRule.Limit) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, me.Body.WorkAlpha)));
             float share = me.Speed / best;
             if (d < 3000f && share < SimConfig.BotSlowShare && Autopilot.Room(w, me) > SimConfig.BotVerticalFloor)
                 aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
@@ -777,7 +780,7 @@ namespace AllTheCircles.Sim
         private static float Reach(Aircraft a, Aircraft b, Vector3 lead)
         {
             float off = SimMath.Angle(a.Forward, lead);
-            float n = Math.Min(a.Body.Fbw.MaxG, Autopilot.LiftG(a, a.Body.Fbw.MaxAlpha));
+            float n = Math.Min(a.Body.Fbw.MaxG, Autopilot.LiftG(a, a.Body.WorkAlpha));
             float rate = SimMath.G * MathF.Sqrt(Math.Max(n * n - 1f, 0f)) / Math.Max(a.Speed, 40f);
             Vector3 r = b.Position - a.Position;
             float rr = Math.Max(r.LengthSquared(), 1f);
@@ -792,7 +795,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static float EnergyAlpha(Aircraft me)
         {
-            float onset = me.Body.Frame.LeadingEdgeStart, limit = me.Body.Fbw.MaxAlpha;
+            float onset = me.Body.Frame.LeadingEdgeStart, limit = me.Body.WorkAlpha;
             return SimMath.Lerp(Math.Min(onset, limit), limit, SimConfig.BotPullDepth);
         }
 

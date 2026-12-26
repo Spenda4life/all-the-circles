@@ -39,6 +39,37 @@ namespace AllTheCircles.Tests
             Assert.That(d.CornerSpeed / d.CornerRate, Is.LessThan(r.CornerSpeed / r.CornerRate), "the radius jet's best turn is tighter");
         }
 
+        /// <summary>The radius jet is the high-alpha jet (owner, 2026-12-26): its lift goes on rising past the rate jet's critical angle, and its limiter lets it use that.</summary>
+        [Test]
+        public void TheRadiusJetHasTheHigherCriticalAngle()
+        {
+            Airframe rate = AircraftDefs.RateJet.Frame, radius = AircraftDefs.RadiusJet.Frame;
+            Assert.That(radius.Lift.CriticalAngle * SimMath.Rad2Deg, Is.EqualTo(35f).Within(1f));
+            Assert.That(radius.Lift.CriticalAngle, Is.GreaterThan(rate.Lift.CriticalAngle + 0.15f));
+            var c = AircraftDefs.RadiusJet.Fbw;
+            Assert.That(c.MaxAlpha, Is.InRange(c.WorkAlpha + 0.05f, radius.Lift.CriticalAngle), "the limiter stops short of the stall, past the pull worth holding");
+        }
+
+        /// <summary>At the alpha limit near 80 kt the radius jet's drag takes all its thrust. A bot's steering holds a shallower angle there, so the speed comes back.</summary>
+        [Test]
+        public void SlowTheAutopilotGetsTheRadiusJetFlyingAgain()
+        {
+            var a = Jet(AircraftType.RadiusJet);
+            a.Body.Reset(new Vector3(0f, 3000f, 0f), SimMath.Forward, 45f);
+            float deepest = 0f;
+            for (int i = 0; i < 12f * FlightBody.StepRate; i++)
+            {
+                var input = new ControlInput { Throttle = 1f };
+                Autopilot.Steer(a, SimMath.Forward + new Vector3(0f, 0.3f, 0f), ref input);
+                a.Body.Input = new PilotInput { Pitch = input.Pitch, Roll = input.Roll, Throttle = 1f };
+                a.Body.Step();
+                if (i > FlightBody.StepRate) deepest = System.Math.Max(deepest, a.Body.Alpha);
+            }
+            TestContext.WriteLine($"deepest {deepest * SimMath.Rad2Deg:0.0} deg, {a.Body.Speed:0} m/s after 12 s");
+            Assert.That(deepest, Is.LessThan(a.Body.WorkAlpha + 0.05f), "no deeper than is worth holding");
+            Assert.That(a.Body.Speed, Is.GreaterThan(60f), "and the speed comes back");
+        }
+
         /// <summary>The rate jet rolls about 30% faster than it did (owner's ask, 2026-12-26), slow and in a hard pull too, where the rudder is what holds a roll back.</summary>
         [Test]
         public void TheRateJetRollsFasterInAHardPullToo([Values(110f, 160f, 300f)] float speed, [Values(0f, 1f)] float pull)

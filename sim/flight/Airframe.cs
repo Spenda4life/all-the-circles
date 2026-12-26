@@ -114,6 +114,9 @@ namespace AllTheCircles.Sim.Flight
     {
         public float MaxG = 9f, MinG = -3f;
         public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>rad: the deepest pull that is worth holding. A jet whose limit lies deeper has the rest for a shot or a dodge:
+        /// it swings the nose but costs far more speed than it turns the path. The best turn speed and the bots go by this one.</summary>
+        public float WorkAlpha = 0.42f;
         /// <summary>rad: with the limiter off, the stall horn starts this early, short of the alpha limit, and runs faster to the stall (21°).</summary>
         public float StallWarnAlpha = 0.367f;
         /// <summary>rad: the alpha limit with the limiter off (<see cref="PilotInput.OverPull"/>), deep past the stall (70°).</summary>

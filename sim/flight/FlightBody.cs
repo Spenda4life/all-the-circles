@@ -130,10 +130,14 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>
         /// The speed of the best turn here and now: the slowest at which the wing can still make the full g. Slower, the wing
-        /// runs out of lift; faster, the g limit makes the circle wider.
+        /// runs out of lift; faster, the g limit makes the circle wider. Lift is what the wing makes at the deepest pull worth
+        /// holding (<see cref="FlyByWire.WorkAlpha"/>).
         /// </summary>
         public float BestTurnSpeed => MathF.Sqrt(2f * Mass * SimMath.G * Fbw.MaxG /
-            Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(Fbw.MaxAlpha), 0.01f));
+            Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(WorkAlpha), 0.01f));
+
+        /// <summary>rad: the deepest pull worth holding, never past the alpha limit.</summary>
+        public float WorkAlpha => Math.Min(Fbw.WorkAlpha, Fbw.MaxAlpha);
 
         public float Speed => Velocity.Length();
         /// <summary>m/s²: what the speed brake alone takes off the speed right now.</summary>
@@ -547,7 +551,7 @@ namespace AllTheCircles.Sim.Flight
         }
 
         /// <summary>The g the stick asks for when centred: what holds the flight path, including in an ordinary banked turn.</summary>
-        private float HoldG()
+        public float HoldG()
         {
             float upDot = Up.Y, rightDot = Right.Y;
             float level = MathF.Sqrt(upDot * upDot + rightDot * rightDot);
