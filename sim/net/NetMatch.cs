@@ -248,7 +248,7 @@ namespace AllTheCircles.Sim.Net
                 _haveOffset = true;
                 if (Predict && me != null && me.Alive && _ack >= 0) Reconcile(me, predicted, tick, dt); // until an input is in, fly free
             }
-            else if (Predict) View.Time += dt;
+            else if (Predict && View.State == MatchState.Running) View.Time += dt; // over: the clock is part of the result
 
             if (Predict && _haveOffset) Interpolate(now, dt);
             FlyRounds(tick, dt);

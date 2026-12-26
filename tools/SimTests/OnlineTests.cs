@@ -636,6 +636,39 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
+        /// Both teams take the base, the second sooner. A client keeps saying so however long its results are up, and the seat of
+        /// a friend without a key who left in the first round is a bot's in the second.
+        /// </summary>
+        [Test]
+        public void AClientsResultOfTwoRoundsStaysTheHosts()
+        {
+            using var s = new Session(1, lag: 0.05f, loss: 0.03f);
+            s.Add(0, "Keyless");
+            s.Run(1f);
+            s.Launch(4, teamSize: 2, airfield: true);
+            s.Run(3f);
+            int seat = s.Clients[1].Jet.Id;
+            s.Wires[1].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            s.World.Airfield.Health = 0f;
+            s.Run(1f);
+            Assert.That(s.World.RoundToCome, Is.True);
+
+            s.LaunchRound();
+            var empty = s.World.Get(seat);
+            Assert.That((empty.Pilot is BotBrain, empty.IsPlayer), Is.EqualTo((true, false)), "nobody is there to fly it");
+            s.Run(4f);
+            s.World.Airfield.Health = 0f;
+            s.Run(1f);
+            var c = s.Clients[0].World;
+            Assert.That((s.World.State, s.World.FinalWinner), Is.EqualTo((MatchState.Over, s.World.Winner)), "sooner than the first");
+            var told = (c.State, c.FinalWinner, c.Ticks);
+            Assert.That(told, Is.EqualTo((s.World.State, s.World.FinalWinner, s.World.Ticks)));
+            s.Run(15f);
+            Assert.That((c.State, c.FinalWinner, c.Ticks), Is.EqualTo(told), "long after");
+        }
+
+        /// <summary>
         /// Four attackers hold their guns on the field for three seconds over a slow link. A client still hears of what comes after
         /// within a moment (every hit an event of its own, it was 6 s), and its rounds stop where the host's hit.
         /// </summary>
