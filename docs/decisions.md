@@ -1307,7 +1307,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Calls (agent).**
 - **Measured against the jet's own limit,** not a fixed g: the radius jet's over-g (9.75) is under the rate jet's ordinary limit (10.5), and the ask is about going over.
-- **From the edges in, 3 s to black, 1.5 s to clear.** The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
+- **From the edges in, 3 s to black, 1.5 s to clear** (10 s since 2026-12-25, below). The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
 - **The HUD stays on top.** A defending player still sees the missile's bar and the speed, so the price is losing sight of the fight, not of the instruments.
 - **Sight only.** No loss of control, so nothing new in the sim or online.
 
@@ -1930,3 +1930,16 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
+
+## 2026-12-25: The over-g blackout clears much more slowly
+
+**Owner's ask.** "The blackout needs to dissipate at a much slower rate. So there's like a real price to pay for overpulling."
+
+**Calls (agent).**
+- **10 s from black to clear, was 1.5 s.** Building up stays at 3 s. Coming back is over three times slower than going, so quick pulls with short rests in between add up instead of clearing each time.
+- **Easing back to the limit is enough to start clearing.** A pull at the ordinary limit neither dims the view nor holds the dark, so the price is for over-pulling alone.
+- **Spectating shows none.** Radius jet bots over-pull after the first pass, and whoever watched one would have sat in the dark for seconds they had not pulled.
+- **The debrief runs its follow view further back after a jump** (13 s, was 2 s), or skipping to a moment would show a clearer view than the player had.
+- **F1 Feel slider up to 30 s** (was 10), so it can still be made longer.
+
+**Alternatives.** A pause at full dark before it starts to clear (a second number for much the same effect); bots paying too (they don't use a screen: it would need a rule of its own, and would move the balance).
