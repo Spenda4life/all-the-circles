@@ -81,15 +81,15 @@ A team match over an island airbase, 1v1 to 4v4, offline or online (owner's asks
 - **Afterwards:** each round is its own replay; the debrief opens the second. It has the base's health at every moment and a mark where it was destroyed. A round that ends with the base has no final kill replay: it films one jet going for another.
 - **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they shoot three missiles at the base, keep one for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders fly to and fro up to 6 km out on the attackers' side, go for the one nearest the base, turn back when it is hit, and leave alone any more than 12 km from it. A person's wingmen attack the base once their leader is within 6 km.
 
-`BalanceHarness -- airfield 200`, Hard bots (2026-12-25; ±3.5 points; round 1 unless it says otherwise):
+`BalanceHarness -- airfield 200`, Hard bots (2026-12-26, with the bots that keep fighting for their own circle; ±3.5 points; round 1 unless it says otherwise):
 
 | size | attackers win | base destroyed | defenders all down | attackers all down | carrier group arrives | mean length | jets crashed | match won by the first attackers |
 |---|---|---|---|---|---|---|---|---|
-| 1v1 | 54% | 51% | 4% | 46% | 0% | 189 s | 0 | 49% |
-| 2v2 | 71% | 69% | 3% | 28% | 1% | 226 s | 0 | 52% |
-| 4v4 | 41% | 39% | 3% | 56% | 4% | 250 s | 0 | 48% |
+| 1v1 | 60% | 54% | 6% | 41% | 0% | 187 s | 0 | 47% |
+| 2v2 | 73% | 71% | 2% | 28% | 0% | 220 s | 0 | 54% |
+| 4v4 | 48% | 45% | 3% | 50% | 3% | 247 s | 0 | 52% |
 
-Attacking is easier at 2v2 and harder at 4v4, but both teams attack once, so the match is even at every size. No match was a draw.
+Attacking is easier at 1v1 and 2v2 than at 4v4 (54, 71 and 41% before those bots), but both teams attack once, so the match is even at every size. No match was a draw.
 
 ## Measured (bot vs bot)
 
