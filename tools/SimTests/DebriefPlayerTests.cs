@@ -252,11 +252,12 @@ namespace AllTheCircles.Tests
             var p = new DebriefPlayer(_debrief);
             var path = new List<(Vector3 Position, float Time)>();
             float now = _debrief.Duration * 0.5f;
-            p.JetPath(0, now - DebriefPlayer.TrailSeconds, now, path);
+            int up = _debrief.Jets.ToList().FindIndex(j => j.DeathTick < 0); // still flying at half time
+            p.JetPath(_debrief.Jets[up].Id, now - DebriefPlayer.TrailSeconds, now, path);
             Assert.That(path.Count, Is.GreaterThan(2));
             Assert.That(path.First().Time, Is.EqualTo(now - DebriefPlayer.TrailSeconds).Within(1e-3f));
             Assert.That(path.Last().Time, Is.EqualTo(now).Within(1e-3f));
-            Assert.That(path.Last().Position, Is.EqualTo(_debrief.At(now).Jets[0].Position), "the head is where the jet is drawn");
+            Assert.That(path.Last().Position, Is.EqualTo(_debrief.At(now).Jets[up].Position), "the head is where the jet is drawn");
             for (int i = 1; i < path.Count; i++) Assert.That(path[i].Time, Is.GreaterThanOrEqualTo(path[i - 1].Time));
 
             // Before the match starts there is nothing to draw; a dead jet's path ends where it went down.

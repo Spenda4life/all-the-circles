@@ -41,7 +41,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.4f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 86800f, BurnerThrust = 193200f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 91140f, BurnerThrust = 202860f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 

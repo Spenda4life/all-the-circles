@@ -1931,6 +1931,30 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
 
+## 2026-12-25: Bots keep fighting for their own circle, and the rate jet gets 5% more thrust
+
+**Owner's ask.** Hard bots in 1v1 are the balance benchmark. Bots should always try to maneuver into the fight that suits their jet; improve that first, then balance the jets with the smartest bots, starting with the rate jet's thrust. Every balance run measures three sets: unrestricted, all two-circle and all one-circle, with every turn set.
+
+**Found.** In 0.7.1 each bot chose its circle once, at the first pass. Whichever chose last got its fight, so the first turn was a coin toss (50 / 50), and the fight then stayed that kind to the end. The rate jet also wasted its own fight: below 1.1 times its best turn speed it eased the pull to save speed, and lost the angles.
+
+**Bots (agent's calls, one rule for both jets).**
+- They choose again at every pass, and between passes reverse out of the other jet's kind of fight after 2 s of it, with no shot near and the other nose at least 100° off them (`BotCircleSwitch`, `BotCircleSwitchNose`). At 60° or less the reversal costs the rate jet more than the right circle gives it.
+- The rate jet arrives faster (1.5 times its best turn speed, 1.3 before), pulls to the limit down to 0.75 times (1.1 before) and tilts the turn uphill more steeply (`BotRateZoom` 1, 0.6 before).
+
+**Jets.** Rate jet thrust x1.4 to x1.47 (+5%). With the new bots, unrestricted fights (1,200 each) went 44% at no change, 49% at +3% and 50% at +6%. Protocol 34, replay version 17.
+
+**Measured** (Hard, 1v1, fresh seeds from 90001; 2,000 fights a set before, 3,000 after; ±2):
+
+| Set | Rate jet wins | Draws |
+|---|---|---|
+| Unrestricted | 43% → 49% (goal 50) | 22% → 10% |
+| Two-circle, every turn | 54% → 83% (goal 70) | 12% → 12% |
+| One-circle, every turn | 31% → 36% (goal 30) | 32% → 34% |
+
+2v2, rate pair against radius pair, 1,000 each: 44% → 54% (±3). The benchmark on its own seeds ([sims/balance-benchmark.md](sims/balance-benchmark.md), 3,000 a set) agrees: 52 / 82 / 34. Head-on gun kills stay at 27% of kills in unrestricted fights.
+
+**What it leaves.** The rate jet is over its goal in two circles, and the radius jet under its own in one (64%, goal 70). One-circle fights held to one circle still draw a third of the time.
+
 ## 2026-12-25: Attack and defend on an island, in two rounds
 
 **Decision (owner).** "Attack and defend needs a different map. The attackers should spawn farther out in a random direction each time (20 miles) and the airbase should be on an island That the defenders spawn at. No SAM sites for attack and defend, instead it should be a timer for reinforcements to show up ( a carrier battle group is moving in to help defend). After the first round it should immediately switch attack/defend roles to complete a match". This replaces the field near the arena's middle, the levelled ground, the starts and the 8-minute limit of the entry above.
@@ -1971,8 +1995,16 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Drag no longer dips past the peak.** Between 24° and 30° the old drag fell by 12% while the wing stalled. Now it keeps rising or stays level. At the 24° limit the rate jet's drag is within 1% of before and the radius jet's within 2%.
 - **`StallTuning` and the switch back to the old sudden stall are removed.** Each number is the jet's own now.
 - **Kept, though not physics:** at least 1.2 s stalled, the nose pushed toward the ground, one wing dropping. Without them the recovery the owner liked is gone. The wing drop is 0.095, from 0.06, because the flight computer now fights it.
-- **The lobby packet.** About twice as many shared values, so they go as whole slider steps from the default instead of floats. Protocol 34, replay version 17.
+- **The lobby packet.** About twice as many shared values, so they go as whole slider steps from the default instead of floats. Protocol 36, replay version 19.
 
 **Sources.** [Goman-Khrabrov, generalised 2021](https://arxiv.org/pdf/2110.08516); F-16 wind tunnel, [NASA TP-1538](https://ntrs.nasa.gov/citations/19800005879); F/A-18 lift, [NASA](https://ntrs.nasa.gov/api/citations/19970012895/downloads/19970012895.pdf); F/A-18E wing stall, [NASA](https://ntrs.nasa.gov/api/citations/20030007921/downloads/20030007921.pdf); F/A-18 fin buffet from burst vortices, [NASA](https://ntrs.nasa.gov/api/citations/20040087341/downloads/20040087341.pdf).
 
 **Measured** (before and after). Best turn: rate jet 29.5°/s at 199 m/s, radius jet 28.1°/s at 128 m/s, unchanged; held turns 19.7 and 17.2°/s, unchanged; top speeds unchanged. Ten seconds of full pull ends within 2° of heading and 2 m/s. Limiter off to stall: 1.5 s, unchanged. Roll as the wing drops: 74 to 102°/s before, 77 to 106 after. From level flight the rate jet is out of the stall in 1.2 s where it took 2.1; from a 70° bank both take 1.7 to 1.9 s (1.8 to 2.1 before). Balance benchmark, 3,000 Hard bot fights a row, share the rate jet wins (±2): two-circle 53% and 55%, one-circle 31% and 31%, nothing set 41% and 42%.
+
+## 2026-12-26: The rate jet rolls 30% faster, with the rudder to do it in a turn
+
+**Owner's ask.** "I want the rate jet to roll faster, let's increase its roll rate by 30%".
+
+**Decision (agent).** Its roll rate goes from 281 to 365°/s (`RollRate` 6.37), and its rudder power up 30% too (`Cndr` 0.12 to 0.156). A coordinated roll at an angle of attack is also a yaw, which only the rudder makes, so slow or in a hard pull the rudder is what holds the roll back: the roll rate alone changed nothing there, and at 110 m/s with no pull it made the first 90° slower (1.28 s against 1.00). Aileron power and roll sharpness made almost no difference. The radius jet is unchanged.
+
+**Measured** at 4,000 m (peak roll, before and after, at 110 / 160 / 220 / 300 m/s): no pull 260 / 279 / 280 / 280 to 281 / 357 / 361 / 362°/s; full pull 92 / 123 / 185 / 231 to 117 / 158 / 225 / 300. Sideslip stays under 3°. The price: it carries on a little further after the stick is let go (46° to 64° at 220 m/s).

@@ -8,57 +8,57 @@
 <text x="341" y="160" font-size="24" fill="#191919" text-anchor="start">Radius jet wins</text>
 <rect x="602" y="137" width="4" height="28" fill="#191919"/>
 <text x="618" y="160" font-size="24" fill="#191919" text-anchor="start">Goal</text>
-<text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Benchmark: first turn set, half to each kind</text>
-<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Scored on the 95% that went the way they were set.</text>
-<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">All fights</tspan><tspan dx="14" font-size="20" fill="#666666">each kind counts half</tspan></text>
-<rect x="50" y="320" width="375" height="44" rx="4" fill="#257de0"/>
-<rect x="428" y="320" width="519" height="44" rx="4" fill="#f47230"/>
+<text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Benchmark: unrestricted, and every turn set to one kind</text>
+<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Set fights are scored on the 95% that went the way they were set.</text>
+<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted fights</tspan><tspan dx="14" font-size="20" fill="#666666">2,673 fights</tspan></text>
+<rect x="50" y="320" width="465.7" height="44" rx="4" fill="#257de0"/>
+<rect x="518.7" y="320" width="428.3" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="312" width="4" height="60" fill="#191919"/>
-<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">42%</text>
+<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">52%</text>
 <text x="500" y="394" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">58%</text>
-<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">2,518 fights</tspan></text>
-<rect x="50" y="454" width="491" height="44" rx="4" fill="#257de0"/>
-<rect x="544" y="454" width="403" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">48%</text>
+<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">2,514 fights</tspan></text>
+<rect x="50" y="454" width="731.6" height="44" rx="4" fill="#257de0"/>
+<rect x="784.6" y="454" width="162.4" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="446" width="4" height="60" fill="#191919"/>
-<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">55%</text>
+<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">82%</text>
 <text x="680" y="528" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">45%</text>
-<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,831 fights</tspan></text>
-<rect x="50" y="588" width="259" height="44" rx="4" fill="#257de0"/>
-<rect x="312" y="588" width="635" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">18%</text>
+<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,897 fights</tspan></text>
+<rect x="50" y="588" width="301.6" height="44" rx="4" fill="#257de0"/>
+<rect x="354.6" y="588" width="592.4" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="580" width="4" height="60" fill="#191919"/>
-<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">29%</text>
+<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">34%</text>
 <text x="320" y="662" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">71%</text>
+<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">66%</text>
 <text x="50" y="746" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Today's game, nothing set</text>
-<text x="50" y="778" font-size="21" fill="#666666" text-anchor="start">3,000 fights, 24% draws</text>
+<text x="50" y="778" font-size="21" fill="#666666" text-anchor="start">3,000 fights, 11% draws</text>
 <text x="50" y="828" font-size="24" fill="#191919"><tspan font-weight="600">All fights</tspan><tspan dx="14" font-size="20" fill="#666666"></tspan></text>
-<rect x="50" y="844" width="376.6" height="44" rx="4" fill="#257de0"/>
-<rect x="429.6" y="844" width="517.4" height="44" rx="4" fill="#f47230"/>
+<rect x="50" y="844" width="465.7" height="44" rx="4" fill="#257de0"/>
+<rect x="518.7" y="844" width="428.3" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="836" width="4" height="60" fill="#191919"/>
-<text x="50" y="918" font-size="24" fill="#191919" text-anchor="start">42%</text>
+<text x="50" y="918" font-size="24" fill="#191919" text-anchor="start">52%</text>
 <text x="500" y="918" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="918" font-size="24" fill="#191919" text-anchor="end">58%</text>
-<text x="50" y="962" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,272 fights</tspan></text>
-<rect x="50" y="978" width="432.8" height="44" rx="4" fill="#257de0"/>
-<rect x="485.8" y="978" width="461.2" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="918" font-size="24" fill="#191919" text-anchor="end">48%</text>
+<text x="50" y="962" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,313 fights</tspan></text>
+<rect x="50" y="978" width="476.1" height="44" rx="4" fill="#257de0"/>
+<rect x="529.1" y="978" width="417.9" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="970" width="4" height="60" fill="#191919"/>
-<text x="50" y="1052" font-size="24" fill="#191919" text-anchor="start">48%</text>
+<text x="50" y="1052" font-size="24" fill="#191919" text-anchor="start">53%</text>
 <text x="680" y="1052" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="1052" font-size="24" fill="#191919" text-anchor="end">52%</text>
-<text x="50" y="1096" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">965 fights</tspan></text>
-<rect x="50" y="1112" width="280.5" height="44" rx="4" fill="#257de0"/>
-<rect x="333.5" y="1112" width="613.5" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="1052" font-size="24" fill="#191919" text-anchor="end">47%</text>
+<text x="50" y="1096" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,309 fights</tspan></text>
+<rect x="50" y="1112" width="439.1" height="44" rx="4" fill="#257de0"/>
+<rect x="492.1" y="1112" width="454.9" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="1104" width="4" height="60" fill="#191919"/>
-<text x="50" y="1186" font-size="24" fill="#191919" text-anchor="start">32%</text>
+<text x="50" y="1186" font-size="24" fill="#191919" text-anchor="start">49%</text>
 <text x="320" y="1186" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="1186" font-size="24" fill="#191919" text-anchor="end">68%</text>
+<text x="950" y="1186" font-size="24" fill="#191919" text-anchor="end">51%</text>
 <text x="50" y="1236" font-size="24" fill="#191919"><tspan font-weight="600">How the fights went</tspan><tspan dx="14" font-size="20" fill="#666666">the goals need about as many of each kind</tspan></text>
-<rect x="50" y="1252" width="498.4" height="44" rx="4" fill="#4a4a4a"/>
-<rect x="551.4" y="1252" width="377.4" height="44" rx="4" fill="#9a9a9a"/>
-<rect x="931.9" y="1252" width="15.1" height="44" rx="4" fill="#dddddd"/>
-<text x="50" y="1326" font-size="24" fill="#191919" text-anchor="start">Two-circle 56%</text>
-<text x="950" y="1326" font-size="24" fill="#191919" text-anchor="end">One-circle 42%, unclear 2%</text>
+<rect x="50" y="1252" width="439.1" height="44" rx="4" fill="#4a4a4a"/>
+<rect x="492.1" y="1252" width="437.7" height="44" rx="4" fill="#9a9a9a"/>
+<rect x="932.8" y="1252" width="14.2" height="44" rx="4" fill="#dddddd"/>
+<text x="50" y="1326" font-size="24" fill="#191919" text-anchor="start">Two-circle 49%</text>
+<text x="950" y="1326" font-size="24" fill="#191919" text-anchor="end">One-circle 49%, unclear 2%</text>
 <text x="50" y="1370" font-size="17" fill="#666666" text-anchor="start">Shares are of decided fights. The kind of fight is the way round both jets turned in the 6 s after the first pass.</text>
 </svg>

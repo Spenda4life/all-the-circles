@@ -73,6 +73,11 @@ namespace AllTheCircles.Sim
         /// the fight wants; 0, always in the game, the bot decides. A missile, a collision course and the ground still come first.
         /// </summary>
         public int SetTurn;
+        /// <summary>
+        /// Harness only (the balance benchmark's set circle): the way round it goes for the whole fight, +1 right, -1 left, so two
+        /// of them fly every turn in one kind of fight; 0, always in the game, the bot decides. It still aims, runs and defends.
+        /// </summary>
+        public int SetWay;
         /// <summary>This jet's part in the team plan. Null: the old freelance approach, each bot by its own route.</summary>
         public Role Role;
 
@@ -104,9 +109,10 @@ namespace AllTheCircles.Sim
         private float _prevClosing = 1f, _circleSense; // BotStyle.Circle: closing last tick, and the way round chosen at the last pass (0: none)
         // Flying our jet's own circle (OwnCircle), all about one opponent: the way round we turn (+1 right, 0 before the first
         // pass), when to answer the way they turned, how much the two of us turn the same way round (1: two circles, -1: one),
-        // when we first passed, and how long a rate fighter has been trapped and until when it runs.
+        // when we first passed, how long we have been in the other jet's kind of fight, and how long a rate fighter has been
+        // trapped and until when it runs.
         private int _circleFoe = -1;
-        private float _way, _settleAt, _same, _firstPass, _wasClosing, _trappedFor, _escapeUntil;
+        private float _way, _settleAt, _same, _firstPass, _wasClosing, _wrongFor, _trappedFor, _escapeUntil;
         private bool _limiterOff;
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
@@ -520,8 +526,9 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Flying the circle this jet is good at (<see cref="BotStyle.OwnCircle"/>). It keeps track of the way round both jets
-        /// turn, and after the first pass answers the other jet's turn with its own circle: a rate fighter the same way round
-        /// (two circles), a radius fighter the opposite way (one). True when it flies the jet itself this tick, along
+        /// turn, and after every pass answers the other jet's turn with its own circle: a rate fighter the same way round
+        /// (two circles), a radius fighter the opposite way (one). Caught in the other kind between passes, it reverses once
+        /// their nose is well off it. True when it flies the jet itself this tick, along
         /// <paramref name="desired"/>: a trapped rate fighter climbing out, or an early turn into the next pass.
         /// </summary>
         private bool OwnCircle(World w, Aircraft me, Aircraft target, Matchup edge, float d, Vector3 dir, float closing, float offNose, bool nearShot,
@@ -532,7 +539,7 @@ namespace AllTheCircles.Sim
             {
                 // Someone else: a new fight, with its own first pass.
                 _circleFoe = target.Id;
-                _way = _same = _trappedFor = 0f;
+                _way = _same = _wrongFor = _trappedFor = 0f;
                 _settleAt = _firstPass = _escapeUntil = -1f;
                 _wasClosing = 1f;
             }
@@ -550,8 +557,19 @@ namespace AllTheCircles.Sim
                 _way = Vector3.Dot(Vector3.Cross(Vector3.UnitY, path), dir) >= 0f ? 1f : -1f;
                 _settleAt = w.Time + _rng.Range(0f, SimConfig.BotCircleSettle);
             }
+            else if (_firstPass >= 0f && _settleAt < 0f && _wasClosing > 0f && closing <= 0f && d < 1500f && w.Time - _firstPass > SimConfig.BotCircleAgain)
+                _settleAt = w.Time + _rng.Range(0f, SimConfig.BotCircleSettle); // a later pass: both can choose again
             _wasClosing = closing;
-            if (SetTurn != 0) { _way = SetTurn; _settleAt = -1f; }
+            // In their kind of fight for a while, and their nose too far round to punish the roll: reverse into ours.
+            bool wrong = _firstPass >= 0f && w.Time - _firstPass > SimConfig.BotCircleAgain && _same * (edge.Rate ? 1f : -1f) < -SimConfig.BotCircleSure;
+            _wrongFor = wrong ? _wrongFor + SimConfig.Dt : 0f;
+            if (_wrongFor > SimConfig.BotCircleSwitch && !nearShot && Math.Abs(theirs) > Turning
+                && SimMath.Angle(target.Forward, -dir) > SimConfig.BotCircleSwitchNose * SimMath.Deg2Rad)
+            {
+                _way = Math.Sign(theirs) * (edge.Rate ? 1f : -1f);
+                _wrongFor = 0f;
+            }
+            if (SetWay != 0 || SetTurn != 0) { _way = SetWay != 0 ? SetWay : SetTurn; _settleAt = -1f; }
             else if (_settleAt >= 0f && w.Time >= _settleAt && Math.Abs(theirs) > Turning)
             {
                 _way = Math.Sign(theirs) * (edge.Rate ? 1f : -1f);

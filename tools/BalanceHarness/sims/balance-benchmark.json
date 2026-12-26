@@ -1,8 +1,9 @@
 {
   // The balance benchmark (owner, 2026-12-22): run this after any change to the jets, the weapons or the bots.
+  // Three sets, every time (owner, 2026-12-25): unrestricted, all two-circle, all one-circle.
   // Goals: 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights.
   "name": "Balance benchmark",
-  "notes": "The game's own 1v1 bot match, rate jet against radius jet. In the first two rows only the first turn after the first pass is set, to a one-circle or a two-circle fight, and the game's bots fly the rest. The third row sets nothing: today's game as it is, and how often it goes each way by itself.",
+  "notes": "The game's own 1v1 bot match, rate jet against radius jet. In the first two rows every turn is set to one kind of fight: from the first pass each jet goes the set way round until the end. The third row sets nothing: today's game as it is, and how often it goes each way by itself.",
   "aircraft": {
     // Measured for the table of jets only: match rows fly the game's own two jets (AircraftDefs).
     "jets": [
@@ -17,8 +18,8 @@
   },
   "control": false,
   "conditions": [
-    { "label": "Set to two-circle", "start": "match", "firstTurn": "two-circle" },
-    { "label": "Set to one-circle", "start": "match", "firstTurn": "one-circle" },
+    { "label": "Set to two-circle", "start": "match", "firstTurn": "two-circle", "everyTurn": true },
+    { "label": "Set to one-circle", "start": "match", "firstTurn": "one-circle", "everyTurn": true },
     { "label": "Today's game, nothing set", "start": "match" }
   ]
 }
