@@ -1663,7 +1663,7 @@ namespace AllTheCircles.Game
             _flightHud.Ground = World.Terrain;
             _flightHud.UnderTsd = TsdLarge;
             _flightHud.Frame = null;
-            _flightHud.Dark = World.State == MatchState.Over ? 0f : _chase.Dark; // over: the last tick's g would hold on for good
+            _flightHud.Dark = World.State == MatchState.Over || !Player.Alive ? 0f : _chase.Dark; // over: the last tick's g would hold on for good; spectating: nobody here pulled it
             _flightHud.Visible = Player.Alive && Phase != Phase.Menu;
             _flightHud.QueueRedraw();
         }

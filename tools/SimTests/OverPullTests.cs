@@ -95,7 +95,7 @@ namespace AllTheCircles.Tests
 
         /// <summary>The owner's ask (2026-12-22): over-g slowly blacks out the screen. The limiter's own pull never does.</summary>
         [Test]
-        public void OverGSlowlyBlacksOutAndLettingGoClearsIt([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        public void OverGSlowlyBlacksOutAndClearsMoreSlowlyStill([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
             float dark = 0f;
             FlightBody b = null;
@@ -114,8 +114,11 @@ namespace AllTheCircles.Tests
             Assert.That(dark, Is.InRange(0.1f, 0.4f), "a second in it has started");
             Hold(1.5f, true);
             Assert.That(dark, Is.InRange(0.5f, 0.9f), "it builds slowly");
-            Hold(Blackout.ClearTime + 0.5f, false);
-            Assert.That(dark, Is.Zero, "and clears once back on the limiter");
+            float worst = dark;
+            Hold(3f, false);
+            Assert.That(dark, Is.InRange(worst * 0.4f, worst * 0.8f), "3 s after letting go much of it is still there");
+            Hold(Blackout.ClearTime, false);
+            Assert.That(dark, Is.Zero, "and it clears in the end, back on the limiter");
         }
 
         [Test]
