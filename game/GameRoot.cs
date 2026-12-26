@@ -729,9 +729,9 @@ namespace AllTheCircles.Game
             if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !sharing && !_hostDebrief && (!IsClient || !_fetchDebrief))))
             { LeaveOnline(); GetTree().Quit(); }
             // No match, so the clock above never runs (e.g. the port was taken): don't leave the copy running for good.
-            else if (_quitAfter > 0f && !_quitArmed && _debriefArg == null && ((Phase == Phase.Menu && !Online) || now > QuitWait))
+            else if (_quitAfter > 0f && !_quitArmed && _debriefArg == null && ((Phase == Phase.Menu && !Online && _shotDir == null) || now > QuitWait))
             {
-                GD.Print($"[quit] no match started ({Phase}): {NetMessage ?? "nobody launched one"}");
+                GD.Print($"[quit] no match started ({Phase}): {NetMessage ?? DirectNote ?? "nobody launched one"}");
                 LeaveOnline();
                 GetTree().Quit(1);
             }
