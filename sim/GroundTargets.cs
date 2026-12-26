@@ -58,22 +58,57 @@ namespace AllTheCircles.Sim
     }
 
     /// <summary>
-    /// Attack and defend (owner, 2026-12-24): one team, drawn from the seed, defends an airfield. The attackers win by
-    /// destroying it with missiles and gun runs; the defenders win if it still stands when the attackers are gone or time is up.
+    /// Attack and defend (owner, 2026-12-24 and 25): a match of two rounds over an island with an airbase. One team, drawn from
+    /// the seed, defends it first; then they change over. The attackers win a round by destroying it with missiles and gun runs;
+    /// the defenders win it if the base still stands when the attackers are gone or the carrier group gets there.
     /// </summary>
     public sealed class AirfieldDef
     {
-        public float HealthPerAttacker = 130f;
+        public float HealthPerAttacker = 110f;
         public float MissileDamage = 15f;
         public float GunDamage = 1.5f;       // a round
-        public float DefenderDepth = 4000f;  // m behind the arena's middle that the defenders start...
-        public float AttackerDepth = 25000f; // ...and the attackers in front of it: as far apart as in any match
-        public const float SearchRadius = 4000f; // m from the arena's middle the field may lie: inside what the SAM sites leave clear at the end
-        public const float RiseWeight = 0.15f;    // a metre of hill close round it counts as this much rough ground: hills block a low attack
-        public const float HighWeight = 0.5f, LowRun = 600f; // and a metre the field stands too high to be reached under the radar floor, with this much room under it, as this much
+        public float DefenderDepth = 1500f;  // m behind the base that the defenders start, over their island...
+        public float AttackerDepth = 20f * 1852f; // ...and the attackers from it: 20 nautical miles (owner, 2026-12-25), any way round
+        public float Reinforcements = 360f;  // s until the carrier group is there and the defenders have held
         public const float RunwayLength = 1200f, RunwayWidth = 45f;
-        public const float PadRadius = 750f, PadBlend = 1500f; // m: levelled ground round the field, and where it is the map's own again
+        public const float RunwayLies = 0.6f; // rad: which way the runway lies on the island
         public const float HitRadius = 70f, HitHeight = 16f; // the hangars and fuel tanks beside the runway's middle
+    }
+
+    /// <summary>What a round of attack and defend came to: all the second one needs to know of the first.</summary>
+    public struct RoundResult
+    {
+        public int Winner;
+        public int Ticks;
+        /// <summary>What the base had left, in 65535ths: as a snapshot carries it, so a client reckons with the host's number.</summary>
+        public int Left;
+
+        public static RoundResult Of(World w) => new RoundResult { Winner = w.Winner, Ticks = w.Ticks, Left = InSteps(w.Airfield.Share) };
+
+        /// <summary>A share in 65535ths, rounded up: a base still standing never reads 0.</summary>
+        public static int InSteps(float share) => Math.Clamp((int)MathF.Ceiling(share * 65535f - 0.01f), share > 0f ? 1 : 0, 65535);
+    }
+
+    /// <summary>
+    /// The carrier battle group on its way to the island (owner, 2026-12-25): the round's clock, as something to see. It comes
+    /// from the side the attackers don't, and is there when the time is up. Its place follows from the clock alone; it does nothing else.
+    /// </summary>
+    public static class CarrierGroup
+    {
+        public const float Speed = 15.4f;       // m/s: 30 knots
+        public const float Arrives = 9000f;     // m from the base: close in, still in deep water
+        /// <summary>Each ship's place in the group: to the right of the carrier and ahead of it (m). The carrier is first.</summary>
+        public static readonly Vector2[] Places = { new Vector2(0f, 0f), new Vector2(-900f, 700f), new Vector2(900f, 700f), new Vector2(0f, -1100f) };
+
+        /// <summary>Which way it sails.</summary>
+        public static Vector3 Course(World w) => SimMath.Yaw(new Vector3(0f, 0f, w.DefendingTeam == 0 ? 1f : -1f), w.StartHeading);
+
+        public static Vector3 Position(World w, int ship, float time)
+        {
+            Vector3 along = Course(w), right = SimMath.Yaw(along, MathF.PI * 0.5f);
+            float left = Math.Max(0f, w.ReinforcementsAt - time) * Speed;
+            return along * (Places[ship].Y - Arrives - left) + right * Places[ship].X;
+        }
     }
 
     public sealed partial class World
@@ -111,25 +146,37 @@ namespace AllTheCircles.Sim
         /// <summary>Which team defends in the match with this seed.</summary>
         public static int DefenderOf(int seed) => (int)(new SimRandom(seed ^ 0x1b873593).NextUInt() >> 7 & 1);
 
+        /// <summary>The round of attack and defend this is: 0, then 1 with the sides changed over.</summary>
+        public int Round { get; private set; }
+        /// <summary>In the second round, how the first ended.</summary>
+        public RoundResult FirstRound { get; private set; }
+        /// <summary>When the carrier group is there (s). The second round can be decided sooner: <see cref="TimeLimit"/>.</summary>
+        public float ReinforcementsAt { get; private set; }
+        /// <summary>The second round, and the first one's attackers won theirs: the new ones have only as long as it took them.</summary>
+        public bool TimeToBeat => Round == 1 && FirstRound.Winner == DefendingTeam;
+        /// <summary>This round is over and there is another to fly.</summary>
+        public bool RoundToCome => Airfield != null && Round == 0 && State == MatchState.Over;
+
         /// <summary>
-        /// Attack and defend: the airfield near the arena's middle, the defenders just behind it, the attackers as far off
-        /// as teams always start. Every aircraft gets a bot unless a pilot is assigned afterwards.
+        /// Attack and defend: the airbase at the middle of the island, the defenders over it, the attackers far out to sea in a
+        /// direction drawn from the seed, another each round. Every aircraft gets a bot unless a pilot is assigned afterwards.
         /// </summary>
-        public static World CreateAirfieldMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null, float heading = 0f)
+        public static World CreateAirfieldMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null, int round = 0, RoundResult first = default)
         {
-            (Vector3 at, float lie) = FindField(terrain);
-            terrain = terrain?.Levelled(at.X, at.Z, at.Y, AirfieldDef.PadRadius, AirfieldDef.PadBlend);
-            var w = new World(seed, terrain) { StartHeading = heading };
-            int defenders = DefenderOf(seed);
+            int drawn = seed ^ round * 0x5f356495;
+            var w = new World(drawn, terrain) { StartHeading = new SimRandom(drawn ^ 0x2c1b3c6d).Range(0f, 2f * MathF.PI), Round = round, FirstRound = first };
+            int defenders = DefenderOf(seed) ^ round;
             var d = GroundDefs.Airfield;
             w._teamDepth[defenders] = d.DefenderDepth;
             w._teamDepth[1 - defenders] = d.AttackerDepth;
             float health = d.HealthPerAttacker * (defenders == 0 ? team1 : team0).Count;
             w.Airfield = w.AddGround(new GroundTarget
             {
-                Kind = GroundKind.Airfield, Name = "Airfield", Team = defenders, Position = at, Heading = lie,
+                Kind = GroundKind.Airfield, Name = "Airbase", Team = defenders, Position = new Vector3(0f, terrain?.Height(0f, 0f) ?? 0f, 0f), Heading = AirfieldDef.RunwayLies,
                 Health = health, MaxHealth = health, Radius = AirfieldDef.HitRadius, Height = AirfieldDef.HitHeight,
             });
+            w.ReinforcementsAt = d.Reinforcements;
+            w.TimeLimit = w.TimeToBeat ? Math.Min(d.Reinforcements, first.Ticks / SimConfig.TickRate) : d.Reinforcements;
             float altitude = Math.Max(w.TeamAltitude(team0.Count, 0), w.TeamAltitude(team1.Count, 1));
             w.SpawnTeam(team0, 0, altitude);
             w.SpawnTeam(team1, 1, altitude);
@@ -137,62 +184,21 @@ namespace AllTheCircles.Sim
             return w;
         }
 
-        /// <summary>How far the highest ground 1.5 km round a place stands over it (m).</summary>
-        public static float Rise(Terrain terrain, Vector3 at)
+        /// <summary>
+        /// Who won a match of two rounds: the team that won both; each having taken the base, the one that did it sooner; each
+        /// having held it, the one that did it more damage, or level on that, the one that shot the attackers down sooner. Else a draw (-1).
+        /// </summary>
+        public static int MatchWinner(in RoundResult first, in RoundResult second, int firstDefenders)
         {
-            float high = terrain.Height(at.X, at.Z), here = high;
-            for (int k = 0; k < 12; k++)
-            {
-                Vector3 p = at + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 6f) * AirfieldDef.PadBlend;
-                high = Math.Max(high, terrain.Height(p.X, p.Z));
-            }
-            return high - here;
+            if (first.Winner == second.Winner) return first.Winner;
+            int attackedFirst = 1 - firstDefenders;
+            int lead = first.Winner == attackedFirst ? second.Ticks - first.Ticks : second.Left - first.Left;
+            if (lead == 0) lead = first.Ticks - second.Ticks; // both held, undamaged or alike
+            return lead > 0 ? attackedFirst : lead < 0 ? firstDefenders : -1;
         }
 
-        /// <summary>What counts against a place whichever way its runway lies: the hills round it, and its own height.</summary>
-        public static float SiteCost(Terrain terrain, Vector3 p) => AirfieldDef.RiseWeight * Rise(terrain, p)
-            + AirfieldDef.HighWeight * Math.Max(0f, terrain.Height(p.X, p.Z) + AirfieldDef.LowRun - SimConfig.SweepFloor);
-
-        /// <summary>The flattest dry strip near the arena's middle with the lowest hills round it, low enough to sneak up on, and which way its runway lies.</summary>
-        public static (Vector3 Position, float Heading) FindField(Terrain terrain)
-        {
-            if (terrain == null) return (Vector3.Zero, 0f);
-            float best = float.MaxValue, heading = 0f;
-            Vector3 at = Vector3.Zero;
-            const float step = 200f;
-            int n = (int)(AirfieldDef.SearchRadius / step);
-            for (int i = -n; i <= n; i++)
-            for (int j = -n; j <= n; j++)
-            {
-                var p = new Vector3(i * step, 0f, j * step);
-                if (p.Length() > AirfieldDef.SearchRadius) continue;
-                float site = SiteCost(terrain, p);
-                for (int k = 0; k < 6; k++)
-                {
-                    float h = k * MathF.PI / 6f;
-                    float cost = Roughness(terrain, p, h) + site;
-                    if (cost >= best) continue;
-                    best = cost; at = p; heading = h;
-                }
-            }
-            at.Y = Math.Max(terrain.Height(at.X, at.Z), 5f);
-            return (at, heading);
-        }
-
-        /// <summary>How far the ground under a runway here rises and falls (m), and a lot more if any of it is water.</summary>
-        public static float Roughness(Terrain terrain, Vector3 middle, float heading)
-        {
-            Vector3 along = SimMath.Yaw(SimMath.Forward, heading), across = SimMath.Yaw(along, MathF.PI * 0.5f);
-            float low = float.MaxValue, high = float.MinValue;
-            for (int s = -4; s <= 4; s++)
-            for (int c = -1; c <= 2; c++) // the buildings are on its right
-            {
-                Vector3 p = middle + along * (s * AirfieldDef.RunwayLength / 8f) + across * (c * 80f);
-                float h = terrain.Height(p.X, p.Z);
-                low = Math.Min(low, h); high = Math.Max(high, h);
-            }
-            return high - low + (low < 3f ? 1000f + 3f - low : 0f);
-        }
+        /// <summary>The winner to announce: the match's once its last round is flown, a round's before that.</summary>
+        public int FinalWinner => Airfield == null || Round == 0 || State != MatchState.Over ? Winner : MatchWinner(FirstRound, RoundResult.Of(this), 1 - DefendingTeam);
 
         // ------------------------------------------------------------------ being shot at
 
@@ -241,7 +247,6 @@ namespace AllTheCircles.Sim
         /// <summary>A missile's step through a hostile ground target, or its burst on the ground beside it.</summary>
         private bool GroundFuse(Missile m)
         {
-            if (m.ShooterId == SamSites.ShooterId) return false; // the SAM sites are after jets: a stray one does the field no harm
             foreach (var g in Ground)
             {
                 if (!Hostile(g, m.Team) || !g.Hit(m.PrevPosition, m.Position)) continue;
@@ -288,7 +293,8 @@ namespace AllTheCircles.Sim
             if (winner == NoTeam) return;
             State = MatchState.Over;
             Winner = winner;
-            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, $"{TeamName(winner)} team wins");
+            int final = FinalWinner;
+            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, Round == 0 ? $"{TeamName(winner)} team wins the first round" : WinnerText(false, final, null));
         }
     }
 }

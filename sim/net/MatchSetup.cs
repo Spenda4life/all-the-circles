@@ -27,6 +27,21 @@ namespace AllTheCircles.Sim.Net
         public int FreeForAll;
         /// <summary>Attack and defend: a team match over an airfield (<see cref="World.CreateAirfieldMatch"/>). Never with a free-for-all.</summary>
         public bool Airfield;
+        /// <summary>Attack and defend's round: 0, or 1 with the sides changed over, after the round <see cref="First"/> tells of.</summary>
+        public int Round;
+        public RoundResult First;
+
+        /// <summary>
+        /// The second round of the match whose first ended as <paramref name="over"/>: the same people in the same jets, from the
+        /// same seed, so the bots' jets are the same too. The caller numbers it.
+        /// </summary>
+        public MatchStart NextRound(World over)
+        {
+            var s = (MatchStart)MemberwiseClone();
+            s.Round = 1;
+            s.First = RoundResult.Of(over);
+            return s;
+        }
         /// <summary>Jets in the match.</summary>
         public int Jets => FreeForAll > 0 ? FreeForAll : 2 * TeamSize;
         /// <summary>The match's size as people say it: "2v2", "FFA6".</summary>
@@ -44,7 +59,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public bool Valid()
         {
-            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(FreeForAll) || Airfield && FreeForAll > 0 || Humans.Count > NetConfig.MaxPlayers) return false;
+            if (TeamSize < 1 || TeamSize > NetConfig.MaxPerTeam || !NetConfig.FreeForAllOk(FreeForAll) || Airfield && FreeForAll > 0 || Round > 0 && !Airfield || Humans.Count > NetConfig.MaxPlayers) return false;
             for (int i = 0; i < Humans.Count; i++)
             {
                 if (Humans[i].Slot < 0 || Humans[i].Slot >= Jets) return false;
@@ -67,6 +82,8 @@ namespace AllTheCircles.Sim.Net
             w.U8(TeamSize);
             w.U8(FreeForAll);
             w.Bool(Airfield);
+            w.U8(Round);
+            if (Round > 0) { w.U8(First.Winner); w.I32(First.Ticks); w.U16(First.Left); }
             w.U8(Level);
             w.I8(Plan[0]);
             w.I8(Plan[1]);
@@ -91,6 +108,13 @@ namespace AllTheCircles.Sim.Net
             var s = new MatchStart { MatchId = r.U8(), Seed = r.I32(), TeamSize = Math.Clamp(r.U8(), 1, NetConfig.MaxPerTeam), FreeForAll = r.U8() };
             if (!NetConfig.FreeForAllOk(s.FreeForAll)) { r.Ok = false; return s; }
             s.Airfield = r.Bool();
+            s.Round = r.U8();
+            if (s.Round > 1) { r.Ok = false; return s; }
+            if (s.Round > 0)
+            {
+                s.First = new RoundResult { Winner = r.U8(), Ticks = r.I32(), Left = r.U16() };
+                if (s.First.Winner > 1 || s.First.Ticks < 1) { r.Ok = false; return s; }
+            }
             s.Level = r.U8();
             if (!BotLevels.Ok(s.Level)) { r.Ok = false; return s; }
             s.Plan[0] = r.I8();
@@ -124,15 +148,15 @@ namespace AllTheCircles.Sim.Net
             return all;
         }
 
-        /// <summary>The match's world as built, before anyone is seated: the jets in their places, at the start spot the seed draws.</summary>
+        /// <summary>The match's world as built, before anyone is seated: the jets in their places, at the start spot the seed draws, or on attack and defend's island.</summary>
         public static World Build(MatchStart s, Terrain terrain)
         {
             var jets = Jets(s);
+            if (s.Airfield) return World.CreateAirfieldMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain == null ? null : Terrain.Island, s.Round, s.First);
             var spot = StartSpots.Of(s.Seed);
             terrain = terrain?.At(spot);
             return s.FreeForAll > 0 ? World.CreateFreeForAll(jets, s.Seed, terrain, spot.Heading)
-                 : s.Airfield ? World.CreateAirfieldMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading)
-                              : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
+                                 : World.CreateMatch(jets[..s.TeamSize], jets[s.TeamSize..], s.Seed, terrain, spot.Heading);
         }
 
         /// <summary>

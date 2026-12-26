@@ -43,7 +43,7 @@ using AllTheCircles.Sim.Flight;
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- airfield [matches] [sizes] [easy|medium|hard]
 //       Attack and defend (AirfieldRun.cs) on Hard bots unless told otherwise (default sizes 1, 2 and 4): the attackers' share
-//       of the wins, how the matches end, what hit the field, and crashes.
+//       of the first rounds, how those end, what hit the base, crashes, and who wins the match of two rounds.
 //
 //   dotnet run -c Release --project tools/BalanceHarness -- levels [matches] [sizes]
 //       Bot levels (LevelsRun.cs): Hard v Medium, Medium v Easy and Hard v Easy in the game's own matches (default sizes 1, 2
