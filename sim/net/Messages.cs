@@ -321,7 +321,7 @@ namespace AllTheCircles.Sim.Net
             foreach (var g in Ground)
             {
                 w.U8(g.Id);
-                w.U16(Math.Clamp((int)MathF.Ceiling(g.Share * 65535f), 0, 65535)); // rounded up: one still standing never reads 0
+                w.U16(RoundResult.InSteps(g.Share));
                 w.Vec3(g.Position);
             }
             int blips = w.Length;

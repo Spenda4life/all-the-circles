@@ -23,7 +23,7 @@ namespace AllTheCircles.Game
             float x = W / 2f + 150 * _scale, y = 10 * _scale, len = 110 * _scale;
             var word = _label.With(c);
             word.VCenter = true;
-            Text(R(x, y, 90 * _scale, 26 * _scale), "AIRFIELD", word);
+            Text(R(x, y, 90 * _scale, 26 * _scale), "AIRBASE", word);
             var bar = R(x + 84 * _scale, y + 8 * _scale, len, 9 * _scale);
             Fill(bar.Grow(1.5f * _scale), new Color(0, 0, 0, 0.45f));
             Fill(R(bar.Position.X, bar.Position.Y, len * _fieldTrail, bar.Size.Y), Colors.White);
@@ -31,7 +31,40 @@ namespace AllTheCircles.Game
             Text(R(bar.End.X + 8 * _scale, y, 60 * _scale, 26 * _scale), $"{Mathf.Ceil(share * 100f):0}%", word);
             // Which side we are on, for the first seconds, clear of the jet and the marks round the nose.
             if (_view.Live && w.Time < 8f && _view.Me.Alive && !_view.TsdLarge)
-                Text(R(0, H * 0.25f, W, 40 * _scale), g.Team == _view.Me.Team ? "DEFEND: protect the airfield" : "ATTACK: destroy the airfield", _big);
+            {
+                bool defend = g.Team == _view.Me.Team;
+                Text(R(0, H * 0.25f, W, 40 * _scale), $"ROUND {w.Round + 1}: {(defend ? "DEFEND THE AIRBASE" : "ATTACK THE AIRBASE")}", _big);
+                Text(R(0, H * 0.25f + 40 * _scale, W, 28 * _scale), w.TimeToBeat
+                    ? defend ? $"You took it in {Clock(w.TimeLimit)}. Hold it longer than that." : $"They took it in {Clock(w.TimeLimit)}. Be faster."
+                    : defend ? $"A carrier group comes to help in {Clock(w.TimeLimit)}. Hold until then." : $"Destroy it before the carrier group arrives in {Clock(w.TimeLimit)}.", _labelCenter);
+            }
+        }
+
+        private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+        /// <summary>Left of the score: the round, and what the clock runs to.</summary>
+        private void DrawRound(World w) => Text(R(W / 2f - 430 * _scale, 10 * _scale, 310 * _scale, 26 * _scale), $"<color=#cccccc>ROUND {w.Round + 1} OF 2 · {(w.TimeToBeat ? "TIME TO BEAT" : "CARRIER GROUP ARRIVES IN")}</color>", _small.Centered());
+
+        /// <summary>The carrier group on the TSD, on its side's colour: a ship's outline with its bow the way it sails.</summary>
+        private void DrawTsdShips(World w, Aircraft me, float z, TextStyle text, bool large)
+        {
+            if (w.Airfield == null || !TsdPoint(me, CarrierGroup.Position(w, 0, w.Time), out var p)) return;
+            Color c = w.DefendingTeam == me.Team ? TsdFriend : TsdEnemy;
+            Relative(me, CarrierGroup.Course(w), out float along, out float right);
+            var bow = new Vector2(right, -along).Normalized() * 8f * z * _scale;
+            var side = bow.Orthogonal() * 0.4f;
+            DrawPolyline(new[] { p + bow, p + bow * 0.3f + side, p - bow + side, p - bow - side, p + bow * 0.3f - side, p + bow }, c, 1.5f * z * _scale, true);
+            if (large) Text(R(p.X + 12 * z * _scale, p.Y - 7 * z * _scale, 110 * z * _scale, 14 * z * _scale), "Carrier group", text.With(c));
+        }
+
+        /// <summary>What decided a match of two rounds, for the results screen.</summary>
+        private static string RoundsSummary(World w)
+        {
+            RoundResult a = w.FirstRound, b = RoundResult.Of(w);
+            int attackedFirst = w.DefendingTeam;
+            string One(in RoundResult r, int attackers) => r.Winner == attackers ? $"{World.TeamName(attackers)} took the base in {Clock(r.Ticks / SimConfig.TickRate)}"
+                : $"{World.TeamName(attackers)} left it at {Mathf.Ceil(r.Left / 655.35f):0}%";
+            return $"{One(a, attackedFirst)} · {One(b, 1 - attackedFirst)}";
         }
 
         /// <summary>Where the airfield is on the screen, and how far its marks stand off its middle.</summary>
@@ -98,9 +131,9 @@ namespace AllTheCircles.Game
         /// <summary>How an attack and defend match ended, in the order the rules look (World.CheckAirfield).</summary>
         private string FieldOutcome(World w)
         {
-            if (Root.FieldShare <= 0f) return "The airfield was destroyed";
-            if (w.AliveCount(1 - w.DefendingTeam) == 0) return "The attackers are all down: the airfield held";
-            if (w.Time >= w.TimeLimit) return "Time is up: the airfield held";
+            if (Root.FieldShare <= 0f) return "The airbase was destroyed";
+            if (w.AliveCount(1 - w.DefendingTeam) == 0) return "The attackers are all down: the airbase held";
+            if (w.Time >= w.TimeLimit) return w.TimeToBeat ? $"The base held past {Clock(w.TimeLimit)}" : "The carrier group arrived: the airbase held";
             return "The defenders are all down";
         }
 
@@ -142,7 +175,7 @@ namespace AllTheCircles.Game
             Dart(c + new Vector2(Mathf.Cos(r) * 122f, Mathf.Sin(r) * 72f), Mathf.Atan2(Mathf.Cos(r) * 72f, -Mathf.Sin(r) * 122f), BlueJet, 11f);
             // What it has left, as on the HUD.
             float left = 1f - 0.3f * hit - 0.25f * guns;
-            Word(66f, 204f, "AIRFIELD", BlueJet.Lightened(0.25f), 14f);
+            Word(66f, 204f, "AIRBASE", BlueJet.Lightened(0.25f), 14f);
             var bar = new Rect2(112f, 198f, 220f, 12f);
             Fill(bar, new Color(1, 1, 1, 0.15f));
             Fill(new Rect2(bar.Position, new Vector2(bar.Size.X * left, bar.Size.Y)), BlueJet.Lightened(0.25f));

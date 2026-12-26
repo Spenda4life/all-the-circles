@@ -17,6 +17,8 @@ namespace AllTheCircles.Sim
         private bool _engaged, _striking, _low;
         private float? _lane;
         private float _engagedAt, _ignoreUntil;
+        private bool _outbound = true;
+        private float _fieldShare = 1f, _alarmUntil;
 
         private bool Attacking(World w, Aircraft me) => me.Team != w.DefendingTeam;
 
@@ -189,11 +191,15 @@ namespace AllTheCircles.Sim
             Vector3 field = w.Airfield.Position;
             Aircraft best = null;
             float bestScore = float.MaxValue;
-            foreach (int id in me.KnownContacts)
+            // The base being hit says where they are, as its smoke and their tracers do to a person.
+            if (w.Airfield.Share < _fieldShare) _alarmUntil = w.Time + SimConfig.BotFieldAlarm;
+            _fieldShare = w.Airfield.Share;
+            foreach (var t in w.Aircraft)
             {
-                var t = w.Get(id);
-                if (t == null || !t.Alive) continue;
+                if (!t.Alive || t.Team == me.Team) continue;
                 Vector3 toField = field - t.Position;
+                if (!me.KnownContacts.Contains(t.Id) && (w.Time > _alarmUntil || toField.Length() > SimConfig.BotFieldSeen)) continue;
+                int id = t.Id;
                 float d = Vector3.Distance(me.Position, t.Position);
                 if (toField.Length() > SimConfig.BotFieldLeash && d > SimConfig.VisualRange) continue;
                 float score = d + toField.Length() * SimConfig.BotFieldGuard;
@@ -206,7 +212,7 @@ namespace AllTheCircles.Sim
             return best;
         }
 
-        /// <summary>Nobody to fight yet: out to meet one we see coming, else circle between the field and where they should be.</summary>
+        /// <summary>Nobody to fight yet: out to meet one we see coming, else to and fro between the field and where they should be, the nose on them all the way out.</summary>
         private Vector3 Guard(World w, Aircraft me, Aircraft target, ref float speed, ref bool burner)
         {
             burner = me.Speed < me.BestTurnSpeed;
@@ -219,7 +225,11 @@ namespace AllTheCircles.Sim
             Vector3 toward = SimMath.SafeNormalize(EnemyGuess(w, me, null) - field, me.Forward);
             float side = Place(w, me) % 2 == 1 ? 0.5f : -0.5f; // two posts, so two pairs of eyes
             if (w.AliveCount(me.Team) < 2) side = 0f;
-            return Circle(w, me, field + SimMath.Yaw(toward, side) * SimConfig.BotFieldPost, SimConfig.BotFieldPostHeight);
+            float reach = Vector3.Dot(at - field, SimMath.Yaw(toward, side));
+            if (reach > SimConfig.BotFieldPost) _outbound = false;
+            else if (reach < SimConfig.BotFieldPost * 0.25f) _outbound = true;
+            Vector3 post = field + SimMath.Yaw(toward, side) * SimConfig.BotFieldPost * (_outbound ? 1.6f : -0.4f);
+            return Autopilot.HoldHeight(w, me, post - at, SimConfig.BotFieldPostHeight);
         }
     }
 }

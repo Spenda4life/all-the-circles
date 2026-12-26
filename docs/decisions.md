@@ -1931,6 +1931,20 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
 
+## 2026-12-25: Attack and defend on an island, in two rounds
+
+**Decision (owner).** "Attack and defend needs a different map. The attackers should spawn farther out in a random direction each time (20 miles) and the airbase should be on an island That the defenders spawn at. No SAM sites for attack and defend, instead it should be a timer for reinforcements to show up ( a carrier battle group is moving in to help defend). After the first round it should immediately switch attack/defend roles to complete a match". This replaces the field near the arena's middle, the levelled ground, the starts and the 8-minute limit of the entry above.
+
+**Decisions (agent).** What the owner left open:
+
+- **20 miles is 20 nautical miles** (37 km), as the TSD's rings are.
+- **The carrier group takes 6 minutes, replaces the 8-minute limit too, and can be seen**: on the water and on the TSD. It only ends the round. Ships that shoot would decide fights before they arrive.
+- **What wins a match when each team won one round:** both took the base, the sooner; both held it, the more damage done; then who shot the attackers down sooner; else a draw. When the first attackers take the base the second round stops at their time, since it is decided then.
+- **One fixed island**, not one per seed: the ground is the same on every machine without sending it, and the attackers' direction already changes the approach.
+- **Each round is its own match underneath** (its own seed, replay and match start, which says how the first ended). A friend who left between the rounds keeps a bot in the seat.
+- **110 health per attacker (was 130), one missile kept for the defenders (was two).** These are the numbers that put matches near even between Hard bots.
+- **Bot defenders patrol toward the attackers and turn back when the base is hit.** Circling as before, a lone defender was often pointing away when the attacker came by, and attackers won 95% of 1v1s.
+
 ## 2026-12-25: The over-g blackout clears much more slowly
 
 **Owner's ask.** "The blackout needs to dissipate at a much slower rate. So there's like a real price to pay for overpulling."
@@ -1943,3 +1957,30 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **F1 Feel slider up to 30 s** (was 10), so it can still be made longer.
 
 **Alternatives.** A pause at full dark before it starts to clear (a second number for much the same effect); bots paying too (they don't use a screen: it would need a rule of its own, and would move the balance).
+
+## 2026-12-25: Bots keep fighting for their own circle, and the rate jet gets 5% more thrust
+
+**Owner's ask.** Hard bots in 1v1 are the balance benchmark. Bots should always try to maneuver into the fight that suits their jet; improve that first, then balance the jets with the smartest bots, starting with the rate jet's thrust. Every balance run measures three sets: unrestricted, all two-circle and all one-circle, with every turn set.
+
+**Found.** In 0.7.1 each bot chose its circle once, at the first pass. Whichever chose last got its fight, so the first turn was a coin toss (50 / 50), and the fight then stayed that kind to the end. The rate jet also wasted its own fight: below 1.1 times its best turn speed it eased the pull to save speed, and lost the angles.
+
+**Bots (agent's calls, one rule for both jets).**
+- They choose again at every pass, and between passes reverse out of the other jet's kind of fight after 2 s of it, with no shot near and the other nose at least 100° off them (`BotCircleSwitch`, `BotCircleSwitchNose`). At 60° or less the reversal costs the rate jet more than the right circle gives it.
+- The rate jet arrives faster (1.5 times its best turn speed, 1.3 before), pulls to the limit down to 0.75 times (1.1 before) and tilts the turn uphill more steeply (`BotRateZoom` 1, 0.6 before).
+- None of the new numbers joins the F1 menu (the arrival speed is there already): the lobby packet that carries every shared value has room for one more, and attack and defend takes it. The next one needs room made first.
+
+**Jets.** Rate jet thrust x1.4 to x1.47 (+5%). With the new bots, unrestricted fights (1,200 each) went 44% at no change, 49% at +3% and 50% at +6%. Protocol 35, replay version 18.
+
+**Measured** (Hard, 1v1, fresh seeds from 90001; 2,000 fights a set before, 3,000 after; ±2):
+
+| Set | Rate jet wins | Draws |
+|---|---|---|
+| Unrestricted | 43% → 49% (goal 50) | 22% → 10% |
+| Two-circle, every turn | 54% → 83% (goal 70) | 12% → 12% |
+| One-circle, every turn | 31% → 36% (goal 30) | 32% → 34% |
+
+2v2, rate pair against radius pair, 1,000 each: 44% → 54% (±3). The benchmark on its own seeds ([sims/balance-benchmark.md](sims/balance-benchmark.md), 3,000 a set) agrees: 52 / 82 / 34. Head-on gun kills stay at 27% of kills in unrestricted fights.
+
+**What it leaves.** The rate jet is over its goal in two circles, and the radius jet under its own in one (64%, goal 70). One-circle fights held to one circle still draw a third of the time.
+
+**Online.** Harder, longer turning puts the worst-drawn gun round of the worst-case free-for-all test at up to 10.5 m from the host's (8.2 m before, six seeds each); 99% are still within a metre. Its limit goes from 10 to 12 m (owner approved, 2026-12-26).

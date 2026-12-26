@@ -145,6 +145,15 @@ namespace AllTheCircles.Tests
                 Log?.Begin(s, Recorder);
             }
 
+            /// <summary>Attack and defend's second round, as the game begins it.</summary>
+            public void LaunchRound()
+            {
+                var s = Server.CreateRound(World);
+                World = MatchSetup.Create(s, null);
+                World.Get(s.SlotOf(0)).Pilot = new BotBrain(5);
+                Server.BeginMatch(World, s);
+            }
+
             /// <summary>The host's recording taken for writing, with the host's seat changes in it (as the game's recorder does).</summary>
             public Replay Recording() => Recorder?.Finish(Server.SessionEvents);
 
@@ -581,6 +590,84 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
+        /// The second round follows the first with nobody back in the lobby: the same seats, the other side. A friend who dropped out
+        /// has a bot in theirs until they are back; one who came in meanwhile waits for the next match.
+        /// </summary>
+        [Test]
+        public void TheSecondRoundFollowsWithEveryoneInTheirSeats()
+        {
+            using var s = new Session(3, lag: 0.05f, loss: 0.03f);
+            s.Run(1f);
+            s.Launch(4, teamSize: 2, airfield: true);
+            s.Run(3f);
+            int id = s.Clients[0].Match.MatchId;
+            var seats = s.Clients.Select(c => c.Jet.Id).ToList();
+            int defended = s.World.DefendingTeam;
+            s.Server.Notices.Clear();
+            s.Wires[2].Closed = true; // gone before the round ends
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(s.World.State, Is.EqualTo(MatchState.Running));
+            var late = s.Add(0xabcdef);
+            s.World.TimeLimit = s.World.Time;
+            s.Run(2f);
+            Assert.That(s.World.RoundToCome && s.Clients[0].World.RoundToCome, Is.True, "both ends know another is coming");
+            Assert.That(late.State, Is.EqualTo(OnlineClient.Status.Lobby));
+
+            s.LaunchRound();
+            s.Run(3f);
+            Assert.That((s.World.Round, s.World.DefendingTeam), Is.EqualTo((1, 1 - defended)));
+            for (int i = 0; i < 2; i++)
+            {
+                var c = s.Clients[i];
+                Assert.That((c.Running, c.Jet.Id, c.World.Round, c.World.DefendingTeam, c.World.FirstRound), Is.EqualTo((true, seats[i], 1, 1 - defended, s.World.FirstRound)), $"client {i}");
+                Assert.That(c.Match.MatchId, Is.Not.EqualTo(id));
+                Assert.That(s.World.Get(seats[i]).Pilot, Is.TypeOf<RemotePilot>());
+            }
+            var empty = s.World.Get(seats[2]);
+            Assert.That((empty.Pilot is BotBrain, empty.IsPlayer), Is.EqualTo((true, false)), "a bot keeps the seat warm");
+            Assert.That(late.State, Is.EqualTo(OnlineClient.Status.Lobby), "no seat in this match");
+
+            var back = s.Restart(2, Session.TokenOf(2));
+            s.Run(3f);
+            Assert.That((back.Running, back.Jet?.Id, back.World?.Round), Is.EqualTo((true, (int?)seats[2], (int?)1)));
+            Assert.That(empty.Pilot, Is.TypeOf<RemotePilot>());
+            Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults) + s.Server.Oversized, Is.Zero);
+        }
+
+        /// <summary>
+        /// Both teams take the base, the second sooner. A client keeps saying so however long its results are up, and the seat of
+        /// a friend without a key who left in the first round is a bot's in the second.
+        /// </summary>
+        [Test]
+        public void AClientsResultOfTwoRoundsStaysTheHosts()
+        {
+            using var s = new Session(1, lag: 0.05f, loss: 0.03f);
+            s.Add(0, "Keyless");
+            s.Run(1f);
+            s.Launch(4, teamSize: 2, airfield: true);
+            s.Run(3f);
+            int seat = s.Clients[1].Jet.Id;
+            s.Wires[1].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            s.World.Airfield.Health = 0f;
+            s.Run(1f);
+            Assert.That(s.World.RoundToCome, Is.True);
+
+            s.LaunchRound();
+            var empty = s.World.Get(seat);
+            Assert.That((empty.Pilot is BotBrain, empty.IsPlayer), Is.EqualTo((true, false)), "nobody is there to fly it");
+            s.Run(4f);
+            s.World.Airfield.Health = 0f;
+            s.Run(1f);
+            var c = s.Clients[0].World;
+            Assert.That((s.World.State, s.World.FinalWinner), Is.EqualTo((MatchState.Over, s.World.Winner)), "sooner than the first");
+            var told = (c.State, c.FinalWinner, c.Ticks);
+            Assert.That(told, Is.EqualTo((s.World.State, s.World.FinalWinner, s.World.Ticks)));
+            s.Run(15f);
+            Assert.That((c.State, c.FinalWinner, c.Ticks), Is.EqualTo(told), "long after");
+        }
+
+        /// <summary>
         /// Four attackers hold their guns on the field for three seconds over a slow link. A client still hears of what comes after
         /// within a moment (every hit an event of its own, it was 6 s), and its rounds stop where the host's hit.
         /// </summary>
@@ -821,9 +908,10 @@ namespace AllTheCircles.Tests
                 Assert.That(worstShare, Is.GreaterThan(0.9f), "nearly every round (a round left out of both snapshots it could ride in, or lost in both, is never drawn)");
                 Assert.That(roundsChecked, Is.GreaterThan(1000));
                 // Made from the shooter's pose between two snapshots (as it is drawn): off by the interpolation's attitude error
-                // times the range, under a metre for nearly every round; carried past them after a run of losses, a few metres.
+                // times the range, under a metre for nearly every round; carried past them after a run of losses, a few metres
+                // (the worst of six seeds 10.5 m in the free-for-all, one round in some 250,000; owner's limit, 2026-12-26).
                 Assert.That(missP99, Is.LessThan(1f), "a client's round is where the host's was");
-                Assert.That(worstRoundMiss, Is.LessThan(10f));
+                Assert.That(worstRoundMiss, Is.LessThan(12f));
                 Assert.That(median, Is.LessThan(1f));
                 Assert.That(p95, Is.LessThan(15f));
                 Assert.That(interpMean, Is.LessThan(0.05f), "the other jets are drawn where the host had them");

@@ -162,6 +162,8 @@ static class SimRun
         /// turned the way round that makes it (<see cref="FirstTurnSteer"/>), then fight on as they always do. Null: free.
         /// </summary>
         public string FirstTurn = null;
+        /// <summary>With firstTurn: both bots keep going the way round it set for the rest of the fight, so every turn is that kind (<see cref="BotBrain.SetWay"/>).</summary>
+        public bool EveryTurn = false;
         /// <summary>Per-row flight and gun rules: null keeps the spec's (aircraft.common and restrictions).</summary>
         public float? DepartBelowStall = null, DepartSeconds = null, GunDamage = null, NoHeadOnGunDeg = null;
     }
@@ -205,6 +207,7 @@ static class SimRun
     static void CheckFirstTurn(Condition c)
     {
         if (c.FirstTurn is not (null or "one-circle" or "two-circle")) throw new ArgumentException("firstTurn: one-circle or two-circle");
+        if (c.EveryTurn && c.FirstTurn == null) throw new ArgumentException("everyTurn needs firstTurn");
         if (c.FirstTurn != null && !IsMatch(c)) throw new ArgumentException("firstTurn needs \"start\": \"match\"");
         if (c.FirstTurn != null && c.OwnCircle != null) throw new ArgumentException("firstTurn and ownCircle both pick the circle: use one");
     }
@@ -304,7 +307,7 @@ static class SimRun
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) { s.Team0Wins = res.Count(f => f.WinnerTeam == 0); s.TimeOuts = res.Count(f => f.KillType == "time"); }
-            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, Summary = s });
+            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
             detail.AppendLine(Detail(c.Label, s, a, b));
             if (spec.Control && !IsMatch(c))
@@ -366,21 +369,26 @@ static class SimRun
         {
             float two = Share(setTwo.TwoCircleWins0, setTwo.TwoCircleFights), one = Share(setOne.OneCircleWins0, setOne.OneCircleFights);
             int wentTwo = setTwo.TwoCircleFights, ofTwo = setTwo.Wins0 + setTwo.Wins1, wentOne = setOne.OneCircleFights, ofOne = setOne.Wins0 + setOne.Wins1;
-            float all = (two + one) / 2f; // as many of each kind, whatever share went as set
+            bool every = rows.Where(r => r.FirstTurn != null).All(r => r.EveryTurn);
+            var free = rows.FirstOrDefault(r => r.Free)?.Summary;
+            float all = free?.WinShare ?? (two + one) / 2f; // the game as it is; without that row, as many of each kind, whatever share went as set
             float everyTwo = setTwo.WinShare, everyOne = setOne.WinShare;
             md.AppendLine("## Benchmark");
             md.AppendLine();
-            md.AppendLine("The first turn is set, half the fights to each kind; the bots fly everything after it. Scored on the fights that went the way they were set. All fights is the mean of the two kinds, so each counts the same.");
+            md.AppendLine((every ? "In the set fights both bots go the set way round for the whole fight." : "The first turn is set; the bots fly everything after it.")
+                + " They are scored on the fights whose first turn went the way it was set. " + (free != null ? "Unrestricted is the row with nothing set." : "All fights is the mean of the two kinds, so each counts the same."));
             md.AppendLine();
-            md.AppendLine($"| Fights | {a} wins | Goal | Went as set, of decided | {a} wins, went as set or not |");
-            md.AppendLine("|---|---|---|---|---|");
-            md.AppendLine($"| All | **{all * 100f:0}%** | {g.Overall * 100f:0}% | | {(everyTwo + everyOne) * 50f:0}% |");
-            md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% |");
-            md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% |");
+            string allName = free != null ? "Unrestricted" : "All";
+            float everyAll = free?.WinShare ?? (everyTwo + everyOne) / 2f;
+            md.AppendLine($"| Fights | {a} wins | Goal | Draws | Went as set, of decided | {a} wins, went as set or not | Turning time in the set circle |");
+            md.AppendLine("|---|---|---|---|---|---|---|");
+            md.AppendLine($"| {allName} | **{all * 100f:0}%**{(free != null ? $" ±{free.WinInterval * 100f:0}" : "")} | {g.Overall * 100f:0}% | {(free != null ? Pct(free.Draws, free.Fights) : "")} | | {everyAll * 100f:0}% | |");
+            md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(setTwo.Draws, setTwo.Fights)} | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% | {setTwo.TwoCircleTime * 100f:0}% |");
+            md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(setOne.Draws, setOne.Fights)} | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% | {(1f - setOne.TwoCircleTime) * 100f:0}% |");
             md.AppendLine();
-            panels.Add(new BalancePicture.Panel("Benchmark: first turn set, half to each kind", $"{setTwo.Fights:N0} fights of each. Scored on the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that went the way they were set.", new[]
+            panels.Add(new BalancePicture.Panel(every ? "Benchmark: unrestricted, and every turn set to one kind" : "Benchmark: first turn set to each kind", $"{setTwo.Fights:N0} fights of each. Set fights are scored on the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that went the way they were set.", new[]
             {
-                new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
+                new BalancePicture.Bar(free != null ? "Unrestricted fights" : "All fights", free != null ? $"{free.Wins0 + free.Wins1:N0} fights" : "each kind counts half", all, g.Overall),
                 new BalancePicture.Bar("Two-circle fights", $"{wentTwo:N0} fights", two, g.TwoCircle),
                 new BalancePicture.Bar("One-circle fights", $"{wentOne:N0} fights", one, 1f - g.OneCircle),
             }, null));
@@ -560,7 +568,7 @@ static class SimRun
 
     /// <summary>
     /// The benchmark's set first turn. From the first pass each jet is turned one way round, level and hard, until its path
-    /// has come round <see cref="Turned"/> degrees; after that the bot has it back. Seen from above, two-circle is both jets
+    /// has come round <see cref="Turned"/> degrees; after that the bot has it back, told to keep that way round if every turn is set. Seen from above, two-circle is both jets
     /// turning the same way round, each across the other's tail; one-circle is one turning each way, both to the same side
     /// of the pass, nose to nose. Which way round is the seed's, so neither jet nor side gets the better half.
     /// </summary>
@@ -568,19 +576,19 @@ static class SimRun
     {
         const float Turned = 90f, GiveUpS = 8f;
         readonly Aircraft[] _jet;
-        readonly bool _two;
+        readonly bool _two, _every;
         readonly int _side;
         readonly Vector3[] _was = new Vector3[2];
         readonly float[] _turned = new float[2];
         bool _started;
 
-        FirstTurnSteer(Aircraft[] jet, bool two, int side) { _jet = jet; _two = two; _side = side; }
+        FirstTurnSteer(Aircraft[] jet, bool two, int side, bool every) { _jet = jet; _two = two; _side = side; _every = every; }
 
         public static FirstTurnSteer For(Condition c, Aircraft[] jet, int seed) => c.FirstTurn switch
         {
             null => null,
-            "two-circle" => new FirstTurnSteer(jet, true, 0),
-            "one-circle" => new FirstTurnSteer(jet, false, new SimRandom(seed ^ 0x3c6ef372).Chance(0.5f) ? 1 : -1),
+            "two-circle" => new FirstTurnSteer(jet, true, 0, c.EveryTurn),
+            "one-circle" => new FirstTurnSteer(jet, false, new SimRandom(seed ^ 0x3c6ef372).Chance(0.5f) ? 1 : -1, c.EveryTurn),
             _ => throw new ArgumentException("firstTurn: one-circle or two-circle"),
         };
 
@@ -596,6 +604,7 @@ static class SimRun
                     var to = SimMath.Flat(_jet[1 - i].Position - _jet[i].Position);
                     int toward = Vector3.Dot(Vector3.Cross(Vector3.UnitY, way), to) >= 0f ? 1 : -1;
                     brain.SetTurn = _two ? toward : toward * (i == 0 ? _side : -_side);
+                    if (_every) brain.SetWay = brain.SetTurn; // the hard, level turn ends; the way round stays
                     _was[i] = way;
                     continue;
                 }
@@ -630,6 +639,7 @@ static class SimRun
     public sealed class RowOut
     {
         public string Condition, Circle, Weapons, FirstTurn;
+        public bool EveryTurn, Free; // Free: a match row with nothing set
         public bool Control;
         public Summary Summary;
     }
@@ -741,7 +751,7 @@ static class SimRun
             + (c.DepartSeconds.HasValue ? $", departed {c.DepartSeconds.Value:0.#} s" : "")
             + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0.##}" : "")
             + (c.NoHeadOnGunDeg.HasValue ? $", head-on gun shots {(c.NoHeadOnGunDeg.Value > 0f ? $"not taken inside {c.NoHeadOnGunDeg.Value:0} deg" : "allowed")}" : "");
-        md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", first turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
+        md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", {(c.EveryTurn ? "every" : "first")} turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
         md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");

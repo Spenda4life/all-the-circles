@@ -25,7 +25,7 @@ namespace AllTheCircles.Tests
             Airframe b = FlightDefaults.Frame, r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
             float g = FlightDefaults.Fbw.MaxG;
             Assert.That(r.WingArea, Is.EqualTo(b.WingArea * 0.85f).Within(1e-3f));
-            Assert.That(r.BurnerThrust, Is.EqualTo(b.BurnerThrust * 1.4f).Within(1f));
+            Assert.That(r.BurnerThrust, Is.EqualTo(b.BurnerThrust * 1.47f).Within(1f));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(g + 1.5f));
             Assert.That(d.WingArea, Is.EqualTo(b.WingArea * 1.3f).Within(1e-3f));
             Assert.That(d.InducedDrag, Is.EqualTo(b.InducedDrag * 1.3f).Within(1e-5f));
