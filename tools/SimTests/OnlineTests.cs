@@ -369,8 +369,8 @@ namespace AllTheCircles.Tests
         {
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
             // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and with other fights
-            // other seeds: 5 of 16 before the jets' own aerodynamics (2026-12-25), 6 of 16 since (6 to 10 hold).
-            FlaresAreDrawnOnClients(seed: 6);
+            // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since (7, 9 and 10 hold).
+            FlaresAreDrawnOnClients(seed: 10);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)

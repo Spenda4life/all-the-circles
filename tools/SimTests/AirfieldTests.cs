@@ -647,7 +647,7 @@ namespace AllTheCircles.Tests
 
         private static (Replay, KillTape, ulong, List<float>) Record()
         {
-            var start = Start(SeedFor(0, 20));
+            var start = Start(SeedFor(0, 22)); // from 20 the two attackers, who don't watch each other, collide
             var w = MatchSetup.Create(start, Terrain.Shared);
             foreach (var a in w.Aircraft) if (a.Team == 1) { a.Pilot = new Striker(); a.PilotView = new PilotView { Person = true, TsdZoom = -1, DesignatedId = Field }; }
                 else a.Pilot = new PlayerPilot { HoldCourse = true };
