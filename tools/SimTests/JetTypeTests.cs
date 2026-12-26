@@ -39,6 +39,30 @@ namespace AllTheCircles.Tests
             Assert.That(d.CornerSpeed / d.CornerRate, Is.LessThan(r.CornerSpeed / r.CornerRate), "the radius jet's best turn is tighter");
         }
 
+        /// <summary>The rate jet rolls about 30% faster than it did (owner's ask, 2026-12-26), slow and in a hard pull too, where the rudder is what holds a roll back.</summary>
+        [Test]
+        public void TheRateJetRollsFasterInAHardPullToo([Values(110f, 160f, 300f)] float speed, [Values(0f, 1f)] float pull)
+        {
+            float Peak(bool before)
+            {
+                var b = new FlightBody { StoresMass = 300f, Frame = AircraftDefs.RateJet.Frame.Clone(), Fbw = AircraftDefs.RateJet.Fbw.Clone() };
+                if (before) { b.Frame.Cndr = 0.12f; b.Fbw.RollRate = 4.9f; }
+                b.Reset(new Vector3(0f, Jets.TestAltitude, 0f), SimMath.Forward, speed);
+                b.Input = new PilotInput { Pitch = pull, Throttle = 1f };
+                for (int i = 0; i < 0.8f * FlightBody.StepRate; i++) b.Step();
+                b.Input.Roll = 1f;
+                float peak = 0f;
+                for (int i = 0; i < 2f * FlightBody.StepRate; i++)
+                {
+                    b.Step();
+                    peak = System.Math.Max(peak, b.RollRate);
+                    Assert.That(System.Math.Abs(b.Beta) * SimMath.Rad2Deg, Is.LessThan(5f), "still coordinated");
+                }
+                return peak;
+            }
+            Assert.That(Peak(false) / Peak(true), Is.InRange(1.05f, 1.45f));
+        }
+
         [Test]
         public void EachPersonFliesTheJetTheyPickedOnHostAndClient()
         {
