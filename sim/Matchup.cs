@@ -67,7 +67,7 @@ namespace AllTheCircles.Sim
         public static float SpeedFactor(Aircraft a)
         {
             var f = a.Body.Frame;
-            return f.BurnerThrust / Math.Max(f.WingArea * (f.ZeroLiftDrag + f.WaveDrag), 0.01f);
+            return f.BurnerThrust / Math.Max(f.WingArea * (f.CD0 + f.WaveDrag), 0.01f);
         }
     }
 }

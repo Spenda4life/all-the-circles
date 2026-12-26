@@ -192,7 +192,7 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 8 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 8 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 9 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, heat
         private const int GroundBytes = 1 + 2 + 12;
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
@@ -443,7 +443,7 @@ namespace AllTheCircles.Sim.Net
             w.F32(a.Rotation.X); w.F32(a.Rotation.Y); w.F32(a.Rotation.Z); w.F32(a.Rotation.W);
             var c = a.Controls;
             w.F32(c.Elevator); w.F32(c.Aileron); w.F32(c.Rudder); w.F32(c.Pitch); w.F32(c.Roll); w.F32(c.RollCmd);
-            w.F32(c.StallTime); w.F32(c.StallSide);
+            w.F32(c.Separated); w.F32(c.StallTime); w.F32(c.StallSide);
             w.F32(a.Power); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
             w.I8(a.LockTargetId); w.F32(a.Lock); w.F32(a.Heat);
@@ -544,7 +544,7 @@ namespace AllTheCircles.Sim.Net
             a.Controls = new Flight.FlightBody.ControlState
             {
                 Elevator = r.F32(), Aileron = r.F32(), Rudder = r.F32(), Pitch = r.F32(), Roll = r.F32(), RollCmd = r.F32(),
-                StallTime = r.F32(), StallSide = r.F32(),
+                Separated = r.F32(), StallTime = r.F32(), StallSide = r.F32(),
             };
             a.Power = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
             a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();

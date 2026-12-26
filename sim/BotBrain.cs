@@ -792,7 +792,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static float EnergyAlpha(Aircraft me)
         {
-            float onset = me.Body.Frame.SuctionLossStart, limit = me.Body.Fbw.MaxAlpha;
+            float onset = me.Body.Frame.LeadingEdgeStart, limit = me.Body.Fbw.MaxAlpha;
             return SimMath.Lerp(Math.Min(onset, limit), limit, SimConfig.BotPullDepth);
         }
 

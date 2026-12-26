@@ -156,7 +156,7 @@ debrief() {
     say "run 4: the debrief online"
     printf 'General.Team start distance (m) = 4000\n' >"$tune"
     # The friend's own dev settings differ: an online match flies the host's only, and so does its debrief.
-    printf 'General.Team start distance (m) = 20000\nGun.Damage per hit = 50\nGun.Spread (x0.001 rad, 0 = none) = 10\nFlight feel.Max g = 5\n' >"$own"
+    printf 'General.Team start distance (m) = 20000\nGun.Damage per hit = 50\nGun.Spread (x0.001 rad, 0 = none) = 10\nRate computer.Max g = 5\n' >"$own"
     command -v cygpath >/dev/null && { tune="$(cygpath -m "$tune")"; own="$(cygpath -m "$own")"; } # Git Bash: Godot wants a Windows path
     # 420 s: the bots now and then fight for close to four minutes, and both copies must outlast the debrief after it.
     RECORD=1 start "$h" 480 --host --autostart=2 --quit=420 --hostdebrief --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED

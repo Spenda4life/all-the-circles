@@ -18,7 +18,7 @@ namespace AllTheCircles.Game
         private Camera3D _cam;
         private Node3D _rig;
         private readonly JetModel[] _jets = new JetModel[2];
-        private readonly FlightBody[] _bodies = { new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw }, new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw } };
+        private readonly FlightBody[] _bodies = { new FlightBody { Frame = AircraftDefs.RateJet.Frame, Fbw = AircraftDefs.RateJet.Fbw }, new FlightBody { Frame = AircraftDefs.RadiusJet.Frame, Fbw = AircraftDefs.RadiusJet.Fbw } };
         private readonly PilotInput[] _input = new PilotInput[2];
         private string _dir = "/tmp/shots";
         private int _shot = -1;

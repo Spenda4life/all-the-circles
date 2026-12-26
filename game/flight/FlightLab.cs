@@ -13,7 +13,9 @@ namespace AllTheCircles.Game
     /// </summary>
     public partial class FlightLab : Node3D
     {
-        public readonly FlightBody Body = new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw };
+        public readonly FlightBody Body = new FlightBody { Frame = AircraftDefs.RateJet.Frame, Fbw = AircraftDefs.RateJet.Fbw };
+        private AircraftDef _flying = AircraftDefs.RateJet;
+        private AircraftDef Other => _flying == AircraftDefs.RateJet ? AircraftDefs.RadiusJet : AircraftDefs.RateJet;
         public Camera3D Cam;
         public bool Paused { get; private set; }
         public bool ShowHelp = true, ShowData;
@@ -51,8 +53,7 @@ namespace AllTheCircles.Game
 
             _view = new Node3D { Name = "Jet" };
             AddChild(_view);
-            _jet = new JetModel();
-            _view.AddChild(_jet);
+            if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--radius") >= 0) Fly(AircraftDefs.RadiusJet); else Fly(_flying);
 
             var layer = new CanvasLayer();
             AddChild(layer);
@@ -77,6 +78,17 @@ namespace AllTheCircles.Game
         {
             InputReader.Feed(e);
             if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && Keybinds.MouseLook) _chase.AddMouse(m.ScreenRelative);
+        }
+
+        /// <summary>Changes to this jet, with its own numbers and looks.</summary>
+        private void Fly(AircraftDef def)
+        {
+            _flying = def;
+            Body.Frame = def.Frame;
+            Body.Fbw = def.Fbw;
+            _jet?.QueueFree();
+            _jet = new JetModel { Look = def.Look };
+            _view.AddChild(_jet);
         }
 
         private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
@@ -112,6 +124,7 @@ namespace AllTheCircles.Game
         {
             new MenuItem($"Resume ({InputReader.Prompt(Bind.Pause)})", () => SetPaused(false)),
             new MenuItem($"Restart the flight ({InputReader.Prompt(Bind.TestReset)})", ResetFlight),
+            new MenuItem($"Fly the {Other.Name.ToLowerInvariant()}", () => { Fly(Other); ResetFlight(); }),
             new MenuItem("Main menu", Quit),
             new MenuItem($"Sliders ({InputReader.Prompt(Bind.DevMenu)})", OpenDev),
             new MenuItem("Quit game", () => GetTree().Quit()),

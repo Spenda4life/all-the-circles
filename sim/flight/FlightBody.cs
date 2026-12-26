@@ -60,6 +60,7 @@ namespace AllTheCircles.Sim.Flight
         // Filtered requests
         private float _pitch, _roll;
         private float _rollCmd; // roll rate request after the coordination limit
+        private float _separated;             // share of the wing's flow that has separated on the way up (the stall adds the rest)
         private float _stallTime, _stallSide; // the stall latch (ControlState)
 
         /// <summary>The flight computer's memory: surface positions and filtered requests. With the public state above it is
@@ -67,6 +68,8 @@ namespace AllTheCircles.Sim.Flight
         public struct ControlState
         {
             public float Elevator, Aileron, Rudder, Pitch, Roll, RollCmd;
+            /// <summary>0..1: how much of the wing's flow has separated (it takes a moment to follow the angle of attack).</summary>
+            public float Separated;
             /// <summary>The stall latch: seconds since the flow separated (0 = attached), and the wing that went first (-1 left, +1 right).</summary>
             public float StallTime, StallSide;
         }
@@ -76,13 +79,13 @@ namespace AllTheCircles.Sim.Flight
             get => new ControlState
             {
                 Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, RollCmd = _rollCmd,
-                StallTime = _stallTime, StallSide = _stallSide,
+                Separated = _separated, StallTime = _stallTime, StallSide = _stallSide,
             };
             set
             {
                 Elevator = value.Elevator; Aileron = value.Aileron; Rudder = value.Rudder;
                 _pitch = value.Pitch; _roll = value.Roll; _rollCmd = value.RollCmd;
-                _stallTime = value.StallTime; _stallSide = value.StallSide;
+                _separated = value.Separated; _stallTime = value.StallTime; _stallSide = value.StallSide;
             }
         }
 
@@ -91,31 +94,37 @@ namespace AllTheCircles.Sim.Flight
         public float Beta { get; private set; }
         public float G { get; private set; } = 1f;
         public float Mach { get; private set; }
-        public float Buffet { get; private set; } // 0..1, shake as the wing nears its limit
+        /// <summary>0..1, the shake of separating flow: off the leading edge first, then off the rest of the wing. 1 at the alpha limit.</summary>
+        public float Buffet { get; private set; }
         public float RequestedG { get; private set; }
         public float TurnRate { get; private set; } // rad/s, how fast the flight path is curving
-        /// <summary>0..1: how far the wing is into the stall (0 attached flow, 1 a flat plate). Over the limit only with
-        /// <see cref="PilotInput.OverPull"/>; the big wing vapour follows it.</summary>
-        public float Stall { get; private set; }
-        /// <summary>0..1: alpha past the flight computer's own limit (by more than <see cref="LimitMargin"/>), toward the stall
-        /// angle. With the limiter on it stays 0, but for a jet that has run out of speed.</summary>
+        /// <summary>0..1: the share of the wing's flow that has separated. Lift lost, drag, the buffet, the horn, the stall and the
+        /// controls going weak all follow from it; the big wing vapour too.</summary>
+        public float Separated => SimMath.Lerp(_separated, 1f, Stall);
+        /// <summary>0..1: how far the wing has let go, over <see cref="Airframe.BreakTime"/> from the moment it does.</summary>
+        public float Stall
+        {
+            get
+            {
+                if (_stallTime <= 0f) return 0f;
+                float t = SimMath.Clamp01(_stallTime / Math.Max(Frame.BreakTime, 0.01f));
+                return t * t * (3f - 2f * t);
+            }
+        }
+        /// <summary>0..1: separation past what the flight computer's own alpha limit has (by more than <see cref="LimitMargin"/>), toward
+        /// the stall. With the limiter on it stays 0, but for a jet that has run out of speed.</summary>
         public float PastLimit { get; private set; }
         public const float LimitMargin = 0.026f; // rad, 1.5°
         /// <summary>
-        /// Stalled: alpha went past the stall angle and the flow has not come back yet (alpha and sideslip under <see cref="Airframe.RecoverAlpha"/>
-        /// and faster than <see cref="Airframe.RecoverSpeed"/> x the 1 g stall speed). The flight computer has no say in pitch
-        /// here: the stick moves the weakened elevator directly, and the physics decides where the jet goes.
+        /// Stalled: alpha went past <see cref="Airframe.BreakAngle"/>, the wing let go, and the flow has not come back yet
+        /// (<see cref="Airframe.ReattachAngle"/>). The tail and ailerons are weak in its wake, so the physics decides where the
+        /// jet goes, whoever moves them (<see cref="FlyByWire.StallControl"/>).
         /// </summary>
         public bool InStall => _stallTime > 0f;
-        /// <summary>rad: where the flow lets go. With <see cref="StallTuning.Gradual"/> that is well past <see cref="Airframe.StallAngle"/>,
-        /// so the lift curve, which is the same either way, has already sagged by then.</summary>
-        public float BreakAngle => StallTuning.On ? Math.Max(Frame.StallAngle, StallTuning.BreakAlpha) : Frame.StallAngle;
-        private static float SetIn => StallTuning.On ? StallTuning.Ease : 0f;
-        private static float Smooth(float t) { t = SimMath.Clamp01(t); return t * t * (3f - 2f * t); }
         /// <summary>
         /// 0..1, the stall horn, only with the limiter off (<see cref="PilotInput.OverPull"/>): the limiter's own full pull sits
         /// at the alpha limit, which is no reason to warn. From <see cref="FlyByWire.StallWarnAlpha"/>, well before that limit,
-        /// rising to 0.85 at the stall angle; 1 in the stall.
+        /// rising with the separation to 0.85 where the wing lets go; 1 in the stall.
         /// </summary>
         public float StallWarning { get; private set; }
 
@@ -152,13 +161,14 @@ namespace AllTheCircles.Sim.Flight
             Velocity = Vector3.Normalize(forward) * speed;
             Rates = Vector3.Zero;
             Elevator = Aileron = Rudder = _pitch = _roll = _rollCmd = 0f;
-            _stallTime = _stallSide = 0f;
+            _separated = _stallTime = _stallSide = 0f;
             StallWarning = 0f;
             Power = Fbw.CruiseThrottle;
             // Start trimmed: nose up just enough to carry the weight.
             float q = 0.5f * Atmosphere.Density(position.Y) * speed * speed;
-            float alpha = SimMath.Clamp(Mass * SimMath.G / Math.Max(q * Frame.WingArea * Frame.LiftSlope, 1f), 0f, Fbw.MaxAlpha);
+            float alpha = SimMath.Clamp(Mass * SimMath.G / Math.Max(q * Frame.WingArea * Frame.Lift.Slope, 1f), 0f, Fbw.MaxAlpha);
             Rotation = SimMath.RotateLocal(Rotation, Quaternion.CreateFromAxisAngle(SimMath.Right, -alpha));
+            _separated = 1f - Frame.Lift.SteadyAttached(alpha);
         }
 
         /// <summary>One fixed step of <see cref="StepTime"/>.</summary>
@@ -166,7 +176,7 @@ namespace AllTheCircles.Sim.Flight
         {
             const float dt = StepTime;
             Air air = Sample();
-            StallLatch(air, dt);
+            Separate(ref air, dt);
             FlightComputer(air, dt);
             Engine(dt);
             Forces(air, out Vector3 force, out Vector3 moment);
@@ -194,7 +204,10 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public void ReadOut(float g)
         {
-            Sample();
+            Air a = Sample();
+            // A copy that was only told where the jet is has the steady flow's separation.
+            _separated = Math.Max(_separated, 1f - Frame.Lift.SteadyAttached(a.Alpha));
+            Feel(a);
             G = g;
         }
 
@@ -205,6 +218,7 @@ namespace AllTheCircles.Sim.Flight
             public Vector3 V;      // velocity in body axes
             public float Speed, Q; // m/s, dynamic pressure
             public float Alpha, Beta, Mach, Density;
+            public AeroState Aero; // what the coefficients see, with the surfaces at zero
         }
 
         private Air Sample()
@@ -220,24 +234,54 @@ namespace AllTheCircles.Sim.Flight
             Alpha = a.Alpha;
             Beta = a.Beta;
             Mach = a.Mach;
-            Buffet = BuffetAt(a.Alpha) * SimMath.Clamp01(a.Q / 3000f);
-            Stall = Stalled(a.Alpha);
-            // From just past the limit: the flight computer overshoots it by up to about 1° on its own, which is no stall.
-            float past = Fbw.MaxAlpha + LimitMargin;
-            PastLimit = SimMath.Clamp01((Math.Abs(a.Alpha) - past) / Math.Max(BreakAngle - past, 0.01f));
+            float v = Math.Max(a.Speed, 15f);
+            a.Aero = new AeroState
+            {
+                Alpha = a.Alpha, Beta = a.Beta, Mach = a.Mach, Attached = 1f - Separated, Stall = Stall, StoresDrag = StoresDrag,
+                P = RollRate * Frame.Span / (2f * v), Q = PitchRate * Frame.Chord / (2f * v), R = YawRate * Frame.Span / (2f * v),
+            };
             return a;
         }
 
-        /// <summary>
-        /// The hysteresis: the flow lets go past the stall angle and comes back only far below it, with flying speed.
-        /// Which wing goes first follows the roll or sideslip already there; with neither, where the jet is decides.
-        /// </summary>
-        private void StallLatch(Air a, float dt)
+        /// <summary>What the pilot is told of the separation: the shake, how deep past the limit, the horn.</summary>
+        private void Feel(in Air a)
         {
             var f = Frame;
+            Buffet = BuffetFor(a.Alpha, Separated) * SimMath.Clamp01(a.Q / 3000f);
+            float At(float alpha) => 1f - f.Lift.SteadyAttached(alpha);
+            float Toward(float from) => SimMath.Clamp01((Separated - from) / Math.Max(At(f.BreakAngle) - from, 0.01f));
+            // From just past the limit: the flight computer overshoots it by up to about 1° on its own, which is no stall.
+            PastLimit = Toward(At(Fbw.MaxAlpha + LimitMargin));
+            StallWarning = !Input.OverPull ? 0f : InStall ? 1f : 0.85f * Toward(At(Fbw.StallWarnAlpha));
+        }
+
+        // The flow over a wing that has just been pitched up can't be more attached than it would be this much earlier in the pull.
+        private const float MostDelay = 0.17f; // rad (10°)
+
+        /// <summary>
+        /// The flow over the wing, one step on: tau1 dx/dt + x = x0(alpha - tau2 dalpha/dt), Goman and Khrabrov's model, where x0
+        /// is read off the jet's lift plot. So a quick pull keeps its lift a little past the plot, and gets it back a little late.
+        /// The big hysteresis is the stall's: past <see cref="Airframe.BreakAngle"/> all of it goes, and it comes back only far
+        /// below the critical angle, with flying speed.
+        /// Which wing goes first follows the roll or sideslip already there; with neither, where the jet is decides.
+        /// </summary>
+        private void Separate(ref Air a, float dt)
+        {
+            var f = Frame;
+            float size = Math.Abs(a.Alpha), delayed = size;
+            float chord = f.Chord / Math.Max(a.Speed, 30f); // s to fly one
+            if (f.SeparationDelay > 0f)
+            {
+                float rate = MathF.Sign(a.Alpha) * (PitchRate - AcrossPath(a) / Math.Max(a.Speed, 30f));
+                delayed = SimMath.Clamp(size - f.SeparationDelay * chord * rate, Math.Max(size - MostDelay, 0f), size + MostDelay);
+            }
+            float want = 1f - f.Lift.SteadyAttached(delayed);
+            _separated = f.SeparationLag <= 0f ? want : _separated + (want - _separated) * (1f - MathF.Exp(-dt / (f.SeparationLag * chord)));
+            _separated = Math.Max(_separated, 1f - f.Lift.SteadyAttached(Math.Max(size - MostDelay, 0f)));
+
             if (_stallTime <= 0f)
             {
-                if (a.Alpha > BreakAngle && a.Speed > 1f)
+                if (a.Alpha > 0f && delayed > Math.Max(f.BreakAngle, f.Lift.CriticalAngle) && a.Speed > 1f)
                 {
                     _stallTime = dt;
                     float lean = Math.Abs(RollRate) > 0.05f ? RollRate : Math.Abs(a.Beta) > 0.005f ? -a.Beta : MathF.Sin(Position.X * 0.37f + Position.Z * 0.61f);
@@ -248,55 +292,44 @@ namespace AllTheCircles.Sim.Flight
             {
                 _stallTime += dt;
                 float stallSpeed = MathF.Sqrt(2f * Mass * SimMath.G / Math.Max(a.Density * f.WingArea * LiftCoefficient(Fbw.MaxAlpha), 1e-3f));
-                if (_stallTime >= f.StallMinTime + SetIn && Math.Abs(a.Alpha) < f.RecoverAlpha && Math.Abs(a.Beta) < f.RecoverAlpha && (a.Speed > f.RecoverSpeed * stallSpeed || StallTuning.On && _stallTime > StallTuning.LongestHang)) _stallTime = _stallSide = 0f;
+                if (_stallTime >= f.StallMinTime && size < f.ReattachAngle && Math.Abs(a.Beta) < f.ReattachAngle
+                    && (a.Speed > f.RecoverSpeed * stallSpeed || _stallTime > f.LongestHang)) _stallTime = _stallSide = 0f;
             }
-            float warnAt = Math.Min(Fbw.StallWarnAlpha, BreakAngle - 0.01f);
-            StallWarning = !Input.OverPull ? 0f : InStall ? 1f : 0.85f * SimMath.Clamp01((a.Alpha - warnAt) / (BreakAngle - warnAt));
+            a.Aero.Attached = 1f - Separated;
+            a.Aero.Stall = Stall;
+            Feel(a);
+        }
+
+        /// <summary>m/s²: how hard the path is curving up in the jet's plane of symmetry: lift, the thrust's share across the flow and gravity's.</summary>
+        private float AcrossPath(in Air a)
+        {
+            float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
+            float qs = Math.Max(a.Q, 60f) * Frame.WingArea;
+            return Frame.CL(a.Aero) * qs / Mass + Thrust(a.Density, a.Mach, a.Alpha) * sinA / Mass - SimMath.G * (Up.Y * cosA + Forward.Y * sinA);
         }
 
         // ------------------------------------------------------------------ aerodynamics
 
-        /// <summary>Attached flow up to the stall, blending into a flat plate beyond it. Works at any angle.</summary>
-        public float LiftCoefficient(float alpha)
+        /// <summary>CL in steady flight at this angle: the jet's lift plot.</summary>
+        public float LiftCoefficient(float alpha) => Frame.Lift.Steady(alpha);
+
+        /// <summary>The shake in steady flight at this angle of attack.</summary>
+        public float BuffetAt(float alpha) => BuffetFor(alpha, 1f - Frame.Lift.SteadyAttached(alpha));
+
+        /// <summary>
+        /// The leading edge's separation shakes the jet lightly, and says the pull is costing speed (the drag rise is the same
+        /// flow); the wing's own separation takes the shake to full at the alpha limit.
+        /// </summary>
+        private float BuffetFor(float alpha, float separated)
         {
-            float s = Stalled(alpha);
-            return (1f - s) * Frame.LiftSlope * alpha + s * 1.05f * MathF.Sin(2f * alpha);
+            float limit = 1f - Frame.Lift.SteadyAttached(Fbw.MaxAlpha);
+            return SimMath.Clamp01(LightShake * Frame.LeadingEdgeSeparation(alpha) + (1f - LightShake) * separated / Math.Max(limit, 0.02f));
         }
+        private const float LightShake = 0.75f;
 
-        private float Stalled(float alpha) => 1f / (1f + MathF.Exp(-(Math.Abs(alpha) - Frame.StallAngle) * 28f));
-
-        /// <summary>0 below the angle where the wing starts losing its suction, 1 at the alpha limit: the shake that says
-        /// the pull is costing speed (the drag rise starts with it).</summary>
-        public float BuffetAt(float alpha) =>
-            SimMath.Clamp01((Math.Abs(alpha) - Frame.SuctionLossStart) / Math.Max(Fbw.MaxAlpha - Frame.SuctionLossStart, 0.01f));
-
-        /// <summary>How much of its leading-edge suction the wing has lost: 0 up to the start, 1 from the full angle (smoothstep).</summary>
-        private float SuctionLoss(float alpha)
-        {
-            float t = SimMath.Clamp01((Math.Abs(alpha) - Frame.SuctionLossStart) / Math.Max(Frame.SuctionLossFull - Frame.SuctionLossStart, 0.01f));
-            return t * t * (3f - 2f * t);
-        }
-
-        /// <summary>Drag due to lift: the parabola, blending toward the flat-plate CL tan(alpha) as the suction goes.</summary>
-        public float LiftDragCoefficient(float alpha, float cl)
-        {
-            float parabola = Frame.InducedDrag * cl * cl;
-            float plate = Math.Max(parabola, Math.Abs(cl * MathF.Tan(Math.Min(Math.Abs(alpha), 1.2f))));
-            return SimMath.Lerp(parabola, plate, SuctionLoss(alpha));
-        }
-
-        /// <summary>The whole drag coefficient: zero-lift, stores, wave, drag due to lift (or the stalled wing's), sideslip.</summary>
-        public float DragCoefficient(float alpha, float beta, float mach, float cl) => DragCoefficient(alpha, beta, mach, cl, Stalled(alpha));
-
-        /// <summary>The same with the share of separated flow <paramref name="s"/> given (1 all through a stall).</summary>
-        private float DragCoefficient(float alpha, float beta, float mach, float cl, float s)
-        {
-            var f = Frame;
-            float sin = MathF.Sin(alpha);
-            float wave = f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
-            return f.ZeroLiftDrag + StoresDrag + wave + (1f - s) * LiftDragCoefficient(alpha, cl) + s * 1.8f * sin * sin
-                 + f.SideDrag * beta * beta;
-        }
+        /// <summary>The whole drag coefficient in steady flight: zero-lift, stores, wave, drag due to lift, sideslip.</summary>
+        public float DragCoefficient(float alpha, float beta, float mach) =>
+            Frame.CD(new AeroState { Alpha = alpha, Beta = beta, Mach = mach, Attached = Frame.Lift.SteadyAttached(alpha), StoresDrag = StoresDrag });
 
         private void Forces(Air a, out Vector3 force, out Vector3 moment)
         {
@@ -306,36 +339,27 @@ namespace AllTheCircles.Sim.Flight
             if (a.Speed < 1f) return;
 
             float qs = a.Q * f.WingArea;
-            // Stalled, the flow stays separated whatever the alpha: a weakened flat plate, with the flat plate's drag.
-            bool stalled = InStall;
-            // How much of that has set in: all at once, or over a moment (StallTuning.Ease).
-            float gone = !stalled ? 0f : StallTuning.On ? Smooth(_stallTime / Math.Max(StallTuning.Ease, 0.01f)) : 1f;
-            float cl = SimMath.Lerp(LiftCoefficient(a.Alpha), f.StallLift * 1.05f * MathF.Sin(2f * a.Alpha), gone);
-            float cd = DragCoefficient(a.Alpha, a.Beta, a.Mach, cl, SimMath.Lerp(Stalled(a.Alpha), 1f, gone)) + f.BrakeArea / f.WingArea * Input.Brake;
+            var aero = a.Aero;
+            aero.Aileron = Aileron; aero.Elevator = Elevator; aero.Rudder = Rudder; aero.Brake = Input.Brake;
             Vector3 wind = a.V / a.Speed;
             // Lift acts across the flow in the plane of symmetry. Side force acts across the flow along the wings.
             Vector3 lift = new Vector3(0, MathF.Cos(a.Alpha), MathF.Sin(a.Alpha));
             Vector3 side = SimMath.SafeNormalize(SimMath.Right - wind * wind.X, SimMath.Right);
-            force += qs * (-cd * wind + cl * lift - f.SideSlope * MathF.Sin(a.Beta) * side);
+            force += qs * (-f.CD(aero) * wind + f.CL(aero) * lift + f.CY(aero) * side);
 
-            float lateral = f.Span / (2f * Math.Max(a.Speed, 15f)), longitudinal = f.Chord / (2f * Math.Max(a.Speed, 15f));
-            // Stalled: the tail and ailerons are in the wing's dead wake, one wing goes first (a roll that dies away) and the
-            // nose falls. The wing is dead, so sideslip doesn't roll the jet either: it would carry the drop on to inverted.
-            float deep = stalled ? MathF.Exp(-Math.Max(_stallTime - SetIn, 0f) / Math.Max(f.WingDropTime, 0.05f)) : 0f;
-            float elevator = f.ElevatorPower * Elevator * (stalled ? f.StallElevator : 1f);
-            float aileron = f.AileronPower * Aileron * (stalled ? f.StallAileron : 1f);
-            float pitch = qs * f.Chord * (f.PitchStability * MathF.Sin(a.Alpha) + f.PitchDamping * PitchRate * longitudinal + elevator);
-            float yaw = qs * f.Span * (f.YawStability * MathF.Sin(a.Beta) + f.YawDamping * YawRate * lateral + f.RudderPower * Rudder);
-            float roll = qs * f.Span * ((stalled ? 0f : f.RollFromSlip) * MathF.Sin(a.Beta) + f.RollDamping * RollRate * lateral + aileron + f.WingDrop * _stallSide * deep * gone);
-            moment = new Vector3(-pitch, yaw, -roll);
+            float roll = f.Cl(aero), pitch = f.Cm(aero), yaw = f.Cn(aero);
+            // Stalled: one wing goes first, a roll that dies away.
+            bool stalled = InStall;
+            if (stalled) roll += f.WingDrop * _stallSide * Stall * MathF.Exp(-Math.Max(_stallTime - f.BreakTime, 0f) / Math.Max(f.WingDropTime, 0.05f));
+            moment = qs * new Vector3(-f.Chord * pitch, f.Span * yaw, -f.Span * roll);
             if (stalled)
             {
                 // The nose falls toward the ground whatever the bank (a push when level, a slice sideways on a wing tip), easing
                 // off as it nears the dive. It lasts until the flow may come back; then the tail swings the nose onto the
                 // flight path, so alpha is small and the flow does.
                 Vector3 down = Vector3.Transform(-SimMath.Up, Quaternion.Conjugate(Rotation));
-                float left = _stallTime < f.StallMinTime + SetIn ? SimMath.Clamp01((MathF.Sin(f.StallDive) - down.Z) / 0.35f) : 0f;
-                moment += qs * f.Chord * f.StallPitchBreak * left * gone * Vector3.Cross(SimMath.Forward, down);
+                float left = _stallTime < f.StallMinTime ? SimMath.Clamp01((MathF.Sin(f.StallDive) - down.Z) / 0.35f) : 0f;
+                moment += qs * f.Chord * f.StallPitchBreak * left * Stall * Vector3.Cross(SimMath.Forward, down);
             }
         }
 
@@ -360,7 +384,7 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>1 while the wing flies clean (climbing, speeding up), falling to 0 at the buffet onset.</summary>
         private float CleanWing(float alpha) =>
-            1f - SimMath.Clamp01((Math.Abs(alpha) - Frame.BoostFadeAlpha) / Math.Max(Frame.SuctionLossStart - Frame.BoostFadeAlpha, 0.01f));
+            1f - SimMath.Clamp01((Math.Abs(alpha) - Frame.BoostFadeAlpha) / Math.Max(Frame.LeadingEdgeStart - Frame.BoostFadeAlpha, 0.01f));
 
         /// <summary>How thrust falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
         public static float Lapse(float density) => MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
@@ -413,13 +437,13 @@ namespace AllTheCircles.Sim.Flight
             // Harness probe (slow-flight penalty): the alpha limit shrinks below SlowAlphaQ1 Pa, to SlowAlphaShare of it at SlowAlphaQ0.
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
-            float alphaWant = SimMath.Clamp(normal / (f.LiftSlope + f.ZeroLiftDrag), c.MinAlpha, maxAlpha);
+            float alphaWant = SimMath.Clamp(f.AngleFor(normal), c.MinAlpha, maxAlpha);
             // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
             // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.
             if (Input.OverPull && _pitch > 0f)
             {
                 float overG = SimMath.Lerp(hold, Math.Max(c.MaxG * c.OverG, hold), _pitch);
-                float overAlpha = Math.Min(overG * SimMath.G * Mass / qs / (f.LiftSlope + f.ZeroLiftDrag), Math.Min(c.MaxAlpha, maxAlpha));
+                float overAlpha = Math.Min(f.AngleFor(overG * SimMath.G * Mass / qs), Math.Min(c.MaxAlpha, maxAlpha));
                 if (overAlpha > alphaWant) { alphaWant = overAlpha; RequestedG = overG; }
             }
             // Harness probe (departure): pulling hard below DepartSpeed x the 1 g stall speed, the jet departs and the
@@ -432,19 +456,19 @@ namespace AllTheCircles.Sim.Flight
             }
             // The pitch rate that keeps alpha steady while the path curves as it does now, plus enough to move alpha there.
             float cosA = MathF.Cos(a.Alpha), sinA = MathF.Sin(a.Alpha);
-            float acrossPath = LiftCoefficient(a.Alpha) * qs / Mass + Thrust(a.Density, a.Mach, a.Alpha) * sinA / Mass - SimMath.G * (upDot * cosA + Forward.Y * sinA);
+            float acrossPath = AcrossPath(a);
             // Approach that alpha no faster than the elevator can stop the nose: braking with a share of its authority, after
             // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
             // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
             float alphaError = alphaWant - a.Alpha;
-            float brake = c.PitchBrakeShare * qs * f.Chord * f.ElevatorPower * f.SurfaceLimit / f.PitchInertia;
+            float brake = c.PitchBrakeShare * qs * f.Chord * f.Cmde * f.SurfaceLimit / f.PitchInertia;
             float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
             float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * Math.Abs(alphaError),
                 brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
             // Past the alpha limit (limiter off) the nose is heavy: it gets to the limit as ever, then only creeps on toward the
             // stall, so there is time to feel it and let go.
-            if (StallTuning.On && alphaWant > c.MaxAlpha)
-                alphaRate = Math.Min(alphaRate, StallTuning.Creep + c.PitchSharpness * Math.Max(c.MaxAlpha - a.Alpha, 0f));
+            if (alphaWant > c.MaxAlpha)
+                alphaRate = Math.Min(alphaRate, c.PastLimitRate + c.PitchSharpness * Math.Max(c.MaxAlpha - a.Alpha, 0f));
             float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
             // --- Roll: rate request about the flight path, so rolling doesn't swap alpha for sideslip.
@@ -458,10 +482,10 @@ namespace AllTheCircles.Sim.Flight
             // the jet's yaw damping, and the twist of rolling while pitching (inertia coupling). Keep the roll within what a
             // share of the rudder can hold; past that, sideslip builds and the jet rocks.
             float qbNow = Math.Max(a.Q, 60f) * f.WingArea * f.Span;
-            float rudderMax = qbNow * f.RudderPower * f.SurfaceLimit;
+            float rudderMax = qbNow * f.Cndr * f.SurfaceLimit;
             float pitching = Math.Max(Math.Abs(PitchRate), Math.Abs(pitchRateWant));
             float coupling = Math.Abs(f.PitchInertia - f.RollInertia);
-            float damping = qbNow * f.Span / (2f * v) * Math.Abs(f.YawDamping) * Math.Abs(sinA);
+            float damping = qbNow * f.Span / (2f * v) * Math.Abs(f.Cnr) * Math.Abs(sinA);
             float steadyMax = rudderMax * c.CouplingShare;
             float need = (coupling * pitching + damping) * Math.Abs(rollWant);
             if (need > steadyMax)
@@ -491,8 +515,8 @@ namespace AllTheCircles.Sim.Flight
             // Too slow, or deep in a stall: the rudder can't hold sideslip there, and chasing it only pins the rudder.
             // Fade the sideslip loop out and just damp the yaw.
             float authority = SimMath.Clamp01((a.Q - c.YawFadeQ) / c.YawFadeQ)
-                            * SimMath.Clamp01((f.StallAngle + 0.35f - Math.Abs(a.Alpha)) / 0.25f);
-            float sideAccel = -f.SideSlope * MathF.Sin(a.Beta) * qs / Mass - SimMath.G * rightDot;
+                            * SimMath.Clamp01((f.Lift.CriticalAngle + 0.39f - Math.Abs(a.Alpha)) / 0.25f);
+            float sideAccel = f.CY(a.Aero) * qs / Mass - SimMath.G * rightDot;
             // Correcting stray sideslip swings the nose at no more than a steady, readable rate.
             // Slow, the rudder is weak: no faster than it can stop the nose again, as in pitch, or it swings past and wags.
             float yawBrake = Math.Max(c.YawBrakeShare * rudderMax / f.YawInertia, 1e-3f);
@@ -503,17 +527,19 @@ namespace AllTheCircles.Sim.Flight
 
             // --- Inner loop: the deflections that give the wanted angular accelerations.
             float qc = qs * f.Chord, qb = qs * f.Span;
-            float lon = f.Chord / (2f * v), lat = f.Span / (2f * v);
             Vector3 gyro = Vector3.Cross(Rates, new Vector3(f.PitchInertia, f.YawInertia, f.RollInertia) * Rates);
             float pitchMoment = f.PitchInertia * c.RateSharpness * (pitchRateWant - PitchRate) - gyro.X;
             float yawMoment = f.YawInertia * c.RateSharpness * 0.6f * (yawRateWant - YawRate) + gyro.Y;
             float rollMoment = f.RollInertia * c.RollSharpness * (rollRateWant - RollRate) - gyro.Z;
-            Elevator = Move(Elevator, (pitchMoment / qc - f.PitchStability * sinA - f.PitchDamping * PitchRate * lon) / f.ElevatorPower, dt);
-            Rudder = Move(Rudder, (yawMoment / qb - f.YawStability * MathF.Sin(a.Beta) - f.YawDamping * YawRate * lat) / f.RudderPower, dt);
-            Aileron = Move(Aileron, (rollMoment / qb - f.RollFromSlip * MathF.Sin(a.Beta) - f.RollDamping * RollRate * lat) / f.AileronPower, dt);
-            // Stalled: the computer has no say. The stick moves the weakened elevator and ailerons straight, too weak
-            // to stop the wing or the nose from falling.
-            if (InStall)
+            // What the jet's own coefficients leave for each surface to make, the other surfaces where they are now.
+            var aero = a.Aero;
+            Elevator = Move(Elevator, (pitchMoment / qc - f.Cm(aero)) / f.ElevatorPower(Stall), dt);
+            aero.Aileron = Aileron;
+            Rudder = Move(Rudder, (yawMoment / qb - f.Cn(aero)) / f.Cndr, dt);
+            aero.Aileron = 0f; aero.Rudder = Rudder;
+            Aileron = Move(Aileron, (rollMoment / qb - f.Cl(aero)) / f.AileronPower(Stall), dt);
+            // Without StallControl the stick moves a stalled jet's weakened elevator and ailerons straight.
+            if (InStall && c.StallControl < 0.5f)
             {
                 Elevator = Move(Elevator, _pitch * f.SurfaceLimit, dt);
                 Aileron = Move(Aileron, _roll * f.SurfaceLimit, dt);
@@ -540,7 +566,7 @@ namespace AllTheCircles.Sim.Flight
             var f = Frame;
             float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
             // The flight computer's own sum: the g whose alpha it would ask for is the onset.
-            float g = Math.Min(f.SuctionLossStart, c.MaxAlpha) * (f.LiftSlope + f.ZeroLiftDrag) * q * f.WingArea / (Mass * SimMath.G);
+            float g = Math.Min(f.LeadingEdgeStart, c.MaxAlpha) * (f.Lift.Slope + f.CD0) * q * f.WingArea / (Mass * SimMath.G);
             float hold = HoldG(), top = Math.Max(c.MaxG, hold);
             float shaped = top > hold ? SimMath.Clamp01((g - hold) / (top - hold)) : 1f;
             return MathF.Pow(shaped, 1f / Math.Max(c.StickExpo, 0.1f));

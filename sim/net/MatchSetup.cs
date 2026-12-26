@@ -95,12 +95,15 @@ namespace AllTheCircles.Sim.Net
                 w.Str(h.Name);
                 w.U8((int)h.Jet);
             }
-            // The host's dev-menu values as (index, value): 5 bytes each, so even all of them fit the lobby packet. A byte
-            // indexes them while there are fewer than 255 shared values (OnlineTests holds them under that); past that the rest are not sent.
+            // The host's dev-menu values: a bit for each shared value up to the last changed one, then each changed one's steps
+            // from its default, a byte or two apiece, so even all of them fit the lobby packet (OnlineTests).
             var pairs = Sim.Tuning.SharedPairs(Tuning);
-            pairs.RemoveAll(p => p.Index > 254);
-            w.U8(Math.Min(pairs.Count, 255));
-            for (int i = 0; i < Math.Min(pairs.Count, 255); i++) { w.U8(pairs[i].Index); w.F32(pairs[i].Value); }
+            int bits = pairs.Count == 0 ? 0 : pairs[^1].Index + 1;
+            w.U16(bits);
+            var changed = new byte[(bits + 7) / 8];
+            foreach (var (index, _) in pairs) changed[index / 8] |= (byte)(1 << (index % 8));
+            w.Raw(changed);
+            foreach (var (_, steps) in pairs) w.Int(steps);
         }
 
         public static MatchStart Read(ref ByteReader r)
@@ -125,9 +128,15 @@ namespace AllTheCircles.Sim.Net
             {
                 s.Humans.Add(new MatchHuman { PlayerId = r.U8(), Slot = r.U8(), Name = r.Str(), Jet = AircraftDefs.TypeOf(r.U8()) });
             }
-            int nt = r.U8();
-            var pairs = new List<(int, float)>(nt);
-            for (int i = 0; i < nt && r.Ok; i++) pairs.Add((r.U8(), r.F32()));
+            int bits = r.U16();
+            var indexes = new List<int>();
+            for (int i = 0; i < bits && r.Ok; i += 8)
+            {
+                int b = r.U8();
+                for (int k = 0; k < 8; k++) if ((b >> k & 1) != 0) indexes.Add(i + k);
+            }
+            var pairs = new List<(int, int)>(indexes.Count);
+            for (int i = 0; i < indexes.Count && r.Ok; i++) pairs.Add((indexes[i], r.Int()));
             s.Tuning = Sim.Tuning.SharedText(pairs);
             return s;
         }

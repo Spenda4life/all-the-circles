@@ -6,10 +6,7 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>
-    /// The two playable jets are the standard sim spec's (tools/BalanceHarness/sims/rate-radius-circles.json): the same
-    /// changes to the default airframe, so the game flies what the sim measured. Change one, change the other.
-    /// </summary>
+    /// <summary>The two playable jets: each has every number of its own (<see cref="AllTheCircles.Sim.Flight.JetAero"/>).</summary>
     public class JetTypeTests
     {
         static Aircraft Jet(AircraftType t)
@@ -19,22 +16,15 @@ namespace AllTheCircles.Tests
             return a;
         }
 
+        /// <summary>Where each jet started: the jets the balance campaign measured (tools/BalanceHarness/sims/rate-radius-circles.json). Retuning one is a change here too.</summary>
         [Test]
-        public void EachJetIsTheSimSpecsJet()
+        public void TheJetsAreTheOnesTheBalanceWasMeasuredWith()
         {
-            Airframe b = FlightDefaults.Frame, r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
-            float g = FlightDefaults.Fbw.MaxG;
-            Assert.That(r.WingArea, Is.EqualTo(b.WingArea * 0.85f).Within(1e-3f));
-            Assert.That(r.BurnerThrust, Is.EqualTo(b.BurnerThrust * 1.47f).Within(1f));
-            Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(g + 1.5f));
-            Assert.That(d.WingArea, Is.EqualTo(b.WingArea * 1.3f).Within(1e-3f));
-            Assert.That(d.InducedDrag, Is.EqualTo(b.InducedDrag * 1.3f).Within(1e-5f));
-            Assert.That(d.EmptyMass, Is.EqualTo(b.EmptyMass + 300f));
-            Assert.That(d.DryThrust, Is.EqualTo(b.DryThrust * 0.8f).Within(1f));
-            Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(g - 2.5f));
-            Assert.That(r.BurnerBoost, Is.EqualTo(b.BurnerBoost), "the rate jet has the shared boost");
-            Assert.That(d.BurnerBoost, Is.EqualTo(b.BurnerBoost + 1f), "the radius jet's own on top (owner's ask, 2026-12-23), not in the campaign's spec");
-            Assert.That(FlightDefaults.Frame.WingArea, Is.EqualTo(b.WingArea), "the shared airframe is left alone");
+            Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
+            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((44.2f, 9100f, 91140f, 202860f, 0.21f, 0.75f)));
+            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((67.6f, 9400f, 49600f, 110400f, 0.273f, 1.75f)));
+            Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(10.5f));
+            Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
             Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));
         }
@@ -47,6 +37,30 @@ namespace AllTheCircles.Tests
             TestContext.Progress.WriteLine($"REPORT rate jet corner {r.CornerSpeed:0} m/s {r.CornerRate * SimMath.Rad2Deg:0.0} deg/s; radius jet corner {d.CornerSpeed:0} m/s {d.CornerRate * SimMath.Rad2Deg:0.0} deg/s");
             Assert.That(r.CornerRate, Is.GreaterThan(d.CornerRate), "the rate jet's best turn is faster");
             Assert.That(d.CornerSpeed / d.CornerRate, Is.LessThan(r.CornerSpeed / r.CornerRate), "the radius jet's best turn is tighter");
+        }
+
+        /// <summary>The rate jet rolls about 30% faster than it did (owner's ask, 2026-12-26), slow and in a hard pull too, where the rudder is what holds a roll back.</summary>
+        [Test]
+        public void TheRateJetRollsFasterInAHardPullToo([Values(110f, 160f, 300f)] float speed, [Values(0f, 1f)] float pull)
+        {
+            float Peak(bool before)
+            {
+                var b = new FlightBody { StoresMass = 300f, Frame = AircraftDefs.RateJet.Frame.Clone(), Fbw = AircraftDefs.RateJet.Fbw.Clone() };
+                if (before) { b.Frame.Cndr = 0.12f; b.Fbw.RollRate = 4.9f; }
+                b.Reset(new Vector3(0f, Jets.TestAltitude, 0f), SimMath.Forward, speed);
+                b.Input = new PilotInput { Pitch = pull, Throttle = 1f };
+                for (int i = 0; i < 0.8f * FlightBody.StepRate; i++) b.Step();
+                b.Input.Roll = 1f;
+                float peak = 0f;
+                for (int i = 0; i < 2f * FlightBody.StepRate; i++)
+                {
+                    b.Step();
+                    peak = System.Math.Max(peak, b.RollRate);
+                    Assert.That(System.Math.Abs(b.Beta) * SimMath.Rad2Deg, Is.LessThan(5f), "still coordinated");
+                }
+                return peak;
+            }
+            Assert.That(Peak(false) / Peak(true), Is.InRange(1.05f, 1.45f));
         }
 
         [Test]

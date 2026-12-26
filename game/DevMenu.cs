@@ -86,14 +86,22 @@ namespace AllTheCircles.Game
                 : $"<color=#cccccc>{Tuning.ChangedCount} changed from default · saved when you close this</color>", text);
             y += 48 * s;
 
-            float tabW = (w - 6 * s * (Tuning.Pages.Count - 1)) / Tuning.Pages.Count;
-            for (int i = 0; i < Tuning.Pages.Count; i++)
-                if (Button(R(x + i * (tabW + 6 * s), y, tabW, 34 * s), Tuning.Pages[i], btn, i == _page)) _page = i;
-            y += 50 * s;
+            // The jets' own pages on the first row, a jet a half; everything else on the second.
+            int jets = 0;
+            while (jets < Tuning.Pages.Count && IsJetPage(Tuning.Pages[jets])) jets++;
+            for (int row = 0; row < 2; row++)
+            {
+                int first = row == 0 ? 0 : jets, count = row == 0 ? jets : Tuning.Pages.Count - jets;
+                float tabsW = Mathf.Min(1500 * s, W - 40), tabX = (W - tabsW) / 2f, tabW = (tabsW - 6 * s * (count - 1)) / count;
+                for (int i = 0; i < count; i++)
+                    if (Button(R(tabX + i * (tabW + 6 * s), y, tabW, 30 * s), Tuning.Pages[first + i], btn, first + i == _page)) _page = first + i;
+                y += (row == 0 ? 36 : 44) * s;
+            }
 
             string page = Tuning.Pages[_page];
             int rows = Tuning.All.FindAll(t => t.Page == page).Count;
-            float rowH = Mathf.Min(34 * s, (H - 140 * s - y) / rows); // long pages squeeze to fit
+            bool plotted = page.EndsWith(" " + Tuning.LiftPage);
+            float rowH = Mathf.Min((plotted ? 26 : 34) * s, (H - 140 * s - y) / rows); // long pages squeeze to fit, and a lift page leaves room for its plot
             foreach (var t in Tuning.All)
             {
                 if (t.Page != page) continue;
@@ -109,6 +117,8 @@ namespace AllTheCircles.Game
                 if (t.Changed && Button(R(bx + 166 * s, y, 190 * s, 26 * s), $"reset to {Tuning.Format(t.Default)}", btn)) t.Apply(t.Default);
                 y += rowH;
             }
+            foreach (var jet in AircraftDefs.All)
+                if (page == Tuning.JetPage(jet, Tuning.LiftPage)) DrawLiftPlot(R(x, y + 12 * s, w, H - 104 * s - (y + 12 * s)), jet, s, text);
             if (page == DonutPage) DrawDonutPreview(R(x, y + 24 * s, w, 220 * s), s, text);
 
             float by = H - 64 * s, bw = 200 * s;
@@ -120,7 +130,53 @@ namespace AllTheCircles.Game
                 Note("Copied to the clipboard");
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
-            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
+            Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once, the jets' own too. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
+        }
+
+        private static bool IsJetPage(string page)
+        {
+            foreach (var jet in AircraftDefs.All) if (page.StartsWith(Tuning.JetPage(jet, ""))) return true;
+            return false;
+        }
+
+        /// <summary>This jet's lift against angle of attack as the sliders set it, with what is read off it, over the other jet's.</summary>
+        private void DrawLiftPlot(Rect2 r, AircraftDef jet, float s, TextStyle text)
+        {
+            const int top = 60; // degrees
+            Fill(r, new Color(0.08f, 0.10f, 0.13f));
+            var plot = r.GrowIndividual(-44 * s, -26 * s, -16 * s, -26 * s);
+            float most = 1.6f;
+            foreach (var j in AircraftDefs.All) most = Mathf.Max(most, j.Frame.Lift.MaxLift * 1.15f);
+            Vector2 At(float deg, float cl) => new Vector2(plot.Position.X + plot.Size.X * deg / top, plot.End.Y - plot.Size.Y * Mathf.Clamp(cl / most, 0f, 1f));
+            var grid = new Color(1f, 1f, 1f, 0.12f);
+            var small = text.With(new Color(0.75f, 0.78f, 0.82f));
+            for (int a = 0; a <= top; a += 10) { DrawLine(At(a, 0f), At(a, most), grid, 1f); Text(R(At(a, 0f).X - 10 * s, plot.End.Y + 3 * s, 40 * s, 20 * s), $"{a}°", small); }
+            for (float c = 0.5f; c < most; c += 0.5f) { DrawLine(At(0f, c), At(top, c), grid, 1f); Text(R(r.Position.X + 8 * s, At(0f, c).Y - 10 * s, 40 * s, 20 * s), $"{c:0.0}", small); }
+
+            void Curve(LiftCurve lift, Color c, float width)
+            {
+                var pts = new Vector2[top * 2 + 1];
+                for (int i = 0; i < pts.Length; i++) pts[i] = At(i * 0.5f, lift.Steady(Mathf.DegToRad(i * 0.5f)));
+                DrawPolyline(pts, c, width, true);
+            }
+            foreach (var j in AircraftDefs.All) if (j != jet) Curve(j.Frame.Lift, new Color(1f, 1f, 1f, 0.3f), 1.5f * s);
+            var f = jet.Frame;
+            float attachedTo = Mathf.Min(top, Mathf.RadToDeg(most / Mathf.Max(f.Lift.Slope, 0.1f)));
+            DrawDashedLine(At(0f, 0f), At(attachedTo, f.Lift.Slope * Mathf.DegToRad(attachedTo)), new Color(1f, 1f, 1f, 0.4f), 1.5f * s, 6 * s);
+            var own = new Color(0.45f, 0.85f, 1f);
+            Curve(f.Lift, own, 3f * s);
+
+            void Mark(float rad, string label, Color c, float row)
+            {
+                float deg = Mathf.RadToDeg(rad);
+                if (deg > top) return;
+                DrawLine(At(deg, 0f), At(deg, most), c, 1.5f * s);
+                Text(R(At(deg, 0f).X + 5 * s, plot.Position.Y + row * 20 * s, 260 * s, 20 * s), label, text.With(c));
+            }
+            Mark(f.ReattachAngle, $"flow comes back {Mathf.RadToDeg(f.ReattachAngle):0}°", new Color(0.5f, 0.9f, 0.55f), 0);
+            Mark(f.Lift.CriticalAngle, $"critical angle {Mathf.RadToDeg(f.Lift.CriticalAngle):0.0}°, CL {f.Lift.MaxLift:0.00}", new Color(1f, 0.8f, 0.3f), plot.Size.Y / (20 * s) - 1.2f);
+            Mark(f.BreakAngle, $"the wing lets go {Mathf.RadToDeg(f.BreakAngle):0}°", new Color(1f, 0.45f, 0.4f), 0);
+            Text(R(plot.Position.X, r.Position.Y + 3 * s, plot.Size.X, 20 * s), $"CL against angle of attack: {jet.Name.ToLowerInvariant()} (blue), the other jet (grey), flow all attached (dashed)", small);
         }
 
         /// <summary>The donuts at a row of distances as they would be in flight, to set the sizes by eye.</summary>
