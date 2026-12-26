@@ -610,12 +610,14 @@ namespace AllTheCircles.Sim.Net
                 p.Pilot = new RemotePilot();
                 a.Pilot = p.Pilot;
             }
-            foreach (var d in _departed) // a round went by without them
+            if (s.Round == 0) return;
+            foreach (var h in s.Humans) // whoever left in the first round, whether or not they have a key to come back with
             {
-                var a = world.Get(d.Slot);
+                if (h.PlayerId == Players[0].Id || _peers.Exists(p => p.Player.Id == h.PlayerId)) continue;
+                var a = world.Get(h.Slot);
                 a.IsPlayer = false;
                 a.Pilot = new BotBrain(a.Id * 7919) { Level = BotLevels.All[s.Level] };
-                RecordSeat(SessionEventKind.Drop, a.Id, d.Player.Name, true);
+                RecordSeat(SessionEventKind.Drop, a.Id, h.Name, true);
             }
         }
 

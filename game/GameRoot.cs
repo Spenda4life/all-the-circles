@@ -395,7 +395,12 @@ namespace AllTheCircles.Game
         private void NextRound()
         {
             if (Server != null) FlyHosted(Server.CreateRound(World));
-            else if (!IsClient) FlyOffline(_matchStart.NextRound(World));
+            else if (!IsClient)
+            {
+                var start = _matchStart.NextRound(World);
+                start.Tuning = Tuning.ShareForMatch(); // F1 may have changed it since: the replay needs what is flown
+                FlyOffline(start);
+            }
         }
 
         /// <summary>Fly again: offline a new match, online the host launches the next one for everyone.</summary>
@@ -1301,7 +1306,7 @@ namespace AllTheCircles.Game
                 return;
             }
 
-            if (RoundBreak && !IsClient && !KillCamOn && Now - _overSince > RoundBreakSeconds) NextRound();
+            if (RoundBreak && !IsClient && !KillCamOn && (Online || !MenuOpen) && Now - _overSince > RoundBreakSeconds) NextRound();
             HandleGlobalKeys(covered || KillCamOn);
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
