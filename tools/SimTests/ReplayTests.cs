@@ -186,7 +186,7 @@ namespace AllTheCircles.Tests
         public void AnotherVersionIsRefused()
         {
             Assert.That(Replay.Version, Is.EqualTo(17));
-            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 16: one airframe between the jets
+            foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 15: no airfield in the match start
             {
                 var bytes = (byte[])_bytes.Clone();
                 bytes[4] = (byte)v; // the version follows the 4-byte magic

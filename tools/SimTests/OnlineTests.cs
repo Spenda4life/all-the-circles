@@ -145,6 +145,15 @@ namespace AllTheCircles.Tests
                 Log?.Begin(s, Recorder);
             }
 
+            /// <summary>Attack and defend's second round, as the game begins it.</summary>
+            public void LaunchRound()
+            {
+                var s = Server.CreateRound(World);
+                World = MatchSetup.Create(s, null);
+                World.Get(s.SlotOf(0)).Pilot = new BotBrain(5);
+                Server.BeginMatch(World, s);
+            }
+
             /// <summary>The host's recording taken for writing, with the host's seat changes in it (as the game's recorder does).</summary>
             public Replay Recording() => Recorder?.Finish(Server.SessionEvents);
 
@@ -579,6 +588,51 @@ namespace AllTheCircles.Tests
                 Assert.That(StateHash.Of(p.World), Is.EqualTo(StateHash.Of(s.World)));
             }
             finally { Tuning.Reset("Airfield"); }
+        }
+
+        /// <summary>
+        /// The second round follows the first with nobody back in the lobby: the same seats, the other side. A friend who dropped out
+        /// has a bot in theirs until they are back; one who came in meanwhile waits for the next match.
+        /// </summary>
+        [Test]
+        public void TheSecondRoundFollowsWithEveryoneInTheirSeats()
+        {
+            using var s = new Session(3, lag: 0.05f, loss: 0.03f);
+            s.Run(1f);
+            s.Launch(4, teamSize: 2, airfield: true);
+            s.Run(3f);
+            int id = s.Clients[0].Match.MatchId;
+            var seats = s.Clients.Select(c => c.Jet.Id).ToList();
+            int defended = s.World.DefendingTeam;
+            s.Server.Notices.Clear();
+            s.Wires[2].Closed = true; // gone before the round ends
+            s.Run((float)NetConfig.Timeout + 1f);
+            Assert.That(s.World.State, Is.EqualTo(MatchState.Running));
+            var late = s.Add(0xabcdef);
+            s.World.TimeLimit = s.World.Time;
+            s.Run(2f);
+            Assert.That(s.World.RoundToCome && s.Clients[0].World.RoundToCome, Is.True, "both ends know another is coming");
+            Assert.That(late.State, Is.EqualTo(OnlineClient.Status.Lobby));
+
+            s.LaunchRound();
+            s.Run(3f);
+            Assert.That((s.World.Round, s.World.DefendingTeam), Is.EqualTo((1, 1 - defended)));
+            for (int i = 0; i < 2; i++)
+            {
+                var c = s.Clients[i];
+                Assert.That((c.Running, c.Jet.Id, c.World.Round, c.World.DefendingTeam, c.World.FirstRound), Is.EqualTo((true, seats[i], 1, 1 - defended, s.World.FirstRound)), $"client {i}");
+                Assert.That(c.Match.MatchId, Is.Not.EqualTo(id));
+                Assert.That(s.World.Get(seats[i]).Pilot, Is.TypeOf<RemotePilot>());
+            }
+            var empty = s.World.Get(seats[2]);
+            Assert.That((empty.Pilot is BotBrain, empty.IsPlayer), Is.EqualTo((true, false)), "a bot keeps the seat warm");
+            Assert.That(late.State, Is.EqualTo(OnlineClient.Status.Lobby), "no seat in this match");
+
+            var back = s.Restart(2, Session.TokenOf(2));
+            s.Run(3f);
+            Assert.That((back.Running, back.Jet?.Id, back.World?.Round), Is.EqualTo((true, (int?)seats[2], (int?)1)));
+            Assert.That(empty.Pilot, Is.TypeOf<RemotePilot>());
+            Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults) + s.Server.Oversized, Is.Zero);
         }
 
         /// <summary>

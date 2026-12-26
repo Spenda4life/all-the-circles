@@ -1307,7 +1307,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 
 **Calls (agent).**
 - **Measured against the jet's own limit,** not a fixed g: the radius jet's over-g (9.75) is under the rate jet's ordinary limit (10.5), and the ask is about going over.
-- **From the edges in, 3 s to black, 1.5 s to clear.** The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
+- **From the edges in, 3 s to black, 1.5 s to clear** (10 s since 2026-12-25, below). The rate jet runs out of speed after about 2.5 s from 500 kt, most of the way dark; the radius jet can hold it long enough to go black.
 - **The HUD stays on top.** A defending player still sees the missile's bar and the speed, so the price is losing sight of the fight, not of the instruments.
 - **Sight only.** No loss of control, so nothing new in the sim or online.
 
@@ -1930,6 +1930,33 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 - **Lock on it builds from the angle off the nose alone.** A building has no tail and no burner, so aspect and heat mean nothing; it can't pull g or drop flares, so a missile's lock on it is never lost.
 
 **Also (agent).** Ties go to the field first, then to the defenders, so there is no draw. Online, gun hits on the field are sent as ten events a second per jet rather than every one ([network.md](network.md)).
+
+## 2026-12-25: Attack and defend on an island, in two rounds
+
+**Decision (owner).** "Attack and defend needs a different map. The attackers should spawn farther out in a random direction each time (20 miles) and the airbase should be on an island That the defenders spawn at. No SAM sites for attack and defend, instead it should be a timer for reinforcements to show up ( a carrier battle group is moving in to help defend). After the first round it should immediately switch attack/defend roles to complete a match". This replaces the field near the arena's middle, the levelled ground, the starts and the 8-minute limit of the entry above.
+
+**Decisions (agent).** What the owner left open:
+
+- **20 miles is 20 nautical miles** (37 km), as the TSD's rings are.
+- **The carrier group takes 6 minutes, replaces the 8-minute limit too, and can be seen**: on the water and on the TSD. It only ends the round. Ships that shoot would decide fights before they arrive.
+- **What wins a match when each team won one round:** both took the base, the sooner; both held it, the more damage done; then who shot the attackers down sooner; else a draw. When the first attackers take the base the second round stops at their time, since it is decided then.
+- **One fixed island**, not one per seed: the ground is the same on every machine without sending it, and the attackers' direction already changes the approach.
+- **Each round is its own match underneath** (its own seed, replay and match start, which says how the first ended). A friend who left between the rounds keeps a bot in the seat.
+- **110 health per attacker (was 130), one missile kept for the defenders (was two).** These are the numbers that put matches near even between Hard bots.
+- **Bot defenders patrol toward the attackers and turn back when the base is hit.** Circling as before, a lone defender was often pointing away when the attacker came by, and attackers won 95% of 1v1s.
+
+## 2026-12-25: The over-g blackout clears much more slowly
+
+**Owner's ask.** "The blackout needs to dissipate at a much slower rate. So there's like a real price to pay for overpulling."
+
+**Calls (agent).**
+- **10 s from black to clear, was 1.5 s.** Building up stays at 3 s. Coming back is over three times slower than going, so quick pulls with short rests in between add up instead of clearing each time.
+- **Easing back to the limit is enough to start clearing.** A pull at the ordinary limit neither dims the view nor holds the dark, so the price is for over-pulling alone.
+- **Spectating shows none.** Radius jet bots over-pull after the first pass, and whoever watched one would have sat in the dark for seconds they had not pulled.
+- **The debrief runs its follow view further back after a jump** (13 s, was 2 s), or skipping to a moment would show a clearer view than the player had.
+- **F1 Feel slider up to 30 s** (was 10), so it can still be made longer.
+
+**Alternatives.** A pause at full dark before it starts to clear (a second number for much the same effect); bots paying too (they don't use a screen: it would need a rule of its own, and would move the balance).
 
 ## 2026-12-25: Each jet its own aerodynamics; the stall and the buffet come from flow separation
 

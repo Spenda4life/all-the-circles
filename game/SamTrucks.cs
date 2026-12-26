@@ -22,7 +22,7 @@ namespace AllTheCircles.Game
 
         public void Show(World w, float time)
         {
-            Visible = SamSites.Out(time);
+            Visible = SamSites.Out(w, time);
             if (!Visible) return;
             for (int i = 0; i < _trucks.Length; i++)
             {

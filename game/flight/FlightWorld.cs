@@ -34,19 +34,30 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// Draws the map with this terrain's origin in the middle: each match starts at its own spot on the same map. With its
-        /// levelled pad, and the runway, taxiway and apron of <paramref name="field"/> painted on it (null: none).
+        /// Draws this map with its origin in the middle: each match starts at its own spot, attack and defend on a map of its own.
+        /// With the runway, taxiway and apron of <paramref name="field"/> painted on it (null: none).
         /// </summary>
         public void Show(Terrain terrain, GroundTarget field = null)
         {
             Terrain = terrain;
+            _groundMaterial.SetShaderParameter("heights", Heights(terrain));
             // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
             _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
-            _groundMaterial.SetShaderParameter("grid_origin", new Vector2(terrain.OriginI, terrain.OriginJ));
-            _groundMaterial.SetShaderParameter("pad", new Vector4(terrain.PadX, terrain.PadZ, terrain.PadRadius, terrain.PadBlend));
-            _groundMaterial.SetShaderParameter("pad_height", terrain.PadHeight);
             _groundMaterial.SetShaderParameter("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
             BurnField(0f);
+        }
+
+        /// <summary>Each map's heights on the graphics card, made the first time it is shown.</summary>
+        private readonly System.Collections.Generic.Dictionary<float[], ImageTexture> _heights = new System.Collections.Generic.Dictionary<float[], ImageTexture>();
+
+        private ImageTexture Heights(Terrain terrain)
+        {
+            if (_heights.TryGetValue(terrain.Heights, out var made)) return made;
+            var bytes = new byte[Terrain.Size * Terrain.Size * 4];
+            System.Buffer.BlockCopy(terrain.Heights, 0, bytes, 0, bytes.Length);
+            var img = Image.CreateFromData(Terrain.Size, Terrain.Size, false, Image.Format.Rf, bytes);
+            img.GenerateMipmaps();
+            return _heights[terrain.Heights] = ImageTexture.CreateFromImage(img);
         }
 
         /// <summary>How scorched the ground round the airfield's buildings is, 0 to 1.</summary>
@@ -149,12 +160,6 @@ namespace AllTheCircles.Game
         private void BuildGround()
         {
             Terrain ??= new Terrain();
-            var bytes = new byte[Terrain.Size * Terrain.Size * 4];
-            System.Buffer.BlockCopy(Terrain.Heights, 0, bytes, 0, bytes.Length);
-            var img = Image.CreateFromData(Terrain.Size, Terrain.Size, false, Image.Format.Rf, bytes);
-            img.GenerateMipmaps();
-            var heights = ImageTexture.CreateFromImage(img);
-
             float a = GridNear * GridSize / 2f, b = GridReach - a;
             float Map(float u) => Mathf.Sign(u) * (a * Mathf.Abs(u) + b * Mathf.Pow(Mathf.Abs(u), 4f));
             float Spacing(float u) => (a + 4f * b * Mathf.Pow(Mathf.Abs(u), 3f)) * 2f / GridSize;
@@ -189,7 +194,6 @@ namespace AllTheCircles.Game
             mesh.CustomAabb = new Aabb(new Vector3(-GridReach, -500f, -GridReach), new Vector3(GridReach * 2f, 4000f, GridReach * 2f));
 
             var mat = new ShaderMaterial { Shader = new Shader { Code = GroundShader } };
-            mat.SetShaderParameter("heights", heights);
             mat.SetShaderParameter("tile", Terrain.Tile);
             mat.SetShaderParameter("cell", Terrain.Cell);
             mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
@@ -217,30 +221,13 @@ uniform float cell;
 uniform vec2 origin;
 varying vec3 wpos;
 
-uniform vec2 grid_origin;  // the sample at the sim's x = 0, z = 0
-uniform vec4 pad;          // the ground levelled for an airfield: sim x, z, radius, and where it is the map's own again
-uniform float pad_height;
 uniform vec4 field;        // the airfield: sim x, z, and the way its runway lies (0, 0: none)
 uniform vec2 runway;       // half its length and width
 uniform float burnt;
 
-// Terrain.Sample's sum: h at sim position s, levelled round the pad.
-float levelled(float h, vec2 s) { return pad_height + (h - pad_height) * smoothstep(pad.z, pad.w, distance(s, pad.xy)); }
-
-// One sample of the height grid, as Terrain.Sample gives it.
-float grid(vec2 ij) { return levelled(texelFetch(heights, ivec2(mod(ij + grid_origin, tile / cell)), 0).r, ij * cell); }
-
 // Godot z is sim -z; the height grid is in sim x, z.
 float H(vec2 xz, float lod) {
-    vec2 s = vec2(xz.x, -xz.y);
-    float h = textureLod(heights, (s + origin) / tile, lod).r;
-    if (pad.z <= 0.0 || distance(s, pad.xy) > pad.w + 2.0 * cell) return h;
-    // Level the samples, then blend between them, as the sim does; far off, where the heights are blurred, level the blend.
-    float far = levelled(h, s);
-    if (lod >= 1.0) return far;
-    vec2 ij = floor(s / cell), f = s / cell - ij;
-    float near = mix(mix(grid(ij), grid(ij + vec2(1.0, 0.0)), f.x), mix(grid(ij + vec2(0.0, 1.0)), grid(ij + vec2(1.0, 1.0)), f.x), f.y);
-    return mix(near, far, lod);
+    return textureLod(heights, (vec2(xz.x, -xz.y) + origin) / tile, lod).r;
 }
 
 // How much of a pixel (blur m wide) a rectangle covers.

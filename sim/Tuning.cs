@@ -96,7 +96,7 @@ namespace AllTheCircles.Sim
             Add("Airfield", "Damage per missile", 1, 500, 1, () => af.MissileDamage, v => af.MissileDamage = v);
             Add("Airfield", "Damage per gun hit", 0.05f, 10, 0.05f, () => af.GunDamage, v => af.GunDamage = v);
             Add("Airfield", "Defenders start behind it (m)", 0, 20000, 500, () => af.DefenderDepth, v => af.DefenderDepth = v);
-            Add("Airfield", "Attackers start this far out (m)", 5000, 33000, 500, () => af.AttackerDepth, v => af.AttackerDepth = v);
+            Add("Airfield", "Attackers start this far out (m)", 5000, 45000, 20, () => af.AttackerDepth, v => af.AttackerDepth = v);
 
             Add("General", "Health", 20, 400, 10, () => d.Health, v => { foreach (var j in Jets()) j.Health = v; });
             Add("General", "Autopilot cruise speed (m/s)", 120, 350, 5, () => SimConfig.CruiseSpeed, v => SimConfig.CruiseSpeed = v);
@@ -174,6 +174,7 @@ namespace AllTheCircles.Sim
             Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v);
             Add("Bots", "No burner with an armed nose behind within (deg)", 0, 90, 5, () => SimConfig.BotBurnerOff, v => SimConfig.BotBurnerOff = v);
             // Attack and defend: the bots' two main levers (sim/BotAirfield.cs), and no more: the lobby packet has room for one more shared value (OnlineTests).
+            Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
             Add("Airfield", "Bots: missiles kept for the defenders", 0, 12, 1, () => SimConfig.BotFieldKeep, v => SimConfig.BotFieldKeep = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
         }

@@ -74,7 +74,7 @@ namespace AllTheCircles.Game
             if (jumped) dt = 10f; // the marks stand where they had settled
             if (jumped)
             {
-                float t = Mathf.Max(0f, now - 2f);
+                float t = Mathf.Max(0f, now - Mathf.Max(2f, Blackout.FadeTime + Blackout.ClearTime)); // far enough back for a blackout still clearing
                 _world.Fly(jet, t, _body);
                 _chase.Reset(_body.Rotation.G());
                 while (t < now)

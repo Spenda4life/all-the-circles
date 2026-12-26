@@ -55,7 +55,7 @@ namespace AllTheCircles.Game
             // Top: what is on screen.
             Fill(R(0, 0, W, DebriefScreen.HudTop * _scale), new Color(0, 0, 0, hud != null ? 0.85f : 0.45f));
             string winner = d.Winner < 0 ? "no winner" : d.FreeForAll ? $"{d.Jets[d.Winner].Name} won" : $"{World.TeamName(d.Winner)} team won";
-            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{(d.FreeForAll ? $"Free for all, {d.Jets.Count} jets" : $"{d.Jets.Count / 2}v{d.Jets.Count / 2}")} · {DebriefPlayer.Clock(d.Duration)} · {winner}{(d.Ground.Count > 0 ? $" · airfield {Mathf.Ceil(100f * d.Ground[0].HealthAt(p.Time * SimConfig.TickRate) / d.Ground[0].MaxHealth):0}%" : "")}</color>", _label);
+            Text(R(12 * _scale, 8 * _scale, W / 2f, 26 * _scale), $"<color=white>DEBRIEF</color>  <color=#cccccc>{(d.FreeForAll ? $"Free for all, {d.Jets.Count} jets" : $"{d.Jets.Count / 2}v{d.Jets.Count / 2}")} · {DebriefPlayer.Clock(d.Duration)} · {winner}{(d.Ground.Count > 0 ? $", round {d.Round + 1} · airbase {Mathf.Ceil(100f * d.Ground[0].HealthAt(p.Time * SimConfig.TickRate) / d.Ground[0].MaxHealth):0}%" : "")}</color>", _label);
             var marks = screen.Marks;
             bool watching = Root.WatchingHostDebrief;
             screen.WheelTaken = false;
