@@ -42,12 +42,12 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// The best turn rate goes as one over the best turn speed, which goes as the square root of this: weight times the
-        /// g limit over the lift the wing makes at the flight computer's alpha limit. Weight is the jet without weapons.
+        /// g limit over the lift the wing makes at the deepest pull worth holding. Weight is the jet without weapons.
         /// </summary>
         public static float TurnLoading(Aircraft a)
         {
             var b = a.Body;
-            return b.Frame.EmptyMass * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.Fbw.MaxAlpha), 0.01f);
+            return b.Frame.EmptyMass * b.Fbw.MaxG / Math.Max(b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f);
         }
 
         /// <summary>

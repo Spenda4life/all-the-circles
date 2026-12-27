@@ -74,9 +74,10 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Roll the wanted direction into the lift plane and pull, no harder than <paramref name="maxG"/>. Close to the nose
-        /// the wings come nearly level and small errors are pulled or pushed out, or banked out sideways.
+        /// the wings come nearly level and small errors are pulled or pushed out, or banked out sideways. The pull stops at
+        /// <see cref="FlyByWire.WorkAlpha"/> unless it is <paramref name="deep"/>.
         /// </summary>
-        public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue)
+        public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue, bool deep = false)
         {
             var b = a.Body;
             var fbw = b.Fbw;
@@ -120,6 +121,14 @@ namespace AllTheCircles.Sim
                 pitch = -Math.Min(1f, -want / Math.Max(hold - fbw.MinG, 0.5f));
             else
                 pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
+            // A jet with a deeper alpha limit than is worth holding: the stick for the lift at WorkAlpha and no more, forward of
+            // centre when slow, where even level flight asks for a deeper alpha. Held there on full burner the jet got no speed
+            // back and sank into the ground.
+            if (!deep && b.WorkAlpha < fbw.MaxAlpha)
+            {
+                float centred = b.HoldG(), more = LiftG(a, b.WorkAlpha) - centred;
+                pitch = Math.Min(pitch, more / Math.Max(more < 0f ? centred - fbw.MinG : fbw.MaxG - centred, 0.5f));
+            }
             input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
             // Stalled: hands off, and let the nose fall and the speed come back. Pulling would only hold it in the stall.
             if (b.InStall) { input.Pitch = 0f; input.Roll = 0f; }
@@ -189,7 +198,7 @@ namespace AllTheCircles.Sim
                 // A level turn: the autopilot rolls the target into the lift plane, and a target on the horizon off to the
                 // side asks for a bank so steep that slow, with little lift, the jet sinks through the turn. Raised above the
                 // horizon by the bank the lift can hold level (0.9 of it), the turn keeps its height.
-                float n = Math.Min(fullG, LiftG(me, me.Body.Fbw.MaxAlpha));
+                float n = Math.Min(fullG, LiftG(me, me.Body.WorkAlpha));
                 float bank = Math.Clamp(0.9f * MathF.Acos(1f / Math.Max(n, 1.02f)), 10f * SimMath.Deg2Rad, 75f * SimMath.Deg2Rad);
                 Vector3 flatVel = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
                 float off = SimMath.Angle(flatVel, away);
@@ -237,7 +246,7 @@ namespace AllTheCircles.Sim
                 && pullout >= SimConfig.MinClearance && worst >= floor)
             {
                 float share = SimMath.Lerp(SimConfig.SlowUnloadAlpha, 1f, SimMath.InverseLerp(SimConfig.SlowUnloadShare * 0.75f, SimConfig.SlowUnloadShare, slow));
-                maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.Fbw.MaxAlpha * share)));
+                maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.WorkAlpha * share)));
             }
             return SimMath.SafeNormalize(desired, me.Forward);
         }
