@@ -2014,7 +2014,7 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 
 ## 2026-12-26: The radius jet's critical angle goes up to 35°, and bots learn when to use it
 
-**Owner's ask.** "40 deg is a lot, but the critical AoA should be higher in the radius jet. The hornet is classically a high alpha jet", and that an earlier test going badly was probably an aero modeling or bot problem. It was both. **Not final:** the owner has yet to see the plot and pick the value.
+**Owner's ask.** "40 deg is a lot, but the critical AoA should be higher in the radius jet. The hornet is classically a high alpha jet", and that an earlier test going badly was probably an aero modeling or bot problem. It was both. The owner saw the plot and the numbers and approved 35° for main (2026-12-27); nobody has flown it yet.
 
 **Decision (agent).**
 
