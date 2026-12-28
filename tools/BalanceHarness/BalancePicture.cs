@@ -16,13 +16,9 @@ static class BalancePicture
     /// <summary>One bar: the first jet's share of the decided fights and the goal for it.</summary>
     public sealed record Bar(string Name, string Note, float Share, float Goal);
     /// <summary>One block of bars.</summary>
-    public sealed record Panel(string Title, string Note, IReadOnlyList<Bar> Bars, IReadOnlyList<Kills> Kills = null);
-    /// <summary>One jet's wins: when they came on the match clock (s; the middle half between Early and Late), and how many went each way. Pass: the median first pass of all fights.</summary>
-    public sealed record Kills(string Jet, float Early, float Median, float Late, float Pass, float Limit, IReadOnlyList<(string How, int Count)> Types);
+    public sealed record Panel(string Title, string Note, IReadOnlyList<Bar> Bars);
 
     const string A = "#257de0", B = "#f47230", Ink = "#191919", Muted = "#666666";
-    static readonly string[] Greys = { "#4a4a4a", "#9a9a9a", "#cfcfcf", "#e6e6e6" }; // kill types: not about either jet
-    const string Track = "#eeeeee";
     const int Width = 1000, Left = 50, Wide = Width - 2 * Left, BarHigh = 44;
 
     public static string Svg(string title, string note, string a, string b, IReadOnlyList<Panel> panels)
@@ -62,48 +58,6 @@ static class BalancePicture
                 Text(s, Left, y, Pct(bar.Share), 24, Ink);
                 Text(s, Left + Wide * bar.Goal, y, $"goal {bar.Goal * 100f:0}/{100f - bar.Goal * 100f:0}", 21, Muted, "middle");
                 Text(s, Left + Wide, y, Pct(1f - bar.Share), 24, Ink, "end");
-            }
-            if (p.Kills == null || p.Kills.Any(k => k.Types.Sum(t => t.Count) == 0)) continue;
-            y += 62;
-            Text(s, Left, y, "When the kill comes", 28, Ink, bold: true);
-            y += 32;
-            Text(s, Left, y, $"{p.Bars[0].Name} fights, match clock. The jets first pass at about {Clock(p.Kills[0].Pass)}.", 21, Muted);
-            foreach (var (kills, fill) in p.Kills.Zip(new[] { A, B }))
-            {
-                float At(float seconds) => Left + Wide * Math.Min(seconds / kills.Limit, 1f);
-                y += 44;
-                Heading(s, y, $"When the {kills.Jet} wins", $"half of its wins come between {Clock(kills.Early)} and {Clock(kills.Late)}");
-                y += 16;
-                s.AppendLine($"<rect x=\"{Left}\" y=\"{F(y)}\" width=\"{Wide}\" height=\"{BarHigh}\" rx=\"4\" fill=\"{Track}\"/>");
-                s.AppendLine($"<rect x=\"{F(At(kills.Early))}\" y=\"{F(y)}\" width=\"{F(At(kills.Late) - At(kills.Early))}\" height=\"{BarHigh}\" rx=\"4\" fill=\"{fill}\"/>");
-                s.AppendLine($"<rect x=\"{F(At(kills.Median) - 2f)}\" y=\"{F(y - 8)}\" width=\"4\" height=\"{BarHigh + 16}\" fill=\"{Ink}\"/>");
-                y += BarHigh + 30;
-                Text(s, Left, y, "0:00", 21, Muted);
-                Text(s, At(kills.Median), y, $"median {Clock(kills.Median)}", 24, Ink, "middle");
-                Text(s, Left + Wide, y, $"{Clock(kills.Limit)}, time limit", 21, Muted, "end");
-            }
-            y += 62;
-            Text(s, Left, y, "Kill type", 28, Ink, bold: true);
-            y += 32;
-            Text(s, Left, y, $"{p.Bars[0].Name} fights: share of each jet's wins.", 21, Muted);
-            foreach (var kills in p.Kills)
-            {
-                float n = kills.Types.Sum(t => t.Count);
-                y += 44;
-                Heading(s, y, $"When the {kills.Jet} wins", "");
-                y += 16;
-                Fills(s, y, kills.Types.Select((t, i) => (t.Count / n, Greys[i])).ToArray());
-                y += BarHigh + 30;
-                float at = Left;
-                for (int i = 0; i < kills.Types.Count; i++)
-                {
-                    var (how, count) = kills.Types[i];
-                    if (count / n < 0.005f) continue;
-                    string label = $"{how} {Pct(count / n)}";
-                    s.AppendLine($"<rect x=\"{F(at)}\" y=\"{F(y - 18)}\" width=\"20\" height=\"20\" rx=\"4\" fill=\"{Greys[i]}\"/>");
-                    Text(s, at + 28, y, label, 24, Ink);
-                    at += 64 + label.Length * 13;
-                }
             }
         }
         y += 44;
@@ -179,7 +133,6 @@ static class BalancePicture
         s.AppendLine($"<text x=\"{F(x)}\" y=\"{F(y)}\" font-size=\"{size}\" fill=\"{fill}\" text-anchor=\"{anchor}\"{(bold ? " font-weight=\"600\"" : "")}>{Escape(text)}</text>");
 
     static string Pct(float share) => $"{(share * 100f).ToString("0", CultureInfo.InvariantCulture)}%";
-    static string Clock(float seconds) => $"{(int)MathF.Round(seconds) / 60}:{(int)MathF.Round(seconds) % 60:00}";
     static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     static string F(float v) => v.ToString("0.#", CultureInfo.InvariantCulture);
     static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");

@@ -313,7 +313,7 @@ static class SimRun
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) { s.Team0Wins = res.Count(f => f.WinnerTeam == 0); s.TimeOuts = res.Count(f => f.KillType == "time"); }
-            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, Match = IsMatch(c), FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
+            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
             detail.AppendLine(Detail(c.Label, s, a, b));
             if (spec.Control && !IsMatch(c))
@@ -340,7 +340,7 @@ static class SimRun
             }
             md.AppendLine();
         }
-        var panels = Panels(spec, rows, a, b, md);
+        var panels = Panels(spec, rows, a, md);
         md.AppendLine("## Detail by row");
         md.AppendLine();
         md.Append(detail);
@@ -366,7 +366,7 @@ static class SimRun
     /// The balance picture's blocks: the benchmark first (rows with a set first turn, scored on the fights that went the way
     /// they were set, and the row with nothing set), then every other row as it was flown. The benchmark also gets its own table in the report.
     /// </summary>
-    static List<BalancePicture.Panel> Panels(Spec spec, List<RowOut> rows, string a, string b, StringBuilder md)
+    static List<BalancePicture.Panel> Panels(Spec spec, List<RowOut> rows, string a, StringBuilder md)
     {
         var g = spec.Goals;
         var panels = new List<BalancePicture.Panel>();
@@ -399,7 +399,7 @@ static class SimRun
                 free != null ? new BalancePicture.Bar("Unrestricted", $"the bots choose, {Pct(free.Draws, free.Fights)} draws", all, g.Overall) : new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
                 new BalancePicture.Bar(every ? "Restricted to two-circle" : "First turn two-circle", $"{Pct(setTwo.Draws, setTwo.Fights)} draws", two, g.TwoCircle),
                 new BalancePicture.Bar(every ? "Restricted to one-circle" : "First turn one-circle", $"{Pct(setOne.Draws, setOne.Fights)} draws", one, 1f - g.OneCircle),
-            }, free != null ? KillsOf(free, a, b, SimConfig.TimeLimit) : null));
+            }));
         }
         foreach (var r in rows.Where(r => !r.Control && (setTwo == null || setOne == null || r.FirstTurn == null && !r.Free)))
         {
@@ -409,16 +409,9 @@ static class SimRun
                 new BalancePicture.Bar("All fights", "", s.WinShare, g.Overall),
                 new BalancePicture.Bar("Two-circle fights", $"{s.TwoCircleFights:N0} fights", Share(s.TwoCircleWins0, s.TwoCircleFights), g.TwoCircle),
                 new BalancePicture.Bar("One-circle fights", $"{s.OneCircleFights:N0} fights", Share(s.OneCircleWins0, s.OneCircleFights), 1f - g.OneCircle),
-            }, KillsOf(s, a, b, r.Match ? SimConfig.TimeLimit : spec.Restrictions.TimeLimitS)));
+            }));
         }
         return panels;
-    }
-
-    static BalancePicture.Kills[] KillsOf(Summary s, string a, string b, float limit)
-    {
-        BalancePicture.Kills Of(string jet, float[] t, Dictionary<string, int> k) =>
-            new BalancePicture.Kills(jet, t[0], t[1], t[2], s.PassMedianS, limit, new[] { ("Gun kills", k["gun"]), ("Missile kills", k["missile"]), ("Enemy crashed", k["ground"]), ("Other", k["collision"] + k["arena"]) });
-        return new[] { Of(a, s.KillTime0, s.Kills0), Of(b, s.KillTime1, s.Kills1) };
     }
 
     static float Interval(float p, int n) => n == 0 ? 0f : 196f * MathF.Sqrt(p * (1f - p) / n);
@@ -674,7 +667,7 @@ static class SimRun
     public sealed class RowOut
     {
         public string Condition, Circle, Weapons, FirstTurn;
-        public bool Match, EveryTurn, Free; // Free: a match row with nothing set
+        public bool EveryTurn, Free; // Free: a match row with nothing set
         public bool Control;
         public Summary Summary;
     }
