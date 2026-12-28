@@ -356,6 +356,7 @@ namespace AllTheCircles.Sim
         public static float BotRemergeRange = 3000f; // m
         // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
         public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
+        public static float BotSlashEdge = 0.07f;   // share: a faster jet slashes only when it turns worse by more than this; the rate jet, 3% behind the radius jet, stays and turns
         public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
         public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
         public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
@@ -369,8 +370,8 @@ namespace AllTheCircles.Sim
         public static float BotCircleSense = 2f;        // s: how quickly it notices the two jets now turn the same way round, or opposite ways...
         public static float BotCircleSure = 0.3f;       // ...and how sure it must be (0 to 1) before it flies its jet's plan for that circle
         public static float BotCircleAgain = 4f;        // s after the first pass before a bot may choose its circle again
-        public static float BotCircleSwitch = 2f;       // s in the other jet's kind of fight before it reverses into its own...
-        public static float BotCircleSwitchNose = 100f; // deg: ...if their nose is at least this far off it
+        public static float BotCircleSwitch = 1f;       // s in the other jet's kind of fight before it reverses into its own...
+        public static float BotCircleSwitchNose = 70f;  // deg: ...if their nose is at least this far off it
         public static float BotLeadTurnOff = 45f;       // deg: with their nose at least this far off it, it starts round before the next pass...
         public static float BotRateLeadTurn = 1.5f;     // ...a rate fighter this many s before it
         public static float BotTightLeadTurn = 3f;      // ...and a radius fighter this many
@@ -378,7 +379,7 @@ namespace AllTheCircles.Sim
         public static float BotTightArrive = 1.8f;      // x best turn speed a radius fighter brings to it: its quickest 180 with the limiter off
         public static float BotRateHold = 1.6f;         // x best turn speed a rate fighter wants going round two circles
         public static float BotRateEase = 0.75f;        // x best turn speed below which it eases the pull to the buffet onset, to keep its speed; faster, it pulls to the limit
-        public static float BotRateZoom = 1f;           // how far it tilts the turn upward, faster than that (vertical share of the aim)
+        public static float BotRateZoom = 0.8f;         // how far it tilts the turn upward, faster than that (vertical share of the aim)
         public static float BotTrapRange = 600f;        // m: slow, inside this, with their nose coming round behind it, a rate fighter is trapped in the radius fighter's turn...
         public static float BotTrapTime = 0.5f;         // s: ...and after this long leaves it...
         public static float BotTrapRun = 4f;            // s: ...on the burner for this long...

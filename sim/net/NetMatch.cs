@@ -483,7 +483,17 @@ namespace AllTheCircles.Sim.Net
             s.Velocity = Vector3.Lerp(a.Velocity, b.Velocity, u);
             s.Acceleration = Vector3.Lerp(a.Acceleration, b.Acceleration, u);
             s.Rates = Vector3.Lerp(a.Rates, b.Rates, u);
+            // The attitude the same way, with both turn rates: a constant turn between them (Slerp) misses a roll or pull that is
+            // just starting or stopping, and a round flies off along that error.
+            var turn = Quaternion.Concatenate(b.Rotation, Quaternion.Conjugate(a.Rotation)); // from a to b in a's own axes
+            if (turn.W < 0f) turn = -turn;
+            var axis = new Vector3(turn.X, turn.Y, turn.Z);
+            float sin = axis.Length();
+            Vector3 mean = sin > 1e-6f ? axis * (2f * MathF.Atan2(sin, turn.W) / (sin * span)) : Vector3.Zero;
+            Vector3 off = ((u3 - 2f * u2 + u) * (a.Rates - mean) + (u3 - u2) * (b.Rates - mean)) * span;
+            float angle = off.Length();
             s.Rotation = Quaternion.Slerp(a.Rotation, b.Rotation, u);
+            if (angle > 1e-6f) s.Rotation = SimMath.RotateLocal(s.Rotation, Quaternion.CreateFromAxisAngle(off / angle, angle));
             return s;
         }
 
