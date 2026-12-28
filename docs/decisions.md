@@ -2024,3 +2024,13 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Why.** Bots that pulled to the new limit all the time got stuck near 80 kt with the nose at the limit and all the thrust going into drag, and sank into the ground (about 290 of 1,800 fights at a 35° limit). And a radius jet that seemed to turn over 2% better switched the rate jet to its hit-and-run plan, which then won 97%.
 
 **Measured.** Radius jet, full pull from 233 kt at 4,000 m, before and after: nose 66 and 74° in 2 s, path 196 and 198° in 10 s, speed then 146 and 130 kt; tightest circle 851 and 791 ft; best turn 28.2 and 29.3°/s (rate jet 29.7). Balance benchmark (3,000 Hard fights a set, ±2), rate jet's share, before and after: unrestricted 51 and 52%, two-circle 81 and 81%, one-circle 39 and 40%. Letting bots go deep for a dodge or a head-on pass too made no clear difference (1,200 fights each).
+
+## 2026-12-28: The keyboard's pull key pulls to the limit; Ctrl eases it to the buffet
+
+**Owner's ask.** Whether the turn limiter differs between keyboard and controller, and, on seeing that it does, to swap the S and Ctrl + S pulls. This reverses the keyboard half of the 2026-12-10 entry (#116).
+
+**Found.** The flight computer's limiter is the same for both, but the plain pull key stopped at the buffet onset (12° of alpha), where a full stick goes to the limiter (24° rate jet, 30° radius jet). Level 180s at 4,000 m on full burner: rate jet from 428 kt, 9.4 s out at 460 kt on the plain key and 7.3 s out at 250 kt on full stick; radius jet from 330 kt, 9.9 s at 264 kt and 7.7 s at 162 kt. Above about 550 kt (rate jet) or 350 kt (radius jet) the g limit comes first and both pull the same. In 1,000 mirror fights a jet, a Hard bot held to the plain key's pull won 1 in the rate jet and 14% in the radius jet; it did not know it was held back, so a person would lose less.
+
+**Decision.** S alone now pulls as hard as a full stick, and Ctrl + S gives the old plain pull. Shift (limiter off) still wins over Ctrl. The controller and the bots are unchanged, and nothing goes over the network differently.
+
+**Details (agent).** The action is `Bind.EasePull`, "Ease the pull (saves speed)"; a saved keybinds file's `PullToLimit` line is read as it, so a player's own key stays the modifier. The price is that holding S bleeds the speed away, as holding the stick back always has.
