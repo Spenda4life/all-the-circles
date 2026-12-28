@@ -2051,3 +2051,11 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Decision.** S alone now pulls as hard as a full stick, and Ctrl + S gives the old plain pull. Shift (limiter off) still wins over Ctrl. The controller and the bots are unchanged, and nothing goes over the network differently.
 
 **Details (agent).** The action is `Bind.EasePull`, "Ease the pull (saves speed)"; a saved keybinds file's `PullToLimit` line is read as it, so a player's own key stays the modifier. The price is that holding S bleeds the speed away, as holding the stick back always has.
+
+## 2026-12-28: Sim reports say who got the first clean shot and how fast each jet really turned
+
+**Owner's ask.** A better way to judge a sim than wins, losses and draws: say what each jet should do, then measure whether it does.
+
+**Found** (4,500 Hard fights on the heavier jets). The report's "first shot" counted locks and head-on solutions on the way in: 74% came before the first pass, so it read 72 to 80% for the rate jet in every kind of fight. The first gun solution after the pass with the other jet's nose 60° or more away follows the design instead (rate jet 82% of two-circle fights, 36% of one-circle) and goes with winning (73% and 67% of decided fights). Time spent with the nose nearer the other jet does not: in two-circle fights the jet ahead longer won 44%.
+
+**Decision.** `simrun` reports the first clean shot in place of the old first shot, and adds the first gun hit and the turn rate and circle each jet flew in the first minute after the pass. The balance picture gets a block with the clean shot and the turn rates. The new rows have no goals: that is the owner's call. Nothing in the game changes. Older reports in docs/sims keep the old column, with its meaning written under it.

@@ -13,8 +13,8 @@ using System.Text;
 /// </summary>
 static class BalancePicture
 {
-    /// <summary>One bar: the first jet's share of the decided fights and the goal for it.</summary>
-    public sealed record Bar(string Name, string Note, float Share, float Goal);
+    /// <summary>One bar: the first jet's share of the fights and the goal for it (null: none set).</summary>
+    public sealed record Bar(string Name, string Note, float Share, float? Goal);
     /// <summary>One block of bars. The split is counts of two-circle, one-circle and unclear first turns; null leaves it out.</summary>
     public sealed record Panel(string Title, string Note, IReadOnlyList<Bar> Bars, (int Two, int One, int Unclear)? Split);
 
@@ -31,7 +31,7 @@ static class BalancePicture
         Text(s, Left, y, note, 22, Muted);
         y += 32;
         float x = Left;
-        foreach (var (fill, name) in new[] { (A, $"{Cap(a)} wins"), (B, $"{Cap(b)} wins") })
+        foreach (var (fill, name) in new[] { (A, Cap(a)), (B, Cap(b)) })
         {
             s.AppendLine($"<rect x=\"{F(x)}\" y=\"{F(y)}\" width=\"22\" height=\"22\" rx=\"4\" fill=\"{fill}\"/>");
             Text(s, x + 32, y + 20, name, 24, Ink);
@@ -54,10 +54,10 @@ static class BalancePicture
                 Heading(s, y, bar.Name, bar.Note);
                 y += 16;
                 Fills(s, y, (bar.Share, A), (1f - bar.Share, B));
-                Goal(s, y, bar.Goal);
+                if (bar.Goal is float mark) Goal(s, y, mark);
                 y += BarHigh + 30;
                 Text(s, Left, y, Pct(bar.Share), 24, Ink);
-                Text(s, Left + Wide * bar.Goal, y, $"goal {bar.Goal * 100f:0}/{100f - bar.Goal * 100f:0}", 21, Muted, "middle");
+                if (bar.Goal is float goal) Text(s, Left + Wide * goal, y, $"goal {goal * 100f:0}/{100f - goal * 100f:0}", 21, Muted, "middle");
                 Text(s, Left + Wide, y, Pct(1f - bar.Share), 24, Ink, "end");
             }
             if (p.Split is { } split && split.Two + split.One + split.Unclear > 0)
@@ -73,7 +73,7 @@ static class BalancePicture
             }
         }
         y += 44;
-        Text(s, Left, y, "Shares are of decided fights. The kind of fight is the way round both jets turned in the 6 s after the first pass.", 17, Muted);
+        Text(s, Left, y, "Wins are shares of decided fights. The kind of fight is the way round both jets turned in the 6 s after the first pass.", 17, Muted);
         y += 34;
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Width}\" height=\"{F(y)}\" viewBox=\"0 0 {Width} {F(y)}\" font-family=\"Inter, 'Segoe UI', Arial, sans-serif\">\n"
              + $"<rect width=\"{Width}\" height=\"{F(y)}\" fill=\"#ffffff\"/>\n{s}</svg>\n";
