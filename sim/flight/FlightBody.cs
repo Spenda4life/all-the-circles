@@ -562,7 +562,7 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>
         /// The pull (stick 0 to 1) that takes the wing to where it starts losing its suction, here and now, and no harder than
-        /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's pull key (issue #116).
+        /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's eased pull (Ctrl, issue #116).
         /// </summary>
         public float BuffetStick()
         {

@@ -85,9 +85,9 @@ namespace AllTheCircles.Tests
             Assert.That(b.Frame.LiftDrag(a, 1f), Is.EqualTo(cl * MathF.Tan(a)).Within(1e-4f), "suction all gone: CL tan(alpha)");
         }
 
-        /// <summary>The keyboard's pull (<see cref="FlightBody.BuffetStick"/>) holds the wing at the buffet onset, under the g limit.</summary>
+        /// <summary>The keyboard's eased pull, with Ctrl (<see cref="FlightBody.BuffetStick"/>) holds the wing at the buffet onset, under the g limit.</summary>
         [Test]
-        public void TheKeyboardPullStopsAtTheBuffet([Values(150f, 200f, 300f)] float speed)
+        public void TheEasedKeyboardPullStopsAtTheBuffet([Values(150f, 200f, 300f)] float speed)
         {
             var b = new FlightBody();
             b.Reset(new Vector3(0, 4000f, 0), SimMath.Forward, speed);

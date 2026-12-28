@@ -7,7 +7,7 @@ namespace AllTheCircles.Game
     public enum Bind
     {
         // flying (also the flight test)
-        PitchUp, PitchDown, RollLeft, RollRight, Burner, SlowDown, PullToLimit, LimiterOff,
+        PitchUp, PitchDown, RollLeft, RollRight, Burner, SlowDown, EasePull, LimiterOff,
         LookUp, LookDown, LookLeft, LookRight, ZoomIn, ZoomOut, // the view, the large TSD and the debrief
         // the fight
         Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
@@ -94,7 +94,7 @@ namespace AllTheCircles.Game
             Def(Bind.RollRight, fly, "Roll right", flying, K(Key.D), K(Key.Right));
             Def(Bind.Burner, fly, "Afterburner", flying, K(Key.Space), no);
             Def(Bind.SlowDown, fly, "Slow down (idle and speed brake, hold)", flying, K(Key.C), no, PadButton.DpadLeft);
-            Def(Bind.PullToLimit, fly, "Pull to the limit", flying, K(Key.Ctrl), no);
+            Def(Bind.EasePull, fly, "Ease the pull (saves speed)", flying, K(Key.Ctrl), no);
             Def(Bind.LimiterOff, fly, "Limiter off (pull past the G limit)", flying, K(Key.Shift), no, PadButton.LB);
             Def(Bind.LookUp, look, "Look up", flying, no, no);
             Def(Bind.LookDown, look, "Look down", flying, no, no);
@@ -367,6 +367,7 @@ namespace AllTheCircles.Game
                 if (key == "~FlyStick") { _flyRight = value != "Left"; continue; }
                 if (key == "~Throttle") { _throttleRight = value != "LT"; continue; }
                 if (key == "~MouseLook") { _mouseLook = value != "Off"; continue; }
+                if (key == "PullToLimit") key = nameof(Bind.EasePull); // the two pulls swapped 2026-12-28: a player's own key stays the modifier
                 if (!Enum.TryParse(key, out Bind b)) continue; // unknown or renamed actions keep their defaults
                 string[] parts = value.Split(',');
                 for (int s = 0; s < Slots && s < parts.Length; s++) d[(int)b, s] = Parse(parts[s]);
