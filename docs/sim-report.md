@@ -22,7 +22,7 @@ The first turn is flown level and hard, until the jet's path has come round 90°
 
 ## The balance picture
 
-With `--out x.md` every run also writes `x.svg`, shown at the top of the results, and `x.png` when it finds Chrome, Chromium or Edge (or `CHROME` names one). It shows the first jet's share against the goals for all, two-circle and one-circle fights, then how the fights split between the two kinds: one block for the benchmark's set rows and one for every other row, controls left out.
+With `--out x.md` every run also writes `x.svg`, shown at the top of the results, and `x.png` when it finds Chrome, Chromium or Edge (or `CHROME` names one). For the benchmark it is three bars (owner, 2026-12-28): who wins unrestricted fights, fights restricted to two-circle and fights restricted to one-circle, each against its goal. In any other run each row (controls left out) gets a block of its own, sorted by the first turn.
 
 ## Parameters
 
@@ -93,11 +93,13 @@ Setup (the three parts as tables, then the resolved spec), the jets as flown, th
 | Wins | first jet's share of decided fights, with the 95% interval |
 | Draws | share of all fights |
 | Kills by each jet | gun / missile / ground (the loser flew into the ground fighting it) |
-| First shot | who first had a gun solution (lead within 2 deg inside 1,100 m) or a full missile lock in range; how many fights had none |
+| First clean shot | who first had a gun solution (lead within 2 deg inside 1,100 m) after the first pass with the other jet's nose at least 60 deg away; how many fights had none |
+| First gun hit | who first landed a round after the first pass, head-on or not; how many fights had none |
+| Turn flown | mean deg/s each jet's path curved in the first 60 s after the first pass, and the circle (m) that makes at its mean speed: set it against the held turn in the table of jets |
 | First to the six | who first held the other's six for `sixHoldS` (inside 1,200 m, within 20 deg of the nose and 60 deg of its tail) |
 | Head-on gun kills | share of gun kills with the victim's nose within 60 deg of the killer |
 | Length | median / mean seconds |
 | First turn two-circle | share of decided fights whose first pass went two-circle (same way round for most of the 6 s after it) |
 | Same-way turning | share of close-in hard turning spent the same way round (two-circle, but also any tail chase) |
 
-Then pass marks, and per row: kill counts, median time to the first shot and to the six, and the wins split by the circle the first pass went into.
+Then pass marks, and per row: kill counts, median time to the first clean shot, the first gun hit and the six, how often the first clean shot went on to win, and the wins split by the circle the first pass went into.

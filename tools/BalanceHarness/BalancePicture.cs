@@ -8,18 +8,17 @@ using System.Text;
 
 /// <summary>
 /// The balance picture every sim report comes with (owner's ask, 2026-12-22): who wins all, two-circle and one-circle fights
-/// against the goals, and how the fights split between the two kinds. Written as an SVG by hand, so it needs no package; a
+/// against the goals. Written as an SVG by hand, so it needs no package; a
 /// browser on the machine (Chrome, Chromium or Edge) turns it into a PNG for a phone.
 /// </summary>
 static class BalancePicture
 {
     /// <summary>One bar: the first jet's share of the decided fights and the goal for it.</summary>
     public sealed record Bar(string Name, string Note, float Share, float Goal);
-    /// <summary>One block of bars. The split is counts of two-circle, one-circle and unclear first turns; null leaves it out.</summary>
-    public sealed record Panel(string Title, string Note, IReadOnlyList<Bar> Bars, (int Two, int One, int Unclear)? Split);
+    /// <summary>One block of bars.</summary>
+    public sealed record Panel(string Title, string Note, IReadOnlyList<Bar> Bars);
 
     const string A = "#257de0", B = "#f47230", Ink = "#191919", Muted = "#666666";
-    const string TwoFill = "#4a4a4a", OneFill = "#9a9a9a", UnclearFill = "#dddddd"; // greys: the split is not about either jet
     const int Width = 1000, Left = 50, Wide = Width - 2 * Left, BarHigh = 44;
 
     public static string Svg(string title, string note, string a, string b, IReadOnlyList<Panel> panels)
@@ -60,20 +59,9 @@ static class BalancePicture
                 Text(s, Left + Wide * bar.Goal, y, $"goal {bar.Goal * 100f:0}/{100f - bar.Goal * 100f:0}", 21, Muted, "middle");
                 Text(s, Left + Wide, y, Pct(1f - bar.Share), 24, Ink, "end");
             }
-            if (p.Split is { } split && split.Two + split.One + split.Unclear > 0)
-            {
-                float n = split.Two + split.One + split.Unclear, two = split.Two / n, one = split.One / n;
-                y += 50;
-                Heading(s, y, "How the fights went", "the goals need about as many of each kind");
-                y += 16;
-                Fills(s, y, (two, TwoFill), (one, OneFill), (1f - two - one, UnclearFill));
-                y += BarHigh + 30;
-                Text(s, Left, y, $"Two-circle {Pct(two)}", 24, Ink);
-                Text(s, Left + Wide, y, $"One-circle {Pct(one)}{(split.Unclear > 0 ? $", unclear {Pct(1f - two - one)}" : "")}", 24, Ink, "end");
-            }
         }
         y += 44;
-        Text(s, Left, y, "Shares are of decided fights. The kind of fight is the way round both jets turned in the 6 s after the first pass.", 17, Muted);
+        Text(s, Left, y, "Wins leave out draws. Two-circle: both jets turn the same way round. One-circle: opposite ways.", 17, Muted);
         y += 34;
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Width}\" height=\"{F(y)}\" viewBox=\"0 0 {Width} {F(y)}\" font-family=\"Inter, 'Segoe UI', Arial, sans-serif\">\n"
              + $"<rect width=\"{Width}\" height=\"{F(y)}\" fill=\"#ffffff\"/>\n{s}</svg>\n";
