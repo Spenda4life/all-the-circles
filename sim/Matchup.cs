@@ -36,9 +36,9 @@ namespace AllTheCircles.Sim
             float edge = SimConfig.BotEdge;
             bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
             float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs: corner speed over best rate
-            bool rate = speed > 1f + edge && wide > 1f + edge; // a rate fighter stays and fights its own circle, even against a better turner
-            bool slash = !rate && turn < 1f - edge && speed > 1f + edge;
-            return new Matchup(turn, speed, slash, ripple, rate, speed < 1f - edge && wide < 1f - edge);
+            // The rate jet turns a little worse than the radius jet at the merge and better for good: only a clearly worse turn is one to leave.
+            bool slash = turn < 1f - SimConfig.BotSlashEdge && speed > 1f + edge;
+            return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge && !slash, speed < 1f - edge && wide < 1f - edge);
         }
 
         /// <summary>
