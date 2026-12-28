@@ -22,7 +22,7 @@ The first turn is flown level and hard, until the jet's path has come round 90°
 
 ## The balance picture
 
-With `--out x.md` every run also writes `x.svg`, shown at the top of the results, and `x.png` when it finds Chrome, Chromium or Edge (or `CHROME` names one). It shows the first jet's share against the goals for all, two-circle and one-circle fights, then how the fights split between the two kinds: one block for the benchmark's set rows and one for every other row, controls left out. The benchmark also gets a block of who had the first clean gun shot in each set, with the turn rate each jet flew.
+With `--out x.md` every run also writes `x.svg`, shown at the top of the results, and `x.png` when it finds Chrome, Chromium or Edge (or `CHROME` names one). For the benchmark it is three bars (owner, 2026-12-28): who wins unrestricted fights, fights restricted to two-circle and fights restricted to one-circle, each against its goal; then, for the unrestricted fights each jet won, when the kill came on a bar from 0 to the time limit (the middle half of its wins and the median) and the kill types (gun, missile, the enemy flew into the ground, and SAM sites and collisions as other). In any other run each row (controls left out) gets a block of its own, sorted by the first turn.
 
 ## Parameters
 

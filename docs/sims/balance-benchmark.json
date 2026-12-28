@@ -140,6 +140,7 @@
       "circle": "free",
       "weapons": "full",
       "firstTurn": "two-circle",
+      "match": true,
       "everyTurn": true,
       "free": false,
       "control": false,
@@ -187,6 +188,17 @@
         "meanLength": 286.28455,
         "medianLength": 267.7,
         "twoCircleTime": 0.72741425,
+        "killTime0": [
+          110.38333,
+          165.23334,
+          284.7
+        ],
+        "killTime1": [
+          159.73334,
+          256.36667,
+          342.7
+        ],
+        "passMedianS": 69.433334,
         "twoCircleFights": 2098,
         "twoCircleWins0": 1433,
         "oneCircleFights": 124,
@@ -201,6 +213,7 @@
       "circle": "free",
       "weapons": "full",
       "firstTurn": "one-circle",
+      "match": true,
       "everyTurn": true,
       "free": false,
       "control": false,
@@ -248,6 +261,17 @@
         "meanLength": 354.2688,
         "medianLength": 395.68332,
         "twoCircleTime": 0.27648285,
+        "killTime0": [
+          179.71666,
+          301.75,
+          362.9
+        ],
+        "killTime1": [
+          144.96666,
+          262.48334,
+          366.45
+        ],
+        "passMedianS": 69.433334,
         "twoCircleFights": 154,
         "twoCircleWins0": 86,
         "oneCircleFights": 1588,
@@ -261,6 +285,7 @@
       "condition": "Today\u0027s game, nothing set",
       "circle": "free",
       "weapons": "full",
+      "match": true,
       "everyTurn": false,
       "free": true,
       "control": false,
@@ -308,6 +333,17 @@
         "meanLength": 282.42007,
         "medianLength": 251.73334,
         "twoCircleTime": 0.58479744,
+        "killTime0": [
+          136.95,
+          209.46666,
+          302.88333
+        ],
+        "killTime1": [
+          133.4,
+          191.6,
+          304.65
+        ],
+        "passMedianS": 69.433334,
         "twoCircleFights": 1269,
         "twoCircleWins0": 559,
         "oneCircleFights": 1002,

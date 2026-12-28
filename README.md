@@ -210,9 +210,9 @@ Scripted BFM situations (`tools/BalanceHarness/Situations.cs`, #125): starts whe
 dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/rate-radius-free.json --out docs/sims/rate-radius-free.md
 ```
 
-The standard sim run (`tools/BalanceHarness/SimRun.cs`, [docs/sim-report.md](docs/sim-report.md)): one JSON spec in three parts (aircraft, strategy, restrictions) fully defines a 1v1 run, and the report is always the same table: wins, kill types, first shot, first to the six, match length, head-on kills and which circle the fight went into. Reports are kept in `docs/sims/`.
+The standard sim run (`tools/BalanceHarness/SimRun.cs`, [docs/sim-report.md](docs/sim-report.md)): one JSON spec in three parts (aircraft, strategy, restrictions) fully defines a 1v1 run, and the report is always the same table: wins, kill types, first clean shot, first gun hit, turn flown, first to the six, match length, head-on kills and which circle the fight went into. Reports are kept in `docs/sims/`.
 
-Every report comes with the balance picture: who wins all, two-circle and one-circle fights against the goals in [GOALS.md](GOALS.md), as an `.svg` beside the report and, when Chrome, Chromium or Edge is on the machine, a `.png`. The standard check after a change to the jets, weapons or bots is the balance benchmark (about 3 minutes on 4 cores):
+Every report comes with the balance picture: who wins unrestricted, two-circle and one-circle fights against the goals in [GOALS.md](GOALS.md), when the kill came and gun or missile, as an `.svg` beside the report and, when Chrome, Chromium or Edge is on the machine, a `.png`. The standard check after a change to the jets, weapons or bots is the balance benchmark (about 9 minutes on 4 cores):
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/balance-benchmark.json --out docs/sims/balance-benchmark.md

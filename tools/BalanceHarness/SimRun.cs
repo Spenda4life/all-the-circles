@@ -195,6 +195,7 @@ static class SimRun
         public int Winner;          // 0 or 1 (the jet's index), -1 draw
         public string KillType;     // gun, missile, ground, collision, arena, time
         public float Length;
+        public float Pass;          // when the first pass was, -1 never
         public int CleanShot;       // first after the first pass with a clean gun shot, -1 none; times are from the pass
         public float CleanShotTime;
         public int GunHit;          // first after the first pass to land a gun hit, -1 none
@@ -312,7 +313,7 @@ static class SimRun
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) { s.Team0Wins = res.Count(f => f.WinnerTeam == 0); s.TimeOuts = res.Count(f => f.KillType == "time"); }
-            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
+            rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, Match = IsMatch(c), FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
             detail.AppendLine(Detail(c.Label, s, a, b));
             if (spec.Control && !IsMatch(c))
@@ -339,7 +340,7 @@ static class SimRun
             }
             md.AppendLine();
         }
-        var panels = Panels(spec, rows, a, md);
+        var panels = Panels(spec, rows, a, b, md);
         md.AppendLine("## Detail by row");
         md.AppendLine();
         md.Append(detail);
@@ -363,9 +364,9 @@ static class SimRun
 
     /// <summary>
     /// The balance picture's blocks: the benchmark first (rows with a set first turn, scored on the fights that went the way
-    /// they were set), then every other row as it was flown. The benchmark also gets its own table in the report.
+    /// they were set, and the row with nothing set), then every other row as it was flown. The benchmark also gets its own table in the report.
     /// </summary>
-    static List<BalancePicture.Panel> Panels(Spec spec, List<RowOut> rows, string a, StringBuilder md)
+    static List<BalancePicture.Panel> Panels(Spec spec, List<RowOut> rows, string a, string b, StringBuilder md)
     {
         var g = spec.Goals;
         var panels = new List<BalancePicture.Panel>();
@@ -393,30 +394,31 @@ static class SimRun
             md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(setTwo.Draws, setTwo.Fights)} | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% | {setTwo.TwoCircleTime * 100f:0}% |");
             md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(setOne.Draws, setOne.Fights)} | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% | {(1f - setOne.TwoCircleTime) * 100f:0}% |");
             md.AppendLine();
-            panels.Add(new BalancePicture.Panel(every ? "Benchmark: unrestricted, and every turn set to one kind" : "Benchmark: first turn set to each kind", $"{setTwo.Fights:N0} fights of each. Set fights are scored on the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that went the way they were set.", new[]
+            panels.Add(new BalancePicture.Panel("Who wins", $"{setTwo.Fights:N0} fights of each. Restricted: the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that started the way they were set.", new[]
             {
-                new BalancePicture.Bar(free != null ? "Unrestricted fights" : "All fights", free != null ? $"{free.Wins0 + free.Wins1:N0} fights" : "each kind counts half", all, g.Overall),
-                new BalancePicture.Bar("Two-circle fights", $"{wentTwo:N0} fights", two, g.TwoCircle),
-                new BalancePicture.Bar("One-circle fights", $"{wentOne:N0} fights", one, 1f - g.OneCircle),
-            }, null));
-            panels.Add(new BalancePicture.Panel("Who gets the first clean gun shot", "After the first pass, with the other jet's nose 60° or more away.",
-                rows.Where(r => r.FirstTurn != null || r.Free).OrderBy(r => r.Free ? 0 : r.FirstTurn == "two-circle" ? 1 : 2).Select(r =>
-                {
-                    var s = r.Summary;
-                    return new BalancePicture.Bar(r.Free ? "Unrestricted" : r.FirstTurn == "two-circle" ? "Two-circle" : "One-circle", $"turned {s.TurnRate0:0.0} v {s.TurnRate1:0.0}°/s in the first minute", Share(s.CleanShot0, s.CleanShot0 + s.CleanShot1), null);
-                }).ToArray(), null));
+                free != null ? new BalancePicture.Bar("Unrestricted", $"the bots choose, {Pct(free.Draws, free.Fights)} draws", all, g.Overall) : new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
+                new BalancePicture.Bar(every ? "Restricted to two-circle" : "First turn two-circle", $"{Pct(setTwo.Draws, setTwo.Fights)} draws", two, g.TwoCircle),
+                new BalancePicture.Bar(every ? "Restricted to one-circle" : "First turn one-circle", $"{Pct(setOne.Draws, setOne.Fights)} draws", one, 1f - g.OneCircle),
+            }, free != null ? KillsOf(free, a, b, SimConfig.TimeLimit) : null));
         }
-        foreach (var r in rows.Where(r => !r.Control && (r.FirstTurn == null || setTwo == null || setOne == null)))
+        foreach (var r in rows.Where(r => !r.Control && (setTwo == null || setOne == null || r.FirstTurn == null && !r.Free)))
         {
             var s = r.Summary;
-            panels.Add(new BalancePicture.Panel(r.Condition, $"{s.Fights:N0} fights, {Pct(s.Draws, s.Fights)} draws", new[]
+            panels.Add(new BalancePicture.Panel(r.Condition, $"{s.Fights:N0} fights, {Pct(s.Draws, s.Fights)} draws. The kind goes by the first 6 s after the first pass.", new[]
             {
                 new BalancePicture.Bar("All fights", "", s.WinShare, g.Overall),
                 new BalancePicture.Bar("Two-circle fights", $"{s.TwoCircleFights:N0} fights", Share(s.TwoCircleWins0, s.TwoCircleFights), g.TwoCircle),
                 new BalancePicture.Bar("One-circle fights", $"{s.OneCircleFights:N0} fights", Share(s.OneCircleWins0, s.OneCircleFights), 1f - g.OneCircle),
-            }, (s.TwoCircleFights, s.OneCircleFights, s.NoTurnFights)));
+            }, KillsOf(s, a, b, r.Match ? SimConfig.TimeLimit : spec.Restrictions.TimeLimitS)));
         }
         return panels;
+    }
+
+    static BalancePicture.Kills[] KillsOf(Summary s, string a, string b, float limit)
+    {
+        BalancePicture.Kills Of(string jet, float[] t, Dictionary<string, int> k) =>
+            new BalancePicture.Kills(jet, t[0], t[1], t[2], s.PassMedianS, limit, new[] { ("Gun kills", k["gun"]), ("Missile kills", k["missile"]), ("Enemy crashed", k["ground"]), ("Other", k["collision"] + k["arena"]) });
+        return new[] { Of(a, s.KillTime0, s.Kills0), Of(b, s.KillTime1, s.Kills1) };
     }
 
     static float Interval(float p, int n) => n == 0 ? 0f : 196f * MathF.Sqrt(p * (1f - p) / n);
@@ -578,7 +580,7 @@ static class SimRun
                 }
             }
         }
-        f.Length = w.Time;
+        f.Length = w.Time; f.Pass = passAt;
         f.FirstTurn = turnSame + turnOpp < 1f ? 0 : turnSame > turnOpp ? 1 : -1;
         int win = w.Winner;
         f.Winner = win < 0 ? -1 : (win == 0) != swap ? 0 : 1;
@@ -672,7 +674,7 @@ static class SimRun
     public sealed class RowOut
     {
         public string Condition, Circle, Weapons, FirstTurn;
-        public bool EveryTurn, Free; // Free: a match row with nothing set
+        public bool Match, EveryTurn, Free; // Free: a match row with nothing set
         public bool Control;
         public Summary Summary;
     }
@@ -691,6 +693,9 @@ static class SimRun
         public float TurnRate0, TurnRate1, TurnRadius0, TurnRadius1;
         public int GunKills, HeadOnGunKills;
         public float MeanLength, MedianLength, TwoCircleTime;
+        /// <summary>When the kill came in the fights each jet won, match clock, s: a quarter of them by, half by, three quarters by.</summary>
+        public float[] KillTime0, KillTime1;
+        public float PassMedianS;
         public int TwoCircleFights, TwoCircleWins0, OneCircleFights, OneCircleWins0, NoTurnFights;
         /// <summary>Match rows: decided fights won by team 0, whichever jet it flew (the seat check). Null in pass rows.</summary>
         public int? Team0Wins;
@@ -722,6 +727,8 @@ static class SimRun
         s.FirstSixMedianS = Median(res.Where(f => f.FirstSix >= 0).Select(f => f.FirstSixTime));
         s.GunKills = res.Count(f => f.KillType == "gun"); s.HeadOnGunKills = res.Count(f => f.HeadOnGunKill);
         s.MeanLength = res.Average(f => f.Length); s.MedianLength = Median(res.Select(f => f.Length));
+        s.KillTime0 = Quarters(res.Where(f => f.Winner == 0).Select(f => f.Length)); s.KillTime1 = Quarters(res.Where(f => f.Winner == 1).Select(f => f.Length));
+        s.PassMedianS = Median(res.Where(f => f.Pass >= 0f).Select(f => f.Pass));
         float same = res.Sum(f => f.SameWay), opp = res.Sum(f => f.OppositeWay);
         s.TwoCircleTime = same + opp > 0f ? same / (same + opp) : 0f;
         var decided = res.Where(f => f.Winner >= 0).ToArray();
@@ -731,6 +738,12 @@ static class SimRun
         s.TwoCircleFights = two.Length; s.TwoCircleWins0 = two.Count(f => f.Winner == 0);
         s.OneCircleFights = one.Length; s.OneCircleWins0 = one.Count(f => f.Winner == 0);
         return s;
+    }
+
+    static float[] Quarters(IEnumerable<float> xs)
+    {
+        var v = xs.OrderBy(x => x).ToArray();
+        return v.Length == 0 ? new float[3] : new[] { v[v.Length / 4], v[v.Length / 2], v[v.Length * 3 / 4] };
     }
 
     static float Median(IEnumerable<float> xs)
@@ -754,6 +767,7 @@ static class SimRun
         d.AppendLine($"**{label}**: {a} {s.Wins0}, {b} {s.Wins1}, draws {s.Draws}.");
         d.AppendLine($"- Kills: {a} {string.Join(", ", s.Kills0.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}; {b} {string.Join(", ", s.Kills1.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}.");
         d.AppendLine($"- First clean shot a median {s.CleanShotMedianS:0} s after the first pass, first gun hit {s.GunHitMedianS:0} s; whoever had the first clean shot won {Pct(s.CleanShotWon, s.CleanShotDecided)} of the {s.CleanShotDecided} decided fights with one. First to the six a median {s.FirstSixMedianS:0} s into the match. Match length median {s.MedianLength:0} s, mean {s.MeanLength:0} s.");
+        d.AppendLine($"- The kill comes a median {s.KillTime0[1]:0} s into the match when {a} wins (middle half {s.KillTime0[0]:0} to {s.KillTime0[2]:0}), {s.KillTime1[1]:0} s when {b} wins ({s.KillTime1[0]:0} to {s.KillTime1[2]:0}). The first pass is at a median {s.PassMedianS:0} s.");
         d.AppendLine($"- Wins by the circle the first pass went into: two-circle {s.TwoCircleFights} decided fights, {a} wins {Pct(s.TwoCircleWins0, s.TwoCircleFights)}; one-circle {s.OneCircleFights}, {b} wins {Pct(s.OneCircleFights - s.OneCircleWins0, s.OneCircleFights)}; no clear first turn {s.NoTurnFights}.");
         if (s.Team0Wins.HasValue)
         {

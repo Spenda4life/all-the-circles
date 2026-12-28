@@ -1,81 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1928" viewBox="0 0 1000 1928" font-family="Inter, 'Segoe UI', Arial, sans-serif">
-<rect width="1000" height="1928" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1464" viewBox="0 0 1000 1464" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+<rect width="1000" height="1464" fill="#ffffff"/>
 <text x="50" y="72" font-size="36" fill="#191919" text-anchor="start" font-weight="600">Balance benchmark</text>
 <text x="50" y="108" font-size="22" fill="#666666" text-anchor="start">Bots, 3,000 fights a row, 25 gun hits to kill</text>
 <rect x="50" y="140" width="22" height="22" rx="4" fill="#257de0"/>
-<text x="82" y="160" font-size="24" fill="#191919" text-anchor="start">Rate jet</text>
-<rect x="244" y="140" width="22" height="22" rx="4" fill="#f47230"/>
-<text x="276" y="160" font-size="24" fill="#191919" text-anchor="start">Radius jet</text>
-<rect x="472" y="137" width="4" height="28" fill="#191919"/>
-<text x="488" y="160" font-size="24" fill="#191919" text-anchor="start">Goal</text>
-<text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Benchmark: unrestricted, and every turn set to one kind</text>
-<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Set fights are scored on the 91% that went the way they were set.</text>
-<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted fights</tspan><tspan dx="14" font-size="20" fill="#666666">2,323 fights</tspan></text>
+<text x="82" y="160" font-size="24" fill="#191919" text-anchor="start">Rate jet wins</text>
+<rect x="309" y="140" width="22" height="22" rx="4" fill="#f47230"/>
+<text x="341" y="160" font-size="24" fill="#191919" text-anchor="start">Radius jet wins</text>
+<rect x="602" y="137" width="4" height="28" fill="#191919"/>
+<text x="618" y="160" font-size="24" fill="#191919" text-anchor="start">Goal</text>
+<text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Who wins</text>
+<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Restricted: the 91% that started the way they were set.</text>
+<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">the bots choose, 23% draws</tspan></text>
 <rect x="50" y="320" width="421.6" height="44" rx="4" fill="#257de0"/>
 <rect x="474.6" y="320" width="472.4" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="312" width="4" height="60" fill="#191919"/>
 <text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">47%</text>
 <text x="500" y="394" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
 <text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">53%</text>
-<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">2,098 fights</tspan></text>
+<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">24% draws</tspan></text>
 <rect x="50" y="454" width="611.7" height="44" rx="4" fill="#257de0"/>
 <rect x="664.7" y="454" width="282.3" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="446" width="4" height="60" fill="#191919"/>
 <text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">68%</text>
 <text x="680" y="528" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
 <text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">32%</text>
-<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,588 fights</tspan></text>
+<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to one-circle</tspan><tspan dx="14" font-size="20" fill="#666666">40% draws</tspan></text>
 <rect x="50" y="588" width="170.4" height="44" rx="4" fill="#257de0"/>
 <rect x="223.4" y="588" width="723.6" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="580" width="4" height="60" fill="#191919"/>
 <text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">19%</text>
 <text x="320" y="662" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
 <text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">81%</text>
-<text x="50" y="746" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Who gets the first clean gun shot</text>
-<text x="50" y="778" font-size="21" fill="#666666" text-anchor="start">After the first pass, with the other jet's nose 60° or more away.</text>
-<text x="50" y="828" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">turned 14.2 v 13.3°/s in the first minute</tspan></text>
-<rect x="50" y="844" width="434.8" height="44" rx="4" fill="#257de0"/>
-<rect x="487.8" y="844" width="459.2" height="44" rx="4" fill="#f47230"/>
-<text x="50" y="918" font-size="24" fill="#191919" text-anchor="start">49%</text>
-<text x="950" y="918" font-size="24" fill="#191919" text-anchor="end">51%</text>
-<text x="50" y="962" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">turned 13.5 v 13.2°/s in the first minute</tspan></text>
-<rect x="50" y="978" width="725.5" height="44" rx="4" fill="#257de0"/>
-<rect x="778.5" y="978" width="168.5" height="44" rx="4" fill="#f47230"/>
-<text x="50" y="1052" font-size="24" fill="#191919" text-anchor="start">81%</text>
-<text x="950" y="1052" font-size="24" fill="#191919" text-anchor="end">19%</text>
-<text x="50" y="1096" font-size="24" fill="#191919"><tspan font-weight="600">One-circle</tspan><tspan dx="14" font-size="20" fill="#666666">turned 16.4 v 14.7°/s in the first minute</tspan></text>
-<rect x="50" y="1112" width="330.9" height="44" rx="4" fill="#257de0"/>
-<rect x="383.9" y="1112" width="563.1" height="44" rx="4" fill="#f47230"/>
-<text x="50" y="1186" font-size="24" fill="#191919" text-anchor="start">37%</text>
-<text x="950" y="1186" font-size="24" fill="#191919" text-anchor="end">63%</text>
-<text x="50" y="1270" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Today's game, nothing set</text>
-<text x="50" y="1302" font-size="21" fill="#666666" text-anchor="start">3,000 fights, 23% draws</text>
-<text x="50" y="1352" font-size="24" fill="#191919"><tspan font-weight="600">All fights</tspan><tspan dx="14" font-size="20" fill="#666666"></tspan></text>
-<rect x="50" y="1368" width="421.6" height="44" rx="4" fill="#257de0"/>
-<rect x="474.6" y="1368" width="472.4" height="44" rx="4" fill="#f47230"/>
-<rect x="496.5" y="1360" width="4" height="60" fill="#191919"/>
-<text x="50" y="1442" font-size="24" fill="#191919" text-anchor="start">47%</text>
-<text x="500" y="1442" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="1442" font-size="24" fill="#191919" text-anchor="end">53%</text>
-<text x="50" y="1486" font-size="24" fill="#191919"><tspan font-weight="600">Two-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,269 fights</tspan></text>
-<rect x="50" y="1502" width="393.5" height="44" rx="4" fill="#257de0"/>
-<rect x="446.5" y="1502" width="500.5" height="44" rx="4" fill="#f47230"/>
-<rect x="676.5" y="1494" width="4" height="60" fill="#191919"/>
-<text x="50" y="1576" font-size="24" fill="#191919" text-anchor="start">44%</text>
-<text x="680" y="1576" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="1576" font-size="24" fill="#191919" text-anchor="end">56%</text>
-<text x="50" y="1620" font-size="24" fill="#191919"><tspan font-weight="600">One-circle fights</tspan><tspan dx="14" font-size="20" fill="#666666">1,002 fights</tspan></text>
-<rect x="50" y="1636" width="435.3" height="44" rx="4" fill="#257de0"/>
-<rect x="488.3" y="1636" width="458.7" height="44" rx="4" fill="#f47230"/>
-<rect x="316.5" y="1628" width="4" height="60" fill="#191919"/>
-<text x="50" y="1710" font-size="24" fill="#191919" text-anchor="start">49%</text>
-<text x="320" y="1710" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="1710" font-size="24" fill="#191919" text-anchor="end">51%</text>
-<text x="50" y="1760" font-size="24" fill="#191919"><tspan font-weight="600">How the fights went</tspan><tspan dx="14" font-size="20" fill="#666666">the goals need about as many of each kind</tspan></text>
-<rect x="50" y="1776" width="488.6" height="44" rx="4" fill="#4a4a4a"/>
-<rect x="541.6" y="1776" width="385.2" height="44" rx="4" fill="#9a9a9a"/>
-<rect x="929.9" y="1776" width="17.1" height="44" rx="4" fill="#dddddd"/>
-<text x="50" y="1850" font-size="24" fill="#191919" text-anchor="start">Two-circle 55%</text>
-<text x="950" y="1850" font-size="24" fill="#191919" text-anchor="end">One-circle 43%, unclear 2%</text>
-<text x="50" y="1894" font-size="17" fill="#666666" text-anchor="start">Wins are shares of decided fights. The kind of fight is the way round both jets turned in the 6 s after the first pass.</text>
+<text x="50" y="724" font-size="28" fill="#191919" text-anchor="start" font-weight="600">When the kill comes</text>
+<text x="50" y="756" font-size="21" fill="#666666" text-anchor="start">Unrestricted fights, match clock. The jets first pass at about 1:09.</text>
+<text x="50" y="800" font-size="24" fill="#191919"><tspan font-weight="600">When the rate jet wins</tspan><tspan dx="14" font-size="20" fill="#666666">half of its wins come between 2:17 and 5:03</tspan></text>
+<rect x="50" y="816" width="900" height="44" rx="4" fill="#eeeeee"/>
+<rect x="306.8" y="816" width="311.1" height="44" rx="4" fill="#257de0"/>
+<rect x="440.8" y="808" width="4" height="60" fill="#191919"/>
+<text x="50" y="890" font-size="21" fill="#666666" text-anchor="start">0:00</text>
+<text x="442.8" y="890" font-size="24" fill="#191919" text-anchor="middle">median 3:29</text>
+<text x="950" y="890" font-size="21" fill="#666666" text-anchor="end">8:00, time limit</text>
+<text x="50" y="934" font-size="24" fill="#191919"><tspan font-weight="600">When the radius jet wins</tspan><tspan dx="14" font-size="20" fill="#666666">half of its wins come between 2:13 and 5:05</tspan></text>
+<rect x="50" y="950" width="900" height="44" rx="4" fill="#eeeeee"/>
+<rect x="300.1" y="950" width="321.1" height="44" rx="4" fill="#f47230"/>
+<rect x="407.3" y="942" width="4" height="60" fill="#191919"/>
+<text x="50" y="1024" font-size="21" fill="#666666" text-anchor="start">0:00</text>
+<text x="409.3" y="1024" font-size="24" fill="#191919" text-anchor="middle">median 3:12</text>
+<text x="950" y="1024" font-size="21" fill="#666666" text-anchor="end">8:00, time limit</text>
+<text x="50" y="1086" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Kill type</text>
+<text x="50" y="1118" font-size="21" fill="#666666" text-anchor="start">Unrestricted fights: share of each jet's wins.</text>
+<text x="50" y="1162" font-size="24" fill="#191919"><tspan font-weight="600">When the rate jet wins</tspan><tspan dx="14" font-size="20" fill="#666666"></tspan></text>
+<rect x="50" y="1178" width="348.5" height="44" rx="4" fill="#4a4a4a"/>
+<rect x="401.5" y="1178" width="502.8" height="44" rx="4" fill="#9a9a9a"/>
+<rect x="907.3" y="1178" width="38.1" height="44" rx="4" fill="#cfcfcf"/>
+<rect x="50" y="1234" width="20" height="20" rx="4" fill="#4a4a4a"/>
+<text x="78" y="1252" font-size="24" fill="#191919" text-anchor="start">Gun kills 39%</text>
+<rect x="283" y="1234" width="20" height="20" rx="4" fill="#9a9a9a"/>
+<text x="311" y="1252" font-size="24" fill="#191919" text-anchor="start">Missile kills 56%</text>
+<rect x="568" y="1234" width="20" height="20" rx="4" fill="#cfcfcf"/>
+<text x="596" y="1252" font-size="24" fill="#191919" text-anchor="start">Enemy crashed 5%</text>
+<text x="50" y="1296" font-size="24" fill="#191919"><tspan font-weight="600">When the radius jet wins</tspan><tspan dx="14" font-size="20" fill="#666666"></tspan></text>
+<rect x="50" y="1312" width="476.7" height="44" rx="4" fill="#4a4a4a"/>
+<rect x="529.7" y="1312" width="404.8" height="44" rx="4" fill="#9a9a9a"/>
+<rect x="937.5" y="1312" width="8" height="44" rx="4" fill="#cfcfcf"/>
+<rect x="50" y="1368" width="20" height="20" rx="4" fill="#4a4a4a"/>
+<text x="78" y="1386" font-size="24" fill="#191919" text-anchor="start">Gun kills 53%</text>
+<rect x="283" y="1368" width="20" height="20" rx="4" fill="#9a9a9a"/>
+<text x="311" y="1386" font-size="24" fill="#191919" text-anchor="start">Missile kills 45%</text>
+<rect x="568" y="1368" width="20" height="20" rx="4" fill="#cfcfcf"/>
+<text x="596" y="1386" font-size="24" fill="#191919" text-anchor="start">Enemy crashed 1%</text>
+<text x="50" y="1430" font-size="17" fill="#666666" text-anchor="start">Wins leave out draws. Two-circle: both jets turn the same way round. One-circle: opposite ways.</text>
 </svg>
