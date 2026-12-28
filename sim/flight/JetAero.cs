@@ -21,10 +21,10 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 9100f, WingArea = 44.2f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 14000f,
-            PitchInertia = 75000f, YawInertia = 86000f,
+            EmptyMass = 11375f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
+            PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.21f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            CD0 = 0.016f, InducedDrag = 0.17f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // Side force, CY
             CYb = -0.9f, CYp = 0f, CYr = 0f, CYda = 0f, CYdr = 0f,
             // Roll, Cl
@@ -32,7 +32,7 @@ namespace AllTheCircles.Sim.Flight
             // Pitch, Cm
             Cm0 = 0f, Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f,
             // Yaw, Cn
-            Cnb = 0.14f, Cnp = 0f, Cnr = -1.0f, Cnda = 0f, Cndr = 0.156f,
+            Cnb = 0.14f, Cnp = 0f, Cnr = -1.0f, Cnda = 0f, Cndr = 0.24f,
             // Control surfaces (rad, rad/s)
             SurfaceLimit = 0.45f, SurfaceRate = 2.1f,
             // Flow separation and the stall
@@ -41,7 +41,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.4f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 91140f, BurnerThrust = 202860f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 113000f, BurnerThrust = 251500f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 
@@ -51,7 +51,7 @@ namespace AllTheCircles.Sim.Flight
             RollRate = 6.37f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f,
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
-            CouplingShare = 0.65f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,
+            CouplingShare = 0.5f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,
             CruiseThrottle = 0.36f,
         };
 
@@ -68,8 +68,8 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 9400f, WingArea = 67.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 14000f,
-            PitchInertia = 75000f, YawInertia = 86000f,
+            EmptyMass = 11750f, WingArea = 67.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
+            PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // Side force, CY
@@ -79,7 +79,7 @@ namespace AllTheCircles.Sim.Flight
             // Pitch, Cm
             Cm0 = 0f, Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f,
             // Yaw, Cn
-            Cnb = 0.14f, Cnp = 0f, Cnr = -1.0f, Cnda = 0f, Cndr = 0.12f,
+            Cnb = 0.175f, Cnp = 0f, Cnr = -1.25f, Cnda = 0f, Cndr = 0.15f,
             // Control surfaces (rad, rad/s)
             SurfaceLimit = 0.45f, SurfaceRate = 2.1f,
             // Flow separation and the stall
@@ -88,7 +88,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.4f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 49600f, BurnerThrust = 110400f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 61500f, BurnerThrust = 136900f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 1.75f, BoostFadeAlpha = 0.105f,
         };
 

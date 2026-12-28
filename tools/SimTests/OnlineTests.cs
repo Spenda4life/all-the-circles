@@ -909,10 +909,10 @@ namespace AllTheCircles.Tests
                 Assert.That(worstShare, Is.GreaterThan(0.9f), "nearly every round (a round left out of both snapshots it could ride in, or lost in both, is never drawn)");
                 Assert.That(roundsChecked, Is.GreaterThan(1000));
                 // Made from the shooter's pose between two snapshots (as it is drawn): off by the interpolation's attitude error
-                // times the range, under a metre for nearly every round; carried past them after a run of losses, a few metres
-                // (the worst of six seeds 10.5 m in the free-for-all, one round in some 250,000; owner's limit, 2026-12-26).
-                Assert.That(missP99, Is.LessThan(1f), "a client's round is where the host's was");
-                Assert.That(worstRoundMiss, Is.LessThan(12f));
+                // times the range (0.1 m for 99% of them since the attitude is drawn with its turn rates, 0.8 before); carried
+                // past them after a run of losses, a couple of metres.
+                Assert.That(missP99, Is.LessThan(0.5f), "a client's round is where the host's was");
+                Assert.That(worstRoundMiss, Is.LessThan(5f));
                 Assert.That(median, Is.LessThan(1f));
                 Assert.That(p95, Is.LessThan(15f));
                 Assert.That(interpMean, Is.LessThan(0.05f), "the other jets are drawn where the host had them");

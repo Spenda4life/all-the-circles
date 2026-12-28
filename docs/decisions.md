@@ -2024,3 +2024,20 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Why.** Bots that pulled to the new limit all the time got stuck near 80 kt with the nose at the limit and all the thrust going into drag, and sank into the ground (about 290 of 1,800 fights at a 35° limit). And a radius jet that seemed to turn over 2% better switched the rate jet to its hit-and-run plan, which then won 97%.
 
 **Measured.** Radius jet, full pull from 233 kt at 4,000 m, before and after: nose 66 and 74° in 2 s, path 196 and 198° in 10 s, speed then 146 and 130 kt; tightest circle 851 and 791 ft; best turn 28.2 and 29.3°/s (rate jet 29.7). Balance benchmark (3,000 Hard fights a set, ±2), rate jet's share, before and after: unrestricted 51 and 52%, two-circle 81 and 81%, one-circle 39 and 40%. Letting bots go deep for a dodge or a head-on pass too made no clear difference (1,200 fights each).
+
+## 2026-12-28: Heavier jets, and a smaller wing for the rate jet
+
+**Owner's ask.** "I want the rate jet to have a smaller wing (30% less?), and both to add a little weight (maybe 25%) but keep the same thrust to weight ratio". From the numbers he then picked the gentler version, with a wing 15% smaller. Nobody has flown it yet.
+
+**Decision (agent).**
+
+- **Weight.** Both jets' empty weight and moments of inertia go up 25%. Thrust goes up 24%, because the weapons don't get heavier: loaded thrust to weight stays 2.18 (rate jet) and 1.15 (radius jet).
+- **The rate jet's wing** is 37.6 m² (was 44.2), and its turning drag 19% lower (`InducedDrag` 0.17, was 0.21), so it still holds the faster turn.
+- **Rudder and yaw.** Slow, the rudder holds a roll back, and a heavier jet needs more of it. Rate jet: `Cndr` 0.24 (was 0.156), with a steady roll allowed half of it (`CouplingShare` 0.5, was 0.65), or the nose slips 9° sideways in a long slow roll. Radius jet: `Cndr`, `Cnb` and `Cnr` up 25% with its yaw inertia, or a stall lasts over 3 s because its nose swings too wide to get out.
+- **Bots.** The rate jet's hardest turn is now a little slower than the radius jet's, and that used to switch its bots to hit-and-run. A jet now slashes only when it turns over 7% worse (`BotSlashEdge`). Bots reverse out of the other jet's kind of circle sooner (`BotCircleSwitch` 1 s, was 2; `BotCircleSwitchNose` 70°, was 100), and the rate jet climbs a little less in its turn (`BotRateZoom` 0.8, was 1).
+
+**Why not 30% smaller.** The rate jet's held turn fell to the radius jet's (15.1 against 15.2°/s), its bots went hit-and-run, and 56% of open fights ended in a draw. Made to stay and turn, it won 26%.
+
+**Measured** at 13,000 ft on full burner with all weapons, before and after. Rate jet: wing loading 44 and 64 lb/sq ft, held turn 20.2°/s on 2,170 ft and 18.3 on 3,040, hardest turn 29.6 and 24.5°/s, stall 119 and 144 kt, roll at 200 kt 363 and 354°/s. Radius jet: 30 and 37 lb/sq ft, 17.3°/s on 2,090 ft and 15.2 on 2,440, 29.2 and 26.2°/s, 94 and 105 kt, 281 and 281°/s. Balance benchmark (3,000 Hard fights a set, ±2), rate jet's share, before and after, draws in brackets: unrestricted 52% (10) and 47% (23), two-circle 81% (13) and 67% (24), one-circle 40% (34) and 25% (40). The goals are 50, 70 and 30. More fights run to the 8-minute limit; the likely reason, not tested, is that both jets take longer to bring their nose round.
+
+**Online: other jets' attitude is drawn with their turn rates.** The heavier jets put the rounds a client draws up to 16 m off the host's (limit 12; 99% within 1.3 m, was 0.8). The cause was older: between two snapshots a jet's attitude turned at a constant rate, which misses a roll or pull that is just starting. `NetClient.Between` now uses the turn rates it already receives, as it does velocity for position. 99% of rounds are within 0.1 m and the worst of three seeds 2 m, on the old jets too. Nothing more is sent.

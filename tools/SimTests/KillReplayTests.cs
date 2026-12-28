@@ -66,7 +66,7 @@ namespace AllTheCircles.Tests
             foreach (var (m, k) in r)
             {
                 Assert.That(k.VictimId, Is.EqualTo(m.LastKill.TargetId));
-                Assert.That(k.MissileId >= 0, Is.EqualTo(m.LastKill.ActorId >= 0 && m.LastKill.Text.EndsWith("missile")), m.LastKill.Text);
+                Assert.That(k.MissileId >= 0, Is.EqualTo((m.LastKill.ActorId >= 0 && m.LastKill.Text.EndsWith("missile")) || m.LastKill.Text.EndsWith(World.SamKill)), m.LastKill.Text);
             }
         }
 
