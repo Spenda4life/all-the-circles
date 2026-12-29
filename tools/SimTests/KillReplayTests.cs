@@ -22,9 +22,9 @@ namespace AllTheCircles.Tests
             public World Stage() => MatchSetup.Create(Start, Terrain.Shared);
         }
 
-        private static Flown Fly(int seed, int size)
+        private static Flown Fly(int seed, int size, int level)
         {
-            var f = new Flown { Start = new MatchStart { Seed = seed, TeamSize = size, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() } };
+            var f = new Flown { Start = new MatchStart { Seed = seed, TeamSize = size, Level = level, Plan = new[] { -1, 0 }, Tuning = Tuning.ShareForMatch() } };
             f.World = MatchSetup.Create(f.Start, Terrain.Shared);
             while (f.World.State == MatchState.Running)
             {
@@ -47,10 +47,10 @@ namespace AllTheCircles.Tests
         public void FlyMatches()
         {
             var flown = new Flown[12];
-            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(360 + i, 1 + i % 3));
+            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(360 + i, 1 + i % 3, BotLevels.Default));
             _matches = flown.ToList();
-            // Which seeds end by guns differs with the machine (its floats) and with every rule: fly on to the first that does.
-            for (int seed = 372; seed < 408 && !Replays().Any(x => x.Replay.KillerId >= 0 && x.Replay.MissileId < 0); seed++) _matches.Add(Fly(seed, 1));
+            // Missiles end nearly every match between Medium bots; Hard ones beat most missiles, so fly those until one ends by guns.
+            for (int seed = 372; seed < 408 && !Replays().Any(x => x.Replay.KillerId >= 0 && x.Replay.MissileId < 0); seed++) _matches.Add(Fly(seed, 1, 2));
         }
 
         private static IEnumerable<(Flown Match, KillReplay Replay)> Replays()
