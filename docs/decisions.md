@@ -2061,3 +2061,13 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Decision.** `simrun` reports the first clean shot in place of the old first shot, and adds the first gun hit and the turn rate and circle each jet flew in the first minute after the pass. They have no goals: that is the owner's call. Nothing in the game changes. Older reports in docs/sims keep the old column, with its meaning written under it.
 
 **The picture is three win bars (owner).** Who wins unrestricted fights, fights restricted to two-circle and fights restricted to one-circle. The open fights sorted by their first turn, and how many went each way, are gone from it: fights swap between the kinds as they go on, so the first turn says little. Bars for when the kill came and for gun or missile were tried and dropped. The new measures, with the kill time, stay in the written report.
+
+## 2026-12-29: The radius jet's wing 5% smaller
+
+**Owner's ask.** Make the radius jet slightly less dominant in one-circle fights without changing anything else much. He had 5% and 10% simulated, and picked 5% from its picture. Nobody has flown it yet.
+
+**Decision.** The radius jet's wing is 64.22 m² (was 67.6). Nothing else about it changes: weight, thrust, coefficients, g limit and flight computer are as they were. Of its own numbers, wing size gave the most one-circle change for the least two-circle change in the 2026-12-23 screening.
+
+**Measured** at 4,000 m on full burner with all weapons, before and after: wing loading 177 and 187 kg/m² (36 and 38 lb/sq ft), held turn 15.8 and 15.3°/s, hardest turn 25.5 and 24.9°/s (rate jet 24.7), best turn speed 142 and 145 m/s. The rate jet's hardest turn now reads about 1% behind it, not 3%, so its bots are further from the hit-and-run plan (`BotSlashEdge`).
+
+Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±2) and after (5,000, ±1 to 2), draws in brackets: unrestricted 47% (23) and 54% (21), two-circle 68% (24) and 71% (23), one-circle 19% (40) and 22% (45). The goals are 50, 70 and 30. So one-circle moved 3 points as wanted, but unrestricted fights moved 7, from 3 under the goal to 4 over.
