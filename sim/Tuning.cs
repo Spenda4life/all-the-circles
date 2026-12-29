@@ -122,6 +122,7 @@ namespace AllTheCircles.Sim
             Add("General", "Blind spot half-angle (deg)", 0, 90, 5, () => SimConfig.BlindHalfAngle, v => SimConfig.BlindHalfAngle = v);
             Add("General", "Blind spot starts at (m)", 0, 5000, 100, () => SimConfig.BlindRange, v => SimConfig.BlindRange = v);
             Add("General", "Radar range vs low jets (m)", 500, 40000, 500, () => SimConfig.LowRadarRange, v => SimConfig.LowRadarRange = v);
+            Add("General", "Radar: low is under, over the ground (m)", 0, 3000, 5, () => SimConfig.RadarFloor, v => SimConfig.RadarFloor = v);
             Add("General", "Slow: unload below best turn speed x", 0, 1, 0.05f, () => SimConfig.SlowUnloadShare, v => SimConfig.SlowUnloadShare = v);
             Add("General", "Slow: unload under height (m)", 0, 6000, 100, () => SimConfig.SlowUnloadHeight, v => SimConfig.SlowUnloadHeight = v);
             Add("General", "Slow: unload to alpha limit x", 0.1f, 1, 0.05f, () => SimConfig.SlowUnloadAlpha, v => SimConfig.SlowUnloadAlpha = v);
@@ -132,7 +133,8 @@ namespace AllTheCircles.Sim
             Add("General", "Ground radar every (s)", 2, 300, 1, () => SimConfig.SweepPeriod, v => SimConfig.SweepPeriod = v);
             Add("General", "Missile warning: motor seen to (m)", 0, 30000, 500, () => SimConfig.WarnMotorRange, v => SimConfig.WarnMotorRange = v);
             Add("General", "Missile warning: coasting seen to (m)", 0, 10000, 100, () => SimConfig.WarnVisualRange, v => SimConfig.WarnVisualRange = v);
-            Add("General", "One dot: formation within (m)", 0, 500, 10, () => SimConfig.TightFormation, v => SimConfig.TightFormation = v);
+            Add("General", "Ground radar: one return within (m)", 0, 500, 10, () => SimConfig.GroundRadarCell, v => SimConfig.GroundRadarCell = v);
+            Add("General", "Jet radar: one return within (m)", 0, 500, 5, () => SimConfig.JetRadarCell, v => SimConfig.JetRadarCell = v);
             Add("General", "Radar range (m)", 2000, 40000, 500, () => SimConfig.RadarRange, v => SimConfig.RadarRange = v);
             Add("General", "Radar half-angle (deg)", 10, 180, 5, () => SimConfig.RadarHalfAngle, v => SimConfig.RadarHalfAngle = v);
             Add("General", "Radar warning, silent roles (1 = on)", 0, 1, 1, () => SimConfig.RadarWarning ? 1f : 0f, v => SimConfig.RadarWarning = v > 0.5f);
