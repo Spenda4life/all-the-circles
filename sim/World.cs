@@ -246,7 +246,7 @@ namespace AllTheCircles.Sim
 
             // 3. Everything else that flies.
             StepFlares(dt);
-            for (int i = 0; i < MissileSteps; i++) StepMissiles(dt / MissileSteps);
+            for (int i = 0; i < MissileSteps; i++) StepMissiles(dt / MissileSteps, (i + 1f) / MissileSteps);
             Missiles.RemoveAll(m => !m.Alive);
             StepBullets(dt);
 
@@ -375,16 +375,31 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,
-        /// 2026-12-24): the harder it pulls against the most it can pull at its speed, the faster, by the square. That one number
-        /// covers the jet's g, its direction, the distance and the closing speed. At zero the lock breaks and it misses.
+        /// 2026-12-29): the more g it needs, the faster, by the cube (<see cref="PullTaken"/>). Not
+        /// against what its fins can make just then: one fresh off the rail is slow, so any correction was all it had. At zero
+        /// the lock breaks and it misses.
         /// </summary>
         private void StepLock(Missile m, Vector3 steer, float dt)
         {
             if (m.Track == TrackKind.Ground) return; // it doesn't turn, and steering onto it costs nothing
             var k = WeaponDefs.Lock;
-            float pull = m.Age < k.PullFrom ? 0f : MissileFlight.Effort(m.Def, m.Position, m.Velocity, m.Mass, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
-            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (Get(m.TargetId).Heat - 1f) - k.PullDrain * pull * pull) * dt);
+            var jet = Get(m.TargetId);
+            float needed = MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
+            Vector3 sight = SimMath.SafeNormalize(jet.Position - m.Position, m.Direction);
+            Vector3 turn = jet.Acceleration - Vector3.Dot(jet.Acceleration, sight) * sight; // your own, as the missile sees it
+            needed = Math.Min(needed, k.PullShare * turn.Length() / SimMath.G);
+            float taken = PullTaken(needed, m.Position.Y);
+            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
+        }
+
+        /// <summary>Lock per second taken off a missile that needs this many g to follow its jet, at this height.</summary>
+        public static float PullTaken(float neededG, float altitude = LockDef.PullHeight)
+        {
+            var k = WeaponDefs.Lock;
+            float all = k.PullG * MathF.Sqrt(Atmosphere.Density(altitude) / Atmosphere.Density(LockDef.PullHeight));
+            float pull = Math.Min(neededG / Math.Max(all, 1f), 1f);
+            return k.PullDrain * pull * pull * pull;
         }
 
         /// <summary>
@@ -674,24 +689,26 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Where the thing the missile is after is, and how it moves. A missile with lock left always knows where its jet is
-        /// (owner, 2026-12-24): only its speed, its g limit and the ground hold it back.
+        /// (owner, 2026-12-24): only its speed, its g limit and the ground hold it back. The jet is where it is
+        /// <paramref name="share"/> of the way through the tick: standing still between the missiles' steps, it seemed to jump
+        /// aside, and a missile about to hit needed 20 g for it.
         /// </summary>
-        private bool Source(Missile m, out Vector3 pos, out Vector3 vel)
+        private bool Source(Missile m, float share, out Vector3 pos, out Vector3 vel)
         {
             pos = vel = Vector3.Zero;
-            if (m.Track == TrackKind.Aircraft && Get(m.TrackId) is { Alive: true } a) { pos = a.Position; vel = a.Velocity; return true; }
+            if (m.Track == TrackKind.Aircraft && Get(m.TrackId) is { Alive: true } a) { pos = Vector3.Lerp(a.PrevPosition, a.Position, share); vel = a.Velocity; return true; }
             if (m.Track == TrackKind.Flare && GetFlare(m.TrackId) is { } f) { pos = f.Position; vel = f.Velocity; return true; }
             if (m.Track == TrackKind.Ground && GetGround(m.TrackId) is { Alive: true } g) { pos = g.AimPoint; vel = g.Velocity; return true; }
             return false;
         }
 
-        private void StepMissiles(float dt)
+        private void StepMissiles(float dt, float share)
         {
             foreach (var m in Missiles)
             {
                 if (!m.Alive) continue;
                 m.PrevPosition = m.Position;
-                bool sees = Source(m, out Vector3 tp, out Vector3 tv);
+                bool sees = Source(m, share, out Vector3 tp, out Vector3 tv);
                 if (!sees && m.Tracking) // its jet is gone, or its flare has burnt out
                 {
                     bool jet = m.Homing(m.TargetId);
