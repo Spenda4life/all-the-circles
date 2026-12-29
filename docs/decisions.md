@@ -2148,6 +2148,12 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 
 **If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.
 
+## 2026-12-29: The dev menu has a tab per jet and one for gameplay
+
+**Owner's ask.** "a separate tab for rate jet, radius jet, and gameplay (everything else)."
+
+**Decision (agent).** A slider is on a jet's tab when it moves that jet alone; what both carry or share (missiles, flares, health) is gameplay. The four bot numbers named for one jet (its arrival speed, the two-circle speed, limiter off after the pass) went from the Bots page to a Bots page on that jet's tab. Changing from one jet to the other keeps the page, to compare them. Only what is shown moved: each value keeps its key and its place in the list, so saved values, replays and the lobby packet are as they were (no new protocol).
+
 ## 2026-12-29: SAM sites need line of sight, and say less
 
 **Owner's ask.** "Remove the text on screen about the sam truck countdown. Just have a momentary "SAM site detected" and label the site on the map with "SAM". Also ensure SAM sites have line of sight to detect and launch at aircraft".
@@ -2172,7 +2178,7 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 
 **Calls (agent).**
 - **Ground radar 150 m** (75% of 200, about 500 ft), chained as before.
-- **Jet radar 50 m** (about 165 ft), a third of it and about four wingspans: close enough to need real formation flying, and enough room not to touch. Both are on the F1 General page.
+- **Jet radar 50 m** (about 165 ft), a third of it and about four wingspans: close enough to need real formation flying, and enough room not to touch. Both are on F1, Gameplay tab, General page.
 - **So a loose formation hides its number from the sweep but not from a jet whose radar is on it** (15 km, ahead of its nose). To fool that too takes the tight one, and eyes inside 3 km still break it.
 - **The HUD says which:** IN FORMATION, or IN TIGHT FORMATION.
 - **The effect** is a green line over the skin from nose to tail with a glow that dies behind it, 1.7 s. It is on every jet the sweep sees and nobody under the floor. It gives nothing away: the sweep puts the same jets on the map at that moment, and how many fly together can only be made out from near.

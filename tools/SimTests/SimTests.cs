@@ -140,6 +140,21 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void EachJetHasItsDevMenuTabAndTheRestIsGameplay()
+        {
+            Assert.That(Tuning.Tabs(), Is.EqualTo(new[] { "Rate jet", "Radius jet", "Gameplay" }));
+            Assert.That(Tuning.TabOf("Rate computer"), Is.EqualTo("Rate jet"));
+            Assert.That(Tuning.ShortName("Rate computer"), Is.EqualTo("Computer"));
+            Assert.That(Tuning.TabOf("Missile"), Is.EqualTo("Gameplay"));
+            Assert.That(Tuning.ShortName("Missile"), Is.EqualTo("Missile"));
+            foreach (string jet in new[] { "Rate", "Radius" })
+                foreach (var x in Tuning.All)
+                    if (x.Key.StartsWith(jet + " ") || x.Label.StartsWith(jet + " jet"))
+                        Assert.That(Tuning.TabOf(x.Page), Is.EqualTo(jet + " jet"), x.Key);
+            Assert.That(Tuning.All.Find(x => x.Key == "Bots.Radius jet: limiter off after the pass (s)")?.Page, Is.EqualTo("Radius bots"), "moved pages, but values saved before still load");
+        }
+
+        [Test]
         public void TuningRoundTripsAndResets()
         {
             var t = Tuning.All.Find(x => x.Key == "Missile.Max turn (g)");
