@@ -1042,9 +1042,9 @@ No plan moves by more than chance, and there are still cycles at both sizes. Tim
 
 Missiles that kill go from 8 to 17% by plan to 4 to 8%, so more is settled by guns. At 2v2 nothing moves by more than chance and there are still cycles (High beats Stack, Stack beats Bait, Bait beats High). At 4v4 Cap drops from the middle to last and High gains; Rush stays the strongest. Cycles remain there too (High beats Flank, Flank beats Bait, Bait beats High).
 
-## A turn beats a missile by the g it needs and how near it is (2026-12-29)
+## A turn beats a missile by the g it needs (2026-12-29)
 
-`plans 50 2`, Hard bots, before (165ac5a) and after ([decisions.md](decisions.md)). 2v2 only, and without the flares that fade with distance, which merged afterwards. Overall win %.
+`plans 50 2`, Hard bots, before (165ac5a) and after ([decisions.md](decisions.md)). 2v2 only, on a first version that also weakened with distance, and without the new flares. To be rerun once the numbers are settled. Overall win %.
 
 | | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|

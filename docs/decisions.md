@@ -2235,27 +2235,18 @@ That sits between the bots before PR 279 (11% in 1v1, 16% in 2v2) and after it. 
 
 Protocol 46, replay version 29.
 
-## 2026-12-29: A turn beats a missile by the g it needs and how near it is
+## 2026-12-29: A turn beats a missile by the g it needs
 
-**Owner's ask.** Bandit 7 beat his missile "with a simple turn from beyond 0.5 NM", and it "barely stressed the missile": "It should be based on distance and required G for the missile. Right now it looks like it's a bit too strong."
+**Owner's ask.** Bandit 7 beat his missile "with a simple turn from beyond 0.5 NM", and it "barely stressed the missile": "It should be based on distance and required G for the missile. Right now it looks like it's a bit too strong." Then, on a first version with a separate distance factor: "Do we need to have distance factor into the G?", to be settled by firing at different distances, aspects and turns.
 
-**Found** in the replay (seed 322708192, 1:24). Launched at 1.10 NM and 21,000 ft with 44 lock, it was "shaken off" 1.8 s later at 0.90 NM; no flares, and the target's heat was adding 20 a second. The drain was the missile's pull as a share of the most it could make at that moment. Just off the rail at 640 to 780 kt it could make only 5 to 7 g and needed about 8, so it read as 100% strain and lost 100 a second. From there on it would have needed 3 to 12 g.
+**Found** in the replay (seed 322708192, 1:24). Launched at 1.10 NM and 21,000 ft with 44 lock, it was "shaken off" 1.8 s later at 0.90 NM; no flares, and the target's heat was adding 20 a second. The drain was the missile's pull as a share of the most it could make at that moment. Just off the rail at 640 to 780 kt it could make only 5 to 7 g and needed about 8, so it read as 100% strain.
 
-**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** The drain is 100 a second x (the g it needs / 20)², at most 1, x nearness: 1 inside 0.5 NM, a half at 1 NM, a tenth at 2 NM. The first second stays free. `PullG` is on the F1 Lock page.
+**Found by the shot grid:** a missile flies two steps a tick, but its target stood still between them. Close in that looked like a jump aside, so in the last 0.1 s every missile needed 20 g and lost about 11 lock for nothing. The target now moves between the steps.
 
-**Measured.** Lock a hard turn takes, dead astern, 420 kt, dry power, 22,000 ft, turning from the launch (before → after):
+**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** 100 a second × (the g it needs / 15)³, at most 1; the first second stays free; no distance. `PullG` is on the F1 Lock page.
 
-| Shot from | 0.35 NM | 0.5 NM | 1 NM | 2 NM |
-|---|---|---|---|---|
-| Rate jet | 119 → 31 | 90 → 31 | 48 → 27 | 26 → 17 |
-| Radius jet | 174 → 50 | 127 → 42 | 65 → 34 | 31 → 17 |
-| Rate jet, breaking 3 s before impact | 46 → 25 | 29 → 26 | 15 → 28 | 18 → 37 |
-| Radius jet, breaking 3 s before impact | 55 → 29 | 36 → 32 | 17 → 35 | 22 → 48 |
+**Why no distance factor.** 252 shots (BalanceHarness `shots`: 0.5 to 8 NM, from behind, across and head-on, steady 2, 5 and 10 g and each jet's hardest, 5,000 and 25,000 ft). The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 5,000 ft it peaks at 8 g from 0.5 NM and 3 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free. Against a jet's own hardest turn, shot from behind at 3 NM or more, a missile keeps 95 or more of 100 lock at 25,000 ft. Only a steady 10 g circle beats one from past 1 NM, which no jet holds.
 
-His two missiles again, with Bandit 7 flying the same turns: the first hits with 75 lock left. The second (0.62 NM, 111 lock, a 9 g break at 0.5 NM) is still beaten, at 0.21 NM instead of 0.38.
+His two missiles again, with Bandit 7 flying the same turns: the first hits, the second (0.62 NM, 111 lock, a 9 g break at 0.5 NM) is still turned off, at 0.3 NM.
 
-Hard bots, the same seeds before and after: 2v2 (250 matches) missiles that kill 6.9 → 8.2%, turned off 25 → 14%, flared off 65 → 75%, 295 → 281 s; 1v1 (500) 4.8 → 6.3%, 31 → 18%, 62 → 73%, 296 → 289 s. SAMs beaten by a turn: 1 → 2% in 2v2, 1% in 1v1. `PullG` 15 gave 6.4% kills and 25 gave 10.6% (150 2v2s each).
-
-**Bots keep their early turn** (8 s or 2.2 NM). Turning later, now that a late break takes more, still loses more jets: 8.2% of missiles kill as it is, 8.6% from 5 s or 1 NM, 9.9% from 3.5 s.
-
-**On top of the flares that fade with distance** (main with PR 286, 200 matches each, before and after): missiles that kill 9.4 → 12.5% in 2v2 and 5.9 → 10.4% in 1v1; turned off 26 → 17% and 37 → 16%. Before Hard bots defended early it was 16 and 11%. `PullG` 15 gives 11.5 and 8.9%.
+**Hard bots,** 200 matches each, main with the new flares → this: missiles that kill 9.4 → 15.4% in 2v2 and 5.9 → 10.7% in 1v1; turned off 26 → 18% and 37 → 20%. That is back to before Hard bots defended early (16 and 11%). `PullG` 12 gives 12.2 and 10.1%.
