@@ -22,7 +22,7 @@ namespace AllTheCircles.Tests
         {
             Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
             Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 11375f, 113000f, 251500f, 0.17f, 0.75f)));
-            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 11750f, 61500f, 136900f, 0.273f, 1.75f)));
+            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((60.84f, 11750f, 61500f, 136900f, 0.273f, 1.75f)));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(10.5f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
@@ -32,7 +32,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void RateJetTurnsFasterForeverRadiusJetTighter()
         {
-            // Since the heavier jets (owner, 2026-12-28) the rate jet's edge is the turn it can keep up; the quickest and tightest turn is the radius jet's.
+            // Since the heavier jets (owner, 2026-12-28) the rate jet's edge is the turn it can keep up; the tightest turn is the radius jet's.
             var r = EmDiagram.For(Jet(AircraftType.RateJet).Body);
             var d = EmDiagram.For(Jet(AircraftType.RadiusJet).Body);
             TestContext.Progress.WriteLine($"REPORT rate jet corner {r.CornerSpeed:0} m/s {r.CornerRate * SimMath.Rad2Deg:0.0} deg/s; radius jet corner {d.CornerSpeed:0} m/s {d.CornerRate * SimMath.Rad2Deg:0.0} deg/s");

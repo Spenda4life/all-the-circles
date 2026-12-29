@@ -2071,3 +2071,13 @@ At 80 matches a size, 2v2 goes from 174 to 178 s on average with 0 → 2 time-ou
 **Measured** at 4,000 m on full burner with all weapons, before and after: wing loading 177 and 187 kg/m² (36 and 38 lb/sq ft), held turn 15.8 and 15.3°/s, hardest turn 25.5 and 24.9°/s (rate jet 24.7), best turn speed 142 and 145 m/s. The rate jet's hardest turn now reads about 1% behind it, not 3%, so its bots are further from the hit-and-run plan (`BotSlashEdge`).
 
 Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±2) and after (5,000, ±1 to 2), draws in brackets: unrestricted 47% (23) and 54% (21), two-circle 68% (24) and 71% (23), one-circle 19% (40) and 22% (45). The goals are 50, 70 and 30. So one-circle moved 3 points as wanted, but unrestricted fights moved 7, from 3 under the goal to 4 over.
+
+## 2026-12-29: The radius jet's wing 10% smaller, on trial
+
+**Owner's ask.** "Can you put the 10% smaller wing on main for me to try out?" Release 0.8.0 keeps the 5% cut.
+
+**Decision.** The radius jet's wing is 60.84 m², 10% under the 67.6 it had before the 5% cut (not 10% off that). Nothing else changes. To go back to 5%, set `WingArea` to 64.22 in `JetAero.RadiusJet` and in `JetTypeTests`, and bump the protocol and replay versions again.
+
+**Measured** at 4,000 m on full burner with all weapons, 5% and 10%: wing loading 187 and 197 kg/m², held turn 15.3 and 14.8°/s, hardest turn 24.9 and 24.2°/s (rate jet 24.7), best turn speed 145 and 149 m/s.
+
+Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share, 5% and 10%, draws in brackets: unrestricted 54% (21) and 56% (22), two-circle 71% (23) and 73% (24), one-circle 22% (45) and 25% (52). The goals are 50, 70 and 30.

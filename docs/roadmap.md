@@ -162,7 +162,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
-- [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); not flown by a person yet
+- [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
+- [ ] The radius jet's wing 10% smaller, on trial (owner's ask, 2026-12-29): he flies it, then it stays or goes back to 5%
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking
