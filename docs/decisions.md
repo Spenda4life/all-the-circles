@@ -2081,3 +2081,9 @@ Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±
 **Measured** at 4,000 m on full burner with all weapons, 5% and 10%: wing loading 187 and 197 kg/m², held turn 15.3 and 14.8°/s, hardest turn 24.9 and 24.2°/s (rate jet 24.7), best turn speed 145 and 149 m/s.
 
 Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share, 5% and 10%, draws in brackets: unrestricted 54% (21) and 56% (22), two-circle 71% (23) and 73% (24), one-circle 22% (45) and 25% (52). The goals are 50, 70 and 30.
+
+## 2026-12-29: The radius jet's wing stays 5% smaller
+
+**Owner's ask.** "keep the 5% wing and cut a new release", after the 10% trial above.
+
+**Decision.** `WingArea` goes back to 64.22 m², and everything else about both jets is as it was before the trial. The protocol (41) and replay (24) versions go up again rather than back, because builds with 39 and 40 exist. The numbers for 5% in the two entries above stand, and `docs/sims/balance-benchmark.*` is back to that run.
