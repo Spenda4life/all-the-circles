@@ -36,7 +36,7 @@ namespace AllTheCircles.Tests
             if (_away || !guns || d > 3000f) dir = Autopilot.ApplySafety(w, me, dir, ref maxG);
             Autopilot.Steer(me, dir, ref input, maxG);
             Autopilot.HoldSpeed(me, 260f, ref input, false);
-            input.FireMissile = !_away && me.LockTargetId == g.Id && me.LockProgress >= 1f && me.LockInRange && me.MissileCooldown <= 0f;
+            input.FireMissile = !_away && d < 10000f && me.LockTargetId == g.Id && me.LockProgress >= 1f && me.LockInRange && me.MissileCooldown <= 0f;
             input.FireGun = !_away && guns && d < 2000f && SimMath.Angle(me.Forward, want) < 1.5f * SimMath.Deg2Rad;
         }
     }

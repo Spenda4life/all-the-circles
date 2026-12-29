@@ -147,7 +147,7 @@ namespace AllTheCircles.Sim
     public sealed class LockDef
     {
         public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance does not matter
-        public float Range = 10000f;       // m: farther than this, nothing builds
+        public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-29)
         public float Cone = 20f;           // deg off the nose: lock builds out to here...
         public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
         public float Nose = 0.05f;         // share of the rate from head-on the target
