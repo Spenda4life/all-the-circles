@@ -2088,6 +2088,64 @@ Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share,
 
 **Decision.** `WingArea` goes back to 64.22 m², and everything else about both jets is as it was before the trial. The protocol (41) and replay (24) versions go up again rather than back, because builds with 39 and 40 exist. The numbers for 5% in the two entries above stand, and `docs/sims/balance-benchmark.*` is back to that run.
 
+## 2026-12-29: No draws, no time limit: the SAM trucks close in until a side has won
+
+**Owner's ask.** "Draws should be removed, and the same trucks should randomly spawn closer and closer to the center of the map until one jet is killed. There should be no time draw."
+
+**Decision (agent, on how).**
+
+- **No time limit.** The 8-minute limit is gone from every match but attack and defend, and the HUD's clock counts up. The ten trucks still drive in from 1:00 to 5:30. From 6:00 another comes up inside their circle every 15 s, at a bearing drawn from the match's seed and nearer the middle each time; the eighth, at 7:45, stands on it. By then every place on the map is in some truck's reach.
+- **Several trucks in reach take turns,** up to four, so a missile comes every 2 s, not every 8. One truck alone could be held off for minutes on 120 flares.
+- **A match goes on until a side has won,** not until the first kill: in a 1v1 that is the same thing. In a team match and a free-for-all the pressure stays on until one team or one jet is left.
+- **The last jets going down on the same tick** (a mid-air, or both into the ground) still leaves a winner: the one hurt less before that, then the one with more energy. The price: a jet that is ahead gains by ramming.
+- **Bots** steer for the most room left while there is any, then stop minding the trucks and fight on under fire.
+- **6:00 for the first one inside** (1v1, 150 matches for each start: at 5:00 the trucks decide 35%, at 6:00 25%, at 7:00 23% with the longest over 9 minutes).
+- **Attack and defend is left alone:** its ending is the owner's own. It can still end in a draw if both teams hold the base, do it exactly the same damage and take the same time; none of 200 bot matches a size did.
+
+**Measured,** Hard bots, before (0829f13) and after. The kills of a team match or free-for-all are over all its jets.
+
+| | Matches | Draws | Median length | Longest | Matches the trucks end | Kills by trucks | Ground crashes | Rate jet wins |
+|---|--:|---|---|---|--:|---|---|---|
+| 1v1 | 400 | 19% → 0 | 240 → 243 s | 480 → 472 s | 26% | 0 → 106 | 14 → 13 | 54 → 58% |
+| 2v2 | 400 | 7% → 0 | 234 → 229 s | 480 → 485 s | 20% | 0 → 99 | 36 → 35 | 49 → 48% |
+| 4v4 | 120 | 6% → 0 | 277 → 284 s | 480 → 476 s | 24% | 0 → 61 | 18 → 20 | 56 → 57% |
+| Free-for-all, 3 jets | 120 | 3% → 0 | 368 → 376 s | 480 → 470 s | 39% | 0 → 48 | 13 → 10 | 56 → 57% |
+| Free-for-all, 5 jets | 120 | 18% → 0 | 480 → 426 s | 480 → 466 s | 67% | 0 → 115 | 17 → 25 | 52 → 59% |
+| Free-for-all, 8 jets | 120 | 18% → 0 | 480 → 432 s | 480 → 486 s | 76% | 3 → 181 | 36 → 47 | 59 → 58% |
+
+Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,000, ±2), and draws before against fights the trucks end now: unrestricted 56 → 57% (22% drawn → 28% by trucks), two-circle 73 → 73% (24% → 29%), one-circle 25 → 45% (52% → 46%), goals 50, 70 and 30. **One-circle fights move away from their goal:** nearly half of them used to be drawn and left out of the score, and of those that reach the trucks the rate jet outlives the other 62% of the time (65% unrestricted, 68% two-circle). Nothing is retuned.
+
+**How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
+
+Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 42, replay version 25.
+
+## 2026-12-29: Hard bots break early and flare for the lock they face
+
+**Owner's ask.** Two of his missiles killed a Hard bot that had the time and the flares to beat them: "what do we need to change to ensure the bots can defeat missiles with more manevering and earlier flares".
+
+**Found** in the replay (seed 271121298). The bot saw the first missile 0.4 s after launch and had the burner out in 0.8 s, then went on chasing his wingman for four seconds. Its heat took the missile's lock from 105 to the most there is, 150. At 3 s it turned, at 239 kt, where it could pull 2.5 g: nothing off the lock. At 2 s it flared, 24 flares, which take off about 100. The missile arrived with 49 left, the second 1 s behind with 62, and 96 flares were still aboard. A fixed flare time beats an ordinary lock and never a full one.
+
+**Hard only (owner).** "This should be reserved for hard bots." Easy and Medium defend as before (turn from 3 s, flares from 2 s to 0.3 s): 60 whole matches at each level are bit for bit those of the build before this.
+
+**Decision (agent), for Hard.** Turn as soon as a seen missile is within 8 s or 4 km. Flare when a press from now to impact would take off only 1.6 times the lock it has (at 2 s at the latest), and hold until it is beaten. That is the bar a player sees too. Flares now wait for the pilot to notice the missile, as the turn does. The missile and flare rules are unchanged.
+
+**Measured.** That fight taken over by the new bot as the first missile leaves: 0 of 100 die (old bot 16 of 16), both missiles beaten about half a second before impact with 46 flares. One or two missiles from 0.5 to 1.9 NM at 60 or 150 lock, 250 to 470 kt: Hard dies in about 1% (old 40%). Of the two changes the flares do nearly all of it; turning early saves about a quarter of the flares, and by itself does not save a slow jet.
+
+Hard bot matches (400 2v2s and 600 1v1s a row, standard missiles):
+
+| | Missiles that kill | Kills by missile | Length | Draws |
+|---|---|---|---|---|
+| 2v2 before | 16.4% | 53% | 254 s | 9% |
+| 2v2 after | 7.2% | 32% | 298 s | 13% |
+| 1v1 before | 10.6% | 39% | 315 s | 31% |
+| 1v1 after | 5.3% | 24% | 332 s | 37% |
+
+New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's own missile settings (7 kN for 7 s) 5% kill in 2v2 and 3% in 1v1.
+
+**Tried and dropped.** Diving for speed when slow, and a corkscrew that keeps the lift across the missile's line: neither saved more jets. A margin of 1.2 or 1.4 did as well in matches but beat this fight's missiles with only 0.1 s to spare.
+
+**If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.
+
 ## 2026-12-29: The dev menu has a tab per jet and one for gameplay
 
 **Owner's ask.** "a separate tab for rate jet, radius jet, and gameplay (everything else)."

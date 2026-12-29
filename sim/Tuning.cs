@@ -82,6 +82,7 @@ namespace AllTheCircles.Sim
             Add("Flares", "Seconds between pairs", 0.05f, 2, 0.05f, () => fl.Interval, v => fl.Interval = v);
             Add("Flares", "Bots: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.BotFirst, v => fl.BotFirst = v);
             Add("Flares", "Bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.BotLast, v => fl.BotLast = v);
+            Add("Flares", "Hard bots: start early by (x the lock to take off)", 0, 4, 0.1f, () => fl.BotMargin, v => fl.BotMargin = v);
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
@@ -107,6 +108,8 @@ namespace AllTheCircles.Sim
             Add("General", "Start speed (m/s)", 120, 400, 5, () => SimConfig.SpawnSpeed, v => SimConfig.SpawnSpeed = v);
             Add("General", "Team start distance (m)", 4000, 50000, 1000, () => SimConfig.SpawnDepth * 2f, v => SimConfig.SpawnDepth = v / 2f);
             Add("General", "Mid-air hull scale (0 = off)", 0, 3, 0.1f, () => SimConfig.CollisionScale, v => SimConfig.CollisionScale = v);
+            Add("Bots", "Hard bots: turn across a missile from (s)", 0, 20, 0.5f, () => SimConfig.BotBreakTime, v => SimConfig.BotBreakTime = v);
+            Add("Bots", "Hard bots: turn across a missile nearer than (m)", 0, 10000, 100, () => SimConfig.BotBreakRange, v => SimConfig.BotBreakRange = v);
             Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
             Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
@@ -170,6 +173,8 @@ namespace AllTheCircles.Sim
             // SAM sites. Last, so the shared values before them keep their wire index.
             Add("General", "SAM sites: spawn at (s)", 0, 600, 5, () => SimConfig.SamSpawnTime, v => SimConfig.SamSpawnTime = v);
             Add("General", "SAM sites: stop driving at (s)", 0, 600, 5, () => SimConfig.SamStopTime, v => SimConfig.SamStopTime = v);
+            Add("General", "SAM sites: first one inside the circle at (s)", 60, 1200, 5, () => SimConfig.SamInnerTime, v => SimConfig.SamInnerTime = v);
+            Add("General", "SAM sites: then one every (s)", 1, 120, 1, () => SimConfig.SamInnerEvery, v => SimConfig.SamInnerEvery = v);
             Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
             // Each jet's own circle, on that jet's tab. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
             Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v, JetPage(AircraftDefs.RateJet, BotsPage));

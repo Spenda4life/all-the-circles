@@ -92,7 +92,7 @@ namespace AllTheCircles.Sim
         /// <summary>Gun rounds fired this match (for accuracy in the test tools).</summary>
         public int RoundsFired;
         public string DeathCause;
-        /// <summary>Seconds within the SAM sites' reach, without a break.</summary>
+        /// <summary>Seconds within the SAM sites' reach, without a break; counted once for each truck firing at it.</summary>
         public float SamTime;
 
         // Stores

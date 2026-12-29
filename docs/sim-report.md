@@ -79,7 +79,7 @@ Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate;
 | `abeamM` | 150-400 | the start: a pass on opposite headings this far apart |
 | `altitudeM`, `altitudeJitterM` | 3000-6000, 30 | |
 | `entryCornerFactor` | 1.1 | each jet enters at this x its own corner speed (0: both from `entrySpeedMps`, 170-240) |
-| `timeLimitS` | 480 | a draw after this |
+| `timeLimitS` | none | cut the fight off undecided after this; the game has no time limit (the SAM sites end it) |
 | `sixHoldS` | 2 | how long "first to the six" must hold |
 
 `conditions`: the report's rows; each can change `circle`, `weapons` and, with a free circle, each jet's `ownCircle`. Each can also change the rules for its row alone: `departBelowStall`, `departSeconds`, `gunDamage` and `noHeadOnGunDeg` (null keeps the spec's; the values are global, so rows run one after another and each is put back after its row). A row with `"start": "match"` flies the game's own 1v1 bot match instead of the pass start: `MatchSetup.Create` builds each fight (the game's two jets from `AircraftDefs`, the first listed jet standing for the rate jet and the second for the radius jet, the game's bot defaults, two missiles and 300 rounds, the 30 km spawn, the SAM sites and the game's time limit, each team's plan drawn as `OnlineHost` draws it for a team with no people), on the first `fights` seeds from `firstSeed` whose jet draw is one rate jet against one radius jet. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to a match row; the rules do, and `ownCircle` sets that jet's circle pick. `firstTurn` (`one-circle` or `two-circle`, match rows only, not with `ownCircle`) sets the first turn as the benchmark does, and `everyTurn` (with it) every turn after; `circle` and `ownCircle` ask each bot to turn toward or away from the other jet at every pass, which does not reliably give the circle named (a forced one-circle row went one-circle 56% of the time). Its detail adds a seat check (team 0's share, whichever jet it flew), timeouts and SAM-ring kills. A match row has no control. `control` (true) flies every row again with two default jets on the default plan, which should read about 50%. `targets`: pass marks, e.g. the rate jet wins the two-circle row at least 70%. `goals`: what the picture and the benchmark are scored against, `overall` (0.5) and `twoCircle` (0.8) as the first jet's share, `oneCircle` (0.8) as the second's; list the two-circle (rate) jet first.
@@ -91,7 +91,7 @@ Setup (the three parts as tables, then the resolved spec), the jets as flown, th
 | Column | Meaning |
 |---|---|
 | Wins | first jet's share of decided fights, with the 95% interval |
-| Draws | share of all fights |
+| Ended by the SAMs | share of all fights in which the loser fell to a SAM truck; there are no draws (reports from before 2026-12-29 show draws here) |
 | Kills by each jet | gun / missile / ground (the loser flew into the ground fighting it) |
 | First clean shot | who first had a gun solution (lead within 2 deg inside 1,100 m) after the first pass with the other jet's nose at least 60 deg away; how many fights had none |
 | First gun hit | who first landed a round after the first pass, head-on or not; how many fights had none |

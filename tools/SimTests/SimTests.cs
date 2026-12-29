@@ -418,7 +418,7 @@ namespace AllTheCircles.Tests
             {
                 w.Tick(SimConfig.Dt);
                 foreach (var e in w.Events)
-                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with")) // a mid-air is not the hillside
+                    if (e.Type == SimEventType.Kill && e.ActorId < 0 && !e.Text.Contains("collided with") && !e.Text.EndsWith(World.SamKill)) // neither is the hillside
                         crashed.Add($"{e.Text} at {w.Time:0} s");
                 w.Events.Clear();
             }
@@ -1107,17 +1107,18 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void SimultaneousEliminationIsADraw()
+        public void ASimultaneousEliminationStillHasAWinner()
         {
             var w = new World(1);
             var dive = Vector3.Normalize(new Vector3(0, -1, 0.2f));
             var a = T.Jet(w, 0, new Vector3(-3000, 300, 0), dive, 200, new FixedPilot());
             var b = T.Jet(w, 1, new Vector3(3000, 300, 0), dive, 200, new FixedPilot());
+            a.Health = 60f; // hurt before they go in together, so it goes to the other
             var events = T.Record(w, 10);
             Assert.That(a.Alive || b.Alive, Is.False);
             Assert.That(w.State, Is.EqualTo(MatchState.Over));
-            Assert.That(w.Winner, Is.EqualTo(-1));
-            Assert.That(events.Any(e => e.Type == SimEventType.MatchOver && e.Text == "Draw"), Is.True);
+            Assert.That(w.Winner, Is.EqualTo(1));
+            Assert.That(events.Any(e => e.Type == SimEventType.MatchOver && e.Text == "Red team wins"), Is.True);
         }
 
         [Test]

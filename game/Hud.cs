@@ -1175,10 +1175,11 @@ namespace AllTheCircles.Game
                 Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
-            // The SAM sites: one quiet line as they come, and when their reach is close; a loud one inside it.
+            // The SAM sites: one quiet line as they come, and when their reach is close; a loud one inside it. Once they reach
+            // everywhere there is nowhere to turn back to, and it says so instead.
             float toSpawn = SimConfig.SamSpawnTime - w.Time, room = SamSites.Room(w, me.Position, w.Time);
             if (room < 0f)
-                Text(R(0, cy, W, 40 * _scale), "IN SAM RANGE: TURN BACK", _big.With(Warn));
+                Text(R(0, cy, W, 40 * _scale), SamSites.Haven(w, w.Time, out _) ? "IN SAM RANGE: TURN BACK" : "SAMS REACH EVERYWHERE: FINISH IT", _big.With(Warn));
             else if (SamSites.Used(w) && toSpawn > 0f && toSpawn < SamWarnTime)
                 Text(R(0, cy, W, 26 * _scale), $"SAM trucks arrive in {toSpawn:0}s", _labelCenter.With(Amber));
             else if (room < 3000f)
@@ -1191,7 +1192,7 @@ namespace AllTheCircles.Game
         private void DrawTeamStatus(World w)
         {
             int b = w.AliveCount(0), r = w.AliveCount(1);
-            float t = Mathf.Max(0, w.TimeLimit - w.Time);
+            float t = w.Time; // counts up: a match has no time limit
             if (w.FreeForAll)
             {
                 Text(R(0, 10 * _scale, W, 26 * _scale),
