@@ -465,7 +465,7 @@ namespace AllTheCircles.Sim.Flight
             // the time it takes to swing over to do so. Slow, it is weak and that swing is long, so a big change (a full push
             // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
             float alphaError = alphaWant - a.Alpha;
-            float brake = c.PitchBrakeShare * qs * f.Chord * f.Cmde * f.SurfaceLimit / f.PitchInertia;
+            float brake = c.PitchBrakeShare * qs * f.Chord * f.Cmde.At(a.Alpha) * f.SurfaceLimit / f.PitchInertia;
             float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
             float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * Math.Abs(alphaError),
                 brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
@@ -486,10 +486,10 @@ namespace AllTheCircles.Sim.Flight
             // the jet's yaw damping, and the twist of rolling while pitching (inertia coupling). Keep the roll within what a
             // share of the rudder can hold; past that, sideslip builds and the jet rocks.
             float qbNow = Math.Max(a.Q, 60f) * f.WingArea * f.Span;
-            float rudderMax = qbNow * f.Cndr * f.SurfaceLimit;
+            float rudderMax = qbNow * f.Cndr.At(a.Alpha) * f.SurfaceLimit;
             float pitching = Math.Max(Math.Abs(PitchRate), Math.Abs(pitchRateWant));
             float coupling = Math.Abs(f.PitchInertia - f.RollInertia);
-            float damping = qbNow * f.Span / (2f * v) * Math.Abs(f.Cnr) * Math.Abs(sinA);
+            float damping = qbNow * f.Span / (2f * v) * Math.Abs(f.Cnr.At(a.Alpha)) * Math.Abs(sinA);
             float steadyMax = rudderMax * c.CouplingShare;
             float need = (coupling * pitching + damping) * Math.Abs(rollWant);
             if (need > steadyMax)
@@ -537,11 +537,11 @@ namespace AllTheCircles.Sim.Flight
             float rollMoment = f.RollInertia * c.RollSharpness * (rollRateWant - RollRate) - gyro.Z;
             // What the jet's own coefficients leave for each surface to make, the other surfaces where they are now.
             var aero = a.Aero;
-            Elevator = Move(Elevator, (pitchMoment / qc - f.Cm(aero)) / f.ElevatorPower(Stall), dt);
+            Elevator = Move(Elevator, (pitchMoment / qc - f.Cm(aero)) / Math.Max(f.ElevatorPower(a.Alpha, Stall), 0.01f), dt);
             aero.Aileron = Aileron;
-            Rudder = Move(Rudder, (yawMoment / qb - f.Cn(aero)) / f.Cndr, dt);
+            Rudder = Move(Rudder, (yawMoment / qb - f.Cn(aero)) / Math.Max(f.Cndr.At(a.Alpha), 0.01f), dt);
             aero.Aileron = 0f; aero.Rudder = Rudder;
-            Aileron = Move(Aileron, (rollMoment / qb - f.Cl(aero)) / f.AileronPower(Stall), dt);
+            Aileron = Move(Aileron, (rollMoment / qb - f.Cl(aero)) / Math.Max(f.AileronPower(a.Alpha, Stall), 0.005f), dt);
             // Without StallControl the stick moves a stalled jet's weakened elevator and ailerons straight.
             if (InStall && c.StallControl < 0.5f)
             {

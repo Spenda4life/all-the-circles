@@ -2169,3 +2169,33 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 **Can a jet hide?** Two test pilots that never shoot, start at 8:20 in valleys 25 km out and keep to ground no truck sees, 80 matches: without the hunting trucks 40 were still going at 30 minutes; with them all ended, the longest at 10:28.
 
 **Alternatives.** Trucks that ignore the ground beyond their circle: not what was asked. More trucks at fixed places: the ground repeats without end, so some valley is always left.
+
+## 2026-12-29: The main derivatives are curves
+
+**Owner's asks.** "I want the game engine driven by control and stability derivatives (full plots)", then "each curve (and we don't need ALL of them, just the main ones) should be fit to a n-order polynomial" and "CL-alpha is the exception, as that should be the most complicated and needs historesis for the stall".
+
+**Before.** The engine already was the textbook six-degree-of-freedom model (240 Hz, quaternion, gyroscopic terms). Only CL changed with angle of attack; every other derivative was one number.
+
+**Which curves (agent).** Nine: stability `Cma`, `Clb`, `Cnb`; damping `Cmq`, `Clp`, `Cnr`; control `Cmde`, `Clda`, `Cndr`. Cross terms and side force stay single numbers, most of them 0. CL keeps its 12-point plot and the stall's hysteresis, unchanged.
+
+**Order 3 (agent).** Up to 35° a cubic is within about 5% of the data for most curves; the F-16's `Clb`, `Clp` and `Cnb` are worse (16 to 20%), as its data jumps about. Orders 2 and 4 were tried too. A cubic is set by four values, at 0, 20, 40 and 60°, which can be tuned by hand where polynomial coefficients cannot. F1's new "Curves" page draws all nine, has those four as sliders and writes out the polynomial.
+
+**Data.** Rate jet: F-16, NASA TP-1538, through github.com/isrlab/F16Model.jl (MIT). Radius jet: F/A-18 HARV, the polynomials in Chakraborty, Seiler and Balas, JGCD 2011, tables 8 and 9. Only the shapes are used: each curve is scaled to start at the number that jet already had, so low-angle handling is as it was.
+
+**Where the game leaves the data (agent).** The radius jet's `Cma` is much flatter than the F/A-18's: with the real one the tail could not take it to its own 41° stall. The rate jet's `Cndr` from 20 to 40° is a little lower than the F-16's, or it rolled faster in a hard pull than before. The scripted push of the nose in the stall (`StallPitchBreak`) went from 0.40 to 0.42 (rate) and 0.44 (radius), and the rate jet's `WingDrop` from 0.095 to 0.085, so that stalls stay as they were.
+
+**Measured,** single numbers against curves, 4,000 m. The flight computer solves the same curves for its surfaces, so an ordinary pull is the same: from 330 kt, 8 s of full pull turns the path 133 and 133° (rate jet), 161 and 162° (radius jet), at the same end speed.
+
+| 90° of roll | Rate jet | Radius jet |
+|---|---|---|
+| no pull, 251 kt | 0.55 → 0.55 s | 0.53 → 0.53 s |
+| full pull, 251 kt | 1.35 → 1.38 s | 1.82 → 2.28 s |
+| full pull, 194 kt | 1.58 → 1.60 s | 2.02 → 2.58 s |
+
+The radius jet rolls slower deep in a pull because the F/A-18's rudder loses more than half its power by 40°. Stalls from 156 to 253 kt last 2.0 to 2.5 s (2.0 to 2.6) in the rate jet and 1.9 to 2.9 s (2.0 to 3.1) in the radius jet.
+
+Balance benchmark (Hard bots), rate jet's share, single numbers (1,000 fights a set, ±3) and curves (3,000, ±2): unrestricted 51 → 52%, two-circle 70 → 70%, one-circle 39 → 39%, goals 50, 70 and 30.
+
+**Not done, and the owner's to decide:** letting the curves fly the stall in place of the scripted nose push and wing drop, and tuning the two jets further apart.
+
+The new sliders are sent online with the rest: 362 values, at worst 864 bytes of the 1,200 a lobby packet may have. Protocol 45, replay version 28. (44 and 27 were kept free for other open work.)
