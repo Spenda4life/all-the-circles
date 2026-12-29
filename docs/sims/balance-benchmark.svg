@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="740" viewBox="0 0 1000 740" font-family="Inter, 'Segoe UI', Arial, sans-serif">
 <rect width="1000" height="740" fill="#ffffff"/>
 <text x="50" y="72" font-size="36" fill="#191919" text-anchor="start" font-weight="600">Balance benchmark</text>
-<text x="50" y="108" font-size="22" fill="#666666" text-anchor="start">Bots, 3,000 fights a row, 25 gun hits to kill</text>
+<text x="50" y="108" font-size="22" fill="#666666" text-anchor="start">Bots, 5,000 fights a row, 25 gun hits to kill</text>
 <rect x="50" y="140" width="22" height="22" rx="4" fill="#257de0"/>
 <text x="82" y="160" font-size="24" fill="#191919" text-anchor="start">Rate jet wins</text>
 <rect x="309" y="140" width="22" height="22" rx="4" fill="#f47230"/>
@@ -9,27 +9,27 @@
 <rect x="602" y="137" width="4" height="28" fill="#191919"/>
 <text x="618" y="160" font-size="24" fill="#191919" text-anchor="start">Goal</text>
 <text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Who wins</text>
-<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Restricted: the 91% that started the way they were set.</text>
-<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">the bots choose, 23% draws</tspan></text>
-<rect x="50" y="320" width="421.6" height="44" rx="4" fill="#257de0"/>
-<rect x="474.6" y="320" width="472.4" height="44" rx="4" fill="#f47230"/>
+<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">5,000 fights of each. Restricted: the 89% that started the way they were set.</text>
+<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">the bots choose, 21% draws</tspan></text>
+<rect x="50" y="320" width="482.3" height="44" rx="4" fill="#257de0"/>
+<rect x="535.3" y="320" width="411.7" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="312" width="4" height="60" fill="#191919"/>
-<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">47%</text>
+<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">54%</text>
 <text x="500" y="394" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">53%</text>
-<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">24% draws</tspan></text>
-<rect x="50" y="454" width="611.7" height="44" rx="4" fill="#257de0"/>
-<rect x="664.7" y="454" width="282.3" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">46%</text>
+<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">23% draws</tspan></text>
+<rect x="50" y="454" width="639.4" height="44" rx="4" fill="#257de0"/>
+<rect x="692.4" y="454" width="254.6" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="446" width="4" height="60" fill="#191919"/>
-<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">68%</text>
+<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">71%</text>
 <text x="680" y="528" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">32%</text>
-<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to one-circle</tspan><tspan dx="14" font-size="20" fill="#666666">40% draws</tspan></text>
-<rect x="50" y="588" width="170.4" height="44" rx="4" fill="#257de0"/>
-<rect x="223.4" y="588" width="723.6" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">29%</text>
+<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to one-circle</tspan><tspan dx="14" font-size="20" fill="#666666">45% draws</tspan></text>
+<rect x="50" y="588" width="194.3" height="44" rx="4" fill="#257de0"/>
+<rect x="247.3" y="588" width="699.7" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="580" width="4" height="60" fill="#191919"/>
-<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">19%</text>
+<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">22%</text>
 <text x="320" y="662" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">81%</text>
+<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">78%</text>
 <text x="50" y="706" font-size="17" fill="#666666" text-anchor="start">Wins leave out draws. Two-circle: both jets turn the same way round. One-circle: opposite ways.</text>
 </svg>
