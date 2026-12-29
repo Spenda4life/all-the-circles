@@ -133,9 +133,9 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
         /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
-        /// only BotMargin x the lock it has, if that is earlier, and hold it until the missile is beaten (BotBrain.FlaresDue).
+        /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 1.6f;
+        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
     }
 
     /// <summary>
@@ -165,12 +165,11 @@ namespace AllTheCircles.Sim
         public float HeatFeed = 10f;       // per s added to each missile on you, for each point of heat over 1
         public float PullDrain = 100f;     // per s taken off a missile pulling as hard as it can to follow you; a quarter of it at half that
         public float PullFrom = 1f;        // s after launch: until then it only pulls to point at you, and that is free
-        public float FlareChunk = 1f;      // a flare pair's chunk before distance and the burst
-        public float FlareNear = 1f, FlareFar = 6f; // s to impact: full closeness (x FlareClose) inside Near, x1 past Far
-        public float FlareClose = 3f;
-        public float FlareBurst = 1.7f;    // each of your flare pairs dropped in the last BurstWindow multiplies a new one's chunk by this
-        public float BurstWindow = 1f;     // s
-        public float BurstCap = 4f;
+        public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
+        // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, almost
+        // useless past 2 NM (4%). A smooth curve between (World.FlareStrength).
+        public float FlareFull = 0.5f * 1852f, FlareHalf = 1852f; // m
+        public float FlareBurst = 1.13f;   // each of your flare pairs still burning multiplies a new one's chunk by this, with no cap (owner, 2026-12-29)
     }
 
     public static class GroundDefs

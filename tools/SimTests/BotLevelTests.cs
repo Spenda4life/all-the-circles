@@ -44,14 +44,14 @@ namespace AllTheCircles.Tests
         public void HardBeatsEasy()
         {
             int hard = 0, easy = 0;
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 24; i++) // enough that luck does not decide it
             {
                 var w = MatchSetup.Create(new MatchStart { Seed = (i / 2 + 1) * 7919, TeamSize = 1 }, null);
                 foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Level = a.Team == i % 2 ? BotLevels.Hard : BotLevels.Easy;
                 while (w.State == MatchState.Running) { w.Tick(SimConfig.Dt); w.Events.Clear(); }
                 if (w.Winner == i % 2) hard++; else if (w.Winner >= 0) easy++;
             }
-            Assert.That(hard, Is.GreaterThan(2 * easy), $"{hard} to {easy} of 12");
+            Assert.That(hard, Is.GreaterThan(2 * easy), $"{hard} to {easy} of 24");
         }
     }
 }

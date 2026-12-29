@@ -531,29 +531,36 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A pair of flares takes a chunk off every missile homing on the jet: more the closer it is to impact, and more for
-        /// each of the jet's pairs still burning from the last moment, so a held burst snowballs (capped).
+        /// A pair of flares takes a chunk off every missile homing on the jet: more the nearer it is (by distance, owner 2026-12-29), and more for
+        /// each of the jet's pairs still burning, so a held burst snowballs.
         /// </summary>
         private void FlareChunks(Aircraft a)
         {
             var k = WeaponDefs.Lock;
-            int young = 0;
-            foreach (var f in Flares) if (f.OwnerId == a.Id && f.Age > 0f && f.Age < k.BurstWindow) young++;
-            float stack = Math.Min(k.BurstCap, MathF.Pow(k.FlareBurst, young / 2));
+            int burning = 0;
+            foreach (var f in Flares) if (f.OwnerId == a.Id && f.Age > 0f) burning++;
+            float stack = MathF.Pow(k.FlareBurst, burning / 2);
             foreach (var m in Missiles)
             {
                 if (!m.Alive || !m.Homing(a.Id) || m.TargetId != a.Id) continue;
-                float tti = m.TimeToImpact(a);
-                m.Lock -= FlareChunk(tti, stack);
+                m.Lock -= FlareChunk(Vector3.Distance(m.Position, a.Position), stack);
                 if (m.Lock <= 0f) BreakLock(m, "flared off", WiderFlare(m));
             }
         }
 
-        /// <summary>The lock one pair takes off a missile this many seconds from impact, in a burst that multiplies it by <paramref name="stack"/>.</summary>
-        public static float FlareChunk(float timeToImpact, float stack)
+        /// <summary>The lock one pair takes off a missile this many metres away, in a burst that multiplies it by <paramref name="stack"/>.</summary>
+        public static float FlareChunk(float distance, float stack)
         {
             var k = WeaponDefs.Lock;
-            return k.FlareChunk * stack * (1f + (k.FlareClose - 1f) * SimMath.Clamp01((k.FlareFar - timeToImpact) / Math.Max(k.FlareFar - k.FlareNear, 0.01f)));
+            return k.FlareChunk * stack * FlareStrength(distance);
+        }
+
+        /// <summary>1 out to <see cref="LockDef.FlareFull"/>, a half at <see cref="LockDef.FlareHalf"/>, then falling with the cube of the distance toward nothing.</summary>
+        public static float FlareStrength(float distance)
+        {
+            var k = WeaponDefs.Lock;
+            float past = Math.Max(0f, distance - k.FlareFull) / Math.Max(k.FlareHalf - k.FlareFull, 1f);
+            return 1f / (1f + past * past * past);
         }
 
         /// <summary>Of the pair just dropped, the one thrown farther off the missile's line: the harder turn to see.</summary>
