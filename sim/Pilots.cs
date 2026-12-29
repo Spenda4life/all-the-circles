@@ -60,7 +60,6 @@ namespace AllTheCircles.Sim
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
-        private const float SamDodgeTime = 3f;   // s: a missile this near is dodged before running from the sites
         private const float SamLookAhead = 10f;  // s: bots keep out of the SAM sites' reach as it will be this far ahead...
         private const float SamLead = 3f;       // ...from where they will be this far ahead on their present path
         private const float FineAimTime = 0.5f;  // s: close to the nose, a sideways error is turned out in about this long...
@@ -227,7 +226,7 @@ namespace AllTheCircles.Sim
             }
             // Stay out of the SAM sites' reach. With a missile about to hit, dodging it comes first.
             float push = SamPush(w, me);
-            if (me.Incoming != null && me.IncomingTime < SamDodgeTime) push *= 0.3f;
+            if (me.Incoming != null && me.IncomingTime < SimConfig.BotDefendTime) push *= 0.3f;
             if (push > 0f)
             {
                 Vector3 home = SimMath.SafeNormalize(-SimMath.Flat(me.Position), SimMath.Forward);

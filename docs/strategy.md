@@ -1016,7 +1016,7 @@ No plan moves by more than chance. Pincer still beats every plan at 2v2 (Stack i
 
 No plan moves by more than chance, and there are still cycles (at 4v4, Rush beats Flank, Flank beats Bait, Bait beats Rush). Time-outs stay the same (12 → 11 of 270 at 2v2, 4 → 4 at 4v4) and the trucks kill nobody: 17% of the decided 2v2s and 11% of the 4v4s still run when they stop at 5:30.
 
-## Bots that break early and flare for the lock (2026-12-29)
+## Hard bots that break early and flare for the lock (2026-12-29)
 
 `plans 20`, Hard bots, before and after ([decisions.md](decisions.md)). Overall win %; an overall figure moves about ±8 by chance.
 

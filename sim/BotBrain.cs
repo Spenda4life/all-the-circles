@@ -261,9 +261,10 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// The moment the pilot sees a missile, the burner goes off: heat feeds the missile's lock. It turns hard across it
-        /// from <see cref="SimConfig.BotDefendTime"/> or <see cref="SimConfig.BotDefendRange"/> out, and holds the flares
-        /// from when its lock needs them (<see cref="FlaresDue"/>) until it is beaten. While a seen missile is farther off
-        /// than that, the bot fights on. If an enemy is close, the turn goes toward it, not away.
+        /// from <see cref="SimConfig.BotDefendTime"/> out, with a held burst of flares late. A Hard bot
+        /// (<see cref="BotLevel.DefendsEarly"/>) turns from <see cref="SimConfig.BotBreakTime"/> or
+        /// <see cref="SimConfig.BotBreakRange"/>, and holds the flares from when the missile's lock needs them
+        /// (<see cref="FlaresDue"/>) until it is beaten. Between seeing it and turning, the bot fights on. If an enemy is close, the turn goes toward it, not away.
         /// </summary>
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
@@ -277,19 +278,25 @@ namespace AllTheCircles.Sim
                 float reaction = _rng.Range(0.2f, 0.8f);
                 if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) reaction = _rng.Range(1.5f, 4f); // looking the other way
                 if (!alert) _noticeAt = w.Time + reaction;
-                Vector3 seen = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
-                _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
+                Vector3 bearing = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
+                _breakSide = Vector3.Dot(SimMath.Yaw(bearing, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
                 var near = PickTarget(w, me);
                 if (near != null && Vector3.Distance(near.Position, me.Position) < 3000f)
-                    _breakSide = Vector3.Dot(SimMath.Yaw(seen, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
+                    _breakSide = Vector3.Dot(SimMath.Yaw(bearing, MathF.PI * 0.5f), near.Position - me.Position) > 0f ? 1f : -1f; // the beam toward them
             }
-            if (w.Time < _noticeAt) return false;
+            // The flare button. Hard: from when the missile's lock needs it, once the bot has looked. The others: held through a
+            // short window late in the shot, as the warning shows it, with no reaction delay, since the HUD calls it.
+            var fl = WeaponDefs.Flare;
+            bool seen = w.Time >= _noticeAt;
+            bool press = Level.DefendsEarly ? seen && FlaresDue(me) : me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast;
+            input.Flares = _seesFlares && press && me.Flares > 0;
+            if (!seen) return false;
             _evading = true;
-            input.Flares = _seesFlares && me.Flares > 0 && FlaresDue(me);
             float t = me.IncomingTime;
             Vector3 toMissile = m.Position - me.Position;
             // Just launched, a missile hardly closes and its time reads far too long: near enough, it counts as on its way.
-            if (Level.DefendsLate ? t > SimConfig.BotDefendLate : t > SimConfig.BotDefendTime && toMissile.Length() > SimConfig.BotDefendRange) return false;
+            bool breaks = Level.DefendsEarly && (t <= SimConfig.BotBreakTime || toMissile.Length() <= SimConfig.BotBreakRange);
+            if (t > SimConfig.BotDefendTime && !breaks) return false;
 
             speed = me.BestTurnSpeed * 0.9f; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
@@ -306,7 +313,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// Time to hold the flare button: a missile's lock (the bar a player sees) is nearly as much as the flares can still
+        /// Hard bots: time to hold the flare button: a missile's lock (the bar a player sees) is nearly as much as the flares can still
         /// take off it, with <see cref="FlareDef.BotMargin"/> to spare, or it is <see cref="FlareDef.BotFirst"/> away. Then
         /// until that missile is beaten or gone.
         /// </summary>
@@ -318,7 +325,7 @@ namespace AllTheCircles.Sim
             {
                 float t = m.TimeToImpact(me);
                 bool due = t < WeaponDefs.Flare.BotFirst;
-                if (!due && !Level.DefendsLate)
+                if (!due)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
                     due = FlareDrain(t) < (m.Lock + fed) * WeaponDefs.Flare.BotMargin;

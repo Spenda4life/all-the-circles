@@ -2082,15 +2082,17 @@ Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±
 
 Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share, 5% and 10%, draws in brackets: unrestricted 54% (21) and 56% (22), two-circle 71% (23) and 73% (24), one-circle 22% (45) and 25% (52). The goals are 50, 70 and 30.
 
-## 2026-12-29: Bots break early and flare for the lock they face
+## 2026-12-29: Hard bots break early and flare for the lock they face
 
 **Owner's ask.** Two of his missiles killed a Hard bot that had the time and the flares to beat them: "what do we need to change to ensure the bots can defeat missiles with more manevering and earlier flares".
 
 **Found** in the replay (seed 271121298). The bot saw the first missile 0.4 s after launch and had the burner out in 0.8 s, then went on chasing his wingman for four seconds. Its heat took the missile's lock from 105 to the most there is, 150. At 3 s it turned, at 239 kt, where it could pull 2.5 g: nothing off the lock. At 2 s it flared, 24 flares, which take off about 100. The missile arrived with 49 left, the second 1 s behind with 62, and 96 flares were still aboard. A fixed flare time beats an ordinary lock and never a full one.
 
-**Decision (agent).** Turn as soon as a seen missile is within 8 s or 4 km. Flare when a press from now to impact would take off only 1.6 times the lock it has (at 2 s at the latest), and hold until it is beaten. That is the bar a player sees too. Flares now wait for the pilot to notice the missile, as the turn does. Easy keeps turning at 3 s and flaring at 2 s, so strong locks still kill it. The missile and flare rules are unchanged.
+**Hard only (owner).** "This should be reserved for hard bots." Easy and Medium defend as before (turn from 3 s, flares from 2 s to 0.3 s): 60 whole matches at each level are bit for bit those of the build before this.
 
-**Measured.** That fight taken over by the new bot as the first missile leaves: 0 of 100 die (old bot 16 of 16), both missiles beaten about half a second before impact with 46 flares. One or two missiles from 0.5 to 1.9 NM at 60 or 150 lock, 250 to 470 kt: Hard dies in about 1% (old 40%), Easy in about half (old two thirds). Of the two changes the flares do nearly all of it; turning early saves about a quarter of the flares, and by itself does not save a slow jet.
+**Decision (agent), for Hard.** Turn as soon as a seen missile is within 8 s or 4 km. Flare when a press from now to impact would take off only 1.6 times the lock it has (at 2 s at the latest), and hold until it is beaten. That is the bar a player sees too. Flares now wait for the pilot to notice the missile, as the turn does. The missile and flare rules are unchanged.
+
+**Measured.** That fight taken over by the new bot as the first missile leaves: 0 of 100 die (old bot 16 of 16), both missiles beaten about half a second before impact with 46 flares. One or two missiles from 0.5 to 1.9 NM at 60 or 150 lock, 250 to 470 kt: Hard dies in about 1% (old 40%). Of the two changes the flares do nearly all of it; turning early saves about a quarter of the flares, and by itself does not save a slow jet.
 
 Hard bot matches (400 2v2s and 600 1v1s a row, standard missiles):
 
@@ -2105,4 +2107,4 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 
 **Tried and dropped.** Diving for speed when slow, and a corkscrew that keeps the lift across the missile's line: neither saved more jets. A margin of 1.2 or 1.4 did as well in matches but beat this fight's missiles with only 0.1 s to spare.
 
-**If missiles come to feel pointless,** `Flares: Bots: start early by` on F1 is the lever: 1 brings strong locks back.
+**If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.

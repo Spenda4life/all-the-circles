@@ -161,7 +161,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Bots go by height above the ground (owner's ask, 2026-12-22): crashes 1.6% to 0.7% of jets
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
-- [x] Bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy still does it late (owner's ask, 2026-12-29)
+- [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
 - [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
 - [ ] The radius jet's wing 10% smaller, on trial (owner's ask, 2026-12-29): he flies it, then it stays or goes back to 5%
