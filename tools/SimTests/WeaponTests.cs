@@ -27,7 +27,8 @@ namespace AllTheCircles.Tests
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
             var k = WeaponDefs.Lock;
             Assert.That((k.Build, k.Cone, k.Edge, k.Nose, k.AspectCurve, k.Drain, k.Max, k.Tone), Is.EqualTo((30f, 20f, 0.05f, 0.05f, 3f, 15f, 150f, 35f)), "lock: how it builds");
-            Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed, k.PullDrain, k.PullFrom), Is.EqualTo((3f, 0.1f, 0.1f, 10f, 100f, 1f)), "heat, and the drain from the missile's pull");
+            Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed), Is.EqualTo((3f, 0.1f, 0.1f, 10f)), "heat");
+            Assert.That((k.PullDrain, k.PullG, k.PullShare), Is.EqualTo((100f, 13f, 2f)), "the drain from the g the missile needs");
             Assert.That((k.FlareChunk, k.FlareBurst), Is.EqualTo((2.4f, 1.13f)), "each pair in a burst takes 1.13 times the last, with no cap");
             Assert.That((k.FlareFull, k.FlareNone), Is.EqualTo((926f, 2778f)), "flares: full strength inside 0.5 NM, nothing from 1.5 NM");
             Assert.That((AircraftDefs.Get(0).Missiles, AircraftDefs.Get(0).Flares), Is.EqualTo((4, 120)));

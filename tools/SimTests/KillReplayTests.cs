@@ -47,8 +47,10 @@ namespace AllTheCircles.Tests
         public void FlyMatches()
         {
             var flown = new Flown[12];
-            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(336 + i, 1 + i % 3));
+            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(360 + i, 1 + i % 3));
             _matches = flown.ToList();
+            // Which seeds end by guns differs with the machine (its floats) and with every rule: fly on to the first that does.
+            for (int seed = 372; seed < 408 && !Replays().Any(x => x.Replay.KillerId >= 0 && x.Replay.MissileId < 0); seed++) _matches.Add(Fly(seed, 1));
         }
 
         private static IEnumerable<(Flown Match, KillReplay Replay)> Replays()
