@@ -344,6 +344,7 @@ namespace AllTheCircles.Game
                     if (World.IsGround(e.TargetId)) WorldNoise(pos, 0.3f, 0.16f, 3200f, 400f, 500f, mine ? 0.12f : 0f); // rounds thudding into it
                     break;
                 case SimEventType.Sweep:
+                    if (e.TargetId >= 0) break; // the beam passing a jet; the tick is for its start
                     if (InDebrief ? Root.DebriefView.Ears.TsdLarge && p.Alive : Root.TsdLarge && Root.Phase == Phase.Playing) Play(0, 0.06f, 0.06f, tone: 1f, f0: 1250f, f1: 1100f);
                     break;
             }

@@ -88,6 +88,8 @@ namespace AllTheCircles.Sim
         /// <summary>What a jet would hit here: the ground or the sea.</summary>
         public float Surface(float x, float z) => Terrain != null ? Terrain.Surface(x, z) : 0f;
         public float Surface(Vector3 p) => Surface(p.X, p.Z);
+        /// <summary>Whether no ground stands between two points.</summary>
+        public bool InSight(Vector3 from, Vector3 to) => Terrain == null || Terrain.Clear(from, to);
 
         // ------------------------------------------------------------------ setup
 
@@ -258,7 +260,7 @@ namespace AllTheCircles.Sim
                 UpdateSams(a, dt);
             }
 
-            if (Time >= NextSweep) UpdateSweep();
+            UpdateSweep();
 
             // 5. Seekers and sensors for next tick, then win check.
             foreach (var a in Aircraft) UpdateHeat(a, dt);
@@ -325,8 +327,9 @@ namespace AllTheCircles.Sim
                 if (b == a || b.Team == a.Team) continue;
                 if (!b.Alive) { a.Built.Remove(b.Id); continue; }
                 a.Built.TryGetValue(b.Id, out float built);
-                bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // a tight formation is one contact: designating it means any jet in it
+                bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // jets our radar can't tell apart are one contact: designating it means any of them
                 float rate = mine ? LockRate(a, b) : 0f;
+                if (rate > 0f && !Sensors.Open(this, a, b)) rate = 0f; // behind a ridge, or low and far
                 built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }
@@ -602,7 +605,7 @@ namespace AllTheCircles.Sim
         /// <summary>Above the ground radar's floor: the next sweep shows it.</summary>
         public static bool OnSweep(Aircraft a) => a.Altitude >= SimConfig.SweepFloor;
 
-        /// <summary>A tight formation gives one blip: the first jet of it that is above the floor.</summary>
+        /// <summary>A formation (SimConfig.GroundRadarCell) gives one blip: the first jet of it that is above the floor.</summary>
         private bool HasBlip(Aircraft a)
         {
             if (!OnSweep(a)) return false;
@@ -610,10 +613,46 @@ namespace AllTheCircles.Sim
             return Aircraft.Find(b => b.Alive && b.FormationId == a.FormationId && OnSweep(b)) == a;
         }
 
+        private float _sweepStart = -1f; // before the first
+        private readonly HashSet<int> _swept = new HashSet<int>(); // jets the beam has passed on this turn
+
+        /// <summary>
+        /// Where the ground radar's beam points while it is going round: radians clockwise from north (sim +Z), from the middle of the
+        /// map. Null between sweeps. From the clock alone, like <see cref="UntilSweep"/>, so an online client draws the same one.
+        /// </summary>
+        public float? SweepBeam => Time < SimConfig.SweepFirst ? null : BeamAt((Time - SimConfig.SweepFirst) % SimConfig.SweepPeriod);
+
+        private static float? BeamAt(float since)
+        {
+            float turn = Math.Min(SimConfig.SweepTurn, SimConfig.SweepPeriod);
+            return since < turn ? MathF.Tau * since / turn : null;
+        }
+
+        /// <summary>The beam sees each jet as it passes. A formation is seen at once, by the first of its jets it reaches.</summary>
         private void UpdateSweep()
         {
-            NextSweep = Time + SimConfig.SweepPeriod;
+            if (Time >= NextSweep)
+            {
+                NextSweep = Time + SimConfig.SweepPeriod;
+                _sweepStart = Time;
+                _swept.Clear();
+                Emit(SimEventType.Sweep, -1, -1, Vector3.Zero, null);
+            }
+            if (_sweepStart < 0f || _swept.Count == Aircraft.Count) return;
+            float beam = BeamAt(Time - _sweepStart) ?? MathF.Tau; // the turn over: whoever slipped back past it is seen now
             foreach (var a in Aircraft)
+            {
+                if (_swept.Contains(a.Id)) continue;
+                float bearing = MathF.Atan2(a.Position.X, a.Position.Z);
+                if ((bearing < 0f ? bearing + MathF.Tau : bearing) > beam) continue;
+                foreach (var b in Aircraft)
+                    if ((b == a || (a.Alive && b.Alive && b.FormationId == a.FormationId)) && _swept.Add(b.Id)) See(b);
+            }
+        }
+
+        /// <summary>The beam passes this jet: the other teams get its blip, or lose an old one, and it is told it was seen.</summary>
+        private void See(Aircraft a)
+        {
             for (int team = 0; team < Teams; team++)
             {
                 if (team == a.Team) continue;
@@ -628,7 +667,7 @@ namespace AllTheCircles.Sim
                     };
                 else if (blips.TryGetValue(a.Id, out var old) && Time - old.Time > SimConfig.SweepMemory) blips.Remove(a.Id);
             }
-            Emit(SimEventType.Sweep, -1, -1, Vector3.Zero, null);
+            if (a.Alive && OnSweep(a)) Emit(SimEventType.Sweep, -1, a.Id, a.Position, null);
         }
 
         // ------------------------------------------------------------------ missiles

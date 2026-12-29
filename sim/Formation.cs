@@ -27,11 +27,12 @@ namespace AllTheCircles.Sim
             Vector3 right = SimMath.Yaw(fwd, MathF.PI * 0.5f);
             int slot = FormationSlot(w, a);
             float side = (slot % 2 == 0 ? 1f : -1f) * (slot / 2 + 1);
-            Vector3 spot = leader.Position + right * (side * 120f) - fwd * (Math.Abs(side) * 80f);
+            Vector3 spot = leader.Position + right * (side * 90f) - fwd * (Math.Abs(side) * 60f);
             Vector3 off = spot - a.Position, flat = SimMath.Flat(off);
             float behind = Vector3.Dot(flat, fwd);
             Vector3 lateral = flat - fwd * behind;
-            speed = leader.Speed + SimMath.Clamp(behind * 0.04f, -50f, 80f);
+            // Firm, or it settles far back: the autopilot flies a few m/s under the speed asked, more the more power that takes.
+            speed = leader.Speed + SimMath.Clamp(behind * 0.3f, -50f, 80f);
 
             if (flat.Length() > 2500f) return Autopilot.HoldAltitude(w, a, Gentle(ahead, Vector3.Normalize(flat)), spot.Y);
             // Close in: match the leader's heading and climb, slide over.

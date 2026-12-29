@@ -39,11 +39,11 @@ namespace AllTheCircles.Tests
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
             var enemy = T.Jet(w, 1, T.At(0, 9000), -SimMath.Forward);
-            Assert.That(Sensors.Sees(me, enemy), Is.True, "radar on: 9 km ahead is seen");
+            Assert.That(Sensors.Sees(w, me, enemy), Is.True, "radar on: 9 km ahead is seen");
             me.RadarOn = false;
-            Assert.That(Sensors.Sees(me, enemy), Is.False, "radar off: beyond the eyes' reach");
+            Assert.That(Sensors.Sees(w, me, enemy), Is.False, "radar off: beyond the eyes' reach");
             enemy.Body.Position = T.At(0, 2000);
-            Assert.That(Sensors.Sees(me, enemy), Is.True, "eyes still see 2 km ahead");
+            Assert.That(Sensors.Sees(w, me, enemy), Is.True, "eyes still see 2 km ahead");
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace AllTheCircles.Tests
             var a = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward);
             var enemy = T.Jet(w, 1, T.At(0, 9000), -SimMath.Forward);
             a.RadarOn = false;
-            Assert.That(Sensors.Sees(a, enemy), Is.True);
+            Assert.That(Sensors.Sees(w, a, enemy), Is.True);
         }
 
         /// <summary>One tick of a bot's thinking, with the enemy known only by the bearing of its radar.</summary>
