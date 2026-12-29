@@ -2261,10 +2261,16 @@ Protocol 47, replay version 30.
 
 **Found by the shot grid:** a missile flies two steps a tick, but its target stood still between them. Close in that looked like a jump aside, so in the last 0.1 s every missile needed 20 g and lost 8 to 11 lock for nothing. The target now moves between the steps.
 
-**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** 100 a second × (the g it needs / 15)³, at most 1; the first second stays free; no distance. `PullG` is on the F1 Lock page.
+**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** 100 a second × (the g it needs / 13)³, at most 1; no distance. The 13 falls with the root of the air's density above 10,000 ft (and rises below it), because the fins have less to pull with and jets turn wider up there. The turn the missile makes to line up after launch is free: 1 s, then until it needs less than 5 g once, 3 s at most. All on the F1 Lock page.
 
-**Why no distance factor.** 252 shots (BalanceHarness `shots`: 0.5 to 8 NM, from behind, across and head-on, steady 2, 5 and 10 g and each jet's hardest, 5,000 and 25,000 ft). The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 25,000 ft it peaks at 6.9 g from 0.5 NM and 3.5 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free. Against a jet's own hardest turn, shot from behind at 3 NM or more, a missile keeps 95 or more of 100 lock at 25,000 ft. Only a steady 10 g circle shakes one off while it is still more than 1 NM away. Low down turns cost more: at 5,000 ft the radius jet's hardest leaves 62 from behind at 3 NM, and beats a shot across from 2 or 3 NM (at 0.5 and 0.7 NM).
+**Why no distance factor.** The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 25,000 ft it peaks at 6.9 g from 0.5 NM and 3.5 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free.
 
-His two missiles again, with Bandit 7 flying the same turns: the first hits, the second (0.62 NM, 111 lock, a 9 g break at 0.5 NM) is still turned off, at 0.3 NM.
+**Why lining up is free.** Asked for next: "crossing shots at close range should be very hard to hit. I mean, they still should be possible" (then "not necessarily very hard"), and "it should be hard to defeat a missile with no flares, but ... just ensuring maneuvering is still effective if all you have is maneuvering". A shot across from 1 NM lost over 150 lock on a jet flying straight, all of it to the missile's own turn onto its lead. Now that takes 19, and a hard break 50 to 140. At 0.5 NM with the nose on the target it cannot turn fast enough at all; 15° ahead, it can.
 
-**Hard bots,** 200 matches each, main with the new flares → this: missiles that kill 9.4 → 15.4% in 2v2 and 5.9 → 10.7% in 1v1; turned off 26 → 18% and 37 → 20%. That is back to before Hard bots defended early (16 and 11%). `PullG` 12 gives 12.2 and 10.1%.
+**What it takes with no flares** (BalanceHarness `defeats`: real jets fly breaks, reversals, beams, runs and dives; the numbers are the most lock beaten). The best defence against a shot from behind at 1 NM, a break down and in about 3 s out, beats 101 (rate jet) and 73 (radius jet, 5 s out); half of Hard bots' missiles leave with 62 or more. Too early or too late is worth a third of that, and running nothing.
+
+**Bandit 2.** The owner's four missiles at a slow jet, 150 lock each (seed 332610094), all fell to flares: 44 beat the first two together, 36 each the next. Turning took 4 to 24. Fired 8 s apart instead of 4.5, one of four kills in 98% of 40 reruns. The flares are unchanged; `FlareBurst` 1.09 for 1.13 would make a full lock cost about 50 flares, not 38, and is the owner's call.
+
+**Hard bots,** 200 matches each, main with locks from 8.1 NM → this: missiles that kill 10.3 → 16.2% in 2v2 and 7.4 → 14.8% in 1v1; turned off 25 → 12% and 38 → 15%. They turn to the beam and hold it, one of the weaker defences in the table; a late break is the follow-up.
+
+Protocol 48, replay version 31.

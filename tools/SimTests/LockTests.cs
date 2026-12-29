@@ -318,6 +318,26 @@ namespace AllTheCircles.Tests
             Assert.That(World.PullTaken(K.PullG / 2f), Is.EqualTo(K.PullDrain / 8f).Within(0.01f), "an eighth at half the g");
         }
 
+        /// <summary>Lining up after launch is the shooter's error: a jet that only flies across a close shot does not shake it off.</summary>
+        [Test]
+        public void AStraightJetCrossingACloseShotIsNoDefence()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = T.Jet(w, 1, new Vector3(0, 3000, 1852f), SimMath.Right, 220f, new FixedPilot());
+            var m = new Missile
+            {
+                Id = 900, Def = WeaponDefs.Missile, ShooterId = 0, Team = 0, TargetId = them.Id, TrackId = them.Id, Position = new Vector3(0, 3000, 0),
+                PrevPosition = new Vector3(0, 3000, 0), Velocity = SimMath.Forward * 235f, Mass = WeaponDefs.Missile.LaunchMass, Lock = 40f,
+            };
+            w.Missiles.Add(m);
+            Assert.That(T.Record(w, 10f).Any(e => e.Type == SimEventType.MissileHit && e.TargetId == them.Id), Is.True);
+        }
+
+        [Test]
+        public void ThinnerAirLeavesTheMissileLessToPullWith() =>
+            Assert.That(World.PullTaken(6f, 7600f), Is.GreaterThan(1.5f * World.PullTaken(6f)));
+
         /// <summary>The jet moves between the missile's two steps a tick. Held still there, it seemed to jump aside: 20 g needed, 11 lock lost in the last 0.1 s.</summary>
         [Test]
         public void AMissileAboutToHitASteadyCrossingJetNeedsNoSuddenG()

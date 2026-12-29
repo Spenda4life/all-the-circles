@@ -63,7 +63,7 @@ namespace AllTheCircles.Sim
             foreach (var m in w.Missiles)
             {
                 h.Add(m.Id); h.Add(m.Alive); h.Add(m.Position); h.Add(m.Velocity); h.Add(m.Mass); h.Add(m.Age);
-                h.Add((int)m.Track); h.Add(m.TrackId); h.Add(m.Lock); h.Add(m.Detected);
+                h.Add((int)m.Track); h.Add(m.TrackId); h.Add(m.Lock); h.Add(m.OnCourse); h.Add(m.Detected);
             }
             foreach (var g in w.Ground) { h.Add(g.Id); h.Add(g.Position); h.Add(g.Health); }
             foreach (var t in w.SamHunters) { h.Add(t.At); h.Add(t.Since); }

@@ -381,17 +381,19 @@ namespace AllTheCircles.Sim
             if (m.Track == TrackKind.Ground) return; // it doesn't turn, and steering onto it costs nothing
             var k = WeaponDefs.Lock;
             var jet = Get(m.TargetId);
-            float taken = m.Age < k.PullFrom ? 0f
-                : PullTaken(MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0))); // holding itself up is free
+            float needed = MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
+            m.OnCourse |= m.Age >= k.PullFrom && (needed < k.CourseG || m.Age >= k.PullLate);
+            float taken = m.OnCourse ? PullTaken(needed, m.Position.Y) : 0f;
             m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
 
-        /// <summary>Lock per second taken off a missile that needs this many g to follow its jet.</summary>
-        public static float PullTaken(float neededG)
+        /// <summary>Lock per second taken off a missile that needs this many g to follow its jet, at this height.</summary>
+        public static float PullTaken(float neededG, float altitude = LockDef.PullHeight)
         {
             var k = WeaponDefs.Lock;
-            float pull = Math.Min(neededG / Math.Max(k.PullG, 1f), 1f);
+            float all = k.PullG * MathF.Sqrt(Atmosphere.Density(altitude) / Atmosphere.Density(LockDef.PullHeight));
+            float pull = Math.Min(neededG / Math.Max(all, 1f), 1f);
             return k.PullDrain * pull * pull * pull;
         }
 

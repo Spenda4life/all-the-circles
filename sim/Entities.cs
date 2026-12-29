@@ -220,6 +220,7 @@ namespace AllTheCircles.Sim
         /// missile made any other way (tests, the harness) starts at this.
         /// </summary>
         public float Lock = 100f;
+        public bool OnCourse;      // it has lined up after launch, so following its target costs it lock from here on (LockDef.PullFrom)
         public bool Detected;      // the target's team knows it is there
 
         public bool Tracking => Track != TrackKind.None;
