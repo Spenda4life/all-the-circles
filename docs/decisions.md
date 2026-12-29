@@ -2087,3 +2087,9 @@ Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share,
 **Owner's ask.** "keep the 5% wing and cut a new release", after the 10% trial above.
 
 **Decision.** `WingArea` goes back to 64.22 m², and everything else about both jets is as it was before the trial. The protocol (41) and replay (24) versions go up again rather than back, because builds with 39 and 40 exist. The numbers for 5% in the two entries above stand, and `docs/sims/balance-benchmark.*` is back to that run.
+
+## 2026-12-29: The dev menu has a tab per jet and one for gameplay
+
+**Owner's ask.** "a separate tab for rate jet, radius jet, and gameplay (everything else)."
+
+**Decision (agent).** A slider is on a jet's tab when it moves that jet alone; what both carry or share (missiles, flares, health) is gameplay. The four bot numbers named for one jet (its arrival speed, the two-circle speed, limiter off after the pass) went from the Bots page to a Bots page on that jet's tab. Changing from one jet to the other keeps the page, to compare them. Only what is shown moved: each value keeps its key and its place in the list, so saved values, replays and the lobby packet are as they were (no new protocol).
