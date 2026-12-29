@@ -323,26 +323,29 @@ namespace AllTheCircles.Sim
             _flaringAt = -1;
             foreach (var m in me.AllIncoming)
             {
-                float t = m.TimeToImpact(me);
+                float t = m.TimeToImpact(me), d = Vector3.Distance(m.Position, me.Position);
                 bool due = t < WeaponDefs.Flare.BotFirst;
-                if (!due)
+                if (!due && d < WeaponDefs.Flare.BotFarthest)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t) < (m.Lock + fed) * WeaponDefs.Flare.BotMargin;
+                    due = FlareDrain(t, d) < (m.Lock + fed) * WeaponDefs.Flare.BotMargin;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
             return false;
         }
 
-        /// <summary>The lock a held flare button takes off a missile this many seconds from impact, by the time it arrives.</summary>
-        private static float FlareDrain(float time)
+        /// <summary>The lock a held flare button takes off a missile this many seconds and metres away, by the time it arrives.</summary>
+        private static float FlareDrain(float time, float distance)
         {
+            var k = WeaponDefs.Lock;
+            float every = WeaponDefs.Flare.Interval + SimConfig.Dt; // the button's pairs come a tick late
+            float most = MathF.Pow(k.FlareBurst, (int)(WeaponDefs.Flare.BurnTime / every));
             float sum = 0f, stack = 1f;
-            for (float t = time; t > 0f; t -= WeaponDefs.Flare.Interval + SimConfig.Dt) // the button's pairs come a tick late
+            for (float t = time; t > 0f; t -= every)
             {
-                sum += World.FlareChunk(t, stack);
-                stack = Math.Min(WeaponDefs.Lock.BurstCap, stack * WeaponDefs.Lock.FlareBurst);
+                sum += World.FlareChunk(distance * t / time, stack);
+                stack = Math.Min(most, stack * k.FlareBurst);
             }
             return sum;
         }
