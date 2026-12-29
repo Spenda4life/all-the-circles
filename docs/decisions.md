@@ -2299,3 +2299,23 @@ Protocol 48, replay version 31.
 **Hard bots,** 200 matches each, main with the radar rework → this: missiles that kill 9.3 → 14.7% in 2v2 and 6.9 → 13.7% in 1v1; turned off 27 → 9% and 35 → 13%. They turn to the beam and hold it, one of the weaker defences in the table; a late break is the follow-up.
 
 Protocol 49, replay version 32.
+
+## 2026-12-29: Flares do nothing from 1.5 NM
+
+**Owner's ask.** "At 1.5 miles, it should be basically flares are doing nothing"; it should "go to zero at like 1.5 nautical miles". This replaces the tail of the curve in "Flares fade with the missile's distance": 11% at 1.5 NM, 4% at 2.
+
+**What it is** (`World.FlareStrength`, `LockDef.FlareFull`, `FlareNone` in place of `FlareHalf`). Full out to 0.5 NM, then a smooth S (1 − 3x² + 2x³) down to 0 at 1.5 NM. It passes through half at 1 NM by itself, so his other two numbers still hold. Both ends are on F1.
+
+**The burst stays at 1.13 a pair** (owner): 1.09 was tried and turned down; the distance is what to tune.
+
+**What it gives.** His aim for a salvo: four in rapid fire may be beaten together, four about 3 s apart "should put someone in a bad spot". Four full-lock missiles at a Hard bot from astern, 200 runs a row, on top of the turn rule above; runs where the jet is hit, and flares used (of 120) by those that live:
+
+| Fired from | 0.4 s apart | 3 s apart, before | 3 s apart, after | 4.5 s apart, after |
+|---|---|---|---|---|
+| 0.8 NM | 13%, 35 | 19%, 82 | 20%, 83 | 100% |
+| 1.5 NM | 0%, 39 | 0%, 96 | 0%, 100 | 100% |
+| 2.5 NM | 0%, 42 | 0%, 114 | 22%, 117 | 100% |
+
+So 3 s apart mostly costs the target its flares, not its life; the end of the curve is not what decides it, because bots hold their flares until a missile is well inside it. In whole matches (100 a row) the missiles that kill stay within a point: 1v1 14.4 → 13.6%, 2v2 12.9 → 13.0%, 4v4 13.8 → 14.7%, free-for-all 13.3 → 13.4%.
+
+Protocol 50, replay version 33.
