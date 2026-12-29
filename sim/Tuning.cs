@@ -64,7 +64,8 @@ namespace AllTheCircles.Sim
             Add("Lock", "Heat: cool once off (/s)", 0, 1, 0.01f, () => k.HeatCool, v => k.HeatCool = v);
             Add("Lock", "Tone at", 1, 150, 1, () => k.Tone, v => k.Tone = v);
             Add("Lock", "In flight: added by heat (/s per point)", 0, 60, 1, () => k.HeatFeed, v => k.HeatFeed = v);
-            Add("Lock", "In flight: taken at its hardest pull (/s)", 0, 300, 5, () => k.PullDrain, v => k.PullDrain = v);
+            Add("Lock", "In flight: most a turn takes (/s)", 0, 300, 5, () => k.PullDrain, v => k.PullDrain = v);
+            Add("Lock", "In flight: the missile's g that takes it", 5, 60, 1, () => k.PullG, v => k.PullG = v);
             Add("Lock", "Flare chunk", 0, 20, 0.25f, () => k.FlareChunk, v => k.FlareChunk = v);
             Add("Lock", "Flare burst (x per pair)", 1, 3, 0.05f, () => k.FlareBurst, v => k.FlareBurst = v);
 

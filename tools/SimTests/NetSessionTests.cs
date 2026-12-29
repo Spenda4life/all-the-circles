@@ -143,7 +143,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void FlaresAreDrawnAndHeardOnTheClockTheirJetIsDrawnOn()
         {
-            FlaresAreDrawnAndHeard(seed: 1);
+            FlaresAreDrawnAndHeard(seed: 2); // one whose match ends inside the 240 s this flies
         }
 
         private static void FlaresAreDrawnAndHeard(int seed)

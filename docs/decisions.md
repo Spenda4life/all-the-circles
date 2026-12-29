@@ -2145,3 +2145,26 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 **Tried and dropped.** Diving for speed when slow, and a corkscrew that keeps the lift across the missile's line: neither saved more jets. A margin of 1.2 or 1.4 did as well in matches but beat this fight's missiles with only 0.1 s to spare.
 
 **If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.
+
+## 2026-12-29: A turn beats a missile by the g it needs and how near it is
+
+**Owner's ask.** Bandit 7 beat his missile "with a simple turn from beyond 0.5 NM", and it "barely stressed the missile": "It should be based on distance and required G for the missile. Right now it looks like it's a bit too strong."
+
+**Found** in the replay (seed 322708192, 1:24). Launched at 1.10 NM and 21,000 ft with 44 lock, it was "shaken off" 1.8 s later at 0.90 NM; no flares, and the target's heat was adding 20 a second. The drain was the missile's pull as a share of the most it could make at that moment. Just off the rail at 640 to 780 kt it could make only 5 to 7 g and needed about 8, so it read as 100% strain and lost 100 a second. From there on it would have needed 3 to 12 g.
+
+**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** The drain is 100 a second x (the g it needs / 20)², at most 1, x nearness: 1 inside 0.5 NM, a half at 1 NM, a tenth at 2 NM. The first second stays free. `PullG` is on the F1 Lock page.
+
+**Measured.** Lock a hard turn takes, dead astern, 420 kt, dry power, 22,000 ft, turning from the launch (before → after):
+
+| Shot from | 0.35 NM | 0.5 NM | 1 NM | 2 NM |
+|---|---|---|---|---|
+| Rate jet | 119 → 31 | 90 → 31 | 48 → 27 | 26 → 17 |
+| Radius jet | 174 → 50 | 127 → 42 | 65 → 34 | 31 → 17 |
+| Rate jet, breaking 3 s before impact | 46 → 25 | 29 → 26 | 15 → 28 | 18 → 37 |
+| Radius jet, breaking 3 s before impact | 55 → 29 | 36 → 32 | 17 → 35 | 22 → 48 |
+
+His two missiles again, with Bandit 7 flying the same turns: the first hits with 75 lock left. The second (0.62 NM, 111 lock, a 9 g break at 0.5 NM) is still beaten, at 0.21 NM instead of 0.38.
+
+Hard bots, the same seeds before and after: 2v2 (250 matches) missiles that kill 6.9 → 8.2%, turned off 25 → 14%, flared off 65 → 75%, 295 → 281 s; 1v1 (500) 4.8 → 6.3%, 31 → 18%, 62 → 73%, 296 → 289 s. SAMs beaten by a turn: 1 → 2% in 2v2, 1% in 1v1. `PullG` 15 gave 6.4% kills and 25 gave 10.6% (150 2v2s each).
+
+**Bots keep their early turn** (8 s or 2.2 NM). Turning later, now that a late break takes more, still loses more jets: 8.2% of missiles kill as it is, 8.6% from 5 s or 1 NM, 9.9% from 3.5 s.

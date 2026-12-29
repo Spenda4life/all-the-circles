@@ -370,16 +370,28 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// A missile homing on its jet, for one step: the jet's heat feeds its lock, and following the jet costs it (owner,
-        /// 2026-12-24): the harder it pulls against the most it can pull at its speed, the faster, by the square. That one number
-        /// covers the jet's g, its direction, the distance and the closing speed. At zero the lock breaks and it misses.
+        /// 2026-12-29): the more g it needs, the faster, by the square, and the nearer it is (<see cref="PullTaken"/>). Not
+        /// against what its fins can make just then: one fresh off the rail is slow, so any correction was all it had. At zero
+        /// the lock breaks and it misses.
         /// </summary>
         private void StepLock(Missile m, Vector3 steer, float dt)
         {
             if (m.Track == TrackKind.Ground) return; // it doesn't turn, and steering onto it costs nothing
             var k = WeaponDefs.Lock;
-            float pull = m.Age < k.PullFrom ? 0f : MissileFlight.Effort(m.Def, m.Position, m.Velocity, m.Mass, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
-            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (Get(m.TargetId).Heat - 1f) - k.PullDrain * pull * pull) * dt);
+            var jet = Get(m.TargetId);
+            float taken = m.Age < k.PullFrom ? 0f
+                : PullTaken(MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0)), Vector3.Distance(m.Position, jet.Position)); // holding itself up is free
+            m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
+        }
+
+        /// <summary>Lock per second taken off a missile that needs this many g to follow its jet, from this far away (m).</summary>
+        public static float PullTaken(float neededG, float distance)
+        {
+            var k = WeaponDefs.Lock;
+            float pull = Math.Min(neededG / Math.Max(k.PullG, 1f), 1f);
+            float past = Math.Max(distance - k.PullNear, 0f) / Math.Max(k.PullHalf - k.PullNear, 1f);
+            return k.PullDrain * pull * pull / (1f + past * past);
         }
 
         /// <summary>

@@ -264,11 +264,32 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheEffortIsAShareOfWhatItsFinsCanDoAtItsSpeed()
+        public void TheDrainGoesByTheGItNeedsAndTheDistance()
         {
-            float Effort(float speed) => MissileFlight.Effort(WeaponDefs.Missile, new Vector3(0, 5000, 0), SimMath.Forward * speed, 60f, SimMath.Right * 100f);
-            Assert.That(Effort(300f), Is.GreaterThan(Effort(600f)), "a slowed missile strains more for the same turn");
-            Assert.That(Effort(170f), Is.LessThanOrEqualTo(1f));
+            const float nm = 1852f;
+            Assert.That(World.PullTaken(K.PullG, 0.4f * nm), Is.EqualTo(K.PullDrain).Within(0.01f), "all of it near, at the full g");
+            Assert.That(World.PullTaken(3f * K.PullG, 0.4f * nm), Is.EqualTo(K.PullDrain).Within(0.01f), "and no more for more g");
+            Assert.That(World.PullTaken(K.PullG / 2f, 0.4f * nm), Is.EqualTo(K.PullDrain / 4f).Within(0.01f), "a quarter at half the g");
+            Assert.That(World.PullTaken(K.PullG, nm), Is.EqualTo(K.PullDrain / 2f).Within(0.1f), "half at 1 NM");
+            Assert.That(World.PullTaken(K.PullG, 2f * nm), Is.EqualTo(K.PullDrain / 10f).Within(0.1f), "a tenth at 2 NM");
+        }
+
+        /// <summary>
+        /// Owner's play-test, 2026-12-29: fresh off the rail at 21,000 ft a missile can make only 5 g, so the 8 g it needed for a
+        /// jet turning 1 NM ahead was all it had, and that took 80 lock in under a second.
+        /// </summary>
+        [Test]
+        public void ASlowMissileJustLaunchedIsNotShakenOffByAnEasyCorrection()
+        {
+            float Taken(float speed)
+            {
+                var (w, _, _, m) = Incoming(1850f);
+                m.Velocity = SimMath.Yaw(SimMath.Forward, 0.2f) * speed; // 11 degrees off, as that one was
+                m.Age = K.PullFrom;
+                T.Run(w, 0.8f);
+                return 100f - m.Lock;
+            }
+            Assert.That(Taken(330f), Is.LessThan(15f));
         }
 
         /// <summary>Owner, 2026-12-24: a missile with lock tracks as well as it can fly, whatever the angle.</summary>

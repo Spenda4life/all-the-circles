@@ -81,7 +81,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet holds its course) |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
-Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out, and turn hard across its path: the harder it has to pull to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares.
+Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out, and turn hard across its path: the more g it needs to follow you, and the nearer it is, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares.
 
 **High, low or together.** The ground radar looks 10 seconds into a match and every 45 seconds after; the TSD counts down to it. Under 5,000 ft it misses you. Within about 650 ft of a teammate (IN FORMATION shows) you are one dot to enemy radar, until someone gets within sight, about 1.6 NM.
 
