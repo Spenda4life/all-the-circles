@@ -85,7 +85,7 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>What a jet would hit: the ground or the sea.</summary>
         public float Surface(float x, float z) => Math.Max(Height(x, z), 0f);
 
-        private const float Steepest = 3.2f; // m up per m along: no slope of either map is steeper (TerrainTests)
+        private const float Steepest = 3.2f; // m up per m along: no slope of either map is steeper (LineOfSightTests)
 
         /// <summary>
         /// Whether no ground or sea rises above the straight line between two points. High over the ground it steps as far as the
@@ -97,7 +97,7 @@ namespace AllTheCircles.Sim.Flight
             float east = to.X - from.X, north = to.Z - from.Z, up = to.Y - from.Y, along = MathF.Sqrt(east * east + north * north);
             if (along < 1f) return true;
             float closing = Steepest + MathF.Abs(up / along);
-            for (float s = 0f; s < along;)
+            for (float s = Cell / 2f; s < along;)
             {
                 float t = s / along, clear = from.Y + up * t - Surface(from.X + east * t, from.Z + north * t);
                 if (clear < 0f) return false;

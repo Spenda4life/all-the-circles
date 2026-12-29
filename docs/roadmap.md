@@ -61,6 +61,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] SAM sites move in from the map's edges and shrink the arena: the SAM ring closes from 35 km to 4 km between 1:00 and 5:30; Cap v Cap no longer draws (#113, [strategy.md](strategy.md) round 19)
 - [x] Fuel burn follows the air like thrust: rated at the 4,000 m spawn height, less high up, more low down, no ram factor (#114, [decisions.md](decisions.md))
 - [x] Mobile SAM sites replace the closing ring: trucks spawn at 1:00, drive in and fire real missiles (owner, 2026-12-24, [decisions.md](decisions.md))
+- [x] SAM sites need line of sight, are labelled on the TSD, and say no more on the HUD than "SAM site detected" (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] No draws and no time limit: SAM trucks come up nearer and nearer the middle until a side has won (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
@@ -117,7 +118,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Unlimited gun rounds, overheating after 60 instead of 120 (owner's ask 2026-12-23)
 - [x] 30% more gun spread, and a spread slider on the F1 Gun page (owner's asks 2026-12-23)
 - [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
-- [x] A resolution cell for each kind of radar: coarse for the ground radar, fine for a jet's, and a jet the ground radar sees lights up (owner's ask 2026-12-29)
+- [x] A resolution cell for each kind of radar: coarse for the ground radar, fine for a jet's, the ground radar's beam on the TSD lighting up each jet it sees, and a jet radar and locks that ground blocks (owner's asks 2026-12-29)
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Missiles lock the designated enemy only, from any aspect, faster from behind and close in; no seeker box or lock text (owner's ask 2026-12-23)
 - [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone

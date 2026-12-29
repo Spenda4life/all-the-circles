@@ -373,15 +373,23 @@ namespace AllTheCircles.Game
                 }
                 TsdPolyline(line, 2f);
             }
-            for (int i = 0; i < SimConfig.SamCount + up; i++)
+            var text = (_view.TsdLarge ? _label : _small).With(Amber);
+            for (int i = 0; i < SamSites.Most; i++)
             {
+                if (time < SamSites.Since(w, i)) continue;
                 if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue; // the line says where they are
                 float s = 5f * z * _scale;
                 Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Amber, 1.5f);
                 DrawLine(p + new Vector2(-s, -s), p + new Vector2(s, s), Amber, 1.5f, true);
                 DrawLine(p + new Vector2(-s, s), p + new Vector2(s, -s), Amber, 1.5f, true);
+                float wide = 34 * z * _scale, left = p.X + s + 3 * _scale;
+                if (left + wide > _tsdPlot.End.X) left = p.X - s - wide; // no room at the right edge
+                Text(R(left, p.Y - 8 * z * _scale, wide, 16 * z * _scale), "SAM", text);
             }
         }
+
+        /// <summary>Seconds before the first SAM trucks spawn that the line of their reach is on the TSD.</summary>
+        private const float SamWarnTime = 30f;
 
         /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>
         private void TsdCircle(Aircraft me, SVec3 centre, float radius, Color c, float width = 1f)

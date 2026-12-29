@@ -2115,6 +2115,8 @@ Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share,
 
 Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,000, ±2), and draws before against fights the trucks end now: unrestricted 56 → 57% (22% drawn → 28% by trucks), two-circle 73 → 73% (24% → 29%), one-circle 25 → 45% (52% → 46%), goals 50, 70 and 30. **One-circle fights move away from their goal:** nearly half of them used to be drawn and left out of the score, and of those that reach the trucks the rate jet outlives the other 62% of the time (65% unrestricted, 68% two-circle). Nothing is retuned.
 
+**As merged**, with the 5% wing and the bots of PR 279 (3,000 fights a set, ±2; [sims/balance-benchmark.md](sims/balance-benchmark.md)): unrestricted 52%, two-circle 69%, one-circle 37%, against 54, 71 and 22% with the 5% wing before either change (5,000 a set). The trucks end 40, 36 and 54% of them, and the longest took 9:02. One-circle is 7 points over its goal, the other two meet theirs. Nothing is retuned.
+
 **How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
 
 Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 42, replay version 25.
@@ -2146,11 +2148,27 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 
 **If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.
 
-## 2026-12-29: A resolution cell for each kind of radar, and a jet lights up when the ground radar sees it
+## 2026-12-29: SAM sites need line of sight, and say less
 
-**Owner's ask.** The ground radar "should have a visual effect on the jet when it gets hit", and its cell should be "much more coarse than the jet radar, meaning jets should appear as a single return if they are in formation. Maybe 75% of what that distance is today". The onboard radar "should still have a res cell, but be much tighter".
+**Owner's ask.** "Remove the text on screen about the sam truck countdown. Just have a momentary "SAM site detected" and label the site on the map with "SAM". Also ensure SAM sites have line of sight to detect and launch at aircraft".
 
-**Before.** One distance, 200 m, served both radars.
+**Decision (agent, on how).**
+
+- **Text.** All the SAM lines go, not only the countdown: the distance to their reach, IN SAM RANGE: TURN BACK and SAMS REACH EVERYWHERE too ("just have"). "SAM site detected" shows for 2.5 s when one comes up, once for the first ten together. The TSD still has the line of their reach, faint for the half minute before.
+- **Line of sight.** Until now a truck fired through mountains. Now the straight line from its mast to the jet must clear the ground, for the 4 s before the first missile and at each launch. Losing sight starts it over. A missile in flight is a heat seeker and does not need the truck.
+- **Trucks that hunt.** With line of sight alone a match could go on for ever: of the ground 16 to 30 km from the middle, 27% has a 1.2 km turn nobody sees at 60 m up. So from 7:45 a jet no truck has fired at for 15 s gets one on high ground near it. Where these stand depends on the fight, so snapshots carry them (1 byte, and 12 for each): protocol 43, replay version 26.
+
+**Measured,** Hard bots, 300 matches each, before → after: 1v1 median 338 → 338 s, longest 499 → 488 s, ended by trucks 38 → 38%, rate jet wins 48 → 48%; 2v2 median 295 → 295 s, longest 504 → 485 s, trucks 28 → 28%, rate jet 43 → 43%. Bots don't use mountains against the trucks, so nothing moves.
+
+**Can a jet hide?** Two test pilots that never shoot, start at 8:20 in valleys 25 km out and keep to ground no truck sees, 80 matches: without the hunting trucks 40 were still going at 30 minutes; with them all ended, the longest at 10:28.
+
+**Alternatives.** Trucks that ignore the ground beyond their circle: not what was asked. More trucks at fixed places: the ground repeats without end, so some valley is always left.
+
+## 2026-12-29: A resolution cell for each kind of radar, a sweep you can see, and a jet radar the ground blocks
+
+**Owner's ask.** The ground radar "should have a visual effect on the jet when it gets hit", and its cell should be "much more coarse than the jet radar, meaning jets should appear as a single return if they are in formation. Maybe 75% of what that distance is today". The onboard radar "should still have a res cell, but be much tighter". Then: the ground radar "should have like a visible sweep graphic on the TSD, and then if your jet gets hit, it should have some sort of kind of graphic on your jet showing that it's been tagged". And: "fix this so jet radar is blocked by terrain, and can pick up any targets above 1000 ft (if they have line of sight)".
+
+**Before.** The ground sweep was one instant for everybody. No radar was blocked by anything, and a jet's lost targets under 5,000 ft above the sea beyond 5 km. One distance, 200 m, served both radars.
 
 **Calls (agent).**
 - **Ground radar 150 m** (75% of 200, about 500 ft), chained as before.
@@ -2158,10 +2176,15 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 - **So a loose formation hides its number from the sweep but not from a jet whose radar is on it** (15 km, ahead of its nose). To fool that too takes the tight one, and eyes inside 3 km still break it.
 - **The HUD says which:** IN FORMATION, or IN TIGHT FORMATION.
 - **The effect** is a green line over the skin from nose to tail with a glow that dies behind it, 1.7 s. It is on every jet the sweep sees and nobody under the floor. It gives nothing away: the sweep puts the same jets on the map at that moment, and how many fly together can only be made out from near.
+- **The sweep is a beam that goes round,** clockwise from north about the middle of the map in 5 s, drawn on the TSD with a glow behind it. It is the rule, not only a picture: each jet is seen, its blip placed and its skin lit as the beam passes. A formation is seen at once, by the first of its jets the beam reaches. The beam follows from the clock, so it isn't sent online.
+- **1,000 ft over the ground** (`RadarFloor`), since much of this map stands higher than that over the sea. Lower jets still show inside 5 km, as before, if nothing is in the way. The ground radar keeps its 5,000 ft over the sea and sees over everything.
+- **Locks need line of sight too,** or a designated enemy could be locked through a mountain. Missiles in flight are as before. Eyes (3 km) are not blocked: not asked.
+- **A contact that slips behind a ridge or under the floor is held 1 s** (`RadarHold`), so one on the edge doesn't flicker. Then the TSD shows its last ground-radar ping, if it has one, and a designation lasts 6 s as LOST, as it does for any lost contact.
+- **One check for line of sight,** `Terrain.Clear`, shared with the SAM sites. It steps far while the line is high over the ground.
 - **Bot wingmen fly closer,** 90 m out and 60 m back a place (120 and 80), and hold it more firmly. They had been settling well behind their place, which 200 m mostly hid. Behind a level leader, all four now stay one blip all the time (17% of it before the change, at 200 m). Behind a leader turning at random, 200 one-minute flights: 40% of the time (17% before), with one mid-air (none before).
 
-**Measured.** `BalanceHarness 40`: 1v1 is the same to the last digit. At 2v2 fights last 191 s (195) with 69 gun and 15 missile kills (67 and 16), at 4v4 164 s (171) with 161 and 27 (166 and 24): noise at 40 matches. Bot teams with no person leading don't fly formation on purpose.
+@@MEASURED@@
 
 **Alternatives.** A cell that widens with range, as a real radar's does: harder to learn than one number, as in 2026-12-22.
 
-Protocol 43, replay version 26.
+Protocol 46, replay version 29.
