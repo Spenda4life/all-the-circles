@@ -2115,6 +2115,8 @@ Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share,
 
 Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,000, ±2), and draws before against fights the trucks end now: unrestricted 56 → 57% (22% drawn → 28% by trucks), two-circle 73 → 73% (24% → 29%), one-circle 25 → 45% (52% → 46%), goals 50, 70 and 30. **One-circle fights move away from their goal:** nearly half of them used to be drawn and left out of the score, and of those that reach the trucks the rate jet outlives the other 62% of the time (65% unrestricted, 68% two-circle). Nothing is retuned.
 
+**As merged**, with the 5% wing and the bots of PR 279 (3,000 fights a set, ±2; [sims/balance-benchmark.md](sims/balance-benchmark.md)): unrestricted 52%, two-circle 69%, one-circle 37%, against 54, 71 and 22% with the 5% wing before either change (5,000 a set). The trucks end 40, 36 and 54% of them, and the longest took 9:02. One-circle is 7 points over its goal, the other two meet theirs. Nothing is retuned.
+
 **How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
 
 Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 42, replay version 25.
@@ -2152,6 +2154,22 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 
 **Decision (agent).** A slider is on a jet's tab when it moves that jet alone; what both carry or share (missiles, flares, health) is gameplay. The four bot numbers named for one jet (its arrival speed, the two-circle speed, limiter off after the pass) went from the Bots page to a Bots page on that jet's tab. Changing from one jet to the other keeps the page, to compare them. Only what is shown moved: each value keeps its key and its place in the list, so saved values, replays and the lobby packet are as they were (no new protocol).
 
+## 2026-12-29: SAM sites need line of sight, and say less
+
+**Owner's ask.** "Remove the text on screen about the sam truck countdown. Just have a momentary "SAM site detected" and label the site on the map with "SAM". Also ensure SAM sites have line of sight to detect and launch at aircraft".
+
+**Decision (agent, on how).**
+
+- **Text.** All the SAM lines go, not only the countdown: the distance to their reach, IN SAM RANGE: TURN BACK and SAMS REACH EVERYWHERE too ("just have"). "SAM site detected" shows for 2.5 s when one comes up, once for the first ten together. The TSD still has the line of their reach, faint for the half minute before.
+- **Line of sight.** Until now a truck fired through mountains. Now the straight line from its mast to the jet must clear the ground, for the 4 s before the first missile and at each launch. Losing sight starts it over. A missile in flight is a heat seeker and does not need the truck.
+- **Trucks that hunt.** With line of sight alone a match could go on for ever: of the ground 16 to 30 km from the middle, 27% has a 1.2 km turn nobody sees at 60 m up. So from 7:45 a jet no truck has fired at for 15 s gets one on high ground near it. Where these stand depends on the fight, so snapshots carry them (1 byte, and 12 for each): protocol 43, replay version 26.
+
+**Measured,** Hard bots, 300 matches each, before → after: 1v1 median 338 → 338 s, longest 499 → 488 s, ended by trucks 38 → 38%, rate jet wins 48 → 48%; 2v2 median 295 → 295 s, longest 504 → 485 s, trucks 28 → 28%, rate jet 43 → 43%. Bots don't use mountains against the trucks, so nothing moves.
+
+**Can a jet hide?** Two test pilots that never shoot, start at 8:20 in valleys 25 km out and keep to ground no truck sees, 80 matches: without the hunting trucks 40 were still going at 30 minutes; with them all ended, the longest at 10:28.
+
+**Alternatives.** Trucks that ignore the ground beyond their circle: not what was asked. More trucks at fixed places: the ground repeats without end, so some valley is always left.
+
 ## 2026-12-29: The main derivatives are curves
 
 **Owner's asks.** "I want the game engine driven by control and stability derivatives (full plots)", then "each curve (and we don't need ALL of them, just the main ones) should be fit to a n-order polynomial" and "CL-alpha is the exception, as that should be the most complicated and needs historesis for the stall".
@@ -2180,4 +2198,4 @@ Balance benchmark (Hard bots), rate jet's share, single numbers (1,000 fights a 
 
 **Not done, and the owner's to decide:** letting the curves fly the stall in place of the scripted nose push and wing drop, and tuning the two jets further apart.
 
-The new sliders are sent online with the rest: 362 values, at worst 864 bytes of the 1,200 a lobby packet may have. Protocol 43, replay version 26.
+The new sliders are sent online with the rest: 362 values, at worst 864 bytes of the 1,200 a lobby packet may have. Protocol 45, replay version 28. (44 and 27 were kept free for other open work.)

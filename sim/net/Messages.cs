@@ -182,6 +182,8 @@ namespace AllTheCircles.Sim.Net
         public int Winner;
         public readonly List<AircraftState> Aircraft = new List<AircraftState>();
         public readonly List<GroundState> Ground = new List<GroundState>();
+        /// <summary>The SAM trucks a client can't work out for itself (<see cref="World.SamHunters"/>).</summary>
+        public readonly List<(Vector3 At, float Since)> Hunters = new List<(Vector3, float)>();
         public readonly List<MissileState> Missiles = new List<MissileState>();
         public readonly List<RoundState> Rounds = new List<RoundState>();
         /// <summary>Rounds that hit a jet or a ground target lately: owner, serial and the host tick (the client stops flying them there).</summary>
@@ -195,6 +197,7 @@ namespace AllTheCircles.Sim.Net
         private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 9 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, heat
         private const int GroundBytes = 1 + 2 + 12;
+        private const int HunterBytes = 8 + 4;
         private const int BlipBytes = 1 + 1 + 8 + 2 + 4;
         private const int MissileBytes = 2 + 1 + 1 + 2 + 1 + 12 + 6 + 2 + 1; // + lock
         private const int SpentBytes = 4;
@@ -209,6 +212,7 @@ namespace AllTheCircles.Sim.Net
             foreach (var a in w.Aircraft)
                 s.Aircraft.Add(AircraftState.Of(a, acks != null && acks.TryGetValue(a.Id, out int ack) ? ack : -1));
             foreach (var g in w.Ground) s.Ground.Add(new GroundState { Id = g.Id, Position = g.Position, Share = g.Share });
+            s.Hunters.AddRange(w.SamHunters);
             foreach (var m in w.Missiles)
             {
                 if (!m.Alive) continue;
@@ -256,9 +260,11 @@ namespace AllTheCircles.Sim.Net
             Sensors.Update(w);
         }
 
-        /// <summary>Puts the ground targets where this snapshot has them, with the health they have in it.</summary>
+        /// <summary>Puts what is on the ground where this snapshot has it: the SAM trucks that hunt, and the ground targets, with the health they have in it.</summary>
         public void ApplyGround(World w)
         {
+            w.SamHunters.Clear();
+            w.SamHunters.AddRange(Hunters);
             foreach (var s in Ground)
             {
                 var g = w.GetGround(s.Id);
@@ -274,6 +280,7 @@ namespace AllTheCircles.Sim.Net
             int n = HeaderBytes;
             foreach (var a in Aircraft) n += a.Id == forId || forId < 0 ? FullJetBytes : PackedJetBytes;
             n += 1 + Ground.Count * GroundBytes;
+            n += 1 + Hunters.Count * HunterBytes;
             n += 1;
             foreach (var (t, _, _) in Sweep) if (team < 0 || t == team) n += BlipBytes;
             return n + 3; // the missile, spent and round-group counts
@@ -324,6 +331,8 @@ namespace AllTheCircles.Sim.Net
                 w.U16(RoundResult.InSteps(g.Share));
                 w.Vec3(g.Position);
             }
+            w.U8(Hunters.Count);
+            foreach (var (at, since) in Hunters) { w.F32(at.X); w.F32(at.Z); w.F32(since); }
             int blips = w.Length;
             w.U8(0);
             int nb = 0;
@@ -491,6 +500,8 @@ namespace AllTheCircles.Sim.Net
             }
             n = r.U8();
             for (int i = 0; i < n && r.Ok; i++) s.Ground.Add(new GroundState { Id = r.U8(), Share = r.U16() / 65535f, Position = r.Vec3() });
+            n = r.U8();
+            for (int i = 0; i < n && r.Ok; i++) s.Hunters.Add((new Vector3(r.F32(), 0f, r.F32()), r.F32()));
             n = r.U8();
             for (int i = 0; i < n && r.Ok; i++)
             {
