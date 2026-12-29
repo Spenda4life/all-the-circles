@@ -2247,7 +2247,7 @@ Protocol 44, replay version 27.
 
 **Bots don't waste them.** They fire only with the target inside the missile's reach (`Aircraft.LockInRange`). In 360 Hard bot matches 9 of 3,676 missiles left from beyond 5.4 NM, the farthest from 6.6. In 1v1 they shoot 12% more, and early shots carry less lock: 6.7% kill, from 9.7%; 2v2 and free-for-all move less than a point. The HUD does not show that check to a player; a cue is on the roadmap.
 
-**The jets.** Benchmark with this and the flare change, rate jet's share: 49 / 67 / 35% (unrestricted, two-circle, one-circle; goals 50 / 70 / 30).
+**The jets.** Benchmark with this, the flare change and the derivative curves, rate jet's share: 50 / 67 / 34% (unrestricted, two-circle, one-circle; goals 50 / 70 / 30).
 
 **Known.** A missile's motor is seen from 5.4 NM (`SimConfig.WarnMotorRange`), so one fired from farther gives no warning until it is that near.
 

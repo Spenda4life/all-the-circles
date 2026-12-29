@@ -166,9 +166,9 @@ Each row is 3,000 fights: the first 3,000 seeds from 10001 whose jet draw is one
 
 | Condition | rate jet wins | Ended by the SAMs | Kills by rate jet: gun / missile / ground | Kills by radius jet: gun / missile / ground | First clean shot: rate jet / radius jet / none | First gun hit: rate jet / radius jet / none | Turn flown, deg/s on m: rate jet / radius jet | First to the six: rate jet / radius jet / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Set to two-circle | **66%** ±2 | 36% | 721 / 619 / 51 | 441 / 83 / 12 | 79% / 21% / 204 | 72% / 28% / 246 | 13.5 / 13.0 on 1056 / 511 | 52% / 48% / 881 | 18% | 286 / 290 | 89% | 71% |
-| Set to one-circle | **41%** ±2 | 54% | 125 / 185 / 140 | 759 / 124 / 43 | 39% / 61% / 402 | 20% / 80% / 125 | 16.5 / 14.5 on 690 / 457 | 18% / 82% / 1246 | 30% | 431 / 363 | 10% | 31% |
-| Today's game, nothing set | **52%** ±2 | 40% | 342 / 451 / 85 | 810 / 103 / 14 | 45% / 55% / 222 | 49% / 51% / 147 | 14.3 / 13.2 on 808 / 507 | 27% / 73% / 647 | 18% | 332 / 311 | 54% | 59% |
+| Set to two-circle | **64%** ±2 | 31% | 764 / 637 / 63 | 322 / 262 / 13 | 79% / 21% / 303 | 71% / 29% / 303 | 13.8 / 13.1 on 1038 / 494 | 55% / 45% / 967 | 20% | 272 / 278 | 89% | 71% |
+| Set to one-circle | **38%** ±2 | 48% | 129 / 253 / 124 | 702 / 331 / 21 | 41% / 59% / 515 | 21% / 79% / 180 | 16.6 / 14.6 on 684 / 452 | 19% / 81% / 1404 | 40% | 418 / 351 | 10% | 30% |
+| Today's game, nothing set | **50%** ±2 | 36% | 389 / 497 / 66 | 628 / 322 / 9 | 46% / 54% / 338 | 48% / 52% / 209 | 14.5 / 13.2 on 801 / 502 | 29% / 71% / 760 | 21% | 316 / 299 | 50% | 59% |
 
 ## Benchmark
 
@@ -176,37 +176,37 @@ In the set fights both bots go the set way round for the whole fight. They are s
 
 | Fights | rate jet wins | Goal | Ended by the SAMs | Went as set, of decided | rate jet wins, went as set or not | Turning time in the set circle |
 |---|---|---|---|---|---|---|
-| Unrestricted | **52%** ±2 | 50% | 40% | | 52% | |
-| Two-circle | **69%** ±2 | 70% | 36% | 88% (2,627) | 66% | 71% |
-| One-circle | **37%** ±2 | 30% | 54% | 88% (2,652) | 41% | 69% |
+| Unrestricted | **50%** ±2 | 50% | 36% | | 50% | |
+| Two-circle | **67%** ±2 | 70% | 31% | 85% (2,559) | 64% | 71% |
+| One-circle | **34%** ±2 | 30% | 48% | 86% (2,588) | 38% | 70% |
 
 ## Detail by row
 
-**Set to two-circle**: rate jet 1987, radius jet 1013, ended by the SAMs 1070. The longest took 526 s.
-- Kills: rate jet gun 721, missile 619, ground 51, collision 3, arena 593; radius jet gun 441, missile 83, ground 12, arena 477.
-- First clean shot a median 41 s after the first pass, first gun hit 34 s; whoever had the first clean shot won 70% of the 2796 decided fights with one. First to the six a median 156 s into the match. Match length median 286 s, mean 290 s.
-- The kill comes a median 227 s into the match when rate jet wins (middle half 122 to 430), 408 s when radius jet wins (229 to 446). The first pass is at a median 69 s.
-- Wins by the circle the first pass went into: two-circle 2627 decided fights, rate jet wins 69%; one-circle 326, radius jet wins 61%; no clear first turn 47.
+**Set to two-circle**: rate jet 1921, radius jet 1079, ended by the SAMs 935. The longest took 496 s.
+- Kills: rate jet gun 764, missile 637, ground 63, collision 3, arena 454; radius jet gun 322, missile 262, ground 13, collision 1, arena 481.
+- First clean shot a median 40 s after the first pass, first gun hit 34 s; whoever had the first clean shot won 70% of the 2697 decided fights with one. First to the six a median 152 s into the match. Match length median 272 s, mean 278 s.
+- The kill comes a median 212 s into the match when rate jet wins (middle half 118 to 403), 395 s when radius jet wins (225 to 437). The first pass is at a median 69 s.
+- Wins by the circle the first pass went into: two-circle 2559 decided fights, rate jet wins 67%; one-circle 326, radius jet wins 63%; no clear first turn 115.
 - Seat check: team 0 wins 50% ±2 of decided fights, whichever jet it flew.
-- Kills by the SAM sites: rate jet 593, radius jet 477; collisions 3.
+- Kills by the SAM sites: rate jet 454, radius jet 481; collisions 4.
 
 
-**Set to one-circle**: rate jet 1218, radius jet 1782, ended by the SAMs 1622. The longest took 542 s.
-- Kills: rate jet gun 125, missile 185, ground 140, arena 768; radius jet gun 759, missile 124, ground 43, collision 2, arena 854.
-- First clean shot a median 61 s after the first pass, first gun hit 15 s; whoever had the first clean shot won 59% of the 2598 decided fights with one. First to the six a median 239 s into the match. Match length median 431 s, mean 363 s.
-- The kill comes a median 437 s into the match when rate jet wins (middle half 349 to 451), 421 s when radius jet wins (228 to 449). The first pass is at a median 69 s.
-- Wins by the circle the first pass went into: two-circle 300 decided fights, rate jet wins 62%; one-circle 2652, radius jet wins 63%; no clear first turn 48.
-- Seat check: team 0 wins 51% ±2 of decided fights, whichever jet it flew.
-- Kills by the SAM sites: rate jet 768, radius jet 854; collisions 2.
+**Set to one-circle**: rate jet 1130, radius jet 1870, ended by the SAMs 1434. The longest took 517 s.
+- Kills: rate jet gun 129, missile 253, ground 124, collision 1, arena 623; radius jet gun 702, missile 331, ground 21, collision 5, arena 811.
+- First clean shot a median 63 s after the first pass, first gun hit 15 s; whoever had the first clean shot won 60% of the 2485 decided fights with one. First to the six a median 258 s into the match. Match length median 418 s, mean 351 s.
+- The kill comes a median 426 s into the match when rate jet wins (middle half 301 to 443), 409 s when radius jet wins (254 to 442). The first pass is at a median 69 s.
+- Wins by the circle the first pass went into: two-circle 297 decided fights, rate jet wins 52%; one-circle 2588, radius jet wins 66%; no clear first turn 115.
+- Seat check: team 0 wins 50% ±2 of decided fights, whichever jet it flew.
+- Kills by the SAM sites: rate jet 623, radius jet 811; collisions 6.
 
 
-**Today's game, nothing set**: rate jet 1569, radius jet 1431, ended by the SAMs 1193. The longest took 500 s.
-- Kills: rate jet gun 342, missile 451, ground 85, arena 691; radius jet gun 810, missile 103, ground 14, collision 2, arena 502.
-- First clean shot a median 49 s after the first pass, first gun hit 28 s; whoever had the first clean shot won 55% of the 2778 decided fights with one. First to the six a median 167 s into the match. Match length median 332 s, mean 311 s.
-- The kill comes a median 363 s into the match when rate jet wins (middle half 207 to 437), 303 s when radius jet wins (171 to 440). The first pass is at a median 69 s.
-- Wins by the circle the first pass went into: two-circle 1606 decided fights, rate jet wins 49%; one-circle 1347, radius jet wins 45%; no clear first turn 47.
-- Seat check: team 0 wins 51% ±2 of decided fights, whichever jet it flew.
-- Kills by the SAM sites: rate jet 691, radius jet 502; collisions 2.
+**Today's game, nothing set**: rate jet 1492, radius jet 1508, ended by the SAMs 1087. The longest took 486 s.
+- Kills: rate jet gun 389, missile 497, ground 66, collision 1, arena 539; radius jet gun 628, missile 322, ground 9, collision 1, arena 548.
+- First clean shot a median 49 s after the first pass, first gun hit 26 s; whoever had the first clean shot won 56% of the 2662 decided fights with one. First to the six a median 169 s into the match. Match length median 316 s, mean 299 s.
+- The kill comes a median 310 s into the match when rate jet wins (middle half 175 to 429), 319 s when radius jet wins (167 to 432). The first pass is at a median 69 s.
+- Wins by the circle the first pass went into: two-circle 1429 decided fights, rate jet wins 47%; one-circle 1454, radius jet wins 50%; no clear first turn 117.
+- Seat check: team 0 wins 50% ±2 of decided fights, whichever jet it flew.
+- Kills by the SAM sites: rate jet 539, radius jet 548; collisions 2.
 
 
 ## Definitions
