@@ -2192,3 +2192,5 @@ His two missiles again, with Bandit 7 flying the same turns: the first hits with
 Hard bots, the same seeds before and after: 2v2 (250 matches) missiles that kill 6.9 → 8.2%, turned off 25 → 14%, flared off 65 → 75%, 295 → 281 s; 1v1 (500) 4.8 → 6.3%, 31 → 18%, 62 → 73%, 296 → 289 s. SAMs beaten by a turn: 1 → 2% in 2v2, 1% in 1v1. `PullG` 15 gave 6.4% kills and 25 gave 10.6% (150 2v2s each).
 
 **Bots keep their early turn** (8 s or 2.2 NM). Turning later, now that a late break takes more, still loses more jets: 8.2% of missiles kill as it is, 8.6% from 5 s or 1 NM, 9.9% from 3.5 s.
+
+**With flares that fade with distance** (PR 286, measured on main with SAM line of sight, 200 matches each, share of missiles that kill): 2v2 main 7.0%, this 8.4%, those flares 9.1%, both 13.9%; 1v1 5.2, 5.1, 7.7 and 11.3%. The two add up to nearly what missiles did before Hard bots defended early (16 and 11%). `PullG` 15 with both gives 11.6 and 9.9%.
