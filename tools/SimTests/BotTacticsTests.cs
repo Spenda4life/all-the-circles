@@ -138,7 +138,7 @@ namespace AllTheCircles.Tests
         public void BotsToldWhichWayRoundKeepTheFightInOneKindOfCircle(bool two)
         {
             float same = 0f, opposite = 0f;
-            for (int seed = 1, flown = 0; flown < 16; seed++)
+            for (int seed = 1, flown = 0; flown < 48; seed++) // 16 were too few: 64 to 70% by luck
             {
                 var start = new MatchStart { Seed = seed, TeamSize = 1 };
                 var types = MatchSetup.Jets(start);

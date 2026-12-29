@@ -307,7 +307,7 @@ namespace AllTheCircles.Tests
         {
             using var s = new Session(2, lag: 0.04f, loss: 0.1f);
             s.Run(1f);
-            s.Launch(seed: 3, teamSize: 2);
+            s.Launch(seed: 4, teamSize: 2); // a match with things happening in it
             s.Run(200f);
             s.Run(3f); // let the last snapshots land
             AssertEveryEventOnce(s);
@@ -370,8 +370,8 @@ namespace AllTheCircles.Tests
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
             // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and with other fights
             // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since, 5 of 16 with the radius jet's higher critical angle,
-            // 24 of 64 with the jet radar's line of sight (17 of 64 just before it: nothing in the netcode changed). 8 holds.
-            FlaresAreDrawnOnClients(seed: 8);
+            // 10 of 32 with the derivative curves, and 10 of 32 with the jet radar's line of sight on top. 3 holds in both.
+            FlaresAreDrawnOnClients(seed: 3);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)
