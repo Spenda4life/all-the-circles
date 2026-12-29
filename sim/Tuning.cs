@@ -9,7 +9,9 @@ namespace AllTheCircles.Sim
     /// <summary>One number the dev menu can change while the game runs.</summary>
     public sealed class Tunable
     {
-        public string Key, Label, Page;
+        /// <summary>What saved files, replays and online play know it by, so it stays when a slider moves to another page.</summary>
+        public string Key;
+        public string Label, Page;
         public float Min, Max, Step, Default;
         public Func<float> Get;
         public Action<float> Apply;
@@ -35,6 +37,8 @@ namespace AllTheCircles.Sim
     {
         public static readonly List<Tunable> All = new List<Tunable>();
         public static readonly List<string> Pages = new List<string>();
+        /// <summary>The dev menu's tab for everything that is not one jet's own. The other tabs are the jets, by name.</summary>
+        public const string GameplayTab = "Gameplay";
 
         static Tuning()
         {
@@ -175,11 +179,11 @@ namespace AllTheCircles.Sim
             Add("General", "SAM sites: first one inside the circle at (s)", 60, 1200, 5, () => SimConfig.SamInnerTime, v => SimConfig.SamInnerTime = v);
             Add("General", "SAM sites: then one every (s)", 1, 120, 1, () => SimConfig.SamInnerEvery, v => SimConfig.SamInnerEvery = v);
             Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
-            // Each jet's own circle. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
-            Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v);
-            Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v);
-            Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v);
-            Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v);
+            // Each jet's own circle, on that jet's tab. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
+            Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v, JetPage(AircraftDefs.RateJet, BotsPage));
+            Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v, JetPage(AircraftDefs.RateJet, BotsPage));
+            Add("Bots", "Radius jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotTightArrive, v => SimConfig.BotTightArrive = v, JetPage(AircraftDefs.RadiusJet, BotsPage));
+            Add("Bots", "Radius jet: limiter off after the pass (s)", 0, 30, 1, () => SimConfig.BotLimiterOff, v => SimConfig.BotLimiterOff = v, JetPage(AircraftDefs.RadiusJet, BotsPage));
             Add("Bots", "No burner with an armed nose behind within (deg)", 0, 90, 5, () => SimConfig.BotBurnerOff, v => SimConfig.BotBurnerOff = v);
             // Attack and defend: the bots' two main levers (sim/BotAirfield.cs), and no more: the lobby packet has room for one more shared value (OnlineTests).
             Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
@@ -195,6 +199,31 @@ namespace AllTheCircles.Sim
 
         /// <summary>The dev menu page of a jet's own numbers of one kind: "Rate lift".</summary>
         public static string JetPage(AircraftDef jet, string kind) => jet.Name.Split(' ')[0] + " " + kind;
+
+        /// <summary>The dev menu's tabs, in order: each jet, then gameplay.</summary>
+        public static IEnumerable<string> Tabs()
+        {
+            foreach (var jet in AircraftDefs.All) yield return jet.Name;
+            yield return GameplayTab;
+        }
+
+        /// <summary>The tab a page is on: the jet it belongs to, or gameplay.</summary>
+        public static string TabOf(string page)
+        {
+            foreach (var jet in AircraftDefs.All) if (page.StartsWith(JetPage(jet, ""), StringComparison.Ordinal)) return jet.Name;
+            return GameplayTab;
+        }
+
+        /// <summary>A page's name on its tab, where the jet's goes without saying: "Rate lift" is "Lift".</summary>
+        public static string ShortName(string page)
+        {
+            foreach (var jet in AircraftDefs.All)
+            {
+                string own = JetPage(jet, "");
+                if (page.StartsWith(own, StringComparison.Ordinal)) return char.ToUpperInvariant(page[own.Length]) + page.Substring(own.Length + 1);
+            }
+            return page;
+        }
 
         /// <summary>One jet's every flight number, on its own pages: "Rate lift", "Rate drag"...</summary>
         private static void AddJet(AircraftDef def)
@@ -302,6 +331,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>The name, after the jet's, of the page that sets its lift plot (the dev menu draws the plot there).</summary>
         public const string LiftPage = "lift";
+        private const string BotsPage = "bots";
 
         /// <summary>Extra values owned by the game layer (the camera).</summary>
         public static void AddExternal(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
@@ -311,10 +341,12 @@ namespace AllTheCircles.Sim
             All[All.Count - 1].Local = true;
         }
 
-        private static void Add(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)
+        /// <summary><paramref name="shownOn"/> is the page it is shown on, when that is not the one in its key.</summary>
+        private static void Add(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply, string shownOn = null)
         {
-            if (!Pages.Contains(page)) Pages.Add(page);
-            All.Add(new Tunable { Key = page + "." + label, Page = page, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
+            shownOn ??= page;
+            if (!Pages.Contains(shownOn)) Pages.Add(shownOn);
+            All.Add(new Tunable { Key = page + "." + label, Page = shownOn, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
         }
 
         public static int ChangedCount
