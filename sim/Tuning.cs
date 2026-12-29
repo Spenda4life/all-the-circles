@@ -187,6 +187,8 @@ namespace AllTheCircles.Sim
             Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
             Add("Airfield", "Bots: missiles kept for the defenders", 0, 12, 1, () => SimConfig.BotFieldKeep, v => SimConfig.BotFieldKeep = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
+            // Each jet's stability and control curves, last for the same reason.
+            foreach (var jet in AircraftDefs.All) AddCurves(jet);
         }
 
         private static IEnumerable<AircraftDef> Jets()
@@ -260,26 +262,27 @@ namespace AllTheCircles.Sim
             On(drag, "Burner boost fades from alpha (deg)", 0, 20, 0.5f, () => f.BoostFadeAlpha * d, v => f.BoostFadeAlpha = v / d);
             On(drag, "Engine spool time (s)", 0.1f, 6, 0.1f, () => f.SpoolTime, v => f.SpoolTime = v);
 
-            const string moments = "moments";
+            // The first point of each curve (at 0 degrees); the rest are on the curves page (AddCurves).
+            const string moments = MomentsPage;
             On(moments, "CYb: side force from sideslip (/rad)", -3, 0, 0.05f, () => f.CYb, v => f.CYb = v);
             On(moments, "CYp: from roll rate", -2, 2, 0.05f, () => f.CYp, v => f.CYp = v);
             On(moments, "CYr: from yaw rate", -2, 2, 0.05f, () => f.CYr, v => f.CYr = v);
             On(moments, "CYda: from ailerons (/rad)", -1, 1, 0.01f, () => f.CYda, v => f.CYda = v);
             On(moments, "CYdr: from rudder (/rad)", -1, 1, 0.01f, () => f.CYdr, v => f.CYdr = v);
-            On(moments, "Clb: roll from sideslip (/rad)", -0.4f, 0.2f, 0.005f, () => f.Clb, v => f.Clb = v);
-            On(moments, "Clp: roll damping", -1.5f, 0, 0.01f, () => f.Clp, v => f.Clp = v);
+            On(moments, "Clb: roll from sideslip (/rad)", -0.4f, 0.2f, 0.005f, () => f.Clb[0], v => f.Clb[0] = v);
+            On(moments, "Clp: roll damping", -1.5f, 0, 0.01f, () => f.Clp[0], v => f.Clp[0] = v);
             On(moments, "Clr: roll from yaw rate", -1, 1, 0.01f, () => f.Clr, v => f.Clr = v);
-            On(moments, "Clda: aileron power (/rad)", 0.02f, 1, 0.01f, () => f.Clda, v => f.Clda = v);
+            On(moments, "Clda: aileron power (/rad)", 0.02f, 1, 0.01f, () => f.Clda[0], v => f.Clda[0] = v);
             On(moments, "Cldr: roll from rudder (/rad)", -0.2f, 0.2f, 0.005f, () => f.Cldr, v => f.Cldr = v);
             On(moments, "Cm0: nose-up trim", -0.1f, 0.1f, 0.002f, () => f.Cm0, v => f.Cm0 = v);
-            On(moments, "Cma: pitch stability (/rad, - is stable)", -2, 0.5f, 0.01f, () => f.Cma, v => f.Cma = v);
-            On(moments, "Cmq: pitch damping", -20, 0, 0.1f, () => f.Cmq, v => f.Cmq = v);
-            On(moments, "Cmde: elevator power (/rad)", 0.1f, 3, 0.05f, () => f.Cmde, v => f.Cmde = v);
-            On(moments, "Cnb: yaw stability (/rad, + is stable)", -0.1f, 0.6f, 0.01f, () => f.Cnb, v => f.Cnb = v);
+            On(moments, "Cma: pitch stability (/rad, - is stable)", -2, 0.5f, 0.01f, () => f.Cma[0], v => f.Cma[0] = v);
+            On(moments, "Cmq: pitch damping", -20, 0, 0.1f, () => f.Cmq[0], v => f.Cmq[0] = v);
+            On(moments, "Cmde: elevator power (/rad)", 0.1f, 3, 0.05f, () => f.Cmde[0], v => f.Cmde[0] = v);
+            On(moments, "Cnb: yaw stability (/rad, + is stable)", -0.1f, 0.6f, 0.01f, () => f.Cnb[0], v => f.Cnb[0] = v);
             On(moments, "Cnp: yaw from roll rate", -1, 1, 0.01f, () => f.Cnp, v => f.Cnp = v);
-            On(moments, "Cnr: yaw damping", -3, 0, 0.05f, () => f.Cnr, v => f.Cnr = v);
+            On(moments, "Cnr: yaw damping", -3, 0, 0.05f, () => f.Cnr[0], v => f.Cnr[0] = v);
             On(moments, "Cnda: yaw from ailerons (/rad)", -0.2f, 0.2f, 0.005f, () => f.Cnda, v => f.Cnda = v);
-            On(moments, "Cndr: rudder power (/rad)", 0.02f, 0.5f, 0.01f, () => f.Cndr, v => f.Cndr = v);
+            On(moments, "Cndr: rudder power (/rad)", 0.02f, 0.5f, 0.01f, () => f.Cndr[0], v => f.Cndr[0] = v);
             On(moments, "Roll inertia (t m2)", 2, 100, 0.5f, () => f.RollInertia / 1000f, v => f.RollInertia = v * 1000f);
             On(moments, "Pitch inertia (t m2)", 10, 400, 1, () => f.PitchInertia / 1000f, v => f.PitchInertia = v * 1000f);
             On(moments, "Yaw inertia (t m2)", 10, 400, 1, () => f.YawInertia / 1000f, v => f.YawInertia = v * 1000f);
@@ -329,7 +332,39 @@ namespace AllTheCircles.Sim
 
         /// <summary>The name, after the jet's, of the page that sets its lift plot (the dev menu draws the plot there).</summary>
         public const string LiftPage = "lift";
+        /// <summary>The page that sets each stability and control curve past its first point, and draws them.</summary>
+        public const string CurvesPage = "curves";
+        private const string MomentsPage = "moments";
         private const string BotsPage = "bots";
+
+        /// <summary>The points of a jet's curves past the first. A step is coarse enough that a point costs the lobby packet a byte.</summary>
+        private static void AddCurves(AircraftDef def)
+        {
+            var f = def.Frame;
+            foreach (string name in Airframe.CurveNames)
+            {
+                (float min, float max, float step) = name switch
+                {
+                    "Cma" => (-1.5f, 0.5f, 0.02f), "Cmq" => (-15f, 0f, 0.2f), "Cmde" => (0.1f, 1.5f, 0.02f),
+                    "Clb" => (-0.3f, 0.1f, 0.005f), "Clp" => (-1f, 0.5f, 0.02f), "Clda" => (0.02f, 0.5f, 0.01f),
+                    "Cnb" => (-0.7f, 0.5f, 0.02f), "Cnr" => (-3f, 0f, 0.05f),
+                    _ => (0.02f, 0.5f, 0.01f), // Cndr
+                };
+                for (int i = 1; i < Derivative.PointAngles.Length; i++)
+                {
+                    int k = i;
+                    Add(JetPage(def, CurvesPage), $"{name} at {Derivative.PointAngles[k]:0} deg", min, max, step, () => f.Curve(name)[k], v => f.Curve(name)[k] = v);
+                }
+            }
+        }
+
+        /// <summary>The sliders that set one curve of a jet, from its first point on.</summary>
+        public static List<Tunable> CurvePoints(AircraftDef jet, string name)
+        {
+            string first = JetPage(jet, MomentsPage), rest = JetPage(jet, CurvesPage);
+            return All.FindAll(t => t.Page == first && t.Label.StartsWith(name + ":", StringComparison.Ordinal)
+                                 || t.Page == rest && t.Label.StartsWith(name + " at ", StringComparison.Ordinal));
+        }
 
         /// <summary>Extra values owned by the game layer (the camera).</summary>
         public static void AddExternal(string page, string label, float min, float max, float step, Func<float> get, Action<float> apply)

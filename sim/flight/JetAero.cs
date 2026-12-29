@@ -8,6 +8,8 @@ namespace AllTheCircles.Sim.Flight
     /// </summary>
     public static class JetAero
     {
+        private static Derivative C(float at0, float at20, float at40, float at60) => new Derivative(at0, at20, at40, at60);
+
         // ------------------------------------------------------------------ the rate jet
         /// <summary>Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.</summary>
         public static Airframe RateJet() => new Airframe
@@ -25,20 +27,24 @@ namespace AllTheCircles.Sim.Flight
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.17f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            // The main derivatives, at 0, 20, 40 and 60 degrees of angle of attack, a cubic through them: fitted to the F-16's
+            // (NASA TP-1538), scaled to the number this jet had at every angle before, now its value at 0 (docs/decisions.md)
             // Side force, CY
             CYb = -0.9f, CYp = 0f, CYr = 0f, CYda = 0f, CYdr = 0f,
             // Roll, Cl
-            Clb = -0.06f, Clp = -0.35f, Clr = 0f, Clda = 0.24f, Cldr = 0f,
+            Clb = C(-0.06f, -0.1f, -0.06f, -0.055f), Clp = C(-0.35f, -0.31f, -0.2f, -0.2f), Clr = 0f,
+            Clda = C(0.24f, 0.21f, 0.09f, 0.04f), Cldr = 0f,
             // Pitch, Cm
-            Cm0 = 0f, Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f,
+            Cm0 = 0f, Cma = C(-0.25f, -0.215f, -0.245f, -0.295f), Cmq = C(-4.5f, -5.3f, -8.2f, -9.8f), Cmde = C(0.85f, 0.84f, 0.61f, 0.15f),
             // Yaw, Cn
-            Cnb = 0.14f, Cnp = 0f, Cnr = -1.0f, Cnda = 0f, Cndr = 0.24f,
+            Cnb = C(0.14f, 0.09f, -0.115f, -0.04f), Cnp = 0f, Cnr = C(-1.0f, -1.3f, -1.7f, -0.6f), Cnda = 0f,
+            Cndr = C(0.24f, 0.24f, 0.17f, 0.02f),
             // Control surfaces (rad, rad/s)
             SurfaceLimit = 0.45f, SurfaceRate = 2.1f,
             // Flow separation and the stall
             LeadingEdgeStart = 0.21f, LeadingEdgeFull = 0.349f, SuctionLost = 0.75f, BreakAngle = 0.61f, ReattachAngle = 0.21f,
             BreakTime = 0.2f, RecoverSpeed = 1.3f, StallMinTime = 1.2f, LongestHang = 3f, SeparationLag = 0f, SeparationDelay = 0f,
-            StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.4f,
+            StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.085f, WingDropTime = 0.5f, StallPitchBreak = 0.42f,
             StallDive = 0.8f,
             // Engine (N at sea level)
             DryThrust = 113000f, BurnerThrust = 251500f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
@@ -72,20 +78,24 @@ namespace AllTheCircles.Sim.Flight
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            // The main derivatives, at 0, 20, 40 and 60 degrees, set as the rate jet's are but to the F/A-18's (HARV flight tests).
+            // Not Cma: the Hornet's falls so steeply past 30 degrees that the elevator could not take this jet to its stall
             // Side force, CY
             CYb = -0.9f, CYp = 0f, CYr = 0f, CYda = 0f, CYdr = 0f,
             // Roll, Cl
-            Clb = -0.06f, Clp = -0.35f, Clr = 0f, Clda = 0.24f, Cldr = 0f,
+            Clb = C(-0.06f, -0.075f, -0.055f, -0.045f), Clp = C(-0.35f, -0.305f, -0.205f, -0.14f), Clr = 0f,
+            Clda = C(0.24f, 0.195f, 0.085f, 0.06f), Cldr = 0f,
             // Pitch, Cm
-            Cm0 = 0f, Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f,
+            Cm0 = 0f, Cma = C(-0.25f, -0.25f, -0.28f, -0.5f), Cmq = C(-4.5f, -6.8f, -8.8f, -2f), Cmde = C(0.85f, 0.82f, 0.62f, 0.19f),
             // Yaw, Cn
-            Cnb = 0.175f, Cnp = 0f, Cnr = -1.25f, Cnda = 0f, Cndr = 0.15f,
+            Cnb = C(0.175f, 0.115f, -0.16f, -0.62f), Cnp = 0f, Cnr = C(-1.25f, -1.3f, -1.45f, -1.55f), Cnda = 0f,
+            Cndr = C(0.15f, 0.11f, 0.065f, 0.1f),
             // Control surfaces (rad, rad/s)
             SurfaceLimit = 0.45f, SurfaceRate = 2.1f,
             // Flow separation and the stall
             LeadingEdgeStart = 0.21f, LeadingEdgeFull = 0.349f, SuctionLost = 0.6f, BreakAngle = 0.716f, ReattachAngle = 0.21f,
             BreakTime = 0.2f, RecoverSpeed = 1.3f, StallMinTime = 1.8f, LongestHang = 3f, SeparationLag = 0f, SeparationDelay = 0f,
-            StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.4f,
+            StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.44f,
             StallDive = 0.8f,
             // Engine (N at sea level)
             DryThrust = 61500f, BurnerThrust = 136900f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
