@@ -290,7 +290,8 @@ namespace AllTheCircles.Game
                 _tsdSlice[1] = At(beam - glow * i / slices, far);
                 _tsdSlice[2] = At(beam - glow * (i + 1) / slices, far);
                 var c = new Color(HudGreen, 0.38f * (1f - (i + 0.5f) / slices));
-                foreach (var part in Geometry2D.IntersectPolygons(_tsdSlice, plot)) if (part.Length > 2) DrawColoredPolygon(part, c);
+                foreach (var part in Geometry2D.IntersectPolygons(_tsdSlice, plot)) // a fan, not DrawColoredPolygon: that logs an error for a sliver
+                    for (int k = 2; k < part.Length; k++) DrawPrimitive(new[] { part[0], part[k - 1], part[k] }, new[] { c, c, c }, new[] { Vector2.Zero, Vector2.Zero, Vector2.Zero });
             }
             foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { _tsdSlice[0], At(beam, far) }, plot)) DrawPolyline(part, new Color(HudGreen, 0.95f), 2f * _scale, true);
         }
