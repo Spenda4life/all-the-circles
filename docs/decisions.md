@@ -2183,7 +2183,7 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 - **One check for line of sight,** `Terrain.Clear`, shared with the SAM sites. It steps far while the line is high over the ground.
 - **Bot wingmen fly closer,** 90 m out and 60 m back a place (120 and 80), and hold it more firmly. They had been settling well behind their place, which 200 m mostly hid. Behind a level leader, all four now stay one blip all the time (17% of it before the change, at 200 m). Behind a leader turning at random, 200 one-minute flights: 40% of the time (17% before), with one mid-air (none before).
 
-@@MEASURED@@
+**Measured,** Hard bots, balance benchmark at 1,000 fights a row (±3), rate jet's share before → after: two-circle 66 → 65%, one-circle 43 → 39%, nothing set 52 → 51%. `BalanceHarness 40`, before → after: 1v1 fights last 282 → 270 s, 2v2 195 → 169 s, 4v4 171 → 183 s, with no trend in how they end. The first merge comes at the same time (70 and 66 s), as bots fly to where the enemy should be when they see nobody. Bot teams with no person leading don't fly formation on purpose.
 
 **Alternatives.** A cell that widens with range, as a real radar's does: harder to learn than one number, as in 2026-12-22.
 
