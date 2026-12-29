@@ -218,28 +218,74 @@ namespace AllTheCircles.Tests
         [Test]
         public void AFlareTakesMoreTheCloserTheMissile()
         {
-            float far = OnePair(3500f), near = OnePair(400f);
-            Assert.That(far, Is.EqualTo(K.FlareChunk).Within(0.3f), "x1 at 7 s out");
-            Assert.That(near, Is.EqualTo(K.FlareChunk * K.FlareClose).Within(0.3f), "x3 under a second out");
+            const float nm = 1852f;
+            Assert.That(OnePair(0.2f * nm), Is.EqualTo(K.FlareChunk).Within(0.02f), "all of it inside 0.5 NM");
+            Assert.That(OnePair(nm), Is.EqualTo(K.FlareChunk / 2f).Within(0.05f), "half at 1 NM");
+            Assert.That(OnePair(2f * nm), Is.InRange(0.01f, K.FlareChunk * 0.05f), "almost nothing at 2 NM");
+            float last = 1f;
+            for (float d = 0.5f; d <= 5f; d += 0.05f) // smooth: no step anywhere
+            {
+                float s = World.FlareStrength(d * nm);
+                Assert.That(s, Is.InRange(last - 0.1f, last).And.GreaterThan(0f), $"{d} NM");
+                last = s;
+            }
+        }
+
+        /// <summary>Owner, 2026-12-29: one burst is for the nearest missile, not for all five on you.</summary>
+        [Test]
+        public void ABurstBeatsTheNearestOfFiveMissilesNotAllOfThem()
+        {
+            var (w, them, pilot, m) = Incoming(926f);
+            var all = new List<Missile> { m };
+            for (int i = 1; i < 5; i++)
+            {
+                var pos = m.Position - SimMath.Forward * (926f * i);
+                var more = new Missile { Id = 900 + i, Def = m.Def, TargetId = them.Id, TrackId = them.Id, Position = pos, PrevPosition = pos, Velocity = SimMath.Forward * 530f, Mass = 80f, Age = 2f, Lock = 100f };
+                all.Add(more);
+                w.Missiles.Add(more);
+            }
+            m.Velocity = SimMath.Forward * 530f;
+            pilot.Input.Flares = true;
+            T.Run(w, 2f);
+            Assert.That(all[0].Beaten, Is.True, "the nearest");
+            Assert.That(all.Skip(2).Select(x => x.Lock), Is.All.GreaterThan(60f), "1.5 NM and farther");
+        }
+
+        /// <summary>Owner, 2026-12-29: 60 flares break almost anything.</summary>
+        [Test]
+        public void SixtyFlaresBreakAFullLockAMileOut()
+        {
+            var (w, them, pilot, m) = Incoming(1852f, K.Max);
+            pilot.Input.Flares = true;
+            int before = them.Flares;
+            while (before - them.Flares < 60)
+            {
+                m.Position = m.PrevPosition = them.Position - SimMath.Forward * 1852f; // held there
+                m.Velocity = them.Velocity + SimMath.Forward * 300f;
+                w.Tick(SimConfig.Dt);
+            }
+            Assert.That(m.Beaten, Is.True);
         }
 
         [Test]
-        public void AHeldBurstSnowballs()
+        public void AHeldBurstKeepsGrowing()
         {
-            var (w, _, pilot, m) = Incoming(3500f);
+            var (w, _, pilot, m) = Incoming(400f);
             w.Tick(SimConfig.Dt);
-            float start = m.Lock;
             pilot.Input.Flares = true;
-            var chunks = new System.Collections.Generic.List<float>();
-            for (int i = 0; i < 6; i++)
+            var chunks = new List<float>();
+            for (int i = 0; i < 150; i++)
             {
-                float before = m.Lock;
-                T.Run(w, WeaponDefs.Flare.Interval);
-                chunks.Add(before - m.Lock);
+                m.Lock = 100f;
+                m.Position = m.PrevPosition = w.Aircraft[1].Position - SimMath.Forward * 400f; // held inside full strength
+                m.Velocity = w.Aircraft[1].Velocity + SimMath.Forward * 300f;
+                int flares = w.Aircraft[1].Flares;
+                w.Tick(SimConfig.Dt);
+                if (w.Aircraft[1].Flares < flares) chunks.Add(100f - m.Lock);
             }
-            Assert.That(chunks.Last(), Is.GreaterThan(chunks.First() * 2.5f), "later pairs in the burst take more");
-            Assert.That(chunks.Max(), Is.LessThanOrEqualTo(K.FlareChunk * K.BurstCap * K.FlareClose + 0.5f), "capped");
-            Assert.That(start - m.Lock, Is.GreaterThan(10f));
+            Assert.That(chunks.Count, Is.GreaterThan(18));
+            for (int i = 1; i < chunks.Count; i++)
+                Assert.That(chunks[i], Is.EqualTo(chunks[i - 1] * K.FlareBurst).Within(1).Percent, $"pair {i + 1}: no cap");
         }
 
         /// <summary>What a pull of the jet's takes off a missile that far behind in <paramref name="seconds"/>.</summary>

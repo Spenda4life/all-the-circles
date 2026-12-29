@@ -69,8 +69,10 @@ namespace AllTheCircles.Sim
             Add("Lock", "Tone at", 1, 150, 1, () => k.Tone, v => k.Tone = v);
             Add("Lock", "In flight: added by heat (/s per point)", 0, 60, 1, () => k.HeatFeed, v => k.HeatFeed = v);
             Add("Lock", "In flight: taken at its hardest pull (/s)", 0, 300, 5, () => k.PullDrain, v => k.PullDrain = v);
-            Add("Lock", "Flare chunk", 0, 20, 0.25f, () => k.FlareChunk, v => k.FlareChunk = v);
-            Add("Lock", "Flare burst (x per pair)", 1, 3, 0.05f, () => k.FlareBurst, v => k.FlareBurst = v);
+            Add("Lock", "Flare chunk (a pair, up close)", 0, 20, 0.25f, () => k.FlareChunk, v => k.FlareChunk = v);
+            Add("Lock", "Flares: each pair x the last", 1, 1.4f, 0.01f, () => k.FlareBurst, v => k.FlareBurst = v);
+            Add("Lock", "Flares: full strength inside (NM)", 0, 2, 0.05f, () => k.FlareFull / 1852f, v => k.FlareFull = v * 1852f);
+            Add("Lock", "Flares: half strength at (NM)", 0.1f, 5, 0.05f, () => k.FlareHalf / 1852f, v => k.FlareHalf = v * 1852f);
 
             // What a jet carries, the same for both: read from the rate jet, set on every jet.
             var d = AircraftDefs.RateJet;
@@ -83,6 +85,7 @@ namespace AllTheCircles.Sim
             Add("Flares", "Bots: start at seconds to impact", 0.5f, 6, 0.1f, () => fl.BotFirst, v => fl.BotFirst = v);
             Add("Flares", "Bots: stop at seconds to impact", 0, 2, 0.1f, () => fl.BotLast, v => fl.BotLast = v);
             Add("Flares", "Hard bots: start early by (x the lock to take off)", 0, 4, 0.1f, () => fl.BotMargin, v => fl.BotMargin = v);
+            Add("Flares", "Hard bots: never early from beyond (NM)", 0, 5, 0.1f, () => fl.BotFarthest / 1852f, v => fl.BotFarthest = v * 1852f);
 
             var g = WeaponDefs.Gun;
             Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
