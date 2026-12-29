@@ -173,9 +173,9 @@ namespace AllTheCircles.Sim
         // lining up after a launch off its lead, the shooter's error, and free. So a jet flying straight takes nothing.
         public float PullShare = 2f;
         public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
-        // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, almost
-        // useless past 2 NM (4%). A smooth curve between (World.FlareStrength).
-        public float FlareFull = 0.5f * 1852f, FlareHalf = 1852f; // m
+        // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, nothing
+        // from 1.5 NM. A smooth curve between (World.FlareStrength).
+        public float FlareFull = 0.5f * 1852f, FlareNone = 1.5f * 1852f; // m
         public float FlareBurst = 1.13f;   // each of your flare pairs still burning multiplies a new one's chunk by this, with no cap (owner, 2026-12-29)
     }
 

@@ -574,12 +574,12 @@ namespace AllTheCircles.Sim
             return k.FlareChunk * stack * FlareStrength(distance);
         }
 
-        /// <summary>1 out to <see cref="LockDef.FlareFull"/>, a half at <see cref="LockDef.FlareHalf"/>, then falling with the cube of the distance toward nothing.</summary>
+        /// <summary>1 out to <see cref="LockDef.FlareFull"/>, 0 from <see cref="LockDef.FlareNone"/>, and a smooth S between: a half midway.</summary>
         public static float FlareStrength(float distance)
         {
             var k = WeaponDefs.Lock;
-            float past = Math.Max(0f, distance - k.FlareFull) / Math.Max(k.FlareHalf - k.FlareFull, 1f);
-            return 1f / (1f + past * past * past);
+            float past = SimMath.Clamp01((distance - k.FlareFull) / Math.Max(k.FlareNone - k.FlareFull, 1f));
+            return 1f - past * past * (3f - 2f * past);
         }
 
         /// <summary>Of the pair just dropped, the one thrown farther off the missile's line: the harder turn to see.</summary>

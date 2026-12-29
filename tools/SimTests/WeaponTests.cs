@@ -30,7 +30,7 @@ namespace AllTheCircles.Tests
             Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed), Is.EqualTo((3f, 0.1f, 0.1f, 10f)), "heat");
             Assert.That((k.PullDrain, k.PullG, k.PullShare), Is.EqualTo((100f, 13f, 2f)), "the drain from the g the missile needs");
             Assert.That((k.FlareChunk, k.FlareBurst), Is.EqualTo((2.4f, 1.13f)), "each pair in a burst takes 1.13 times the last, with no cap");
-            Assert.That((k.FlareFull, k.FlareHalf), Is.EqualTo((926f, 1852f)), "flares: full strength inside 0.5 NM, half at 1 NM");
+            Assert.That((k.FlareFull, k.FlareNone), Is.EqualTo((926f, 2778f)), "flares: full strength inside 0.5 NM, nothing from 1.5 NM");
             Assert.That((AircraftDefs.Get(0).Missiles, AircraftDefs.Get(0).Flares), Is.EqualTo((4, 120)));
             Assert.That(WeaponDefs.Flare.BurnTime, Is.EqualTo(3f), "flares burn out over 3 s");
             Assert.That(WeaponDefs.Flare.Interval, Is.EqualTo(0.1f), "a pair every 0.1 s while held");

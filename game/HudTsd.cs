@@ -336,13 +336,14 @@ namespace AllTheCircles.Game
             return false;
         }
 
-        private const float SamTurn = 4f;                 // s a site's radar takes to go round
-        private const float SamGlow = 1.1f;               // rad the glow trails behind it
+        private const float SamTurn = 0.7f;               // s a site's radar takes to go round
+        private const float SamFade = 2.2f;               // s what it lit takes to fade
+        private const float SamPause = 5f;                // s from one sweep to the next
         private readonly Vector2[] _tsdWedge = new Vector2[3];
 
         /// <summary>
-        /// The SAM sites: a square with a cross in it for each truck, and its radar going round it, as far as its missiles reach (owner,
-        /// 2026-12-29: the range at a glance, without a circle). It fades in just before a truck comes up, so nobody is caught by it.
+        /// The SAM sites: a square with a cross in it for each truck, and now and then one quick, faint turn of its radar, as far as its
+        /// missiles reach, that fades (owner, 2026-12-29: the range at a glance, subtle, no circle). Fainter just before a truck comes up.
         /// </summary>
         private void DrawTsdSams(World w, Aircraft me, float z)
         {
@@ -364,23 +365,27 @@ namespace AllTheCircles.Game
                 var middle = On(0f, 0f);
                 if (!_tsdPlot.Grow(reach * _tsdPpm).HasPoint(middle)) continue;
                 bool inside = _tsdPlot.Grow(-reach * _tsdPpm).HasPoint(middle);
-                float strength = time < since ? 0.4f : 1f, beam = Mathf.Tau * (time / SamTurn + i * 0.382f); // each at its own point of the turn
-                const int slices = 9;
+                float strength = time < since ? 0.5f : 1f, age = (time + i * 0.382f * SamPause) % SamPause; // s since its turn began; each site at its own moment
+                if (age > SamTurn + SamFade) continue;
+                const int slices = 32;
                 _tsdWedge[0] = middle;
                 for (int k = 0; k < slices; k++)
                 {
-                    _tsdWedge[1] = On(beam - SamGlow * k / slices, reach);
-                    _tsdWedge[2] = On(beam - SamGlow * (k + 1) / slices, reach);
-                    float left = 1f - (k + 0.5f) / slices;
-                    var c = new Color(Amber, 0.22f * strength * left);
+                    float lit = age - SamTurn * (k + 1) / slices; // s since the beam passed this slice
+                    if (lit < 0f || lit > SamFade) continue;
+                    _tsdWedge[1] = On(Mathf.Tau * k / slices, reach);
+                    _tsdWedge[2] = On(Mathf.Tau * (k + 1) / slices, reach);
+                    float left = (1f - lit / SamFade) * (1f - lit / SamFade) * strength;
+                    var c = new Color(Amber, 0.07f * left);
                     if (inside) DrawPrimitive(_tsdWedge, new[] { c, c, c }, none);
                     else
                         foreach (var part in Geometry2D.IntersectPolygons(_tsdWedge, plot)) // triangles, not DrawColoredPolygon: that logs an error for a sliver
                             for (int j = 2; j < part.Length; j++) DrawPrimitive(new[] { part[0], part[j - 1], part[j] }, new[] { c, c, c }, none);
-                    // The rim, only where the glow is: how far it reaches.
-                    foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { _tsdWedge[1], _tsdWedge[2] }, plot)) DrawPolyline(part, new Color(Amber, 0.8f * strength * left), 1.5f * _scale, true);
+                    // The rim, only while it is lit: how far it reaches.
+                    foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { _tsdWedge[1], _tsdWedge[2] }, plot)) DrawPolyline(part, new Color(Amber, 0.35f * left), _scale, true);
                 }
-                foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { middle, On(beam, reach) }, plot)) DrawPolyline(part, new Color(Amber, 0.75f * strength), 1.5f * _scale, true);
+                if (age < SamTurn)
+                    foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { middle, On(Mathf.Tau * age / SamTurn, reach) }, plot)) DrawPolyline(part, new Color(Amber, 0.35f * strength), _scale, true);
             }
             var text = (_view.TsdLarge ? _label : _small).With(Amber);
             for (int i = 0; i < SamSites.Most; i++)
