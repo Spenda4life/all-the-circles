@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
@@ -12,7 +14,8 @@ namespace AllTheCircles.Game
         public System.Action OnClose;
         private const string SavePath = "user://tuning.txt";
         private const string DonutPage = "Speed donut";
-        private int _page;
+        private string _tab, _page;
+        private readonly Dictionary<string, string> _lastPage = new Dictionary<string, string>(); // by tab
         private string _note;
         private ulong _noteUntil;
 
@@ -60,9 +63,31 @@ namespace AllTheCircles.Game
         {
             Visible = Open;
             if (!Visible) return;
-            int n = Tuning.Pages.Count;
-            _page = (_page + InputReader.DpadStep + n) % n;
+            if (_page == null) Show(PagesOf(Tuning.Tabs().First()).First());
+            if (InputReader.DpadStep != 0) // through every page, a tab after the other
+            {
+                var pages = Tuning.Tabs().SelectMany(PagesOf).ToList();
+                Show(pages[(pages.IndexOf(_page) + InputReader.DpadStep + pages.Count) % pages.Count]);
+            }
             TickWidgets();
+        }
+
+        private static IEnumerable<string> PagesOf(string tab) => Tuning.Pages.Where(p => Tuning.TabOf(p) == tab);
+
+        private void Show(string page)
+        {
+            _page = page;
+            _tab = Tuning.TabOf(page);
+            _lastPage[_tab] = page;
+        }
+
+        /// <summary>From one jet to the other the kind of page stays, to compare them; otherwise the tab opens where it was left.</summary>
+        private void OpenTab(string tab)
+        {
+            if (tab == _tab) return;
+            bool jets = tab != Tuning.GameplayTab && _tab != Tuning.GameplayTab;
+            string same = jets ? PagesOf(tab).FirstOrDefault(p => Tuning.ShortName(p) == Tuning.ShortName(_page)) : null;
+            Show(same ?? _lastPage.GetValueOrDefault(tab) ?? PagesOf(tab).First());
         }
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
@@ -86,19 +111,21 @@ namespace AllTheCircles.Game
                 : $"<color=#cccccc>{Tuning.ChangedCount} changed from default · saved when you close this</color>", text);
             y += 48 * s;
 
-            // The jets' own pages on the first row, a jet a half; everything else on the second.
-            int jets = 0;
-            while (jets < Tuning.Pages.Count && IsJetPage(Tuning.Pages[jets])) jets++;
-            for (int row = 0; row < 2; row++)
+            // The tabs, then the pages of the open one.
+            float tabX = x, tabW = 180 * s;
+            foreach (string tab in Tuning.Tabs())
             {
-                int first = row == 0 ? 0 : jets, count = row == 0 ? jets : Tuning.Pages.Count - jets;
-                float tabsW = Mathf.Min(1500 * s, W - 40), tabX = (W - tabsW) / 2f, tabW = (tabsW - 6 * s * (count - 1)) / count;
-                for (int i = 0; i < count; i++)
-                    if (Button(R(tabX + i * (tabW + 6 * s), y, tabW, 30 * s), Tuning.Pages[first + i], btn, first + i == _page)) _page = first + i;
-                y += (row == 0 ? 36 : 44) * s;
+                if (Button(R(tabX, y, tabW, 36 * s), $"<b>{tab}</b>", btn, tab == _tab)) OpenTab(tab);
+                tabX += tabW + 6 * s;
             }
+            y += 42 * s;
+            var pages = PagesOf(_tab).ToList();
+            float pageW = Mathf.Min(180 * s, (w - 6 * s * (pages.Count - 1)) / pages.Count);
+            for (int i = 0; i < pages.Count; i++)
+                if (Button(R(x + i * (pageW + 6 * s), y, pageW, 30 * s), Tuning.ShortName(pages[i]), btn, pages[i] == _page)) Show(pages[i]);
+            y += 44 * s;
 
-            string page = Tuning.Pages[_page];
+            string page = _page;
             int rows = Tuning.All.FindAll(t => t.Page == page).Count;
             bool plotted = page.EndsWith(" " + Tuning.LiftPage);
             float rowH = Mathf.Min((plotted ? 26 : 34) * s, (H - 140 * s - y) / rows); // long pages squeeze to fit, and a lift page leaves room for its plot
@@ -131,12 +158,6 @@ namespace AllTheCircles.Game
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once, the jets' own too. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
-        }
-
-        private static bool IsJetPage(string page)
-        {
-            foreach (var jet in AircraftDefs.All) if (page.StartsWith(Tuning.JetPage(jet, ""))) return true;
-            return false;
         }
 
         /// <summary>This jet's lift against angle of attack as the sliders set it, with what is read off it, over the other jet's.</summary>
