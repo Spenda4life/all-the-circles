@@ -63,6 +63,10 @@ using AllTheCircles.Sim.Flight;
 //       Builds the file's debrief (sim/Debrief.cs, issue #136) and prints its event list as text, gun fire grouped into bursts,
 //       then each jet's peaks and the tracks' size. Same build only: another build's file is refused. Exit 0, 1 (diverged), 2 (refused).
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- shots [folder] [tuning.txt]
+//       One missile at one turning jet (ShotGrid.cs): six ranges, three aspects, seven turns, two heights. What the turn takes off
+//       its lock under the game's rule and the ones it replaced, one picture a rule in the folder (default shots-out); about 10 s.
+//
 // Set CRASHES=1 to list crashes (with their seed; in the matrices, under their pairing).
 // TRACE=seed plays only that seed in every pairing; with CRASHES=1 a crash then lists the jet's last 50 s, four lines a
 // second (#71). TRACEAT=t (with TRACE) also prints every jet's exact state at t s of each match, to replay it in a SimTest.
@@ -113,6 +117,7 @@ int saveAt = argList.IndexOf("--save");
 if (replayMode && saveAt >= 0 && saveAt + 1 < argList.Count) { replaySave = argList[saveAt + 1]; argList.RemoveRange(saveAt, 2); }
 string tuningFile = argList.FirstOrDefault(a => a.EndsWith(".txt"));
 if (tuningFile != null) { argList.Remove(tuningFile); Tuning.Import(System.IO.File.ReadAllText(tuningFile)); Console.WriteLine($"{Tuning.ChangedCount} tuned values\n"); }
+if (argList.Count > 0 && argList[0] == "shots") return ShotGrid.Run(argList.Skip(1).ToList());
 int matches = argList.Count > 0 && int.TryParse(argList[0], out var parsed) ? parsed : determinism ? 2 : 20;
 var terrain = Terrain.Shared;
 if (replayMode) return ReplayCheck.Run(argList.Count > 0 ? matches : 4, argList.Count > 1 ? int.Parse(argList[1]) : 4, terrain, replaySave);

@@ -310,14 +310,26 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheDrainGoesByTheGItNeedsAndTheDistance()
+        public void TheDrainGoesByTheCubeOfTheGItNeeds()
         {
-            const float nm = 1852f;
-            Assert.That(World.PullTaken(K.PullG, 0.4f * nm), Is.EqualTo(K.PullDrain).Within(0.01f), "all of it near, at the full g");
-            Assert.That(World.PullTaken(3f * K.PullG, 0.4f * nm), Is.EqualTo(K.PullDrain).Within(0.01f), "and no more for more g");
-            Assert.That(World.PullTaken(K.PullG / 2f, 0.4f * nm), Is.EqualTo(K.PullDrain / 4f).Within(0.01f), "a quarter at half the g");
-            Assert.That(World.PullTaken(K.PullG, nm), Is.EqualTo(K.PullDrain / 2f).Within(0.1f), "half at 1 NM");
-            Assert.That(World.PullTaken(K.PullG, 2f * nm), Is.EqualTo(K.PullDrain / 10f).Within(0.1f), "a tenth at 2 NM");
+            Assert.That(World.PullTaken(K.PullG), Is.EqualTo(K.PullDrain).Within(0.01f), "all of it at the full g");
+            Assert.That(World.PullTaken(3f * K.PullG), Is.EqualTo(K.PullDrain).Within(0.01f), "and no more for more g");
+            Assert.That(World.PullTaken(K.PullG / 2f), Is.EqualTo(K.PullDrain / 8f).Within(0.01f), "an eighth at half the g");
+        }
+
+        /// <summary>The jet moves between the missile's two steps a tick. Held still there, it seemed to jump aside: 20 g needed, 11 lock lost in the last 0.1 s.</summary>
+        [Test]
+        public void AMissileAboutToHitASteadyCrossingJetNeedsNoSuddenG()
+        {
+            var (w, them, _, m) = Incoming(1000f);
+            float early = -1f;
+            while (m.Alive && w.Time < 10f)
+            {
+                w.Tick(SimConfig.Dt);
+                if (early < 0f && m.TimeToImpact(them) < 0.2f) early = m.Lock;
+            }
+            Assert.That(them.Alive, Is.False, "it hit");
+            Assert.That(early - m.Lock, Is.LessThan(2f));
         }
 
         /// <summary>

@@ -163,11 +163,10 @@ namespace AllTheCircles.Sim
 
         // In flight
         public float HeatFeed = 10f;       // per s added to each missile on you, for each point of heat over 1
-        // Following you costs a missile lock: PullDrain a second x (the g it needs / PullG)², at most 1, x how near it is (World.PullTaken).
-        public float PullDrain = 100f;     // per s, for a missile near you that needs PullG or more
-        public float PullG = 20f;          // g it needs, whether or not its fins can make it yet; half of this takes a quarter
-        public float PullNear = 926f;      // m (0.5 NM): full strength inside this...
-        public float PullHalf = 1852f;     // m (1 NM): ...half here, a tenth at 2 NM
+        // Following you costs a missile lock: PullDrain a second x (the g it needs / PullG)³, at most 1 (World.PullTaken). No
+        // distance in it: from far away it needs little g, and the cube makes small corrections nearly free.
+        public float PullDrain = 100f;     // per s, for a missile that needs PullG or more
+        public float PullG = 15f;          // g it needs, whether or not its fins can make it yet; half of this takes an eighth
         public float PullFrom = 1f;        // s after launch: until then it only pulls to point at you, and that is free
         public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
         // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, almost
