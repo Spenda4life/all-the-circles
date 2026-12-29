@@ -170,5 +170,51 @@ namespace AllTheCircles.Tests
             for (int i = 0; i < 1.5f * FlightBody.StepRate; i++) { b.Step(); g = Math.Max(g, b.G); }
             Assert.That(g, Is.EqualTo(b.Fbw.MaxG).Within(0.6f));
         }
+
+        /// <summary>The main derivatives are cubics in angle of attack, set by their values at 0, 20, 40 and 60 degrees (owner, 2026-12-29).</summary>
+        [Test]
+        public void ADerivativeIsTheCubicThroughItsPoints()
+        {
+            var d = new Derivative(0.14f, 0.09f, -0.115f, -0.04f);
+            for (int i = 0; i < 4; i++) Assert.That(d.At(Derivative.PointAngles[i] * Deg), Is.EqualTo(d[i]).Within(1e-5f));
+            for (float a = 0f; a <= 60f; a += 5f)
+            {
+                float x = a * Deg;
+                Assert.That(d.Coefficient(0) + x * (d.Coefficient(1) + x * (d.Coefficient(2) + x * d.Coefficient(3))), Is.EqualTo(d.At(x)).Within(1e-5f), "the coefficients the F1 menu shows");
+            }
+            Assert.That((d.At(-20f * Deg), d.At(90f * Deg)), Is.EqualTo((d.At(0f), d.At(60f * Deg))), "held outside the points");
+            Derivative flat = 0.14f;
+            for (float a = -90f; a <= 90f; a += 7f) Assert.That(flat.At(a * Deg), Is.EqualTo(0.14f), "a plain number is itself at every angle");
+        }
+
+        [Test]
+        public void EachCurveHasItsFourSlidersAndMovesOnlyWhereItIsMoved([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var jet = AircraftDefs.Get(type);
+            foreach (string name in Airframe.CurveNames)
+            {
+                var points = Tuning.CurvePoints(jet, name);
+                Assert.That(points.Count, Is.EqualTo(4), name);
+                for (int i = 0; i < 4; i++) Assert.That(points[i].Get(), Is.EqualTo(jet.Frame.Curve(name)[i]), $"{name} point {i}");
+                Assert.That(jet.Frame.Curve(name).At(0f), Is.EqualTo(points[0].Get()));
+            }
+            var copy = jet.Frame.Clone();
+            copy.Cnb[2] = 0.3f;
+            Assert.That(jet.Frame.Cnb[2], Is.Not.EqualTo(0.3f), "a copy's curves are its own");
+        }
+
+        /// <summary>Control power and damping keep their sign over the whole curve: a surface never works backwards.</summary>
+        [Test]
+        public void TheJetsCurvesKeepTheirSigns([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var f = AircraftDefs.Get(type).Frame;
+            for (float a = 0f; a <= 60f; a += 1f)
+            {
+                float x = a * Deg;
+                Assert.That(Math.Min(f.Cmde.At(x), Math.Min(f.Clda.At(x), f.Cndr.At(x))), Is.GreaterThan(0.01f), $"surfaces at {a}");
+                Assert.That(Math.Max(f.Cmq.At(x), Math.Max(f.Clp.At(x), f.Cnr.At(x))), Is.LessThan(0f), $"damping at {a}");
+                Assert.That(f.Cma.At(x), Is.LessThan(0f), $"pitch stability at {a}: let go and the nose comes down");
+            }
+        }
     }
 }

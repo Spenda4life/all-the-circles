@@ -33,19 +33,33 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>Roll: + to the right.</summary>
         public float Cl(in AeroState s) =>
-            Clb * MathF.Sin(s.Beta) * Left(0f, s.Stall) + Clp * s.P + Clr * s.R + AileronPower(s.Stall) * s.Aileron + Cldr * s.Rudder;
+            Clb.At(s.Alpha) * MathF.Sin(s.Beta) * Left(0f, s.Stall) + Clp.At(s.Alpha) * s.P + Clr * s.R
+            + AileronPower(s.Alpha, s.Stall) * s.Aileron + Cldr * s.Rudder;
 
         /// <summary>Pitch: + nose up.</summary>
-        public float Cm(in AeroState s) => Cm0 + Cma * MathF.Sin(s.Alpha) + Cmq * s.Q + ElevatorPower(s.Stall) * s.Elevator;
+        public float Cm(in AeroState s) =>
+            Cm0 + Cma.At(s.Alpha) * MathF.Sin(s.Alpha) + Cmq.At(s.Alpha) * s.Q + ElevatorPower(s.Alpha, s.Stall) * s.Elevator;
 
         /// <summary>Yaw: + nose right.</summary>
-        public float Cn(in AeroState s) => Cnb * MathF.Sin(s.Beta) + Cnp * s.P + Cnr * s.R + Cnda * s.Aileron + Cndr * s.Rudder;
+        public float Cn(in AeroState s) =>
+            Cnb.At(s.Alpha) * MathF.Sin(s.Beta) + Cnp * s.P + Cnr.At(s.Alpha) * s.R + Cnda * s.Aileron + Cndr.At(s.Alpha) * s.Rudder;
+
+        /// <summary>The curves by their textbook names, in the order the F1 menu shows them.</summary>
+        public static readonly string[] CurveNames = { "Cma", "Cmq", "Cmde", "Clb", "Clp", "Clda", "Cnb", "Cnr", "Cndr" };
+
+        public Derivative Curve(string name) => name switch
+        {
+            "Cma" => Cma, "Cmq" => Cmq, "Cmde" => Cmde,
+            "Clb" => Clb, "Clp" => Clp, "Clda" => Clda,
+            "Cnb" => Cnb, "Cnr" => Cnr, "Cndr" => Cndr,
+            _ => throw new ArgumentException(name),
+        };
 
         // ------------------------------------------------------------------ their parts
 
-        /// <summary><see cref="Clda"/> and <see cref="Cmde"/> in the wake of a wing that has let go this far (0 to 1).</summary>
-        public float AileronPower(float stall) => Clda * Left(StallAileron, stall);
-        public float ElevatorPower(float stall) => Cmde * Left(StallElevator, stall);
+        /// <summary><see cref="Clda"/> and <see cref="Cmde"/> at this angle of attack, in the wake of a wing that has let go this far (0 to 1).</summary>
+        public float AileronPower(float alpha, float stall) => Clda.At(alpha) * Left(StallAileron, stall);
+        public float ElevatorPower(float alpha, float stall) => Cmde.At(alpha) * Left(StallElevator, stall);
 
         private static float Left(float all, float stall) => 1f + (all - 1f) * stall;
 
