@@ -40,7 +40,7 @@ namespace AllTheCircles.Game
             Radome = new Color(0.3f, 0.31f, 0.33f), Metal = new Color(0.2f, 0.19f, 0.18f), Inlet = new Color(0.08f, 0.08f, 0.09f);
         private static readonly Color HornetPaint = new Color(0.52f, 0.55f, 0.58f), HornetDark = new Color(0.38f, 0.41f, 0.44f);
 
-        private Material _paint;
+        private Material _paint, _glass;
         private readonly List<Node3D> _fxBurner = new List<Node3D>();
         private ShaderMaterial _diamondMat, _hazeMat;
 
@@ -55,6 +55,10 @@ namespace AllTheCircles.Game
             else if (Look == JetLook.F16Model || Look == JetLook.SuperHornetModel) { BuildFromFile(); size = Look == JetLook.SuperHornetModel ? 1.2f : 1f; }
             else { BuildF16(); size = 1f; }
             BuildVapour(size);
+            _sweepMat = new ShaderMaterial { Shader = new Shader { Code = SweepShader } };
+            foreach (var n in FindChildren("*", "MeshInstance3D", true, false))
+                if (n is MeshInstance3D { MaterialOverride: { } m } mi && (m == _paint || m == _glass)) _skin.Add(mi);
+            SetSweepOverlay(true); // on for the first frames so its shader is ready before it's needed
         }
 
         // ------------------------------------------------------------------ from model files
@@ -72,7 +76,7 @@ namespace AllTheCircles.Game
                 JetMesh.Paint.Inlet => Inlet, JetMesh.Paint.Fin => team, JetMesh.Paint.Rudder => team.Darkened(0.25f),
                 JetMesh.Paint.Frame => dark, JetMesh.Paint.Seat => new Color(0.24f, 0.24f, 0.25f), JetMesh.Paint.DarkMetal => dark, _ => paint,
             };
-            var glass = JetStyle.Glass(f18 ? new Color(0.08f, 0.1f, 0.12f) : new Color(0.32f, 0.26f, 0.12f));
+            var glass = _glass = JetStyle.Glass(f18 ? new Color(0.08f, 0.1f, 0.12f) : new Color(0.32f, 0.26f, 0.12f));
             foreach (var part in JetMesh.Load(f18 ? HornetFile : F16File))
             {
                 var pivot = new Node3D { Position = part.Pivot, Name = part.Name.Length > 0 ? part.Name : "airframe" };
@@ -489,7 +493,7 @@ namespace AllTheCircles.Game
 
         private const string FlameShader = @"
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float heat = 1.0;
 uniform float flicker = 0.0;
 void fragment() {
@@ -537,6 +541,53 @@ void fragment() {
     float face = pow(abs(dot(NORMAL, VIEW)), 2.0); // fade where the shell is seen edge-on, so it has no outline
     ALBEDO = vec3(0.96, 0.98, 1.0);
     ALPHA = clamp((n - 0.35) * 2.0, 0.0, 1.0) * along * face * amount * 0.35;
+}
+";
+
+        // ------------------------------------------------------------------ the ground radar's sweep
+
+        private const float SweepSpeed = 22f, SweepFrom = 11f, SweepTo = -26f; // m/s, m ahead of the jet's middle: past the tail until the glow has died
+        private readonly List<MeshInstance3D> _skin = new List<MeshInstance3D>();
+        private ShaderMaterial _sweepMat;
+        private float _sweepAt = SweepTo;
+        private bool _sweepOn;
+
+        /// <summary>The ground radar has just seen this jet: a green line runs over it from nose to tail, and the skin glows behind it.</summary>
+        public void Sweep() => _sweepAt = SweepFrom;
+
+        private void SetSweepOverlay(bool on)
+        {
+            if (_sweepOn == on) return;
+            _sweepOn = on;
+            foreach (var mi in _skin) mi.MaterialOverlay = on ? _sweepMat : null;
+        }
+
+        private void ShowSweep(float dt)
+        {
+            _sweepAt = Mathf.Max(_sweepAt - SweepSpeed * dt, SweepTo);
+            SetSweepOverlay(_sweepAt > SweepTo || _frames < 4);
+            if (!_sweepOn) return;
+            var at = GlobalTransform;
+            _sweepMat.SetShaderParameter("middle", at.Origin);
+            _sweepMat.SetShaderParameter("ahead", -at.Basis.Z / at.Basis.Z.LengthSquared()); // by the square: a debrief draws jets enlarged
+            _sweepMat.SetShaderParameter("line", _sweepAt);
+        }
+
+        private const string SweepShader = @"
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 middle;
+uniform vec3 ahead;
+uniform float line;
+varying vec3 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+    float passed = dot(world - middle, ahead) - line; // m since the line went by
+    float glow = passed < 0.0 ? 0.0 : exp(-passed / 4.0);
+    float edge = exp(-passed * passed / 0.12);
+    float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+    ALBEDO = mix(vec3(0.1, 1.0, 0.3), vec3(0.75, 1.0, 0.8), edge);
+    ALPHA = clamp(glow * (0.6 + 0.4 * rim) + edge, 0.0, 1.0);
 }
 ";
 
@@ -599,6 +650,7 @@ void fragment() {
                 using Variant inv = new Projection(GlobalTransform.AffineInverse());
                 sm.SetShaderParameter("jet_inv", inv);
             }
+            ShowSweep(frozen ? 0f : dt);
             foreach (var fx in _fxBurner) fx.Visible = dry > 0.05f || _frames < 4;
             _diamondMat?.SetShaderParameter("heat", Mathf.Clamp(burner * 1.3f, 0f, 1f) * wobble);
             _hazeMat?.SetShaderParameter("amount", burner > 0.02f ? 0f : 0.4f + dry); // the screen copy would hide the flame

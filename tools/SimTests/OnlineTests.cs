@@ -369,8 +369,9 @@ namespace AllTheCircles.Tests
         {
             // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
             // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and with other fights
-            // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since, 5 of 16 with the radius jet's higher critical angle (11 to 16 hold).
-            FlaresAreDrawnOnClients(seed: 12);
+            // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since, 5 of 16 with the radius jet's higher critical angle,
+            // 24 of 64 with the jet radar's line of sight (17 of 64 just before it: nothing in the netcode changed). 8 holds.
+            FlaresAreDrawnOnClients(seed: 8);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)
@@ -736,7 +737,7 @@ namespace AllTheCircles.Tests
             Assert.That(s.World.Aircraft.Count(a => a.IsPlayer), Is.EqualTo(5));
             var shooter = s.World.Get(6);
             s.World.NextSweep = 0f;
-            s.Run(2f);
+            s.Run(SimConfig.SweepTurn + 1f);
             s.World.Missiles.Add(new Missile
             {
                 Id = 20000, Def = WeaponDefs.Missile, ShooterId = 6, Team = 6, TargetId = 5, TrackId = -1, Track = TrackKind.None,

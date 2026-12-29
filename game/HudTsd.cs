@@ -136,6 +136,7 @@ namespace AllTheCircles.Game
                 var at = _tsdOwn + new Vector2(0, -r * _tsdPpm);
                 Text(R(at.X + 3 * _scale, at.Y - 15 * _scale, 60 * _scale, 14 * _scale), $"{r / Conv.NauticalMile:0.#}", text.With(new Color(HudGreen, 0.6f)));
             }
+            DrawTsdBeam(w, me);
             float half = Mathf.DegToRad(SimConfig.RadarHalfAngle), reach = SimConfig.RadarRange * _tsdPpm;
             var radar = me.RadarOn || !SimConfig.RadarWarning ? line : new Color(line, 0.12f);
             // Sampled finely, sides too, so the clip to the display cuts it where it leaves.
@@ -266,6 +267,34 @@ namespace AllTheCircles.Game
             _tsdClick = false;
         }
 
+        private const float BeamGlow = 0.7f; // rad the glow trails behind the beam
+        private readonly Vector2[] _tsdSlice = new Vector2[3];
+
+        /// <summary>The ground radar's beam going round the map from its middle, with a fading glow behind it (owner's ask, 2026-12-29): it sees a jet as it passes.</summary>
+        private void DrawTsdBeam(World w, Aircraft me)
+        {
+            if (w.SweepBeam is not { } beam) return;
+            var e = _tsdPlot.End;
+            var plot = new[] { _tsdPlot.Position, new Vector2(e.X, _tsdPlot.Position.Y), e, new Vector2(_tsdPlot.Position.X, e.Y) };
+            Vector2 At(float bearing, float r)
+            {
+                Relative(me, new SVec3(Mathf.Sin(bearing) * r, 0f, Mathf.Cos(bearing) * r) - SimMath.Flat(me.Position), out var fwd, out var right);
+                return _tsdOwn + new Vector2(right, -fwd) * _tsdPpm;
+            }
+            const int slices = 14;
+            const float far = 150000f; // m: past any corner of the display
+            float glow = Mathf.Min(BeamGlow, beam); // none from before it started
+            _tsdSlice[0] = At(0f, 0f);
+            for (int i = 0; i < slices; i++)
+            {
+                _tsdSlice[1] = At(beam - glow * i / slices, far);
+                _tsdSlice[2] = At(beam - glow * (i + 1) / slices, far);
+                var c = new Color(HudGreen, 0.38f * (1f - (i + 0.5f) / slices));
+                foreach (var part in Geometry2D.IntersectPolygons(_tsdSlice, plot)) if (part.Length > 2) DrawColoredPolygon(part, c);
+            }
+            foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { _tsdSlice[0], At(beam, far) }, plot)) DrawPolyline(part, new Color(HudGreen, 0.95f), 2f * _scale, true);
+        }
+
         /// <summary>
         /// The ground radar's countdown, and whether it will show us: green under its floor, with the height to get under while
         /// above it (owner's ask, 2026-12-22: players must know whether to fly high or low).
@@ -274,7 +303,7 @@ namespace AllTheCircles.Game
         {
             string floor = $"{Mathf.Round(SimConfig.SweepFloor * Conv.Feet / 100f) * 100f:#,0} ft";
             bool seen = World.OnSweep(me);
-            Text(at, $"SWEEP {Mathf.CeilToInt(w.UntilSweep)} s  ·  {(seen ? $"SEEN ABOVE {floor}" : "HIDDEN")}", _small.Centered().With(seen ? Amber : HudGreen));
+            Text(at, $"{(w.SweepBeam != null ? "SWEEPING" : $"SWEEP {Mathf.CeilToInt(w.UntilSweep)} s")}  ·  {(seen ? $"SEEN ABOVE {floor}" : "HIDDEN")}", _small.Centered().With(seen ? Amber : HudGreen));
         }
 
         /// <summary>Corner brackets, the designation's mark (as round its ring on the HUD).</summary>

@@ -69,8 +69,7 @@ namespace AllTheCircles.Tests
             for (int i = 0; i < 3; i++) w.Get(i).Body.Reset(new Vector3(0, 6000f, i * 1000f), SimMath.Forward, 200f);
             var pilot = new FixedPilot { Input = new ControlInput { Designated = 1 + 1 } };
             w.Get(0).Pilot = pilot;
-            w.NextSweep = 0f;
-            w.Tick(SimConfig.Dt);
+            T.Sweep(w);
             Assert.That(w.Get(0).KnownContacts, Is.EquivalentTo(new[] { 1, 2 }));
             Assert.That(w.Get(2).KnownContacts, Is.EquivalentTo(w.Get(2).OwnContacts), "nothing comes over a datalink");
             Assert.That(w.Get(0).Built.Keys, Is.EqualTo(new[] { 1 }), "the one it designates");

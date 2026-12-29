@@ -922,9 +922,9 @@ namespace AllTheCircles.Game
             DrawStores(me);
             DrawTsd(w, me);
             DrawWarnings(w, me);
-            // Close enough to a teammate that enemy radar shows us as one (owner's ask, 2026-12-22). A missile warning takes its place.
+            // Close enough to a teammate that the ground radar shows us as one (owner's ask, 2026-12-22), or tight enough that a jet's does too. A missile warning takes its place.
             if (me.FormationSize > 1 && me.Incoming == null)
-                Text(R(0, (FlightHud.TapeBottom + 6f) * _scale, W, 24 * _scale), "IN FORMATION", _labelCenter.With(TsdFriend));
+                Text(R(0, (FlightHud.TapeBottom + 6f) * _scale, W, 24 * _scale), me.TightSize > 1 ? "IN TIGHT FORMATION" : "IN FORMATION", _labelCenter.With(TsdFriend));
             if (view.Toast != null) Text(R(0, H * 0.62f, W, 40 * _scale), view.Toast, _big.With(view.ToastColor));
             if (_showHelp && view.Live) DrawHelp(me);
         }
@@ -1018,7 +1018,7 @@ namespace AllTheCircles.Game
                 return;
             }
             var t = w.Get(me.LockTargetId);
-            // On the contact that stands for its formation: a meter beside it would give the others away.
+            // On the contact that stands for its group: a meter beside it would give the others away.
             if (t == null || !t.Alive) return;
             var p3 = Root.InterpPosition(w.Get(me.ContactId(t.Id)));
             if (!Project(p3, out var p)) return;

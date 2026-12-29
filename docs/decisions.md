@@ -2145,3 +2145,23 @@ New bots beat old ones in 63% of decided 2v2s and 58% of 1v1s. On the owner's ow
 **Tried and dropped.** Diving for speed when slow, and a corkscrew that keeps the lift across the missile's line: neither saved more jets. A margin of 1.2 or 1.4 did as well in matches but beat this fight's missiles with only 0.1 s to spare.
 
 **If missiles come to feel pointless,** `Flares: Hard bots: start early by` on F1 is the lever: 1 brings strong locks back.
+
+## 2026-12-29: A resolution cell for each kind of radar, and a jet lights up when the ground radar sees it
+
+**Owner's ask.** The ground radar "should have a visual effect on the jet when it gets hit", and its cell should be "much more coarse than the jet radar, meaning jets should appear as a single return if they are in formation. Maybe 75% of what that distance is today". The onboard radar "should still have a res cell, but be much tighter".
+
+**Before.** One distance, 200 m, served both radars.
+
+**Calls (agent).**
+- **Ground radar 150 m** (75% of 200, about 500 ft), chained as before.
+- **Jet radar 50 m** (about 165 ft), a third of it and about four wingspans: close enough to need real formation flying, and enough room not to touch. Both are on the F1 General page.
+- **So a loose formation hides its number from the sweep but not from a jet whose radar is on it** (15 km, ahead of its nose). To fool that too takes the tight one, and eyes inside 3 km still break it.
+- **The HUD says which:** IN FORMATION, or IN TIGHT FORMATION.
+- **The effect** is a green line over the skin from nose to tail with a glow that dies behind it, 1.7 s. It is on every jet the sweep sees and nobody under the floor. It gives nothing away: the sweep puts the same jets on the map at that moment, and how many fly together can only be made out from near.
+- **Bot wingmen fly closer,** 90 m out and 60 m back a place (120 and 80), and hold it more firmly. They had been settling well behind their place, which 200 m mostly hid. Behind a level leader, all four now stay one blip all the time (17% of it before the change, at 200 m). Behind a leader turning at random, 200 one-minute flights: 40% of the time (17% before), with one mid-air (none before).
+
+**Measured.** `BalanceHarness 40`: 1v1 is the same to the last digit. At 2v2 fights last 191 s (195) with 69 gun and 15 missile kills (67 and 16), at 4v4 164 s (171) with 161 and 27 (166 and 24): noise at 40 matches. Bot teams with no person leading don't fly formation on purpose.
+
+**Alternatives.** A cell that widens with range, as a real radar's does: harder to learn than one number, as in 2026-12-22.
+
+Protocol 43, replay version 26.

@@ -83,7 +83,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 
 Flares are yours to fire: hold the flare button late in the shot, when the missile is about 1.5 s out, and turn hard across its path: the harder it has to pull to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares.
 
-**High, low or together.** The ground radar looks 10 seconds into a match and every 45 seconds after; the TSD counts down to it. Under 5,000 ft it misses you. Within about 650 ft of a teammate (IN FORMATION shows) you are one dot to enemy radar, until someone gets within sight, about 1.6 NM.
+**High, low or together.** The ground radar looks 10 seconds into a match and every 45 seconds after; the TSD counts down to it. Under 5,000 ft it misses you. A jet it sees lights up green for a moment. Within about 500 ft of a teammate (IN FORMATION shows) you are one dot to it. An enemy jet's own radar, 8 NM ahead of its nose, is sharper: it takes about 165 ft (IN TIGHT FORMATION) to be one dot to that, until someone gets within sight, about 1.6 NM.
 
 **On the large TSD** you keep flying. Point at a bandit with the mouse (or the look stick) and press the gun button (left mouse, A) to designate it; Tab or RB still steps through them. The wheel or D-pad up/down zooms. The gun is off while it is open; missiles and flares work. Shot down, M or Y opens it round the jet you are watching.
 

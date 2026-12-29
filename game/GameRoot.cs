@@ -1575,6 +1575,9 @@ namespace AllTheCircles.Game
                     case SimEventType.GunHit:
                         _fx.Spark(pos);
                         break;
+                    case SimEventType.Sweep:
+                        if (_jets.TryGetValue(e.TargetId, out var swept)) swept.Sweep(); // the beam passed it
+                        break;
                     case SimEventType.MatchOver:
                         if (!IsClient && Net == null)
                         {

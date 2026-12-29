@@ -58,6 +58,15 @@ namespace AllTheCircles.Tests
 
     internal static class T
     {
+        /// <summary>A tick in which the ground radar's beam goes all the way round.</summary>
+        public static void Sweep(World w)
+        {
+            float turn = SimConfig.SweepTurn;
+            SimConfig.SweepTurn = 0f;
+            try { w.NextSweep = 0f; w.Tick(SimConfig.Dt); }
+            finally { SimConfig.SweepTurn = turn; }
+        }
+
         public static Aircraft Jet(World w, int team, Vector3 pos, Vector3 fwd, float speed = 220f, IPilot pilot = null) =>
             w.Spawn(AircraftType.Base, team, pos, fwd, speed, pilot);
 
@@ -803,7 +812,7 @@ namespace AllTheCircles.Tests
         public void LowJetsAreLostByRadarSooner()
         {
             Assert.That(Scene(new Vector3(0, -1000, 9000)).me.KnownContacts, Is.Not.Empty, "5,000 m up");
-            Assert.That(Scene(new Vector3(0, -5500, 9000)).me.KnownContacts, Is.Empty, "500 m up");
+            Assert.That(Scene(new Vector3(0, -5800, 9000)).me.KnownContacts, Is.Empty, "200 m up");
         }
 
         [TestCase(-700f, true, TestName = "LockFromASeenJetOnOurTail")]
@@ -838,8 +847,7 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             var high = T.Jet(w, 1, new Vector3(1000, 4000, 2000), SimMath.Right);
             var low = T.Jet(w, 1, new Vector3(-1000, SimConfig.SweepFloor * 0.5f, 2000), SimMath.Right);
-            w.NextSweep = 0f;
-            w.Tick(SimConfig.Dt);
+            T.Sweep(w);
             Assert.That(T.Saw(w, SimEventType.Sweep), Is.True);
             var blips = w.Sweep[0];
             Assert.That(blips.ContainsKey(low.Id), Is.False, "below the sweep floor");
@@ -850,10 +858,106 @@ namespace AllTheCircles.Tests
         }
     }
 
-    /// <summary>A tight formation is one contact on enemy radar and one blip on the ground sweep (owner's ask, 2026-12-22).</summary>
+    /// <summary>Ground blocks a jet's radar and its lock, and hides who flies low over it (owner's ask, 2026-12-29).</summary>
+    public class LineOfSightTests
+    {
+        private static readonly Terrain Map = Terrain.Shared;
+
+        /// <summary>Checked every 5 m, with nothing skipped.</summary>
+        private static bool Plain(Vector3 a, Vector3 b, out float least)
+        {
+            least = float.MaxValue;
+            int n = (int)(Vector3.Distance(a, b) / 5f) + 1;
+            for (int i = 0; i <= n; i++) { var p = Vector3.Lerp(a, b, i / (float)n); least = MathF.Min(least, p.Y - Map.Surface(p.X, p.Z)); }
+            return least >= 0f;
+        }
+
+        [Test]
+        public void ItAgreesWithLookingEverywhereAlongTheLine()
+        {
+            var r = new Random(1);
+            int blocked = 0, open = 0;
+            Vector3 Spot() { float x = r.Next(-40000, 40000), z = r.Next(-40000, 40000); return new Vector3(x, Map.Surface(x, z) + 20f + r.Next(1500), z); }
+            for (int i = 0; i < 3000; i++)
+            {
+                var a = Spot();
+                var b = a + SimMath.Yaw(SimMath.Forward, (float)r.NextDouble() * 6.28f) * r.Next(500, 15000);
+                b.Y = Map.Surface(b.X, b.Z) + 20f + r.Next(1500);
+                bool clear = Plain(a, b, out float least);
+                if (clear) open++; else blocked++;
+                if (MathF.Abs(least) > 15f) Assert.That(Map.Clear(a, b), Is.EqualTo(clear), $"{a} to {b}, {least} m"); // a graze may fall between steps
+            }
+            Assert.That(Math.Min(blocked, open), Is.GreaterThan(300));
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void NoSlopeIsSteeperThanItAllowsFor(bool island)
+        {
+            var map = island ? Terrain.Island : Map;
+            float most = 0f;
+            for (int j = 0; j < Terrain.Size; j++)
+                for (int i = 0; i < Terrain.Size; i++)
+                {
+                    float h = map.Sample(i, j), e = map.Sample(i + 1, j) - h, n = map.Sample(i, j + 1) - h;
+                    most = MathF.Max(most, e * e + n * n);
+                }
+            Assert.That(MathF.Sqrt(most) / Terrain.Cell, Is.LessThan(3.2f));
+        }
+
+        /// <summary>Two jets either side of a ridge, the enemy at this height over the ground.</summary>
+        private static (World w, Aircraft me, Aircraft them) Ridge(float over)
+        {
+            var r = new Random(2);
+            while (true)
+            {
+                float x = r.Next(-30000, 30000), z = r.Next(-30000, 30000);
+                var a = new Vector3(x, Map.Surface(x, z) + 400f, z);
+                var b = new Vector3(x, Map.Surface(x, z + 7000f) + over, z + 7000f);
+                if (Plain(a, b, out float least) || least > -200f) continue;
+                var w = new World(1, Map);
+                var me = T.Jet(w, 0, a, b - a, 200f);
+                var them = T.Jet(w, 1, b, SimMath.Forward, 200f);
+                me.Frozen = them.Frozen = true;
+                return (w, me, them);
+            }
+        }
+
+        [Test]
+        public void ARidgeHidesAJetFromRadarAndLock()
+        {
+            var (w, me, them) = Ridge(400f);
+            me.Pilot = new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } };
+            Sensors.Update(w);
+            Assert.That(me.KnownContacts, Is.Empty);
+            var open = them.Position;
+            me.Body.Position += SimMath.Up * 4000f; // over the ridge
+            them.Body.Position += SimMath.Up * 4000f;
+            T.Run(w, 0.5f);
+            Assert.That(me.KnownContacts, Does.Contain(them.Id));
+            me.Body.Position -= SimMath.Up * 4000f; // and behind it again: held a second, then gone
+            them.Body.Position = open;
+            T.Run(w, SimConfig.RadarHold * 0.7f);
+            Assert.That(me.KnownContacts, Does.Contain(them.Id));
+            T.Run(w, SimConfig.RadarHold * 0.5f);
+            Assert.That(me.KnownContacts, Is.Empty);
+            Assert.That(w.InSight(me.Position, them.Position), Is.False);
+        }
+
+        [TestCase(1.1f, 9000f, true), TestCase(0.9f, 9000f, false), TestCase(0.9f, 4500f, true)]
+        public void TheRadarFloorIsOverTheGround(float floors, float ahead, bool seen)
+        {
+            var w = new World(1); // flat, at sea level
+            var me = T.Jet(w, 0, new Vector3(0, 1500, 0), SimMath.Forward);
+            var them = T.Jet(w, 1, new Vector3(0, SimConfig.RadarFloor * floors, ahead), SimMath.Forward);
+            Sensors.Update(w);
+            Assert.That(me.KnownContacts.Contains(them.Id), Is.EqualTo(seen));
+        }
+    }
+
+    /// <summary>Jets in a radar's resolution cell are one return: a coarse one for the ground sweep, a fine one for a jet's radar (owner's asks, 2026-12-22 and 2026-12-29).</summary>
     public class OneDotTests
     {
-        private static readonly float Near = SimConfig.TightFormation * 0.8f;
+        private static readonly float Near = SimConfig.JetRadarCell * 0.8f, Loose = SimConfig.GroundRadarCell * 0.8f;
 
         /// <summary>One looker at the origin; enemies <paramref name="ahead"/> of it, side by side at these offsets, flying away.</summary>
         private static (World w, Aircraft me, Aircraft[] them) Scene(float ahead, params float[] rights)
@@ -872,14 +976,14 @@ namespace AllTheCircles.Tests
             Assert.That(me.KnownContacts, Is.EqualTo(new[] { them[0].Id }));
             Assert.That(me.OwnContacts, Is.EqualTo(new[] { them[0].Id }));
             Assert.That(them.Select(t => me.ContactId(t.Id)), Is.All.EqualTo(them[0].Id));
-            Assert.That(them.Select(t => t.FormationSize), Is.All.EqualTo(3));
-            Assert.That(me.FormationSize, Is.EqualTo(1));
+            Assert.That(them.Select(t => t.TightSize), Is.All.EqualTo(3));
+            Assert.That(me.TightSize, Is.EqualTo(1));
         }
 
         [Test]
         public void LooseJetsShowOneByOne()
         {
-            var (_, me, them) = Scene(9000f, 0f, SimConfig.TightFormation * 1.1f);
+            var (_, me, them) = Scene(9000f, 0f, SimConfig.JetRadarCell * 1.1f);
             Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
             Assert.That(me.Merged, Is.Empty);
         }
@@ -898,7 +1002,7 @@ namespace AllTheCircles.Tests
         public void ASplitShowsBothAgain()
         {
             var (w, me, them) = Scene(9000f, 0f, Near);
-            them[1].Body.Position += new Vector3(SimConfig.TightFormation, 0, 0);
+            them[1].Body.Position += new Vector3(SimConfig.JetRadarCell, 0, 0);
             Sensors.Update(w);
             Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
         }
@@ -916,22 +1020,56 @@ namespace AllTheCircles.Tests
         [Test]
         public void TheGroundSweepGivesAFormationOneBlip()
         {
-            var (w, _, them) = Scene(20000f, 0f, Near, 5000f);
-            w.NextSweep = 0f;
-            w.Tick(SimConfig.Dt);
+            var (w, me, them) = Scene(9000f, 0f, Loose, 5000f);
+            Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)), "a jet's radar tells them apart");
+            T.Sweep(w);
             Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(new[] { them[0].Id, them[2].Id }));
 
             them[1].Body.Position += new Vector3(1000, 0, 0); // it leaves: the next sweep shows it
             Sensors.Update(w);
-            w.NextSweep = 0f;
-            w.Tick(SimConfig.Dt);
+            T.Sweep(w);
             Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(them.Select(t => t.Id)));
 
-            them[1].Body.Position = them[0].Position + new Vector3(Near, 0, 0); // and back in, its old blip goes
+            them[1].Body.Position = them[0].Position + new Vector3(Loose, 0, 0); // and back in, its old blip goes
             Sensors.Update(w);
-            w.NextSweep = 0f;
-            w.Tick(SimConfig.Dt);
+            T.Sweep(w);
             Assert.That(w.Sweep[0].Keys, Is.EquivalentTo(new[] { them[0].Id, them[2].Id }));
+        }
+
+        [Test]
+        public void TheBeamSeesEachJetAsItPasses()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            Aircraft At(float deg, float far, float height = 6000f)
+            {
+                var a = T.Jet(w, 1, SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad) * far + SimMath.Up * height, SimMath.Forward, 0f);
+                a.Frozen = true;
+                return a;
+            }
+            var south = At(180f, 9000f);
+            var east = At(90f, 9000f);
+            var low = At(120f, 9000f, 1000f);
+            var wing = At(90.6f, 9000f); // 94 m from east: seen with it
+            var seen = new Dictionary<int, float>();
+            while (w.Time < SimConfig.SweepFirst + SimConfig.SweepTurn + 1f)
+            {
+                w.Tick(SimConfig.Dt);
+                foreach (var e in w.Events)
+                {
+                    if (e.Type != SimEventType.Sweep || e.TargetId <= 0) continue; // 0: the parked friend
+                    seen.Add(e.TargetId, w.Time);
+                    Assert.That(w.Sweep[0].ContainsKey(e.TargetId), Is.EqualTo(e.TargetId != wing.Id));
+                    float bearing = e.TargetId == south.Id ? 180f : 90f;
+                    Assert.That(w.SweepBeam * SimMath.Rad2Deg, Is.EqualTo(bearing).Within(3f), "as the drawn beam passes it");
+                }
+                w.Events.Clear();
+            }
+            Assert.That(seen.Keys, Is.EquivalentTo(new[] { south.Id, east.Id, wing.Id }), "each once, and not the one under the floor");
+            Assert.That(seen[east.Id], Is.EqualTo(SimConfig.SweepFirst + SimConfig.SweepTurn / 4f).Within(0.05f));
+            Assert.That(seen[wing.Id], Is.EqualTo(seen[east.Id]));
+            Assert.That(seen[south.Id], Is.EqualTo(SimConfig.SweepFirst + SimConfig.SweepTurn / 2f).Within(0.05f));
+            Assert.That(w.SweepBeam, Is.Null, "round once, then it waits");
         }
 
         [Test]
@@ -941,10 +1079,10 @@ namespace AllTheCircles.Tests
             var sweeps = new List<float>();
             while (w.Time < SimConfig.SweepFirst + SimConfig.SweepPeriod + 1f)
             {
-                Assert.That(w.Sweep[0].Count > 0, Is.EqualTo(sweeps.Count > 0));
+                if (sweeps.Count == 0) Assert.That(w.Sweep[0], Is.Empty);
                 float until = w.UntilSweep;
                 w.Tick(SimConfig.Dt);
-                if (T.Saw(w, SimEventType.Sweep)) { sweeps.Add(w.Time); Assert.That(until, Is.LessThan(0.1f), "the TSD's countdown agrees"); }
+                if (w.Events.Exists(e => e.Type == SimEventType.Sweep && e.TargetId < 0)) { sweeps.Add(w.Time); Assert.That(until, Is.LessThan(0.1f), "the TSD's countdown agrees"); }
                 w.Events.Clear();
             }
             Assert.That(sweeps, Has.Count.EqualTo(2));
