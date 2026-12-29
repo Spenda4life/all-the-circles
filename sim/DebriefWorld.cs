@@ -204,6 +204,9 @@ namespace AllTheCircles.Sim
 
             foreach (var g in w.Ground) g.Health = Debrief.GroundOf(g.Id).HealthAt(tick);
 
+            w.SamHunters.Clear();
+            w.SamHunters.AddRange(f.State.Hunters);
+
             w.Missiles.Clear();
             foreach (var t in Debrief.MissileTracks)
             {

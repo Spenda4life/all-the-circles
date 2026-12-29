@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace AllTheCircles.Sim.Flight
@@ -83,6 +84,21 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>What a jet would hit: the ground or the sea.</summary>
         public float Surface(float x, float z) => Math.Max(Height(x, z), 0f);
+
+        /// <summary>No ground or sea stands between two points: walked in steps of two samples, from <paramref name="a"/> until above every peak.</summary>
+        public bool Clear(Vector3 a, Vector3 b)
+        {
+            Vector3 way = b - a;
+            float flat = MathF.Sqrt(way.X * way.X + way.Z * way.Z);
+            int steps = (int)MathF.Ceiling(flat / (2f * Cell));
+            for (int k = 1; k < steps; k++)
+            {
+                Vector3 p = a + way * (k / (float)steps);
+                if (p.Y > Max) { if (way.Y >= 0f) return true; continue; }
+                if (p.Y < Surface(p.X, p.Z)) return false;
+            }
+            return true;
+        }
 
         // ------------------------------------------------------------------ generation
 
