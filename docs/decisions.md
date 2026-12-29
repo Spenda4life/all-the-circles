@@ -2115,6 +2115,8 @@ Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share,
 
 Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,000, ±2), and draws before against fights the trucks end now: unrestricted 56 → 57% (22% drawn → 28% by trucks), two-circle 73 → 73% (24% → 29%), one-circle 25 → 45% (52% → 46%), goals 50, 70 and 30. **One-circle fights move away from their goal:** nearly half of them used to be drawn and left out of the score, and of those that reach the trucks the rate jet outlives the other 62% of the time (65% unrestricted, 68% two-circle). Nothing is retuned.
 
+**As merged**, with the 5% wing and the bots of PR 279 (3,000 fights a set, ±2; [sims/balance-benchmark.md](sims/balance-benchmark.md)): unrestricted 52%, two-circle 69%, one-circle 37%, against 54, 71 and 22% with the 5% wing before either change (5,000 a set). The trucks end 40, 36 and 54% of them, and the longest took 9:02. One-circle is 7 points over its goal, the other two meet theirs. Nothing is retuned.
+
 **How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
 
 Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 42, replay version 25.
