@@ -5,12 +5,12 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// The mobile SAM sites that end a match (owner, 2026-12-24 and 2026-12-29). Trucks spawn on a wide circle round the
-    /// arena's middle and drive slowly in, over whatever ground is there, so the space free of their missiles shrinks. Then
-    /// more come up inside the circle, at random but each nearer the middle, until nowhere is out of reach. A jet within a
-    /// truck's reach, or farther out than the circle, is fired at (<see cref="World"/>), and the more trucks reach it the
-    /// faster. Where a truck is follows from the seed and the clock, so online, in a replay and in the debrief nothing has
-    /// to be sent. They can't be destroyed: they are the match's only clock.
+    /// The mobile SAM sites that end a match (owner, 2026-12-24 and 2026-12-29). Trucks spawn all round the arena, at uneven
+    /// bearings and distances, and drive slowly in, over whatever ground is there. Then more come up inside the
+    /// circle, at random but each nearer the middle. A jet within a truck's reach and sight is fired at (<see cref="World"/>),
+    /// and the more trucks have it the faster; one that hides or leaves is hunted (<see cref="Hunted"/>). Where a truck is
+    /// follows from the seed and the clock, so online, in a replay and in the debrief nothing has to be sent, but for the hunting
+    /// ones, which ride in the snapshot. They can't be destroyed: they are the match's only clock.
     /// </summary>
     public static class SamSites
     {
@@ -29,15 +29,15 @@ namespace AllTheCircles.Sim
             !Used(w) || time < SimConfig.SamInnerTime ? 0
             : (int)Math.Min(SimConfig.SamInnerMost, 1f + MathF.Floor((time - SimConfig.SamInnerTime) / Math.Max(SimConfig.SamInnerEvery, 0.1f)));
 
-        /// <summary>The most trucks there can be: the circle, the ones inside it, and the ones that hunt a hiding jet.</summary>
-        public const int Most = SimConfig.SamCount + SimConfig.SamInnerMost + SimConfig.SamHunters;
+        /// <summary>The trucks by number: the first wave (<see cref="SimConfig.SamCount"/> of them) from 0, then those inside, then those that hunt a jet.</summary>
+        public const int FirstInner = SimConfig.SamCountMost, FirstHunter = FirstInner + SimConfig.SamInnerMost, Most = FirstHunter + SimConfig.SamHunters;
 
         /// <summary>When a truck came up, s: the circle's, one inside it (when it is due), or a hunting one. Infinity: it isn't there.</summary>
         public static float Since(World w, int i)
         {
             if (!Used(w)) return float.PositiveInfinity;
-            if (i < SimConfig.SamCount) return SimConfig.SamSpawnTime;
-            i -= SimConfig.SamCount;
+            if (i < FirstInner) return i < SimConfig.SamCount ? SimConfig.SamSpawnTime : float.PositiveInfinity;
+            i -= FirstInner;
             if (i < SimConfig.SamInnerMost) return SimConfig.SamInnerTime + i * Math.Max(SimConfig.SamInnerEvery, 0.1f);
             i -= SimConfig.SamInnerMost;
             return i < w.SamHunters.Count ? w.SamHunters[i].Since : float.PositiveInfinity;
@@ -52,9 +52,14 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// From when nowhere is out of reach, a jet must not sit behind a mountain for good, or the match would never end: one that no
-        /// truck has fired at for a while gets a truck of its own (<see cref="World"/>), on the highest ground near it that sees it.
+        /// A match must end, so nobody may sit behind a mountain or fly away for good. From this time everywhere, and before it farther
+        /// out than any of the first wave can stand, a jet that no truck has fired at for a while gets a truck of its own
+        /// (<see cref="World"/>), on the highest ground near it that sees it.
         /// </summary>
+        public static bool Hunted(World w, Vector3 position, float time) =>
+            Out(w, time) && (time >= HuntTime || SimMath.Flat(position).Length() > Distance(time) + SimConfig.SamFarther);
+
+        /// <summary>When the last step of the ones inside stands on the middle.</summary>
         public static float HuntTime => SimConfig.SamInnerTime + (SimConfig.SamInnerSteps - 1) * SimConfig.SamInnerEvery;
 
         internal static Vector3 HunterSpot(World w, Vector3 jet)
@@ -90,78 +95,65 @@ namespace AllTheCircles.Sim
             return SimMath.Yaw(SimMath.Forward, draw.Range(0f, 2f * MathF.PI)) * out_;
         }
 
-        /// <summary>How far the trucks of the circle are from the arena's middle (m).</summary>
+        /// <summary>How far the nearest a truck of the first wave can be stands from the arena's middle (m): the arena, as bots keep to it.</summary>
         public static float Distance(float time)
         {
             float t = SimMath.InverseLerp(SimConfig.SamSpawnTime, Math.Max(SimConfig.SamStopTime, SimConfig.SamSpawnTime + 1f), time);
             return SimMath.Lerp(SimConfig.SamSpawnRadius, Math.Min(SimConfig.SamStopRadius, SimConfig.SamSpawnRadius), t);
         }
 
-        /// <summary>The level direction from the middle to a truck of the circle: evenly round, none on the line between the teams' starts.</summary>
-        public static Vector3 Bearing(World w, int i) =>
-            SimMath.Yaw(SimMath.Forward, w.StartHeading + (i + 0.5f) * 2f * MathF.PI / SimConfig.SamCount);
+        /// <summary>
+        /// Where a truck of the first wave is, level. They go all the way round but unevenly, each at its own bearing and distance drawn
+        /// from the seed, so they close the fight in without making a circle (owner, 2026-12-29).
+        /// </summary>
+        public static Vector3 First(World w, int i, float time) => w.SamFirst[i].Way * (Distance(time) + w.SamFirst[i].Extra);
+
+        internal static (Vector3 Way, float Extra)[] DrawFirst(World w)
+        {
+            int n = SimConfig.SamCount;
+            var draw = new SimRandom(w.Seed ^ 0x1b873593);
+            float from = draw.Range(0f, 2f * MathF.PI);
+            var all = new (Vector3, float)[n];
+            for (int k = 0; k < n; k++)
+                all[k] = (SimMath.Yaw(SimMath.Forward, from + (k + draw.Range(-SimConfig.SamStray, SimConfig.SamStray)) * 2f * MathF.PI / n), draw.Range(0f, SimConfig.SamFarther));
+            return all;
+        }
 
         /// <summary>Where a truck stands, on the ground (or afloat: over water it rides a landing craft).</summary>
         public static Vector3 Position(World w, int i, float time)
         {
-            Vector3 p = i < SimConfig.SamCount ? Bearing(w, i) * Distance(time) : i < SimConfig.SamCount + SimConfig.SamInnerMost ? w.SamSpots[i - SimConfig.SamCount]
-                : w.SamHunters[i - SimConfig.SamCount - SimConfig.SamInnerMost].At;
+            Vector3 p = i < FirstInner ? First(w, i, time) : i < FirstHunter ? w.SamSpots[i - FirstInner] : w.SamHunters[i - FirstHunter].At;
             return new Vector3(p.X, w.Surface(p), p.Z);
         }
 
-        /// <summary>
-        /// How far from the middle a jet may go along a level direction before a truck of the circle fires: to the nearest truck's reach, or
-        /// between two of them to the circle they stand on. Infinity while there are none.
-        /// </summary>
-        public static float Edge(World w, Vector3 direction, float time)
-        {
-            if (!Out(w, time)) return float.PositiveInfinity;
-            float d = Distance(time), edge = d;
-            for (int i = 0; i < SimConfig.SamCount; i++)
-            {
-                float along = Vector3.Dot(Bearing(w, i), direction) * d;
-                float off2 = d * d - along * along, reach2 = SimConfig.SamReach * SimConfig.SamReach;
-                if (along <= 0f || off2 >= reach2) continue;
-                edge = Math.Min(edge, Math.Max(0f, along - MathF.Sqrt(reach2 - off2)));
-            }
-            return edge;
-        }
-
-        /// <summary>How much farther a jet here could go before a truck fires (m): outward, or toward one inside the circle. Negative: they fire.</summary>
+        /// <summary>How far a jet here is from the reach of the nearest truck, the hunting ones aside (m). Negative: it is in reach. Infinity while there are none.</summary>
         public static float Room(World w, Vector3 position, float time)
         {
+            if (!Out(w, time)) return float.PositiveInfinity;
             Vector3 flat = SimMath.Flat(position);
-            return Math.Min(Edge(w, SimMath.SafeNormalize(flat, SimMath.Forward), time) - flat.Length(), InnerRoom(w, flat, time));
-        }
-
-        /// <summary>The same, counting only the trucks inside the circle. Infinity while there are none.</summary>
-        public static float InnerRoom(World w, Vector3 flat, float time)
-        {
-            float room = float.PositiveInfinity;
-            for (int k = Inner(w, time) - 1; k >= 0; k--) room = Math.Min(room, Vector3.Distance(flat, w.SamSpots[k]) - SimConfig.SamReach);
-            return room;
+            float near = float.PositiveInfinity;
+            for (int i = 0; i < SimConfig.SamCount; i++) near = Math.Min(near, Vector3.Distance(flat, First(w, i, time)));
+            for (int k = Inner(w, time) - 1; k >= 0; k--) near = Math.Min(near, Vector3.Distance(flat, w.SamSpots[k]));
+            return near - SimConfig.SamReach;
         }
 
         /// <summary>
-        /// The trucks that fire at a jet here, into <paramref name="into"/>: if it is in the circle's reach, the circle's nearest that
-        /// sees it, and each hunting one and each one inside that reaches and sees it.
+        /// The trucks that fire at a jet here, into <paramref name="into"/>: the nearest of the first wave, each hunting one and each one inside, of
+        /// those that reach and see it.
         /// </summary>
         public static void Firing(World w, Vector3 position, float time, List<int> into)
         {
             into.Clear();
             Vector3 flat = SimMath.Flat(position);
-            if (Edge(w, SimMath.SafeNormalize(flat, SimMath.Forward), time) < flat.Length())
-            {
-                int nearest = NearestInSight(w, position, time);
-                if (nearest >= 0) into.Add(nearest);
-            }
+            int nearest = NearestInSight(w, position, time);
+            if (nearest >= 0) into.Add(nearest);
             for (int h = 0; h < w.SamHunters.Count; h++)
             {
-                int i = SimConfig.SamCount + SimConfig.SamInnerMost + h;
+                int i = FirstHunter + h;
                 if (into.Count < SimConfig.SamMostFiring && Vector3.Distance(flat, w.SamHunters[h].At) < SimConfig.SamReach && Sees(w, i, position, time)) into.Add(i);
             }
             for (int k = Inner(w, time) - 1; k >= 0 && into.Count < SimConfig.SamMostFiring; k--)
-                if (Vector3.Distance(flat, w.SamSpots[k]) < SimConfig.SamReach && Sees(w, SimConfig.SamCount + k, position, time)) into.Add(SimConfig.SamCount + k);
+                if (Vector3.Distance(flat, w.SamSpots[k]) < SimConfig.SamReach && Sees(w, FirstInner + k, position, time)) into.Add(FirstInner + k);
         }
 
         /// <summary>No ground stands between a truck's mast and a jet here (owner, 2026-12-29: a site needs line of sight to detect and launch).</summary>
@@ -169,13 +161,14 @@ namespace AllTheCircles.Sim
             w.Terrain == null || w.Terrain.Clear(Position(w, i, time) + new Vector3(0, SimConfig.SamMast, 0), position);
 
         /// <summary>
-        /// The place out of every truck's reach with the most room round it: the middle until the first one comes up inside the
-        /// circle. False once they reach everywhere (nothing but a pocket under <see cref="LeastRoom"/> is left).
+        /// Where bots go to be out of every truck's reach, with the most room round it: the middle until the first one comes up inside
+        /// the circle. False once nothing but a pocket under <see cref="LeastRoom"/> is left inside it, or every jet is hunted.
         /// </summary>
         public static bool Haven(World w, float time, out Vector3 haven)
         {
             haven = Vector3.Zero;
             int inner = Inner(w, time);
+            if (time >= HuntTime) return false;
             if (inner == 0) return true;
             if (!w.SamHavens.TryGetValue(inner, out var found))
             {
@@ -184,7 +177,7 @@ namespace AllTheCircles.Sim
                 for (float x = -wide; x <= wide; x += HavenGrid)
                     for (float z = -wide; z <= wide; z += HavenGrid)
                     {
-                        float room = Room(w, new Vector3(x, 0f, z), at);
+                        float room = Math.Min(Room(w, new Vector3(x, 0f, z), at), wide - MathF.Sqrt(x * x + z * z));
                         if (room > best) { best = room; found = new Vector3(x, 0f, z); }
                     }
                 w.SamHavens[inner] = found;
@@ -194,17 +187,16 @@ namespace AllTheCircles.Sim
         }
         private const float LeastRoom = 300f, HavenGrid = 250f; // m
 
-        /// <summary>The truck of the circle nearest to a jet that reaches and sees it, or -1. A jet farther out than the circle is in every one's reach.</summary>
+        /// <summary>The first wave's truck nearest to a jet that reaches and sees it, or -1.</summary>
         private static int NearestInSight(World w, Vector3 position, float time)
         {
             int best = -1;
-            float d = Distance(time), nearest = float.PositiveInfinity;
+            float nearest = SimConfig.SamReach;
             Vector3 flat = SimMath.Flat(position);
-            float reach = flat.Length() > d ? float.PositiveInfinity : SimConfig.SamReach;
-            for (int i = 0; i < SimConfig.SamCount; i++)
+            for (int i = 0; Out(w, time) && i < SimConfig.SamCount; i++)
             {
-                float away = Vector3.Distance(Bearing(w, i) * d, flat);
-                if (away < reach && away < nearest && Sees(w, i, position, time)) { best = i; nearest = away; }
+                float away = Vector3.Distance(First(w, i, time), flat);
+                if (away < nearest && Sees(w, i, position, time)) { best = i; nearest = away; }
             }
             return best;
         }

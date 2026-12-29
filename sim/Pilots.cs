@@ -251,11 +251,11 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// How hard to turn for home from the SAM sites: 0 well inside, 1 at the edge, the 85% to 97% blend of their edge
-        /// as it will be in SamLookAhead s (it closes toward the jet). The jet is measured where it would end up if it turned
+        /// How hard to turn for home from the SAM sites: 0 well clear, 1 at the edge of a truck's reach or, in a gap between two,
+        /// of the circle the first ones stand on (past it a jet is hunted), as it will be in SamLookAhead s (it closes in). The jet is measured where it would end up if it turned
         /// for home now: its outward speed carried for SamLead s, plus the turn it needs at 0.7 of its g limit. A run outward
         /// at 390 m/s has a turn of over 2 km, as wide as half the space left at the end, and has to start back long before the edge.
-        /// The trucks inside the circle count the same way, and <paramref name="home"/> is then the way to the most room left.
+        /// Once there are trucks inside the circle, <paramref name="home"/> is the way to the most room left.
         /// Once they reach everywhere there is nowhere to go, and it is 0: the fight goes on under fire.
         /// </summary>
         public static float SamPush(World w, Aircraft me, out Vector3 home)
@@ -265,14 +265,15 @@ namespace AllTheCircles.Sim
             home = SimMath.Forward;
             if (r < 1f || !SamSites.Out(w, time) || !SamSites.Haven(w, time, out Vector3 haven)) return 0f;
             home = SimMath.SafeNormalize(haven - flat, SimMath.Forward);
-            float edge = SamSites.Edge(w, flat / r, time);
+            float edge = SamSites.Distance(time);
             Vector3 vel = SimMath.Flat(me.Velocity);
             float turn = me.Speed * me.Speed / (SimMath.G * Math.Max(me.Body.Fbw.MaxG * 0.7f, 1f));
             float carry = SamLead + turn / Math.Max(me.Speed, 1f); // s of the present speed toward them it takes to turn away
             float push = SimMath.InverseLerp(edge * 0.85f, edge * 0.97f, r + Math.Max(0f, Vector3.Dot(vel, flat / r)) * carry);
-            for (int k = SamSites.Inner(w, time) - 1; k >= 0; k--)
+            for (int i = 0; i < SamSites.FirstHunter; i++)
             {
-                Vector3 to = SimMath.Flat(SamSites.Position(w, SimConfig.SamCount + k, time)) - flat;
+                if (time < SamSites.Since(w, i)) continue;
+                Vector3 to = SimMath.Flat(SamSites.Position(w, i, time)) - flat;
                 float d = to.Length(), closest = d - Math.Max(0f, Vector3.Dot(vel, to / Math.Max(d, 1f))) * carry;
                 push = Math.Max(push, SimMath.InverseLerp(SimConfig.SamReach * 1.1f, SimConfig.SamReach * 1.02f, closest));
             }

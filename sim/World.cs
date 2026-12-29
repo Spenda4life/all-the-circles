@@ -65,6 +65,9 @@ namespace AllTheCircles.Sim
         private Vector3[] _samSpots;
         /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
         public readonly List<(Vector3 At, float Since)> SamHunters = new List<(Vector3, float)>();
+        /// <summary>Which way each of the first ones is, and how much farther out than the nearest it can be; drawn again if the dev menu changes how many.</summary>
+        internal (Vector3 Way, float Extra)[] SamFirst => _samFirst?.Length == SimConfig.SamCount ? _samFirst : _samFirst = SamSites.DrawFirst(this);
+        private (Vector3, float)[] _samFirst;
         /// <summary>What <see cref="SamSites.Haven"/> found, by how many trucks are inside the circle.</summary>
         internal readonly Dictionary<int, Vector3?> SamHavens = new Dictionary<int, Vector3?>();
         /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
@@ -391,7 +394,8 @@ namespace AllTheCircles.Sim
         private void UpdateSams(Aircraft a, float dt)
         {
             if (!a.Alive || !SamSites.Out(this, Time)) { a.SamTime = 0f; return; }
-            if (Time >= SamSites.HuntTime && (a.SamQuiet += dt) >= SimConfig.SamHuntAfter) SendHunter(a);
+            if (!SamSites.Hunted(this, a.Position, Time)) a.SamQuiet = 0f;
+            else if ((a.SamQuiet += dt) >= SimConfig.SamHuntAfter) SendHunter(a);
             SamSites.Firing(this, a.Position, Time, _firing);
             if (_firing.Count == 0) { a.SamTime = 0f; return; }
             float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);

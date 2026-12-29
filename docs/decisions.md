@@ -2252,3 +2252,17 @@ Protocol 44, replay version 27.
 **Known.** A missile's motor is seen from 5.4 NM (`SimConfig.WarnMotorRange`), so one fired from farther gives no warning until it is that near.
 
 Protocol 47, replay version 30.
+
+## 2026-12-29: The first SAM sites are a loose ring, each with its radar going round
+
+**Owner's ask** (on a call). "Can we also change it to where the initial SAM sites aren't like a full ring, just kind of like some random sites at that radius?", then "you can have SAM sites much, much farther out. It's just when it makes like a perfect ring, it feels weird" and "it should essentially create a ring, but [...] it shouldn't seem like it's just a straight up ring". And for the TSD: "instead of that yellow kind of like radius outline, maybe the SAM sites just have a little like radar sweep symbol going around, so you kind of like can see at a glance where its radius is".
+
+**Decision (agent, on how).**
+
+- **Still ten, at uneven bearings and distances,** drawn from the seed: 28 to 37 km out as they come up (all at 28 before), 13.5 to 22.5 km where they stop (all at 13.5 before). How many is on F1. Five at random bearings and one distance was tried first: it left a side open by up to 160 degrees.
+- **A truck now reaches 9 km and no more.** Before, anything farther out than the ring was in reach of the nearest truck however far it was, which only made sense with a closed ring. In its place a jet that goes farther out than any truck can stand is hunted like one that hides: a truck comes up near it every 15 s it goes without a missile.
+- **The TSD** draws each truck's radar as a turning amber beam with a glow, as long as its reach. The faint line half a minute ahead went with the outline; a beam shows 10 s ahead.
+
+**Measured,** Hard bots, 400 matches each, before (cdced42) and after: 1v1 median 300 → 302 s, longest 488 → 509 s, ended by trucks 35 → 35%, rate jet wins 50 → 52%; 2v2 median 277 → 285 s, longest 490 → 508 s, trucks 26 → 25%, rate jet 45 → 48% (±5). Neither side gains: team 0 wins 47% of each (±5). Two jets that fly straight out from the start: the first is down by 2:37 at the latest, 60 of 60 (before 2:31). Two that hide in valleys 25 km out from 8:20: all over by 9:54.
+
+Protocol 49, replay version 32 (48 and 31 are the radar change's).

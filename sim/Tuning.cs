@@ -179,6 +179,7 @@ namespace AllTheCircles.Sim
             Add("General", "SAM sites: first one inside the circle at (s)", 60, 1200, 5, () => SimConfig.SamInnerTime, v => SimConfig.SamInnerTime = v);
             Add("General", "SAM sites: then one every (s)", 1, 120, 1, () => SimConfig.SamInnerEvery, v => SimConfig.SamInnerEvery = v);
             Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
+            Add("General", "SAM sites: how many at first", 1, SimConfig.SamCountMost, 1, () => SimConfig.SamCount, v => SimConfig.SamCount = (int)MathF.Round(v));
             // Each jet's own circle, on that jet's tab. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
             Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v, JetPage(AircraftDefs.RateJet, BotsPage));
             Add("Bots", "Rate jet: two-circle speed x best turn", 1, 3, 0.05f, () => SimConfig.BotRateHold, v => SimConfig.BotRateHold = v, JetPage(AircraftDefs.RateJet, BotsPage));

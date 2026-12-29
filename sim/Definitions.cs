@@ -269,7 +269,10 @@ namespace AllTheCircles.Sim
         // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
         // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight. SamSpawnTime at
         // infinity means none. Bounds pinned by SamTests.
-        public const int SamCount = 10;
+        public static int SamCount = 10;              // all round, but not a ring (owner, 2026-12-29):
+        public const int SamCountMost = 16;
+        public const float SamStray = 0.3f;           // each strays this share of the even spacing to either side...
+        public const float SamFarther = 9000f;        // ...and stands up to this much farther out than the radii below (m)
         public static float SamSpawnTime = 60f;       // s
         public static float SamSpawnRadius = 28000f;  // m from the arena's middle
         public static float SamStopTime = 330f;       // s
@@ -282,10 +285,10 @@ namespace AllTheCircles.Sim
         public const int SamInnerMost = 12;           // the ones after that come up close round the middle...
         public const float SamInnerScatter = 3000f;   // ...within this (m)
         public const float SamInnerWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
-        public const int SamHunters = 4;              // trucks at most, once nowhere is out of reach, that come up near a jet the ground hides...
+        public const int SamHunters = 4;              // trucks at most, that come up near a jet that hides or leaves (SamSites.Hunted)...
         public static float SamHuntAfter = 15f;       // ...after this long without a missile fired at it (s); then the oldest moves
         public const int SamMostFiring = 4;           // trucks at most that take turns at one jet
-        public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
+        public static float SamReach = 9000f;         // m along the ground
         public const float SamMast = 10f;             // m above the ground its radar looks from: it fires only at a jet it sees
         public static float SamFirstShot = 4f;        // s in reach before the first missile...
         public static float SamInterval = 8f;         // ...and between the next ones
