@@ -15,7 +15,7 @@ namespace AllTheCircles.Tests
             T.Park(w, 1);
             int n = (int)(seconds * SimConfig.TickRate);
             float spawn = SimConfig.SamSpawnTime;
-            SimConfig.SamSpawnTime = SimConfig.TimeLimit; // no SAM sites: the parked jets hang in their reach
+            SimConfig.SamSpawnTime = float.PositiveInfinity; // no SAM sites: the parked jets hang in their reach
             try
             {
                 for (int i = 1; i <= n; i++)

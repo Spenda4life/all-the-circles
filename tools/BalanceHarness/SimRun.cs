@@ -140,7 +140,7 @@ static class SimRun
         public float EntryCornerFactor = 1.1f;
         public float[] EntrySpeedMps = { 170f, 240f };
         /// <summary>A fight still going at this time is a draw.</summary>
-        public float TimeLimitS = 480f;
+        public float? TimeLimitS = null; // null: none, as in the game; the SAM sites end it
         /// <summary>"First to the six": first to hold the other's six (inside 1,200 m, within 20 deg of the nose and 60 deg of its tail) this long.</summary>
         public float SixHoldS = 2f;
     }
@@ -297,7 +297,7 @@ static class SimRun
         if (anyMatch && !allMatch) md.AppendLine($"Match rows fly the first {spec.Restrictions.Fights:N0} seeds from {spec.Restrictions.FirstSeed} whose jet draw is one rate jet against one radius jet (up to seed {matchSeeds[^1]}).");
         md.AppendLine();
         var a = jets[0].Name; var b = jets[1].Name;
-        md.AppendLine($"| Condition | {a} wins | Draws | Kills by {a}: gun / missile / ground | Kills by {b}: gun / missile / ground | First clean shot: {a} / {b} / none | First gun hit: {a} / {b} / none | Turn flown, deg/s on m: {a} / {b} | First to the six: {a} / {b} / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |");
+        md.AppendLine($"| Condition | {a} wins | Ended by the SAMs | Kills by {a}: gun / missile / ground | Kills by {b}: gun / missile / ground | First clean shot: {a} / {b} / none | First gun hit: {a} / {b} / none | Turn flown, deg/s on m: {a} / {b} | First to the six: {a} / {b} / none | Head-on gun kills | Length s, median / mean | First turn two-circle | Same-way turning |");
         md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         var detail = new StringBuilder();
         foreach (var c in spec.Conditions)
@@ -312,7 +312,7 @@ static class SimRun
             try { res = IsMatch(c) ? FlyMatch(c, new[] { a, b }, matchSeeds, spec.Restrictions.SixHoldS) : Fly(spec, c, jets, spec.Strategy.Jets[a], spec.Strategy.Jets[b]); }
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
-            if (IsMatch(c)) { s.Team0Wins = res.Count(f => f.WinnerTeam == 0); s.TimeOuts = res.Count(f => f.KillType == "time"); }
+            if (IsMatch(c)) s.Team0Wins = res.Count(f => f.WinnerTeam == 0);
             rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
             detail.AppendLine(Detail(c.Label, s, a, b));
@@ -346,7 +346,7 @@ static class SimRun
         md.Append(detail);
         md.AppendLine("## Definitions");
         md.AppendLine();
-        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; at the time limit it is a draw).");
+        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; if both die at once, the one hurt less before that wins, then the one with more energy).");
         md.AppendLine("- **Kill type**: how the loser died. Ground: flew into the ground or sea while fighting the winner.");
         md.AppendLine("- **First clean shot**: first jet after the first pass to have a gun solution (gun lead within 2 deg, inside 1,100 m) with the other jet's nose at least 60 deg off it.");
         md.AppendLine("- **First gun hit**: first jet to land a round after the first pass, head-on or not.");
@@ -388,23 +388,23 @@ static class SimRun
             md.AppendLine();
             string allName = free != null ? "Unrestricted" : "All";
             float everyAll = free?.WinShare ?? (everyTwo + everyOne) / 2f;
-            md.AppendLine($"| Fights | {a} wins | Goal | Draws | Went as set, of decided | {a} wins, went as set or not | Turning time in the set circle |");
+            md.AppendLine($"| Fights | {a} wins | Goal | Ended by the SAMs | Went as set, of decided | {a} wins, went as set or not | Turning time in the set circle |");
             md.AppendLine("|---|---|---|---|---|---|---|");
-            md.AppendLine($"| {allName} | **{all * 100f:0}%**{(free != null ? $" ±{free.WinInterval * 100f:0}" : "")} | {g.Overall * 100f:0}% | {(free != null ? Pct(free.Draws, free.Fights) : "")} | | {everyAll * 100f:0}% | |");
-            md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(setTwo.Draws, setTwo.Fights)} | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% | {setTwo.TwoCircleTime * 100f:0}% |");
-            md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(setOne.Draws, setOne.Fights)} | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% | {(1f - setOne.TwoCircleTime) * 100f:0}% |");
+            md.AppendLine($"| {allName} | **{all * 100f:0}%**{(free != null ? $" ±{free.WinInterval * 100f:0}" : "")} | {g.Overall * 100f:0}% | {(free != null ? Pct(free.ByTrucks, free.Fights) : "")} | | {everyAll * 100f:0}% | |");
+            md.AppendLine($"| Two-circle | **{two * 100f:0}%** ±{Interval(two, wentTwo):0} | {g.TwoCircle * 100f:0}% | {Pct(setTwo.ByTrucks, setTwo.Fights)} | {Pct(wentTwo, ofTwo)} ({wentTwo:N0}) | {everyTwo * 100f:0}% | {setTwo.TwoCircleTime * 100f:0}% |");
+            md.AppendLine($"| One-circle | **{one * 100f:0}%** ±{Interval(one, wentOne):0} | {(1f - g.OneCircle) * 100f:0}% | {Pct(setOne.ByTrucks, setOne.Fights)} | {Pct(wentOne, ofOne)} ({wentOne:N0}) | {everyOne * 100f:0}% | {(1f - setOne.TwoCircleTime) * 100f:0}% |");
             md.AppendLine();
             panels.Add(new BalancePicture.Panel("Who wins", $"{setTwo.Fights:N0} fights of each. Restricted: the {Pct(wentTwo + wentOne, ofTwo + ofOne)} that started the way they were set.", new[]
             {
-                free != null ? new BalancePicture.Bar("Unrestricted", $"the bots choose, {Pct(free.Draws, free.Fights)} draws", all, g.Overall) : new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
-                new BalancePicture.Bar(every ? "Restricted to two-circle" : "First turn two-circle", $"{Pct(setTwo.Draws, setTwo.Fights)} draws", two, g.TwoCircle),
-                new BalancePicture.Bar(every ? "Restricted to one-circle" : "First turn one-circle", $"{Pct(setOne.Draws, setOne.Fights)} draws", one, 1f - g.OneCircle),
+                free != null ? new BalancePicture.Bar("Unrestricted", $"the bots choose, {Pct(free.ByTrucks, free.Fights)} ended by SAMs", all, g.Overall) : new BalancePicture.Bar("All fights", "each kind counts half", all, g.Overall),
+                new BalancePicture.Bar(every ? "Restricted to two-circle" : "First turn two-circle", $"{Pct(setTwo.ByTrucks, setTwo.Fights)} ended by SAMs", two, g.TwoCircle),
+                new BalancePicture.Bar(every ? "Restricted to one-circle" : "First turn one-circle", $"{Pct(setOne.ByTrucks, setOne.Fights)} ended by SAMs", one, 1f - g.OneCircle),
             }));
         }
         foreach (var r in rows.Where(r => !r.Control && (setTwo == null || setOne == null || r.FirstTurn == null && !r.Free)))
         {
             var s = r.Summary;
-            panels.Add(new BalancePicture.Panel(r.Condition, $"{s.Fights:N0} fights, {Pct(s.Draws, s.Fights)} draws. The kind goes by the first 6 s after the first pass.", new[]
+            panels.Add(new BalancePicture.Panel(r.Condition, $"{s.Fights:N0} fights, {Pct(s.ByTrucks, s.Fights)} ended by SAMs. The kind goes by the first 6 s after the first pass.", new[]
             {
                 new BalancePicture.Bar("All fights", "", s.WinShare, g.Overall),
                 new BalancePicture.Bar("Two-circle fights", $"{s.TwoCircleFights:N0} fights", Share(s.TwoCircleWins0, s.TwoCircleFights), g.TwoCircle),
@@ -500,7 +500,7 @@ static class SimRun
         Parallel.For(0, rs.Fights, k =>
         {
             int seed = rs.FirstSeed + k;
-            var w = new World(seed * 7919, Terrain.Shared) { TimeLimit = rs.TimeLimitS };
+            var w = new World(seed * 7919, Terrain.Shared) { TimeLimit = rs.TimeLimitS ?? float.PositiveInfinity };
             var r = new SimRandom(seed * 31 + 7);
             float lateral = r.Range(rs.AbeamM[0], rs.AbeamM[1]), alt = r.Range(rs.AltitudeM[0], rs.AltitudeM[1]);
             bool swap = seed % 2 == 0; // which spawn side jet 0 takes
@@ -674,7 +674,8 @@ static class SimRun
 
     public sealed class Summary
     {
-        public int Fights, Wins0, Wins1, Draws;
+        /// <summary>Draws: only in a run with a time limit, the fights it cut off. ByTrucks: the loser fell to a SAM site.</summary>
+        public int Fights, Wins0, Wins1, Draws, ByTrucks;
         public float WinShare, WinInterval;
         public Dictionary<string, int> Kills0 = new Dictionary<string, int>(), Kills1 = new Dictionary<string, int>();
         public int CleanShot0, CleanShot1, CleanShotNone, GunHit0, GunHit1, GunHitNone, FirstSix0, FirstSix1, FirstSixNone;
@@ -685,15 +686,13 @@ static class SimRun
         /// <summary>Mean deg/s each jet turned in the first minute after the pass, and the radius of a circle at that rate and its mean speed.</summary>
         public float TurnRate0, TurnRate1, TurnRadius0, TurnRadius1;
         public int GunKills, HeadOnGunKills;
-        public float MeanLength, MedianLength, TwoCircleTime;
+        public float MeanLength, MedianLength, LongestLength, TwoCircleTime;
         /// <summary>When the kill came in the fights each jet won, match clock, s: a quarter of them by, half by, three quarters by.</summary>
         public float[] KillTime0, KillTime1;
         public float PassMedianS;
         public int TwoCircleFights, TwoCircleWins0, OneCircleFights, OneCircleWins0, NoTurnFights;
         /// <summary>Match rows: decided fights won by team 0, whichever jet it flew (the seat check). Null in pass rows.</summary>
         public int? Team0Wins;
-        /// <summary>Match rows: fights still going at the time limit (draws also count collisions). Null in pass rows.</summary>
-        public int? TimeOuts;
     }
 
     static Summary Summarise(Fight[] res, string a, string b)
@@ -719,6 +718,7 @@ static class SimRun
         s.TurnRadius0 = res.Sum(f => f.Flown[0]) / Math.Max(turned0 * SimMath.Deg2Rad, 1f); s.TurnRadius1 = res.Sum(f => f.Flown[1]) / Math.Max(turned1 * SimMath.Deg2Rad, 1f);
         s.FirstSixMedianS = Median(res.Where(f => f.FirstSix >= 0).Select(f => f.FirstSixTime));
         s.GunKills = res.Count(f => f.KillType == "gun"); s.HeadOnGunKills = res.Count(f => f.HeadOnGunKill);
+        s.ByTrucks = res.Count(f => f.KillType == "arena"); s.LongestLength = res.Max(f => f.Length);
         s.MeanLength = res.Average(f => f.Length); s.MedianLength = Median(res.Select(f => f.Length));
         s.KillTime0 = Quarters(res.Where(f => f.Winner == 0).Select(f => f.Length)); s.KillTime1 = Quarters(res.Where(f => f.Winner == 1).Select(f => f.Length));
         s.PassMedianS = Median(res.Where(f => f.Pass >= 0f).Select(f => f.Pass));
@@ -750,14 +750,14 @@ static class SimRun
     static string Row(string label, Summary s, string a, string b)
     {
         int shots = s.CleanShot0 + s.CleanShot1, hits = s.GunHit0 + s.GunHit1, sixes = s.FirstSix0 + s.FirstSix1;
-        return $"| {label} | **{s.WinShare * 100f:0}%** ±{s.WinInterval * 100f:0} | {Pct(s.Draws, s.Fights)} | {s.Kills0["gun"]} / {s.Kills0["missile"]} / {s.Kills0["ground"]} | {s.Kills1["gun"]} / {s.Kills1["missile"]} / {s.Kills1["ground"]} "
+        return $"| {label} | **{s.WinShare * 100f:0}%** ±{s.WinInterval * 100f:0} | {Pct(s.ByTrucks, s.Fights)} | {s.Kills0["gun"]} / {s.Kills0["missile"]} / {s.Kills0["ground"]} | {s.Kills1["gun"]} / {s.Kills1["missile"]} / {s.Kills1["ground"]} "
              + $"| {Pct(s.CleanShot0, shots)} / {Pct(s.CleanShot1, shots)} / {s.CleanShotNone} | {Pct(s.GunHit0, hits)} / {Pct(s.GunHit1, hits)} / {s.GunHitNone} | {s.TurnRate0:0.0} / {s.TurnRate1:0.0} on {s.TurnRadius0:0} / {s.TurnRadius1:0} | {Pct(s.FirstSix0, sixes)} / {Pct(s.FirstSix1, sixes)} / {s.FirstSixNone} | {Pct(s.HeadOnGunKills, s.GunKills)} | {s.MedianLength:0} / {s.MeanLength:0} | {Pct(s.TwoCircleFights, s.TwoCircleFights + s.OneCircleFights)} | {s.TwoCircleTime * 100f:0}% |";
     }
 
     static string Detail(string label, Summary s, string a, string b)
     {
         var d = new StringBuilder();
-        d.AppendLine($"**{label}**: {a} {s.Wins0}, {b} {s.Wins1}, draws {s.Draws}.");
+        d.AppendLine($"**{label}**: {a} {s.Wins0}, {b} {s.Wins1}, ended by the SAMs {s.ByTrucks}{(s.Draws > 0 ? $", cut off undecided {s.Draws}" : "")}. The longest took {s.LongestLength:0} s.");
         d.AppendLine($"- Kills: {a} {string.Join(", ", s.Kills0.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}; {b} {string.Join(", ", s.Kills1.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))}.");
         d.AppendLine($"- First clean shot a median {s.CleanShotMedianS:0} s after the first pass, first gun hit {s.GunHitMedianS:0} s; whoever had the first clean shot won {Pct(s.CleanShotWon, s.CleanShotDecided)} of the {s.CleanShotDecided} decided fights with one. First to the six a median {s.FirstSixMedianS:0} s into the match. Match length median {s.MedianLength:0} s, mean {s.MeanLength:0} s.");
         d.AppendLine($"- The kill comes a median {s.KillTime0[1]:0} s into the match when {a} wins (middle half {s.KillTime0[0]:0} to {s.KillTime0[2]:0}), {s.KillTime1[1]:0} s when {b} wins ({s.KillTime1[0]:0} to {s.KillTime1[2]:0}). The first pass is at a median {s.PassMedianS:0} s.");
@@ -766,7 +766,7 @@ static class SimRun
         {
             int n = s.Wins0 + s.Wins1;
             float t0 = n == 0 ? 0.5f : (float)s.Team0Wins.Value / n;
-            d.AppendLine($"- Seat check: team 0 wins {t0 * 100f:0}% ±{(n == 0 ? 0f : 1.96f * MathF.Sqrt(t0 * (1f - t0) / n)) * 100f:0} of decided fights, whichever jet it flew. Ended at the time limit: {s.TimeOuts} of {s.Fights}.");
+            d.AppendLine($"- Seat check: team 0 wins {t0 * 100f:0}% ±{(n == 0 ? 0f : 1.96f * MathF.Sqrt(t0 * (1f - t0) / n)) * 100f:0} of decided fights, whichever jet it flew.");
             d.AppendLine($"- Kills by the SAM sites: {a} {s.Kills0["arena"]}, {b} {s.Kills1["arena"]}; collisions {s.Kills0["collision"] + s.Kills1["collision"]}.");
         }
         d.AppendLine();
@@ -805,9 +805,9 @@ static class SimRun
         md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", {(c.EveryTurn ? "every" : "first")} turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
         md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
-        md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; time limit {rs.TimeLimitS:0} s (draw).");
+        md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; {(rs.TimeLimitS is float limit ? $"cut off undecided at {limit:0} s" : "no time limit: the SAM sites end what the jets don't")}.");
         if (spec.Conditions.Any(IsMatch))
-            md.AppendLine($"- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as {spec.Aircraft.Jets[0].Name}) against its radius jet (as {spec.Aircraft.Jets[1].Name}), the game's bot defaults (`BotStyle.Full`), two missiles each and rounds, its spawn {2f * SimConfig.SpawnDepth / 1000f:0} km apart, its time limit ({SimConfig.TimeLimit:0} s) and the SAM sites, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.");
+            md.AppendLine($"- Match rows (start: match) are the game's own 1v1 bot match, built by `MatchSetup.Create`: `AircraftDefs`' rate jet (flown as {spec.Aircraft.Jets[0].Name}) against its radius jet (as {spec.Aircraft.Jets[1].Name}), the game's bot defaults (`BotStyle.Full`), two missiles each and rounds, its spawn {2f * SimConfig.SpawnDepth / 1000f:0} km apart, no time limit, the SAM sites, and each team's plan drawn as `OnlineHost` draws it for a team with no people. The spec's jets, per-jet strategy and the weapons, circle, start and time-limit restrictions do not apply to them; the flight and gun rules, the matchup reading and the circle release do, with each row's overrides, and `ownCircle` sets that jet's circle pick.");
         md.AppendLine();
         md.AppendLine("<details><summary>Spec file (resolved)</summary>");
         md.AppendLine();

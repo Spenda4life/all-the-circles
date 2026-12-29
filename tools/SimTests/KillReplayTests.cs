@@ -47,7 +47,7 @@ namespace AllTheCircles.Tests
         public void FlyMatches()
         {
             var flown = new Flown[12];
-            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(100 + i, 1 + i % 3));
+            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(300 + i, 1 + i % 3));
             _matches = flown.ToList();
         }
 

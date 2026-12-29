@@ -131,10 +131,11 @@ namespace AllTheCircles.Sim
         public float Mass = 0.5f;     // kg each, in the dispenser (120 of them: 60 kg)
 
         /// <summary>
-        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
-        /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
+        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
+        /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
+        /// only BotMargin x the lock it has, if that is earlier, and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f; // Hard 2v2s: starting at 1.5 s, 23% of missiles kill; at 2 s, 12%; at 2.5 s, 6%
+        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 1.6f;
     }
 
     /// <summary>
@@ -240,6 +241,7 @@ namespace AllTheCircles.Sim
         public float MissileThink = 1f; // x the wait between a good tone and the shot
         public float LooksAway = 1f;    // x the chance it notices a missile late
         public float FlareChance = 1f;  // chance it answers a missile with flares at all
+        public bool DefendsEarly;       // turns across a missile from SimConfig.BotBreakTime and flares for the lock it has (owner, 2026-12-28: Hard only)
     }
 
     public static class BotLevels
@@ -249,7 +251,7 @@ namespace AllTheCircles.Sim
             Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
         public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
-        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
+        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
@@ -266,13 +268,22 @@ namespace AllTheCircles.Sim
 
         // Match
         // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
-        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight.
-        // SamSpawnTime at or past TimeLimit means none. Bounds pinned by SamTests.
+        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight. SamSpawnTime at
+        // infinity means none. Bounds pinned by SamTests.
         public const int SamCount = 10;
         public static float SamSpawnTime = 60f;       // s
         public static float SamSpawnRadius = 28000f;  // m from the arena's middle
         public static float SamStopTime = 330f;       // s
         public static float SamStopRadius = 13500f;   // m
+        // A match has no time limit (owner, 2026-12-29): from SamInnerTime more trucks come up inside that circle, one every
+        // SamInnerEvery at a random bearing, each nearer the middle than the last until SamInnerSteps of them reach it.
+        public static float SamInnerTime = 360f;      // s
+        public static float SamInnerEvery = 15f;      // s
+        public const int SamInnerSteps = 8;           // trucks from the circle to the middle
+        public const int SamInnerMost = 12;           // the ones after that come up close round the middle...
+        public const float SamInnerScatter = 3000f;   // ...within this (m)
+        public const float SamInnerWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
+        public const int SamMostFiring = 4;           // trucks at most that take turns at one jet
         public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
         public static float SamFirstShot = 4f;        // s in reach before the first missile...
         public static float SamInterval = 8f;         // ...and between the next ones
@@ -281,7 +292,6 @@ namespace AllTheCircles.Sim
         public const float SamLaunchPitch = 10f;      // deg above the horizon at least, to clear the ground round the truck
         public const float SamLaunchSpeed = 350f;     // m/s its booster gives it: slow off the truck, the first turn would cost it its lock
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
@@ -315,6 +325,8 @@ namespace AllTheCircles.Sim
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
         public static float BotDefendTime = 3f;     // s to impact when a bot that has seen a missile turns across it; the burner goes off as soon as it sees it, the flares go at FlareDef.BotFirst
+        public static float BotBreakTime = 8f;      // s: a Hard bot (BotLevel.DefendsEarly) turns from here...
+        public static float BotBreakRange = 4000f;  // m: ...or this near, whatever the time
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)
