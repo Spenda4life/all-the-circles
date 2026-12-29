@@ -2258,4 +2258,4 @@ Hard bots, the same seeds before and after: 2v2 (250 matches) missiles that kill
 
 **Bots keep their early turn** (8 s or 2.2 NM). Turning later, now that a late break takes more, still loses more jets: 8.2% of missiles kill as it is, 8.6% from 5 s or 1 NM, 9.9% from 3.5 s.
 
-**With flares that fade with distance** (PR 286, measured on main with SAM line of sight, 200 matches each, share of missiles that kill): 2v2 main 7.0%, this 8.4%, those flares 9.1%, both 13.9%; 1v1 5.2, 5.1, 7.7 and 11.3%. The two add up to nearly what missiles did before Hard bots defended early (16 and 11%). `PullG` 15 with both gives 11.6 and 9.9%.
+**On top of the flares that fade with distance** (main with PR 286, 200 matches each, before and after): missiles that kill 9.4 → 12.5% in 2v2 and 5.9 → 10.4% in 1v1; turned off 26 → 17% and 37 → 16%. Before Hard bots defended early it was 16 and 11%. `PullG` 15 gives 11.5 and 8.9%.

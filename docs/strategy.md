@@ -1044,7 +1044,7 @@ Missiles that kill go from 8 to 17% by plan to 4 to 8%, so more is settled by gu
 
 ## A turn beats a missile by the g it needs and how near it is (2026-12-29)
 
-`plans 50 2`, Hard bots, before (165ac5a) and after ([decisions.md](decisions.md)). 2v2 only. Overall win %.
+`plans 50 2`, Hard bots, before (165ac5a) and after ([decisions.md](decisions.md)). 2v2 only, and without the flares that fade with distance, which merged afterwards. Overall win %.
 
 | | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
