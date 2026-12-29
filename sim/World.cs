@@ -63,6 +63,8 @@ namespace AllTheCircles.Sim
         /// <summary>Where the SAM sites inside the circle come up (<see cref="SamSites"/>).</summary>
         internal Vector3[] SamSpots => _samSpots ??= SamSites.Spots(this);
         private Vector3[] _samSpots;
+        /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
+        public readonly List<(Vector3 At, float Since)> SamHunters = new List<(Vector3, float)>();
         /// <summary>What <see cref="SamSites.Haven"/> found, by how many trucks are inside the circle.</summary>
         internal readonly Dictionary<int, Vector3?> SamHavens = new Dictionary<int, Vector3?>();
         /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
@@ -395,12 +397,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A jet in the SAM sites' reach gets a first missile soon after it comes in, then one after another. Several trucks that
-        /// reach it take turns, that many times as fast.
+        /// A jet in the SAM sites' reach and sight gets a first missile soon after it comes in, then one after another. Several
+        /// trucks that have it take turns, that many times as fast. Out of sight they lose it and start over.
         /// </summary>
         private void UpdateSams(Aircraft a, float dt)
         {
             if (!a.Alive || !SamSites.Out(this, Time)) { a.SamTime = 0f; return; }
+            if (Time >= SamSites.HuntTime && (a.SamQuiet += dt) >= SimConfig.SamHuntAfter) SendHunter(a);
             SamSites.Firing(this, a.Position, Time, _firing);
             if (_firing.Count == 0) { a.SamTime = 0f; return; }
             float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);
@@ -411,8 +414,16 @@ namespace AllTheCircles.Sim
         }
         private readonly List<int> _firing = new List<int>();
 
+        private void SendHunter(Aircraft a)
+        {
+            a.SamQuiet = 0f;
+            if (SamHunters.Count == SimConfig.SamHunters) SamHunters.RemoveAt(0); // the oldest
+            SamHunters.Add((SamSites.HunterSpot(this, a.Position), Time));
+        }
+
         private void LaunchSam(Aircraft target, int truck, int before)
         {
+            target.SamQuiet = 0f;
             Vector3 from = SamSites.Position(this, truck, Time) + new Vector3(0, 5f, 0);
             // At where the jet will be, so there is little left to steer.
             float time = Vector3.Distance(target.Position, from) / (2f * SimConfig.SamLaunchSpeed);
