@@ -11,8 +11,8 @@ namespace AllTheCircles.Game
     public partial class SamTrucks : Node3D
     {
         private const float Size = 2f;
-        private readonly Node3D[] _trucks = new Node3D[SimConfig.SamCount + SimConfig.SamInnerMost];
-        private readonly Node3D[] _craft = new Node3D[SimConfig.SamCount + SimConfig.SamInnerMost];
+        private readonly Node3D[] _trucks = new Node3D[SamSites.Most];
+        private readonly Node3D[] _craft = new Node3D[SamSites.Most];
 
         public override void _Ready()
         {
@@ -24,11 +24,10 @@ namespace AllTheCircles.Game
         {
             Visible = SamSites.Out(w, time);
             if (!Visible) return;
-            int count = SimConfig.SamCount + SamSites.Inner(w, time);
             for (int i = 0; i < _trucks.Length; i++)
             {
-                _trucks[i].Visible = i < count;
-                if (i >= count) continue;
+                _trucks[i].Visible = time >= SamSites.Since(w, i);
+                if (!_trucks[i].Visible) continue;
                 var at = SamSites.Position(w, i, time);
                 var inward = SimMath.SafeNormalize(-SimMath.Flat(at), SimMath.Forward);
                 float ground = w.Terrain?.Height(at.X, at.Z) ?? 0f;
