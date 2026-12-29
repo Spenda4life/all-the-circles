@@ -382,8 +382,10 @@ namespace AllTheCircles.Sim
             var k = WeaponDefs.Lock;
             var jet = Get(m.TargetId);
             float needed = MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
-            m.OnCourse |= m.Age >= k.PullFrom && (needed < k.CourseG || m.Age >= k.PullLate);
-            float taken = m.OnCourse ? PullTaken(needed, m.Position.Y) : 0f;
+            Vector3 sight = SimMath.SafeNormalize(jet.Position - m.Position, m.Direction);
+            Vector3 turn = jet.Acceleration - Vector3.Dot(jet.Acceleration, sight) * sight; // your own, as the missile sees it
+            needed = Math.Min(needed, k.PullShare * turn.Length() / SimMath.G);
+            float taken = PullTaken(needed, m.Position.Y);
             m.Lock = Math.Min(k.Max, m.Lock + (k.HeatFeed * (jet.Heat - 1f) - taken) * dt);
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }

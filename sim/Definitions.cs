@@ -169,10 +169,9 @@ namespace AllTheCircles.Sim
         public float PullDrain = 100f;     // per s, for a missile that needs PullG or more
         public float PullG = 13f;          // g it needs at PullHeight, whether or not its fins can make it yet; half of this takes an eighth
         public const float PullHeight = 3048f; // m: 10,000 ft, where most missiles are fired
-        // Lining up after launch is the shooter's error, not your flying, and it is free: for PullFrom, then until it has
-        // been on course once (needs less than CourseG), PullLate at the longest.
-        public float PullFrom = 1f, PullLate = 3f; // s after launch
-        public float CourseG = 5f;
+        // Only the g your own turn makes it pull counts: at most PullShare x your g across its line of sight. The rest is it
+        // lining up after a launch off its lead, the shooter's error, and free. So a jet flying straight takes nothing.
+        public float PullShare = 2f;
         public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
         // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, almost
         // useless past 2 NM (4%). A smooth curve between (World.FlareStrength).

@@ -307,7 +307,6 @@ namespace AllTheCircles.Tests
             float close = Taken(1200f, 1f), far = Taken(6000f, 1f);
             Assert.That(close, Is.GreaterThan(15f));
             Assert.That(far, Is.LessThan(close / 4f), "far away the same pull is a gentle correction");
-            Assert.That(Taken(1200f, 1f, 0.9f, age: 0f), Is.Zero, "pointing itself at the jet after launch is free");
         }
 
         [Test]
@@ -364,7 +363,6 @@ namespace AllTheCircles.Tests
             {
                 var (w, _, _, m) = Incoming(1850f);
                 m.Velocity = SimMath.Yaw(SimMath.Forward, 0.2f) * speed; // 11 degrees off, as that one was
-                m.Age = K.PullFrom;
                 T.Run(w, 0.8f);
                 return 100f - m.Lock;
             }
