@@ -131,10 +131,11 @@ namespace AllTheCircles.Sim
         public float Mass = 0.5f;     // kg each, in the dispenser (120 of them: 60 kg)
 
         /// <summary>
-        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a seen missile is
-        /// between BotLast and BotFirst seconds from impact: flares only work late, so that's when a good pilot presses.
+        /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots start holding it when a
+        /// press from now to impact would take off only BotMargin x the lock a missile has, or BotFirst seconds from impact
+        /// if that comes first, and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f; // Hard 2v2s: starting at 1.5 s, 23% of missiles kill; at 2 s, 12%; at 2.5 s, 6%
+        public float BotFirst = 2f, BotMargin = 1.6f;
     }
 
     /// <summary>
@@ -240,13 +241,14 @@ namespace AllTheCircles.Sim
         public float MissileThink = 1f; // x the wait between a good tone and the shot
         public float LooksAway = 1f;    // x the chance it notices a missile late
         public float FlareChance = 1f;  // chance it answers a missile with flares at all
+        public bool DefendsLate;        // turns only from SimConfig.BotDefendLate and flares from FlareDef.BotFirst, whatever lock the missile has: too late for a strong one
     }
 
     public static class BotLevels
     {
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f, DefendsLate = true,
         };
         public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
@@ -314,7 +316,9 @@ namespace AllTheCircles.Sim
 
         // Bots
         public static float BotPatience = 25f;      // s of turning fight without a shot before a bot extends (each bot ±30%)
-        public static float BotDefendTime = 3f;     // s to impact when a bot that has seen a missile turns across it; the burner goes off as soon as it sees it, the flares go at FlareDef.BotFirst
+        public static float BotDefendTime = 8f;     // s to impact when a bot that has seen a missile turns across it...
+        public const float BotDefendLate = 3f;      // s: ...and one that defends late (BotLevel.DefendsLate)
+        public static float BotDefendRange = 4000f; // m: ...or this near, whatever the time; the burner goes off as soon as it sees it
         public static float ExtendRange = 4000f;    // m: an extending bot turns back in at this range
         public static float ExtendTime = 30f;       // s: or after this long
         // Turning-fight tactics (BotStyle.Tactics)

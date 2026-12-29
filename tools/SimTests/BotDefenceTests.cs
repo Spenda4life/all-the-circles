@@ -43,5 +43,41 @@ namespace AllTheCircles.Tests
                 Assert.That(SecondsOnBurner(level, missile: true), Is.Zero, level.Name + ": off the burner with a missile 8 s out");
             }
         }
+
+        /// <summary>
+        /// The owner's fight of 2026-12-28: a rate jet at 146 m/s, hot from the burner, and two missiles a second apart from
+        /// 1.9 km dead astern with 105 and 150 lock. How many of 20 bots it kills.
+        /// </summary>
+        private static int KilledByThePair(BotLevel level)
+        {
+            int dead = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var w = new World(seed);
+                var me = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 3500, 0), SimMath.Forward, 146f, new BotBrain(seed) { Level = level });
+                me.Heat = WeaponDefs.Lock.MaxHeat;
+                var them = w.Spawn(AircraftType.RadiusJet, 0, new Vector3(0, 3500, -1940), SimMath.Forward, 110f, null);
+                them.Frozen = true;
+                void Shoot(int id, float locked) => w.Missiles.Add(new Missile
+                {
+                    Id = id, Def = WeaponDefs.Missile, ShooterId = them.Id, Team = 0, TargetId = me.Id, TrackId = me.Id, Track = TrackKind.Aircraft,
+                    Position = them.Position, PrevPosition = them.Position, Velocity = SimMath.Forward * 110f, Mass = WeaponDefs.Missile.LaunchMass, Lock = locked,
+                });
+                Shoot(901, 105f);
+                T.Run(w, 1f);
+                Shoot(902, 150f);
+                T.Run(w, 20f);
+                if (!me.Alive) dead++;
+            }
+            return dead;
+        }
+
+        [Test]
+        public void TwoStrongMissilesTogetherAreBeatenByAllButEasy()
+        {
+            Assert.That(KilledByThePair(BotLevels.Hard), Is.LessThanOrEqualTo(1), "Hard");
+            Assert.That(KilledByThePair(BotLevels.Medium), Is.LessThanOrEqualTo(3), "Medium");
+            Assert.That(KilledByThePair(BotLevels.Easy), Is.GreaterThanOrEqualTo(8), "Easy stays beatable");
+        }
     }
 }

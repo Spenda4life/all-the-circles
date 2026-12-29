@@ -513,10 +513,16 @@ namespace AllTheCircles.Sim
             {
                 if (!m.Alive || !m.Homing(a.Id) || m.TargetId != a.Id) continue;
                 float tti = m.TimeToImpact(a);
-                float close = 1f + (k.FlareClose - 1f) * SimMath.Clamp01((k.FlareFar - tti) / Math.Max(k.FlareFar - k.FlareNear, 0.01f));
-                m.Lock -= k.FlareChunk * close * stack;
+                m.Lock -= FlareChunk(tti, stack);
                 if (m.Lock <= 0f) BreakLock(m, "flared off", WiderFlare(m));
             }
+        }
+
+        /// <summary>The lock one pair takes off a missile this many seconds from impact, in a burst that multiplies it by <paramref name="stack"/>.</summary>
+        public static float FlareChunk(float timeToImpact, float stack)
+        {
+            var k = WeaponDefs.Lock;
+            return k.FlareChunk * stack * (1f + (k.FlareClose - 1f) * SimMath.Clamp01((k.FlareFar - timeToImpact) / Math.Max(k.FlareFar - k.FlareNear, 0.01f)));
         }
 
         /// <summary>Of the pair just dropped, the one thrown farther off the missile's line: the harder turn to see.</summary>
