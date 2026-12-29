@@ -1028,3 +1028,16 @@ No plan moves by more than chance, and there are still cycles (at 4v4, Rush beat
 | 4v4, after | 65 | 58 | 60 | 52 | 50 | 19 | 63 | 31 | 52 |
 
 No plan moves by more than chance, and there are still cycles at both sizes. Time-outs go from 10 and 7 of 270 to none; the trucks shoot down 29 jets at each size, most of them of the plans that wait or go round (Cap, Flank).
+
+## Hard bots that break early and flare for the lock (2026-12-29)
+
+`plans 20`, Hard bots, before and after ([decisions.md](decisions.md)). Overall win %; an overall figure moves about ±8 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2 before | 46 | 60 | 67 | 65 | 42 | 39 | 53 | 42 | 37 |
+| 2v2 after | 49 | 68 | 67 | 61 | 38 | 41 | 51 | 38 | 37 |
+| 4v4 before | 53 | 53 | 68 | 54 | 57 | 29 | 52 | 30 | 53 |
+| 4v4 after | 66 | 56 | 75 | 54 | 58 | 31 | 54 | 30 | 25 |
+
+Missiles that kill go from 8 to 17% by plan to 4 to 8%, so more is settled by guns. At 2v2 nothing moves by more than chance and there are still cycles (High beats Stack, Stack beats Bait, Bait beats High). At 4v4 Cap drops from the middle to last and High gains; Rush stays the strongest. Cycles remain there too (High beats Flank, Flank beats Bait, Bait beats High).
