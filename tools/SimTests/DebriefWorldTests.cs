@@ -94,18 +94,23 @@ namespace AllTheCircles.Tests
         [Test]
         public void TheTimeMarkerStartsWhereItDidForThePlayer()
         {
-            var first = new Dictionary<int, (float Age, float Lock)>();
+            // The debrief has a missile's lock at its next sample, up to SampleTicks later, and one late flare pair takes off
+            // dozens at once: it must be a lock the missile had in that time.
+            var first = new Dictionary<int, (float Age, float Least, float Most)>();
             int compared = 0;
             _replay.Play(Terrain.Shared, w =>
             {
-                foreach (var a in w.Aircraft) foreach (var m in a.AllIncoming) first.TryAdd(m.Id, (m.Age, m.Lock));
+                foreach (var a in w.Aircraft) foreach (var m in a.AllIncoming) first.TryAdd(m.Id, (m.Age, m.Lock, m.Lock));
+                foreach (var m in w.Missiles)
+                    if (first.TryGetValue(m.Id, out var f) && m.Age <= f.Age + (Debrief.SampleTicks + 0.5f) * SimConfig.Dt)
+                        first[m.Id] = (f.Age, Math.Min(f.Least, m.Lock), Math.Max(f.Most, m.Lock));
                 if (w.Ticks % Debrief.SampleTicks != 0) return;
                 _shown.Show(w.Ticks / SimConfig.TickRate);
                 foreach (var m in _shown.World.Missiles)
                 {
                     if (!first.TryGetValue(m.Id, out var at) || m.Warned is not { } warned) continue;
                     Assert.That(warned.Age, Is.EqualTo(at.Age).Within(Debrief.SampleTicks * SimConfig.Dt + 0.01f), $"missile {m.Id}: age");
-                    Assert.That(warned.Lock, Is.EqualTo(at.Lock).Within(5f), $"missile {m.Id}: lock");
+                    Assert.That(warned.Lock, Is.InRange(at.Least - 0.5f, at.Most + 0.5f), $"missile {m.Id}: lock");
                     compared++;
                 }
             });
