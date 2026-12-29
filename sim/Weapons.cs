@@ -19,12 +19,11 @@ namespace AllTheCircles.Sim
         /// <summary>The most sideways acceleration the fins can make here (m/s²).</summary>
         public static float MaxLateral(MissileDef d, float q, float mass) => Math.Min(d.MaxG * SimMath.G, q * d.LiftArea / Math.Max(mass, 1f));
 
-        /// <summary>How hard it has to pull for this steering, as a share of the most it can here: 0..1.</summary>
-        public static float Effort(MissileDef d, Vector3 pos, Vector3 vel, float mass, Vector3 steer)
+        /// <summary>The g this steering needs across the flight path, whether or not the fins can make it.</summary>
+        public static float NeededG(Vector3 vel, Vector3 steer)
         {
             Vector3 dir = SimMath.SafeNormalize(vel, SimMath.Forward);
-            float q = 0.5f * Atmosphere.Density(pos.Y) * vel.LengthSquared();
-            return SimMath.Clamp01((steer - Vector3.Dot(steer, dir) * dir).Length() / Math.Max(MaxLateral(d, q, mass), 0.1f));
+            return (steer - Vector3.Dot(steer, dir) * dir).Length() / SimMath.G;
         }
 
         /// <summary>

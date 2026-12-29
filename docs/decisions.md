@@ -2276,6 +2276,30 @@ Protocol 47, replay version 30.
 
 Protocol 48, replay version 31.
 
+## 2026-12-29: A turn beats a missile by the g it needs
+
+**Owner's ask.** Bandit 7 beat his missile "with a simple turn from beyond 0.5 NM", and it "barely stressed the missile": "It should be based on distance and required G for the missile. Right now it looks like it's a bit too strong." Then, on a first version with a separate distance factor: "Do we need to have distance factor into the G?", to be settled by firing at different distances, aspects and turns.
+
+**Found** in the replay (seed 322708192, 1:24). Launched at 1.10 NM and 21,000 ft with 44 lock, it was "shaken off" 1.8 s later at 0.90 NM; no flares, and the target's heat was adding 20 a second. The drain was the missile's pull as a share of the most it could make at that moment. Just off the rail at 640 to 780 kt it could make only 5 to 7 g and needed about 8, so it read as 100% strain.
+
+**Found by the shot grid:** a missile flies two steps a tick, but its target stood still between them. Close in that looked like a jump aside, so in the last 0.1 s every missile needed 20 g and lost 8 to 11 lock for nothing. The target now moves between the steps.
+
+**Decision (agent), replacing the share of its limit (owner, 2026-12-24).** 100 a second × (the g it needs / 13)³, at most 1; no distance. The 13 falls with the root of the air's density above 10,000 ft (and rises below it), because the fins have less to pull with and jets turn wider up there. Only the g the target's own turn causes counts, at most twice its g across the missile's line of sight; the rest, the missile lining up after launch, is free. All on the F1 Lock page.
+
+**Why no distance factor.** The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 25,000 ft it peaks at 6.9 g from 0.5 NM and 3.5 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free.
+
+**Why lining up is free.** Asked for next: "crossing shots at close range should be very hard to hit. I mean, they still should be possible" (then "not necessarily very hard"), and "it should be hard to defeat a missile with no flares, but ... just ensuring maneuvering is still effective if all you have is maneuvering". A shot across from 1 NM lost over 150 lock on a jet flying straight, all of it to the missile's own turn onto its lead. Now that takes nothing, and a hard break 50 to 150. At 0.5 NM with the nose on the target it cannot turn fast enough at all; 15° ahead, it can.
+
+**Tried first: a free window,** until the missile was lined up, 3 s at most. The owner: "3 seconds. That seems like a lot, right? What if we shoot close?" It was: head-on from 0.5 NM a missile arrives in 1.7 s, so the target's turn cost it nothing. Hence no window, but a cap from the target's own g. 2 rather than 3 times: at 3 a hard turn from launch beats any lock across from 1 NM.
+
+**What it takes with no flares** (BalanceHarness `defeats`: real jets fly breaks, reversals, beams, runs and dives; the numbers are the most lock beaten). The best defence against a shot from behind at 1 NM, a break down and in about 3 s out, beats 99 (rate jet) and 72 (radius jet, 5 s out); half of Hard bots' missiles leave with 62 or more. 1 s out it beats 38, from launch 18, and running beats nothing.
+
+**Bandit 2.** The owner's four missiles at a slow jet, 150 lock each (seed 332610094), all fell to flares: 44 beat the first two together, 36 each the next. Turning took 4 to 24. Fired 8 s apart instead of 4.5, one of four kills in 98% of 40 reruns. The flares are unchanged; `FlareBurst` 1.09 for 1.13 would make a full lock cost about 50 flares, not 38, and is the owner's call.
+
+**Hard bots,** 200 matches each, main with the radar rework → this: missiles that kill 9.3 → 14.7% in 2v2 and 6.9 → 13.7% in 1v1; turned off 27 → 9% and 35 → 13%. They turn to the beam and hold it, one of the weaker defences in the table; a late break is the follow-up.
+
+Protocol 49, replay version 32.
+
 ## 2026-12-29: The first SAM sites are a loose ring, each with its radar going round
 
 **Owner's ask** (on a call). "Can we also change it to where the initial SAM sites aren't like a full ring, just kind of like some random sites at that radius?", then "you can have SAM sites much, much farther out. It's just when it makes like a perfect ring, it feels weird" and "it should essentially create a ring, but [...] it shouldn't seem like it's just a straight up ring". And for the TSD: "instead of that yellow kind of like radius outline, maybe the SAM sites just have a little like radar sweep symbol going around, so you kind of like can see at a glance where its radius is".
@@ -2286,6 +2310,6 @@ Protocol 48, replay version 31.
 - **A truck now reaches 9 km and no more.** Before, anything farther out than the ring was in reach of the nearest truck however far it was, which only made sense with a closed ring. In its place a jet that goes farther out than any truck can stand is hunted like one that hides: a truck comes up near it every 15 s it goes without a missile.
 - **The TSD** draws each truck's radar as a turning amber beam with a glow, as long as its reach. The faint line half a minute ahead went with the outline; a beam shows 10 s ahead.
 
-**Measured,** Hard bots, 400 matches each, before (cdced42) and after: 1v1 median 300 → 302 s, longest 488 → 509 s, ended by trucks 35 → 35%, rate jet wins 50 → 52%; 2v2 median 277 → 285 s, longest 490 → 508 s, trucks 26 → 25%, rate jet 45 → 48% (±5). Neither side gains: team 0 wins 47% of each (±5). Two jets that fly straight out from the start: the first is down by 2:37 at the latest, 60 of 60 (before 2:31). Two that hide in valleys 25 km out from 8:20: all over by 9:54.
+**Measured,** Hard bots, 400 matches each, main (d401a96) and with this: 1v1 median 225 → 228 s, longest 467 → 495 s, ended by trucks 23 → 26%, rate jet wins 35 → 37%; 2v2 median 236 → 240 s, longest 490 → 507 s, trucks 18 → 19%, rate jet 43 → 42% (±5). Neither side gains: team 0 wins 50% and 48%. On cdced42, before the radar and turning changes: two jets that fly straight out from the start: the first is down by 2:37 at the latest, 60 of 60 (before 2:31). Two that hide in valleys 25 km out from 8:20: all over by 9:54.
 
-Protocol 49, replay version 32 (48 and 31 are the radar change's).
+Protocol 50, replay version 33.

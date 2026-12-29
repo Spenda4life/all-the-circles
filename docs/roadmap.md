@@ -168,6 +168,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)
 - [x] Locks from as far as the jet's own radar sees, 8.1 NM instead of 5.4 (owner's ask, 2026-12-29)
+- [x] A turn beats a missile by the g it needs: small corrections nearly free, only your own turn counts, a late hard break worth the most (owner's ask, 2026-12-29)
 - [ ] A cue on the HUD that a locked target is beyond the missile's reach: only bots know it today (`Aircraft.LockInRange`)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
 - [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
