@@ -1175,19 +1175,9 @@ namespace AllTheCircles.Game
                 Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
-            // The SAM sites: one quiet line as they come, and when their reach is close; a loud one inside it. Once they reach
-            // everywhere there is nowhere to turn back to, and it says so instead.
-            float toSpawn = SimConfig.SamSpawnTime - w.Time, room = SamSites.Room(w, me.Position, w.Time);
-            if (room < 0f)
-                Text(R(0, cy, W, 40 * _scale), SamSites.Haven(w, w.Time, out _) ? "IN SAM RANGE: TURN BACK" : "SAMS REACH EVERYWHERE: FINISH IT", _big.With(Warn));
-            else if (SamSites.Used(w) && toSpawn > 0f && toSpawn < SamWarnTime)
-                Text(R(0, cy, W, 26 * _scale), $"SAM trucks arrive in {toSpawn:0}s", _labelCenter.With(Amber));
-            else if (room < 3000f)
-                Text(R(0, cy, W, 26 * _scale), $"SAM range {Conv.Nm(room)}", _labelCenter.With(Amber));
+            // Owner, 2026-12-29: no countdown, no distance and no order to turn back; only this, for a moment, when one comes up. The TSD has the rest.
+            if (SamSites.JustUp(w, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
         }
-
-        /// <summary>Seconds before the SAM trucks spawn that the HUD and the TSD say so.</summary>
-        private const float SamWarnTime = 30f;
 
         private void DrawTeamStatus(World w)
         {

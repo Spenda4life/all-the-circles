@@ -181,6 +181,65 @@ namespace AllTheCircles.Tests
             Assert.That(w.Missiles, Is.Empty);
         }
 
+        /// <summary>A place no truck sees 150 m above the ground, though they reach it, and one of them sees well above it.</summary>
+        private static Vector3 BehindAMountain(World w, float time)
+        {
+            var firing = new System.Collections.Generic.List<int>();
+            for (float r = 3000f; r < 12000f; r += 250f)
+                for (int deg = 0; deg < 360; deg += 5)
+                {
+                    var p = SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad) * r;
+                    p.Y = w.Surface(p) + 150f;
+                    SamSites.Firing(w, p, time, firing);
+                    if (firing.Count == 0 && SamSites.Room(w, p, time) < 0f) return p;
+                }
+            Assert.Fail("no hiding place on this map");
+            return default;
+        }
+
+        /// <summary>Owner, 2026-12-29: a site needs line of sight to detect a jet and to launch at it.</summary>
+        [Test]
+        public void ATruckFiresOnlyAtAJetItSees()
+        {
+            int Fired(bool above)
+            {
+                var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+                Vector3 at = BehindAMountain(w, w.Time);
+                if (above) at.Y += 5000f;
+                var a = T.Jet(w, 0, at, SimMath.Forward, 0f);
+                a.Frozen = true;
+                T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
+                T.Run(w, SimConfig.SamFirstShot + 1f);
+                return w.Missiles.FindAll(m => m.TargetId == a.Id).Count;
+            }
+            Assert.That(Fired(false), Is.Zero, "behind the mountain");
+            Assert.That(Fired(true), Is.GreaterThan(0), "over it");
+        }
+
+        /// <summary>No match may stand still because a jet sits behind a mountain: once nowhere is out of reach, a truck comes up that sees it.</summary>
+        [Test]
+        public void AJetTheGroundHidesGetsATruckOfItsOwn()
+        {
+            var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+            var a = T.Jet(w, 0, BehindAMountain(w, w.Time), SimMath.Forward, 0f);
+            a.Frozen = true;
+            T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
+            T.Run(w, SimConfig.SamHuntAfter + 0.5f);
+            Assert.That(w.SamHunters, Has.Count.GreaterThanOrEqualTo(1));
+            Assert.That(SamSites.JustUp(w, 2.5f), Is.True, "the HUD says so");
+            Assert.That(w.SamHunters.Exists(t => SimMath.Flat(t.At - a.Position).Length() < 6000f));
+
+            var copy = new World(1, Terrain.Shared);
+            T.Jet(copy, 0, Vector3.Zero, SimMath.Forward, 0f);
+            T.Jet(copy, 1, Vector3.Zero, SimMath.Forward, 0f);
+            Snapshot.FromBytes(Snapshot.Capture(w, w.Ticks).ToBytes(a.Id, 0)).ApplyTo(copy);
+            Assert.That(copy.SamHunters, Is.EqualTo(w.SamHunters), "and a client is told where it is");
+
+            bool fired = false;
+            for (int i = 0; i < 60 * 6; i++) { w.Tick(SimConfig.Dt); fired |= w.Events.Exists(e => e.Type == SimEventType.MissileLaunched && e.TargetId == a.Id); w.Events.Clear(); }
+            Assert.That(fired, Is.True);
+        }
+
         /// <summary>What a client is sent is enough to know a truck's missile from a jet's.</summary>
         [Test]
         public void ATrucksMissileSurvivesTheSnapshot()
