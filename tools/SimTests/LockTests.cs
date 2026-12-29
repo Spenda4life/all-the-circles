@@ -222,12 +222,12 @@ namespace AllTheCircles.Tests
             const float nm = 1852f;
             Assert.That(OnePair(0.2f * nm), Is.EqualTo(K.FlareChunk).Within(0.02f), "all of it inside 0.5 NM");
             Assert.That(OnePair(nm), Is.EqualTo(K.FlareChunk / 2f).Within(0.05f), "half at 1 NM");
-            Assert.That(OnePair(2f * nm), Is.InRange(0.01f, K.FlareChunk * 0.05f), "almost nothing at 2 NM");
+            Assert.That(OnePair(1.6f * nm), Is.Zero, "nothing past 1.5 NM");
             float last = 1f;
             for (float d = 0.5f; d <= 5f; d += 0.05f) // smooth: no step anywhere
             {
                 float s = World.FlareStrength(d * nm);
-                Assert.That(s, Is.InRange(last - 0.1f, last).And.GreaterThan(0f), $"{d} NM");
+                Assert.That(s, Is.InRange(last - 0.1f, last), $"{d} NM");
                 last = s;
             }
         }
