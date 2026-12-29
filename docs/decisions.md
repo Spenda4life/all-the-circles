@@ -2213,7 +2213,7 @@ Protocol 44, replay version 27.
 
 **What it gives.** Head-on, lock builds slowly (1.5 a second on a cold jet, 4.5 on a hot one), so the extra 2.7 NM is worth about 17 to 50 lock at a closing speed of 860 kt, and a missile reaches 11.7 NM. From behind it builds at 30 a second and more, but a missile fired at a jet running straight away reaches 4.6 NM at 8,000 ft and 5.8 at 20,000: a full lock there can still be a wasted missile.
 
-**Bots don't waste them.** They fire only with the target inside the missile's reach (`Aircraft.LockInRange`). In 220 Hard bot matches 8 of about 2,400 missiles left from beyond 5.4 NM, the farthest from 6.6. The HUD does not show that check to a player; a cue is on the roadmap.
+**Bots don't waste them.** They fire only with the target inside the missile's reach (`Aircraft.LockInRange`). In 360 Hard bot matches 9 of 3,676 missiles left from beyond 5.4 NM, the farthest from 6.6. In 1v1 they shoot 12% more, and early shots carry less lock: 6.7% kill, from 9.7%; 2v2 and free-for-all move less than a point. The HUD does not show that check to a player; a cue is on the roadmap.
 
 **The jets.** Benchmark with this and the flare change, rate jet's share: 49 / 67 / 35% (unrestricted, two-circle, one-circle; goals 50 / 70 / 30).
 
