@@ -165,7 +165,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
 - [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
-- [ ] The radius jet's wing 10% smaller, on trial (owner's ask, 2026-12-29): he flies it, then it stays or goes back to 5%
+- [x] The radius jet's wing 10% smaller, tried and put back to 5% (owner's ask, 2026-12-29)
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

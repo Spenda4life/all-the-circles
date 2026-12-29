@@ -2082,6 +2082,12 @@ Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±
 
 Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share, 5% and 10%, draws in brackets: unrestricted 54% (21) and 56% (22), two-circle 71% (23) and 73% (24), one-circle 22% (45) and 25% (52). The goals are 50, 70 and 30.
 
+## 2026-12-29: The radius jet's wing stays 5% smaller
+
+**Owner's ask.** "keep the 5% wing and cut a new release", after the 10% trial above.
+
+**Decision.** `WingArea` goes back to 64.22 m², and everything else about both jets is as it was before the trial. The protocol (41) and replay (24) versions go up again rather than back, because builds with 39 and 40 exist. The numbers for 5% in the two entries above stand, and `docs/sims/balance-benchmark.*` is back to that run.
+
 ## 2026-12-29: No draws, no time limit: the SAM trucks close in until a side has won
 
 **Owner's ask.** "Draws should be removed, and the same trucks should randomly spawn closer and closer to the center of the map until one jet is killed. There should be no time draw."
@@ -2111,7 +2117,7 @@ Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,00
 
 **How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
 
-Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 41, replay version 24.
+Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 42, replay version 25.
 
 ## 2026-12-29: Hard bots break early and flare for the lock they face
 
