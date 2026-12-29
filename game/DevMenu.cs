@@ -14,7 +14,7 @@ namespace AllTheCircles.Game
         public System.Action OnClose;
         private const string SavePath = "user://tuning.txt";
         private const string DonutPage = "Speed donut";
-        private string _tab, _page;
+        private string _tab, _page, _curve = Airframe.CurveNames[0];
         private readonly Dictionary<string, string> _lastPage = new Dictionary<string, string>(); // by tab
         private string _note;
         private ulong _noteUntil;
@@ -126,14 +126,17 @@ namespace AllTheCircles.Game
             y += 44 * s;
 
             string page = _page;
-            int rows = Tuning.All.FindAll(t => t.Page == page).Count;
-            bool plotted = page.EndsWith(" " + Tuning.LiftPage);
+            var curves = AircraftDefs.All.FirstOrDefault(j => page == Tuning.JetPage(j, Tuning.CurvesPage)); // the jet whose curves these are
+            if (curves != null) y = DrawCurves(new Vector2(x, y), w, curves, s, text, btn);
+            var shown = curves != null ? Tuning.CurvePoints(curves, _curve) : Tuning.All.FindAll(t => t.Page == page);
+            int rows = shown.Count;
+            bool plotted = curves != null || page.EndsWith(" " + Tuning.LiftPage);
             float rowH = Mathf.Min((plotted ? 26 : 34) * s, (H - 140 * s - y) / rows); // long pages squeeze to fit, and a lift page leaves room for its plot
-            foreach (var t in Tuning.All)
+            foreach (var t in shown)
             {
-                if (t.Page != page) continue;
                 float v = t.Get();
-                Text(R(x, y + 2 * s, 300 * s, 24 * s), t.Label, text.With(t.Changed ? amber : Colors.White));
+                string label = curves != null && t.Page != page ? $"{_curve} at {Derivative.PointAngles[0]:0} deg" : t.Label;
+                Text(R(x, y + 2 * s, 300 * s, 24 * s), label, text.With(t.Changed ? amber : Colors.White));
                 var bar = R(x + 310 * s, y + 4 * s, w - 690 * s, 18 * s);
                 float nv = Slider(t.Key, bar, v, t.Min, t.Max, out bool dragging);
                 if (dragging && Mathf.Abs(nv - v) >= t.Step * 0.5f) t.Set(nv);
@@ -149,7 +152,12 @@ namespace AllTheCircles.Game
             if (page == DonutPage) DrawDonutPreview(R(x, y + 24 * s, w, 220 * s), s, text);
 
             float by = H - 64 * s, bw = 200 * s;
-            if (Button(R(x, by, bw, 40 * s), "Reset this page", btn)) Tuning.Reset(page);
+            if (Button(R(x, by, bw, 40 * s), "Reset this page", btn))
+            {
+                Tuning.Reset(page);
+                if (curves != null) // each curve's first point too, though its slider lives on the moments page
+                    foreach (string name in Airframe.CurveNames) foreach (var t in Tuning.CurvePoints(curves, name)) t.Apply(t.Default);
+            }
             if (Button(R(x + bw + 10 * s, by, bw, 40 * s), "Reset everything", btn)) Tuning.Reset();
             if (Button(R(x + 2 * (bw + 10 * s), by, bw, 40 * s), "Copy changes", btn))
             {
@@ -158,6 +166,91 @@ namespace AllTheCircles.Game
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once, the jets' own too. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
+        }
+
+        private static readonly Dictionary<string, string> CurveSays = new Dictionary<string, string>
+        {
+            ["Cma"] = "Pitch stability: below 0 the nose falls back", ["Cmq"] = "Pitch damping", ["Cmde"] = "Elevator power",
+            ["Clb"] = "Roll from sideslip: below 0 rolls away from it", ["Clp"] = "Roll damping",
+            ["Clda"] = "Aileron power",
+            ["Cnb"] = "Yaw stability: above 0 the nose swings back into the wind", ["Cnr"] = "Yaw damping",
+            ["Cndr"] = "Rudder power",
+        };
+
+        /// <summary>All of a jet's stability and control curves small, to pick one from, and the picked one large. Returns where the sliders start.</summary>
+        private float DrawCurves(Vector2 at, float w, AircraftDef jet, float s, TextStyle text, TextStyle btn)
+        {
+            const int across = 9;
+            float gap = 6 * s, tw = (w - gap * (across - 1)) / across, th = 100 * s;
+            var small = text.With(new Color(0.75f, 0.78f, 0.82f));
+            for (int i = 0; i < Airframe.CurveNames.Length; i++)
+            {
+                string name = Airframe.CurveNames[i];
+                var r = R(at.X + i % across * (tw + gap), at.Y + i / across * (th + gap), tw, th);
+                if (Button(r, "", btn, name == _curve)) _curve = name;
+                bool changed = Tuning.CurvePoints(jet, name).Exists(t => t.Changed);
+                Text(R(r.Position.X + 8 * s, r.Position.Y + 3 * s, tw, 20 * s), name, text.With(changed ? new Color(1f, 0.8f, 0.3f) : Colors.White));
+                CurvePlot(r.GrowIndividual(-8 * s, -26 * s, -8 * s, -8 * s), jet, name, s, null);
+            }
+            float y = at.Y + th + gap + 4 * s;
+            var big = R(at.X, y, w, Mathf.Max(120 * s, H - 104 * s - 30 * s * Derivative.PointAngles.Length - 24 * s - y));
+            Fill(big, new Color(0.08f, 0.10f, 0.13f));
+            Text(R(big.Position.X + 60 * s, big.Position.Y + 4 * s, w, 20 * s),
+                $"<b>{_curve}</b>  {CurveSays[_curve]}. Across: angle of attack. {jet.Name} (blue), the other jet (grey)", small);
+            var d = jet.Frame.Curve(_curve);
+            string Term(int n, string power) => $" {(d.Coefficient(n) < 0f ? '-' : '+')} {Mathf.Abs(d.Coefficient(n)):0.000}{power}";
+            Text(R(big.End.X - 420 * s, big.End.Y - 50 * s, 410 * s, 20 * s), $"= {d.Coefficient(0):0.000}{Term(1, "α")}{Term(2, "α²")}{Term(3, "α³")}   (α in radians)", small);
+            CurvePlot(big.GrowIndividual(-60 * s, -32 * s, -16 * s, -26 * s), jet, _curve, s, small);
+            return big.End.Y + 12 * s;
+        }
+
+        /// <summary>One curve of this jet over the other's, on a scale that fits both. With a style for them it gets its axes and points.</summary>
+        private void CurvePlot(Rect2 r, AircraftDef jet, string name, float s, TextStyle? axes)
+        {
+            const float top = 60f; // degrees
+            float lo = 0f, hi = 0f;
+            foreach (var j in AircraftDefs.All)
+                for (int a = 0; a <= top; a += 3)
+                {
+                    float v = j.Frame.Curve(name).At(Mathf.DegToRad(a));
+                    lo = Mathf.Min(lo, v);
+                    hi = Mathf.Max(hi, v);
+                }
+            float room = Mathf.Max((hi - lo) * 0.08f, 1e-3f);
+            if (lo < 0f) lo -= room;
+            if (hi > 0f) hi += room;
+            if (hi - lo < 1e-3f) hi = lo + 1e-3f;
+            Vector2 At(float deg, float v) => new Vector2(r.Position.X + r.Size.X * deg / top, r.End.Y - r.Size.Y * (v - lo) / (hi - lo));
+            var grid = new Color(1f, 1f, 1f, 0.12f);
+            var own = new Color(0.45f, 0.85f, 1f);
+            if (axes is TextStyle style)
+            {
+                for (int a = 0; a <= top; a += 10) { DrawLine(At(a, lo), At(a, hi), grid, 1f); Text(R(At(a, lo).X - 10 * s, r.End.Y + 3 * s, 40 * s, 20 * s), $"{a}°", style); }
+                float step = Mathf.Pow(10f, Mathf.Floor(Mathf.Log(hi - lo) / Mathf.Log(10f)));
+                if ((hi - lo) / step < 2.5f) step /= 4f; else if ((hi - lo) / step < 5f) step /= 2f;
+                for (int k = Mathf.CeilToInt(lo / step); k * step <= hi; k++)
+                {
+                    DrawLine(At(0f, k * step), At(top, k * step), grid, 1f);
+                    Text(R(r.Position.X - 54 * s, At(0f, k * step).Y - 10 * s, 52 * s, 20 * s), Tuning.Format(k * step), style);
+                }
+                float limit = Mathf.RadToDeg(jet.Fbw.MaxAlpha);
+                if (limit < top)
+                {
+                    var amber = new Color(1f, 0.8f, 0.3f);
+                    DrawLine(At(limit, lo), At(limit, hi), amber, 1.5f * s);
+                    Text(R(At(limit, hi).X + 5 * s, r.Position.Y, 220 * s, 20 * s), $"the pull's limit {limit:0}°", style.With(amber));
+                }
+            }
+            DrawLine(At(0f, 0f), At(top, 0f), new Color(1f, 1f, 1f, 0.35f), 1f);
+            void Line(Derivative d, Color c, float width)
+            {
+                var pts = new Vector2[31];
+                for (int i = 0; i < pts.Length; i++) pts[i] = At(i * 2f, d.At(Mathf.DegToRad(i * 2f)));
+                DrawPolyline(pts, c, width, true);
+                if (axes != null && c == own) foreach (float p in Derivative.PointAngles) DrawCircle(At(p, d.At(Mathf.DegToRad(p))), 4.5f * s, c);
+            }
+            foreach (var j in AircraftDefs.All) if (j != jet) Line(j.Frame.Curve(name), new Color(1f, 1f, 1f, 0.35f), 1.5f * s);
+            Line(jet.Frame.Curve(name), own, (axes != null ? 3f : 2f) * s);
         }
 
         /// <summary>This jet's lift against angle of attack as the sliders set it, with what is read off it, over the other jet's.</summary>
