@@ -1044,11 +1044,11 @@ Missiles that kill go from 8 to 17% by plan to 4 to 8%, so more is settled by gu
 
 ## A turn beats a missile by the g it needs (2026-12-29)
 
-`plans 50 2`, Hard bots, before (165ac5a) and after ([decisions.md](decisions.md)). 2v2 only, on a first version that also weakened with distance, and without the new flares. To be rerun once the numbers are settled. Overall win %.
+`plans 50 2`, Hard bots, before (main at 58ccc75, with the radar rework) and after ([decisions.md](decisions.md)). 2v2 only. Overall win %.
 
 | | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| 2v2 before | 49 | 67 | 72 | 55 | 45 | 39 | 52 | 39 | 33 |
-| 2v2 after | 53 | 69 | 68 | 55 | 45 | 40 | 52 | 38 | 31 |
+| 2v2 before | 46 | 69 | 56 | 47 | 44 | 44 | 54 | 40 | 50 |
+| 2v2 after | 48 | 69 | 57 | 46 | 40 | 45 | 54 | 38 | 54 |
 
-No plan moves by more than 4 points. Missiles that kill go from 5 to 8% by plan to 7 to 10%. Neither run has a cycle in which every step wins 60% or more; Low and Rush lead both.
+No plan moves by more than 4 points. Missiles that kill go from 6 to 10% by plan to 10 to 15%, so more is settled by missiles. Both have cycles in which every step wins 60% or more (after: High beats Stack, Stack beats Bracket, Bracket beats High); Low leads both.
