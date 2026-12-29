@@ -18,7 +18,9 @@ namespace AllTheCircles.Sim.Flight
         // Named as in the textbooks: Cma is Cm per radian of angle of attack (sin alpha), b is sideslip, p q r are the roll,
         // pitch and yaw rates made dimensionless (pb/2V, qc/2V, rb/2V), da de dr the aileron, elevator and rudder in radians.
         // Signs: + rolls right, + pitches up, + yaws right, for the moments, the rates and what each surface does. b is + with
-        // the jet sliding to its right (air from the right). A derivative at 0 is one the jets have never had: ready to be set.
+        // the jet sliding to its right (air from the right). The nine main ones are polynomials in angle of attack
+        // (<see cref="Derivative"/>; owner, 2026-12-29); a plain number is a flat one. The rest are one number each, and one at 0
+        // is one the jets have never had: ready to be set.
 
         /// <summary>CL against angle of attack. The critical angle, the buffet and the stall are read off it.</summary>
         public LiftCurve Lift = new LiftCurve();
@@ -31,10 +33,13 @@ namespace AllTheCircles.Sim.Flight
         public float SeparatedDrag = 1.8f;   // a fully separated wing's: this times sin² alpha
         public float BrakeArea = 7f;         // m² of drag from the speed brake all the way out (PilotInput.Brake), the same for a big or a small wing
 
-        public float CYb = -0.9f, CYp = 0f, CYr = 0f, CYda = 0f, CYdr = 0f;               // side force, + to the right
-        public float Clb = -0.06f, Clp = -0.35f, Clr = 0f, Clda = 0.24f, Cldr = 0f;       // roll
-        public float Cm0 = 0f, Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f;                   // pitch
-        public float Cnb = 0.14f, Cnp = 0f, Cnr = -1.0f, Cnda = 0f, Cndr = 0.12f;         // yaw
+        public float CYb = -0.9f, CYp = 0f, CYr = 0f, CYda = 0f, CYdr = 0f;
+        public Derivative Clb = -0.06f, Clp = -0.35f, Clda = 0.24f;                       // roll
+        public float Clr = 0f, Cldr = 0f;
+        public float Cm0 = 0f;                                                            // pitch: Cm0 + Cma sin(alpha)...
+        public Derivative Cma = -0.25f, Cmq = -4.5f, Cmde = 0.85f;
+        public Derivative Cnb = 0.14f, Cnr = -1.0f, Cndr = 0.12f;                         // yaw
+        public float Cnp = 0f, Cnda = 0f;
         public float SurfaceLimit = 0.45f, SurfaceRate = 2.1f; // rad, rad/s: what the actuators can do
 
         // ------------------------------------------------------------------ flow separation
@@ -98,6 +103,9 @@ namespace AllTheCircles.Sim.Flight
         {
             var f = (Airframe)MemberwiseClone();
             f.Lift = Lift.Clone();
+            f.Clb = Clb.Clone(); f.Clp = Clp.Clone(); f.Clda = Clda.Clone();
+            f.Cma = Cma.Clone(); f.Cmq = Cmq.Clone(); f.Cmde = Cmde.Clone();
+            f.Cnb = Cnb.Clone(); f.Cnr = Cnr.Clone(); f.Cndr = Cndr.Clone();
             return f;
         }
     }
