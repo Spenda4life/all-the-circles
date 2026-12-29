@@ -2234,3 +2234,21 @@ That sits between the bots before PR 279 (11% in 1v1, 16% in 2v2) and after it. 
 **Easy and Medium** still flare from 2 s to 0.3 s, which no longer beats a strong lock, so missiles kill them more often: in 100 Medium v Easy 2v2s, Easy's missile kills went from 35 to 67. Hard still beats Easy 92% in 1v1.
 
 Protocol 46, replay version 29.
+
+Protocol 44, replay version 27.
+
+## 2026-12-29: Locks from as far as the jet's own radar sees
+
+**Owner's ask.** "allow locks from that same 8 NM distance please": the 8.1 NM at which a jet's own radar picks someone up. Lock stopped at 5.4 NM.
+
+**Decision (agent).** `LockDef.Range` is 15 km, the radar's range, and a test holds the two equal. Nothing else moves. Distance still makes no difference to how fast lock builds (owner, 2026-12-24), and a low jet the radar can't see still can't be designated, so not locked. The enemy base in attack and defend can be locked from there too.
+
+**What it gives.** Head-on, lock builds slowly (1.5 a second on a cold jet, 4.5 on a hot one), so the extra 2.7 NM is worth about 17 to 50 lock at a closing speed of 860 kt, and a missile reaches 11.7 NM. From behind it builds at 30 a second and more, but a missile fired at a jet running straight away reaches 4.6 NM at 8,000 ft and 5.8 at 20,000: a full lock there can still be a wasted missile.
+
+**Bots don't waste them.** They fire only with the target inside the missile's reach (`Aircraft.LockInRange`). In 360 Hard bot matches 9 of 3,676 missiles left from beyond 5.4 NM, the farthest from 6.6. In 1v1 they shoot 12% more, and early shots carry less lock: 6.7% kill, from 9.7%; 2v2 and free-for-all move less than a point. The HUD does not show that check to a player; a cue is on the roadmap.
+
+**The jets.** Benchmark with this, the flare change and the derivative curves, rate jet's share: 50 / 67 / 34% (unrestricted, two-circle, one-circle; goals 50 / 70 / 30).
+
+**Known.** A missile's motor is seen from 5.4 NM (`SimConfig.WarnMotorRange`), so one fired from farther gives no warning until it is that near.
+
+Protocol 47, replay version 30.

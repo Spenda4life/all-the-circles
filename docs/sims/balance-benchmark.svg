@@ -9,27 +9,27 @@
 <rect x="602" y="137" width="4" height="28" fill="#191919"/>
 <text x="618" y="160" font-size="24" fill="#191919" text-anchor="start">Goal</text>
 <text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Who wins</text>
-<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Restricted: the 88% that started the way they were set.</text>
-<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">the bots choose, 40% ended by SAMs</tspan></text>
-<rect x="50" y="320" width="467.7" height="44" rx="4" fill="#257de0"/>
-<rect x="520.7" y="320" width="426.3" height="44" rx="4" fill="#f47230"/>
+<text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">3,000 fights of each. Restricted: the 86% that started the way they were set.</text>
+<text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Unrestricted</tspan><tspan dx="14" font-size="20" fill="#666666">the bots choose, 36% ended by SAMs</tspan></text>
+<rect x="50" y="320" width="444.6" height="44" rx="4" fill="#257de0"/>
+<rect x="497.6" y="320" width="449.4" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="312" width="4" height="60" fill="#191919"/>
-<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">52%</text>
+<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">50%</text>
 <text x="500" y="394" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">48%</text>
-<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">36% ended by SAMs</tspan></text>
-<rect x="50" y="454" width="619.5" height="44" rx="4" fill="#257de0"/>
-<rect x="672.5" y="454" width="274.5" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">50%</text>
+<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to two-circle</tspan><tspan dx="14" font-size="20" fill="#666666">31% ended by SAMs</tspan></text>
+<rect x="50" y="454" width="597.4" height="44" rx="4" fill="#257de0"/>
+<rect x="650.4" y="454" width="296.6" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="446" width="4" height="60" fill="#191919"/>
-<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">69%</text>
+<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">67%</text>
 <text x="680" y="528" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">31%</text>
-<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to one-circle</tspan><tspan dx="14" font-size="20" fill="#666666">54% ended by SAMs</tspan></text>
-<rect x="50" y="588" width="332" height="44" rx="4" fill="#257de0"/>
-<rect x="385" y="588" width="562" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">33%</text>
+<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Restricted to one-circle</tspan><tspan dx="14" font-size="20" fill="#666666">48% ended by SAMs</tspan></text>
+<rect x="50" y="588" width="304.8" height="44" rx="4" fill="#257de0"/>
+<rect x="357.8" y="588" width="589.2" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="580" width="4" height="60" fill="#191919"/>
-<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">37%</text>
+<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">34%</text>
 <text x="320" y="662" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">63%</text>
+<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">66%</text>
 <text x="50" y="706" font-size="17" fill="#666666" text-anchor="start">Every fight has a winner. Two-circle: both jets turn the same way round. One-circle: opposite ways.</text>
 </svg>

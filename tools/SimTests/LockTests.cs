@@ -48,6 +48,7 @@ namespace AllTheCircles.Tests
             }
             Assert.That(At(300f), Is.EqualTo(At(9000f)).Within(0.01f).And.GreaterThan(0f));
             Assert.That(At(K.Range + 100f), Is.Zero);
+            Assert.That(K.Range, Is.EqualTo(SimConfig.RadarRange), "you can lock what your own radar sees (owner, 2026-12-29)");
         }
 
         [Test]
