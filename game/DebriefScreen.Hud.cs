@@ -148,6 +148,9 @@ namespace AllTheCircles.Game
                 else if (e.Type is SimEventType.MissileHit or SimEventType.MissileBurst) _fx.Explosion(e.Position.G(), 25f);
                 else if (e.Type == SimEventType.GunHit) _fx.Spark(e.Position.G());
             }
+            foreach (var (tick, e) in _world.Debrief.Sweeps)
+                if (tick / SimConfig.TickRate is var t && t > from && t <= to && e.TargetId >= 0)
+                    _jets[_world.World.Aircraft.FindIndex(a => a.Id == e.TargetId)].Sweep();
             _fx.Update(to - from);
             _world.FlaresAt(to, _flares);
             _fx.SyncFlares(_flares, 1f, to - from, draw);

@@ -85,17 +85,23 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>What a jet would hit: the ground or the sea.</summary>
         public float Surface(float x, float z) => Math.Max(Height(x, z), 0f);
 
-        /// <summary>No ground or sea stands between two points: walked in steps of two samples, from <paramref name="a"/> until above every peak.</summary>
-        public bool Clear(Vector3 a, Vector3 b)
+        private const float Steepest = 3.2f; // m up per m along: no slope of either map is steeper (LineOfSightTests)
+
+        /// <summary>
+        /// Whether no ground or sea rises above the straight line between two points. High over the ground it steps as far as the
+        /// steepest slope would need to reach the line, so a look across the map costs a few dozen samples.
+        /// </summary>
+        public bool Clear(Vector3 from, Vector3 to)
         {
-            Vector3 way = b - a;
-            float flat = MathF.Sqrt(way.X * way.X + way.Z * way.Z);
-            int steps = (int)MathF.Ceiling(flat / (2f * Cell));
-            for (int k = 1; k < steps; k++)
+            if (Math.Min(from.Y, to.Y) > Max) return true;
+            float east = to.X - from.X, north = to.Z - from.Z, up = to.Y - from.Y, along = MathF.Sqrt(east * east + north * north);
+            if (along < 1f) return true;
+            float closing = Steepest + MathF.Abs(up / along);
+            for (float s = Cell / 2f; s < along;)
             {
-                Vector3 p = a + way * (k / (float)steps);
-                if (p.Y > Max) { if (way.Y >= 0f) return true; continue; }
-                if (p.Y < Surface(p.X, p.Z)) return false;
+                float t = s / along, clear = from.Y + up * t - Surface(from.X + east * t, from.Z + north * t);
+                if (clear < 0f) return false;
+                s += Math.Max(clear / closing, Cell / 2f);
             }
             return true;
         }

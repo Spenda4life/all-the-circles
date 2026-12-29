@@ -119,6 +119,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Unlimited gun rounds, overheating after 60 instead of 120 (owner's ask 2026-12-23)
 - [x] 30% more gun spread, and a spread slider on the F1 Gun page (owner's asks 2026-12-23)
 - [x] Tight formation is one dot on enemy radar (owner's ask 2026-12-22): with the first ground sweep at 10 s, its floor at 5,000 ft, and both shown on the TSD
+- [x] A resolution cell for each kind of radar: coarse for the ground radar, fine for a jet's, the ground radar's beam on the TSD lighting up each jet it sees, and a jet radar and locks that ground blocks (owner's asks 2026-12-29)
 - [x] Large TSD while spectating (owner's ask 2026-12-21): centred on the jet watched, own team's picture only
 - [x] Missiles lock the designated enemy only, from any aspect, faster from behind and close in; no seeker box or lock text (owner's ask 2026-12-23)
 - [x] Large TSD (owner's ask 2026-12-21): the map key enlarges the TSD and bandits are designated on it; the full-screen map, orders to teammates and the low/mid/high altitude choice are gone

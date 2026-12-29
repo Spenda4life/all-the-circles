@@ -2235,8 +2235,6 @@ That sits between the bots before PR 279 (11% in 1v1, 16% in 2v2) and after it. 
 
 Protocol 46, replay version 29.
 
-Protocol 44, replay version 27.
-
 ## 2026-12-29: Locks from as far as the jet's own radar sees
 
 **Owner's ask.** "allow locks from that same 8 NM distance please": the 8.1 NM at which a jet's own radar picks someone up. Lock stopped at 5.4 NM.
@@ -2252,6 +2250,31 @@ Protocol 44, replay version 27.
 **Known.** A missile's motor is seen from 5.4 NM (`SimConfig.WarnMotorRange`), so one fired from farther gives no warning until it is that near.
 
 Protocol 47, replay version 30.
+
+## 2026-12-29: A resolution cell for each kind of radar, a sweep you can see, and a jet radar the ground blocks
+
+**Owner's ask.** The ground radar "should have a visual effect on the jet when it gets hit", and its cell should be "much more coarse than the jet radar, meaning jets should appear as a single return if they are in formation. Maybe 75% of what that distance is today". The onboard radar "should still have a res cell, but be much tighter". Then: the ground radar "should have like a visible sweep graphic on the TSD, and then if your jet gets hit, it should have some sort of kind of graphic on your jet showing that it's been tagged". And: "fix this so jet radar is blocked by terrain, and can pick up any targets above 1000 ft (if they have line of sight)".
+
+**Before.** The ground sweep was one instant for everybody. No radar was blocked by anything, and a jet's lost targets under 5,000 ft above the sea beyond 5 km. One distance, 200 m, served both radars.
+
+**Calls (agent).**
+- **Ground radar 150 m** (75% of 200, about 500 ft), chained as before.
+- **Jet radar 50 m** (about 165 ft), a third of it and about four wingspans: close enough to need real formation flying, and enough room not to touch. Both are on F1, Gameplay tab, General page.
+- **So a loose formation hides its number from the sweep but not from a jet whose radar is on it** (15 km, ahead of its nose). To fool that too takes the tight one, and eyes inside 3 km still break it.
+- **The HUD says which:** IN FORMATION, or IN TIGHT FORMATION.
+- **The effect** is a green line over the skin from nose to tail with a glow that dies behind it, 1.7 s. It is on every jet the sweep sees and nobody under the floor. It gives nothing away: the sweep puts the same jets on the map at that moment, and how many fly together can only be made out from near.
+- **The sweep is a beam that goes round,** clockwise from north about the middle of the map in 5 s, drawn on the TSD with a glow behind it. It is the rule, not only a picture: each jet is seen, its blip placed and its skin lit as the beam passes. A formation is seen at once, by the first of its jets the beam reaches. The beam follows from the clock, so it isn't sent online.
+- **1,000 ft over the ground** (`RadarFloor`), since much of this map stands higher than that over the sea. Lower jets still show inside 5 km, as before, if nothing is in the way. The ground radar keeps its 5,000 ft over the sea and sees over everything.
+- **Lock follows the radar's rules too** (`Sensors.Open`): line of sight, and a jet under 1,000 ft only inside 5 km, now that lock reaches as far as the radar. Without that, an enemy only a teammate sees, or one lost in the last 6 s, could be locked where your own radar can't see it. Ground targets are not radar contacts and lock as before. Missiles in flight are as before. Eyes (3 km) are not blocked: not asked.
+- **A contact that slips behind a ridge or under the floor is held 1 s** (`RadarHold`), so one on the edge doesn't flicker. Then the TSD shows its last ground-radar ping, if it has one, and a designation lasts 6 s as LOST, as it does for any lost contact.
+- **One check for line of sight,** `Terrain.Clear`, shared with the SAM sites. It steps far while the line is high over the ground.
+- **Bot wingmen fly closer,** 90 m out and 60 m back a place (120 and 80), and hold it more firmly. They had been settling well behind their place, which 200 m mostly hid. Behind a level leader, all four now stay one blip all the time (17% of it before the change, at 200 m). Behind a leader turning at random, 200 one-minute flights: 40% of the time (17% before), with one mid-air (none before).
+
+**Measured,** Hard bots, balance benchmark at 1,000 fights a row (±3), rate jet's share before → after: two-circle 66 → 65%, one-circle 43 → 39%, nothing set 52 → 51%. `BalanceHarness 40`, before → after: 1v1 fights last 282 → 270 s, 2v2 195 → 169 s, 4v4 171 → 183 s, with no trend in how they end. The first merge comes at the same time (70 and 66 s), as bots fly to where the enemy should be when they see nobody. Bot teams with no person leading don't fly formation on purpose.
+
+**Alternatives.** A cell that widens with range, as a real radar's does: harder to learn than one number, as in 2026-12-22.
+
+Protocol 48, replay version 31.
 
 ## 2026-12-29: The first SAM sites are a loose ring, each with its radar going round
 
