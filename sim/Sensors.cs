@@ -30,10 +30,14 @@ namespace AllTheCircles.Sim
             float d = to.Length();
             if (!a.RadarOn && SimConfig.RadarWarning) return false; // a silent jet has only its eyes
             if (d > SimConfig.RadarRange || SimMath.Angle(a.Forward, to) > SimConfig.RadarHalfAngle * SimMath.Deg2Rad) return false;
-            bool high = d <= SimConfig.LowRadarRange || b.Altitude - w.Surface(b.Position) >= SimConfig.RadarFloor;
-            if (high && w.InSight(a.Position, b.Position)) { a.RadarSaw[b.Id] = w.Time; return true; }
+            if (Open(w, a, b)) { a.RadarSaw[b.Id] = w.Time; return true; }
             return a.RadarSaw.TryGetValue(b.Id, out float saw) && w.Time >= saw && w.Time - saw < SimConfig.RadarHold;
         }
+
+        /// <summary>Whether the ground lets a's radar, and its lock, reach b: nothing in the way, and b is near or over the radar floor.</summary>
+        public static bool Open(World w, Aircraft a, Aircraft b) =>
+            (Vector3.Distance(a.Position, b.Position) <= SimConfig.LowRadarRange || b.Altitude - w.Surface(b.Position) >= SimConfig.RadarFloor)
+            && w.InSight(a.Position, b.Position);
 
         /// <summary>Whether <paramref name="a"/> hears <paramref name="b"/>'s radar: it is on and has a inside its cone and the warning range.</summary>
         public static bool Hears(Aircraft a, Aircraft b)

@@ -329,7 +329,7 @@ namespace AllTheCircles.Sim
                 a.Built.TryGetValue(b.Id, out float built);
                 bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // jets our radar can't tell apart are one contact: designating it means any of them
                 float rate = mine ? LockRate(a, b) : 0f;
-                if (rate > 0f && !InSight(a.Position, b.Position)) rate = 0f; // a ridge between them
+                if (rate > 0f && !Sensors.Open(this, a, b)) rate = 0f; // behind a ridge, or low and far
                 built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }

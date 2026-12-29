@@ -959,13 +959,17 @@ namespace AllTheCircles.Tests
         }
 
         [TestCase(1.1f, 9000f, true), TestCase(0.9f, 9000f, false), TestCase(0.9f, 4500f, true)]
-        public void TheRadarFloorIsOverTheGround(float floors, float ahead, bool seen)
+        public void TheRadarFloorIsOverTheGroundForLockToo(float floors, float ahead, bool seen)
         {
             var w = new World(1); // flat, at sea level
             var me = T.Jet(w, 0, new Vector3(0, 1500, 0), SimMath.Forward);
             var them = T.Jet(w, 1, new Vector3(0, SimConfig.RadarFloor * floors, ahead), SimMath.Forward);
             Sensors.Update(w);
             Assert.That(me.KnownContacts.Contains(them.Id), Is.EqualTo(seen));
+            me.Pilot = new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } }; // as if a teammate saw it
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 0.5f);
+            Assert.That(me.Lock > 0f, Is.EqualTo(seen));
         }
     }
 
