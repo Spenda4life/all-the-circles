@@ -2241,11 +2241,11 @@ Protocol 46, replay version 29.
 
 **Found** in the replay (seed 322708192, 1:24). Launched at 1.10 NM and 21,000 ft with 44 lock, it was "shaken off" 1.8 s later at 0.90 NM; no flares, and the target's heat was adding 20 a second. The drain was the missile's pull as a share of the most it could make at that moment. Just off the rail at 640 to 780 kt it could make only 5 to 7 g and needed about 8, so it read as 100% strain.
 
-**Found by the shot grid:** a missile flies two steps a tick, but its target stood still between them. Close in that looked like a jump aside, so in the last 0.1 s every missile needed 20 g and lost about 11 lock for nothing. The target now moves between the steps.
+**Found by the shot grid:** a missile flies two steps a tick, but its target stood still between them. Close in that looked like a jump aside, so in the last 0.1 s every missile needed 20 g and lost 8 to 11 lock for nothing. The target now moves between the steps.
 
 **Decision (agent), replacing the share of its limit (owner, 2026-12-24).** 100 a second × (the g it needs / 15)³, at most 1; the first second stays free; no distance. `PullG` is on the F1 Lock page.
 
-**Why no distance factor.** 252 shots (BalanceHarness `shots`: 0.5 to 8 NM, from behind, across and head-on, steady 2, 5 and 10 g and each jet's hardest, 5,000 and 25,000 ft). The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 5,000 ft it peaks at 8 g from 0.5 NM and 3 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free. Against a jet's own hardest turn, shot from behind at 3 NM or more, a missile keeps 95 or more of 100 lock at 25,000 ft. Only a steady 10 g circle beats one from past 1 NM, which no jet holds.
+**Why no distance factor.** 252 shots (BalanceHarness `shots`: 0.5 to 8 NM, from behind, across and head-on, steady 2, 5 and 10 g and each jet's hardest, 5,000 and 25,000 ft). The g a missile needs already falls with distance: for the rate jet's hardest turn seen from behind at 25,000 ft it peaks at 6.9 g from 0.5 NM and 3.5 g from 3 NM. With the square, small pulls over a long flight still added up; the cube makes them nearly free. Against a jet's own hardest turn, shot from behind at 3 NM or more, a missile keeps 95 or more of 100 lock at 25,000 ft. Only a steady 10 g circle shakes one off while it is still more than 1 NM away. Low down turns cost more: at 5,000 ft the radius jet's hardest leaves 62 from behind at 3 NM, and beats a shot across from 2 or 3 NM (at 0.5 and 0.7 NM).
 
 His two missiles again, with Bandit 7 flying the same turns: the first hits, the second (0.62 NM, 111 lock, a 9 g break at 0.5 NM) is still turned off, at 0.3 NM.
 
