@@ -2200,6 +2200,41 @@ Balance benchmark (Hard bots), rate jet's share, single numbers (1,000 fights a 
 
 The new sliders are sent online with the rest: 362 values, at worst 864 bytes of the 1,200 a lobby packet may have. Protocol 45, replay version 28. (44 and 27 were kept free for other open work.)
 
+## 2026-12-29: Flares fade with the missile's distance, and a held burst keeps growing
+
+**Owner's ask.** After a free-for-all where one bot beat about 20 missiles: flares should be "less effective the farther away" the missile is, so one burst is not "very effective against all 5" on you. "We need to use distance, not seconds." Full strength "within like half a mile", "about half strength at 1 mile", "almost useless beyond 2 miles". And the burst: "lower that multiplier", "remove the cap", since "if you drop like 60 flares, then it should break almost anything".
+
+**What it was.** A pair took 1 × closeness (×3 inside 1 s to impact, falling to ×1 at 6 s and never less) × 1.7 per pair of the last second, capped at ×4. So flares kept a third of their strength at any distance, and the burst stopped growing at the 4th pair, a third of a second in.
+
+**What it is** (`World.FlareStrength`, `LockDef.FlareChunk`, `FlareFull`, `FlareHalf`, `FlareBurst`). 2.4 × strength × 1.13 for each of the jet's pairs still burning. Strength is 1 out to 0.5 NM, then 1 / (1 + ((d − 0.5) / 0.5)³): 50% at 1 NM, 11% at 1.5, 4% at 2. There is no cap; as a flare burns 3 s, the growth levels off after 25 pairs, at 21 times the first. Inside 0.5 NM a held button takes off 37 in 1 s, 150 (the strongest lock) in 2 s with 36 flares, 628 with 60. All four numbers are on F1.
+
+**Bots.** Hard bots work out what a press would take off with the same rule, so they follow the curve. Two changes (agent): never early from beyond 1.5 NM (`BotFarthest`), and the margin goes from 1.6 to 2.5, because a growing burst does most of its work at the end. At 1.6 and at 2 the owner's fight that PR 279 set out to win was lost again, 20 of 20; at 2.5 the bot lives 20 of 20.
+
+**One burst against five missiles** (100 lock each, 0.5 NM apart, the jet flying straight, flares held 3 s), beaten:
+
+| Nearest at | Before | After |
+|---|---|---|
+| 0.5 NM | 4, the 5th with 1 left | 3, the others with 48 and 84 left |
+| 1 NM | 3, the others with 1 and 2 left | 2, the others with 48, 84 and 93 |
+| 2 NM | 1, the others with 1 to 2 | 0: 48, 84, 93, 97, 98 left |
+
+**Hard bot matches,** 250 a row, before and after:
+
+| | Missiles that kill | Most beaten by one jet, average (most) | SAM kills a match |
+|---|---|---|---|
+| 1v1 | 6.4 → 10.1% | 3.1 → 2.5 (10 → 8) | 0.30 → 0.31 |
+| 2v2 | 6.0 → 8.3% | 4.9 → 4.3 (11 → 10) | 0.43 → 0.44 |
+| 4v4 | 6.3 → 8.0% | 6.6 → 6.1 (16 → 16) | 0.67 → 0.62 |
+| Free-for-all, 8 jets | 6.1 → 10.4% | 6.9 → 5.4 (14 → 10) | 1.63 → 1.51 |
+
+That sits between the bots before PR 279 (11% in 1v1, 16% in 2v2) and after it. The distance curve alone changed little: bots' flares do most of their work inside 0.5 NM. Turning still beats a quarter to a third of all missiles, which this does not touch.
+
+**The jets.** Benchmark, rate jet's share: 48 / 66 / 34% (unrestricted, two-circle, one-circle; goals 50 / 70 / 30), from 52 / 69 / 37. The trucks still end 38% of unrestricted fights.
+
+**Easy and Medium** still flare from 2 s to 0.3 s, which no longer beats a strong lock, so missiles kill them more often: in 100 Medium v Easy 2v2s, Easy's missile kills went from 35 to 67. Hard still beats Easy 92% in 1v1.
+
+Protocol 46, replay version 29.
+
 ## 2026-12-29: A turn beats a missile by the g it needs and how near it is
 
 **Owner's ask.** Bandit 7 beat his missile "with a simple turn from beyond 0.5 NM", and it "barely stressed the missile": "It should be based on distance and required G for the missile. Right now it looks like it's a bit too strong."
