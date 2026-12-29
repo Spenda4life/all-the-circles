@@ -2081,3 +2081,34 @@ Balance benchmark on Hard bots, rate jet's share, before (3,000 fights a set, ±
 **Measured** at 4,000 m on full burner with all weapons, 5% and 10%: wing loading 187 and 197 kg/m², held turn 15.3 and 14.8°/s, hardest turn 24.9 and 24.2°/s (rate jet 24.7), best turn speed 145 and 149 m/s.
 
 Balance benchmark on Hard bots (5,000 fights a set, ±1 to 2), rate jet's share, 5% and 10%, draws in brackets: unrestricted 54% (21) and 56% (22), two-circle 71% (23) and 73% (24), one-circle 22% (45) and 25% (52). The goals are 50, 70 and 30.
+
+## 2026-12-29: No draws, no time limit: the SAM trucks close in until a side has won
+
+**Owner's ask.** "Draws should be removed, and the same trucks should randomly spawn closer and closer to the center of the map until one jet is killed. There should be no time draw."
+
+**Decision (agent, on how).**
+
+- **No time limit.** The 8-minute limit is gone from every match but attack and defend, and the HUD's clock counts up. The ten trucks still drive in from 1:00 to 5:30. From 6:00 another comes up inside their circle every 15 s, at a bearing drawn from the match's seed and nearer the middle each time; the eighth, at 7:45, stands on it. By then every place on the map is in some truck's reach.
+- **Several trucks in reach take turns,** up to four, so a missile comes every 2 s, not every 8. One truck alone could be held off for minutes on 120 flares.
+- **A match goes on until a side has won,** not until the first kill: in a 1v1 that is the same thing. In a team match and a free-for-all the pressure stays on until one team or one jet is left.
+- **The last jets going down on the same tick** (a mid-air, or both into the ground) still leaves a winner: the one hurt less before that, then the one with more energy. The price: a jet that is ahead gains by ramming.
+- **Bots** steer for the most room left while there is any, then stop minding the trucks and fight on under fire.
+- **6:00 for the first one inside** (1v1, 150 matches for each start: at 5:00 the trucks decide 35%, at 6:00 25%, at 7:00 23% with the longest over 9 minutes).
+- **Attack and defend is left alone:** its ending is the owner's own. It can still end in a draw if both teams hold the base, do it exactly the same damage and take the same time; none of 200 bot matches a size did.
+
+**Measured,** Hard bots, before (0829f13) and after. The kills of a team match or free-for-all are over all its jets.
+
+| | Matches | Draws | Median length | Longest | Matches the trucks end | Kills by trucks | Ground crashes | Rate jet wins |
+|---|--:|---|---|---|--:|---|---|---|
+| 1v1 | 400 | 19% → 0 | 240 → 243 s | 480 → 472 s | 26% | 0 → 106 | 14 → 13 | 54 → 58% |
+| 2v2 | 400 | 7% → 0 | 234 → 229 s | 480 → 485 s | 20% | 0 → 99 | 36 → 35 | 49 → 48% |
+| 4v4 | 120 | 6% → 0 | 277 → 284 s | 480 → 476 s | 24% | 0 → 61 | 18 → 20 | 56 → 57% |
+| Free-for-all, 3 jets | 120 | 3% → 0 | 368 → 376 s | 480 → 470 s | 39% | 0 → 48 | 13 → 10 | 56 → 57% |
+| Free-for-all, 5 jets | 120 | 18% → 0 | 480 → 426 s | 480 → 466 s | 67% | 0 → 115 | 17 → 25 | 52 → 59% |
+| Free-for-all, 8 jets | 120 | 18% → 0 | 480 → 432 s | 480 → 486 s | 76% | 3 → 181 | 36 → 47 | 59 → 58% |
+
+Balance benchmark, rate jet's share, before (5,000 fights a set) and after (3,000, ±2), and draws before against fights the trucks end now: unrestricted 56 → 57% (22% drawn → 28% by trucks), two-circle 73 → 73% (24% → 29%), one-circle 25 → 45% (52% → 46%), goals 50, 70 and 30. **One-circle fights move away from their goal:** nearly half of them used to be drawn and left out of the score, and of those that reach the trucks the rate jet outlives the other 62% of the time (65% unrestricted, 68% two-circle). Nothing is retuned.
+
+**How long can two careful jets hold out?** Two Hard bots that never shoot and only save themselves, 300 matches: half are over by 7:05, 99% by 8:02, and the longest took 9:12. With the bots of PR 279, which dodge missiles better, 300 matches: 99% by 8:12, the longest 8:22; in fights where they shoot, the trucks then end 44%.
+
+Online nothing new is sent, as where a truck comes up follows from the seed and the clock. Protocol 41, replay version 24.

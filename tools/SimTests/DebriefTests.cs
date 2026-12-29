@@ -177,6 +177,7 @@ namespace AllTheCircles.Tests
                 Assert.That(m.Samples[0].Tick, Is.EqualTo(m.LaunchTick));
                 Assert.That(m.Samples[^1].Tick, Is.EqualTo(m.EndTick));
                 for (int i = 1; i < m.Samples.Count; i++) Assert.That(m.Samples[i].Tick, Is.GreaterThan(m.Samples[i - 1].Tick));
+                if (m.ShooterId == SamSites.ShooterId) continue; // a truck's, and nobody's
                 Assert.That(_debrief.Jets[m.ShooterId].Team, Is.Not.EqualTo(_debrief.Jets[m.TargetId].Team));
             }
         }

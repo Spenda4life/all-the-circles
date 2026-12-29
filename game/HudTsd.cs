@@ -315,17 +315,36 @@ namespace AllTheCircles.Game
             if (!SamSites.Used(w)) return;
             float time = Mathf.Max(w.Time, SimConfig.SamSpawnTime), soon = SimConfig.SamSpawnTime - w.Time;
             if (soon > SamWarnTime) return;
+            var ring = new Color(Amber, soon > 0f ? 0.25f : 0.6f);
             _tsdLine.Clear();
             const int n = 240;
             for (int i = 0; i <= n; i++)
             {
                 var dir = SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n);
-                Relative(me, SimMath.Flat(dir * SamSites.Edge(w, dir, time) - me.Position), out var fwd, out var right);
+                var edge = dir * SamSites.Edge(w, dir, time);
+                if (SamSites.InnerRoom(w, edge, time) < 0f) { TsdPolyline(ring, 2f); _tsdLine.Clear(); continue; } // no way out to it any more
+                Relative(me, SimMath.Flat(edge - me.Position), out var fwd, out var right);
                 _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
             }
-            TsdPolyline(new Color(Amber, soon > 0f ? 0.25f : 0.6f), 2f);
+            TsdPolyline(ring, 2f);
             if (soon > 0f) return;
-            for (int i = 0; i < SimConfig.SamCount; i++)
+            // The ones inside the circle: the part of each one's reach that no other truck covers already, faint just before it comes up.
+            int up = SamSites.Inner(w, time), known = SamSites.Inner(w, time + SimConfig.SamInnerWarn);
+            for (int k = 0; k < known; k++)
+            {
+                var at = SimMath.Flat(SamSites.Position(w, SimConfig.SamCount + k, time));
+                var line = new Color(Amber, k < up ? 0.6f : 0.25f);
+                _tsdLine.Clear();
+                for (int i = 0; i <= n; i++)
+                {
+                    var on = at + SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n) * (SimConfig.SamReach + 20f); // just outside its own reach
+                    if (SamSites.Room(w, on, time) < 0f) { TsdPolyline(line, 2f); _tsdLine.Clear(); continue; }
+                    Relative(me, on - me.Position, out var fwd, out var right);
+                    _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+                }
+                TsdPolyline(line, 2f);
+            }
+            for (int i = 0; i < SimConfig.SamCount + up; i++)
             {
                 if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue; // the line says where they are
                 float s = 5f * z * _scale;

@@ -95,24 +95,21 @@ namespace AllTheCircles.Tests
             Assert.That(w.Events.Last(e => e.Type == SimEventType.MatchOver).Text, Is.EqualTo("Bandit 3 wins"));
         }
 
-        [Test]
-        public void NobodyLeftIsADraw()
+        /// <summary>No draws (owner, 2026-12-29): the last two flying into each other still leaves a winner.</summary>
+        [TestCase(40f, ExpectedResult = 2, TestName = "TheLastTwoCollideAndTheOneHurtLessWins")]
+        [TestCase(100f, ExpectedResult = 1, TestName = "TheLastTwoCollideUnhurtAndTheOneWithMoreEnergyWins")]
+        public int LastTwoCollide(float hull)
         {
             var w = Parked(3);
-            Down(w, 0, 1, 2);
+            Down(w, 0);
+            var a = w.Get(1); var b = w.Get(2);
+            a.Body.Reset(new Vector3(0f, 5000f, 0f), SimMath.Forward, 210f);
+            b.Body.Reset(new Vector3(0f, 5001f, 0f), SimMath.Forward, 200f);
+            a.Frozen = b.Frozen = true;
+            a.PrevPosition = a.Position; b.PrevPosition = b.Position;
+            a.Health = hull;
             w.Tick(SimConfig.Dt);
-            Assert.That((w.State, w.Winner), Is.EqualTo((MatchState.Over, -1)));
-        }
-
-        [TestCase(2, 1, 5, ExpectedResult = 0, TestName = "OutOfTimeTheSurvivorWithTheMostKillsWins")] // jet 2 had more, but is down
-        [TestCase(1, 1, 0, ExpectedResult = -1, TestName = "OutOfTimeLevelOnKillsIsADraw")]
-        public int OutOfTime(int kills0, int kills1, int killsDown)
-        {
-            var w = Parked(3);
-            w.Get(0).Kills = kills0; w.Get(1).Kills = kills1; w.Get(2).Kills = killsDown;
-            Down(w, 2);
-            w.TimeLimit = SimConfig.Dt;
-            w.Tick(SimConfig.Dt);
+            Assert.That(a.Alive || b.Alive, Is.False);
             Assert.That(w.State, Is.EqualTo(MatchState.Over));
             return w.Winner;
         }

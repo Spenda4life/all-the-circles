@@ -166,6 +166,8 @@ namespace AllTheCircles.Sim
             // SAM sites. Last, so the shared values before them keep their wire index.
             Add("General", "SAM sites: spawn at (s)", 0, 600, 5, () => SimConfig.SamSpawnTime, v => SimConfig.SamSpawnTime = v);
             Add("General", "SAM sites: stop driving at (s)", 0, 600, 5, () => SimConfig.SamStopTime, v => SimConfig.SamStopTime = v);
+            Add("General", "SAM sites: first one inside the circle at (s)", 60, 1200, 5, () => SimConfig.SamInnerTime, v => SimConfig.SamInnerTime = v);
+            Add("General", "SAM sites: then one every (s)", 1, 120, 1, () => SimConfig.SamInnerEvery, v => SimConfig.SamInnerEvery = v);
             Add("General", "SAM sites: stop this far from the middle (m)", 1000, 35000, 500, () => SimConfig.SamStopRadius, v => SimConfig.SamStopRadius = v);
             // Each jet's own circle. After the SAM sites for the same reason, and the main levers only: every shared value costs lobby bytes.
             Add("Bots", "Rate jet: arrive at x best turn", 1, 3, 0.05f, () => SimConfig.BotRateArrive, v => SimConfig.BotRateArrive = v);

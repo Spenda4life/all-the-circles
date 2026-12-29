@@ -266,13 +266,22 @@ namespace AllTheCircles.Sim
 
         // Match
         // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
-        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight.
-        // SamSpawnTime at or past TimeLimit means none. Bounds pinned by SamTests.
+        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight. SamSpawnTime at
+        // infinity means none. Bounds pinned by SamTests.
         public const int SamCount = 10;
         public static float SamSpawnTime = 60f;       // s
         public static float SamSpawnRadius = 28000f;  // m from the arena's middle
         public static float SamStopTime = 330f;       // s
         public static float SamStopRadius = 13500f;   // m
+        // A match has no time limit (owner, 2026-12-29): from SamInnerTime more trucks come up inside that circle, one every
+        // SamInnerEvery at a random bearing, each nearer the middle than the last until SamInnerSteps of them reach it.
+        public static float SamInnerTime = 360f;      // s
+        public static float SamInnerEvery = 15f;      // s
+        public const int SamInnerSteps = 8;           // trucks from the circle to the middle
+        public const int SamInnerMost = 12;           // the ones after that come up close round the middle...
+        public const float SamInnerScatter = 3000f;   // ...within this (m)
+        public const float SamInnerWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
+        public const int SamMostFiring = 4;           // trucks at most that take turns at one jet
         public static float SamReach = 9000f;         // m along the ground; anything farther out than the trucks is in reach too
         public static float SamFirstShot = 4f;        // s in reach before the first missile...
         public static float SamInterval = 8f;         // ...and between the next ones
@@ -281,7 +290,6 @@ namespace AllTheCircles.Sim
         public const float SamLaunchPitch = 10f;      // deg above the horizon at least, to clear the ground round the truck
         public const float SamLaunchSpeed = 350f;     // m/s its booster gives it: slow off the truck, the first turn would cost it its lock
         public const float ServiceCeiling = 12000f;
-        public const float TimeLimit = 480f;  // backstop; the SAM sites should end matches sooner
         public static float SpawnDepth = 15000f;   // teams start twice this far apart
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;

@@ -1015,3 +1015,16 @@ No plan moves by more than chance. Pincer still beats every plan at 2v2 (Stack i
 | 4v4, SAM trucks | 63 | 52 | 58 | 60 | 44 | 25 | 69 | 33 | 46 |
 
 No plan moves by more than chance, and there are still cycles (at 4v4, Rush beats Flank, Flank beats Bait, Bait beats Rush). Time-outs stay the same (12 → 11 of 270 at 2v2, 4 → 4 at 4v4) and the trucks kill nobody: 17% of the decided 2v2s and 11% of the 4v4s still run when they stop at 5:30.
+
+## No time limit: the trucks close in until a side has won (2026-12-29)
+
+`plans 6`, Hard bots, before (0829f13) and after ([decisions.md](decisions.md)). Overall win %; about ±14 by chance.
+
+| | High | Low | Rush | Bracket | Bait | Stack | Flank | Pincer | Cap |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 2v2, before | 41 | 54 | 58 | 63 | 51 | 35 | 51 | 54 | 42 |
+| 2v2, after | 38 | 63 | 58 | 65 | 54 | 38 | 52 | 46 | 38 |
+| 4v4, before | 65 | 56 | 63 | 51 | 50 | 19 | 65 | 29 | 55 |
+| 4v4, after | 65 | 58 | 60 | 52 | 50 | 19 | 63 | 31 | 52 |
+
+No plan moves by more than chance, and there are still cycles at both sizes. Time-outs go from 10 and 7 of 270 to none; the trucks shoot down 29 jets at each size, most of them of the plans that wait or go round (Cap, Flank).

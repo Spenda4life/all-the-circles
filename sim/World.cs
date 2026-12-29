@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim
             set => Ticks = (int)Math.Round(value * (double)SimConfig.TickRate);
         }
         public MatchState State = MatchState.Running;
-        public int Winner = -1; // the winning team; -1 = draw / undecided
+        public int Winner = -1; // the winning team; -1 = undecided
         /// <summary>Every jet for itself (<see cref="CreateFreeForAll"/>): each is a team of one, numbered as its id.</summary>
         public bool FreeForAll { get; private set; }
         /// <summary>Teams in the match: two, or in a free-for-all one per jet.</summary>
@@ -56,7 +56,15 @@ namespace AllTheCircles.Sim
         public const int MaxTeams = 8;
         /// <summary>Team 0's heading at the start, radians (<see cref="StartSpot"/>).</summary>
         public float StartHeading { get; private set; }
-        public float TimeLimit = SimConfig.TimeLimit;
+        /// <summary>Attack and defend's clock. Any other match has none (owner, 2026-12-29): the SAM sites end it. Tests cut one short with it.</summary>
+        public float TimeLimit = float.PositiveInfinity;
+        /// <summary>What the match was drawn from.</summary>
+        public readonly int Seed;
+        /// <summary>Where the SAM sites inside the circle come up (<see cref="SamSites"/>).</summary>
+        internal Vector3[] SamSpots => _samSpots ??= SamSites.Spots(this);
+        private Vector3[] _samSpots;
+        /// <summary>What <see cref="SamSites.Haven"/> found, by how many trucks are inside the circle.</summary>
+        internal readonly Dictionary<int, Vector3?> SamHavens = new Dictionary<int, Vector3?>();
         /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
         public const string SamKill = "fell to the SAMs";
 
@@ -69,6 +77,7 @@ namespace AllTheCircles.Sim
 
         public World(int seed, Terrain terrain = null)
         {
+            Seed = seed;
             Random = new SimRandom(seed);
             Terrain = terrain;
             for (int t = 0; t < Sweep.Length; t++) Sweep[t] = new Dictionary<int, SweepBlip>();
@@ -210,6 +219,7 @@ namespace AllTheCircles.Sim
         {
             if (State == MatchState.Over) return;
             Ticks++;
+            _fell.Clear();
 
             // 1. Pilots decide.
             foreach (var a in Aircraft)
@@ -372,19 +382,26 @@ namespace AllTheCircles.Sim
             if (m.Lock <= 0f) BreakLock(m, "shaken off");
         }
 
-        /// <summary>The SAM site nearest a jet in reach fires a first missile soon after it comes in, then one after another.</summary>
+        /// <summary>
+        /// A jet in the SAM sites' reach gets a first missile soon after it comes in, then one after another. Several trucks that
+        /// reach it take turns, that many times as fast.
+        /// </summary>
         private void UpdateSams(Aircraft a, float dt)
         {
-            if (!a.Alive || SamSites.Room(this, a.Position, Time) >= 0f) { a.SamTime = 0f; return; }
+            if (!a.Alive || !SamSites.Out(this, Time)) { a.SamTime = 0f; return; }
+            SamSites.Firing(this, a.Position, Time, _firing);
+            if (_firing.Count == 0) { a.SamTime = 0f; return; }
             float before = a.SamTime - SimConfig.SamFirstShot, every = Math.Max(SimConfig.SamInterval, 1f);
-            a.SamTime += dt;
-            float now = before + dt;
-            if (now >= 0f && (before < 0f || MathF.Floor(now / every) > MathF.Floor(before / every))) LaunchSam(a, (int)(now / every));
+            a.SamTime += dt * _firing.Count;
+            float now = a.SamTime - SimConfig.SamFirstShot;
+            int shot = (int)(now / every);
+            if (now >= 0f && (before < 0f || shot > (int)(before / every))) LaunchSam(a, _firing[shot % _firing.Count], shot);
         }
+        private readonly List<int> _firing = new List<int>();
 
-        private void LaunchSam(Aircraft target, int before)
+        private void LaunchSam(Aircraft target, int truck, int before)
         {
-            Vector3 from = SamSites.Position(this, SamSites.Nearest(this, target.Position), Time) + new Vector3(0, 5f, 0);
+            Vector3 from = SamSites.Position(this, truck, Time) + new Vector3(0, 5f, 0);
             // At where the jet will be, so there is little left to steer.
             float time = Vector3.Distance(target.Position, from) / (2f * SimConfig.SamLaunchSpeed);
             Vector3 to = SimMath.SafeNormalize(target.Position + target.Velocity * time - from, SimMath.Up);
@@ -616,7 +633,7 @@ namespace AllTheCircles.Sim
                 {
                     bool jet = m.Homing(m.TargetId);
                     m.Track = TrackKind.None;
-                    if (jet) Emit(SimEventType.MissileDefeated, m.ShooterId, m.TargetId, m.Position, "lost the target");
+                    if (jet) Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, "lost the target");
                 }
                 Vector3 want;
                 if (sees &&
@@ -814,13 +831,14 @@ namespace AllTheCircles.Sim
         private void Damage(Aircraft target, float amount, Aircraft source, string weapon)
         {
             if (!target.Alive || amount <= 0f) return;
-            target.Health -= amount;
-            if (target.Health <= 0f) Kill(target, source, weapon);
+            if (target.Health <= amount) Kill(target, source, weapon);
+            else target.Health -= amount;
         }
 
         private void Kill(Aircraft a, Aircraft killer, string cause)
         {
             if (!a.Alive) return;
+            _fell.Add((a, a.Health));
             a.Alive = false;
             a.Health = 0f;
             a.DeathCause = killer != null ? $"{killer.Name} ({cause})" : cause;
@@ -837,36 +855,40 @@ namespace AllTheCircles.Sim
             if (FreeForAll) { CheckLastStanding(); return; }
             if (Airfield != null) { CheckAirfield(); return; }
             int a0 = AliveCount(0), a1 = AliveCount(1);
-            bool over = a0 == 0 || a1 == 0 || Time >= TimeLimit;
-            if (!over) return;
+            if (a0 > 0 && a1 > 0 && Time < TimeLimit) return;
             State = MatchState.Over;
-            Winner = a0 > a1 ? 0 : (a1 > a0 ? 1 : -1);
-            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, Winner < 0 ? "Draw" : $"{TeamName(Winner)} team wins");
+            Winner = a0 > a1 ? 0 : a1 > a0 ? 1 : a0 > 0 ? -1 : BestOfTheFallen()?.Team ?? -1;
+            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, WinnerText(false, Winner, null));
         }
 
-        /// <summary>
-        /// A free-for-all goes to the last jet flying. Out of time with several left, to the one of them with the most kills;
-        /// level on kills, or nobody left (the last two flew into each other), it is a draw.
-        /// </summary>
+        /// <summary>A free-for-all goes to the last jet flying.</summary>
         private void CheckLastStanding()
         {
             int alive = 0;
-            Aircraft best = null;
-            bool tied = false;
-            foreach (var a in Aircraft)
-            {
-                if (!a.Alive) continue;
-                alive++;
-                if (best != null && a.Kills == best.Kills) tied = true;
-                else if (best == null || a.Kills > best.Kills) { best = a; tied = false; }
-            }
+            Aircraft last = null;
+            foreach (var a in Aircraft) if (a.Alive) { alive++; last = a; }
             if (alive > 1 && Time < TimeLimit) return;
+            if (alive == 0) last = BestOfTheFallen();
             State = MatchState.Over;
-            Winner = best == null || tied ? -1 : best.Team;
-            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, Winner < 0 ? "Draw" : $"{best.Name} wins");
+            Winner = alive > 1 || last == null ? -1 : last.Team;
+            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, WinnerText(true, Winner, id => Get(id).Name));
         }
 
-        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name, or a draw.</summary>
+        /// <summary>
+        /// No draws (owner, 2026-12-29): when the last jets go down together, as in a mid-air, the match goes to the one that was
+        /// hurt less before that, and level on that to the one with more energy (height, and speed as height).
+        /// </summary>
+        private Aircraft BestOfTheFallen()
+        {
+            (Aircraft Jet, float Hull) best = default;
+            foreach (var f in _fell)
+                if (best.Jet == null || f.Hull > best.Hull || f.Hull == best.Hull && Energy(f.Jet) > Energy(best.Jet)) best = f;
+            return best.Jet;
+        }
+        private static float Energy(Aircraft a) => a.Position.Y + a.Speed * a.Speed / (2f * SimMath.G);
+        private readonly List<(Aircraft Jet, float Hull)> _fell = new List<(Aircraft, float)>(); // the jets lost this tick, and the hull they had
+
+        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name. Only attack and defend can be a draw, or a match cut short.</summary>
         public static string WinnerText(bool freeForAll, int winner, Func<int, string> jetName) =>
             winner < 0 ? "Draw" : freeForAll ? $"{jetName(winner)} wins" : $"{TeamName(winner)} team wins";
 
