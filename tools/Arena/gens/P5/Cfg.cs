@@ -143,6 +143,7 @@ namespace AllTheCircles.Gens.P5
         public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
         public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
         public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
+        public float RulesKeep = -1f;     // the rules' own steer weighed as one more move, with this much in its favour (-1: not asked)
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away

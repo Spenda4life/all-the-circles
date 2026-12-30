@@ -167,7 +167,7 @@ namespace AllTheCircles.Gens.P7
     public sealed class Foresight
     {
         /// <summary>The moves: three pursuits, eight full pulls round the clock, four at the pull the engine holds, leaving, chasing no harder than the engine holds, and five with the limiter off.</summary>
-        public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload, Keep, OverLead, Over0, Over90, Over180, Over270 }
+        public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload, Keep, OverLead, Over0, Over90, Over180, Over270, Rules }
         /// <summary>What counts, by whether it is winning or losing the fight: each weight times its Off or Def share as the noses say so.</summary>
         private struct Weights
         {
@@ -185,7 +185,13 @@ namespace AllTheCircles.Gens.P7
             }
         }
         private Weights _k;
-        private const int Moves = 25;
+        private const int Moves = 26;
+
+        /// <summary>What the rules want this tick (the way to fly, how hard, the burner): one more move, held at the same angle off the sightline. Null: not asked.</summary>
+        public (Vector3 Way, float G, bool Burner)? Rules;
+        private Quaternion _ruleTurn;
+        private float _ruleG;
+        private bool _ruleBurner;
 
         public Move Best { get; private set; } = Move.Lead;
         private readonly Ghost[] _path = new Ghost[64]; // the enemy, going on as it is
@@ -210,17 +216,23 @@ namespace AllTheCircles.Gens.P7
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
             if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
-            for (int i = 0; i < Moves; i++) { _calm[i] = i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, _path, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
+            if (Rules is { } said)
+            {
+                Vector3 sight = SimMath.SafeNormalize(foe.Position - me.Position, me.Forward), axis = Vector3.Cross(sight, said.Way);
+                _ruleTurn = axis.LengthSquared() > 1e-8f ? Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), SimMath.Angle(sight, said.Way)) : Quaternion.Identity;
+                _ruleG = said.G; _ruleBurner = said.Burner;
+            }
+            for (int i = 0; i < Moves; i++) { _calm[i] = i == (int)Move.Rules ? Rules == null ? float.MinValue : Look(w, m0, f0, Move.Rules, _path, null, c, ground) + c.RulesKeep + (same && Best == Move.Rules ? c.PlanKeep : 0f) : i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, _path, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             for (int k = 0; k < Math.Min(Moves, (int)c.PlanDeep); k++)
             {
                 int i = _order[k];
                 if (_calm[i] == float.MinValue) break;
-                float a = _calm[i], b = Look(w, m0, f0, (Move)i, null, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                float a = _calm[i], b = Look(w, m0, f0, (Move)i, null, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f) + (i == (int)Move.Rules ? c.RulesKeep : 0f);
                 float mean = (a + b) * 0.5f, least = Math.Min(a, b);
                 if (c.FoeThinks > 0f)
                 {
-                    float t = Look(w, m0, f0, (Move)i, _theirs, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                    float t = Look(w, m0, f0, (Move)i, _theirs, null, c, ground) + (i == (int)Move.Rules ? c.RulesKeep : 0f) + (same && (Move)i == Best ? c.PlanKeep : 0f);
                     mean = (a + b + t * c.FoeThinks) / (2f + c.FoeThinks);
                     least = Math.Min(least, t);
                 }
@@ -261,7 +273,12 @@ namespace AllTheCircles.Gens.P7
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
+                if (mv == Move.Rules && i < first)
+                {
+                    me.Over = false;
+                    me.Toward(Vector3.Transform(SimMath.SafeNormalize(to, me.F), _ruleTurn), Math.Min(_ruleG, me.Jet.MaxG), _ruleBurner, dt);
+                }
+                else Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
                 if (path == null)
                 {
                     float dd = to.Length();
