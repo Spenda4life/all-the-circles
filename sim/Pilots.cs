@@ -416,6 +416,16 @@ namespace AllTheCircles.Sim
             _bankHeld = true;
         }
 
+        /// <summary>A fresh jet flies straight on until there is a hand on the stick.</summary>
+        public void Respawned(Aircraft self, Aircraft who)
+        {
+            if (who != self) return;
+            Stick = default;
+            DesignatedId = -1;
+            GunHeld = FlaresHeld = FireMissilePressed = FlyOn = false;
+            HoldCourse = true;
+        }
+
         private float? _bank;    // rad, right wing down: what the jet had when the stick was let go
         private bool _bankHeld;
         private const float FlyOnSteep = 0.85f;  // sine of the climb or dive past which there is no bank to speak of: a loop just goes round

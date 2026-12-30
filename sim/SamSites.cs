@@ -62,8 +62,8 @@ namespace AllTheCircles.Sim
         public static bool Hunted(World w, Vector3 position, float time) =>
             Out(w, time) && (time >= HuntTime(w) || Math.Max(Math.Abs(position.X), Math.Abs(position.Z)) > Edge);
 
-        /// <summary>When the last site of the rings is up: from then on every jet none fires at is hunted.</summary>
-        public static float HuntTime(World w) => w.SamPlan[^1].Since;
+        /// <summary>When the last site of the rings is up: from then on every jet none fires at is hunted. Never while jets still come back.</summary>
+        public static float HuntTime(World w) => w.FreeForAll ? Math.Max(w.SamPlan[^1].Since, SimConfig.RespawnsEnd) : w.SamPlan[^1].Since;
 
         /// <summary>From the middle to the map's edge, m: past it the ground repeats.</summary>
         public const float Edge = Flight.Terrain.Tile / 2f;
@@ -72,7 +72,8 @@ namespace AllTheCircles.Sim
         /// The whole match's sites. In whole cells and whole numbers, so every machine draws the same: a cell weighs the fourth power
         /// of its distance to the nearest site, and nothing where the two would share too much of what they reach.
         /// </summary>
-        internal static (Vector3 At, float Since)[] Draw(int seed)
+        /// <param name="freeForAll">The sites within 15 NM wait until nobody comes back any more: before that the middle stays free to come back to.</param>
+        internal static (Vector3 At, float Since)[] Draw(int seed, bool freeForAll = false)
         {
             const float cell = 1000f;
             const int half = (int)(Edge / cell), side = 2 * half + 1, far = 40 * 40; // nothing within 40 km weighs as much as it can
@@ -91,6 +92,7 @@ namespace AllTheCircles.Sim
             var due = new float[rings];
             SimConfig.SamFirst.CopyTo(due, 0);
             due[^1] = float.PositiveInfinity; // until all the others are full
+            if (freeForAll) due[^2] = SimConfig.RespawnsEnd;
             var plan = new List<(Vector3, float)>();
             while (plan.Count < SimConfig.SamMost)
             {
@@ -98,7 +100,7 @@ namespace AllTheCircles.Sim
                 for (int i = 1; i < rings; i++) if (due[i] < due[k]) k = i;
                 float time = due[k];
                 if (float.IsPositiveInfinity(time)) break;
-                due[k] = time + Math.Max(SimConfig.SamEvery[k], 1f);
+                due[k] = time + (freeForAll && k >= rings - 2 ? SimConfig.LastLivesSamEvery : Math.Max(SimConfig.SamEvery[k], 1f));
                 ulong Weight(int c) => ring[c] == k && near[c] >= least ? (ulong)near[c] * (ulong)near[c] : 0;
                 ulong all = 0;
                 for (int c = 0; c < ring.Length; c++) all += Weight(c);
