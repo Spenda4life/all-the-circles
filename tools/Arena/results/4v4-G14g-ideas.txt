@@ -1,0 +1,20 @@
+base P12@tools/Arena/tuned/G14g.txt
+against P12@tools/Arena/tuned/G14g.txt P12@tools/Arena/tuned/G14g.txt P12@tools/Arena/tuned/G13n.txt
+ownRR TRR.GunClose=0,TRR.GunFade=500,TRR.GunFar=1300,TRR.SnapRange=1100
+ownRX TRX.BurnBelow=1.1298219,TRX.DarkMost=0.6681561,TRX.DefEnergy=0.15674646,TRX.DefGun=0.35502356,TRX.DefSpeed=2.4740467,TRX.DefThreat=1.7925342,TRX.FoeThinks=1.2206944,TRX.GunClose=0.1682135,TRX.GunFade=527.1527,TRX.GunFar=867.5158,TRX.GunWide=7.523769,TRX.LagTime=0.2568521,TRX.OffAngle=2.8962119,TRX.OffEnergy=0.4668141,TRX.OffThreat=0.38856962,TRX.PlanAhead=4.9643884,TRX.PlanEdge=-0.72735983,TRX.PlanFade=8.914742,TRX.PlanFast=0.4732648,TRX.PlanFirst=1.8859607,TRX.PlanKeep=0.0046939505,TRX.PlanLeaves=0.13997523,TRX.PlanNear=2615.1287,TRX.PlanRange=3480.8706,TRX.PlanShot=18.732052,TRX.PlanWary=0.79425997,TRX.SnapRange=558.1247,TRX.SpeedWant=1.2542791,TRX.ThenKeep=0.7684994,TRX.WAngle=8.661264,TRX.WEnergy=0.6898673,TRX.WGun=12.160895,TRX.WLock=1.7305263,TRX.WLocked=0.33952022,TRX.WRange=0.43244985,TRX.WSpeed=2.8519273,TRX.WThreat=1.0645144,TRX.YoYo=1.3139355
+ownXR TXR.GunClose=0,TXR.GunFade=500,TXR.GunFar=1300,TXR.SnapRange=1100
+ownXX TXX.GunClose=0.110821694,TXX.GunFade=526.45734,TXX.GunFar=853.40686,TXX.SnapRange=689.3031
+H-TXR TXR.DarkMost=0.68497527,TXR.DefGun=1.2529668,TXR.DefThreat=3.044889,TXR.GunClose=1.0817336,TXR.GunFade=187.97687,TXR.GunFar=650.03345,TXR.GunRange=728.69617,TXR.GunWide=3.7660217,TXR.LagTime=1.2241501,TXR.Level.GunCone=2.887817,TXR.OffAngle=0.3244193,TXR.OffThreat=2.22066,TXR.PlanAhead=4.6569567,TXR.PlanFade=7.9682536,TXR.PlanFirst=2.9660294,TXR.PlanKeep=0.0026413868,TXR.PlanNear=3069.9736,TXR.PlanShot=22.366467,TXR.PlanWary=0.580612,TXR.RollGain=2.458571,TXR.ShotRange=1188.7382,TXR.SnapRange=573.0773,TXR.SpeedWant=1.1721495,TXR.TurnGain=1.4348103,TXR.WAngle=9.963172,TXR.WGun=4.6128755,TXR.WRange=0.116753,TXR.WSpeed=3.930593,TXR.WThreat=1.1530317
+snap-off TeamSnap=0
+choose/less TeamChoose=2.4
+choose/more TeamChoose=5
+angle/less TeamAngle=1.5
+angle/more TeamAngle=3.5
+sort/less TeamSort=1.7
+sort/more TeamSort=4
+save/none TeamSave=1
+save/more TeamSave=0.5
+threat/less TeamThreat=0.3
+threat/more TeamThreat=0.05
+gang TeamFocus=0.75
+room TeamAvoidMiss=90
