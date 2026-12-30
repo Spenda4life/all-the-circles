@@ -66,6 +66,12 @@ namespace AllTheCircles.Gens.P12
             float d = to.Length();
             bool noseOn = SimMath.Angle(foe.Forward, to) < Cfg.Now.BotFieldThreatAngle * SimMath.Deg2Rad;
             bool escort = Escort(w, me);
+            if (Cfg.Now.BotFieldPress > 0f)
+            {
+                // Near the field its bomb comes first, as long as the team's bombs can still finish it; once its own is gone, the defenders.
+                if (me.Bombs == 0) escort = true;
+                else if (!escort && !_engaged && SimMath.Flat(w.Airfield.Position - me.Position).Length() < Cfg.Now.BotFieldPress && BombsEnough(w, me)) return null;
+            }
             float range = escort ? Cfg.Now.MergeRange : Cfg.Now.BotFieldThreat;
             if (_engaged)
             {
@@ -168,9 +174,23 @@ namespace AllTheCircles.Gens.P12
         private static bool WantsBomb(World w, Aircraft me)
         {
             if (me.Bombs <= 0 || me.MissileCooldown > 0f) return false;
+            return Falling(w) < w.Airfield.Health;
+        }
+
+        /// <summary>The damage the bombs now falling on the field will do.</summary>
+        private static float Falling(World w)
+        {
             float coming = 0f;
             foreach (var m in w.Missiles) if (m.Alive && m.IsBomb && m.TargetId == w.Airfield.Id) coming += GroundDefs.Airfield.BombDamage;
-            return coming < w.Airfield.Health;
+            return coming;
+        }
+
+        /// <summary>The bombs its team still carries, with those falling, would destroy what is left of the field.</summary>
+        private static bool BombsEnough(World w, Aircraft me)
+        {
+            int bombs = 0;
+            foreach (var a in w.Aircraft) if (a.Alive && a.Team == me.Team) bombs += a.Bombs;
+            return Falling(w) + bombs * GroundDefs.Airfield.BombDamage >= w.Airfield.Health;
         }
 
         /// <summary>No ground in the way of a shot from here to there.</summary>
