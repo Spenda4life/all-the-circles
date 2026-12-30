@@ -60,15 +60,27 @@ namespace AllTheCircles.Sim
         public float TimeLimit = float.PositiveInfinity;
         /// <summary>What the match was drawn from.</summary>
         public readonly int Seed;
-        /// <summary>Where the SAM sites inside the circle come up (<see cref="SamSites"/>).</summary>
-        internal Vector3[] SamSpots => _samSpots ??= SamSites.Spots(this);
-        private Vector3[] _samSpots;
+        /// <summary>The SAM sites of this match in the order they come up (<see cref="SamSites"/>); drawn again if the dev menu changes the rule.</summary>
+        internal (Vector3 At, float Since)[] SamPlan
+        {
+            get
+            {
+                float[] first = SimConfig.SamFirst, every = SimConfig.SamEvery;
+                int rule = System.HashCode.Combine(SimConfig.SamReach, first[0], first[1], first[2], first[3], every[0], every[1], every[2]);
+                if (_samPlan == null || rule != _samRule)
+                {
+                    _samRule = rule;
+                    _samPlan = SamSites.Draw(Seed);
+                    SamHavens.Clear();
+                }
+                return _samPlan;
+            }
+        }
+        private (Vector3, float)[] _samPlan;
+        private int _samRule; // what it was drawn with
         /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
         public readonly List<(Vector3 At, float Since)> SamHunters = new List<(Vector3, float)>();
-        /// <summary>Which way each of the first ones is, and how much farther out than the nearest it can be; drawn again if the dev menu changes how many.</summary>
-        internal (Vector3 Way, float Extra)[] SamFirst => _samFirst?.Length == SimConfig.SamCount ? _samFirst : _samFirst = SamSites.DrawFirst(this);
-        private (Vector3, float)[] _samFirst;
-        /// <summary>What <see cref="SamSites.Haven"/> found, by how many trucks are inside the circle.</summary>
+        /// <summary>What <see cref="SamSites.Haven"/> found, by how many sites are up.</summary>
         internal readonly Dictionary<int, Vector3?> SamHavens = new Dictionary<int, Vector3?>();
         /// <summary>The kill cause of a jet hit by a SAM site's missile.</summary>
         public const string SamKill = "fell to the SAMs";
@@ -434,7 +446,7 @@ namespace AllTheCircles.Sim
         private void LaunchSam(Aircraft target, int truck, int before)
         {
             target.SamQuiet = 0f;
-            Vector3 from = SamSites.Position(this, truck, Time) + new Vector3(0, 5f, 0);
+            Vector3 from = SamSites.Position(this, truck) + new Vector3(0, 5f, 0);
             // At where the jet will be, so there is little left to steer.
             float time = Vector3.Distance(target.Position, from) / (2f * SimConfig.SamLaunchSpeed);
             Vector3 to = SimMath.SafeNormalize(target.Position + target.Velocity * time - from, SimMath.Up);

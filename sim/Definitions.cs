@@ -273,26 +273,15 @@ namespace AllTheCircles.Sim
         public const float Dt = 1f / TickRate;
 
         // Match
-        // Mobile SAM sites (SamSites; owner, 2026-12-24): this many trucks spawn round the arena and drive straight in until
-        // SamStopTime, so two teams that both wait at home are pushed into each other's commit range with time left to fight. SamSpawnTime at
-        // infinity means none. Bounds pinned by SamTests.
-        public static int SamCount = 10;              // all round, but not a ring (owner, 2026-12-29):
-        public const int SamCountMost = 16;
-        public const float SamStray = 0.3f;           // each strays this share of the even spacing to either side...
-        public const float SamFarther = 9000f;        // ...and stands up to this much farther out than the radii below (m)
-        public static float SamSpawnTime = 60f;       // s
-        public static float SamSpawnRadius = 28000f;  // m from the arena's middle
-        public static float SamStopTime = 330f;       // s
-        public static float SamStopRadius = 13500f;   // m
-        // A match has no time limit (owner, 2026-12-29): from SamInnerTime more trucks come up inside that circle, one every
-        // SamInnerEvery at a random bearing, each nearer the middle than the last until SamInnerSteps of them reach it.
-        public static float SamInnerTime = 360f;      // s
-        public static float SamInnerEvery = 15f;      // s
-        public const int SamInnerSteps = 8;           // trucks from the circle to the middle
-        public const int SamInnerMost = 12;           // the ones after that come up close round the middle...
-        public const float SamInnerScatter = 3000f;   // ...within this (m)
-        public const float SamInnerWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
-        public const int SamHunters = 4;              // trucks at most, that come up near a jet that hides or leaves (SamSites.Hunted)...
+        // SAM sites (SamSites; owner, 2026-12-30): the map is rings round the arena's middle, the outermost going to the map's edge. Each gets
+        // its first site at a time of its own and then one every so often; the innermost gets one, on the middle itself. A match has no
+        // other clock. A first time of infinity: that ring gets none. Bounds pinned by SamTests.
+        public static readonly float[] SamFrom = { 46300f, 27780f, 9260f, 0f }; // m from the middle: 25, 15 and 5 NM
+        public static readonly float[] SamFirst = { 15f, 60f, 300f, 660f };     // s
+        public static readonly float[] SamEvery = { 15f, 60f, 120f, 0f };        // s; the last has only the one
+        public const int SamMost = 120;               // sites at most: the map is full at about 100
+        public const float SamWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
+        public const int SamHunters = 4;              // sites at most, that come up near a jet that hides or leaves (SamSites.Hunted)...
         public static float SamHuntAfter = 15f;       // ...after this long without a missile fired at it (s); then the oldest moves
         public const int SamMostFiring = 4;           // trucks at most that take turns at one jet
         public static float SamReach = 9000f;         // m along the ground

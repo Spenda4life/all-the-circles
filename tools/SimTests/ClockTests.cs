@@ -14,8 +14,8 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             T.Park(w, 1);
             int n = (int)(seconds * SimConfig.TickRate);
-            float spawn = SimConfig.SamSpawnTime;
-            SimConfig.SamSpawnTime = float.PositiveInfinity; // no SAM sites: the parked jets hang in their reach
+            var first = (float[])SimConfig.SamFirst.Clone();
+            System.Array.Fill(SimConfig.SamFirst, float.PositiveInfinity); // no SAM sites: the parked jets hang in their reach
             try
             {
                 for (int i = 1; i <= n; i++)
@@ -24,7 +24,7 @@ namespace AllTheCircles.Tests
                     if (i % 600 == 0) Assert.That(w.Time, Is.EqualTo(i * (double)SimConfig.Dt).Within(1e-3), $"tick {i}");
                 }
             }
-            finally { SimConfig.SamSpawnTime = spawn; }
+            finally { first.CopyTo(SimConfig.SamFirst, 0); }
             Assert.That(w.Ticks, Is.EqualTo(n));
             Assert.That(w.Time, Is.EqualTo(seconds).Within(1e-3));
             // A float summed every tick reached the limit late (or a tick early); the tick clock ends it on the last tick.

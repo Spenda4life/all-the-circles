@@ -60,7 +60,7 @@ namespace AllTheCircles.Sim
         private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
         private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
-        private const float SamLookAhead = SimConfig.SamInnerWarn;  // s: bots keep out of the SAM sites' reach as it will be this far ahead...
+        private const float SamLookAhead = SimConfig.SamWarn;  // s: bots keep out of the SAM sites' reach as it will be this far ahead...
         private const float SamLead = 3f;       // ...from where they will be this far ahead on their present path
         private const float FineAimTime = 0.5f;  // s: close to the nose, a sideways error is turned out in about this long...
         private const float FineAimBank = 30f * SimMath.Deg2Rad; // ...by a bank toward it of no more than this (no rudder, #115)
@@ -251,12 +251,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// How hard to turn for home from the SAM sites: 0 well clear, 1 at the edge of a truck's reach or, in a gap between two,
-        /// of the circle the first ones stand on (past it a jet is hunted), as it will be in SamLookAhead s (it closes in). The jet is measured where it would end up if it turned
+        /// How hard to turn for home from the SAM sites: 0 well clear, 1 at the edge of a site's reach or
+        /// of the arena, as it will be in SamLookAhead s. The jet is measured where it would end up if it turned
         /// for home now: its outward speed carried for SamLead s, plus the turn it needs at 0.7 of its g limit. A run outward
         /// at 390 m/s has a turn of over 2 km, as wide as half the space left at the end, and has to start back long before the edge.
-        /// Once there are trucks inside the circle, <paramref name="home"/> is the way to the most room left.
-        /// Once they reach everywhere there is nowhere to go, and it is 0: the fight goes on under fire.
+        /// <paramref name="home"/> is the way to the middle, or once a site is near that, to the most room left;
+        /// from inside a site's reach it is the shortest way out.
+        /// Once the middle has its own there is nowhere to go, and it is 0: the fight goes on under fire.
         /// </summary>
         public static float SamPush(World w, Aircraft me, out Vector3 home)
         {
@@ -265,18 +266,17 @@ namespace AllTheCircles.Sim
             home = SimMath.Forward;
             if (r < 1f || !SamSites.Out(w, time) || !SamSites.Haven(w, time, out Vector3 haven)) return 0f;
             home = SimMath.SafeNormalize(haven - flat, SimMath.Forward);
-            float edge = SamSites.Distance(time);
             Vector3 vel = SimMath.Flat(me.Velocity);
             float turn = me.Speed * me.Speed / (SimMath.G * Math.Max(me.Body.Fbw.MaxG * 0.7f, 1f));
             float carry = SamLead + turn / Math.Max(me.Speed, 1f); // s of the present speed toward them it takes to turn away
-            float push = SimMath.InverseLerp(edge * 0.85f, edge * 0.97f, r + Math.Max(0f, Vector3.Dot(vel, flat / r)) * carry);
-            for (int i = 0; i < SamSites.FirstHunter; i++)
+            float push = SimMath.InverseLerp(SamSites.Arena * 0.85f, SamSites.Arena * 0.97f, r + Math.Max(0f, Vector3.Dot(vel, flat / r)) * carry);
+            for (int i = SamSites.Up(w, time) - 1; i >= 0; i--)
             {
-                if (time < SamSites.Since(w, i)) continue;
-                Vector3 to = SimMath.Flat(SamSites.Position(w, i, time)) - flat;
+                Vector3 to = w.SamPlan[i].At - flat;
                 float d = to.Length(), closest = d - Math.Max(0f, Vector3.Dot(vel, to / Math.Max(d, 1f))) * carry;
                 push = Math.Max(push, SimMath.InverseLerp(SimConfig.SamReach * 1.1f, SimConfig.SamReach * 1.02f, closest));
             }
+            if (push >= 1f && SamSites.WayOut(w, flat, vel, time) is Vector3 way) home = way;
             return push;
         }
 

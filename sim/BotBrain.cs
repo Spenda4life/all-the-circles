@@ -201,7 +201,7 @@ namespace AllTheCircles.Sim
             }
             _limiterOff = false;
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
-            if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamInnerWarn, out _))
+            if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
             else
             {

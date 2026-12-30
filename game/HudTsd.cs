@@ -342,8 +342,8 @@ namespace AllTheCircles.Game
         private readonly Vector2[] _tsdWedge = new Vector2[3];
 
         /// <summary>
-        /// The SAM sites: a square with a cross in it for each truck, and now and then one quick, faint turn of its radar, as far as its
-        /// missiles reach, that fades (owner, 2026-12-29: the range at a glance, subtle, no circle). Fainter just before a truck comes up.
+        /// The SAM sites: a square with a cross in it for each, and now and then one quick, faint turn of its radar, as far as its
+        /// missiles reach, that fades (owner, 2026-12-29: the range at a glance, subtle, no circle). Fainter just before one comes up.
         /// </summary>
         private void DrawTsdSams(World w, Aircraft me, float z)
         {
@@ -355,8 +355,8 @@ namespace AllTheCircles.Game
             for (int i = 0; i < SamSites.Most; i++)
             {
                 float since = SamSites.Since(w, i);
-                if (time + SimConfig.SamInnerWarn < since) continue;
-                var at = SimMath.Flat(SamSites.Position(w, i, Mathf.Max(time, SimConfig.SamSpawnTime)) - me.Position);
+                if (time + SimConfig.SamWarn < since) continue;
+                var at = SimMath.Flat(SamSites.Position(w, i) - me.Position);
                 Vector2 On(float bearing, float r)
                 {
                     Relative(me, at + new SVec3(Mathf.Sin(bearing) * r, 0f, Mathf.Cos(bearing) * r), out var fwd, out var right);
@@ -391,7 +391,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < SamSites.Most; i++)
             {
                 if (time < SamSites.Since(w, i)) continue;
-                if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue;
+                if (!TsdPoint(me, SamSites.Position(w, i), out var p)) continue;
                 float s = 5f * z * _scale;
                 Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Amber, 1.5f);
                 DrawLine(p + new Vector2(-s, -s), p + new Vector2(s, s), Amber, 1.5f, true);
