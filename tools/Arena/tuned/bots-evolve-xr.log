@@ -5,3 +5,4 @@
 15:17 XR dropped: [59, 70, 94, 91, 36] -> [59, 69, 92, 96, 34] against P12@tools/Arena/tuned/S11.txt P10@tools/Arena/tuned/S8.txt P3@tools/Arena/tuned/P3.txt Gen1 P12@tools/Arena/tuned/rx-foe.txt (arms.axes)
 15:45 XR kept: [38, 39, 44, 44, 80, 88] -> [42, 37, 36, 53, 81, 96] against P12@tools/Arena/tuned/G11-mixed.txt P12@tools/Arena/tuned/G11-mixed.txt P12@tools/Arena/tuned/rx-foe.txt P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S8.txt Gen1 (plan.axes)
 16:20 XR dropped: [46, 51, 65, 83, 85, 95] -> [52, 45, 63, 80, 84, 93] against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/rx-foe.txt P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S8.txt Gen1 (arms.axes)
+16:47 XR kept: [59, 59, 55, 65, 84, 95] -> [63, 80, 69, 78, 81, 97] against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/rx-foe.txt P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S8.txt Gen1 (hands.axes)
