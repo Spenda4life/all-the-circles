@@ -2756,6 +2756,48 @@ Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 
 
 Protocol 68, replay version 51.
 
+## 2026-12-30: The balance benchmark is 2v2, and scores position and energy, not only wins
+
+**Owner.** 2v2 is the main balance benchmark, 1v1 the check: the game is about a squad, not an ace. All fights unrestricted, then score "where they were able to gain advantage by flying their circle". And energy: "the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities".
+
+**Decision.** `BalanceHarness -- balance` ([sim-report.md](sim-report.md#the-balance-benchmark)): two rate jets against two radius jets first, 1v1 and mixed pairs beside it, nothing set. It gives wins, position gained in each kind of turning, energy spent, and who wins early and late. The agent's calls: the cutoffs for a position gain (nose 60° nearer than the enemy's, 3 km, 0.75 s), and holding gains, not wins, against the 70% goals. The restricted 1v1 benchmark stays as a side check.
+
+**Why not restricted circles.** Setting the circle changed the result it was meant to measure. With generation 15 of the bot campaign (measured on branch `bots-balance`, `docs/sims/balance-new-bots/README.md`) the rate jet won 63 ±3% of the one-circle fights it was held to, and 35 ±3% of those the bots chose themselves.
+
+**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300), with the 25-hit gun and the new missile rules (before the rate jet's weaker engine; the reports linked are from after it, see the next entry). Hard in 2v2: the rate jets win 67%, and make 62% of the gains in two-circle turning and 38% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 89%, and 74% of the gun kills there are head-on. The same run on earlier versions of main that day: 70 / 60 / 41 and 76% before those missile rules, 47 / 63 / 34 and 82% before the 25-hit gun too. The styles are not there yet: the rate jet spends 39% of its energy in the first 10 s of a 1v1 and does worse in long fights than in short ones. Medium in 2v2: 52 / 37 / 30.
+
+**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, both flown with the 10-hit gun; generation 18 is not on main. No jet was changed.
+
+## 2026-12-30: The rate jet's engine is 20% weaker, so a hard turn costs it
+
+**Owner.** "I think the rate jet has just insane thrust to weight, so bleeding its energy is not really a cost. It can just punch it and get out of there. You probably need to kill some of the rate jet's thrust."
+
+**What it is.** Rate jet 81,400 N dry and 181,000 N on the burner (was 101,700 and 226,350): 1.62 times its weight at sea level, was 2.03. Nothing else changes.
+
+**Measured** at 13,000 ft on full burner, a normal-pull 180 from 400 kt, holding the height:
+
+| | Today | -10% | **-20%** | -30% | Radius jet |
+|---|---|---|---|---|---|
+| Ends at, kt | 373 | 357 | **341** | 324 | 312 |
+| Seconds to win the speed back | 0.8 | 1.4 | **2.2** | 3.3 | 3.2 |
+| Best held turn, deg/s | 19.6 | 18.8 | **17.8** | 16.7 | 15.9 |
+| 200 to 400 kt, s | 6.2 | 7.0 | **7.9** | 9.1 | 6.9 |
+
+**Balance**, the rate jet's share before → after, the 2v2 benchmark with the 25-hit gun and the new missile rules, Hard 1,000 fights a row (±3) and Medium 300 (±6):
+
+| | Goal | Hard | Medium |
+|---|---|---|---|
+| 2v2 won | 50% | 67 → 44% | 52 → 36% |
+| 2v2 position gained, two-circle | 70% | 62 → 54% | 37 → 38% |
+| 2v2 position gained, one-circle | 30% | 38 → 36% | 30 → 28% |
+| 1v1 won | 50% | 89 → 76% | 45 → 33% |
+
+In Hard 1v1s the rate jet spends 34% of its energy in the 10 s after the pass, was 39%, and its wins come later (59 s after the pass, was 47). It still wins more when it spends most: no bot has trained on the weaker engine yet. On the 10-hit gun, 300 fights a row, 10 / 20 / 30% less thrust took generation 17's 48% in 2v2 to 50 / 47 / 36%.
+
+**Rejected.** Only undoing the lower turn drag of earlier today (1.4 s to win the speed back). Taking away the rate jet's burner boost in clean flight (1.1 s). A weaker boost for the radius jet to win back the balance: no clear gain, and it would undo what the owner asked for on 2026-12-23.
+
+Protocol 69, replay version 52.
+
 ## 2026-12-30: Missiles on the wings, and a launch worth watching
 
 **Owner's ask.** "You could see missiles on the wings, maybe, and then visually they should kind of be a pretty impressive. Separation and ignition."
