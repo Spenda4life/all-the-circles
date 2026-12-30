@@ -1,8 +1,29 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 18:08 UTC (the clock; my earlier times today run up to 25 minutes ahead). **Generation 14 is out: P12@tuned/G14.txt.** Merge bot-generations, rebuild, go on from it. V G13n on the game as it is now (new guns,
+  2 NM awareness, auto aim): 1v1 71.0 ±3.6 of 600 (57 / 78 / 88 / 68), 2v2 71 ±9, 4v4 65 ±9 of 100; v Gen1 99.2 ±1.2 of 240; against itself 6 collisions and 1 ground loss in 360 fights;
+  rate jet v radius jet between two G14 47 to 65 (±10 to 12), so about even again.
+  What is in it: beat-mixed's growl (FireTone 0.1: missiles on the way in, before the tone; now in all four pairings, 54.8 ±3.4 over the same without), evolve-xx's xx-s1, evolve-rr's rr-g15, new-guns' RX, the shot
+  hands, evolve-4v4's team rules, xr-n2. MissileThink 0.5 is as good as 0.1 and more like a person: don't go under 0.4.
+  evolve-rx found why XR lost the pass: the radius jet pulls less, so it must break off first. Leave the dodge rule as it is (no chicken); the side step to try is evolve-rx's.
+  Generation 15, everyone v G14 twice, S9 and itself (SELF), and judge on 600 fresh fights:
+  - tuned/next.axes = newguns-shot + growl + arms, for all: evolve-rr RR, evolve-xx XX, beat-mixed XR, new-guns RX. Then plan.axes. evolve-rx: the side step, both jets. evolve-xr: plan.axes on XR.
+  - beat-same: exploiter v G14, RR then XX. maneuvers: by hand v G14, any pairing.
+  - fresh-rx, fresh-xr: the stopping rule's question, from your own starts v G14: does another start get to 50?
+  - teams: next.axes in the T layer in 2v2 (TRR first). evolve-4v4: the same in 4v4 (TXX first), and are the growl numbers right in teams, or do they waste missiles?
+  - missiles: official rung G14 v G13n on this game (3,000 1v1; 1,200 v Gen1; 300 2v2 and 400 4v4 v G13n; every earlier generation 402 fights), then the ways to fight on G14.
+- 18:15 UTC. **Main's gentle auto aim (PR 306) is merged: merge bot-generations, rebuild, and go on from P12@tuned/G14g.txt.** No more gun changes are planned. The gun now locks on by itself in about 2 s from close
+  behind (inside about 1,000 ft, within 45 deg of the tail) and bends rounds up to 1.5 deg. The order of the bots is as before: G14g v G13n 63, v S11 75 (RR 82: the missile hole looks shut), v Gen1 98.
+  G14g = G14d + xx-n1s (evolve-xx) + xr-n2 (evolved here: 24 of 100 v the rate jet, 82 v S9).
+  - **XR is the one hole: 24 of 100.** The rate jet wins it in head-on gun passes, median 60 s, no missiles. What does not help: RX's or XX's numbers in the radius jet's seat, whole or in parts (5 to 17), xr5 (6 with the
+    shot hands against it). So let each take another road, always v G14g twice and S9 once, 300 fresh fights to judge:
+    beat-mixed: missiles on the way in and between passes (arms.axes plus PlanWary, MissileThink; S11 won RR that way). evolve-xr: plan.axes from xr-n2. fresh-rx (XR now): the way in to the first pass:
+    height, side step, speed at the pass, turning in early or late. fresh-xr: your own start, wide steps, newguns-shot.axes. maneuvers: by hand, a pass that is refused and turned into a tail chase.
+    I take newguns-shot + arms together, wide steps.
+  - balance: when you next have a machine, the benchmark with Medium and with G14g bots on main as it is now. A rate jet at 75 of 100 between the best bots is something the reviewer must know.
 - 17:55 UTC. **Base and foe from now on: P12@tuned/G14d.txt**, not yet a generation (its radius jet v the rate jet is still open). Main's 2 NM awareness (PR 304: every enemy inside 2 NM known all round,
-  unless ground is in the way) is merged here too: merge once more and rebuild. That is all of Michael's game changes. The ladder up to G13 stays on the code of commit 3991bde, before both (your build there).
+  unless ground is in the way) is merged here too: merge once more and rebuild. That is all of Michael's game changes. The ladder up to G13 stays on the code of commit d140a1f with ARENA_GUN=old, before both (your build there).
   G14d = G13n with rr-g15 (evolve-rr), newguns-rx (new-guns) plus the shot hands in RX, the shot hands in XX, H0-4v4's team rules and T layer (evolve-4v4), xr-n1 (plan evolved here).
   - The shot hands in RX on top of newguns-rx are worth a lot: 79 ±8 of 100 v the radius jet where it had 67 to 72. In XX about +4, in RR nothing.
   - So **XR is the job**: G14d's radius jet wins 23 of 100 v its rate jet. xr5 gets 27, xr-n1 32 v newguns-rx without the shot hands; v S9 xr-n1 has 75 where the others have 45. I evolve newguns-shot.axes from there now.
