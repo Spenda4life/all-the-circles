@@ -1,0 +1,32 @@
+   2v2, rate:radius, kills by gun 700:264 missile 162:187, lost to ground 0:0, mid-air 0:0
+Gen1: the rate jet wins  71.3 ±3.6 % of 600 against the radius jet; median 191 s; by SAM 29, ground 0
+32 s
+   4v4, rate:radius, kills by gun 847:284 missile 166:108, lost to ground 1:0, mid-air 2:0
+Gen1: the rate jet wins  82.3 ±4.2 % of 300 against the radius jet; median 199 s; by SAM 14, ground 1
+35 s
+   2v2, rate:radius, kills by gun 632:559 missile 119:93, lost to ground 9:10, mid-air 0:0
+P12@FRR: the rate jet wins  53.5 ±4.3 % of 600 against the radius jet; median 95 s; by SAM 0, ground 19
+50 s
+   4v4, rate:radius, kills by gun 915:386 missile 122:79, lost to ground 4:5, mid-air 2:2
+P12@FRR: the rate jet wins  77.7 ±5.0 % of 300 against the radius jet; median 90 s; by SAM 0, ground 9
+52 s
+   2v2, rate:radius, kills by gun 680:593 missile 39:70, lost to ground 2:12, mid-air 25:25
+P12@FXX: the rate jet wins  53.0 ±4.1 % of 600 against the radius jet; median 93 s; by SAM 0, ground 14
+48 s
+   4v4, rate:radius, kills by gun 885:507 missile 74:77, lost to ground 8:2, mid-air 28:32
+P12@FXX: the rate jet wins  72.3 ±5.0 % of 300 against the radius jet; median 96 s; by SAM 0, ground 10
+53 s
+   2v2, rate:radius, kills by gun 739:323 missile 111:185, lost to ground 0:1, mid-air 7:7
+P12@G15: the rate jet wins  66.2 ±3.8 % of 600 against the radius jet; median 91 s; by SAM 0, ground 1
+41 s
+   4v4, rate:radius, kills by gun 907:229 missile 107:188, lost to ground 1:2, mid-air 18:18
+P12@G15: the rate jet wins  80.0 ±4.6 % of 300 against the radius jet; median 90 s; by SAM 0, ground 3
+49 s
+== 4v4 both=rate
+   4v4, rate:radius, kills by gun 506:553 missile 36:166, lost to ground 1:1, mid-air 199:199
+P12@G15: the rate jet wins  41.3 ±5.5 % of 300 against the radius jet; median 118 s; by SAM 0, ground 2
+55 s
+== 4v4 both=radius
+   4v4, rate:radius, kills by gun 704:479 missile 304:130, lost to ground 2:1, mid-air 11:11
+P12@G15: the rate jet wins  71.3 ±5.0 % of 300 against the radius jet; median 97 s; by SAM 0, ground 3
+52 s

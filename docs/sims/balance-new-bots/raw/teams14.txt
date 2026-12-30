@@ -1,0 +1,24 @@
+   2v2, rate:radius, kills by gun 952:260 missile 236:293, lost to ground 0:0, mid-air 2:8
+Gen1: the rate jet wins  74.0 ±3.1 % of 800 against the radius jet; median 206 s; by SAM 58, ground 0
+47 s
+   4v4, rate:radius, kills by gun 1104:318 missile 243:247, lost to ground 0:2, mid-air 4:14
+Gen1: the rate jet wins  82.3 ±3.7 % of 400 against the radius jet; median 220 s; by SAM 22, ground 2
+49 s
+   2v2, rate:radius, kills by gun 896:688 missile 138:132, lost to ground 3:19, mid-air 1:1
+P12@GRR: the rate jet wins  55.4 ±3.6 % of 800 against the radius jet; median 93 s; by SAM 0, ground 22
+61 s
+   4v4, rate:radius, kills by gun 1165:589 missile 166:135, lost to ground 8:14, mid-air 4:4
+P12@GRR: the rate jet wins  73.5 ±4.3 % of 400 against the radius jet; median 93 s; by SAM 0, ground 22
+68 s
+   2v2, rate:radius, kills by gun 984:745 missile 44:86, lost to ground 8:8, mid-air 24:26
+P12@GXX: the rate jet wins  56.6 ±3.4 % of 800 against the radius jet; median 88 s; by SAM 0, ground 16
+57 s
+   4v4, rate:radius, kills by gun 1254:646 missile 83:100, lost to ground 0:3, mid-air 18:18
+P12@GXX: the rate jet wins  75.8 ±4.0 % of 400 against the radius jet; median 91 s; by SAM 1, ground 3
+64 s
+   2v2, rate:radius, kills by gun 1096:518 missile 115:73, lost to ground 0:9, mid-air 12:12
+P12@G14: the rate jet wins  71.8 ±3.0 % of 800 against the radius jet; median 88 s; by SAM 0, ground 9
+53 s
+   4v4, rate:radius, kills by gun 1272:437 missile 195:71, lost to ground 1:1, mid-air 13:13
+P12@G14: the rate jet wins  87.5 ±3.6 % of 400 against the radius jet; median 94 s; by SAM 0, ground 2
+66 s

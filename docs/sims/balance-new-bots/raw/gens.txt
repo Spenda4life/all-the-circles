@@ -1,0 +1,80 @@
+gun new
+   1v1, rate:radius, kills by gun 156:40 missile 59:114, lost to ground 0:0, mid-air 0:0
+Gen1: the rate jet wins  57.0 ±4.8 % of 400 against the radius jet; median 197 s; by SAM 31, ground 0
+15 s
+gun old
+   1v1, rate:radius, kills by gun 92:79 missile 67:121, lost to ground 0:0, mid-air 0:0
+Gen1: the rate jet wins  43.3 ±4.8 % of 400 against the radius jet; median 220 s; by SAM 41, ground 0
+15 s
+gun new
+   1v1, rate:radius, kills by gun 18:154 missile 18:23, lost to ground 3:2, mid-air 0:0
+P3@P3: the rate jet wins  39.8 ±4.6 % of 400 against the radius jet; median 512 s; by SAM 182, ground 5
+58 s
+gun old
+   1v1, rate:radius, kills by gun 12:246 missile 13:25, lost to ground 0:1, mid-air 0:0
+P3@P3: the rate jet wins  25.3 ±4.1 % of 400 against the radius jet; median 246 s; by SAM 103, ground 1
+40 s
+gun new
+   1v1, rate:radius, kills by gun 110:148 missile 47:15, lost to ground 0:1, mid-air 7:7
+P10@S5: the rate jet wins  50.3 ±4.9 % of 400 against the radius jet; median 405 s; by SAM 72, ground 1
+62 s
+gun old
+   1v1, rate:radius, kills by gun 53:301 missile 27:6, lost to ground 0:0, mid-air 4:4
+P10@S5: the rate jet wins  22.3 ±4.3 % of 400 against the radius jet; median 218 s; by SAM 9, ground 0
+37 s
+gun new
+   1v1, rate:radius, kills by gun 107:211 missile 55:12, lost to ground 0:1, mid-air 0:0
+P10@S7: the rate jet wins  42.3 ±4.9 % of 400 against the radius jet; median 184 s; by SAM 17, ground 1
+22 s
+gun old
+   1v1, rate:radius, kills by gun 123:208 missile 49:10, lost to ground 0:1, mid-air 0:0
+P10@S7: the rate jet wins  45.0 ±5.1 % of 400 against the radius jet; median 148 s; by SAM 11, ground 1
+18 s
+gun new
+   1v1, rate:radius, kills by gun 197:93 missile 63:13, lost to ground 0:1, mid-air 2:2
+P12@S9: the rate jet wins  68.5 ±4.7 % of 400 against the radius jet; median 234 s; by SAM 32, ground 1
+31 s
+gun old
+   1v1, rate:radius, kills by gun 172:163 missile 37:11, lost to ground 0:1, mid-air 2:2
+P12@S9: the rate jet wins  54.5 ±4.8 % of 400 against the radius jet; median 172 s; by SAM 15, ground 1
+23 s
+gun new
+   1v1, rate:radius, kills by gun 225:143 missile 21:4, lost to ground 0:2, mid-air 2:2
+P12@S10: the rate jet wins  62.5 ±4.7 % of 400 against the radius jet; median 124 s; by SAM 3, ground 2
+26 s
+gun old
+   1v1, rate:radius, kills by gun 216:162 missile 15:4, lost to ground 0:1, mid-air 2:2
+P12@S10: the rate jet wins  58.3 ±5.4 % of 400 against the radius jet; median 110 s; by SAM 1, ground 1
+25 s
+gun new
+   1v1, rate:radius, kills by gun 272:118 missile 7:2, lost to ground 0:0, mid-air 1:1
+P12@G11: the rate jet wins  70.0 ±4.5 % of 400 against the radius jet; median 62 s; by SAM 0, ground 0
+13 s
+gun old
+   1v1, rate:radius, kills by gun 169:220 missile 10:0, lost to ground 0:0, mid-air 1:1
+P12@G11: the rate jet wins  45.0 ±4.8 % of 400 against the radius jet; median 52 s; by SAM 0, ground 0
+12 s
+gun new
+   1v1, rate:radius, kills by gun 204:185 missile 8:3, lost to ground 0:0, mid-air 1:1
+P12@G12: the rate jet wins  53.0 ±4.9 % of 400 against the radius jet; median 62 s; by SAM 0, ground 0
+14 s
+gun old
+   1v1, rate:radius, kills by gun 152:235 missile 10:3, lost to ground 0:0, mid-air 0:0
+P12@G12: the rate jet wins  40.5 ±4.8 % of 400 against the radius jet; median 59 s; by SAM 1, ground 0
+13 s
+gun new
+   1v1, rate:radius, kills by gun 202:158 missile 40:4, lost to ground 0:1, mid-air 1:1
+P12@G13n: the rate jet wins  60.5 ±5.1 % of 400 against the radius jet; median 53 s; by SAM 0, ground 1
+11 s
+gun old
+   1v1, rate:radius, kills by gun 171:118 missile 100:5, lost to ground 0:3, mid-air 4:4
+P12@G13n: the rate jet wins  68.5 ±4.7 % of 400 against the radius jet; median 95 s; by SAM 1, ground 3
+20 s
+gun new
+   1v1, rate:radius, kills by gun 199:192 missile 4:3, lost to ground 0:1, mid-air 0:0
+P12@newguns: the rate jet wins  51.3 ±4.8 % of 400 against the radius jet; median 62 s; by SAM 1, ground 1
+13 s
+gun old
+   1v1, rate:radius, kills by gun 156:205 missile 27:5, lost to ground 1:1, mid-air 1:1
+P12@newguns: the rate jet wins  47.0 ±4.8 % of 400 against the radius jet; median 169 s; by SAM 5, ground 2
+26 s
