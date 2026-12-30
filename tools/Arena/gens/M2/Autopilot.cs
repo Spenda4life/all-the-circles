@@ -74,8 +74,6 @@ namespace AllTheCircles.Gens.M2
 
         private const float HoldLookAhead = 6000f; // m ahead that holding a height looks for ground
         private const float GroundStep = 100f;     // m between looks: two cells of the height grid, no ridge is narrower
-        private const float RollGain = 4.5f;  // 1/s: roll rate asked per radian of bank error
-        private const float TurnGain = 2.2f;  // 1/s: turn rate asked per radian of nose error
         private const float PushWithin = 12f * SimMath.Deg2Rad; // a target this little below the nose is pushed to, not rolled to
         private const float SamLookAhead = SimConfig.SamWarn;  // s: bots keep out of the SAM sites' reach as it will be this far ahead...
         private const float SamLead = 3f;       // ...from where they will be this far ahead on their present path
@@ -122,7 +120,7 @@ namespace AllTheCircles.Gens.M2
 
             float q = 0.5f * Atmosphere.Density(a.Altitude) * b.Speed * b.Speed;
             float rollScale = fbw.RollRate * (0.45f + 0.55f * SimMath.Clamp01(q / 4000f));
-            input.Roll = Unshape(SimMath.Clamp(rollErr * RollGain / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
+            input.Roll = Unshape(SimMath.Clamp(rollErr * Cfg.Now.RollGain / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
 
             // Pull: the nose error in the lift plane, asked as a turn rate, turned into g. Less while the wings are still rolling.
             float v = Math.Max(b.Speed, 40f);
@@ -132,12 +130,12 @@ namespace AllTheCircles.Gens.M2
             if (local.Z < 0f) inPlane = MathF.PI * 0.5f; // behind: pull as hard as allowed
             float hold = SimMath.Clamp(a.Up.Y, 0.3f, 1.2f);
             float gTop = Math.Min(maxG, fbw.MaxG);
-            float want = TurnGain * inPlane * v / SimMath.G;
+            float want = Cfg.Now.TurnGain * inPlane * v / SimMath.G;
             float pitch;
             if (push)
                 pitch = -Math.Min(1f, -want / Math.Max(hold - fbw.MinG, 0.5f));
             else
-                pitch = SimMath.Clamp(want * (0.25f + 0.75f * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
+                pitch = SimMath.Clamp(want * (Cfg.Now.PullRolling + (1f - Cfg.Now.PullRolling) * aligned) / Math.Max(fbw.MaxG - hold, 0.5f), 0f, (gTop - hold) / Math.Max(fbw.MaxG - hold, 0.5f));
             // A jet with a deeper alpha limit than is worth holding: the stick for the lift at WorkAlpha and no more, forward of
             // centre when slow, where even level flight asks for a deeper alpha. Held there on full burner the jet got no speed
             // back and sank into the ground.

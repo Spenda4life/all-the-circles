@@ -4,7 +4,8 @@
 league.py ARENA_DLL GEN CURRENT.txt MINUTES_A_PHASE TOTAL_MINUTES "FOE FOE ..." AXES [PAIRINGS]
 "SELF" in the pool is the candidate as it stands. After each phase the new numbers must beat the old ones on seeds neither has
 seen, by what they score against the pool, or they are dropped. CURRENT.txt always holds the best so far; CURRENT.log says what happened.
-AXES is a file of "name lo hi [log]" lines, used for each pairing under its prefix.
+AXES are files of "name lo hi [log]" lines, comma between; each phase draws one. A name is used under its pairing's prefix, and @ in
+it is the jet flown (Rate or Radius).
 """
 import subprocess, sys, re, time, shutil, random, os
 dll, gen, cur, phase, total, pool, axes = sys.argv[1:8]
@@ -27,7 +28,8 @@ while time.time() < end:
         foes = [f if f != 'SELF' else f'{gen}@{old}' for f in pool.split()]
         lines = [f'gen {gen}', f'start {old}', 'against ' + ' '.join(foes), f'jets {jets[pair]}', 'people 16', f'seeds {max(4, 28 // len(foes) // 2)}', f'seed0 {seed}',
                  f'minutes {phase}', f'step {random.choice([0.08, 0.14, 0.22])}', f'out {new}']
-        lines += ['x ' + pair + '.' + l.strip() for l in open(axes) if l.strip() and l[0] != '#']
+        ax = random.choice(axes.split(','))
+        lines += ['x ' + pair + '.' + l.strip().replace('@', 'Rate' if pair[0] == 'R' else 'Radius') for l in open(ax) if l.strip() and l[0] != '#']
         spec = base + '.spec'; open(spec, 'w').write('\n'.join(lines))
         t = subprocess.run(['dotnet', dll, 'tune', spec], capture_output=True, text=True)
         if t.returncode: log.write(t.stderr); sys.exit(1)
@@ -36,4 +38,4 @@ while time.time() < end:
         b = [share(f'{gen}@{old}', f, pair, n, seed + 5000) for f in foes]
         better = sum(a) / len(a) > sum(b) / len(b)
         if better: shutil.copy(new, cur)
-        log.write(f'{time.strftime("%H:%M")} {pair} {"kept" if better else "dropped"}: {[round(x) for x in b]} -> {[round(x) for x in a]} against {pool}\n')
+        log.write(f'{time.strftime("%H:%M")} {pair} {"kept" if better else "dropped"}: {[round(x) for x in b]} -> {[round(x) for x in a]} against {pool} ({os.path.basename(ax)})\n')

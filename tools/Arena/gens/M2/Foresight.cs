@@ -10,15 +10,19 @@ namespace AllTheCircles.Gens.M2
     public sealed class JetSense
     {
         private const int N = 64;
+        /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
+        public const float OverShare = 0.96f;
         private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
-        public readonly float AlphaMax, ClMax, Area, MaxG, Roll;
+        public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll;
         private readonly Airframe _f;
 
         private static readonly ConcurrentDictionary<(Airframe, float), JetSense> All = new ConcurrentDictionary<(Airframe, float), JetSense>();
         public static JetSense Of(Aircraft a) => All.GetOrAdd((a.Body.Frame, a.Body.WorkAlpha), k => new JetSense(k.Item1, a.Body.Fbw, k.Item2));
 
-        private JetSense(Airframe f, FlyByWire fbw, float alphaMax)
+        private JetSense(Airframe f, FlyByWire fbw, float work)
         {
+            float alphaMax = Math.Max(work, fbw.MaxAlpha * OverShare); // as deep as it goes with the limiter off, short of the stall
+            OverG = fbw.MaxG * fbw.OverG; ClWork = f.Lift.Steady(work);
             _f = f; AlphaMax = alphaMax; Area = f.WingArea; MaxG = fbw.MaxG; Roll = fbw.RollRate;
             for (int i = 0; i <= N; i++)
             {
@@ -61,6 +65,19 @@ namespace AllTheCircles.Gens.M2
         }
     }
 
+    /// <summary>Quick angles, to a hundredth of a degree or so: a guess about the future needs no better, and they are most of the work.</summary>
+    static class Quick
+    {
+        public static float Acos(float x)
+        {
+            float a = Math.Min(Math.Abs(x), 1f);
+            float r = (((-0.0187293f * a + 0.0742610f) * a - 0.2121144f) * a + 1.5707288f) * MathF.Sqrt(1f - a);
+            return x < 0f ? MathF.PI - r : r;
+        }
+        public static float Sin(float x) { float q = x * x; return x * (1f - q * (1f / 6f - q / 120f)); } // angles of attack: under a radian
+        public static float Cos(float x) { float q = x * x; return 1f - q * (0.5f - q / 24f); }
+    }
+
     /// <summary>
     /// A jet as a pilot pictures it a few seconds ahead: a point that flies where its lift, thrust and weight take it, rolls no
     /// faster than it can and pulls no harder than its wing or its limit. Nothing here is the simulation's own state but the
@@ -71,6 +88,7 @@ namespace AllTheCircles.Gens.M2
         public JetSense Jet;
         public Vector3 P, V, U, F; // place, velocity, lift direction, flight path (unit)
         public float Speed, Load, Alpha, Mass, Best;
+        public bool Over; // the limiter is off
 
         public Ghost(Aircraft a, bool mine)
         {
@@ -88,7 +106,7 @@ namespace AllTheCircles.Gens.M2
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
         private const float RollShare = 0.27f;
 
-        public readonly Vector3 Nose => F * MathF.Cos(Alpha) + U * MathF.Sin(Alpha);
+        public readonly Vector3 Nose => F * Quick.Cos(Alpha) + U * Quick.Sin(Alpha);
 
         /// <summary>One step toward flying along <paramref name="want"/> (unit), pulling at most <paramref name="g"/>.</summary>
         public void Toward(Vector3 want, float g, bool burner, float dt)
@@ -97,7 +115,7 @@ namespace AllTheCircles.Gens.M2
             Vector3 perp = want - F * c;
             float s = perp.Length();
             Vector3 weight = new Vector3(0, -SimMath.G, 0) + F * (SimMath.G * F.Y); // across the path
-            float turn = Math.Min(MathF.Atan2(s, c) * 2.2f, 1.2f) * Speed;
+            float turn = Math.Min(Quick.Acos(c) * 2.2f, 1.2f) * Speed;
             Vector3 lift = (s > 1e-4f ? perp / s : U) * turn - weight;
             float size = Math.Max(lift.Length(), 1e-3f);
             lift /= size;
@@ -118,11 +136,11 @@ namespace AllTheCircles.Gens.M2
         {
             float c = SimMath.Clamp(Vector3.Dot(U, lift), -1f, 1f);
             if (c > 0.9999f) { U = lift; return; }
-            float angle = MathF.Acos(c), most = Jet.Roll * RollShare * dt;
+            float angle = Quick.Acos(c), most = Jet.Roll * RollShare * dt;
             if (angle <= most) { U = lift; return; }
             Vector3 side = lift - U * c;
             side = side.LengthSquared() > 1e-8f ? Vector3.Normalize(side) : Vector3.Cross(F, U);
-            U = U * MathF.Cos(most) + side * MathF.Sin(most);
+            U = U * Quick.Cos(most) + side * Quick.Sin(most);
         }
 
         /// <summary>One step at this load factor with the wings where they are.</summary>
@@ -130,10 +148,10 @@ namespace AllTheCircles.Gens.M2
         {
             JetSense.Air(P.Y, out float rho, out float lapse, out float sound);
             float qs = 0.5f * rho * Speed * Speed * Jet.Area, w = Mass * SimMath.G, mach = Speed / sound;
-            n = SimMath.Clamp(n, 0f, Math.Min(Jet.MaxG, qs * Jet.ClMax / w));
+            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : Jet.ClWork) / w));
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
-            float along = (Jet.Thrust(lapse, mach, Alpha, burner) * MathF.Cos(Alpha) - qs * Jet.Drag(Alpha, mach)) / Mass;
+            float along = (Jet.Thrust(lapse, mach, Alpha, burner) * Quick.Cos(Alpha) - qs * Jet.Drag(Alpha, mach)) / Mass;
             V += (F * along + U * (Load * SimMath.G) - new Vector3(0, SimMath.G, 0)) * dt;
             P += V * dt;
             Speed = Math.Max(V.Length(), 1f);
@@ -148,11 +166,29 @@ namespace AllTheCircles.Gens.M2
     /// </summary>
     public sealed class Foresight
     {
-        /// <summary>The moves: three pursuits, eight full pulls round the clock, four at the pull the engine holds, and leaving.</summary>
-        public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload }
-        private const int Moves = 19;
+        /// <summary>The moves: three pursuits, eight full pulls round the clock, four at the pull the engine holds, leaving, chasing no harder than the engine holds, and five with the limiter off.</summary>
+        public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload, Keep, OverLead, Over0, Over90, Over180, Over270 }
+        /// <summary>What counts, by whether it is winning or losing the fight: each weight times its Off or Def share as the noses say so.</summary>
+        private struct Weights
+        {
+            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
+            public Weights(Cfg c, Aircraft me, Aircraft foe)
+            {
+                Vector3 to = foe.Position - me.Position;
+                float s = (SimMath.Angle(foe.Forward, -to) - SimMath.Angle(me.Forward, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
+                float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
+                float By(float o, float d) => 1f + (o - 1f) * off + (d - 1f) * def;
+                Angle = c.WAngle * By(c.OffAngle, c.DefAngle); Range = c.WRange * By(c.OffRange, c.DefRange);
+                Gun = c.WGun * By(c.OffGun, c.DefGun); Threat = c.WThreat * By(c.OffThreat, c.DefThreat);
+                Energy = c.WEnergy * By(c.OffEnergy, c.DefEnergy); Speed = c.WSpeed * By(c.OffSpeed, c.DefSpeed);
+                Lock = c.WLock; Locked = c.WLocked;
+            }
+        }
+        private Weights _k;
+        private const int Moves = 25;
 
         public Move Best { get; private set; } = Move.Lead;
+        private readonly Ghost[] _path = new Ghost[64]; // the enemy, going on as it is
         private readonly float[] _calm = new float[Moves];
         private readonly int[] _order = new int[Moves];
         private float _next;
@@ -160,20 +196,25 @@ namespace AllTheCircles.Gens.M2
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="Cfg.PlanEvery"/> s.</summary>
-        public Move Pick(World w, Aircraft me, Aircraft foe, Cfg c)
+        public Move Pick(World w, Aircraft me, Aircraft foe, Cfg c, bool mayOver)
         {
             if (w.Time < _next && _foe == foe.Id) return Best;
             bool same = _foe == foe.Id;
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = w.Surface(me.Position);
+            _k = new Weights(c, me, foe);
             Move best = Best; float top = float.MinValue;
+            int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
+            var ghost = f0;
+            for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
-            for (int i = 0; i < Moves; i++) { _calm[i] = Look(w, m0, f0, (Move)i, false, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
+            for (int i = 0; i < Moves; i++) { _calm[i] = i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, false, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             for (int k = 0; k < Math.Min(Moves, (int)c.PlanDeep); k++)
             {
                 int i = _order[k];
+                if (_calm[i] == float.MinValue) break;
                 float a = _calm[i], b = Look(w, m0, f0, (Move)i, true, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
                 float v = (a + b) * 0.5f * (1f - c.PlanWary) + Math.Min(a, b) * c.PlanWary;
                 if (v > top) { top = v; best = (Move)i; }
@@ -182,21 +223,21 @@ namespace AllTheCircles.Gens.M2
             return Best = best;
         }
 
-        private static float Look(World w, Ghost me, Ghost foe, Move mv, bool fights, Cfg c, float ground)
+        private float Look(World w, Ghost me, Ghost foe, Move mv, bool fights, Cfg c, float ground)
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
-            int steps = (int)(c.PlanAhead / dt), first = (int)(c.PlanFirst / dt);
+            int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
             float worst = float.MaxValue;
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv >= Move.Extend ? mv : Move.Lead, to, c, dt);
+                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
                 if (fights)
                 {
                     float dd = to.Length();
                     foe.Toward(SimMath.SafeNormalize(-to + me.V * Math.Min(dd / 900f, 1f), foe.F), foe.Jet.MaxG, foe.Speed < foe.Best, dt);
                 }
-                else foe.Fly(foe.Load, false, dt);
+                else foe = _path[i];
                 if (i % 4 == 3) ground = w.Surface(me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * Judge(me, foe, c);
@@ -205,26 +246,26 @@ namespace AllTheCircles.Gens.M2
             }
             float v = sum / weight;
             float energy = me.P.Y - foe.P.Y + (me.Speed * me.Speed - foe.Speed * foe.Speed) / (2f * SimMath.G);
-            v += c.WEnergy * MathF.Tanh(energy / 1500f);
-            v += c.WSpeed * Math.Min(0f, me.Speed / me.Best - c.SpeedWant);
+            v += _k.Energy * MathF.Tanh(energy / 1500f);
+            v += _k.Speed * Math.Min(0f, me.Speed / me.Best - c.SpeedWant);
             if (worst < 300f) v -= 3f * (300f - worst) / 300f;
             return v;
         }
 
         /// <summary>How good a moment is: guns and locks either way, whose nose is nearer whom, and the distance.</summary>
-        private static float Judge(in Ghost me, in Ghost foe, Cfg c)
+        private float Judge(in Ghost me, in Ghost foe, Cfg c)
         {
             Vector3 to = foe.P - me.P;
             float d = Math.Max(to.Length(), 1f);
             Vector3 dir = to / d, mine = me.Nose, theirs = foe.Nose;
-            float a = MathF.Acos(SimMath.Clamp(Vector3.Dot(mine, dir), -1f, 1f)), b = MathF.Acos(SimMath.Clamp(-Vector3.Dot(theirs, dir), -1f, 1f));
+            float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
             float near = 1f / (1f + d / c.PlanNear);
-            float v = c.WAngle * (b - a) / MathF.PI * near - c.WRange * d / 3000f;
+            float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += c.WGun * Gun(me, foe, mine, d, c) - c.WThreat * Gun(foe, me, theirs, d, c);
+                v += _k.Gun * Gun(me, foe, mine, d, c) - _k.Threat * Gun(foe, me, theirs, d, c);
             }
-            v += c.WLock * Lock(a, b) - c.WLocked * Lock(b, a);
+            v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             return v;
         }
 
@@ -232,7 +273,7 @@ namespace AllTheCircles.Gens.M2
         {
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
-            float off = MathF.Acos(SimMath.Clamp(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f), -1f, 1f)) / (c.GunWide * SimMath.Deg2Rad);
+            float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (c.GunWide * SimMath.Deg2Rad);
             return SimMath.Clamp01((1300f - d) / 500f) / (1f + off * off);
         }
 
@@ -251,6 +292,7 @@ namespace AllTheCircles.Gens.M2
         {
             Direct(mv, me.P, me.V, me.F, me.Speed, me.Best, me.Load, foe.P, foe.V, foe.U * (foe.Load * SimMath.G), to, c, me.Jet.MaxG, out Vector3 want, out bool pull, out float g, out bool burner);
             if (g < 0f) g = Held(me);
+            me.Over = mv >= Move.OverLead;
             if (pull) me.Pull(want, g, burner, dt); else me.Toward(want, g, burner, dt);
         }
 
@@ -258,7 +300,7 @@ namespace AllTheCircles.Gens.M2
         private static float Held(in Ghost j)
         {
             JetSense.Air(j.P.Y, out float rho, out _, out _);
-            return Math.Max(1.2f, 0.62f * 0.5f * rho * j.Speed * j.Speed * j.Jet.Area * j.Jet.ClMax / (j.Mass * SimMath.G));
+            return Math.Max(1.2f, 0.62f * 0.5f * rho * j.Speed * j.Speed * j.Jet.Area * j.Jet.ClWork / (j.Mass * SimMath.G));
         }
 
         /// <summary>
@@ -273,10 +315,12 @@ namespace AllTheCircles.Gens.M2
             pull = false; g = maxG; burner = speed < best * c.BurnBelow;
             switch (mv)
             {
-                case Move.Lead:
+                case Move.Lead: case Move.Keep: case Move.OverLead:
                 {
                     float t = Math.Min(d / 1000f, 2f);
                     want = SimMath.SafeNormalize(to + (fv - (d < 1600f ? v : Vector3.Zero)) * t + fa * (0.5f * t * t), dir);
+                    if (mv == Move.Keep) { g = -1f; burner = true; }
+                    if (mv == Move.OverLead) g = maxG * 1.5f;
                     return;
                 }
                 case Move.Pure: want = dir; return;
@@ -287,13 +331,14 @@ namespace AllTheCircles.Gens.M2
                 case Move.Unload: want = SimMath.SafeNormalize(f - new Vector3(0, 0.1f, 0), f); burner = true; g = 1.5f; return;
             }
             // Round the clock, seen along the path: 0 is straight up, 90 to the right.
-            float o = mv switch { Move.Pull0 => 0f, Move.Pull45 => 45f, Move.Pull90 => 90f, Move.Pull135 => 135f, Move.Pull180 => 180f, Move.Pull225 => 225f, Move.Pull270 => 270f, Move.Pull315 => 315f,
+            float o = mv switch { Move.Pull0 or Move.Over0 => 0f, Move.Pull45 => 45f, Move.Pull90 or Move.Over90 => 90f, Move.Pull135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 => 225f, Move.Pull270 or Move.Over270 => 270f, Move.Pull315 => 315f,
                                   Move.Hold45 => 45f, Move.Hold90 => 80f, Move.Hold270 => 280f, _ => 315f } * SimMath.Deg2Rad;
             Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, f), SimMath.Right);
             Vector3 up = Vector3.Cross(f, right);
             want = up * MathF.Cos(o) + right * MathF.Sin(o);
             pull = true;
-            if (mv >= Move.Hold45) { g = -1f; burner = true; }
+            if (mv >= Move.OverLead) g = maxG * 1.5f;
+            else if (mv >= Move.Hold45) { g = -1f; burner = true; }
         }
     }
 }

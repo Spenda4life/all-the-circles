@@ -9,11 +9,9 @@ namespace AllTheCircles.Gens.M2
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
-        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
+        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
-
-        public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = 8000f;
         public float BotAvoidTime = 1.5f;
@@ -137,49 +135,53 @@ namespace AllTheCircles.Gens.M2
         // Looking ahead (Foresight)
         public float PlanRange = 5000f;   // m: inside this it flies the best of its moves
         public float PlanEvery = 0.2f;    // s between thinking it over
-        public float PlanStep = 0.2f, PlanAhead = 4f, PlanFirst = 1.6f; // s: a step, how far it looks, and how long the move lasts before it pursues
+        public float PlanStep = 0.25f, PlanAhead = 4f, PlanFirst = 1.6f; // s: a step, how far it looks, and how long the move lasts before it pursues
         public float PlanFade = 4f;       // s: what comes later counts less
         public float PlanWary = 0.4f;     // 0 to 1: how much the worse of the enemy's two answers counts over their mean
         public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
+        // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
+        public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
+        public float DefAngle = 1f, DefRange = 1f, DefGun = 1f, DefThreat = 1f, DefEnergy = 1f, DefSpeed = 1f;
+        public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
+        public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
         public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
         public float GunWide = 6f;        // deg off the lead at which a gun counts half
         public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn
         public float LagTime = 0.8f, YoYo = 0.6f;
         public float PlanShot = 8f;       // deg: the lead this near the nose, it is all aiming
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
-    }
 
-    /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>
-    public sealed class Arms
-    {
-        public Arms Copy() => (Arms)MemberwiseClone();
-        // Shooting
-        public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
-        public float LooseLock = 35f;
-        public float FireLock = 35f;       // lock a kept missile needs before it is worth firing
-        public float FireFar = 20000f;     // m
-        public float FireAspect = 180f;    // deg off their tail at most
-        public float SureShare = 0f;       // fire only with more lock than this share of what their flares could take off on the way (0: don't ask)...
-        public float SureReact = 0.5f;     // ...from this long after the launch (s)
-        public float DrawLock = 200f;      // or with this much lock anyway, to make them defend
-        public float DrawNose = 0f;        // or with their nose this near to us (deg): defending, it can't shoot
-        public int InFlight = 1;           // missiles in the air at one jet
-        public float SalvoGap = 1f;        // s between them
-        // Flares
-        public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
-        public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
-        public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
-        // Turning
-        public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
-        public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
-        public float BreakSpeed = 0.9f;    // x the best turn speed
-        public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
-        public float SnapCone = 2f;        // deg: the gun, when the break swings across them
-        // Heat
-        public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
+        // The autopilot's hands
+        public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
+        public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
+        public float PullRolling = 0.25f; // share of the pull kept while the wings are still rolling the wrong way
+
+        // Maneuvers (Maneuvers.cs). Off: we are behind them, Even: neither is, Def: they are behind us.
+        public float ManRange = 3500f;   // m: inside this they are flown
+        public float OffAt = 0.35f, DefAt = 0.35f; // how far ahead in angles (their nose off us less ours off them, over 180 deg) either is
+        // How deep a pull: share of the normal pull's lift, 1 all of it. Easing keeps energy.
+        public float PullOff = 1f, PullEven = 1f, PullDef = 1f;
+        // Speed held, x best turn speed (0: as before), and the burner under BurnAt x that.
+        public float SpeedOff = 0f, SpeedEven = 0f, SpeedDef = 0f;
+        public float BurnAt = 0.905f;
+        // The vertical: how much the turn is tilted up (yo-yo high) or down (low), and more of it for each share of speed over the best turn's.
+        public float UpOff = 0f, UpEven = 0f, UpDef = 0f, UpFastOff = 0f, UpFastEven = 0f, UpFastDef = 0f;
+        // Pursuit: s along their path the aim point is moved, ahead (lead) or behind (lag), while the gun isn't near.
+        public float PursueOff = 0f, PursueEven = 0f, PursueDef = 0f;
+        public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
+        // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
+        public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
+        // Extension: slower than this (x best turn speed) with their nose this far off us, unload to this g for the speed.
+        public float UnloadBelow = 0f, UnloadNose = 110f, UnloadG = 2f, UnloadUntil = 0.9f, UnloadDown = 0.15f;
+        // Scissors: they are behind and closing inside this range: slow to this share of their speed and turn into them.
+        public float ScissorRange = 0f, ScissorSpeed = 0.7f;
+        // The limiter off to bring the nose on: inside this lead angle (deg) and range, above this speed (x best turn speed).
+        public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
+        public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
+        public float GunRange = 1100f;   // m: opens fire inside this
     }
 
     public static class Entry
