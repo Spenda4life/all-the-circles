@@ -167,3 +167,5 @@ G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + 
 v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
+Official 1v1 (bots-missiles, results/ladder-G16-1v1.txt): G16 v G15 64.2 ±1.7 of 3,000 (58/65/76/63), 5:3; v Gen1 98.0 ±0.8 of 1,200 (100/100/94/94), G15 99.3 ±0.5 on the same seeds (100/100/98.5/97.5).
+Itself, 600 a pairing: collisions RR 10, XX 4, mixed 10 (24 of 1,800); jets into the ground RR 12, XX 0, mixed 0 (0.7 in 100 over all, 2.0 in RR alone). Rate jet's share 79.5 ±3.3 of 600, 76.0 ±4.8 on another block (G15: 37).
