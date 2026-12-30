@@ -1,0 +1,11 @@
+TP5@/tmp/w/C1.txt, 2v2, 2200 matches from 42000: with nothing on 54.6 ±6.1, over all 54.1
+  snap                     -0.6 ±4.1    TeamSnap=1
+  lockany/small            +0.6 ±5.1    TeamLockAny=0.1
+  lockany/large            -0.7 ±4.9    TeamLockAny=0.35
+  choose/some              +3.1 ±5.0    TeamChoose=0.5
+  choose/much              -3.2 ±5.0    TeamChoose=1.5
+  see                      +1.5 ±4.0    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  angle                    -1.1 ±4.0    TeamAngle=0.6
+  cool                     -0.7 ±4.0    TeamCool=1
+534 s
+done

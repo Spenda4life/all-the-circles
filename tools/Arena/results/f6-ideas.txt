@@ -1,0 +1,10 @@
+base TP8@/tmp/w/D1.txt:WaySolo=1
+against P8@/tmp/w/P7.txt
+high/mid OwnHighRate=4000,OwnHighRadius=4000
+high/high OwnHighRate=7000,OwnHighRadius=7000
+speed/slow OwnSpeedRate=250,OwnSpeedRadius=250
+speed/burner OwnSpeedRate=420,OwnSpeedRadius=420,OwnBurner=1
+commit/near OwnCommit=5000
+commit/far OwnCommit=13000
+side OwnSide=4000
+behind OwnBehindRate=3000,OwnBehindRadius=3000

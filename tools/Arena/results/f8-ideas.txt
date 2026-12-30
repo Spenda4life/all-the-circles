@@ -1,0 +1,9 @@
+base TP8@/tmp/w/D1.txt:OwnCommit=13000,OwnHighRate=400,OwnHighRadius=400
+against P8@/tmp/w/P7.txt
+high OwnHighRate=1800,OwnHighRadius=1800
+commit/16 OwnCommit=16000
+commit/40 OwnCommit=40000
+speed/slow OwnSpeedRate=270,OwnSpeedRadius=270
+speed/fast OwnSpeedRate=380,OwnSpeedRadius=380
+arrive/slow BotRateArrive=1.2,BotTightArrive=1.4
+arrive/fast BotRateArrive=1.9,BotTightArrive=2.2
