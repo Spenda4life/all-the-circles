@@ -22,6 +22,8 @@ using AllTheCircles.Sim.Flight;
 //   Arena record A B ... [--seeds 100] [--jets R] --csv FILE                  every second of 1v1s among them, for learn.py (Recorder.cs)
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
 //   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
+//   Arena story A B --jets RR [--seeds 100]                                how fights are decided: the first pass, where hits come from (FightStory.cs)
+//   Arena aim A B --jets RR [--seeds 100]                                  how near the aim point A holds its nose, by distance (AimLook.cs)
 //   Arena think A [--seeds 10]                                             the computing time a bot takes (ThinkTime.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
@@ -38,6 +40,8 @@ switch (a[0])
 {
     case "vs": Versus.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv, terrain, threads); break;
     case "habits": Habits.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 10, from, jets, terrain, threads); break;
+    case "story": FightStory.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 100, from, terrain); break;
+    case "aim": AimLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 100, from, terrain); break;
     case "think": ThinkTime.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 10, from, terrain); break;
     case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads, jets); break;
     case "balance":
@@ -80,7 +84,7 @@ switch (a[0])
     case "screen": { double min = double.Parse(Opt("minutes", "9")); Screen.Run(a[1], min, from, csv ?? "screen.csv", terrain, threads); break; }
     case "anatomy": Anatomy.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, terrain); break;
     case "record": Recorder.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 100, from, jets, csv ?? "fights.bin", terrain, threads); break;
-    case "factors": Factors.Run(a[1], size, seeds > 0 ? seeds : 500, from, terrain, threads); break;
+    case "factors": Factors.Run(a[1], size, seeds > 0 ? seeds : 500, from, jets, terrain, threads); break;
     case "trace": // A B --jets R --from SEED [--seeds N] [every s]: what each does, a line every few seconds, A first
     {
         float every = a.Count > 3 ? float.Parse(a[3]) : 5f;

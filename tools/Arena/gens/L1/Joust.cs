@@ -41,6 +41,11 @@ namespace AllTheCircles.Gens.L1
 
     public sealed partial class Cfg
     {
+        // The hands while the gun is nearly on (Autopilot.Steer): as elsewhere, but with numbers of their own. ShotGain 0: the same ones.
+        public float ShotGain = 0f;      // 1/s: turn rate asked per radian of nose error
+        public float ShotRoll = 3.3f;    // 1/s: the same for the bank
+        public float ShotAhead = 0.54f;  // s: how far the aim is led by the speed at which it moves
+        public float ShotBankTime = 0.5f, ShotBank = 0.6f, ShotRollFrom = 1.5f, ShotRollFull = 6f; // s, rad, deg, deg: small errors to a side
         public float Joust = 0f;         // 0: aim and nothing else
         public float JoustFar = 1300f, JoustNear = 300f; // m
         public float JoustCone = 12f;    // deg: their nose this near us

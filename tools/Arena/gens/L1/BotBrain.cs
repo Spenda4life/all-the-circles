@@ -215,7 +215,8 @@ namespace AllTheCircles.Gens.L1
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
             if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = Cfg.Now.GroundOver; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
-            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor);
+            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor, _fine && Cfg.Now.ShotGain > 0f);
+            _fine = false;
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
             if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * Cfg.Now.BotLimiterFloor)
             {
@@ -772,11 +773,12 @@ namespace AllTheCircles.Gens.L1
             if (plan.Depth < 0.999f) maxG = Math.Max(1.2f, Math.Min(maxG, Math.Min(me.Body.Fbw.MaxG, Autopilot.LiftG(me, me.Body.WorkAlpha)) * plan.Depth));
             _over = Foresight.IsOver(mv) && plan.Depth > 0.95f; _brake = Foresight.Brakes(mv);
             bool shot = d < 1300f && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
+            if (c.Joust > 0f && Joust(w, me, target, d, dir, f, ref shot, ref maxG, ref burner, ref speed, out Vector3 away)) return away;
             if (mv is Foresight.Move.Lead or Foresight.Move.OverLead or Foresight.Move.BrakeLead || shot)
             {
                 Wobble(w);
-                _deep = shot;
-                Vector3 aim = d < 1600f ? AimAhead(w, lead) : want;
+                _deep = shot; _fine = shot;
+                Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
@@ -943,7 +945,8 @@ namespace AllTheCircles.Gens.L1
         /// gun never comes on: in a turning fight between equal jets that was the whole stalemate. A pilot pulls the pipper
         /// through to where the target will be. A jump (the aim changing mode, or the first tick of a fight) is not motion.
         /// </summary>
-        private Vector3 AimAhead(World w, Vector3 aim)
+        private bool _fine;
+        private Vector3 AimAhead(World w, Vector3 aim, float s = -1f)
         {
             Vector3 was = _lastAim;
             float since = w.Time - _lastAimTime;
@@ -952,7 +955,7 @@ namespace AllTheCircles.Gens.L1
             float step = tracking ? SimMath.Angle(was, aim) : 0f;
             if (step < 1e-5f || step > 0.2f) return aim;
             Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
-            float ahead = MathF.Atan(step / since * Cfg.Now.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
+            float ahead = MathF.Atan(s >= 0f ? step / since * s : step / since * Cfg.Now.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
             return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
         }
 

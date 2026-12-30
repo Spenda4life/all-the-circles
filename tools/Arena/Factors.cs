@@ -15,7 +15,7 @@ namespace AllTheCircles.Arena
     /// </summary>
     static class Factors
     {
-        public static void Run(string file, int size, int seeds, int from, Terrain terrain, int threads)
+        public static void Run(string file, int size, int seeds, int from, string jets, Terrain terrain, int threads)
         {
             string baseText = null; var foes = new List<Entrant>(); var ideas = new List<(string Name, string Set)>();
             foreach (var raw in File.ReadAllLines(file))
@@ -34,7 +34,7 @@ namespace AllTheCircles.Arena
                 var x = new double[n]; x[0] = 1; var on = new List<string>();
                 foreach (var g in groups) { int k = rng.Next(g.Length + 1); if (k < g.Length) { x[g[k] + 1] = 1; on.Add(ideas[g[k]].Set); } }
                 var e = Entrant.Parse(baseText + (on.Count > 0 ? join + string.Join(",", on) : ""));
-                Card.Add(bouts, e, foes[s % foes.Count], from + s, size);
+                Card.Add(bouts, e, foes[s % foes.Count], from + s, size, jets);
                 while (rows.Count < bouts.Count / 2) rows.Add(x);
             }
             var r = Flier.FlyAll(bouts, terrain, threads);
@@ -51,7 +51,7 @@ namespace AllTheCircles.Arena
             }
             var beta = Enumerable.Range(0, n).Select(i => Enumerable.Range(0, n).Sum(j => A[i, n + j] * b[j])).ToArray();
             double s2 = rows.Select((x, k) => { double e = y[k] - Enumerable.Range(0, n).Sum(i => x[i] * beta[i]); return e * e; }).Sum() / Math.Max(rows.Count - n, 1);
-            Console.WriteLine($"{baseText}, {size}v{size}, {r.Length} matches from {from}: with nothing on {100 * beta[0]:0.0} ±{196 * Math.Sqrt(s2 * A[0, n]):0.0}, over all {100 * y.Average():0.0}");
+            Console.WriteLine($"{baseText}, {size}v{size} {jets}, {r.Length} matches from {from}: with nothing on {100 * beta[0]:0.0} ±{196 * Math.Sqrt(s2 * A[0, n]):0.0}, over all {100 * y.Average():0.0}");
             for (int i = 1; i < n; i++) { double se = Math.Sqrt(s2 * A[i, n + i]); Console.WriteLine($"  {ideas[i - 1].Name,-22} {100 * beta[i],6:+0.0;-0.0} ±{196 * se:0.0} {(Math.Abs(beta[i]) > 1.96 * se ? "*" : " ")}  {ideas[i - 1].Set}"); }
         }
     }
