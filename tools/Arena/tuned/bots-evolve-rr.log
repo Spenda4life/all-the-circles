@@ -18,3 +18,4 @@
 14:50 phase 10 stopped unfinished: the game changed (thrust, turn drag, missiles free to carry). Again from S11 on that
 15:06 RR dropped: [61, 48, 93, 100, 50] -> [48, 47, 92, 99, 48] against P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S11.txt P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S4.txt SELF (plan.axes)
 15:33 RR kept: [57, 49, 92, 100, 49] -> [50, 64, 95, 100, 53] against P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S11.txt P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S4.txt SELF (hands.axes)
+15:40 against S10, 1,000 fresh fights each, wins only: phase 11 (rr-k11.txt) 55.2 +-3.1, off:def 15:1, 2v2 45.3 +-6.2 of 300; S10 with PlanKeep 0.0043, PlanWary 0.256, PlanLeaves 0.067 57.0 +-3.1, 9:8, 2v2 54.3 +-4.8. On from the second, ARENA_SAM 0.5, POS 0.3
