@@ -169,7 +169,7 @@ namespace AllTheCircles.Game
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
 
-        private PilotInput ReadPilot() => _controls.Read(Body);
+        private PilotInput ReadPilot() => _controls.Read();
 
         // ------------------------------------------------------------------ screenshots
 

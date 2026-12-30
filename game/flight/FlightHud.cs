@@ -182,7 +182,7 @@ void fragment() {
             if (agl < AglShowBelow) // only when low (owner's ask, 2026-12-21)
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
-            bool limit = b.Buffet > 0.6f, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
+            bool limit = b.Alpha > b.PullLimit - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
             string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
             // Stalled: say so, big under the nose, until the flow is back.
@@ -219,7 +219,7 @@ void fragment() {
             if (Lab.ShowHelp && !Lab.Paused)
                 Text(R(0, 16 * s, W, 60 * s),
                     $"<b>{Keybinds.FlyStickName}</b> fly · <b>{Keybinds.LookStickName}</b> look · <b>{Keybinds.ThrottleName}</b> power, then burner · <b>{P(Bind.TestReset)}</b> restart · <b>{P(Bind.Pause)}</b> menu\n" +
-                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {K(Bind.PitchDown)}{K(Bind.RollLeft)}{K(Bind.PitchUp)}{K(Bind.RollRight)} ({K(Bind.EasePull)}: ease the pull, saves speed; {K(Bind.LimiterOff)} or {P(Bind.LimiterOff)}: limiter off), {K(Bind.Burner)} burner, {K(Bind.SlowDown)} or {P(Bind.SlowDown)} slow down{(Keybinds.MouseLook ? ", mouse look" : "")} · {K(Bind.TestHelp)} or {P(Bind.TestHelp)} hides this · {K(Bind.TestInvert)} or {P(Bind.TestInvert)} inverts pitch · {K(Bind.DevMenu)} or {P(Bind.DevMenu)}: sliders · {K(Bind.TestData)}: data</color></size>", small.Centered());
+                    "<size=" + px(12) + $"><color=#c0d0c8>Keyboard: {K(Bind.PitchDown)}{K(Bind.RollLeft)}{K(Bind.PitchUp)}{K(Bind.RollRight)} ({K(Bind.LimiterOff)} or {P(Bind.LimiterOff)}: limiter off), {K(Bind.Burner)} burner, {K(Bind.SlowDown)} or {P(Bind.SlowDown)} slow down{(Keybinds.MouseLook ? ", mouse look" : "")} · {K(Bind.TestHelp)} or {P(Bind.TestHelp)} hides this · {K(Bind.TestInvert)} or {P(Bind.TestInvert)} inverts pitch · {K(Bind.DevMenu)} or {P(Bind.DevMenu)}: sliders · {K(Bind.TestData)}: data</color></size>", small.Centered());
             if (Lab.Message != null && Time.GetTicksMsec() / 1000.0 < Lab.MessageUntil)
                 Text(R(0, H * 0.28f, W, 40 * s), Lab.Message, mid);
         }

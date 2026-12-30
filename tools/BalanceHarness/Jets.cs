@@ -295,7 +295,7 @@ static class Jets
             float time = (i + 1) * FlightBody.StepTime, rate = a.Body.TurnRate * SimMath.Rad2Deg;
             turned += rate * FlightBody.StepTime;
             while (k < RaceTimes.Length && time >= RaceTimes[k] - 1e-4f) t.FullDeg[k++] = turned;
-            if (limitAt < 0f && a.Body.Alpha >= a.Body.Fbw.MaxAlpha - 0.5f * SimMath.Deg2Rad) limitAt = time;
+            if (limitAt < 0f && a.Body.Alpha >= a.Body.PullLimit - 0.5f * SimMath.Deg2Rad) limitAt = time;
             second.Enqueue(rate); rateSum += rate; rateN++;
             if (rateN > (int)FlightBody.StepRate) { rateSum -= second.Dequeue(); rateN--; }
             if (limitAt < 0f) continue;

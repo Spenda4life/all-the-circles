@@ -60,7 +60,7 @@ static partial class Situations
             _jets = new[] { row, col };
             for (int s = 0; s < 2; s++)
             {
-                _cl[s] = _jets[s].Body.LiftCoefficient(_jets[s].Body.Fbw.MaxAlpha);
+                _cl[s] = _jets[s].Body.LiftCoefficient(_jets[s].Body.PullLimit);
                 for (int b = 0; b < Bins; b++) Bin[s, b] = new Acc();
             }
         }
@@ -203,7 +203,7 @@ static partial class Situations
         Console.WriteLine($"SITUATIONS PROFILE (#188), Pull v Manage, {matches} fights a start: speed as a multiple of each jet's own 1 g stall speed at its height\n");
         // The reference jet for the bins' m/s and Pa: a Base jet as it spawns (four missiles).
         var refBody = All[0].Create(1, terrain).Aircraft[0].Body;
-        float cl = refBody.LiftCoefficient(refBody.Fbw.MaxAlpha);
+        float cl = refBody.LiftCoefficient(refBody.PullLimit);
         var refEm = EmDiagram.For(refBody.Frame, refBody.Fbw, 1000f, refBody.StoresMass, refBody.StoresDrag);
         float corner = refEm.CornerSpeed / refEm.StallSpeed;
         float wingLoad = refBody.Mass * SimMath.G / (refBody.Frame.WingArea * cl); // q at 1.0 x the stall speed, any height

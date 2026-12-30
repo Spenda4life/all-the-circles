@@ -194,15 +194,15 @@ namespace AllTheCircles.Tests
             var b = Jet(95f);
             float alpha = 0f;
             Fly(b, 3f, new PilotInput { Pitch = 1f, Throttle = 1f }, () => alpha = MathF.Max(alpha, b.Alpha));
-            Assert.That(alpha, Is.EqualTo(b.Fbw.MaxAlpha).Within(0.04f), "flies at the alpha limit");
+            Assert.That(alpha, Is.EqualTo(b.PullLimit).Within(0.04f), "flies at the alpha limit");
             Assert.That(alpha, Is.LessThan(b.Frame.BreakAngle), "short of where the wing lets go");
         }
 
         [Test]
-        public void ALowerAlphaLimitIsObeyed()
+        public void ALowerPullLimitIsObeyed()
         {
             var b = Jet(95f);
-            b.Fbw.MaxAlpha = 0.3f;
+            b.Fbw.PullShare = 0.3f / b.Frame.Lift.CriticalAngle;
             float alpha = 0f;
             Fly(b, 3f, new PilotInput { Pitch = 1f, Throttle = 1f }, () => alpha = MathF.Max(alpha, b.Alpha));
             Assert.That(alpha, Is.EqualTo(0.3f).Within(0.04f));

@@ -2424,3 +2424,20 @@ Protocol 53, replay version 36.
 - **No more knowing the unseen.** For 20 s after a hit, defenders knew every attacker within 6 km of the base. Now they only know to come back to it.
 
 1v1 is as it was: 600 matches a side, 29% before and 31% after.
+
+## 2026-12-30: One normal turn, a share of each jet's critical angle
+
+**Decision (owner).** "I want to get rid of the 3 types of turns (soft turn, full turn, and limited off turn) and replace it with a unified normal turn vs limiter off turn." "I want to keep limiter off as it is." "... tuned per jet (because a single 12 or 16 degrees doesn't take into account the different jet's critical AoA). Can we add a slider to see what % of critical AoA feels right for each jet?"
+
+**Details (agent).**
+
+- **The Ctrl pull is gone,** with its keybind and `BuffetStick`. The pull key and a full stick stop at the same angle; part of the stick is still part of the pull.
+- **`PullShare` times `LiftCurve.CriticalAngle`,** so the limit moves with the lift plot. The g limits stay.
+- **Starting values, for the owner to tune by feel: 75% in the rate jet (18°) and 57% in the radius jet (20°).** Before, the pull went to 100% (24°) and 86% (30°), and he found it bled too much speed.
+- **`MaxAlpha` stays, and is no longer the normal limit.** The limiter-off pull goes fast up to it and creeps on, and the buffet, horn and vapour are scaled by it. Lowering it would have changed all of that. A test holds the limiter-off flight equal to the last bit whatever the share.
+- **The slider takes the place of "Max angle of attack (deg)",** so the lobby packet has as much room as before. A value saved for the old slider is ignored: it would have moved the limiter-off pull.
+- **The HUD's LIMIT goes by the angle.** It went by the buffet, which is weak at a low share.
+- **Limiter off is now also a harder turn when slow.** The normal pull leaves lift unused: from 130 m/s the radius jet's path turns about 15% further in 1.2 s with the limiter off, where it was level before, and pays in speed. It follows from the ask.
+- **Bots pull to the same limit,** so they change with the slider. A bot's deeper pull for a gun shot in the radius jet has nothing left to use below 69%.
+
+Protocol 54, replay version 37.

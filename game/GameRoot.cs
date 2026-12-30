@@ -1531,7 +1531,7 @@ namespace AllTheCircles.Game
         /// </summary>
         private void ReadPlayerInput()
         {
-            var s = _controls.Read(Player?.Body);
+            var s = _controls.Read();
             Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
             Pilot.DesignatedId = DesignatedId;
             Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);

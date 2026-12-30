@@ -143,7 +143,7 @@ namespace AllTheCircles.Game
                 float bx = bar.End.X + 14 * s;
                 if (Button(R(bx, y, 34 * s, 26 * s), "-", btn)) t.Set(v - t.Step);
                 if (Button(R(bx + 40 * s, y, 34 * s, 26 * s), "+", btn)) t.Set(v + t.Step);
-                Text(R(bx + 86 * s, y + 2 * s, 80 * s, 24 * s), Tuning.Format(t.Get()), text.With(t.Changed ? amber : Colors.White));
+                Text(R(bx + 86 * s, y + 2 * s, 80 * s, 24 * s), t.Reads(t.Get()), text.With(t.Changed ? amber : Colors.White));
                 if (t.Changed && Button(R(bx + 166 * s, y, 190 * s, 26 * s), $"reset to {Tuning.Format(t.Default)}", btn)) t.Apply(t.Default);
                 y += rowH;
             }
@@ -233,7 +233,7 @@ namespace AllTheCircles.Game
                     DrawLine(At(0f, k * step), At(top, k * step), grid, 1f);
                     Text(R(r.Position.X - 54 * s, At(0f, k * step).Y - 10 * s, 52 * s, 20 * s), Tuning.Format(k * step), style);
                 }
-                float limit = Mathf.RadToDeg(jet.Fbw.MaxAlpha);
+                float limit = Mathf.RadToDeg(jet.Fbw.PullShare * jet.Frame.Lift.CriticalAngle);
                 if (limit < top)
                 {
                     var amber = new Color(1f, 0.8f, 0.3f);
@@ -289,6 +289,8 @@ namespace AllTheCircles.Game
             }
             Mark(f.ReattachAngle, $"flow comes back {Mathf.RadToDeg(f.ReattachAngle):0}°", new Color(0.5f, 0.9f, 0.55f), 0);
             Mark(f.Lift.CriticalAngle, $"critical angle {Mathf.RadToDeg(f.Lift.CriticalAngle):0.0}°, CL {f.Lift.MaxLift:0.00}", new Color(1f, 0.8f, 0.3f), plot.Size.Y / (20 * s) - 1.2f);
+            float full = jet.Fbw.PullShare * f.Lift.CriticalAngle;
+            Mark(full, $"full pull {Mathf.RadToDeg(full):0.0}°", new Color(0.9f, 0.9f, 0.9f), plot.Size.Y / (20 * s) - 2.4f);
             Mark(f.BreakAngle, $"the wing lets go {Mathf.RadToDeg(f.BreakAngle):0}°", new Color(1f, 0.45f, 0.4f), 0);
             Text(R(plot.Position.X, r.Position.Y + 3 * s, plot.Size.X, 20 * s), $"CL against angle of attack: {jet.Name.ToLowerInvariant()} (blue), the other jet (grey), flow all attached (dashed)", small);
         }

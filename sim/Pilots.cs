@@ -124,7 +124,7 @@ namespace AllTheCircles.Sim
             // A jet with a deeper alpha limit than is worth holding: the stick for the lift at WorkAlpha and no more, forward of
             // centre when slow, where even level flight asks for a deeper alpha. Held there on full burner the jet got no speed
             // back and sank into the ground.
-            if (!deep && b.WorkAlpha < fbw.MaxAlpha)
+            if (!deep && b.WorkAlpha < b.PullLimit)
             {
                 float centred = b.HoldG(), more = LiftG(a, b.WorkAlpha) - centred;
                 pitch = Math.Min(pitch, more / Math.Max(more < 0f ? centred - fbw.MinG : fbw.MaxG - centred, 0.5f));
