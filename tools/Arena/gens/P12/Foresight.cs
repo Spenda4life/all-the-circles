@@ -103,7 +103,7 @@ namespace AllTheCircles.Gens.P12
             Load = Math.Min(lift.Length() / SimMath.G, Jet.MaxG * 1.5f);
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
-            Alpha = a.Body.Alpha;
+            Alpha = Eyes.Alpha(a);
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
@@ -180,10 +180,12 @@ namespace AllTheCircles.Gens.P12
         /// <summary>What counts, by whether it is winning or losing the fight: each weight times its Off or Def share as the noses say so.</summary>
         private struct Weights
         {
-            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed, HeadGun = 1f, HeadThreat = 1f, Behind = 0f, Chased = 0f, Cone = 1f;
-            public bool Tail = false; // any of the last five in use
-            public Weights(Cfg c, in Ghost me, in Ghost foe)
+            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
+            /// <summary>Nose to nose inside this (radians) this seat's gun, or the other's, stays silent (<see cref="Cfg.BotNoHeadOn"/>): only ever ours.</summary>
+            public float Mute, FoeMute;
+            public Weights(Cfg c, in Ghost me, in Ghost foe, bool theirs = false)
             {
+                Mute = theirs ? 0f : c.BotNoHeadOn * SimMath.Deg2Rad; FoeMute = theirs ? c.BotNoHeadOn * SimMath.Deg2Rad : 0f;
                 Vector3 to = foe.P - me.P;
                 float s = (SimMath.Angle(foe.Nose, -to) - SimMath.Angle(me.Nose, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
                 float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
@@ -230,13 +232,8 @@ namespace AllTheCircles.Gens.P12
             bool same = _foe == foe.Id;
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
-            float ground = w.Surface(me.Position);
+            float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
-            if (c.HeadOnGun != 1f || c.HeadOnThreat != 1f || c.WBehind != 0f || c.WChased != 0f)
-            {
-                _k.Tail = true; _k.HeadGun = c.HeadOnGun; _k.HeadThreat = c.HeadOnThreat; _k.Behind = c.WBehind; _k.Chased = c.WChased;
-                _k.Cone = (c.BotNoHeadOn > 0f ? c.BotNoHeadOn : 60f) * SimMath.Deg2Rad;
-            }
             if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
@@ -285,7 +282,7 @@ namespace AllTheCircles.Gens.P12
         {
             var kept = _k;
             Look(w, m0, f0, ours, _path, _ours, c, ground);
-            _k = new Weights(c, f0, m0);
+            _k = new Weights(c, f0, m0, true);
             Move best = Move.Lead; float top = float.MinValue;
             LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
             for (int k = 0; k < Theirs.Length; k++) if (_fought[k] > top) { top = _fought[k]; best = Theirs[k]; }
@@ -332,7 +329,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 else foe = path[i];
                 if (record != null) record[i] = me;
-                if (i % 4 == 3) ground = w.Surface(me.P);
+                if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));
                 weight += fade;
@@ -359,17 +356,11 @@ namespace AllTheCircles.Gens.P12
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                float gun = _k.Gun, threat = _k.Threat;
-                if (_k.Tail) { if (b < _k.Cone) gun *= _k.HeadGun; if (a < _k.Cone) threat *= _k.HeadThreat; }
-                v += gun * Gun(me, foe, mine, d, c) - threat * Gun(foe, me, theirs, d, c);
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c));
             }
-            if (_k.Tail) v += (_k.Behind * Tail(a, b) - _k.Chased * Tail(b, a)) * near;
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             return v;
         }
-
-        /// <summary>How well behind, 0 to 1: the other's nose <paramref name="aspect"/> away from here, and the own <paramref name="off"/> it.</summary>
-        private static float Tail(float off, float aspect) => SimMath.Clamp01((aspect * SimMath.Rad2Deg - 90f) / 60f) * SimMath.Clamp01(1f - off * SimMath.Rad2Deg / 90f);
 
         private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c)
         {
