@@ -316,7 +316,6 @@ namespace AllTheCircles.Gens.T10
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
         public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
         public float OwnCommitRate = 0f, OwnCommitRadius = 0f; // m: OwnCommit for one kind of jet; 0, the common one
-        public float BankAbove = 600f;       // m above the other: from here a jet flies level toward it, nose off it, until near. 9999: never, it points at it
         public bool OwnBurner = false, OwnBurnerRadius = false, OwnRear = false; // on the burner; no fight until behind their wing line
         public float TeamAngle = 0f;         // more for one ahead of us than behind
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
