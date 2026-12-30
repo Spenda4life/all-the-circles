@@ -1,6 +1,7 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 01:30 UTC. **tuned/M3.txt = M2 + evolve-xx's new XX** (66 v M2's, 73 v N0, 75 v G18, level v G15, S9, S6; 120 each), team layers pinned. Team layers tried on it in 2v2, 120 each v M3: Z1's rules 46, no T.. layers 45, only TRR kept 39: so M3's own stay until something wins at 1,000.
 - 01:05 UTC. **A way in against the wide way in. RX goes on from tuned/M2.txt** (fresh-rx's t1 in RX, bots-evolve-xr's XR, the rest M1). New in P12: PassMin (deg): go wide only once the enemy holds its own nose this far off us on the way in; 0 as before.
   t1 always wide (PassAngle 30) wins 65 v bots-evolve-xr's radius jet instead of 31, but 0 to 4 v G13n, G15, G17, G18, N0, who come straight in. With PassMin 25: 53 v bots-evolve-xr, 75 v G18, 65 v G15. So it is scissors, paper, stone in the pass, and the bot looks before it picks.
   In 2v2 with these numbers two rate jets win 54 +-10 of 100, in 1v1 28 +-9 before PassMin. New axes: wide-answer.axes. **Pool for RX: MIX, bots-evolve-xr.txt three times, beat-mixed's L2-xr.txt four times** (the harder one). evolve-xr too: PassMin is for XR as much; leave it off when you measure RX against it.
