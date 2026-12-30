@@ -21,7 +21,7 @@ namespace AllTheCircles.Tests
         public void TheJetsAreTheOnesTheBalanceWasMeasuredWith()
         {
             Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
-            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 11375f, 113000f, 251500f, 0.17f, 0.75f)));
+            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 11375f, 90400f, 201200f, 0.135f, 0.75f)));
             Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 11750f, 61500f, 136900f, 0.273f, 1.75f)));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(10.5f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));

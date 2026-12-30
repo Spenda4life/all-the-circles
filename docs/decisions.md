@@ -2457,3 +2457,35 @@ Protocol 54, replay version 37.
 - **Bots pull to the same limit,** so they change with the slider. A bot's deeper pull for a gun shot in the radius jet has nothing left to use below 69%.
 
 Protocol 55, replay version 38.
+
+## 2026-12-30: A weaker rate jet engine, and an end to the climb
+
+**Owner.** "the rate jet has crazy thrust right now and the radius jet can barely get out of it's own way. It's fine, but I'm curious if we need to tone it down a bit. The rate jet can also climb to over 90k ft". The missiles stay at four each.
+
+**Decision (agent, a test version for the owner to fly).**
+
+- **The rate jet's engine is 20% weaker,** dry and burner (90,400 and 201,200 N), and **it has less drag in a turn** (`InducedDrag` 0.17 to 0.135, `SuctionLost` 0.75 to 0.64). So it speeds up and climbs more slowly but holds nearly the same turn: 19.6°/s against 19.9.
+- **From 36,000 ft up, thrust fades with the square of the air left** (`FlightBody.Lapse`), not its 0.75 power. Nothing changes below that.
+
+| at 10,000 ft | rate jet before | after | radius jet |
+|---|---|---|---|
+| 200 to 400 kt | 5.1 s | 6.5 s | 7.3 s |
+| 5,000 to 30,000 ft, best climb | 21 s | 28 s | 39 s |
+| top speed | Mach 2.1 | Mach 1.8 | Mach 1.1 |
+| highest level flight | 88,600 ft | 55,100 ft | 63,300, now 48,900 ft |
+
+A zoom from top speed at 36,000 ft still peaks near 88,000 ft (111,800 before); the jet can't stay there.
+
+Hard bots, 1v1, 333 fights a kind (±5), on the one normal turn's starting limits; the rate jet's share:
+
+| | unrestricted | two-circle | one-circle |
+|---|---|---|---|
+| goal | 50% | 70% | 30% |
+| engine as it was | 55% | 82% | 34% |
+| 10% weaker | 46% | 73% | 33% |
+| 20% weaker | 33% | 57% | 18% |
+| **20% weaker, less turn drag** | 46% | 73% | 38% |
+
+**Why not the plain 10% cut:** it balances as well, but 200 to 400 kt goes only from 5.1 to 5.7 s, which is hard to feel. **Why not more thrust for the radius jet:** 10% more took the rate jet from 42% to 32% before the one normal turn. Remeasure once the owner has picked the pull limits.
+
+Protocol 56, replay version 39.

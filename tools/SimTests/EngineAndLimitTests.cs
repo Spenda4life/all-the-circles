@@ -43,6 +43,24 @@ namespace AllTheCircles.Tests
             Assert.That(high / f.DryThrust, Is.InRange(0.50f, 0.56f), "about half the thrust at 8 km");
         }
 
+        /// <summary>From 36,000 ft thrust falls faster, so no jet holds the heights the rate jet used to (88,000 ft; owner, 2026-12-30).</summary>
+        [Test]
+        public void ThinAirEndsTheClimb()
+        {
+            float edge = FlightBody.Lapse(Atmosphere.Density(11000f));
+            Assert.That(FlightBody.Lapse(Atmosphere.Density(11010f)) / edge, Is.InRange(0.99f, 1f), "no step at 36,000 ft");
+            foreach (var def in AircraftDefs.All)
+            {
+                bool Holds(float height)
+                {
+                    var d = EmDiagram.For(def.Frame, def.Fbw, height, 0f, 0f, null, 900f, 5f);
+                    return d.TopSpeed > 0f;
+                }
+                Assert.That(Holds(14000f), Is.True, $"{def.Name} holds 46,000 ft");
+                Assert.That(Holds(18000f), Is.False, $"{def.Name} does not hold 59,000 ft");
+            }
+        }
+
         /// <summary>Less thrust slow (no ram recovery), mostly the burner's, rising to all of it at RamMach and staying there: the burner in a hard turn (issue #116).</summary>
         [Test]
         public void ThrustGrowsWithMach()
