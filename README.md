@@ -74,7 +74,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Keybind
 | Right mouse | B | Missile, at the enemy you have designated and no other. Keep the nose on them: the red bar under their ring fills from any side, fastest from behind with your nose right on them and their burner lit; when the growl turns to a clear tone it is a good shot. In attack and defend, with the enemy airbase designated, it drops your bomb: fly the bomb mark onto the base and press at DROP |
 | E | LT | Flares, held: a pair every 0.1 s in a fan behind the jet, each a burning ball trailing thick white smoke. 120 in the fuselage, about 6 s of holding |
 | Tab | RB | Designate the next enemy out by range: missiles lock only that one (white speed ring inside corner brackets; on every enemy a bigger ring is a closer jet; the exact range is read off the TSD's rings; an arrow round the middle points to it when it is off screen or more than 30° off the nose) |
-| V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST |
+| V | Right stick click | Lock the view on the designated enemy (again: let go). The lock holds through up to 6 s out of sight (behind your tail, off the radar), on its last seen track, marked LOST. Your pitch lines, nose and flight path stay up in the middle, as they look straight ahead |
 | M | Y | Enlarge the TSD over most of the screen, or shrink it back |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test (not during an online match, which flies the host's settings) |
 | H | Back | Tips |
