@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.085f, WingDropTime = 0.5f, StallPitchBreak = 0.42f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 113000f, BurnerThrust = 251500f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 101700f, BurnerThrust = 226350f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 
@@ -98,7 +98,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.44f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 61500f, BurnerThrust = 136900f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 67650f, BurnerThrust = 150600f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 1.75f, BoostFadeAlpha = 0.105f,
         };
 

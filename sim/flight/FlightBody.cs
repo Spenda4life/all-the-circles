@@ -415,8 +415,15 @@ namespace AllTheCircles.Sim.Flight
         private float CleanWing(float alpha) =>
             1f - SimMath.Clamp01((Math.Abs(alpha) - Frame.BoostFadeAlpha) / Math.Max(Frame.LeadingEdgeStart - Frame.BoostFadeAlpha, 0.01f));
 
-        /// <summary>How thrust falls off in thinner air: the density ratio to sea level to the 0.75.</summary>
-        public static float Lapse(float density) => MathF.Pow(density / Atmosphere.SeaLevelDensity, 0.75f);
+        /// <summary>
+        /// How thrust falls off in thinner air: the density ratio to sea level to the 0.75, and from <see cref="ThinAir"/> up, where it
+        /// goes with the square of what is left, so a jet runs out of climb (owner, 2026-12-30: the rate jet got past 90,000 ft).
+        /// </summary>
+        public static float Lapse(float density) => MathF.Pow(Math.Max(density, ThinAir) / Atmosphere.SeaLevelDensity, 0.75f)
+            * MathF.Pow(Math.Min(density / ThinAir, 1f), 2f);
+
+        /// <summary>kg/m³: the air at 11 km (36,000 ft), where the temperature stops falling.</summary>
+        private const float ThinAir = 0.36391f;
 
         private void Engine(float dt)
         {
