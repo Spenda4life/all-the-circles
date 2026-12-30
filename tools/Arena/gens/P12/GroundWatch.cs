@@ -30,11 +30,12 @@ namespace AllTheCircles.Gens.P12
                 {
                     float best = float.MinValue; int way = _way; bool open = false;
                     var start = new Ghost(me, true);
+                    float need = c.GroundMiss * (Pulling ? 1.3f : 1f) + c.GroundRoll * Math.Max(0f, -me.Up.Y); // on its back it must roll first, which the ghost does too fast
                     for (int k = 0; k < Lean.Length; k++)
                     {
                         float miss = Out(w, start, desired, maxG, Lean[k] * SimMath.Deg2Rad, c, Pulling ? 0.1f : c.GroundLead);
-                        if (miss > c.GroundMiss * (Pulling ? 1.3f : 1f)) { open = true; break; }
-                        if (k == _way && Pulling) miss += 15f; // no changing its mind for little
+                        if (miss > need) { open = true; break; }
+                        if (k == _way && Pulling) miss += c.GroundHold; // no changing its mind for little: each change starts the roll again
                         if (miss > best) { best = miss; way = k; }
                     }
                     if (!open) { _way = way; _until = w.Time + 0.3f; }
