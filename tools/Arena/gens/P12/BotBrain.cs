@@ -163,6 +163,7 @@ namespace AllTheCircles.Gens.P12
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            if (!_team && _against != null && _against.LateAt > 0f && w.Time > _against.LateAt) _against = Cfg.ForLate[Array.IndexOf(Cfg.For, _against) is var at && at >= 0 ? at : Array.IndexOf(Cfg.ForLate, _against)];
             Cfg.Now = _against ?? Cfg;
             Level = Cfg.Now.Level;
             bool strikes = false;

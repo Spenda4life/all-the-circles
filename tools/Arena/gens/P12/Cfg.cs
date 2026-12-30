@@ -11,6 +11,9 @@ namespace AllTheCircles.Gens.P12
         public Cfg[] For;
         /// <summary>The same in a match of teams: <see cref="For"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
         public Cfg[] ForTeam;
+        /// <summary>1v1, once the match has gone on for <see cref="LateAt"/>: <see cref="For"/> with the numbers under LRR, LRX, LXR, LXX on top. What hasn't won by then isn't going to: fight another way.</summary>
+        public Cfg[] ForLate;
+        public float LateAt = 0f; // s; 0: never
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
@@ -253,6 +256,8 @@ namespace AllTheCircles.Gens.P12
             for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
             all.ForTeam = new Cfg[4];
             for (int i = 0; i < 4; i++) all.ForTeam[i] = s.Part("T" + Pairings[i]).Fill(all.For[i].Copy());
+            all.ForLate = new Cfg[4];
+            for (int i = 0; i < 4; i++) all.ForLate[i] = s.Part("L" + Pairings[i]).Fill(all.For[i].Copy());
             return new BotBrain(seed, all);
         }
     }
