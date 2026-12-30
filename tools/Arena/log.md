@@ -296,3 +296,8 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
 Fails the rule of at most 3 under N0 v S9: 86.1 ±3.4 v N0's 96.8 ±1.7 (400 each); G12 passes, 95.9 v 97.9.
 **Beside bots-evolve-xr (the one taken):** M1's rate jet wins 40.5 ±4.8 of 400 v bots-evolve-xr but only 21.9 ±4.2 v L2-xr. V old rate jets (100 each; S9 200), bots-evolve-xr / L2-xr: G18 98 / 96, G17 98 / 99, G15 91 / 90, S9 88 / 86, S6 93 / 97, S3 84 / 94.
 **Which rate jets do best v these two radius jets** (80 each, bots-evolve-xr / L2-xr): M1 44 / 18, S9 16 / 12, L2-nose 15 / 6, S3 10 / 11, G15 8 / 5, G18 5 / 5, S6 5 / 3, N0 3 / 6. So G15's and N0's rate jets are nothing to copy here.
+
+## Generation 19, rate jet v the new radius jets (beat-mixed)
+**Why M1's rate jet loses to L2-xr (traces, 4 fights):** the radius jet turns wide at 2,000 m, the rate jet chases it across the turn, gets about 2 s of shots while closing at 200 m/s and more, flies past, and has the radius jet behind it 5 s later.
+**Going wide itself: M1 + RX.PassAngle 55, PassFrom 2,850, PassTo 720 (tuned/M1-rxwide.txt).** 400 fresh fights each: v L2-xr **67.0 ±4.7 (M1 21.9 ±4.2)**, v bots-evolve-xr **51.4 ±4.7 (M1 40.5 ±4.8)**. PassAngle 30 or 75 about the same. By hand on M1, 120 each v L2-xr, no help: LagTime 0.6 or 2.5, SpeedWant 1; SpeedWant 1.6 35 there but 25 v bots-evolve-xr.
+**PassMin (wide only v the wide) does not help M1's rate jet,** 60 each, v L2-xr / bots-evolve-xr / G18 / G15 / S9 / N0: M3 43 55 58 82 97 53 (mean 65); M1-rxwide always wide 60 55 65 77 70 95 (**70**); with PassMin 25 40 30 83 67 80 80 (63); PassMin 12 30 28 82 60 83 82 (61).
