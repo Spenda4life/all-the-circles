@@ -2698,6 +2698,32 @@ Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
 
 **`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
 
+## 2026-12-30: 25 gun hits to kill again, with a quicker auto aim
+
+**Owner.** "I think the gun balance should probably go back to 25 hits, but it is still 4 missiles." Shown the numbers below, he picked 25 hits with a quicker auto aim over 25 hits alone and over staying at 10.
+
+- **25 hits kill** (`GunDef.Damage` 4), from any distance and side. The loose cone, the 2,000 ft reach and the four missiles stay.
+- **The auto aim locks on in 1 s at best, was 2, and draws the cone in to 0.3°, was 0.5°** (agent's proposal). With 25 hits alone, a kill at 1,000 ft takes 2.4 s of firing from no lock, more than the 2 s that overheats the gun; now 1.6 s, near the 1.4 s of 10 hits. Where it locks and how far it bends rounds are unchanged.
+- **At 500 ft nearly every round hits already**, so only fewer hits would make that quicker: 1.0 s, was 0.5 s.
+
+| Rounds, seconds from no lock, pip held | 500 ft | 1,000 ft | 1,500 ft |
+|---|---|---|---|
+| 10 hits | 16, 0.5 | 41, 1.4 | 100, 3.3 |
+| 25 hits alone | 36, 1.2 | 72, 2.4 | 237, 7.9 |
+| 25 hits, quicker auto aim | 30, 1.0 | 47, 1.6 | 213, 7.1 |
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim, kills before → now: behind a weaving jet 84, 96 → 63, 83% at 500 ft, 99, 100 → 97, 100% at 1,000, 93, 99 → 51, 51% at 1,500; behind a Hard bot 35, 45 → 23, 39%, 49, 40 → 48, 22% and 70, 57 → 19, 18%.
+
+**Head-on.** A Hard bot's kills in one pass at a jet flying straight at it fall from 9% to none in 400. In 150 Hard 1v1 bot matches head-on gun kills fall from 101 to 39. Fights that end by gun: Hard 73 → 54% at 1v1 and 92 → 89% at 2v2, Medium 49 → 21% and 31 → 17%.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), main with PRs 314 and 315 before and after, the rate jet's share unrestricted / two-circle / one-circle: 78 / 84 / 44% → 72 / 76 / 54% (goals 50 / 70 / 30). The median fight goes from 81 to 120 s.
+
+**Attack and defend.** 60 bot matches of two rounds a size: attackers win 40 / 45 / 62% before, 13 / 43 / 65% after (1v1 / 2v2 / 4v4, about ±13). At 1v1 a lone attacker now mostly loses. Each side attacks once, so the match stays even.
+
+**Not known yet.** How it feels: he has not flown it. The Hard bots were bred on the 10-hit gun.
+
+Protocol 67, replay version 50.
+
 ## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
 
 **Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
@@ -2728,4 +2754,4 @@ Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 
 
 **Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
 
-Protocol 66, replay version 49.
+Protocol 68, replay version 51.

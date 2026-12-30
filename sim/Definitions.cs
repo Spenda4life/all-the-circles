@@ -115,19 +115,19 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float HitScale = 1f;
         /// <summary>
-        /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
-        /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
+        /// 25 hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's pick,
+        /// 2026-12-30, after a day at 10). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
-        public float Damage = 10f;
+        public float Damage = 4f;
         public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
         /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
-        /// it locks on. With the pip held as well as can be, 10 rounds kill at 500 ft and 12 at 1,000, where it locks fully; then about
-        /// 95 at 1,500 and 250 at 2,000. Out of position: 17, 60, 140 and 250.
+        /// it locks on. With the pip held as well as can be, 25 rounds kill at 500 ft and at 1,000, where it locks fully; then about
+        /// 210 at 1,500 and 630 at 2,000. Out of position: 44, 147, 342 and 630.
         /// </summary>
         public float SpreadRadians = 0.028f;
-        public float TightSpread = 0.009f;
+        public float TightSpread = 0.005f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
@@ -139,7 +139,7 @@ namespace AllTheCircles.Sim
         /// its rounds bend toward the lead by up to this. 0 is off.
         /// </summary>
         public float AimHelp = 1.5f * SimMath.Deg2Rad;
-        public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
+        public float AimTime = 1f;          // s in the best position to lock on fully, and to lose it once out
         public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
         public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
         public const float AimNose = 15f * SimMath.Deg2Rad;  // this far off the lead it lets go
