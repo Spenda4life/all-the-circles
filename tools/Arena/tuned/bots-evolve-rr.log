@@ -28,3 +28,4 @@
 17:26 RR kept: [67, 55, 62, 99, 50] -> [75, 68, 65, 100, 57] against P12@tools/Arena/tuned/G12.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/beat10-rr.txt P10@tools/Arena/tuned/S4.txt SELF (plan.axes)
 17:44 on G13: phase 15 (plan, rr-g15.txt) against G13, 600 fresh fights from 8100000: new gun 56.5 +-4.0, 22 mid-airs; old gun 57.7 +-3.9. By hand GunRange 610 SnapRange 610 GunFar 750 GunFade 300 GunClose 1.5 on it: 54.0 +-4.6 of 400 against it. On from there on the new gun, rr-newguns.axes
 17:56 RR kept: [60, 64, 83, 72, 50] -> [76, 74, 90, 78, 52] against P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/newguns.txt P12@tools/Arena/tuned/S9.txt SELF (rr-newguns.axes)
+18:15 on G14g (auto aim, 2 NM awareness): phase 16 (rr-g16.txt) against G14g 54.0 +-3.8 of 600, seeds 8102000, off:def 5:2, 28 mid-airs. On from it
