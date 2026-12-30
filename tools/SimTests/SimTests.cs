@@ -1334,29 +1334,32 @@ namespace AllTheCircles.Tests
     public class StoresTests
     {
         [Test]
-        public void WhatYouCarryIsWeightAndDrag()
+        public void MissilesWeighNothingAndHaveNoDragOnTheJet()
         {
             var w = new World(1);
-            var heavy = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
-            var light = T.Jet(w, 1, new Vector3(3000f, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
-            Assert.That(heavy.Missiles, Is.EqualTo(4), "the base jet's");
-            light.Missiles = 0;
-            light.UpdateStores();
-            Assert.That(heavy.Body.Mass, Is.EqualTo(light.Body.Mass + 4 * WeaponDefs.Missile.LaunchMass).Within(0.01f));
-            Assert.That(heavy.Body.StoresDrag, Is.GreaterThan(light.Body.StoresDrag));
-            Assert.That(heavy.BestTurnSpeed, Is.GreaterThan(light.BestTurnSpeed), "a heavier jet needs more speed for its best turn");
+            var full = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            var empty = T.Jet(w, 1, new Vector3(3000f, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
+            Assert.That(full.Missiles, Is.EqualTo(4), "the base jet's");
+            empty.Missiles = 0;
+            empty.UpdateStores();
+            Assert.That(full.Body.Mass, Is.EqualTo(empty.Body.Mass));
+            Assert.That(full.Body.StoresDrag, Is.EqualTo(0f));
+            Assert.That(full.BestTurnSpeed, Is.EqualTo(empty.BestTurnSpeed));
         }
 
         [Test]
-        public void FiringAMissileMakesTheJetLighter()
+        public void FlaresAndBombsStillWeigh()
         {
             var w = new World(1);
             var a = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
-            float before = a.Body.Mass, drag = a.Body.StoresDrag;
-            a.Missiles--;
+            float before = a.Body.Mass;
+            a.Flares -= 10;
             a.UpdateStores();
-            Assert.That(before - a.Body.Mass, Is.EqualTo(WeaponDefs.Missile.LaunchMass).Within(0.01f));
-            Assert.That(a.Body.StoresDrag, Is.LessThan(drag));
+            Assert.That(before - a.Body.Mass, Is.EqualTo(10 * WeaponDefs.Flare.Mass).Within(0.01f));
+            a.Bombs = 1;
+            a.UpdateStores();
+            Assert.That(a.Body.StoresMass, Is.EqualTo(WeaponDefs.Bomb.LaunchMass + a.Flares * WeaponDefs.Flare.Mass).Within(0.01f));
+            Assert.That(a.Body.StoresDrag, Is.EqualTo(WeaponDefs.Bomb.RailDrag));
         }
     }
 }
