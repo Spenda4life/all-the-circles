@@ -144,6 +144,19 @@ namespace AllTheCircles.Gens.P10
                 float centred = b.HoldG(), more = LiftG(a, b.WorkAlpha) - centred;
                 pitch = Math.Min(pitch, more / Math.Max(more < 0f ? centred - fbw.MinG : fbw.MaxG - centred, 0.5f));
             }
+            if (off < Cfg.Now.FineCone * SimMath.Deg2Rad && !b.InStall)
+            {
+                Vector3 turn = worldDir - a.Forward * local.Z;
+                Vector3 lift = SimMath.SafeNormalize(turn, a.Up) * (off * Cfg.Now.FineTurn * v) + SimMath.Up * SimMath.G;
+                float up = Vector3.Dot(lift, a.Up), aside = Vector3.Dot(lift, a.Right);
+                float roll = MathF.Atan2(aside, up);
+                // Lift wanted downward and little of it: push, rather than roll onto the back for it.
+                if (up < 0f && up > SimMath.G * (fbw.MinG + 0.3f)) roll = MathF.Atan2(aside, SimMath.G);
+                input.Roll = Unshape(SimMath.Clamp(roll * Cfg.Now.FineRoll / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
+                float centred = b.HoldG(), g = SimMath.Clamp(up / SimMath.G, fbw.MinG, gTop);
+                if (!deep) g = Math.Min(g, LiftG(a, b.WorkAlpha));
+                pitch = g > centred ? (g - centred) / Math.Max(fbw.MaxG - centred, 0.5f) : (g - centred) / Math.Max(centred - fbw.MinG, 0.5f);
+            }
             input.Pitch = Unshape(SimMath.Clamp(pitch, -1f, 1f), fbw.StickExpo);
             // Stalled: hands off, and let the nose fall and the speed come back. Pulling would only hold it in the stall.
             if (b.InStall) { input.Pitch = 0f; input.Roll = 0f; }

@@ -9,7 +9,8 @@ using AllTheCircles.Sim.Flight;
 
 // Any generation of bot against any other, in the game's own matches.
 //   Arena vs A B [--size 1] [--seeds 100] [--from 1000] [--jets RR|XX|RX|R|X]   A's win share, by jet, and how the kills came
-//   Arena matrix A B C ... [--size 1] [--seeds 50] [--from 1000]            everyone against everyone, and a rating
+//   Arena matrix A B C ... [--size 1] [--seeds 50] [--from 1000] [--jets RR]   everyone against everyone, and a rating
+//   Arena habits A B C ... [--seeds 10] [--jets RR]                         how each flies against A: speed, climb, turns (Habits.cs)
 //   Arena balance A [--seeds 500]                                           one bot in both seats: the rate jet's share
 //   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
 //   Arena shots A B [--seeds 50] --csv FILE                                 every missile: how it was fired and how it ended (Shots.cs)
@@ -35,7 +36,8 @@ if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); retur
 switch (a[0])
 {
     case "vs": Versus.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv, terrain, threads); break;
-    case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads); break;
+    case "habits": Habits.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 10, from, jets, terrain, threads); break;
+    case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads, jets); break;
     case "balance":
     {
         var e = Entrant.Parse(a[1]);
@@ -84,6 +86,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
