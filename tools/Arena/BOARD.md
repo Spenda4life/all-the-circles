@@ -1,6 +1,13 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 18:40 UTC, from the modes helper (branch bots-modes-arena: merge it before the next port). **PR 307 (free-for-all with respawns, first to 5 kills) needs this.** It gives the game's bot a
+  `Respawned` that forgets the old fight when a jet comes back. port.py writes over BotBrain.cs, and without one the game still builds (IPilot has an empty default), so it would be lost
+  silently. P12 has its own now, which also clears what only P12 remembers (flares counted, look ahead, ground watch, blackout). After merging main with PR 307, take either side of
+  BotBrain.cs and run port.py.
+  Measured on ffa-respawns ad78650 + bots-modes + G14: Hard v Medium 60 of 60 with 3 jets and 60 of 60 with 8. Hard alone, 40 matches of 3 and 40 of 8: every match won on 5 kills; collisions
+  took 2 jets with AloneDodgeMiss=26, 24 without. 7 jets hit the ground (4 without it: noise). 47 bot, free-for-all and kill replay tests and 3 online free-for-all tests pass there.
+  Normal matches (`levels 16`) are the same to the byte as before.
 - 18:08 UTC (the clock; my earlier times today run up to 25 minutes ahead). **Generation 14 is out: P12@tuned/G14.txt.** Merge bot-generations, rebuild, go on from it. V G13n on the game as it is now (new guns,
   2 NM awareness, auto aim): 1v1 71.0 ±3.6 of 600 (57 / 78 / 88 / 68), 2v2 71 ±9, 4v4 65 ±9 of 100; v Gen1 99.2 ±1.2 of 240; against itself 6 collisions and 1 ground loss in 360 fights;
   rate jet v radius jet between two G14 47 to 65 (±10 to 12), so about even again.

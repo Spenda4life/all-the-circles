@@ -151,6 +151,27 @@ namespace AllTheCircles.Gens.P12
         public Cfg Cfg = new Cfg();
         private Cfg _against; // the numbers for the jet it last fought
 
+        /// <summary>
+        /// A free-for-all's jets come back (<paramref name="who"/> just did, in a fresh jet). A fresh fight: with everyone when the jet is our
+        /// own, with it when it is theirs, whose flares are full again too.
+        /// </summary>
+        public void Respawned(Aircraft self, Aircraft who)
+        {
+            bool mine = who == self;
+            if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
+            if (mine || _circleFoe == who.Id) _circleFoe = -1;
+            if (mine || _flareFoe == who.Id) _flareFoe = -1;
+            if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
+            _prospects.Remove(who.Id);
+            if (!mine) return;
+            _prospects.Clear();
+            _ground.Reset();
+            _reactingTo = _flaringAt = -1;
+            _lastChance = _lastAimTime = _dodgeUntil = -1f;
+            _extendUntil = _jinkUntil = _gunOn = _dark = _circleSense = 0f;
+            _rebuild = _limiterOff = _over = _brake = _unloading = _planning = false;
+        }
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             Cfg.Now = Cfg;
