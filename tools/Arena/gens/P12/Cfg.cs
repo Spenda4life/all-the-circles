@@ -210,6 +210,7 @@ namespace AllTheCircles.Gens.P12
         // The limiter off to bring the nose on: inside this lead angle (deg) and range, above this speed (x best turn speed).
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
         // The way in to a head-on pass: from PassFrom to PassTo m the enemy is held this far off the nose (deg, 0: not), so its gun has to track a crossing jet; PassUp tilts it up (or down).
+        public float PassMin = 0f, PassClose = 200f; // wide only against one whose own nose is this far off us on the way in (deg; 0: against all whose nose is on us), closing this fast (m/s)
         public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
         public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
