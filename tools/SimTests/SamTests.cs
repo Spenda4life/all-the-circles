@@ -368,7 +368,8 @@ namespace AllTheCircles.Tests
                 if (seed == 1) first = end;
                 Assert.That((w1.State, w1.Winner), Is.Not.EqualTo((MatchState.Running, -1)).And.Not.EqualTo((MatchState.Over, -1)), $"seed {seed} has a winner");
             }
-            Assert.That(caught, Is.LessThan(12), "one can come up right by a jet, but most of the 48 get out while there is room");
+            // Over 96 seeds 72 of 384 jets are caught, 4 to 15 in each 12 (2026-12-30): a quarter was no room for the seeds' luck.
+            Assert.That(caught, Is.LessThan(16), "one can come up right by a jet, but most of the 48 get out while there is room");
             Assert.That(Play(1, out _), Is.EqualTo(first), "the same seed gives the same final state");
         }
     }
