@@ -144,6 +144,12 @@ namespace AllTheCircles.Sim.Flight
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
         public float PitchBrakeShare = 0.5f; // of the elevator's full pitch acceleration that a change of alpha plans to stop with
+        /// <summary>
+        /// rad/s²: the pitch acceleration a full elevator must be able to make for the nose to answer at its full sharpness
+        /// (<see cref="PitchSharpness"/>, <see cref="RateSharpness"/>). Slower than that both fall with it, down to
+        /// <see cref="SlowSharpness"/> of themselves, so the nose doesn't bounce when the tail is weak. 0: as sharp at any speed.
+        /// </summary>
+        public float SharpFrom = 0f, SlowSharpness = 0.35f;
         public float RollSharpness = 9f;
         public float SlipSharpness = 3.2f;  // 1/s: how hard stray sideslip is steered out (times 1.5, up to SlipCorrectionRate)
         /// <summary>1: the flight computer goes on flying a stalled jet, with whatever power the tail and ailerons have left. 0: the stick moves them directly.</summary>

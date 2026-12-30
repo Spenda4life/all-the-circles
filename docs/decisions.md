@@ -2457,3 +2457,23 @@ Protocol 54, replay version 37.
 - **Bots pull to the same limit,** so they change with the slider. A bot's deeper pull for a gun shot in the radius jet has nothing left to use below 69%.
 
 Protocol 55, replay version 38.
+
+## 2026-12-30: The nose is calm at low speed
+
+**Owner.** "Guns kills need to be easier up close, and I think this is tied to the "twitchiness" of the jets. It's very hard to get the reticle on target because the jets are flailing around at low speed. The jets need to be much more damped and stable". No F1 slider for it: "we don't need a slider here".
+
+**What it was.** The flight computer asked for the same sharpness at every speed. At 200 kt the tail can't give it: it takes about as long to swing over as the whole correction. A 0.15 s tap of the pull threw the nose up 10° (rate jet) and 13° (radius jet), back past where it started, and on for over a second.
+
+**Decision (agent).** Under 20 rad/s² of pitch acceleration from a full elevator (`FlyByWire.SharpFrom`; about 460 kt in the rate jet and 350 kt in the radius jet at 3,000 m) `PitchSharpness` and `RateSharpness` fall together, to no less than 35% (`SlowSharpness`). The same tap now moves the nose 3 to 4° and it stays within 2° of there.
+
+- **Measured with a stand-in pilot** (0.2 s late, an unsteady hand, stick or tapped keys) behind a weaving jet or a Hard bot at 180 to 250 kt, 300 to 550 m back: a gun kill within 30 s in 13% of runs before, 24% after. Tapped keys gain most.
+- **It is the shooter's own nose.** Calming only the target changed nothing; calming only the shooter gave nearly all of it.
+- **Not the roll.** Capping how far a slow roll coasts on gained nothing, so the rate jet keeps its faster roll (2026-12-26).
+- **Not more stick smoothing.** It made aiming worse: more delay.
+- **Price: a slower full pull when slow.** 90% of its angle comes after 1.1 s at 200 kt in the rate jet (0.6 before), 2° less turn in the first 3 s.
+- **Limiter off keeps its full sharpness.** A 25% floor aimed no better and let a jet at 90 kt sink through its alpha limit.
+- **Gun damage and spread are as they were.**
+
+Bots, 333 1v1s of each kind, before and after: rate jet's share unrestricted 55 / 56%, two circles 82 / 81%, one circle 33 / 33% (±6).
+
+Protocol 56, replay version 39.
