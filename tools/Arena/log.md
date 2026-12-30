@@ -121,3 +121,18 @@ P12@G11 passes all three rules. Offensive:defensive % of the time within 3 km in
 P12@G13 = G12 with rr-g13 (evolve-rr phase 13), xx-p3 (evolve-xx: arms and plan), rx-g13 (plan evolved 22 min here from G12). XR as G12: the helper's phase 9 is level with it. V G12, three blocks:
 58.5 ±2.7 of 1,200, 55.3 ±4.0 of 600; 2v2 52.5 ±8.6 of 80 (thin); v S6 88.0 ±4.0 of 300; against itself 4 collisions in 300. RX v G12's radius jet 46 (G12's own rate jet 36).
 New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 compared).
+
+## The new guns (helper bots-new-guns), 10 hits to kill at 500 ft, 25 at 2,000 ft, none beyond
+Everything here belongs to the new guns only. 1v1, quick looks unless a block of 1,000,000 or more is named.
+- **The order of the generations holds.** Matrix of G12, G11, S10, S9, S8, Gen1 (240 fights a pairing, seeds 60000, the same with either gun): ratings old gun 1000, 939, 872, 805, 695, 122;
+  new gun 1000, 957, 897, 855, 742, 191. The steps are smaller: G12 v G11 59 -> 53, v S10 73 -> 67.
+- **Head-on passes still decide it.** G11 v itself (200 fights a pairing, seeds 62000): head-on share of gun kills 85 -> 71% in RR, 71 -> 78 in XX, 84 -> 82 in RX. RR kills come nearer, median 261 -> 111 m.
+  What changed is who wins them: the rate jet's share v the radius jet goes from 47 to 70.
+- **Fire beyond 2,000 ft is wasted but costs nothing.** G11 with its old gun range fires about 45% of its rounds from over 610 m (RR 47 of 108 a fight), none of them hits. Holding fire inside 610 m:
+  51.3 ±2.3 of 300 v the same bot, no worse and no proven gain (rounds are unlimited, the heat cools in time).
+- **GunFar, GunFade, GunClose by hand on G13n** (402 fights each, seeds 67000; one change at a time): GunFar 700 / 900 / 1100: 48.8, 52.2, 48.8; GunFade 200 / 800: 53.5, 48.5; GunClose 0.75 / 1.5 / 3:
+  49.3, 50.7, 46.8 (all ±4 to 5). The two best single cells did not hold on 400 new fights (GunFade 200 in RR 59.7 -> 52.0, in XR 52.2 -> 36.3; G13n there 39.3). The numbers as they stand are a sane start.
+- **RX: tuned/newguns-rx.txt** = G13n with RX evolved 11 min on newguns.axes from G12. Block 4,000,000, 800 fights v G13n's radius jet: 70.1 ±3.1, G13n's own rate jet there 59.8 ±3.4. Offensive:defensive
+  3:13 (3:8), ground losses 0, mid-airs 3. 200 fights each, then G13n's: v G12 76.0 / 64.5, beat-mixed-xr5 61.0 / 43.0, S9 95.0 / 96.0, Gen1 97.5 / 97.5 (±2 to 7). Against its own radius jet 1 collision in 300.
+- RR and XR evolved the same way from G12 beat G12 (73, 57) but not G13n (48.3 ±5.9; XR 33.0 ±5.1, G13n's 40): dropped.
+- **A start for XR:** beat-mixed-xr5's radius jet wins 57.0 ±7.5 of 200 v G13n's rate jet, G13n's own radius jet about 40.
