@@ -1,0 +1,134 @@
+using System;
+using System.Numerics;
+using AllTheCircles.Sim;
+
+namespace AllTheCircles.Gens.D8
+{
+    /// <summary>
+    /// Basic fighter maneuvers: who is behind whom, and what a pilot does about it. Behind (Off): pursuit ahead of or behind the
+    /// lead, yo-yos, no deeper pull than keeps the advantage. Neither (Even): the same choices with their own numbers. In front
+    /// (Def): the break, guns defence, scissors. And from any of them an extension when slow and unwatched. How each is flown is
+    /// <see cref="Cfg"/>'s, one set for each jet against each jet.
+    /// </summary>
+    public sealed partial class BotBrain
+    {
+        private enum Man { None, Off, Even, Def }
+
+        private Vector3 _dodge;      // guns defence: the way pulled
+        private float _dodgeUntil = -1f, _dodgeSide = 1f;
+        private bool _unloading;
+
+        private float _chasedFor, _backUntil = -1f;
+
+        /// <summary>
+        /// Chased round and round with the range not changing is a slow loss, and the energy we have over them does nothing. A pilot
+        /// with room behind spends it in one hard turn back into them: a fresh pass, nose to nose.
+        /// </summary>
+        private bool TurnBack(World w, Aircraft me, Aircraft target, float d, Vector3 dir, float closing, float offNose, ref float speed, ref bool burner, ref float maxG, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (c.BackAfter <= 0f) return false;
+            if (w.Time >= _backUntil)
+            {
+                bool chased = SimMath.Angle(target.Forward, -dir) < 0.7f && offNose > 1.4f && Math.Abs(closing) < 120f && d < c.BackFar;
+                _chasedFor = chased ? _chasedFor + SimConfig.Dt : Math.Max(0f, _chasedFor - 2f * SimConfig.Dt);
+                if (_chasedFor < c.BackAfter || d < c.BackNear || me.EnergyHeight - target.EnergyHeight < c.BackEnergy
+                    || me.Speed < me.BestTurnSpeed * c.BackSpeed || Autopilot.Room(w, me) < 1000f) return false;
+                _backUntil = w.Time + 15f; _chasedFor = 0f;
+            }
+            if (offNose < c.BackNose * SimMath.Deg2Rad || d < 600f) { _backUntil = -1f; return false; }
+            speed = me.BestTurnSpeed; burner = me.Speed < speed * 0.8f; maxG = me.Body.Fbw.MaxG;
+            _over = c.BackOver > 0.5f && _dark < c.DarkMost;
+            way = SimMath.SafeNormalize(dir + new Vector3(0f, c.BackUp, 0f), dir);
+            return true;
+        }
+
+        private bool _planning;
+
+        /// <summary>Rules to build the advantage, the look-ahead to use it: only once we are this far ahead in angles (Cfg.PlanEdge), until well behind that again.</summary>
+        private bool PlansNow(Aircraft me, Aircraft target, Vector3 dir, float offNose)
+        {
+            var c = Cfg.Now;
+            if (c.PlanEdge <= -1f) return true;
+            float ahead = (SimMath.Angle(target.Forward, -dir) - offNose) / MathF.PI;
+            float fast = me.Speed / me.BestTurnSpeed;
+            return _planning = ahead > c.PlanEdge - (_planning ? 0.15f : 0f) && fast > c.PlanFast - (_planning ? 0.15f : 0f);
+        }
+
+        /// <summary>Whose nose is nearer whom. None: out of range, or the gun is nearly on, which is shooting.</summary>
+        private Man Situation(Aircraft me, Aircraft target, float d, Vector3 dir, Vector3 lead, float offNose)
+        {
+            var c = Cfg.Now;
+            float leadOff = SimMath.Angle(me.Forward, lead) * SimMath.Rad2Deg;
+            if (leadOff < c.DeepCone && leadOff > 2f && d < c.DeepRange && me.Speed > me.BestTurnSpeed * c.DeepFloor && _dark < c.DarkMost)
+                _over = true;
+            if (d > c.ManRange || leadOff < c.ManShot && d < 1600f) return Man.None;
+            float ahead = (SimMath.Angle(target.Forward, -dir) - offNose) / MathF.PI;
+            return ahead > c.OffAt ? Man.Off : ahead < -c.DefAt ? Man.Def : Man.Even;
+        }
+
+        /// <summary>Their gun is coming on: roll the lift out of the plane they are tracking in and pull, so the lead they hold is wrong.</summary>
+        private bool GunsDefence(World w, Aircraft me, Aircraft target, float d, Vector3 dir, Vector3 lead, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (c.GunsDCone <= 0f || d > c.GunsDRange) { _dodgeUntil = -1f; return false; }
+            if (SimMath.Angle(me.Forward, lead) < c.GunsDPress * SimMath.Deg2Rad) return false; // ours is as near: shoot
+            if (w.Time >= _dodgeUntil)
+            {
+                if (SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) > c.GunsDCone * SimMath.Deg2Rad) return false;
+                // Each new dodge rolls on from the lift as it is, down first (gravity helps), then the other way.
+                Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward), up = SimMath.SafeNormalize(me.Up - f * Vector3.Dot(me.Up, f), me.Up);
+                Vector3 a = Vector3.Transform(up, Quaternion.CreateFromAxisAngle(f, c.GunsDRoll * SimMath.Deg2Rad)), b = Vector3.Transform(up, Quaternion.CreateFromAxisAngle(f, -c.GunsDRoll * SimMath.Deg2Rad));
+                bool low = Autopilot.Room(w, me) < c.BotVerticalFloor;
+                _dodge = (a.Y < b.Y) != low ? a : b;
+                _dodgeUntil = w.Time + c.GunsDHold;
+            }
+            way = SimMath.SafeNormalize(me.Forward + _dodge * 2f, me.Forward);
+            return true;
+        }
+
+        /// <summary>An extension inside the fight: slow, their nose well off us: unload, a little nose low, until the speed is back or their nose comes round.</summary>
+        private bool Unload(World w, Aircraft me, Aircraft target, float d, Vector3 dir, Man man, ref float speed, ref bool burner, ref float maxG, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            float share = me.Speed / me.BestTurnSpeed;
+            if (man == Man.None || SimMath.Angle(target.Forward, -dir) < c.UnloadNose * SimMath.Deg2Rad || Autopilot.Room(w, me) < c.BotVerticalFloor) { _unloading = false; return false; }
+            if (share < c.UnloadBelow) _unloading = true;
+            else if (share > Math.Max(c.UnloadUntil, c.UnloadBelow)) _unloading = false;
+            if (!_unloading) return false;
+            speed = 1000f; burner = true; maxG = Math.Min(maxG, c.UnloadG);
+            way = SimMath.SafeNormalize(SimMath.SafeNormalize(SimMath.Flat(me.Forward), me.Forward) - Vector3.UnitY * c.UnloadDown, me.Forward);
+            return true;
+        }
+
+        /// <summary>They are behind, close and closing: get slower than they are, so they slide out in front, and keep turning into them.</summary>
+        private static bool Scissors(Aircraft target, float d, float closing, Man man, ref float speed, ref bool burner)
+        {
+            var c = Cfg.Now;
+            if (man != Man.Def || d > c.ScissorRange || closing < 0f) return false;
+            speed = target.Speed * c.ScissorSpeed; burner = false;
+            return true;
+        }
+
+        /// <summary>The turn itself: where along their path to point, how far up or down to tilt it, how deep to pull and how fast to fly.</summary>
+        private static Vector3 Maneuver(World w, Aircraft me, Aircraft target, float d, Vector3 dir, Vector3 aim, Man man, bool keepSpeed, ref float speed, ref bool burner, ref float maxG)
+        {
+            var c = Cfg.Now;
+            float best = me.BestTurnSpeed, share = me.Speed / best;
+            float Pick(float off, float even, float def) => man == Man.Off ? off : man == Man.Def ? def : even;
+            float hold = Pick(c.SpeedOff, c.SpeedEven, c.SpeedDef);
+            if (!keepSpeed && hold > 0f && !(speed < best * 0.99f)) { speed = best * hold; burner = me.Speed < speed * c.BurnAt || burner && me.Speed < speed; }
+            float pull = Pick(c.PullOff, c.PullEven, c.PullDef);
+            if (pull < 1f) maxG = Math.Min(maxG, Math.Max(1.2f, pull * Math.Min(me.Body.Fbw.MaxG, Autopilot.LiftG(me, me.Body.WorkAlpha))));
+            float along = Pick(c.PursueOff, c.PursueEven, c.PursueDef);
+            if (along != 0f) aim = SimMath.SafeNormalize(aim + target.Velocity * (along / Math.Max(d, 200f)), aim);
+            float up = Pick(c.UpOff, c.UpEven, c.UpDef) + Pick(c.UpFastOff, c.UpFastEven, c.UpFastDef) * (share - 1f);
+            if (up < 0f && Autopilot.Room(w, me) < c.BotVerticalFloor) up = 0f;
+            if (up != 0f) aim = SimMath.SafeNormalize(aim + new Vector3(0f, SimMath.Clamp(up, -1.5f, 1.5f), 0f), aim);
+            return aim;
+        }
+    }
+}
