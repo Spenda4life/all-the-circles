@@ -1,0 +1,29 @@
+DeepTemp 0.005 0.5 log
+DeepOurs 0.005 0.5 log
+DeepLearn 0 2
+DeepMemory 0.3 0.98
+DeepPlain 0 4
+DeepPolish 0 2.99
+DeepTurn 5 40 log
+PlanAhead 2 8
+PlanFirst 0.4 4
+PlanFade 1 10 log
+PlanWary 0 1
+PlanKeep 0.001 0.2 log
+PlanNear 300 8000 log
+WAngle 0.1 10 log
+WRange -0.6 0.6
+WGun 0.3 20 log
+WThreat 0.3 20 log
+WLock 0 4
+WLocked 0 4
+WSpeed 0 4
+SpeedWant 0.4 1.6
+GunWide 2 20 log
+LagTime 0.1 2
+DarkMost 0.05 0.7
+OffAngle 0.3 3 log
+OffThreat 0.1 3 log
+DefGun 0.3 3 log
+DefThreat 0.3 5 log
+DefSpeed 0.1 3 log
