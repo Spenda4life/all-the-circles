@@ -139,14 +139,13 @@ namespace AllTheCircles.Arena
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
-        // Owner, 2026-12-30: discourage head-on gun kills. What a win by one is worth to the winner in training (0.5: a draw); the loser has still lost.
-        private static readonly float HeadOnWorth = Env("ARENA_HEADON", 1f);
+        // Every win counts in full, head-on gun kills too (Michael, 2026-12-30 22:15): HeadOn is only for the reports.
         public int[] HeadOn = new int[2];
         public float Score(int team)
         {
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
             if (Winner < 0) return 0.5f + edge;
-            float s = Winner == team ? Guns[team] > 0 ? 1f - (1f - HeadOnWorth) * HeadOn[team] / Guns[team] : 1f : 0f;
+            float s = Winner == team ? 1f : 0f;
             if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);
             if (Sams[0] + Sams[1] > 0) s = 0.5f + (s - 0.5f) * (2f * SamWorth - 1f);
             return s + edge - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
@@ -164,9 +163,10 @@ namespace AllTheCircles.Arena
             if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
-                w = World.CreateMatch(new[] { (AircraftType)b.J0 }, new[] { (AircraftType)b.J1 }, b.Seed, terrain.At(spot), spot.Heading);
+                w = World.CreateMatch(Team(b.J0), Team(b.J1), b.Seed, terrain.At(spot), spot.Heading);
             }
             else w = MatchSetup.Create(new MatchStart { Seed = b.Seed, TeamSize = b.Size }, terrain);
+            AircraftType[] Team(int jet) { var t = new AircraftType[b.Size]; Array.Fill(t, (AircraftType)jet); return t; }
             var pick = new SimRandom(b.Seed ^ 0x5bd1e995);
             int[] plan = { (int)(pick.NextUInt() % (uint)Plans.All.Count), (int)(pick.NextUInt() % (uint)Plans.All.Count) };
             int[] n = { 0, 0 };
@@ -275,7 +275,7 @@ namespace AllTheCircles.Arena
         /// <summary>The bouts in pairs; of each the first has A on team 0, the second on team 1.</summary>
         public static void Add(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets = null)
         {
-            if (size == 1)
+            if (size == 1 || jets != null) // a team with jets named flies that jet in every seat
             {
                 if (jets is null or "RR") Pair(0, 0);
                 if (jets is null or "XX") Pair(1, 1);
@@ -290,13 +290,13 @@ namespace AllTheCircles.Arena
             }
             void Seat(int mine)
             {
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
             }
             void Pair(int j0, int j1)
             {
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = j0, J1 = j1 });
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = j0, J1 = j1 });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = j0, J1 = j1 });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = j0, J1 = j1 });
             }
         }
     }

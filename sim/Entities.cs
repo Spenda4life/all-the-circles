@@ -218,13 +218,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// The weight and drag of the bombs and flares still on board. Missiles have neither (owner, 2026-12-30): with them, a jet
+        /// The weight and drag of the bombs still on board. Missiles and flares have neither (owner, 2026-12-30): with them, a jet
         /// that threw its missiles away flew better than one that kept them. Call once the jet is made, and after anything
-        /// changes the bomb or flare count.
+        /// changes the bomb count.
         /// </summary>
         public void UpdateStores()
         {
-            Body.StoresMass = Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresMass = Bombs * WeaponDefs.Bomb.LaunchMass;
             Body.StoresDrag = Bombs * WeaponDefs.Bomb.RailDrag;
         }
 
@@ -271,6 +271,8 @@ namespace AllTheCircles.Sim
         /// missile made any other way (tests, the harness) starts at this.
         /// </summary>
         public float Lock = 100f;
+        /// <summary>The flare burst on this missile (<see cref="World.FlareChunks"/>): its pairs so far, and the world's time at the last.</summary>
+        public float Burst, BurstAt;
         public bool Detected;      // the target's team knows it is there
 
         public bool Tracking => Track != TrackKind.None;
