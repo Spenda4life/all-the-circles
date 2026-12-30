@@ -61,7 +61,7 @@ static class BalancePicture
             }
         }
         y += 44;
-        Text(s, Left, y, "Every fight has a winner. Two-circle: both jets turn the same way round. One-circle: opposite ways.", 17, Muted);
+        Text(s, Left, y, "Drawn fights are left out. Two-circle: both jets turn the same way round. One-circle: opposite ways.", 17, Muted);
         y += 34;
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Width}\" height=\"{F(y)}\" viewBox=\"0 0 {Width} {F(y)}\" font-family=\"Inter, 'Segoe UI', Arial, sans-serif\">\n"
              + $"<rect width=\"{Width}\" height=\"{F(y)}\" fill=\"#ffffff\"/>\n{s}</svg>\n";
