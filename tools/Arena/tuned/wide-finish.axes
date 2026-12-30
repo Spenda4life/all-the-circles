@@ -17,7 +17,7 @@ OffSpeed 0.2 6 log
 OffEnergy 0.2 6 log
 OffRange 0.05 6 log
 OffGun 0.3 6 log
-WRange 0.01 2 log
+WRange -0.6 1
 LagTime 0.1 2
 @.FireLock 20 95
 @.LooseLock 40 130
