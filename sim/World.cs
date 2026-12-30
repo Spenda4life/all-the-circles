@@ -248,6 +248,7 @@ namespace AllTheCircles.Sim
             if (State == MatchState.Over) return;
             Ticks++;
             _fell.Clear();
+            _midAir = false;
 
             // 1. Pilots decide.
             foreach (var a in Aircraft)
@@ -990,6 +991,7 @@ namespace AllTheCircles.Sim
                 {
                     var b = Aircraft[j];
                     if (!b.Alive || !Collide(a, b, scale)) continue;
+                    _midAir = true;
                     Kill(a, null, "collided with " + b.Name);
                     Kill(b, null, "collided with " + a.Name);
                     break;
@@ -1073,11 +1075,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// No draws (owner, 2026-12-29): when the last jets go down together, as in a mid-air, the match goes to the one that was
-        /// hurt less before that, and level on that to the one with more energy (height, and speed as height).
+        /// When the last jets go down on one tick, the match goes to the one that was hurt less before that, and level on that to
+        /// the one with more energy (height, and speed as height). None of them if it was a mid-air: that is a draw, so a jet that
+        /// is ahead gains nothing by ramming (owner, 2026-12-30).
         /// </summary>
         private Aircraft BestOfTheFallen()
         {
+            if (_midAir) return null;
             (Aircraft Jet, float Hull) best = default;
             foreach (var f in _fell)
                 if (best.Jet == null || f.Hull > best.Hull || f.Hull == best.Hull && Energy(f.Jet) > Energy(best.Jet)) best = f;
@@ -1085,8 +1089,9 @@ namespace AllTheCircles.Sim
         }
         private static float Energy(Aircraft a) => a.Position.Y + a.Speed * a.Speed / (2f * SimMath.G);
         private readonly List<(Aircraft Jet, float Hull)> _fell = new List<(Aircraft, float)>(); // the jets lost this tick, and the hull they had
+        private bool _midAir; // two jets flew into each other this tick
 
-        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name. Only attack and defend can be a draw, or a match cut short.</summary>
+        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name. A draw is the last jets lost in a mid-air, attack and defend level on everything, or a match cut short.</summary>
         public static string WinnerText(bool freeForAll, int winner, Func<int, string> jetName) =>
             winner < 0 ? "Draw" : freeForAll ? $"{jetName(winner)} wins" : $"{TeamName(winner)} team wins";
 

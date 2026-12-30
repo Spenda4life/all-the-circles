@@ -1389,17 +1389,17 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void FlaresAndBombsStillWeigh()
+        public void FlaresWeighNothingAndBombsStillWeigh()
         {
             var w = new World(1);
             var a = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
             float before = a.Body.Mass;
             a.Flares -= 10;
             a.UpdateStores();
-            Assert.That(before - a.Body.Mass, Is.EqualTo(10 * WeaponDefs.Flare.Mass).Within(0.01f));
+            Assert.That(before - a.Body.Mass, Is.EqualTo(0f));
             a.Bombs = 1;
             a.UpdateStores();
-            Assert.That(a.Body.StoresMass, Is.EqualTo(WeaponDefs.Bomb.LaunchMass + a.Flares * WeaponDefs.Flare.Mass).Within(0.01f));
+            Assert.That(a.Body.StoresMass, Is.EqualTo(WeaponDefs.Bomb.LaunchMass));
             Assert.That(a.Body.StoresDrag, Is.EqualTo(WeaponDefs.Bomb.RailDrag));
         }
     }

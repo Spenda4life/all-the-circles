@@ -651,7 +651,7 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Decision (owner, Mike, on #128; built by agent).** The host refuses a friend on any other build, even at the same protocol number. A build is the release version plus the commit; uncommitted changes ("-dirty") are another build too, either way round. There is no warn-and-admit path and no host override. The side that is behind is told to update, with a button to the releases page; when the host is behind, the friend reads "the host is on an older build" and the host's lobby gets the update button.
 
-- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git log -1 --format=%ct`, as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
+- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git rev-list --timestamp`; until 0.9.0 `git log -1 --format=%ct`, which stamped no time on Windows, where cmd drops the percent sign; as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
 - **Wire** (agent): protocol 7 freezes the start of the hello (protocol, build), the Reject (reason, host build) and the LAN reply (protocol, build, host name) for every later version, so refusals can name builds across protocol bumps. The Reject's own reason stays under 120 characters so older clients show it whole; a protocol-7 client writes its fuller message itself from the host's build.
 - **One host notice per refused friend** (agent): a refused client repeats its hello four times a second until it hears back; the host keys its "Refused" line by seat key, else name and build.
 
@@ -2670,6 +2670,34 @@ Protocol 63, replay version 46.
 
 **Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
 
+## 2026-12-30: A mid-air between the last jets is a draw, and flares weigh nothing
+
+**Owner.** Asked whether it is fair that ramming can win a match: "So mid-air collision should result in a draw. ... No, ramming should not win." And on weight: "Just remove flares as weight as well."
+
+- **A draw when both teams' last jets go down in a mid-air.** Since 2026-12-29 the one hurt less won, so a jet that was ahead gained by ramming. This replaces that part of "No draws"; time still never makes one.
+- **A mid-air that leaves one team flying is still that team's win** (agent). A draw there would hand a lone jet facing two a way out by ramming.
+- **The last jets lost on one tick any other way** (both into the ground) still go to the one hurt less, then the one with more energy (agent).
+- **Free-for-all: most kills still win** (agent). Only the last ones flying, level on the most kills, make a draw by flying into each other.
+- **Attack and defend keeps its own ending** (agent): with every attacker down, the base has held.
+- **Flares weigh nothing on the jet**, 60 kg less with all 120 aboard. Only bombs weigh anything now.
+
+**Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
+
+Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
+
+## 2026-12-30: The goals say what the owner wants now, and the required check flies the real jets
+
+**Owner,** answering questions about why the game is as it is:
+- On energy: "We should not want to spend it all. ... maybe the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities and want to fly their own style."
+- On the rate jet: "I don't think they want to accept a slow fight. ... they accidentally get slow and then they're in a bad spot."
+- On loadouts: "All that loadout code and all that milestones and all that should be removed. We're not doing loadouts right now."
+- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out." He then picked 2v2 as the main balance benchmark, with 1v1 as the check; that change to the goals comes with the benchmark itself.
+- "We can update goals and the README with the current what the game does."
+
+**GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
+
+**`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
+
 ## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
 
 **Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
@@ -2700,4 +2728,4 @@ Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 
 
 **Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
 
-Protocol 64, replay version 47.
+Protocol 66, replay version 49.

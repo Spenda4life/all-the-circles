@@ -94,10 +94,11 @@ namespace AllTheCircles.Tests
             Assert.That(w.Events.Last(e => e.Type == SimEventType.MatchOver).Text, Is.EqualTo("Bandit 3 wins"));
         }
 
-        /// <summary>No draws (owner, 2026-12-29): the last two flying into each other still leaves a winner.</summary>
-        [TestCase(40f, ExpectedResult = 2, TestName = "TheLastTwoCollideAndTheOneHurtLessWins")]
-        [TestCase(100f, ExpectedResult = 1, TestName = "TheLastTwoCollideUnhurtAndTheOneWithMoreEnergyWins")]
-        public int LastTwoCollide(float hull)
+        /// <summary>Ramming doesn't win (owner, 2026-12-30): the last two flying into each other level on kills is a draw; more kills still win.</summary>
+        [TestCase(40f, 0, ExpectedResult = -1, TestName = "TheLastTwoCollideAndItIsADrawWhoeverWasHurtLess")]
+        [TestCase(100f, 0, ExpectedResult = -1, TestName = "TheLastTwoCollideUnhurtAndItIsADraw")]
+        [TestCase(40f, 1, ExpectedResult = 1, TestName = "TheLastTwoCollideAndTheOneWithMoreKillsWins")]
+        public int LastTwoCollide(float hull, int kills)
         {
             var w = Parked(3);
             w.Time = SimConfig.RespawnsEnd + 1f; // before that they would be back
@@ -108,6 +109,7 @@ namespace AllTheCircles.Tests
             a.Frozen = b.Frozen = true;
             a.PrevPosition = a.Position; b.PrevPosition = b.Position;
             a.Health = hull;
+            a.Kills = kills;
             w.Tick(SimConfig.Dt);
             Assert.That(a.Alive || b.Alive, Is.False);
             Assert.That(w.State, Is.EqualTo(MatchState.Over));

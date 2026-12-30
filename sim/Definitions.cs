@@ -12,8 +12,8 @@ namespace AllTheCircles.Sim
         RateJet = 0,
         RadiusJet = 1,
         /// <summary>
-        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's general modes
-        /// and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
+        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's plans,
+        /// duel, jets and situations modes and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
         /// </summary>
         Base = 2,
     }
@@ -55,8 +55,7 @@ namespace AllTheCircles.Sim
         public Flight.Airframe Frame = Flight.FlightDefaults.Frame;
         public Flight.FlyByWire Fbw = Flight.FlightDefaults.Fbw;
 
-        // What every jet of this type takes into a match. Each one is weight, and a missile on its rail is drag too: the jet
-        // gets lighter and cleaner as they go.
+        // What every jet of this type takes into a match. None of it weighs anything on the jet (Aircraft.UpdateStores).
         public int Missiles = 4;
         public int Flares = 120;  // dropped in pairs (a held button empties it in 6 s)
         public float Health = 100f;
@@ -164,7 +163,6 @@ namespace AllTheCircles.Sim
         public float Eject = 30f;     // m/s, out of the jet in a fan (World.DropFlares)
         public float Drag = 0.02f;    // per metre: they slow quickly and fall behind
         public float Interval = 0.1f; // s between pairs while the button is held: a rapid stream, 20 flares a second
-        public float Mass = 0.5f;     // kg each, in the dispenser (120 of them: 60 kg)
 
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
