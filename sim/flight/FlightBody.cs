@@ -148,7 +148,7 @@ namespace AllTheCircles.Sim.Flight
             : 0.5f * DensityHere() * Velocity.LengthSquared() * Frame.BrakeArea * Input.Brake / Mass;
         /// <summary>Harness probe: seconds left of a departure (SimConfig.DepartSpeed).</summary>
         public float Departed;
-        /// <summary>kg of bombs and flares on board (missiles weigh nothing); it drops as they're used (Aircraft.UpdateStores).</summary>
+        /// <summary>kg of bombs on board (missiles and flares weigh nothing); it drops as they're used (Aircraft.UpdateStores).</summary>
         public float StoresMass;
         /// <summary>Drag coefficient added by what hangs under the wings (missiles on their rails).</summary>
         public float StoresDrag;

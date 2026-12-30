@@ -1,38 +1,25 @@
-# missiles, both ways: the growl and arms parts of next.axes
-FireTone 0.05 1
-Level.MissileThink 0.4 4 log
-@.FireFar 800 8000 log
-@.FireLock 25 95
+# missiles and flares on the new rules (a burst per missile, flares by how hard it pulls, a full lock only inside 3 NM)
+@.PointBlank 300 1800 log
+@.PointLock 4 50 log
+@.PreLock 4 80 log
+@.PreRange 800 3500 log
+@.PreKeep 2 40 log
+@.FireLock 20 130
+@.FireFar 1500 9000 log
 @.FireAspect 40 180
-@.SureShare 0 1.5
-@.SureReact 0 2
-@.DrawNose 0 60
+@.LooseLock 15 110
 @.InFlight 1 3.9
-@.SalvoGap 0.3 4
-@.FlareFirst 0.5 4
-@.FlareMargin 0.8 5
-@.PreLock 30 200
-@.PreRange 400 2700
-@.AlertLock 20 150
+@.SalvoGap 0.2 3
+@.Reserve 0 4.4
+@.DrawLock 60 200
+@.FlareFirst 0.5 5
+@.FlareMargin 0.6 5 log
+@.FlareOver 0 4
+@.FlareOverSpeed 0.3 1
 @.BreakTime 2 12
-@.BreakRange 1000 8000
-@.DefendTime 1 6
-@.FightOn 0 3
-@.BreakSpeed 0.6 1.6
+@.BreakRange 800 8000 log
 @.BreakNose -0.5 1
 @.LateTime 0.3 3
 @.LateNose -1 1.5
-@.BreakUp -0.6 0.6
-@.SnapCone 1 8
-@.ColdRange 1 14000
-@.ColdCone 5 90
-@.ColdLock 20 150
-@.Reserve 0 4.4
-@.LooseLock 20 80
-@.LooseAfter 100 900
-@.FlareHold 1000 12000 log
-@.PreKeep 0 6
+@.AlertLock 5 150 log
 @.QuickTime 0 1.5
-PlanWary 0 1
-WLock 0 4
-WLocked 0 4

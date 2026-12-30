@@ -1,0 +1,19 @@
+# XR: the numbers a screen of 16,600 fights found to matter most round G15 (bots-beat-mixed)
+@.FireAspect 40 180
+ShotAhead 0 1.5
+WEnergy 0 6
+SpeedWant 0.4 1.6
+PlanAhead 2 8
+BurnBelow 0.7 2.5
+ThenKeep 0 1
+WGun 0.5 25 log
+GunFade 100 800
+GunFar 500 1500
+PlanFade 1 10 log
+Level.GunCone 1 6
+PlanKeep 0.001 0.2 log
+@.BreakRange 1000 8000
+@.ColdRange 1 14000
+DefSpeed 0.1 3 log
+@.LooseLock 20 80
+@.FireFar 800 8000 log
