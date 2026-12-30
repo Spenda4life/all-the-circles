@@ -108,6 +108,14 @@ bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 bool balanceMode = argList.Count > 0 && argList[0] == "balance";
+{
+    float X(string n) => float.TryParse(Environment.GetEnvironmentVariable(n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 1f;
+    var r = AircraftDefs.RateJet.Frame; var q = AircraftDefs.RadiusJet.Frame; // trials: shares of today's numbers
+    r.DryThrust *= X("X_T") * X("X_DRY"); r.BurnerThrust *= X("X_T") * X("X_AB"); r.InducedDrag *= X("X_K"); r.SuctionLost *= X("X_S"); r.BurnerBoost *= X("X_BOOST"); r.CD0 *= X("X_CD0");
+    q.DryThrust *= X("Y_T"); q.BurnerThrust *= X("Y_T"); q.InducedDrag *= X("Y_K"); q.SuctionLost *= X("Y_S"); q.BurnerBoost *= X("Y_BOOST");
+    Console.Error.WriteLine($"rate {r.DryThrust:0}/{r.BurnerThrust:0} K {r.InducedDrag:0.000} S {r.SuctionLost:0.00} boost {r.BurnerBoost:0.00}; radius {q.DryThrust:0}/{q.BurnerThrust:0} K {q.InducedDrag:0.000}");
+}
+if (argList.Count > 0 && argList[0] == "price") return EnergyPrice.Run();
 BotLevels.Default = argList.Count > 0 && argList[0] == "plans" ? 1 : 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own; plans: Medium, since Hard bots make their own
 if (argList.Count > 1 && argList[0] == "simrun")
 {
