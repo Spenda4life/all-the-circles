@@ -60,6 +60,11 @@ b = swap(b, 'BotNumbers.Now = _against ?? BotNumbers;', 'BotNumbers.Now = _again
 b = swap(b, '_patience * BotNumbers.Now.BotPatience', 'SimMath.Lerp(BotNumbers.Now.BotPatience * 0.7f, BotNumbers.Now.BotPatience * 1.3f, _patience)')
 b = swap(b, '_patience = _rng.Range(0.7f, 1.3f);', '_patience = _rng.Value();')
 b = b.replace('// share of BotNumbers.BotPatience', '// 0 to 1, from the least to the most BotPatience')
+# The player's own autopilot asks for BotNumbers.Now too: a bot must not leave its numbers behind for it.
+last = '''                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
+            }
+'''
+b = swap(b, last, last + "            BotNumbers.Now = null; // the player's own autopilot flies by the plain numbers, not the last bot's\n")
 write(to / 'sim/BotBrain.cs', b)
 p = (to / 'sim/Pilots.cs').read_text()
 end = p.index("    /// <summary>\n    /// The local player's pilot.")
