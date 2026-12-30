@@ -133,3 +133,10 @@ P12@G13 = G12 with rr-g13 (evolve-rr phase 13), xx-p3 (evolve-xx: arms and plan)
 New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 compared).
 - RX on the new guns (newguns.axes from G13n, 25 min, step 0.14, ARENA_POS 0.3; tuned/rx-ng1.txt): league, 60 fights a foe, [55, 55, 39, 48, 99] to [68, 71, 59, 61, 92] v G13n twice, beat-mixed-xr5,
   xr-from-xx and S9. Before the 2 NM awareness was merged.
+- On G14d's code (2 NM awareness), 400 fights v G14d's radius jet: rx-ng1 65.8 ±4.2, G14d's own rate jet 73.8 ±4.2. rx-ng1 is not better; new-guns has RX.
+- XR v G14d's rate jet, 200 fights a try: the radius jet flying G14d's RX lines 15.0, rx-ng1's 10 to 17, G14d's XX lines 6.5, its own with RX's shot hands 23.0, xr-from-rx 17.5, xr5 12.0; its own
+  about 22 to 26. What swapping the lines did on the old guns, it no longer does.
+- How it loses: in four traced fights the radius jet left the first head-on pass with 30, 0, 35 and 14 health, the rate jet with 47, 100, 86 and 39. It is behind the enemy more than the rate jet is (3:1),
+  but too late. The rate jet slows from 1.6 to 1.3 x its best turn speed for the pass, the radius jet goes through at 1.8.
+- One change at a time in XR, 400 fights each v G14d's rate jet (24.5 ±4.3 with next to nothing changed): 28 changes to gun range, aim, threat, braking, shot hands, speed and height on the way in, dodge gave 0.8
+  to 24.8. Nothing. Worse for sure: coming in slow (180 m/s 12.8) or high (3,500 m 8.3), a wider dodge (7.3), not firing head on (0.8).
