@@ -179,3 +179,8 @@ P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newg
   2v2 v G14 54.7 ±4.3 of 300, 4v4 51.5 ±6.7 of 200.
 - **The bots have become head-on duellers.** Gun kills head on, G14g v itself, 200 fights a pairing: RR 84%, XX 97%, RX 95%; offensive or defensive 0 to 5% of the time within 3 km. V Gen1 the same bot kills from behind
   (RR 76 of 120 gun kills from behind, 6 head on). Told not to fire within 60 deg of head on (BotNoHeadOn 60) it wins 13.3 ±4.0 of 240 v itself and still 97.3 of 150 v Gen1.
+## Generation 15, base (18:45 UTC)
+G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G14 on the gun by distance: 54.5 ±2.3 of 600, 5:5; 2v2 54.3 ±5.3 of 300, 9:8; 4v4 55.5 ±6.4 of 200, 16:14; itself 10 collisions in 480.
+On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
+My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
+ARENA_GUN=old now also sets the old tight cone and no auto aim.
