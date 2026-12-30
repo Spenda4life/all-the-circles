@@ -248,6 +248,7 @@ namespace AllTheCircles.Sim
             if (State == MatchState.Over) return;
             Ticks++;
             _fell.Clear();
+            _midAir = false;
 
             // 1. Pilots decide.
             foreach (var a in Aircraft)
@@ -356,7 +357,8 @@ namespace AllTheCircles.Sim
                 bool mine = picked >= 0 && a.ContactId(b.Id) == picked; // jets our radar can't tell apart are one contact: designating it means any of them
                 float rate = mine ? LockRate(a, b) : 0f;
                 if (rate > 0f && !Sensors.Open(this, a, b)) rate = 0f; // behind a ridge, or low and far
-                built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
+                float top = rate > 0f ? LockTop(Vector3.Distance(a.Position, b.Position)) : 0f;
+                built = built < top ? Math.Min(top, built + rate * dt) : Math.Max(top, built - k.Drain * dt);
                 if (built > 0f) a.Built[b.Id] = built; else a.Built.Remove(b.Id);
                 if (mine && built > most) { most = built; best = b; }
             }
@@ -374,8 +376,18 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
+        /// The most lock there is on a jet this many metres away (owner, 2026-12-30: the lock tone should mean a good shot): all of
+        /// it out to <see cref="LockDef.TopNear"/>, <see cref="LockDef.TopLock"/>, a growl, from <see cref="LockDef.TopFar"/>.
+        /// </summary>
+        public static float LockTop(float distance)
+        {
+            var k = WeaponDefs.Lock;
+            return SimMath.Lerp(k.Max, Math.Min(k.TopLock, k.Max), SimMath.InverseLerp(k.TopNear, k.TopFar, distance));
+        }
+
+        /// <summary>
         /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now (owner, 2026-12-24): the rate times
-        /// the aspect, the boresight angle and t's heat. 0 outside the cone or the range; inside, distance makes no difference.
+        /// the distance, the aspect, the boresight angle and t's heat. 0 outside the cone or the range.
         /// </summary>
         public static float LockRate(Aircraft a, Aircraft t)
         {
@@ -384,7 +396,7 @@ namespace AllTheCircles.Sim
             float d = to.Length();
             if (d > k.Range || d < 1f) return 0f;
             float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
-            return boresight == 0f ? 0f : k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
+            return boresight == 0f ? 0f : k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, d)) * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
         }
 
         /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
@@ -635,21 +647,45 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A pair of flares takes a chunk off every missile homing on the jet: more the nearer it is (by distance, owner 2026-12-29), and more for
-        /// each of the jet's pairs still burning, so a held burst snowballs.
+        /// A pair of flares takes a chunk off every missile homing on the jet: more the nearer it is (by distance, owner
+        /// 2026-12-29), more the harder the jet pulls (<see cref="FlarePull"/>), and more for each pair of the hold before it
+        /// (<see cref="LockDef.FlareBurst"/>). The burst builds on each missile by itself (owner, 2026-12-30), so a staggered one
+        /// meets a fresh burst, and it runs down once the button is let go.
         /// </summary>
         private void FlareChunks(Aircraft a)
         {
             var k = WeaponDefs.Lock;
-            int burning = 0;
-            foreach (var f in Flares) if (f.OwnerId == a.Id && f.Age > 0f) burning++;
-            float stack = MathF.Pow(k.FlareBurst, burning / 2);
+            float closest = k.FlareNone;
+            foreach (var m in Missiles)
+                if (Flareable(m, a)) closest = Math.Min(closest, Vector3.Distance(m.Position, a.Position));
+            float pull = FlarePull(a), held = WeaponDefs.Flare.Interval + 2.5f * SimConfig.Dt; // a held button's pairs come a tick or two late
             foreach (var m in Missiles)
             {
-                if (!m.Alive || !m.Homing(a.Id) || m.TargetId != a.Id) continue;
-                m.Lock -= FlareChunk(Vector3.Distance(m.Position, a.Position), stack);
+                if (!Flareable(m, a)) continue;
+                float d = Vector3.Distance(m.Position, a.Position);
+                m.Burst = Math.Max(0f, m.Burst - k.FlareFade * Math.Max(0f, Time - m.BurstAt - held));
+                m.Lock -= FlareChunk(d, MathF.Pow(k.FlareBurst, m.Burst)) * pull;
+                if (m.Burst > 0f || d < k.FlareNone && d <= closest + k.FlareGroup) { m.Burst += 1f; m.BurstAt = Time; }
                 if (m.Lock <= 0f) BreakLock(m, "flared off", WiderFlare(m));
             }
+        }
+
+        private static bool Flareable(Missile m, Aircraft a) => m.Alive && m.TargetId == a.Id && m.Homing(a.Id);
+
+        /// <summary>
+        /// What the jet's own pull does to its flares (owner, 2026-12-30): <see cref="LockDef.FlareStraight"/> flying straight, 1
+        /// in this jet's normal full turn, <see cref="LockDef.FlareOver"/> at the critical angle, limiter off. It goes by the
+        /// angle of attack, so a slow jet pulling all it has gets it all; fast, the g counts. A stalled jet only falls: its g alone.
+        /// </summary>
+        public static float FlarePull(Aircraft a)
+        {
+            var k = WeaponDefs.Lock;
+            float g = Math.Min((a.Acceleration + new Vector3(0, SimMath.G, 0)).Length() / (LockDef.FlarePullG * SimMath.G), 1f);
+            float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), full = a.Body.PullLimit;
+            float past = SimMath.InverseLerp(full, a.Body.Frame.Lift.CriticalAngle, alpha);
+            if (past > 0f) return SimMath.Lerp(1f, k.FlareOver, past);
+            float share = Math.Max(alpha / full, g);
+            return SimMath.Lerp(k.FlareStraight, 1f, SimMath.InverseLerp(LockDef.FlareLevel, 1f, share));
         }
 
         /// <summary>The lock one pair takes off a missile this many metres away, in a burst that multiplies it by <paramref name="stack"/>.</summary>
@@ -955,6 +991,7 @@ namespace AllTheCircles.Sim
                 {
                     var b = Aircraft[j];
                     if (!b.Alive || !Collide(a, b, scale)) continue;
+                    _midAir = true;
                     Kill(a, null, "collided with " + b.Name);
                     Kill(b, null, "collided with " + a.Name);
                     break;
@@ -1038,11 +1075,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// No draws (owner, 2026-12-29): when the last jets go down together, as in a mid-air, the match goes to the one that was
-        /// hurt less before that, and level on that to the one with more energy (height, and speed as height).
+        /// When the last jets go down on one tick, the match goes to the one that was hurt less before that, and level on that to
+        /// the one with more energy (height, and speed as height). None of them if it was a mid-air: that is a draw, so a jet that
+        /// is ahead gains nothing by ramming (owner, 2026-12-30).
         /// </summary>
         private Aircraft BestOfTheFallen()
         {
+            if (_midAir) return null;
             (Aircraft Jet, float Hull) best = default;
             foreach (var f in _fell)
                 if (best.Jet == null || f.Hull > best.Hull || f.Hull == best.Hull && Energy(f.Jet) > Energy(best.Jet)) best = f;
@@ -1050,8 +1089,9 @@ namespace AllTheCircles.Sim
         }
         private static float Energy(Aircraft a) => a.Position.Y + a.Speed * a.Speed / (2f * SimMath.G);
         private readonly List<(Aircraft Jet, float Hull)> _fell = new List<(Aircraft, float)>(); // the jets lost this tick, and the hull they had
+        private bool _midAir; // two jets flew into each other this tick
 
-        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name. Only attack and defend can be a draw, or a match cut short.</summary>
+        /// <summary>Who won, for a headline: a team, in a free-for-all a jet by name. A draw is the last jets lost in a mid-air, attack and defend level on everything, or a match cut short.</summary>
         public static string WinnerText(bool freeForAll, int winner, Func<int, string> jetName) =>
             winner < 0 ? "Draw" : freeForAll ? $"{jetName(winner)} wins" : $"{TeamName(winner)} team wins";
 

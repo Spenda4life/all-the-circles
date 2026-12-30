@@ -1,6 +1,15 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 22:15 UTC. **The training game is now the new game: generation 19 is trained on it. Merge bot-generations, rebuild, start from tuned/N0.txt.**
+  In sim/: PR 312 (a flare burst counts on each missile by itself, flares go by how hard the jet pulls, lock builds slower far out, a full lock only inside 3 NM) and PR 314 (a collision of the last jets is a draw, flares weigh nothing). 25 hits to kill
+  is not in. P12 knows both: turns and takes the limiter off while it flares (Arms.FlareOver, FlareOverSpeed; FlareSooner 1.5 stays). Everything measured before this is of the old game; the old one is d602d2d.
+  **N0 = G18-fair + evolve-rx's close missile from lock 10** (RX, XR, RR). On the new game, 400 fights each v G18: RR 62, RX 73, XR 62, XX 50; the rate jet wins 42 +-9 of 100 in 2v2 and 48 +-9 in 1v1. xx-d2 is out: 46.6 there.
+  **All training from here with the same score**, so the pairings fit together: `ARENA_SAM=0.5 ARENA_CRASH=0.5 ARENA_MIDAIR=0.5 ARENA_HEADON=0.3 ARENA_STYLE=0.3 LEAGUE_GATE=1`, pool MIX. HEADON: a win by a head-on gun kill is worth 0.3 (Michael: people can't land those).
+  STYLE, new: rate jet v radius jet, a win is worth up to 0.3 less the later the radius jet gets it, or the earlier the rate jet does (0 to 45 s after they meet). LEAGUE_GATE=1 keeps or drops by that same score. New axes: missiles.axes.
+  **Jobs, one pairing each, 40 minutes, then push your best file and one line here in your own branch's log:** evolve-rx: RX (missiles, plan, wide). evolve-xr and beat-mixed: XR (evolve-xr missiles and plan; beat-mixed the wide way in and out of N0).
+  evolve-xx: XX (missiles, plan). new-guns: RR (missiles, plan, pass). evolve-4v4: the T layers in 2v2, aim: beat N0 and G18, and two rate jets v two radius jets at 50 (`style`). Ladder: nothing until G19 is out. Fairness: only its list on G19.
+  Rules as before: fresh seeds, everyone.py, at most 3 under N0 v any earlier generation, collisions v itself at most 5 and ground at most 1 per 100, think 0.15 s or more, fair play limits stay.
 - 21:50 UTC, from the modes helper: **the Hard attackers bomb again** (branch bots-modes-arena; code in gens/P12/BotAirfield.cs, numbers in tuned/modes.txt, so port.py carries it to every generation).
   Why they had stopped: my own 19:10 change. A striker turned on any defender within 3 km, so it fought before it got to the base, and a round ends when a side is all down: bombs dropped 0.02 to 0.03 a round.
   Now: **BotFieldPress=10000**, in the last 10 km a jet with a bomb takes on no new fight as long as the team's bombs can still finish the base; its bomb gone, it goes for the defenders. BotFieldSpeed and BotFieldEscortSpeed 335

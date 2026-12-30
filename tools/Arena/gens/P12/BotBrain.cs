@@ -452,6 +452,12 @@ namespace AllTheCircles.Gens.P12
             Vector3 beam = SimMath.Yaw(from, _breakSide * MathF.PI * 0.5f);
             Vector3 way = t < my.LateTime ? SimMath.SafeNormalize(from * my.LateNose + beam, beam) : my.BreakNose == 0f ? beam : SimMath.SafeNormalize(from * my.BreakNose + beam, beam); // at the end, break across its nose
             desired = SimMath.SafeNormalize(way + new Vector3(0, my.BreakUp, 0), me.Forward);
+            if (input.Flares && Level.DefendsEarly && my.FlareOver > 0f)
+            {
+                // Flares do little on a jet that has rolled out on the beam: it keeps turning, and pulls all it has at the end.
+                if (SimMath.Angle(me.Forward, desired) < 1f) desired = SimMath.SafeNormalize(SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Forward), me.Forward), _breakSide * 1.4f) + new Vector3(0, my.BreakUp, 0), me.Forward);
+                if (t < my.FlareOver && me.Speed > me.BestTurnSpeed * my.FlareOverSpeed) _over = true;
+            }
             if (t < my.QuickTime)
             {
                 // No time to roll: pull now, the way the wings already lie, so far as that is across its path to us.
@@ -486,7 +492,7 @@ namespace AllTheCircles.Gens.P12
                 if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t, d) < (bar + fed) * my.FlareMargin;
+                    due = FlareDrain(t, d, 1000, (int)m.Burst) < (bar + fed) * my.FlareMargin * my.FlareSooner;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
@@ -498,12 +504,11 @@ namespace AllTheCircles.Gens.P12
         {
             var k = WeaponDefs.Lock;
             float every = WeaponDefs.Flare.Interval + SimConfig.Dt; // the button's pairs come a tick late
-            float most = MathF.Pow(k.FlareBurst, (int)(WeaponDefs.Flare.BurnTime / every));
-            float sum = 0f, stack = Math.Min(most, MathF.Pow(k.FlareBurst, burning));
+            float sum = 0f, stack = MathF.Pow(k.FlareBurst, burning);
             for (float t = time; t > 0f && pairs-- > 0; t -= every)
             {
                 sum += World.FlareChunk(distance * t / time, stack);
-                stack = Math.Min(most, stack * k.FlareBurst);
+                stack *= k.FlareBurst;
             }
             return sum;
         }
@@ -513,7 +518,7 @@ namespace AllTheCircles.Gens.P12
         /// <summary>This jet's own missile and defence numbers.</summary>
         private static Arms My(Aircraft me) => me.Type == AircraftType.RateJet ? Cfg.Now.Rate : Cfg.Now.Radius;
 
-        private int _seenFlare = -1, _flareFoe = -1, _flaresUsed, _flaresBurning;
+        private int _seenFlare = -1, _flareFoe = -1, _flaresUsed;
         private float _lastShot = -100f;
 
         /// <summary>
@@ -523,13 +528,11 @@ namespace AllTheCircles.Gens.P12
         private void WatchFlares(World w, Aircraft me, Aircraft t)
         {
             if (_flareFoe != t.Id) { _flareFoe = t.Id; _flaresUsed = 0; }
-            _flaresBurning = 0;
             int newest = _seenFlare;
             bool seen = me.KnownContacts.Contains(t.Id);
             foreach (var f in w.Flares)
             {
                 if (f.OwnerId != t.Id) continue;
-                _flaresBurning++;
                 if (seen && f.Id > _seenFlare) { _flaresUsed++; newest = Math.Max(newest, f.Id); }
             }
             _seenFlare = newest;
@@ -555,7 +558,7 @@ namespace AllTheCircles.Gens.P12
             float time = (-vc + MathF.Sqrt(Math.Max(vc * vc + 2f * MotorPush * d, 0f))) / MotorPush;
             bool secret = Cfg.StoresSecret > 0f;
             int left = Math.Max(0, t.Def.Flares - (secret ? 0 : _flaresUsed));
-            float off = FlareDrain(Math.Max(time - my.SureReact, 0f), d, left / 2, secret ? 0 : _flaresBurning / 2);
+            float off = FlareDrain(Math.Max(time - my.SureReact, 0f), d, left / 2);
             return me.Lock > off * my.SureShare || me.Lock >= my.DrawLock || SimMath.Angle(t.Forward, -dir) < my.DrawNose * SimMath.Deg2Rad;
         }
 

@@ -1,0 +1,25 @@
+# missiles and flares on the new rules (a burst per missile, flares by how hard it pulls, a full lock only inside 3 NM)
+@.PointBlank 300 1800 log
+@.PointLock 4 50 log
+@.PreLock 4 80 log
+@.PreRange 800 3500 log
+@.PreKeep 2 40 log
+@.FireLock 20 130
+@.FireFar 1500 9000 log
+@.FireAspect 40 180
+@.LooseLock 15 110
+@.InFlight 1 3.9
+@.SalvoGap 0.2 3
+@.Reserve 0 4.4
+@.DrawLock 60 200
+@.FlareFirst 0.5 5
+@.FlareMargin 0.6 5 log
+@.FlareOver 0 4
+@.FlareOverSpeed 0.3 1
+@.BreakTime 2 12
+@.BreakRange 800 8000 log
+@.BreakNose -0.5 1
+@.LateTime 0.3 3
+@.LateNose -1 1.5
+@.AlertLock 5 150 log
+@.QuickTime 0 1.5
