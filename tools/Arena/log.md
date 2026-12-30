@@ -111,3 +111,5 @@ XR candidates v G11-mixed's rate jet, S6 and Gen1 (200 each): xr-plan-q 58.5, 87
   is gave 40.0; the best three and three more flown on 1,200 fresh fights gave 42.7 to 46.0 against 46.4 for G11 as it is. Nothing. Worse for sure: coming in at 1,500 m (31.5), opening fire
   at 1,500 m (33.8), an 8 s look ahead (34.8). So G11's rate jet wins about 46 ±3 of 100 of its fights with G11's radius jet, and is offensive:defensive 2:15 in them.
 - A cost on running straight away after the pass, or running with a harder turn, changes nothing (46.0 ±2.8 of 1,200): not kept.
+- RX phase 4, old guns, from a second start (the rate jet on xr-from-xx's plan lines; plan.axes, 25 min, step 0.1, ARENA_POS 0.3): from [32, 34, 41] to [50, 47, 60] v G11, but on 600 fresh fights
+  46.7 ±4.0 v G11 (PlanBrake set to 0.2), the same as G11's own rate jet (46.4 ±2.8), and 2 collisions in 100 fights. Another start ends in the same place. tuned/bots-evolve-rx-b.txt.
