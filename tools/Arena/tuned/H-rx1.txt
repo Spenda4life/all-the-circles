@@ -176,7 +176,6 @@ RX.PlanFloor=93.49008
 RX.PlanKeep=0.002047841
 RX.PlanLeaves=0.16946292
 RX.PlanNear=1366.5797
-RX.PlanNoHeadOn=1
 RX.PlanRange=3486.2856
 RX.PlanReserve=415.9478
 RX.PlanShot=16.11633
