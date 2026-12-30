@@ -1,2 +1,1 @@
-18:27 XR kept: [24, 25, 80] -> [34, 36, 83] against P12@tools/Arena/tuned/G14g.txt P12@tools/Arena/tuned/G14g.txt P12@tools/Arena/tuned/S9.txt (plan.axes)
-18:59 XR kept: [41, 43, 83, 41] -> [45, 52, 88, 43] against P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/S9.txt SELF (plan.axes)
+20:08 XR dropped: [38, 34, 71, 90, 97] -> [68, 45, 19, 82, 98] against P12@tools/Arena/tuned/G16.txt P12@tools/Arena/tuned/G16.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt Gen1 (next.axes)
