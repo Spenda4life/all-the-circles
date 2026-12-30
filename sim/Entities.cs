@@ -94,7 +94,10 @@ namespace AllTheCircles.Sim
         public string DeathCause;
         /// <summary>Seconds within the SAM sites' reach and sight, without a break; counted once for each truck firing at it.</summary>
         public float SamTime;
-        /// <summary>Seconds since one last fired at it, once nowhere is out of their reach (<see cref="SamSites.HuntTime"/>).</summary>
+        /// <summary>The pair being fired at it: s until the second (0: none due), which site, and how many pairs went before.</summary>
+        public float SamSecond;
+        public int SamSite, SamPairs;
+        /// <summary>Seconds since one last fired at it, while it is hunted (<see cref="SamSites.Hunted"/>).</summary>
         public float SamQuiet;
 
         // Stores

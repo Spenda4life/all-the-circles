@@ -269,12 +269,12 @@ Tally RunMatch(World w, bool swap, int seed = 0)
     int winner = w.Winner;
     if (swap && winner >= 0) winner = 1 - winner;
     if (winner == 0) t.Wins++; else if (winner == 1) t.Losses++; else t.Draws++;
-    // Decided matches still running when the ring starts, and when it reaches 23 km (Flank's and Pincer's low leg).
+    // Decided matches still running when a SAM site first comes up close in, and when the middle has one.
     if (winner >= 0)
     {
         t.Decided++;
-        if (w.Time >= SimConfig.SamSpawnTime) t.DecidedAtSamStart++;
-        if (w.Time >= SimConfig.SamStopTime) t.DecidedAtSamStop++;
+        if (w.Time >= SimConfig.SamFirst[2]) t.DecidedAtSamStart++;
+        if (SamSites.Used(w) && w.Time >= SamSites.HuntTime(w)) t.DecidedAtSamStop++;
     }
     int row = swap ? 1 : 0;
     t.RowSurvivors += w.AliveCount(row);
@@ -440,7 +440,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
             report.Add($"{title} {size}v{size}", "all pairings", all);
             float Pct(int n) => all.Decided == 0 ? 0f : 100f * n / all.Decided;
             Console.WriteLine($"all pairings: {all.TimedOut} timeouts in {all.Matches}; killed by the SAMs {all.RingKills}; " +
-                $"decided matches still running when the SAM sites spawn ({SimConfig.SamSpawnTime:0} s) {Pct(all.DecidedAtSamStart):0}%, when they stop ({SimConfig.SamStopTime:0} s) {Pct(all.DecidedAtSamStop):0}%");
+                $"decided matches still running when the first SAM site comes up within 15 NM of the middle ({SimConfig.SamFirst[2]:0} s) {Pct(all.DecidedAtSamStart):0}%, when the last one is up {Pct(all.DecidedAtSamStop):0}%");
         }
 
         // CRASHES=1: every crash, under the pairing it happened in (#60).

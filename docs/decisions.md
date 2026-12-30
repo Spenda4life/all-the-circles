@@ -2318,4 +2318,25 @@ Protocol 49, replay version 32.
 
 So 3 s apart mostly costs the target its flares, not its life; the end of the curve is not what decides it, because bots hold their flares until a missile is well inside it. In whole matches (100 a row) the missiles that kill stay within a point: 1v1 14.4 → 13.6%, 2v2 12.9 → 13.0%, 4v4 13.8 → 14.7%, free-for-all 13.3 → 13.4%.
 
-Protocol 50, replay version 33.
+## 2026-12-30: SAM sites come up ring by ring, each ring on its own clock
+
+**Owner's ask.** First, on a call, no "perfect ring" of sites. Then, 2026-12-29: "SAM sites should randomly spawn (outside the range of any existing site) based on distance from the center of the map." After a simulation of that, 2026-12-30: the outermost ring "should spawn a random SAM site every 30 seconds, weighted toward areas that don't have a site. Each ring should be independent and spawn randomly at different intervals. That will be how the whole map gets covered." After a simulation of that: "Nothing should spawn within 15 NM from the center before 4 min", beyond 25 NM every 15 seconds, 15 to 25 NM every 60 seconds, then 5 to 15 NM the first at minute 5 and then every 2 minutes, center at 11 minutes. And after that one: "remove the center one all together", "There should be a max overlap possible with site locations. Sites should stop spawning once there is no longer a valid spawn location (based on that max overlap, say 15% area)", "The 5 NM ring should be a 10 NM ring, and SAM sites should have a 7 NM range. Their missiles should have a longer burn time and sites should always fire 2 missiles ( 3 sec apart)", and sites "weighted toward not covered space". Last: "Once there are no more valid sites then the center can be used. let's try slightly more allowable overlap too and see how that plays." This replaces the ten trucks that drove in from 1:00 and the ones that came up inside their circle from 6:00.
+
+**Decision (agent, on how).**
+
+- **The outermost ring** goes to the map's edge, corners included. Every time is on F1, Gameplay tab, with the reach ("We can also play with the radius of the SAM site") and the overlap.
+- **The middle, inside 10 NM, opens when the last of the three rings is full**, and then takes one every 2 minutes until it is full too: one or two, the first between about 9:00 and 13:00.
+- **The overlap is between any two sites:** 20% of what one reaches. 15% gave 24 sites and 85% of the map in the end, 20% gives 27 and 91%, 25% gives 33 and 96%, 30% gives 38 and 99%, but the last then comes up as late as 17:00 to 19:00. Counting what all the others reach together was tried: it leaves the 10 to 15 NM ring without a site in some matches.
+- **They stay put.** A site that drove would run into another's reach.
+- **Weight:** the fourth power of the distance to the nearest site, 40 km at most. Whole numbers on whole 1 km cells, so every machine draws the same.
+- **Once the last site is up, a jet no site has fired at for 15 s gets one near it** (`SamSites.Hunted`), as it did from 7:45 before, so a match still has to end: a tenth of the map stays uncovered, and hills hide a jet in the rest. Before that it goes only for a jet past the map's edge.
+- **Missiles:** 50 s of burn (35 before) at a little more thrust, and 75 s of life. The second of a pair goes only to a jet the site still sees, since "SAM sites should only fire when they have line of site". Both leave with the same lock; each further pair has 15 more.
+- **"SAM site detected" shows only for a site within 10 NM.** With one every 15 s it would be on the screen for minutes.
+- **Bots** stay within 10 NM of the middle and out of reach, with 10 s notice as on the TSD, and caught inside they take the shortest way out (`SamSites.WayOut`): without that about twice as many teams that wait at home were shot down when a site came up on them.
+- **The TSD** shows a site's reach as one quick, faint turn of an amber beam (0.7 s) that fades over 2.2 s, every 5 s, each at its own moment, in place of an outline. A beam that turned all the time came first; the owner found it too much: "much more subtle. Like a quick rapid sweep and fade over time".
+
+**Tried and dropped** on the way: ten trucks at uneven bearings and distances that drove in (still read as a ring), five at random bearings (a side open by up to 160 degrees), one site at a time closing on the middle, five rings at 30 s, 1, 2 and 4 min with the middle at 8:00, and four with the middle at 11:00, a 4.9 NM reach and up to 100 sites.
+
+**Measured.** Hard bots, 200 matches a size, main (756b9b7) to this: 1v1 median 233 to 238 s, longest 458 to 802 s, ended by SAMs 41 to 27, rate jet's wins 37 to 42%; 2v2 median 228 to 228 s, longest 476 to 814 s, ended by SAMs 45 to 25, rate jet's wins 45 to 44%. Half are over by 4:00, 81% by 8:00, 90% by 10:00 and all by 14:00 (all by 8:00 before). Two bots that only defend: 40 of 40 over, the last at 14:38. Two teams that wait at home (Cap): 40 of 40 over, the last at 13:34.
+
+Protocol 51, replay version 34.

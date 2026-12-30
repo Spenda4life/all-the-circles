@@ -1175,8 +1175,8 @@ namespace AllTheCircles.Game
                 Text(R(0, cy, W, 40 * _scale), "LOW SPEED", _big.With(Amber));
                 cy += 44 * _scale;
             }
-            // Owner, 2026-12-29: no countdown, no distance and no order to turn back; only this, for a moment, when one comes up. The TSD has the rest.
-            if (SamSites.JustUp(w, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
+            // Owner, 2026-12-29: no countdown, no distance and no order to turn back; only this, for a moment, when one comes up near enough to matter. The TSD has the rest.
+            if (SamSites.JustUp(w, me.Position, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
         }
 
         private void DrawTeamStatus(World w)
