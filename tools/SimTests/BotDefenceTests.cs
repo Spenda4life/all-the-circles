@@ -73,10 +73,10 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void OnlyHardBeatsTwoStrongMissilesTogether()
+        public void OnlyEasyDiesToTwoStrongMissilesTogether()
         {
             Assert.That(KilledByThePair(BotLevels.Hard), Is.LessThanOrEqualTo(1), "Hard");
-            Assert.That(KilledByThePair(BotLevels.Medium), Is.GreaterThanOrEqualTo(10), "Medium");
+            Assert.That(KilledByThePair(BotLevels.Medium), Is.LessThanOrEqualTo(1), "Medium");
             Assert.That(KilledByThePair(BotLevels.Easy), Is.GreaterThanOrEqualTo(10), "Easy");
         }
 
@@ -102,11 +102,11 @@ namespace AllTheCircles.Tests
             return (flares, noses);
         }
 
-        /// <summary>Owner, 2026-12-28: the early defense is Hard's alone. The others turn from 3 s and flare from 2 s to 0.3 s, whatever the lock.</summary>
+        /// <summary>The early defense is Medium's and Hard's (Medium is the Hard bot of 0.8.1). Easy turns from 3 s and flares from 2 s to 0.3 s, whatever the lock.</summary>
         [Test]
-        public void OnlyHardDefendsEarly()
+        public void EasyNeverDefendsEarly()
         {
-            foreach (var level in new[] { BotLevels.Easy, BotLevels.Medium })
+            foreach (var level in new[] { BotLevels.Easy })
             {
                 var far = Answer(level, 10f);
                 Assert.That(far.Flares, Is.Zero, level.Name + ": no flares 10 s out");

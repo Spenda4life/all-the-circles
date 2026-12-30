@@ -268,7 +268,9 @@ namespace AllTheCircles.Sim
         {
             Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
+        /// <summary>The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy).</summary>
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>

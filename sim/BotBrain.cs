@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Sim
 {
@@ -17,7 +18,7 @@ namespace AllTheCircles.Sim
         public PullRule Pull = PullRule.Limit;
         /// <summary>
         /// Which circle to fight on after a pass, picked once at the pass and held until the nose is back inside
-        /// SimConfig.BotCircleRelease (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
+        /// BotNumbers.Now.BotCircleRelease (harness probe, rate vs radius): 0 the bot as it was, +1 two-circle (turn
         /// the same way round as the other jet), -1 one-circle (the opposite way round, nose to nose on one circle).
         /// </summary>
         public int Circle;
@@ -90,14 +91,15 @@ namespace AllTheCircles.Sim
         private float _fireAt;
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
-        private float Skill => Level.Skill ?? _skill;
+        private float Skill => _level.Skill ?? _skill;
         private float _gunOn; // s the lead has been on the nose: a slow pilot fires only after BotLevel.GunDelay of it
         private bool _seesFlares = true; // whether this missile's flare cue gets an answer (BotLevel.FlareChance)
         private int _flaringAt = -1; // the missile the flare button is held for
+        private readonly GroundWatch _ground = new GroundWatch();
         private float _aimYaw, _aimPitch, _nextWobble;
         private readonly float _tacticAlt, _tacticOffset;
         // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
-        private readonly float _patience;
+        private readonly float _patience; // 0 to 1, from the least to the most BotPatience
         private float _lastChance = -1f, _extendUntil;
         // Where the fight's aim point was a tick ago, to see how fast it is moving (BotStyle.Tactics).
         private Vector3 _lastAim;
@@ -115,7 +117,8 @@ namespace AllTheCircles.Sim
         // trapped and until when it runs.
         private int _circleFoe = -1;
         private float _way, _settleAt, _same, _firstPass, _wasClosing, _wrongFor, _trappedFor, _escapeUntil;
-        private bool _limiterOff;
+        private bool _limiterOff, _over, _brake;
+        private float _dark; // how far its own sight has gone, as a player's screen would show
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
         private float _tallySeen = float.MinValue;
@@ -125,28 +128,40 @@ namespace AllTheCircles.Sim
         /// on the way does not end it (for the harness).</summary>
         public float ExtendUntil => _extendUntil;
         /// <summary>The patience in use: the style's override, else the drawn one.</summary>
-        public float Patience => Style.Patience ?? _patience;
+        public float Patience => Style.Patience ?? SimMath.Lerp(BotNumbers.Now.BotPatience * 0.7f, BotNumbers.Now.BotPatience * 1.3f, _patience);
         /// <summary>Jinking out of a head-on gun pass (for the harness and debugging).</summary>
         public bool Jinking { get; private set; }
 
         public BotBrain(int seed)
         {
+            BotNumbers.Now = null; // the plain ones, until it thinks
             _rng = new SimRandom(seed);
             _skill = _rng.Value();
             float r = _rng.Value();
-            _tacticAlt = r < 0.2f ? SimConfig.BotAdvanceLow : r < 0.7f ? SimConfig.BotAdvanceMid : SimConfig.BotAdvanceHigh;
+            _tacticAlt = r < 0.2f ? BotNumbers.Now.BotAdvanceLow : r < 0.7f ? BotNumbers.Now.BotAdvanceMid : BotNumbers.Now.BotAdvanceHigh;
             _tacticOffset = _rng.Range(-6000f, 6000f);
-            _patience = _rng.Range(SimConfig.BotPatience * 0.7f, SimConfig.BotPatience * 1.3f);
+            _patience = _rng.Value();
         }
+
+        private BotNumbers _numbers, _against; // for its level, and of those the ones for the jet it last fought
+        private BotLevel _level = BotLevels.All[BotLevels.Default]; // Level, or the one those numbers carry
 
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
+            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level); _against = null; }
+            BotNumbers.Now = _numbers;
+            _level = _numbers.Level;
             input = new ControlInput(); // start clean: held buttons must not stick
             Extending = Jinking = _diving = false;
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
+            TeamStart(w, me);
             var target = PickTarget(w, me) ?? Tally(w);
+            _onto = target?.Id ?? -1;
+            if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            BotNumbers.Now = _against ?? _numbers;
+            _level = BotNumbers.Now.Level;
             bool strikes = false;
             if (w.Airfield != null)
             {
@@ -156,21 +171,23 @@ namespace AllTheCircles.Sim
             if (target != null) input.Designated = target.Id + 1;
 
             bool planned = Role != null && me.LeaderId < 0 && w.Airfield == null;
-            float commit = planned ? Role.CommitRange : SimConfig.MergeRange;
+            float commit = planned ? Role.CommitRange : BotNumbers.Now.MergeRange;
             // A silent role flies with its radar off, on eyes and the team's datalink, until it is near where the enemy should be.
             if (SimConfig.RadarWarning)
-                me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < SimConfig.SilentUntil;
+                me.RadarOn = !(planned && Role.Silent) || SimMath.Flat(EnemyGuess(w, me, target) - me.Position).Length() < BotNumbers.Now.SilentUntil;
 
             _evading = _deep = false;
-            if (me.Incoming == null) _reactingTo = -1;
+            if (target != null) WatchFlares(w, me, target);
+            if (me.Incoming == null) { _reactingTo = -1; if (Style.Defend && me.Flares > 0 && PreFlare(w, me)) input.Flares = true; }
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
+            else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
             {
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
                 if (w.Airfield != null && !Attacking(w, me)) RunDown(w, me, target, ref desired, ref speed, ref burner, ref maxG);
                 _gunOn = input.FireGun ? _gunOn + dt : 0f;
-                if (_gunOn < Level.GunDelay) input.FireGun = false;
+                if (_gunOn < _level.GunDelay) input.FireGun = false;
             }
             else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
@@ -184,23 +201,35 @@ namespace AllTheCircles.Sim
                 if (me.LeaderId >= 0) burner = true;
             }
 
-            maxG = Math.Min(maxG, Level.MaxG); // before the safety below: near the ground every bot pulls all it has
+            TeamShoot(w, me, target, ref input);
+            maxG = Math.Min(maxG, _level.MaxG); // before the safety below: near the ground every bot pulls all it has
             if (SetTurn != 0 && me.Incoming == null)
             {
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
                 maxG = 9f;
             }
-            if (AvoidCollision(w, me, ref desired)) maxG = 9f;
-            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? SimConfig.BotShotSlow : SimConfig.SlowLevelShare);
+            if (AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (BotNumbers.Now.DodgeOver) _over = !me.Body.InStall; }
+            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? BotNumbers.Now.BotShotSlow : BotNumbers.Now.SlowLevelShare);
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
-            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * SimConfig.BotDeepFloor);
+            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * BotNumbers.Now.BotDeepFloor);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
-            if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * SimConfig.BotLimiterFloor)
+            if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * BotNumbers.Now.BotLimiterFloor)
             {
                 input.OverPull = true;
                 input.Pitch = 1f;
             }
             _limiterOff = false;
+            if (_over && !me.Body.InStall && input.Pitch > 0.85f)
+            {
+                // Limiter off, no deeper than a little short of the alpha limit: past it the wing lets go.
+                float centred = me.Body.HoldG(), most = Autopilot.LiftG(me, me.Body.Fbw.MaxAlpha * JetSense.OverShare);
+                input.OverPull = true;
+                input.Pitch = MathF.Pow(SimMath.Clamp((most - centred) / Math.Max(me.Body.Fbw.MaxG - centred, 0.5f), 0.05f, 1f), 1f / Math.Max(me.Body.Fbw.StickExpo, 0.1f));
+            }
+            _over = false;
+            bool brake = _brake; _brake = false;
+            _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
             if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
@@ -209,7 +238,8 @@ namespace AllTheCircles.Sim
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && target != null && LiningUp(target, me)));
+                if (brake && !power && !_evading) input.Throttle = Flight.PilotInput.SlowDown;
+                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && BotNumbers.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
@@ -222,9 +252,9 @@ namespace AllTheCircles.Sim
         /// else rolls the nose off a shot a second or two away (owner, 2026-12-30).
         /// </summary>
         private bool KeepsShot(World w, Aircraft me, Aircraft target) =>
-            Style.Tactics && target != null && Vector3.Distance(me.Position, target.Position) < SimConfig.BotShotSlowRange
-            && SimMath.Angle(me.Forward, Gunnery.Aim(me, target, out _)) < SimConfig.BotShotSlowCone * SimMath.Deg2Rad
-            && Autopilot.Room(w, me) > SimConfig.BotVerticalFloor;
+            Style.Tactics && target != null && Vector3.Distance(me.Position, target.Position) < BotNumbers.Now.BotShotSlowRange
+            && SimMath.Angle(me.Forward, Gunnery.Aim(me, target, out _)) < BotNumbers.Now.BotShotSlowCone * SimMath.Deg2Rad
+            && Autopilot.Room(w, me) > BotNumbers.Now.BotVerticalFloor;
 
         /// <summary>
         /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is heat, and heat is a faster lock for it
@@ -233,8 +263,8 @@ namespace AllTheCircles.Sim
         private static bool LiningUp(Aircraft enemy, Aircraft me)
         {
             Vector3 to = me.Position - enemy.Position;
-            return enemy.Missiles > 0 && to.Length() < SimConfig.BotBurnerOffRange && Vector3.Dot(me.Forward, to) > 0f
-                && SimMath.Angle(enemy.Forward, to) < SimConfig.BotBurnerOff * SimMath.Deg2Rad;
+            return enemy.Missiles > 0 && (to.Length() < My(me).ColdRange || me.LockOnMe > My(me).ColdLock) && Vector3.Dot(me.Forward, to) > 0f
+                && SimMath.Angle(enemy.Forward, to) < My(me).ColdCone * SimMath.Deg2Rad;
         }
 
         /// <summary>
@@ -245,18 +275,21 @@ namespace AllTheCircles.Sim
         private static bool AvoidCollision(World w, Aircraft me, ref Vector3 desired)
         {
             if (SimConfig.CollisionScale <= 0f) return false;
-            float soonest = SimConfig.BotAvoidTime;
+            float soonest = BotNumbers.Now.BotAvoidTime;
             Vector3 push = Vector3.Zero;
+            bool late = BotNumbers.Now.DodgeMiss > 0f;
             foreach (var o in w.Aircraft)
             {
                 if (o == me || !o.Alive) continue;
+                if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
                 float t = -Vector3.Dot(p, v) / vv; // seconds to the closest point
-                if (t <= 0f || t >= soonest) continue;
+                bool ours = o.Team == me.Team;
+                if (t <= 0f || t >= (ours && soonest == BotNumbers.Now.BotAvoidTime ? BotNumbers.Now.TeamAvoidTime : soonest)) continue;
                 Vector3 miss = p + v * t; // where they'll be from us then
-                if (miss.Length() > SimConfig.BotAvoidMiss) continue;
+                if (miss.Length() > (ours ? BotNumbers.Now.TeamAvoidMiss : BotNumbers.Now.BotAvoidMiss)) continue;
                 soonest = t;
                 // Pull so they pass on the side they already would (each jet pushes the other way, so they diverge); dead
                 // on, break right, as both jets will: nose to nose, each turning to its own right takes them apart.
@@ -270,6 +303,53 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
+        /// Whether to dodge an enemy now, and which way: both paths flown on with the turn each is in, and only if they really meet,
+        /// at the last moment that still makes <see cref="BotNumbers.DodgeMiss"/> of room. Of pulling harder, letting go and rolling to
+        /// pull away from it, the one that makes the most room.
+        /// </summary>
+        private static bool Dodge(Aircraft me, Aircraft o, ref float soonest, out Vector3 to)
+        {
+            to = default;
+            Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
+            if (p.LengthSquared() > 1500f * 1500f) return false;
+            Vector3 mine = me.Acceleration, theirs = o.Acceleration;
+            float room = Room(p, v, theirs - mine, 0f, default, out float when), want = BotNumbers.Now.DodgeMiss;
+            if (room >= want || when >= soonest && soonest < BotNumbers.Now.BotAvoidTime) return false;
+            const float RollLag = 0.35f, PullLag = 0.12f;
+            float pull = Math.Min(Autopilot.LiftG(me, BotNumbers.Now.DodgeOver ? me.Body.Fbw.MaxAlpha * JetSense.OverShare : me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
+            Vector3 lift = mine + new Vector3(0, SimMath.G, 0), away = -(p + v * when + (theirs - mine) * (0.5f * when * when));
+            away -= Vector3.Dot(away, me.Forward) * me.Forward;
+            away = away.LengthSquared() > 4f ? Vector3.Normalize(away) : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
+            // What each way out does to our acceleration, and how long it takes to start.
+            Vector3 harder = me.Up * pull - lift, letGo = -lift + new Vector3(0, SimMath.G, 0), roll = away * pull - lift;
+            float early = BotNumbers.Now.DodgeEarly; // could it still wait this long?
+            // Only ways out on our side of it: theirs is the other one, and two jets that dodge the same way still meet.
+            float Gets(Vector3 extra, float lag) => Vector3.Dot(extra, away) > 0f ? Room(p, v, theirs - mine, lag + early, extra, out _) : 0f;
+            float a = Gets(harder, PullLag), b = Gets(letGo, PullLag), c = Gets(roll, RollLag);
+            float best = Math.Max(a, Math.Max(b, c));
+            if (best >= want) return false; // time yet
+            soonest = when;
+            if (best < room + 1f) best = c; // nothing helps by much: at least roll for it
+            to = best == a ? me.Up : best == b ? new Vector3(0, 0.001f, 0) : away;
+            return true;
+        }
+
+        /// <summary>The closest two jets come in the next seconds, theirs from ours, with an extra acceleration of ours from <paramref name="lag"/> on.</summary>
+        private static float Room(Vector3 p, Vector3 v, Vector3 a, float lag, Vector3 extra, out float when)
+        {
+            float least = float.MaxValue; when = 0f;
+            float close = -Vector3.Dot(p, v), end = close > 0f ? Math.Min(2f, close / Math.Max(v.LengthSquared(), 1f) * 1.5f + 0.1f) : 0.6f;
+            const int Steps = 24;
+            for (int i = 0; i <= Steps; i++)
+            {
+                float t = end * i / Steps, u = Math.Max(0f, t - lag);
+                float d = (p + v * t + a * (0.5f * t * t) - extra * (0.5f * u * u)).LengthSquared();
+                if (d < least) { least = d; when = t; }
+            }
+            return MathF.Sqrt(least);
+        }
+
+        /// <summary>
         /// The moment the pilot sees a missile, the burner goes off: heat feeds the missile's lock. It turns hard across it
         /// from <see cref="SimConfig.BotDefendTime"/> out, with a held burst of flares late. A Hard bot
         /// (<see cref="BotLevel.DefendsEarly"/>) turns from <see cref="SimConfig.BotBreakTime"/> or
@@ -279,14 +359,16 @@ namespace AllTheCircles.Sim
         private bool Defend(World w, Aircraft me, ref ControlInput input, out Vector3 desired, ref float speed)
         {
             desired = me.Forward;
+            var my = My(me);
             var m = me.Incoming;
             if (_reactingTo != m.Id)
             {
                 bool alert = _reactingTo >= 0; // already looking at another one
                 _reactingTo = m.Id;
-                _seesFlares = Level.FlareChance >= 1f || _rng.Chance(Level.FlareChance);
-                float reaction = _rng.Range(0.2f, 0.8f);
-                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) reaction = _rng.Range(1.5f, 4f); // looking the other way
+                _seesFlares = _level.FlareChance >= 1f || _rng.Chance(_level.FlareChance);
+                bool ready = me.LockOnMe >= my.AlertLock; // the bar on the HUD is up: finger on the button, eyes on them
+                float reaction = ready ? _rng.Range(0.25f, 0.5f) : _rng.Range(0.2f, 0.8f);
+                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * _level.LooksAway) && !ready) reaction = _rng.Range(1.5f, 4f); // looking the other way
                 if (!alert) _noticeAt = w.Time + reaction;
                 Vector3 bearing = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(bearing, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
@@ -298,26 +380,35 @@ namespace AllTheCircles.Sim
             // short window late in the shot, as the warning shows it, with no reaction delay, since the HUD calls it.
             var fl = WeaponDefs.Flare;
             bool seen = w.Time >= _noticeAt;
-            bool press = Level.DefendsEarly ? seen && FlaresDue(me) : me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast;
+            bool press = _level.DefendsEarly ? seen && FlaresDue(me) : me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast;
             input.Flares = _seesFlares && press && me.Flares > 0;
             if (!seen) return false;
             _evading = true;
             float t = me.IncomingTime;
             Vector3 toMissile = m.Position - me.Position;
             // Just launched, a missile hardly closes and its time reads far too long: near enough, it counts as on its way.
-            bool breaks = Level.DefendsEarly && (t <= SimConfig.BotBreakTime || toMissile.Length() <= SimConfig.BotBreakRange);
-            if (t > SimConfig.BotDefendTime && !breaks) return false;
+            bool breaks = _level.DefendsEarly && (t <= my.BreakTime || toMissile.Length() <= my.BreakRange);
+            if (t > my.DefendTime && !breaks) return false;
+            // Flares enough for this one, and a turn already hard across it: the fight goes on.
+            if (my.FightOn > 0f && m.Lock * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
 
-            speed = me.BestTurnSpeed * 0.9f; // the best turn, on dry power
+            speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
             Vector3 beam = SimMath.Yaw(from, _breakSide * MathF.PI * 0.5f);
-            Vector3 way = t < 1.3f ? SimMath.SafeNormalize(from * 0.7f + beam, beam) : beam; // at the end, break across its nose
-            desired = SimMath.SafeNormalize(way + new Vector3(0, -0.12f, 0), me.Forward);
+            Vector3 way = t < my.LateTime ? SimMath.SafeNormalize(from * my.LateNose + beam, beam) : my.BreakNose == 0f ? beam : SimMath.SafeNormalize(from * my.BreakNose + beam, beam); // at the end, break across its nose
+            desired = SimMath.SafeNormalize(way + new Vector3(0, my.BreakUp, 0), me.Forward);
+            if (t < my.QuickTime)
+            {
+                // No time to roll: pull now, the way the wings already lie, so far as that is across its path to us.
+                Vector3 sight = SimMath.SafeNormalize(toMissile, me.Forward);
+                Vector3 across = me.Up - Vector3.Dot(me.Up, sight) * sight;
+                if (across.Length() > 0.5f) desired = SimMath.SafeNormalize(me.Forward + me.Up * 2f, me.Forward);
+            }
             if (Style.Guns) // a snap shot if the break swings the nose across someone
             {
                 var tg = PickTarget(w, me);
                 if (tg != null && Vector3.Distance(tg.Position, me.Position) < 1100f
-                    && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < 2f * SimMath.Deg2Rad) input.FireGun = true;
+                    && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < my.SnapCone * SimMath.Deg2Rad) input.FireGun = true;
             }
             return true;
         }
@@ -329,16 +420,18 @@ namespace AllTheCircles.Sim
         /// </summary>
         private bool FlaresDue(Aircraft me)
         {
-            foreach (var m in me.AllIncoming) if (m.Id == _flaringAt) return true;
+            foreach (var m in me.AllIncoming)
+                if (m.Id == _flaringAt && (Vector3.Distance(m.Position, me.Position) < My(me).FlareHold || m.TimeToImpact(me) < 90f)) return true;
             _flaringAt = -1;
+            var my = My(me);
             foreach (var m in me.AllIncoming)
             {
                 float t = m.TimeToImpact(me), d = Vector3.Distance(m.Position, me.Position);
-                bool due = t < WeaponDefs.Flare.BotFirst;
-                if (!due && d < WeaponDefs.Flare.BotFarthest)
+                bool due = t < my.FlareFirst;
+                if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t, d) < (m.Lock + fed) * WeaponDefs.Flare.BotMargin;
+                    due = FlareDrain(t, d) < (m.Lock + fed) * my.FlareMargin;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
@@ -346,18 +439,90 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>The lock a held flare button takes off a missile this many seconds and metres away, by the time it arrives.</summary>
-        private static float FlareDrain(float time, float distance)
+        private static float FlareDrain(float time, float distance, int pairs = 1000, int burning = 0)
         {
             var k = WeaponDefs.Lock;
             float every = WeaponDefs.Flare.Interval + SimConfig.Dt; // the button's pairs come a tick late
             float most = MathF.Pow(k.FlareBurst, (int)(WeaponDefs.Flare.BurnTime / every));
-            float sum = 0f, stack = 1f;
-            for (float t = time; t > 0f; t -= every)
+            float sum = 0f, stack = Math.Min(most, MathF.Pow(k.FlareBurst, burning));
+            for (float t = time; t > 0f && pairs-- > 0; t -= every)
             {
                 sum += World.FlareChunk(distance * t / time, stack);
                 stack = Math.Min(most, stack * k.FlareBurst);
             }
             return sum;
+        }
+
+        // ---------------------------------------------------------------- missiles
+
+        /// <summary>This jet's own missile and defence numbers.</summary>
+        private static Arms My(Aircraft me) => me.Type == AircraftType.RateJet ? BotNumbers.Now.Rate : BotNumbers.Now.Radius;
+
+        private int _seenFlare = -1, _flareFoe = -1, _flaresUsed, _flaresBurning;
+        private float _lastShot = -100f;
+
+        /// <summary>
+        /// Counts the flares the enemy burns in sight of us, as a player can: they start with a known load. What it dropped unseen
+        /// it is still believed to have.
+        /// </summary>
+        private void WatchFlares(World w, Aircraft me, Aircraft t)
+        {
+            if (_flareFoe != t.Id) { _flareFoe = t.Id; _flaresUsed = 0; }
+            _flaresBurning = 0;
+            int newest = _seenFlare;
+            bool seen = me.KnownContacts.Contains(t.Id);
+            foreach (var f in w.Flares)
+            {
+                if (f.OwnerId != t.Id) continue;
+                _flaresBurning++;
+                if (seen && f.Id > _seenFlare) { _flaresUsed++; newest = Math.Max(newest, f.Id); }
+            }
+            _seenFlare = newest;
+        }
+
+        /// <summary>
+        /// Whether a missile now is worth one of the four: lock enough, near enough, room after the last one, and more lock than
+        /// its target can flare off in the time it takes to get there; or so much lock that it must defend for a while whatever happens.
+        /// </summary>
+        private bool Worth(World w, Aircraft me, Aircraft t)
+        {
+            var my = My(me);
+            float d = Vector3.Distance(me.Position, t.Position);
+            // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
+            bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
+            if (me.Lock < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
+            Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
+            if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
+            if (my.SureShare <= 0f || loose) return true;
+            // About how long it flies: the closing speed there is and what the motor adds.
+            float vc = Vector3.Dot(me.Velocity - t.Velocity, dir);
+            float time = (-vc + MathF.Sqrt(Math.Max(vc * vc + 2f * MotorPush * d, 0f))) / MotorPush;
+            int left = Math.Max(0, t.Def.Flares - _flaresUsed);
+            float off = FlareDrain(Math.Max(time - my.SureReact, 0f), d, left / 2, _flaresBurning / 2);
+            return me.Lock > off * my.SureShare || me.Lock >= my.DrawLock || SimMath.Angle(t.Forward, -dir) < my.DrawNose * SimMath.Deg2Rad;
+        }
+
+        /// <summary>Not too many in the air at it already, nor too soon after the last.</summary>
+        private bool RoomFor(World w, Aircraft me, Aircraft t, bool ripple)
+        {
+            int flying = MissilesOn(w, me, t);
+            return flying < Math.Max(ripple ? 2 : 1, My(me).InFlight) && (flying == 0 || w.Time - _lastShot >= My(me).SalvoGap);
+        }
+
+        private const float MotorPush = 75f; // m/s², a missile's push less its drag while it burns
+
+        /// <summary>The HUD shows an armed enemy's lock on us: near enough, a few flares are in the air before its missile is.</summary>
+        private bool PreFlare(World w, Aircraft me)
+        {
+            var my = My(me);
+            if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
+            var t = PickTarget(w, me);
+            if (t == null) return false;
+            Vector3 to = me.Position - t.Position;
+            if (to.Length() > my.PreRange || SimMath.Angle(t.Forward, to) > 20f * SimMath.Deg2Rad) return false;
+            int burning = 0;
+            foreach (var f in w.Flares) if (f.OwnerId == me.Id) burning++;
+            return burning < 2f * my.PreKeep;
         }
 
         // ---------------------------------------------------------------- fighting
@@ -374,6 +539,7 @@ namespace AllTheCircles.Sim
                 score *= 1f + 0.5f * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI;
                 if (t.Speed < t.BestTurnSpeed * 0.8f) score *= 0.8f; // easy meat
                 if (id == me.LockTargetId) score *= 0.75f;
+                if (_team) score *= TeamWorth(w, me, t);
                 if (score < bestScore) { bestScore = score; best = t; }
             }
             return best;
@@ -402,17 +568,17 @@ namespace AllTheCircles.Sim
             // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
             // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
-            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f)
+            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f && Worth(w, me, locked))
             {
-                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + (edge.Ripple ? 0f : think); }
-                if (w.Time >= _fireAt && MissilesOn(w, me, locked) < (edge.Ripple ? 2 : 1)) { input.FireMissile = true; _fireAt = 0f; }
+                if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * _level.MissileThink; _fireAt = w.Time + (edge.Ripple ? 0f : think); }
+                if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= BotNumbers.Now.TeamShots) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
             }
             else _fireAt = 0f;
 
             // Guns: point the nose at the lead and fire when it's there.
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
-            if (Style.Guns && d < 1100f && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
-                && !(SimConfig.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < SimConfig.BotNoHeadOn * SimMath.Deg2Rad))
+            if (Style.Guns && d < BotNumbers.Now.GunRange && SimMath.Angle(me.Forward, lead) < _level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
+                && !(BotNumbers.Now.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < BotNumbers.Now.BotNoHeadOn * SimMath.Deg2Rad))
                 input.FireGun = true;
 
             // Stalemate: no shot for a while in a turning fight. With missiles left, run out at full power to get room and
@@ -421,51 +587,55 @@ namespace AllTheCircles.Sim
             // close in), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
-            bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < SimConfig.BotNearShot * SimMath.Deg2Rad
-                || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotNearShot * SimMath.Deg2Rad);
+            bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < BotNumbers.Now.BotNearShot * SimMath.Deg2Rad
+                || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < BotNumbers.Now.BotNearShot * SimMath.Deg2Rad);
             if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
             if (edge.Slash && me.KnownContacts.Contains(target.Id)) { _tally = target; _tallySeen = w.Time; }
+            if (!BotNumbers.Now.PlanLeaves) _extendUntil = 0f;
             if (_extendUntil > w.Time)
             {
                 // A slashing run is over at its range, or once it stops opening the range: chased, it only shows them its tail.
-                bool runDone = _slashRun && w.Time - (_extendUntil - SimConfig.ExtendTime) > SimConfig.BotSlashRunMin && closing > 0f;
-                if (runDone || d > (_slashRun ? SimConfig.ExtendRange : SimConfig.BotExtendRunRange)) _extendUntil = 0f;
+                bool runDone = _slashRun && w.Time - (_extendUntil - BotNumbers.Now.ExtendTime) > BotNumbers.Now.BotSlashRunMin && closing > 0f;
+                if (runDone || d > (_slashRun ? BotNumbers.Now.ExtendRange : BotNumbers.Now.BotExtendRunRange)) _extendUntil = 0f;
                 else
                 {
                     _lastChance = w.Time; Extending = true;
-                    speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, _slashRun ? 4f : SimConfig.BotExtendG);
+                    speed = 1000f; burner = !Style.DryRun; maxG = Math.Min(maxG, _slashRun ? 4f : BotNumbers.Now.BotExtendG);
                     bool low = Autopilot.Room(w, me) < 1500f;
                     float climb = low ? 0.25f : 0.08f; // low: get away from the ground too
                     Vector3 run;
                     if (_slashRun)
                     {
-                        run = SlashRun(me, to, SimConfig.BotSlashRunAngle);
-                        climb = Math.Max(climb, SimConfig.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
+                        run = SlashRun(me, to, BotNumbers.Now.BotSlashRunAngle);
+                        climb = Math.Max(climb, BotNumbers.Now.BotSlashClimb); // a zoom: the speed goes into height, kept for the next pass
                     }
                     else
                     {
                         // A stalemate run (#155). Straight away and level it is the run as it always was: the heading m long,
                         // so the climb share above is next to nothing. Otherwise a unit heading, with the run's own climb or dive.
-                        if (SimConfig.BotExtendRunAngle >= 180f && SimConfig.BotExtendPitch == 0f) run = SimMath.Flat(-to);
+                        if (BotNumbers.Now.BotExtendRunAngle >= 180f && BotNumbers.Now.BotExtendPitch == 0f) run = SimMath.Flat(-to);
                         else
                         {
-                            run = SimConfig.BotExtendRunAngle >= 180f ? SimMath.SafeNormalize(SimMath.Flat(-to), -me.Forward) : SlashRun(me, to, SimConfig.BotExtendRunAngle);
-                            climb = low ? Math.Max(SimConfig.BotExtendPitch, 0.25f) : SimConfig.BotExtendPitch;
+                            run = BotNumbers.Now.BotExtendRunAngle >= 180f ? SimMath.SafeNormalize(SimMath.Flat(-to), -me.Forward) : SlashRun(me, to, BotNumbers.Now.BotExtendRunAngle);
+                            climb = low ? Math.Max(BotNumbers.Now.BotExtendPitch, 0.25f) : BotNumbers.Now.BotExtendPitch;
                         }
-                        if (d < SimConfig.BotExtendDryRange) burner = false; // no plume for their seeker until out of its reach
+                        if (d < BotNumbers.Now.BotExtendDryRange) burner = false; // no plume for their seeker until out of its reach
                     }
                     return SimMath.SafeNormalize(run + new Vector3(0, climb, 0), me.Forward);
                 }
             }
-            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > Patience && d < SimConfig.ExtendRange * 0.6f
-                     && (!Style.Tactics || w.Time - _lastChance > Patience * SimConfig.BotExtendWait
-                         || SimMath.Angle(target.Forward, -to) > SimConfig.BotExtendAngle * SimMath.Deg2Rad))
+            else if (slashOut || (Style.Missiles && me.Missiles > 0 || Style.Tactics && Style.Guns) && w.Time - _lastChance > Patience && d < BotNumbers.Now.ExtendRange * 0.6f
+                     && (!Style.Tactics || w.Time - _lastChance > Patience * BotNumbers.Now.BotExtendWait
+                         || SimMath.Angle(target.Forward, -to) > BotNumbers.Now.BotExtendAngle * SimMath.Deg2Rad))
             {
-                _extendUntil = w.Time + SimConfig.ExtendTime;
+                _extendUntil = w.Time + BotNumbers.Now.ExtendTime;
                 _slashRun = slashOut;
                 _slashIn = false;
             }
+
+            if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (d < BotNumbers.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
@@ -473,30 +643,34 @@ namespace AllTheCircles.Sim
             // Energy: fight near the best turn speed. Burn to get there, or to run someone down.
             speed = best * 1.05f;
             burner = me.Speed < best * 0.95f || (behind && d > 1500f && closing < 40f);
-            if (edge.Slash) { speed = best * SimConfig.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
+            if (edge.Slash) { speed = best * BotNumbers.Now.BotSlashSpeed; burner = me.Speed < speed; } // keep the speed it fights with
             if (ownCircle && _firstPass < 0f && closing > 0f && offNose < 0.6f)
             {
                 // On the way in: the speed of this jet's best 180, to spend in the first turn.
-                speed = best * (edge.Tight ? SimConfig.BotTightArrive : SimConfig.BotRateArrive);
+                speed = best * (edge.Tight ? BotNumbers.Now.BotTightArrive : BotNumbers.Now.BotRateArrive);
                 burner = me.Speed < speed;
             }
             if (behind && d < 900f && closing > 60f) speed = target.Speed; // don't overshoot
             // Slow: the classic bot eases off, since a full pull only bleeds more. A tactics bot doesn't while it has the
             // height to dive for speed (Tactics may ease it by BotPullDepth, by default not at all): an eased pull loses the
             // race to point at the next merge. Low, a full pull at the stall can sink it into the ground.
-            if (me.Speed < best * 0.8f && (!Style.Tactics || Autopilot.Room(w, me) < SimConfig.BotVerticalFloor))
+            if (me.Speed < best * 0.8f && (!Style.Tactics || Autopilot.Room(w, me) < BotNumbers.Now.BotVerticalFloor))
                 maxG = Math.Min(maxG, 5f);
-            bool rateTurn = ownCircle && edge.Rate && _same > SimConfig.BotCircleSure && !nearShot;
+            bool rateTurn = ownCircle && edge.Rate && _same > BotNumbers.Now.BotCircleSure && !nearShot;
             if (rateTurn)
             {
                 // Two circles: the long turn goes to whoever keeps the speed.
-                speed = best * SimConfig.BotRateHold;
+                speed = best * BotNumbers.Now.BotRateHold;
                 burner = me.Speed < speed;
-                if (me.Speed < best * SimConfig.BotRateEase) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
+                if (me.Speed < best * BotNumbers.Now.BotRateEase) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
             }
             if (ownCircle && edge.Rate && me.Speed > best * 0.9f) maxG = me.Body.Fbw.MaxG;
 
-            if (Style.Tactics && !(SimMath.Angle(me.Forward, lead) < Level.PressOn * SimMath.Deg2Rad) && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
+            if (Style.Tactics && !(SimMath.Angle(me.Forward, lead) < _level.PressOn * SimMath.Deg2Rad) && Jink(w, me, target, d, dir, out Vector3 away)) { Jinking = true; maxG = Math.Max(maxG, 9f); return away; }
+
+            var man = Situation(me, target, d, dir, lead, offNose);
+            if (GunsDefence(w, me, target, d, dir, lead, out Vector3 dodge)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best * 0.8f; return dodge; }
+            if (Unload(w, me, target, d, dir, man, ref speed, ref burner, ref maxG, out Vector3 dive)) return dive;
 
             Wobble(w);
             Vector3 aim = Style.Guns && d < 1600f ? lead : SimMath.SafeNormalize(to + target.Velocity * Math.Min(d / 600f, 4f), dir);
@@ -514,15 +688,15 @@ namespace AllTheCircles.Sim
             // Too fast to turn inside them: trade speed for height while turning (a high yo-yo).
             else if (d < 3000f && offNose > 0.5f && me.Speed > best * 1.4f)
                 aim = SimMath.SafeNormalize(dir + new Vector3(0, 0.8f, 0), dir);
-            if (Style.PunishSlow && !nearShot && d > 1100f && target.Speed < SimConfig.BotPunishSlow * target.BestTurnSpeed
-                && SimMath.Angle(target.Forward, -dir) < SimConfig.BotPunishCone * SimMath.Deg2Rad)
+            if (Style.PunishSlow && !nearShot && d > 1100f && target.Speed < BotNumbers.Now.BotPunishSlow * target.BestTurnSpeed
+                && SimMath.Angle(target.Forward, -dir) < BotNumbers.Now.BotPunishCone * SimMath.Deg2Rad)
             {
                 // It has sold its speed to point at us: don't meet that nose. Keep it on the beam, climb, keep our speed;
                 // it has to dive to fly again, and then its nose is off us.
                 Vector3 beam = SimMath.Flat(Vector3.Cross(Vector3.UnitY, dir));
                 if (Vector3.Dot(beam, me.Forward) < 0f) beam = -beam;
                 speed = 1000f; burner = true;
-                return SimMath.SafeNormalize(SimMath.SafeNormalize(beam, me.Forward) + new Vector3(0f, SimConfig.BotPunishClimb, 0f), me.Forward);
+                return SimMath.SafeNormalize(SimMath.SafeNormalize(beam, me.Forward) + new Vector3(0f, BotNumbers.Now.BotPunishClimb, 0f), me.Forward);
             }
             if (Style.Circle != 0)
             {
@@ -530,7 +704,7 @@ namespace AllTheCircles.Sim
                 // jet passed on (toward its tail), one-circle away from it. Held only until the nose is back within 90 deg.
                 if (_prevClosing > 0f && closing <= 0f && d < 2000f) _circleSense = (Vector3.Dot(me.Right, dir) >= 0f ? 1f : -1f) * Style.Circle;
                 _prevClosing = closing;
-                if (_circleSense != 0f && (offNose < SimConfig.BotCircleRelease * SimMath.Deg2Rad || d > SimConfig.BotCircleRange)) _circleSense = 0f;
+                if (_circleSense != 0f && (offNose < BotNumbers.Now.BotCircleRelease * SimMath.Deg2Rad || d > BotNumbers.Now.BotCircleRange)) _circleSense = 0f;
                 if (_circleSense != 0f && !nearShot)
                 {
                     float natural = Vector3.Dot(me.Right, aim) >= 0f ? 1f : -1f;
@@ -538,7 +712,9 @@ namespace AllTheCircles.Sim
                         aim = SimMath.SafeNormalize(SimMath.Flat(me.Right) * _circleSense + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
                 }
             }
-            if (ownCircle && _way != 0f && !nearShot && d < SimConfig.BotCircleRange && offNose > SimConfig.BotCircleHold * SimMath.Deg2Rad)
+            bool scissors = Scissors(target, d, closing, man, ref speed, ref burner);
+            if (man != Man.None) aim = Maneuver(w, me, target, d, dir, aim, man, scissors || rateTurn, ref speed, ref burner, ref maxG);
+            if (ownCircle && _way != 0f && BotNumbers.Now.HoldWay > 0.5f && !scissors && !nearShot && d < BotNumbers.Now.BotCircleRange && offNose > BotNumbers.Now.BotCircleHold * SimMath.Deg2Rad)
             {
                 // Keep turning the way we are going round: a reversal costs the roll, the speed and the sight of them.
                 Vector3 path = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward);
@@ -547,18 +723,18 @@ namespace AllTheCircles.Sim
                     aim = SimMath.SafeNormalize(SimMath.Yaw(path, _way * MathF.PI * 0.5f) + new Vector3(0f, Math.Clamp(aim.Y, -0.5f, 0.5f), 0f), me.Forward);
             }
             // Speed to spare: tilt the turn upward, where the slower jet can't follow.
-            if (rateTurn && offNose > 1f && me.Speed > best * SimConfig.BotRateEase)
-                aim = SimMath.SafeNormalize(aim + new Vector3(0f, SimConfig.BotRateZoom, 0f), aim);
+            if (rateTurn && offNose > 1f && me.Speed > best * BotNumbers.Now.BotRateEase)
+                aim = SimMath.SafeNormalize(aim + new Vector3(0f, BotNumbers.Now.BotRateZoom, 0f), aim);
             if (Style.RateFight)
             {
-                bool shotNow = d < 1100f && SimMath.Angle(me.Forward, lead) < SimConfig.BotShotCone * SimMath.Deg2Rad;
-                if (me.Speed < best * SimConfig.BotRateFloor) _rebuild = true;
-                else if (me.Speed > best * SimConfig.BotRateResume) _rebuild = false;
+                bool shotNow = d < 1100f && SimMath.Angle(me.Forward, lead) < BotNumbers.Now.BotShotCone * SimMath.Deg2Rad;
+                if (me.Speed < best * BotNumbers.Now.BotRateFloor) _rebuild = true;
+                else if (me.Speed > best * BotNumbers.Now.BotRateResume) _rebuild = false;
                 if (_rebuild && !shotNow)
                 {
                     // Out of speed: unload and run, a little nose low, on the burner, until it is back. Turning slow is their fight.
                     speed = 1000f; burner = true; maxG = Math.Min(maxG, 2.5f);
-                    Vector3 run = SimMath.Flat(me.Forward) - Vector3.UnitY * (Autopilot.Room(w, me) > SimConfig.BotVerticalFloor ? 0.2f : 0f);
+                    Vector3 run = SimMath.Flat(me.Forward) - Vector3.UnitY * (Autopilot.Room(w, me) > BotNumbers.Now.BotVerticalFloor ? 0.2f : 0f);
                     return SimMath.SafeNormalize(run, me.Forward);
                 }
                 if (!shotNow && me.Speed < best * 1.1f)
@@ -572,11 +748,36 @@ namespace AllTheCircles.Sim
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
         }
 
+        private readonly Foresight _ahead = new Foresight();
+
+        /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
+        private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
+        {
+            var c = BotNumbers.Now;
+            SeeOthers(w, me, target);
+            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
+            Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
+            Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
+                out Vector3 want, out bool pull, out float g, out burner);
+            speed = burner ? 1000f : me.BestTurnSpeed * 1.05f;
+            maxG = g < 0f ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : g;
+            _over = Foresight.IsOver(mv); _brake = Foresight.Brakes(mv);
+            bool shot = d < 1300f && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
+            if (mv is Foresight.Move.Lead or Foresight.Move.OverLead or Foresight.Move.BrakeLead || shot)
+            {
+                Wobble(w);
+                _deep = shot;
+                Vector3 aim = d < 1600f ? AimAhead(w, lead) : want;
+                return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+            }
+            return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
+        }
+
         /// <summary>The wander of a pilot's aim, picked anew about once a second.</summary>
         private void Wobble(World w)
         {
             if (w.Time < _nextWobble) return;
-            float wobble = Level.Wobble * SimMath.Lerp(3f, 0.5f, Skill) * SimMath.Deg2Rad;
+            float wobble = _level.Wobble * SimMath.Lerp(3f, 0.5f, Skill) * SimMath.Deg2Rad;
             _nextWobble = w.Time + _rng.Range(0.4f, 1.2f);
             _aimYaw = _rng.Range(-wobble, wobble);
             _aimPitch = _rng.Range(-wobble, wobble);
@@ -613,16 +814,16 @@ namespace AllTheCircles.Sim
             {
                 _firstPass = w.Time;
                 _way = Vector3.Dot(Vector3.Cross(Vector3.UnitY, path), dir) >= 0f ? 1f : -1f;
-                _settleAt = w.Time + _rng.Range(0f, SimConfig.BotCircleSettle);
+                _settleAt = w.Time + _rng.Range(0f, BotNumbers.Now.BotCircleSettle);
             }
-            else if (_firstPass >= 0f && _settleAt < 0f && _wasClosing > 0f && closing <= 0f && d < 1500f && w.Time - _firstPass > SimConfig.BotCircleAgain)
-                _settleAt = w.Time + _rng.Range(0f, SimConfig.BotCircleSettle); // a later pass: both can choose again
+            else if (_firstPass >= 0f && _settleAt < 0f && _wasClosing > 0f && closing <= 0f && d < 1500f && w.Time - _firstPass > BotNumbers.Now.BotCircleAgain)
+                _settleAt = w.Time + _rng.Range(0f, BotNumbers.Now.BotCircleSettle); // a later pass: both can choose again
             _wasClosing = closing;
             // In their kind of fight for a while, and their nose too far round to punish the roll: reverse into ours.
-            bool wrong = _firstPass >= 0f && w.Time - _firstPass > SimConfig.BotCircleAgain && _same * (edge.Rate ? 1f : -1f) < -SimConfig.BotCircleSure;
+            bool wrong = _firstPass >= 0f && w.Time - _firstPass > BotNumbers.Now.BotCircleAgain && _same * (edge.Rate ? 1f : -1f) < -BotNumbers.Now.BotCircleSure;
             _wrongFor = wrong ? _wrongFor + SimConfig.Dt : 0f;
-            if (_wrongFor > SimConfig.BotCircleSwitch && !nearShot && Math.Abs(theirs) > Turning
-                && SimMath.Angle(target.Forward, -dir) > SimConfig.BotCircleSwitchNose * SimMath.Deg2Rad)
+            if (_wrongFor > BotNumbers.Now.BotCircleSwitch && !nearShot && Math.Abs(theirs) > Turning
+                && SimMath.Angle(target.Forward, -dir) > BotNumbers.Now.BotCircleSwitchNose * SimMath.Deg2Rad)
             {
                 _way = Math.Sign(theirs) * (edge.Rate ? 1f : -1f);
                 _wrongFor = 0f;
@@ -634,29 +835,29 @@ namespace AllTheCircles.Sim
                 _settleAt = -1f;
             }
             if (Math.Abs(theirs) > Turning && Math.Abs(ours) > Turning)
-                _same += ((Math.Sign(theirs) == Math.Sign(ours) ? 1f : -1f) - _same) * SimConfig.Dt / SimConfig.BotCircleSense;
-            _limiterOff = Level.LimiterOff && edge.Tight && _firstPass >= 0f && w.Time - _firstPass < SimConfig.BotLimiterOff && _same < 0f;
+                _same += ((Math.Sign(theirs) == Math.Sign(ours) ? 1f : -1f) - _same) * SimConfig.Dt / BotNumbers.Now.BotCircleSense;
+            _limiterOff = _level.LimiterOff && edge.Tight && _firstPass >= 0f && w.Time - _firstPass < BotNumbers.Now.BotLimiterOff && _same < 0f;
 
             if (edge.Rate)
             {
                 // Slow in one small circle with their nose coming round behind us: that turn is theirs. Leave it upward, on thrust they lack.
-                bool trapped = d < SimConfig.BotTrapRange && offNose > 1.2f && SimMath.Angle(target.Forward, -dir) < 0.8f
-                    && me.Speed < best * 0.9f && target.Speed < me.Speed && _same > 2f * SimConfig.BotCircleSure;
+                bool trapped = d < BotNumbers.Now.BotTrapRange && offNose > 1.2f && SimMath.Angle(target.Forward, -dir) < 0.8f
+                    && me.Speed < best * 0.9f && target.Speed < me.Speed && _same > 2f * BotNumbers.Now.BotCircleSure;
                 _trappedFor = trapped ? _trappedFor + SimConfig.Dt : 0f;
-                if (_trappedFor > SimConfig.BotTrapTime) { _escapeUntil = w.Time + SimConfig.BotTrapRun; _trappedFor = 0f; }
+                if (_trappedFor > BotNumbers.Now.BotTrapTime) { _escapeUntil = w.Time + BotNumbers.Now.BotTrapRun; _trappedFor = 0f; }
                 if (w.Time < _escapeUntil && d < 1100f)
                 {
                     speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; Extending = true;
-                    desired = SimMath.SafeNormalize(path * (1f - SimConfig.BotTrapClimb) + new Vector3(0f, SimConfig.BotTrapClimb, 0f), me.Forward);
+                    desired = SimMath.SafeNormalize(path * (1f - BotNumbers.Now.BotTrapClimb) + new Vector3(0f, BotNumbers.Now.BotTrapClimb, 0f), me.Forward);
                     return true;
                 }
             }
 
             // Our circle, our nose on them, theirs well off us and no shot yet: start round before the pass, to come out behind.
-            bool suits = edge.Rate ? _same > SimConfig.BotCircleSure : _same < -SimConfig.BotCircleSure;
-            float early = edge.Rate ? SimConfig.BotRateLeadTurn : SimConfig.BotTightLeadTurn;
+            bool suits = edge.Rate ? _same > BotNumbers.Now.BotCircleSure : _same < -BotNumbers.Now.BotCircleSure;
+            float early = edge.Rate ? BotNumbers.Now.BotRateLeadTurn : BotNumbers.Now.BotTightLeadTurn;
             if (suits && _way != 0f && closing > 0f && !nearShot && offNose < 1f && d / Math.Max(closing, 1f) < early
-                && SimMath.Angle(target.Forward, -dir) > SimConfig.BotLeadTurnOff * SimMath.Deg2Rad)
+                && SimMath.Angle(target.Forward, -dir) > BotNumbers.Now.BotLeadTurnOff * SimMath.Deg2Rad)
             {
                 speed = best * 1.3f; burner = true; maxG = me.Body.Fbw.MaxG;
                 desired = SimMath.Yaw(path, _way * MathF.PI * 0.5f);
@@ -673,9 +874,9 @@ namespace AllTheCircles.Sim
         /// </summary>
         private bool SlashDone(Aircraft me, Aircraft target, float d, float closing, bool shooting)
         {
-            if (d < SimConfig.BotSlashPass) _slashIn = true;
+            if (d < BotNumbers.Now.BotSlashPass) _slashIn = true;
             return _slashIn && closing < 0f && !shooting
-                && SimMath.Angle(target.Forward, me.Position - target.Position) > SimConfig.BotSlashAngle * SimMath.Deg2Rad;
+                && SimMath.Angle(target.Forward, me.Position - target.Position) > BotNumbers.Now.BotSlashAngle * SimMath.Deg2Rad;
         }
 
         /// <summary>
@@ -684,7 +885,7 @@ namespace AllTheCircles.Sim
         /// keeps fighting them; then they are lost like any other contact.
         /// </summary>
         private Aircraft Tally(World w) =>
-            _tally != null && _tally.Alive && w.Time - _tallySeen < SimConfig.BotSlashTally ? _tally : null;
+            _tally != null && _tally.Alive && w.Time - _tallySeen < BotNumbers.Now.BotSlashTally ? _tally : null;
 
         /// <summary>
         /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
@@ -710,8 +911,8 @@ namespace AllTheCircles.Sim
         {
             away = me.Forward;
             bool headOn = Vector3.Dot(target.Forward, dir) < -0.9f && Vector3.Dot(me.Forward, dir) > 0.9f;
-            if (headOn && d < SimConfig.BotJinkRange
-                && SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < SimConfig.BotJinkCone * SimMath.Deg2Rad)
+            if (headOn && d < BotNumbers.Now.BotJinkRange
+                && SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < BotNumbers.Now.BotJinkCone * SimMath.Deg2Rad)
             {
                 if (w.Time >= _jinkUntil) // a new jink: pick its side once, so the pull doesn't flip as the jets pass
                 {
@@ -720,9 +921,9 @@ namespace AllTheCircles.Sim
                     float side = Vector3.Dot(target.Position - me.Position, right) >= 0f ? 1f : -1f;
                     _jinkSide = SimMath.SafeNormalize(right * side + up * 0.5f, up);
                 }
-                _jinkUntil = w.Time + SimConfig.BotJinkHold;
+                _jinkUntil = w.Time + BotNumbers.Now.BotJinkHold;
             }
-            if (w.Time >= _jinkUntil || d > SimConfig.BotJinkRange) return false;
+            if (w.Time >= _jinkUntil || d > BotNumbers.Now.BotJinkRange) return false;
             away = SimMath.SafeNormalize(me.Forward + _jinkSide * 2f, me.Forward); // well off the nose: a full pull
             return true;
         }
@@ -742,7 +943,7 @@ namespace AllTheCircles.Sim
             float step = tracking ? SimMath.Angle(was, aim) : 0f;
             if (step < 1e-5f || step > 0.2f) return aim;
             Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
-            float ahead = MathF.Atan(step / since * SimConfig.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
+            float ahead = MathF.Atan(step / since * BotNumbers.Now.BotAimAhead * _level.AimAhead); // never past a right angle, however fast it sweeps
             return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
         }
 
@@ -752,7 +953,7 @@ namespace AllTheCircles.Sim
         /// so point at them now rather than drop the nose for speed.
         /// </summary>
         private static bool Remerge(Aircraft target, Vector3 dir, float d) =>
-            d < SimConfig.BotRemergeRange && SimMath.Angle(target.Forward, -dir) < SimConfig.BotRemergeAngle * SimMath.Deg2Rad;
+            d < BotNumbers.Now.BotRemergeRange && SimMath.Angle(target.Forward, -dir) < BotNumbers.Now.BotRemergeAngle * SimMath.Deg2Rad;
 
         /// <summary>
         /// Turning-fight tactics on top of pointing at the lead (<see cref="BotStyle.Tactics"/>). Behind a turning target and
@@ -769,17 +970,17 @@ namespace AllTheCircles.Sim
             float best = me.BestTurnSpeed;
             float tail = Vector3.Dot(target.Forward, dir); // 1: dead astern of them, -1: head on
             float leadOff = SimMath.Angle(me.Forward, lead);
-            bool shot = leadOff < SimConfig.BotShotCone * SimMath.Deg2Rad && d < 1600f; // the gun is nearly there: take it
+            bool shot = leadOff < BotNumbers.Now.BotShotCone * SimMath.Deg2Rad && d < 1600f; // the gun is nearly there: take it
             deep = shot;
 
-            if (tail > 0.2f && d < SimConfig.BotLagRange)
+            if (tail > 0.2f && d < BotNumbers.Now.BotLagRange)
             {
                 Vector3 acc = target.Acceleration;
                 float pulling = (acc - target.Forward * Vector3.Dot(acc, target.Forward)).Length() / SimMath.G;
                 // 15°: inside that the lead is a nudge away, so chase it.
-                if (pulling > SimConfig.BotLagTurnG && closing > SimConfig.BotLagClosure && leadOff > 15f * SimMath.Deg2Rad)
+                if (pulling > BotNumbers.Now.BotLagTurnG && closing > BotNumbers.Now.BotLagClosure && leadOff > 15f * SimMath.Deg2Rad)
                 {
-                    Vector3 lag = target.Position - target.Velocity * SimConfig.BotLagTime;
+                    Vector3 lag = target.Position - target.Velocity * BotNumbers.Now.BotLagTime;
                     aim = SimMath.SafeNormalize(lag - me.Position, dir);
                     burner = false;
                     speed = Math.Min(speed, best);
@@ -789,7 +990,7 @@ namespace AllTheCircles.Sim
 
             // A gun solution already on the nose is tracked at whatever g it takes, whatever the rule: that is shooting, not a
             // choice of how to spend the energy.
-            bool tracking = leadOff < SimConfig.BotNearShot * SimMath.Deg2Rad && d < 1100f;
+            bool tracking = leadOff < BotNumbers.Now.BotNearShot * SimMath.Deg2Rad && d < 1100f;
             bool sellOut = rule == PullRule.Limit || tracking || rule == PullRule.Situational && SellOut(me, target, lead, d);
             if (!sellOut) Managed(me, ref speed, ref burner, ref maxG);
             // Pointing first matters more than speed with a gun nearly on or their nose coming round, whatever the rule.
@@ -797,8 +998,8 @@ namespace AllTheCircles.Sim
             // As before #125: no more g asked than the wing makes at the alpha limit (it shapes how the stick shares roll and pull).
             if (rule == PullRule.Limit) maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, me.Body.WorkAlpha)));
             float share = me.Speed / best;
-            if (d < 3000f && share < SimConfig.BotSlowShare && Autopilot.Room(w, me) > SimConfig.BotVerticalFloor)
-                aim = SimMath.SafeNormalize(aim - Vector3.UnitY * SimConfig.BotNoseLow, aim);
+            if (d < 3000f && share < BotNumbers.Now.BotSlowShare && Autopilot.Room(w, me) > BotNumbers.Now.BotVerticalFloor)
+                aim = SimMath.SafeNormalize(aim - Vector3.UnitY * BotNumbers.Now.BotNoseLow, aim);
             return aim;
         }
 
@@ -810,7 +1011,7 @@ namespace AllTheCircles.Sim
         /// </summary>
         private static void Managed(Aircraft me, ref float speed, ref bool burner, ref float maxG)
         {
-            float hold = me.BestTurnSpeed * SimConfig.BotManageSpeed;
+            float hold = me.BestTurnSpeed * BotNumbers.Now.BotManageSpeed;
             if (me.Speed > hold) return;
             speed = 1000f; burner = true; // all the power there is: the sustained turn is what the engine can hold
             maxG = Math.Min(maxG, Math.Max(1f, Autopilot.LiftG(me, EnergyAlpha(me))));
@@ -825,8 +1026,8 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static bool SellOut(Aircraft me, Aircraft target, Vector3 lead, float d)
         {
-            if (d > SimConfig.BotSellOutRange) return false;
-            return Reach(me, target, lead) < SimConfig.BotSellOutTime || Reach(target, me, Gunnery.Aim(target, me, out _)) < SimConfig.BotSellOutTime;
+            if (d > BotNumbers.Now.BotSellOutRange) return false;
+            return Reach(me, target, lead) < BotNumbers.Now.BotSellOutTime || Reach(target, me, Gunnery.Aim(target, me, out _)) < BotNumbers.Now.BotSellOutTime;
         }
 
         /// <summary>
@@ -852,7 +1053,7 @@ namespace AllTheCircles.Sim
         public static float EnergyAlpha(Aircraft me)
         {
             float onset = me.Body.Frame.LeadingEdgeStart, limit = me.Body.WorkAlpha;
-            return SimMath.Lerp(Math.Min(onset, limit), limit, SimConfig.BotPullDepth);
+            return SimMath.Lerp(Math.Min(onset, limit), limit, BotNumbers.Now.BotPullDepth);
         }
 
         // ---------------------------------------------------------------- team plan

@@ -67,7 +67,7 @@ namespace AllTheCircles.Tests
             {
                 var w = new World(5);
                 Vector3 up = Vector3.Normalize(new Vector3(0, 0.7f, 1f));
-                var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, height, 0), up, 150f, new BotBrain(4) { Level = BotLevels.Hard });
+                var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, height, 0), up, 150f, new BotBrain(4) { Level = BotLevels.Medium });
                 me.Body.Reset(me.Position, up, me.BestTurnSpeed * share);
                 var them = T.Jet(w, 1, me.Position + 550f * Vector3.Normalize(new Vector3(0, 0.95f, 1f)), up, 0f, null);
                 them.Frozen = true;
@@ -198,7 +198,7 @@ namespace AllTheCircles.Tests
         private static bool JinksUnderAHeadOnGun(BotStyle style, float theirLeadOffDeg, float range = 900f)
         {
             var w = new World(5);
-            var bot = new BotBrain(4) { Style = style };
+            var bot = new BotBrain(4) { Style = style, Level = new BotLevel() }; // without PressOn, which shoots it out
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
             var them = T.Jet(w, 1, new Vector3(0, 6000, range), -SimMath.Forward, 0f, null);
             them.Frozen = true;
