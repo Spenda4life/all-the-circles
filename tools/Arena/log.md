@@ -349,3 +349,8 @@ v G18 **88.0 ±6.6** (8.0), v G17 68.0 (41.0), v G16 71.0 (37.0), v G15 51.0 (54
 - A fault in H0: BotNoHeadOn silenced the trigger only. The look ahead still paid for its own head-on gun, and the last aiming still flew down the enemy's. Fixed (nothing changes with BotNoHeadOn 0). That alone: 21.7 ±4.1 to 19.0 ±4.4 v G18
   of 300, and XR 24 to 4: it was living on missiles flown straight in.
 - No gain v G18 on H0, 240 fights each (24.2 without): WThreat x3, x8, x20 (19.6, 22.5, 11.3); a full pull off the line from 300 to 1,400 m (14.6 to 19.2, dropped); 2 to 4 missiles close in (17.5 to 21.3); offsets of 15 to 40 deg (10.4 to 20.4).
+### RX on the new rules (helper bots-evolve-rx), before the thrust cut
+- On N0 (10 hits, new missiles and flares), RX v N0, 300 each: PointBlank 500 35.7, 750 48.3, 1,200 64.0, 1,800 55.7; PointLock 20 33.0; PreKeep, PreRange, PreLock, FlareMargin nothing. V a radius jet that fires from 1,000 to 1,400 m too, 1,200 keeps 50 to 59.
+- missiles.axes in RX from there (20 min, MIX, the score with head-on kills at 0.3: since withdrawn; tuned/N0-rxmis.txt). On 25 hits its missile numbers in L2's RX are worse everywhere, 200 each, L2 then L2 with them: v L2 42.5 / 29.5, N0 71.5 / 63.0,
+  G18 77.5 / 64.0, S9 79.8 / 61.5. A clear no. The whole N0-rxmis wins 1.5 v L2.
+- Two rate jets into the ground, L2 against itself, jets of each side lost to it in 300 RR fights: 7:7. GroundLead 1.4 8:8, 1.8 7:7; GroundMiss 80 6:6, 120 5:5; PlanFloor 150 6:6, 300 4:4; DarkMost 0.4 7:7. Wider margins hardly help; the cause is not found.
