@@ -30,7 +30,14 @@ namespace AllTheCircles.Arena
                 w.Tick(SimConfig.Dt);
                 foreach (var m in w.Missiles)
                 {
-                    if (m.ShooterId < 0 || shots.ContainsKey(m.Id) || w.Get(m.ShooterId) is not { } me) continue;
+                    if (shots.ContainsKey(m.Id)) continue;
+                    if (m.ShooterId == SamSites.ShooterId)
+                    {
+                        var v = w.Get(m.TargetId); // a site's: side is the one it is NOT after, n is 0
+                        shots[m.Id] = new Shot { Id = m.Id, Side = 1 - v.Team, Lock = m.Lock, D = Vector3.Distance(m.Position, v.Position), Heat = v.Heat, TSpeed = v.Speed, Alt = v.Position.Y, T0 = w.Time, Jet = -1, TJet = (int)v.Type, Flares = v.Flares, Off5 = 0 };
+                        continue;
+                    }
+                    if (w.Get(m.ShooterId) is not { } me) continue;
                     var t = w.Get(m.TargetId); int side = me.Team; Vector3 to = t.Position - me.Position;
                     var s = shots[m.Id] = new Shot { Id = m.Id, Side = side, Lock = m.Lock, D = to.Length(), Tail = SimMath.Angle(t.Forward, to) * 57.3f, Nose = SimMath.Angle(me.Forward, to) * 57.3f, Heat = t.Heat, Speed = me.Speed, TSpeed = t.Speed, Alt = me.Position.Y, T0 = w.Time, Jet = (int)me.Type, TJet = (int)t.Type, Flares = t.Flares, N = ++n[side] };
                     s.Off0 = Off(s);

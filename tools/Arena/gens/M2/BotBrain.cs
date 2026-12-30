@@ -300,8 +300,9 @@ namespace AllTheCircles.Gens.M2
                 bool alert = _reactingTo >= 0; // already looking at another one
                 _reactingTo = m.Id;
                 _seesFlares = Level.FlareChance >= 1f || _rng.Chance(Level.FlareChance);
-                float reaction = _rng.Range(0.2f, 0.8f);
-                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway) && me.LockOnMe < my.AlertLock) reaction = _rng.Range(1.5f, 4f); // looking the other way
+                bool ready = me.LockOnMe >= my.AlertLock; // the bar on the HUD is up: finger on the button, eyes on them
+                float reaction = ready ? _rng.Range(0.25f, 0.5f) : _rng.Range(0.2f, 0.8f);
+                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway) && !ready) reaction = _rng.Range(1.5f, 4f); // looking the other way
                 if (!alert) _noticeAt = w.Time + reaction;
                 Vector3 bearing = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(bearing, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
@@ -413,10 +414,10 @@ namespace AllTheCircles.Gens.M2
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
-            if (me.Lock < my.FireLock || d > my.FireFar) return false;
+            if (me.Lock < (me.Missiles > my.Reserve ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
-            if (my.SureShare <= 0f) return true;
+            if (my.SureShare <= 0f || me.Missiles > my.Reserve) return true;
             // About how long it flies: the closing speed there is and what the motor adds.
             float vc = Vector3.Dot(me.Velocity - t.Velocity, dir);
             float time = (-vc + MathF.Sqrt(Math.Max(vc * vc + 2f * MotorPush * d, 0f))) / MotorPush;
@@ -443,7 +444,9 @@ namespace AllTheCircles.Gens.M2
             if (t == null) return false;
             Vector3 to = me.Position - t.Position;
             if (to.Length() > my.PreRange || SimMath.Angle(t.Forward, to) > 20f * SimMath.Deg2Rad) return false;
-            return w.Time % my.PreEvery < 2f * SimConfig.Dt;
+            int burning = 0;
+            foreach (var f in w.Flares) if (f.OwnerId == me.Id) burning++;
+            return burning < 2f * my.PreKeep;
         }
 
         // ---------------------------------------------------------------- fighting

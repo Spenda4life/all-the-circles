@@ -9,7 +9,7 @@ namespace AllTheCircles.Gens.M2
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
-        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
+        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
@@ -155,8 +155,11 @@ namespace AllTheCircles.Gens.M2
     /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>
     public sealed class Arms
     {
+        public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
-        public float FireLock = 35f;       // lock a missile needs before it is worth firing
+        public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
+        public float LooseLock = 35f;
+        public float FireLock = 35f;       // lock a kept missile needs before it is worth firing
         public float FireFar = 20000f;     // m
         public float FireAspect = 180f;    // deg off their tail at most
         public float SureShare = 0f;       // fire only with more lock than this share of what their flares could take off on the way (0: don't ask)...
@@ -167,7 +170,7 @@ namespace AllTheCircles.Gens.M2
         public float SalvoGap = 1f;        // s between them
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
-        public float PreLock = 1000f, PreRange = 1200f, PreEvery = 0.5f; // before a launch: enemy's lock on us, its distance, s between pairs
+        public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
