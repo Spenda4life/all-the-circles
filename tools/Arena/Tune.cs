@@ -22,7 +22,7 @@ namespace AllTheCircles.Arena
     /// </summary>
     static class Tune
     {
-        internal sealed class Axis { public string Name; public double Lo, Hi; public bool Log; public double From(double u) { u = Math.Clamp(u, 0, 1); return Log ? Lo * Math.Pow(Hi / Lo, u) : Lo + (Hi - Lo) * u; } public double To(double v) => Math.Clamp(Log ? Math.Log(v / Lo) / Math.Log(Hi / Lo) : (v - Lo) / (Hi - Lo), 0, 1); }
+        internal sealed class Axis { public string Name; public double Lo, Hi; public bool Log; public double From(double u) { u = Math.Clamp(u, 0, 1); return Log ? Lo * Math.Pow(Hi / Lo, u) : Lo + (Hi - Lo) * u; } public double To(double v) => Math.Clamp(Log ? Math.Log(Math.Max(v, Lo) / Lo) / Math.Log(Hi / Lo) : (v - Lo) / (Hi - Lo), 0, 1); }
 
         public static int Run(List<string> args, Terrain terrain, int threads)
         {
