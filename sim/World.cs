@@ -543,7 +543,7 @@ namespace AllTheCircles.Sim
             dir = Vector3.Normalize(dir);
             var vel = velocity + dir * g.MuzzleSpeed;
             var pos = position + forward * 8f + vel * late; // rounds fired part-way through the tick start part-way along
-            return new Bullet { Position = pos, PrevPosition = pos, Velocity = vel, Age = late, Late = late, SpreadX = spreadRight, SpreadY = spreadUp };
+            return new Bullet { Position = pos, PrevPosition = pos, Fired = position + forward * 8f, Velocity = vel, Age = late, Late = late, SpreadX = spreadRight, SpreadY = spreadUp };
         }
 
         /// <summary>
@@ -846,10 +846,13 @@ namespace AllTheCircles.Sim
                             (p0, p1, q0, q1) = (r0, r1, s0, s1);
                         if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
                         {
+                            // By how far off it was when the round left, not by where they met: a head-on shot counts from as far as it was fired.
+                            float damage = g.DamageAt(Vector3.Distance(b.Fired, p1 - a.Velocity * b.Age));
+                            if (damage <= 0f) continue; // out of the gun's reach
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
+                            Damage(a, damage, Get(b.OwnerId), "guns");
                             break;
                         }
                     }

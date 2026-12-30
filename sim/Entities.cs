@@ -288,6 +288,8 @@ namespace AllTheCircles.Sim
         public Vector3 Position;
         public Vector3 PrevPosition;
         public Vector3 Velocity;
+        /// <summary>Where it left the gun: how far off its target was then sets its damage.</summary>
+        public Vector3 Fired;
         public float Age;
         public int OwnerId;
         /// <summary>Which of its owner's rounds this is (the owner's <see cref="Aircraft.RoundsFired"/> when it fired): with the owner, it names the round online.</summary>
