@@ -1,0 +1,142 @@
+# vs P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/S10.txt --seeds 500 --from 1210000
+P12@S11 v P12@S10, 1v1:  50.4 ±1.0 % of 3000
+   rate v rate       51.1 ±3.1 
+   radius v radius   50.0 ±3.1 
+   rate v radius     60.8 ±4.3 
+   radius v rate     39.2 ±4.3 
+   kills by gun 1143:1307  missile 322:139 | lost to ground 11:15  SAM 7:7  mid-air 61:61 (with a teammate 0:0) | missiles fired 1903:1254  gun hits 50769:53862 | median 67 s
+# vs P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/S10.txt --size 2 --seeds 150 --from 1210500
+P12@S11 v P12@S10, 2v2:  44.7 ±4.4 % of 300
+   kills by gun 241:319  missile 60:52 | lost to ground 5:2  SAM 1:1  mid-air 6:6 (with a teammate 0:0) | missiles fired 390:383  gun hits 9705:11074 | median 102 s
+# vs P12@tools/Arena/tuned/S11.txt Gen1 --seeds 200 --from 1210000
+P12@S11 v Gen1, 1v1:  98.6 ±0.7 % of 1200
+   rate v rate       99.0 ±1.0 
+   radius v radius   99.5 ±0.7 
+   rate v radius     98.5 ±1.7 
+   radius v rate     96.0 ±2.7 
+   kills by gun 1020:2  missile 142:10 | lost to ground 2:2  SAM 3:13  mid-air 6:6 (with a teammate 0:0) | missiles fired 2038:181  gun hits 27301:1689 | median 111 s
+# vs P12@tools/Arena/tuned/S11.txt Gen1 --size 2 --seeds 150 --from 1210500
+P12@S11 v Gen1, 2v2:  95.7 ±2.4 % of 300
+   kills by gun 479:17  missile 96:27 | lost to ground 1:0  SAM 0:0  mid-air 5:5 (with a teammate 0:0) | missiles fired 1205:339  gun hits 13369:2270 | median 123 s
+# balance P12@tools/Arena/tuned/S11.txt --seeds 300 --from 1210700
+P12@S11: the rate jet wins  56.0 ±4.0 % of 600 against the radius jet; median 112 s; by SAM 4, ground 2
+# vs P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S9.txt --seeds 500 --from 1209000
+P12@S10 v P12@S9, 1v1:  63.2 ±1.6 % of 3000
+   rate v rate       68.7 ±2.9 
+   radius v radius   55.4 ±3.1 
+   rate v radius     82.6 ±3.3 
+   radius v rate     48.4 ±4.4 
+   kills by gun 1603:843  missile 254:221 | lost to ground 16:15  SAM 14:9  mid-air 41:41 (with a teammate 0:0) | missiles fired 1610:1735  gun hits 57789:47419 | median 84 s
+# vs P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S9.txt --size 2 --seeds 150 --from 1209500
+P12@S10 v P12@S9, 2v2:  62.3 ±4.9 % of 300
+   kills by gun 353:207  missile 50:64 | lost to ground 4:2  SAM 2:0  mid-air 5:5 (with a teammate 0:0) | missiles fired 470:320  gun hits 11368:9149 | median 101 s
+# vs P12@tools/Arena/tuned/S10.txt Gen1 --seeds 200 --from 1209000
+P12@S10 v Gen1, 1v1:  98.8 ±0.6 % of 1200
+   rate v rate      100.0 ±0.0 
+   radius v radius   99.8 ±0.5 
+   rate v radius     98.5 ±1.7 
+   radius v rate     94.5 ±3.2 
+   kills by gun 1051:4  missile 114:5 | lost to ground 3:0  SAM 3:14  mid-air 6:6 (with a teammate 0:0) | missiles fired 2050:198  gun hits 27966:1747 | median 112 s
+# vs P12@tools/Arena/tuned/S10.txt Gen1 --size 2 --seeds 150 --from 1209500
+P12@S10 v Gen1, 2v2:  98.0 ±1.6 % of 300
+   kills by gun 495:14  missile 88:24 | lost to ground 0:0  SAM 0:0  mid-air 7:7 (with a teammate 0:0) | missiles fired 1157:287  gun hits 13655:1921 | median 122 s
+# balance P12@tools/Arena/tuned/S10.txt --seeds 300 --from 1209700
+P12@S10: the rate jet wins  53.3 ±4.0 % of 600 against the radius jet; median 107 s; by SAM 10, ground 2
+# vs P12@tools/Arena/tuned/S9.txt P10@tools/Arena/tuned/S8.txt --seeds 500 --from 1208000
+P12@S9 v P10@S8, 1v1:  72.7 ±1.5 % of 3000
+   rate v rate       83.6 ±2.3 
+   radius v radius   74.1 ±2.7 
+   rate v radius     65.6 ±4.2 
+   radius v rate     55.0 ±4.4 
+   kills by gun 1843:579  missile 234:167 | lost to ground 8:20  SAM 37:43  mid-air 69:69 (with a teammate 0:0) | missiles fired 1862:1592  gun hits 61224:35600 | median 136 s
+# vs P12@tools/Arena/tuned/S9.txt P10@tools/Arena/tuned/S8.txt --size 2 --seeds 150 --from 1208500
+P12@S9 v P10@S8, 2v2:  73.7 ±4.8 % of 300
+   kills by gun 349:135  missile 106:55 | lost to ground 5:0  SAM 3:4  mid-air 12:12 (with a teammate 0:0) | missiles fired 716:372  gun hits 11913:7126 | median 119 s
+# vs P12@tools/Arena/tuned/S9.txt Gen1 --seeds 200 --from 1208000
+P12@S9 v Gen1, 1v1:  98.3 ±0.7 % of 1200
+   rate v rate       97.5 ±1.5 
+   radius v radius  100.0 ±0.0 
+   rate v radius     99.0 ±1.4 
+   radius v rate     96.0 ±2.7 
+   kills by gun 967:2  missile 206:16 | lost to ground 0:1  SAM 2:3  mid-air 3:3 (with a teammate 0:0) | missiles fired 2480:307  gun hits 26680:1523 | median 115 s
+# vs P12@tools/Arena/tuned/S9.txt Gen1 --size 2 --seeds 150 --from 1208500
+P12@S9 v Gen1, 2v2:  98.3 ±1.4 % of 300
+   kills by gun 467:11  missile 125:27 | lost to ground 1:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 1175:297  gun hits 13286:1943 | median 125 s
+# balance P12@tools/Arena/tuned/S9.txt --seeds 300 --from 1208700
+P12@S9: the rate jet wins  56.8 ±3.9 % of 600 against the radius jet; median 190 s; by SAM 19, ground 3
+# vs P10@tools/Arena/tuned/S8.txt P10@tools/Arena/tuned/S7.txt --seeds 500 --from 1207000
+P10@S8 v P10@S7, 1v1:  58.8 ±1.6 % of 3000
+   rate v rate       61.6 ±3.0 
+   radius v radius   59.4 ±3.0 
+   rate v radius     50.4 ±4.4 
+   radius v rate     60.6 ±4.3 
+   kills by gun 1381:900  missile 231:191 | lost to ground 39:19  SAM 71:96  mid-air 84:84 (with a teammate 0:0) | missiles fired 1931:1507  gun hits 54422:43873 | median 147 s
+# vs P10@tools/Arena/tuned/S8.txt P10@tools/Arena/tuned/S7.txt --size 2 --seeds 150 --from 1207500
+P10@S8 v P10@S7, 2v2:  50.3 ±5.1 % of 300
+   kills by gun 241:234  missile 83:79 | lost to ground 8:2  SAM 5:1  mid-air 8:10 (with a teammate 0:2) | missiles fired 573:560  gun hits 9858:9069 | median 122 s
+# vs P10@tools/Arena/tuned/S8.txt Gen1 --seeds 200 --from 1207000
+P10@S8 v Gen1, 1v1:  97.7 ±0.8 % of 1200
+   rate v rate       99.0 ±1.0 
+   radius v radius   98.3 ±1.3 
+   rate v radius     97.5 ±2.2 
+   radius v rate     94.0 ±3.3 
+   kills by gun 937:2  missile 213:20 | lost to ground 6:2  SAM 0:15  mid-air 5:5 (with a teammate 0:0) | missiles fired 2452:289  gun hits 26185:1906 | median 116 s
+# vs P10@tools/Arena/tuned/S8.txt Gen1 --size 2 --seeds 150 --from 1207500
+P10@S8 v Gen1, 2v2:  96.7 ±2.0 % of 300
+   kills by gun 439:13  missile 143:23 | lost to ground 2:1  SAM 1:0  mid-air 3:1 (with a teammate 2:0) | missiles fired 1326:339  gun hits 12714:1815 | median 130 s
+# balance P10@tools/Arena/tuned/S8.txt --seeds 300 --from 1207700
+P10@S8: the rate jet wins  53.2 ±3.8 % of 600 against the radius jet; median 183 s; by SAM 28, ground 2
+# vs P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt --seeds 500 --from 1206000
+P10@S7 v P10@S6, 1v1:  64.0 ±1.6 % of 3000
+   rate v rate       67.7 ±2.9 
+   radius v radius   51.4 ±3.1 
+   rate v radius     85.8 ±3.1 
+   radius v rate     60.0 ±4.3 
+   kills by gun 1353:654  missile 242:214 | lost to ground 17:24  SAM 126:247  mid-air 126:126 (with a teammate 0:0) | missiles fired 4101:1772  gun hits 49621:34180 | median 160 s
+# vs P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt --size 2 --seeds 150 --from 1206500
+P10@S7 v P10@S6, 2v2:  59.3 ±5.3 % of 300
+   kills by gun 253:164  missile 118:65 | lost to ground 3:2  SAM 21:10  mid-air 21:9 (with a teammate 12:0) | missiles fired 961:518  gun hits 9259:7168 | median 138 s
+# vs P10@tools/Arena/tuned/S7.txt Gen1 --seeds 200 --from 1206000
+P10@S7 v Gen1, 1v1:  97.5 ±0.9 % of 1200
+   rate v rate       98.3 ±1.3 
+   radius v radius   99.5 ±0.7 
+   rate v radius     93.0 ±3.5 
+   radius v rate     96.5 ±2.6 
+   kills by gun 969:8  missile 191:19 | lost to ground 1:0  SAM 1:7  mid-air 4:4 (with a teammate 0:0) | missiles fired 2274:221  gun hits 26639:1709 | median 113 s
+# vs P10@tools/Arena/tuned/S7.txt Gen1 --size 2 --seeds 150 --from 1206500
+P10@S7 v Gen1, 2v2:  96.3 ±2.3 % of 300
+   kills by gun 466:16  missile 113:26 | lost to ground 2:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 1285:383  gun hits 13225:2040 | median 129 s
+# balance P10@tools/Arena/tuned/S7.txt --seeds 300 --from 1206700
+P10@S7: the rate jet wins  45.7 ±3.9 % of 600 against the radius jet; median 148 s; by SAM 14, ground 3
+# vs P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S5.txt --seeds 500 --from 1205000
+P10@S6 v P10@S5, 1v1:  62.0 ±1.7 % of 3000
+   rate v rate       51.4 ±3.1 
+   radius v radius   56.8 ±3.1 
+   rate v radius     66.0 ±4.2 
+   radius v rate     89.8 ±2.7 
+   kills by gun 1311:792  missile 213:129 | lost to ground 13:18  SAM 169:283  mid-air 88:88 (with a teammate 0:0) | missiles fired 3623:2730  gun hits 48481:37376 | median 159 s
+# vs P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S5.txt --size 2 --seeds 150 --from 1205500
+P10@S6 v P10@S5, 2v2:  59.3 ±5.6 % of 300
+   kills by gun 230:186  missile 108:70 | lost to ground 8:1  SAM 10:24  mid-air 28:30 (with a teammate 2:4) | missiles fired 919:668  gun hits 8851:7457 | median 162 s
+# vs P10@tools/Arena/tuned/S6.txt Gen1 --seeds 200 --from 1205000
+P10@S6 v Gen1, 1v1:  97.8 ±0.9 % of 1200
+   rate v rate       99.3 ±0.8 
+   radius v radius   98.8 ±1.1 
+   rate v radius     94.0 ±3.3 
+   radius v rate     97.0 ±2.4 
+   kills by gun 931:0  missile 220:16 | lost to ground 3:1  SAM 6:13  mid-air 10:10 (with a teammate 0:0) | missiles fired 2307:384  gun hits 25718:1165 | median 110 s
+# vs P10@tools/Arena/tuned/S6.txt Gen1 --size 2 --seeds 150 --from 1205500
+P10@S6 v Gen1, 2v2:  94.3 ±2.5 % of 300
+   kills by gun 436:19  missile 123:39 | lost to ground 3:2  SAM 1:5  mid-air 9:5 (with a teammate 4:0) | missiles fired 1180:496  gun hits 12510:2139 | median 133 s
+# balance P10@tools/Arena/tuned/S6.txt --seeds 300 --from 1205700
+P10@S6: the rate jet wins  33.2 ±3.8 % of 600 against the radius jet; median 567 s; by SAM 317, ground 0
+# vs P10@tools/Arena/tuned/S5.txt P10@tools/Arena/tuned/S4.txt --seeds 500 --from 1204000
+P10@S5 v P10@S4, 1v1:  91.5 ±1.1 % of 3000
+   rate v rate       97.6 ±0.9 
+   radius v radius   82.8 ±2.3 
+   rate v radius     94.2 ±2.1 
+   radius v rate     94.2 ±2.1 
+   kills by gun 2307:66  missile 357:168 | lost to ground 2:2  SAM 14:25  mid-air 64:64 (with a teammate 0:0) | missiles fired 3917:1167  gun hits 66098:13374 | median 136 s
+# vs P10@tools/Arena/tuned/S5.txt P10@tools/Arena/tuned/S4.txt --size 2 --seeds 150 --from 1204500
+P10@S5 v P10@S4, 2v2:  85.0 ±4.2 % of 300
+   kills by gun 371:43  missile 136:70 | lost to ground 1:1  SAM 0:0  mid-air 12:12 (with a teammate 0:0) | missiles fired 861:498  gun hits 11963:3911 | median 127 s
