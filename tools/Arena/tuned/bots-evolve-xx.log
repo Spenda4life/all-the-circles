@@ -16,3 +16,4 @@
 14:07 XX hands from S9 moved to S10: 47.9 +-3.1 of 800, with S10's ground and dodge numbers 51.5 +-3.4 of 600
 14:07 XX dodging costs points: against S10 (DodgeMiss 16) DodgeMiss 16/20/24 scores 52/47/35 of 400; mid-airs against itself 26, 10 and 4 of 300 fights. S10 itself: 32 of 400
 14:07 XX note: from S10 with these hands, DodgeMiss 20 (never under 19), pool xx-s10-dodge20 S10 S9 SELF, ARENA_CRASH 1; scores 51.1 +-2.7 of 1,000 against S10 with DodgeMiss 20
+14:34 XX kept: [48, 42, 47, 45] -> [54, 51, 54, 52] against P12@tools/Arena/tuned/xx-s10-dodge20.txt P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S9.txt SELF (hands.axes)
