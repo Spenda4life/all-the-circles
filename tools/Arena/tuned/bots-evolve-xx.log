@@ -9,3 +9,4 @@
 12:40 XX note: on from S7 with XX.BotAvoidMiss 30 and BotAvoidTime 1.2 as floors; pool S7 S6 S5 SELF, ARENA_MIDAIR 0.5
 13:10 XX kept: [39, 41, 48, 42] -> [43, 39, 46, 47] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S5.txt SELF (hands.axes)
 13:20 XX note: that hands phase against its start: 54.1 +-3.3 of 800 fresh (from 42000), but 70 lost to the ground against 43. Replaced by P12@S9 before it went further
+13:21 XX note: P12 from S9; pool P12@S9 P10@S8 SELF, step 0.12, 25 minutes a phase
