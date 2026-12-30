@@ -36,8 +36,23 @@ namespace AllTheCircles.Sim
         /// dev menu's replaces afterwards): its EM diagram is drawn from these.</summary>
         public Flight.Airframe Frame;
         public Flight.FlyByWire Fbw;
-        /// <summary>The tick it went down on, or -1 if it lived to the end.</summary>
-        public int DeathTick = -1;
+        /// <summary>The ticks it went down on and was back from, in order; -1: it stayed down. More than one, or a way back, only in a free-for-all.</summary>
+        public readonly List<(int From, int To)> Down = new List<(int, int)>();
+        /// <summary>The tick it went down on for good, or -1 if it flew at the end.</summary>
+        public int DeathTick => Down.Count > 0 && Down[^1].To < 0 ? Down[^1].From : -1;
+        /// <summary>Whether it is flying at a (fractional) tick.</summary>
+        public bool AliveAt(double tick)
+        {
+            foreach (var (from, to) in Down) if (tick >= from && (to < 0 || tick < to)) return false;
+            return true;
+        }
+        /// <summary>The start of the life it is in at a tick, or, down, of the one that ended last: 0, or when it was back in a fresh jet.</summary>
+        public int LifeFrom(double tick)
+        {
+            int start = 0;
+            foreach (var (_, to) in Down) if (to >= 0 && to <= tick) start = to;
+            return start;
+        }
         /// <summary>From tick 0, every <see cref="Debrief.SampleTicks"/> ticks, plus its death tick or the last tick.</summary>
         public readonly List<JetSample> Samples = new List<JetSample>();
         /// <summary>When its pilot held the gun trigger, first and last tick of each time (nothing is fired while the gun is too hot).</summary>
@@ -295,7 +310,7 @@ namespace AllTheCircles.Sim
                 {
                     var t = new JetTrack { Id = a.Id, Team = a.Team, Name = a.Name, Type = a.Def.Type, Frame = a.Body.Frame.Clone(), Fbw = a.Body.Fbw.Clone() };
                     t.Samples.Add(Sample(a, w.Ticks));
-                    if (!a.Alive) t.DeathTick = w.Ticks;
+                    if (!a.Alive) t.Down.Add((w.Ticks, -1));
                     _d.Jets.Add(t);
                     _rounds[a.Id] = a.RoundsFired;
                 }
@@ -373,8 +388,13 @@ namespace AllTheCircles.Sim
                 foreach (var a in w.Aircraft)
                 {
                     var t = _d.Jets[a.Id];
-                    if (t.DeathTick >= 0) continue;
-                    if (!a.Alive) { t.DeathTick = tick; t.Samples.Add(Sample(a, tick)); }
+                    if (t.DeathTick >= 0)
+                    {
+                        if (!a.Alive) continue;
+                        t.Down[^1] = (t.Down[^1].From, tick); // back in a fresh jet
+                        t.Samples.Add(Sample(a, tick));
+                    }
+                    else if (!a.Alive) { t.Down.Add((tick, -1)); t.Samples.Add(Sample(a, tick)); }
                     else if (tick % SampleTicks == 0) t.Samples.Add(Sample(a, tick));
                 }
 
@@ -589,7 +609,7 @@ namespace AllTheCircles.Sim
             if (i >= s.Count - 1) return s[s.Count - 1];
             var a = s[i];
             var b = s[i + 1];
-            if (tick <= a.Tick) return a;
+            if (tick <= a.Tick || !a.Alive) return a; // down: it stays where it fell until it is back
             float f = (float)((tick - a.Tick) / (b.Tick - a.Tick));
             return new JetSample
             {

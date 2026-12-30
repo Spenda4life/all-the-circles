@@ -188,3 +188,9 @@ P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newg
 - RX pass.axes v G14-xrpass: stopped unjudged after a part of its 18 min, because the gun changed again.
 - The fights with no kill (G14 or G14-xrpass in the radius jet v S6 or P3 in the rate jet), three traced or partly: the radius jet sits 1,300 to 1,500 m behind the rate jet, 90 to 130 deg off its nose, both turning, and
   comes no closer until the SAM sites end it; all its missiles went in the first 80 s, beaten.
+
+## Generation 15, base (18:45 UTC)
+G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G14 on the gun by distance: 54.5 ±2.3 of 600, 5:5; 2v2 54.3 ±5.3 of 300, 9:8; 4v4 55.5 ±6.4 of 200, 16:14; itself 10 collisions in 480.
+On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
+My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
+ARENA_GUN=old now also sets the old tight cone and no auto aim.
