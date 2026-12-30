@@ -1,0 +1,17 @@
+P12@tools/Arena/tuned/G13n.txt, 4v4, 3000 matches from 5320000: with nothing on 53.5 ±5.2, over all 55.6
+  shotRR                   +0.1 ±2.7    TRR.ShotAhead=0.3878073,TRR.ShotBank=0.65258706,TRR.ShotBankTime=0.80986184,TRR.ShotGain=2.2910042,TRR.ShotRoll=2.4316657,TRR.ShotRollFrom=1.5251637,TRR.ShotRollFull=5.895499
+  shotRX                  -+0.0 ±2.7    TRX.ShotAhead=0.5869576,TRX.ShotBank=1.1892442,TRX.ShotBankTime=0.45107344,TRX.ShotGain=2.1226141,TRX.ShotRoll=2.0533834,TRX.ShotRollFrom=1.4416075,TRX.ShotRollFull=4.2309318
+  shotXX                   +2.9 ±2.7 *  TXX.ShotAhead=0.4610334,TXX.ShotBank=0.81354433,TXX.ShotBankTime=0.6067953,TXX.ShotGain=2.487145,TXX.ShotRoll=1.9926152,TXX.ShotRollFrom=0.91920793,TXX.ShotRollFull=5.3632116
+  shotXR                   +0.5 ±2.7    TXR.ShotAhead=0.5869576,TXR.ShotBank=1.1892442,TXR.ShotBankTime=0.45107344,TXR.ShotGain=2.1226141,TXR.ShotRoll=2.0533834,TXR.ShotRollFrom=1.4416075,TXR.ShotRollFull=4.2309318
+  gun/close                +2.9 ±3.3    TRR.GunFar=800,TRR.GunFade=300,TRR.GunClose=1.5,TRX.GunFar=800,TRX.GunFade=300,TRX.GunClose=1.5,TXR.GunFar=800,TXR.GunFade=300,TXR.GunClose=1.5,TXX.GunFar=800,TXX.GunFade=300,TXX.GunClose=1.5
+  gun/mid                  +1.2 ±3.3    TRR.GunFar=900,TRR.GunFade=500,TRX.GunFar=900,TRX.GunFade=500,TXR.GunFar=900,TXR.GunFade=500,TXX.GunFar=900,TXX.GunFade=500
+  snap                     +1.7 ±2.7    TRR.SnapRange=700,TRX.SnapRange=700,TXR.SnapRange=700,TXX.SnapRange=700
+  shotrange                -4.7 ±2.7 *  TRR.ShotRange=800,TRX.ShotRange=800,TXR.ShotRange=800,TXX.ShotRange=800
+  teamF2                   +5.0 ±2.7 *  TeamAngle=2.5449562,TeamAvoidMiss=65.19248,TeamAvoidTime=1.8491055,TeamChoose=3.4403872,TeamFocus=0.9924121,TeamHurt=0.30154577,TeamLockAny=0.0213063,TeamRear=1.1471391,TeamSave=0.7864602,TeamSort=2.5459433,TeamStick=1.1899003,TeamThreat=0.118926905,TeamBusy=0,TeamHelp=0
+  noTRX                    -3.2 ±2.7 *  TRX.BurnBelow=1.6269331,TRX.DarkMost=0.5393747,TRX.DefEnergy=0.16493616,TRX.DefGun=0.6555337,TRX.DefSpeed=2.0114894,TRX.DefThreat=0.5701639,TRX.FoeThinks=1.3772079,TRX.GunWide=9.560409,TRX.LagTime=0.6851577,TRX.OffAngle=1.9367217,TRX.OffEnergy=0.46058795,TRX.OffThreat=0.37053895,TRX.PlanAhead=5.459037,TRX.PlanEdge=-0.949517,TRX.PlanFade=9.212323,TRX.PlanFast=0.15790395,TRX.PlanFirst=2.930204,TRX.PlanKeep=0.0016659464,TRX.PlanLeaves=0.117439784,TRX.PlanNear=8000,TRX.PlanRange=6872.28,TRX.PlanShot=23.054182,TRX.PlanWary=1,TRX.SpeedWant=1.136796,TRX.ThenKeep=0.93358374,TRX.WAngle=8.271412,TRX.WEnergy=0,TRX.WGun=13.111486,TRX.WLock=1.8540281,TRX.WLocked=0.8702108,TRX.WRange=-0.57410944,TRX.WSpeed=1.9720917,TRX.WThreat=0.5960927,TRX.YoYo=1.2656404
+  lockany                  -1.2 ±2.7    TeamLockAny=0.1
+  busyhelp-off             -0.4 ±2.7    TeamBusy=0,TeamHelp=0
+  see                      -1.0 ±2.7    TeamSee=3000
+  snapany                  +2.2 ±2.7    TeamSnap=1
+784 s
+DONE
