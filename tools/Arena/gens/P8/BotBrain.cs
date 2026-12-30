@@ -578,6 +578,7 @@ namespace AllTheCircles.Gens.P8
                 _slashIn = false;
             }
 
+            if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
