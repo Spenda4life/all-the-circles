@@ -1,0 +1,43 @@
+GunRange 350 900
+SnapRange 300 1300
+ShotRange 500 1500
+GunFar 500 1500
+GunFade 100 800
+GunClose 0 3
+GunWide 2 20 log
+Level.GunCone 1 6
+WGun 0.3 20 log
+WThreat 0.3 20 log
+OffThreat 0.1 3 log
+DefGun 0.3 3 log
+DefThreat 0.3 5 log
+PlanShot 2 25 log
+WAngle 0.1 10 log
+WRange -0.6 0.6
+WSpeed 0 4
+SpeedWant 0.4 1.6
+PlanAhead 2 8
+PlanFirst 0.4 4
+PlanFade 1 10 log
+PlanWary 0 1
+PlanKeep 0.001 0.2 log
+PlanNear 300 8000 log
+DarkMost 0.05 0.7
+LagTime 0.1 2
+OffAngle 0.3 3 log
+TurnGain 1 6 log
+RollGain 2 10 log
+PlanRange 1000 9000 log
+WLock 0 4
+WEnergy 0 6
+BurnBelow 0.7 2.5
+YoYo 0.1 1.5
+PlanLeaves 0 1
+ThenKeep 0 1
+OffEnergy 0.1 3 log
+DefEnergy 0.1 3 log
+DefSpeed 0.1 3 log
+FoeThinks 0 4
+PlanBrake 0 1.2
+Level.PressOn 0 40
+BotShotSlow 0.2 0.55
