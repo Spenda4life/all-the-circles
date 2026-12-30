@@ -58,3 +58,7 @@
 20:34 XX next phase of 20:29 = xx-c1: v G17 58.2 +-2.2 of 2,000 (from 117000), ground 7 v 6; itself 4 mid-airs, 4 a side to the ground in 400; Gen1 99.7, S9 89.3, S6 97.0, P3 99.3 (G17 100, 91.3, 95.3, 100; 300 each); teams as G17
 20:44 XX xx-c1 v itself, 2,000 fights (from 120000): 8 jets lost to the ground (0.4 in 100), 34 mid-airs (1.7); G17 14 and 34
 20:51 XX dropped: [57, 56, 91, 58] -> [60, 55, 90, 60] against P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/S9.txt P12@tools/Arena/tuned/G16.txt (pass.axes)
+21:12 XX xx-d1 = G18 with xx-c1's XX (G18's own close missile and pre-pass numbers): v G18 56.3 +-2.2 of 2,000, but v S10 81.5 against G18's 85.9 (1,000 each, same seeds): 4 under, so not that one
+21:12 XX xx-d2 = halfway between G18 and xx-d1, TXX pinned to G18 (20 of 20 4v4 fights the same): v G18 53.7 +-1.8 of 3,000; itself in 2,000 fights 13 to the ground a side (G18 7) and 32 mid-airs (G18 42)
+21:12 XX xx-d2 v the 17 earlier ones, 300 each, same seeds as G18, new / old: Gen1 100/100, P3 99/99, S3 99/99, S4 100/99, S5 97/97, S6 96/95, S7 96/98, S8 94/95, S9 90/94, S10 83/85, G11 81/79, G12 80/82, G13n 77/69, G14 66/60, G15 64/60, G16 57/59, G17 61/50. S9 again on 1,000: 92.5 / 92.8, S7 97.3 / 95.9, S10 86.6 / 85.9: none more than 3 under
+21:12 XX note: training on from xx-d2, pool MIX SELF, 20 minutes a phase
