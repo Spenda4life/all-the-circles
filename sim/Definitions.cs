@@ -171,6 +171,9 @@ namespace AllTheCircles.Sim
         /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
         /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
+        public float BotSooner = 1.5f; // x BotMargin and the trained bots' own margins, which date from stronger flares
+        public float BotOver = 2f;     // s from impact: a Hard bot flaring a missile takes the limiter off from here...
+        public float BotOverSpeed = 0.6f; // ...if it still has this share of its best turn speed
         public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
     }
 
@@ -182,7 +185,7 @@ namespace AllTheCircles.Sim
     /// </summary>
     public sealed class LockDef
     {
-        public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance does not matter
+        public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance only sets the most there is (below)
         public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
         public float Cone = 20f;           // deg off the nose: lock builds out to here...
         public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
@@ -190,6 +193,10 @@ namespace AllTheCircles.Sim
         public float AspectCurve = 3f;     // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear
         public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one
         public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
+        // The most lock by distance (owner, 2026-12-30: a 5 mile shot is a poor one, so it should only growl): Max out to 3 NM,
+        // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
+        public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m
+        public float TopLock = 30f;
         public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
 
         // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.
@@ -208,11 +215,21 @@ namespace AllTheCircles.Sim
         // Only the g your own turn makes it pull counts: at most PullShare x your g across its line of sight. The rest is it
         // lining up after a launch off its lead, the shooter's error, and free. So a jet flying straight takes nothing.
         public float PullShare = 2f;
-        public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
+        public float FlareChunk = 1.2f;    // a flare pair's chunk at full strength in the normal full turn, before the burst
         // Flares fade with the missile's distance (owner, 2026-12-30): full strength out to 0.5 NM, half at 1 NM, nothing
         // from 1.5 NM. A smooth curve between (World.FlareStrength).
         public float FlareFull = 0.5f * 1852f, FlareNone = 1.5f * 1852f; // m
-        public float FlareBurst = 1.13f;   // each of your flare pairs still burning multiplies a new one's chunk by this, with no cap (owner, 2026-12-30)
+        // A burst (owner, 2026-12-30): each pair of one hold takes this many times what the one before did, with no cap. It
+        // builds on each missile by itself, on the closest one and on those within FlareGroup behind it: four fired together
+        // share a burst, one 3 s back meets a fresh one. Let go and it runs down by FlareFade pairs a second, twice as fast as
+        // it built, so a second's pause starts over and a slip of the finger does not.
+        public float FlareBurst = 1.10f, FlareFade = 20f;
+        public float FlareGroup = 0.35f * 1852f; // m
+        // A pair's chunk goes by how hard the jet pulls (owner, 2026-12-30: a salvo should take G override): this much of it
+        // flying straight, all of it in the normal full turn, FlareOver times it as deep as limiter off goes (World.FlarePull).
+        public float FlareStraight = 0.3f, FlareOver = 2f;
+        public const float FlareLevel = 0.15f;  // share of the full pull that is still flying straight
+        public const float FlarePullG = 8f;     // g that counts as the full pull whatever the angle: fast, the g limit comes first
     }
 
     public static class GroundDefs

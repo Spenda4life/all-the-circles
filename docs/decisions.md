@@ -2646,3 +2646,32 @@ Protocol 63, replay version 46.
 **Measured.** 3v3, 60 ms each way, 5% loss, 32 seeds each with main's bots and with the coming Hard bots: the last flare drawn 19 to 53 ticks (main) and 19 to 84 ticks (new bots) after the drop before, 11 to 14 now, against a bound of 20. No pair waits on the host any more.
 
 **Instead of** another seed, as each rule change had done, or a higher bound: both would have hidden the wait.
+
+## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
+
+**Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
+
+**Cause.** The burst multiplier counted every pair still burning, 3 s of them, so the second missile met a burst already at full growth and each next one was cheaper than the first. Letting flares touch only the nearest missile changed nothing while that carried over.
+
+**Decision.**
+- **The burst belongs to the missile and to the hold.** It builds on the closest missile and those within 0.35 NM behind it, and runs down within half a second or so of letting go (20 pairs a second, agent), so a slip of the finger costs little. Missiles fired together can still be beaten together (owner, 2026-12-29).
+- **A pair works by how hard the jet pulls:** 0.3 flying straight, 1 in the normal full turn, 2 at the critical angle with the limiter off. By angle of attack or g, whichever says more, so a slow jet pulling all it has gets it all.
+- Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
+- **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
+- Medium and Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little.
+
+**Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):
+
+| | 1 missile | 2, spaced 3 to 4 s | 3 spaced | 4 spaced |
+|---|---|---|---|---|
+| Hard turn and flares | 0 -> 13% | 0 -> 31% | 0 -> 76% | 10 -> 92% |
+| The same, limiter off at the end | 0 -> 4% | 0 -> 22% | 0 -> 70% | 5 -> 95% |
+| Hard bot | 0 -> 19% | 0 -> 47% | 3 -> 91% | 21 -> 100% |
+
+One costs about 45 flares, where it was 34. A break about 2 s before impact beats one from 2 NM or more every time; turning from the launch arrives slow. A slow jet, hot from its burner, dies to one from 1 to 2 NM about half the time or more: that is the price of being caught there, and the owner's fight of 2026-12-28 (146 m/s, hot, two missiles from 1 NM) now kills every bot, so its test is replaced by the yardstick above.
+
+Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 28 -> 48% (100 and 150), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
+
+**Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
+
+Protocol 64, replay version 47.

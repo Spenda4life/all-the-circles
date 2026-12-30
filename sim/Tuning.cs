@@ -78,6 +78,8 @@ namespace AllTheCircles.Sim
             Add("Lock", "Flares: each pair x the last", 1, 1.4f, 0.01f, () => k.FlareBurst, v => k.FlareBurst = v);
             Add("Lock", "Flares: full strength inside (NM)", 0, 2, 0.05f, () => k.FlareFull / 1852f, v => k.FlareFull = v * 1852f);
             Add("Lock", "Flares: nothing from (NM)", 0.1f, 5, 0.05f, () => k.FlareNone / 1852f, v => k.FlareNone = v * 1852f);
+            Add("Lock", "Flares: flying straight (x)", 0, 1, 0.05f, () => k.FlareStraight, v => k.FlareStraight = v);
+            Add("Lock", "Flares: limiter off, full pull (x)", 1, 4, 0.1f, () => k.FlareOver, v => k.FlareOver = v);
 
             // What a jet carries, the same for both: read from the rate jet, set on every jet.
             var d = AircraftDefs.RateJet;

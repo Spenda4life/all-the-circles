@@ -38,7 +38,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void DistanceMakesNoDifferenceInsideTheRange()
+        public void DistanceDoesNotSlowTheLockInsideTheRange()
         {
             float At(float metres)
             {
@@ -49,6 +49,25 @@ namespace AllTheCircles.Tests
             Assert.That(At(300f), Is.EqualTo(At(9000f)).Within(0.01f).And.GreaterThan(0f));
             Assert.That(At(K.Range + 100f), Is.Zero);
             Assert.That(K.Range, Is.EqualTo(SimConfig.RadarRange), "you can lock what your own radar sees (owner, 2026-12-29)");
+        }
+
+        /// <summary>Owner, 2026-12-30: a 5 mile shot is a poor one, so it should only growl, from dead astern too.</summary>
+        [TestCase(2f, 150f)]
+        [TestCase(3.5f, 90f)]
+        [TestCase(5f, 30f)]
+        public void FarAwayTheLockStopsAtTheGrowl(float nm, float most)
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, nm * 1852f), SimMath.Forward, 200f, new FixedPilot());
+            var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
+            me.Frozen = them.Frozen = true;
+            T.Run(w, 9f);
+            Assert.That(me.Lock, Is.EqualTo(most).Within(1f));
+            Assert.That(me.LockProgress >= 1f, Is.EqualTo(nm < 4f), "the tone means a good shot");
+            them.Position = them.PrevPosition = new Vector3(0, 5000, 5f * 1852f); // it opens the distance: the lock sinks back
+            T.Run(w, 9f);
+            Assert.That(me.Lock, Is.EqualTo(K.TopLock).Within(1f));
         }
 
         [Test]
@@ -220,8 +239,8 @@ namespace AllTheCircles.Tests
         public void AFlareTakesMoreTheCloserTheMissile()
         {
             const float nm = 1852f;
-            Assert.That(OnePair(0.2f * nm), Is.EqualTo(K.FlareChunk).Within(0.02f), "all of it inside 0.5 NM");
-            Assert.That(OnePair(nm), Is.EqualTo(K.FlareChunk / 2f).Within(0.05f), "half at 1 NM");
+            Assert.That(OnePair(0.2f * nm), Is.EqualTo(K.FlareChunk * K.FlareStraight).Within(0.02f), "all of it inside 0.5 NM");
+            Assert.That(OnePair(nm), Is.EqualTo(K.FlareChunk * K.FlareStraight / 2f).Within(0.02f), "half at 1 NM");
             Assert.That(OnePair(1.6f * nm), Is.Zero, "nothing past 1.5 NM");
             float last = 1f;
             for (float d = 0.5f; d <= 5f; d += 0.05f) // smooth: no step anywhere
@@ -232,40 +251,121 @@ namespace AllTheCircles.Tests
             }
         }
 
-        /// <summary>Owner, 2026-12-29: one burst is for the nearest missile, not for all five on you.</summary>
-        [Test]
-        public void ABurstBeatsTheNearestOfFiveMissilesNotAllOfThem()
+        /// <summary>A jet that holds the button with missiles held at these distances behind it (m), in this pull: the lock each lost while <paramref name="flares"/> went out.</summary>
+        private static float[] Held(int flares, float pitch, bool over, params float[] behind)
         {
-            var (w, them, pilot, m) = Incoming(926f);
-            var all = new List<Missile> { m };
-            for (int i = 1; i < 5; i++)
+            var (w, them, pilot, m) = Incoming(behind[0], 0f);
+            w.Missiles.Clear();
+            var all = behind.Select((d, i) => new Missile { Id = 900 + i, Def = m.Def, TargetId = them.Id, TrackId = them.Id, Mass = 80f }).ToList();
+            w.Missiles.AddRange(all);
+            pilot.Input.Pitch = pitch;
+            pilot.Input.OverPull = over;
+            var lost = new float[behind.Length];
+            int before = them.Flares;
+            void Tick()
             {
-                var pos = m.Position - SimMath.Forward * (926f * i);
-                var more = new Missile { Id = 900 + i, Def = m.Def, TargetId = them.Id, TrackId = them.Id, Position = pos, PrevPosition = pos, Velocity = SimMath.Forward * 530f, Mass = 80f, Age = 2f, Lock = 100f };
-                all.Add(more);
-                w.Missiles.Add(more);
+                for (int i = 0; i < all.Count; i++)
+                {
+                    all[i].Position = all[i].PrevPosition = them.Position - SimMath.Forward * behind[i];
+                    all[i].Velocity = them.Velocity + SimMath.Forward * 300f;
+                    all[i].Age = 2f;
+                    all[i].Lock = 100f;
+                }
+                w.Tick(SimConfig.Dt);
+                for (int i = 0; i < all.Count; i++) lost[i] += 100f - all[i].Lock;
             }
-            m.Velocity = SimMath.Forward * 530f;
+            for (int i = 0; i < 40; i++) Tick(); // into the turn
+            Array.Clear(lost);
             pilot.Input.Flares = true;
-            T.Run(w, 2f);
-            Assert.That(all[0].Beaten, Is.True, "the nearest");
-            Assert.That(all.Skip(2).Select(x => x.Lock), Is.All.GreaterThan(60f), "1.5 NM and farther");
+            while (before - them.Flares < flares) Tick();
+            return lost;
         }
 
-        /// <summary>Owner, 2026-12-29: 60 flares break almost anything.</summary>
+        /// <summary>Owner, 2026-12-30: flares work on one staggered missile at a time, while four fired together may be beaten together.</summary>
         [Test]
-        public void SixtyFlaresBreakAFullLockAMileOut()
+        public void ABurstBuildsOnTheClosestMissileAndThoseRightBehindItOnly()
         {
-            var (w, them, pilot, m) = Incoming(1852f, K.Max);
-            pilot.Input.Flares = true;
-            int before = them.Flares;
-            while (before - them.Flares < 60)
+            var lost = Held(30, 0f, false, 300f, 700f, 900f, 2000f);
+            Assert.That(lost[1], Is.EqualTo(lost[0]).Within(1).Percent, "0.2 NM behind the closest: the same burst");
+            Assert.That(lost[2], Is.EqualTo(lost[0]).Within(1).Percent, "just inside FlareGroup");
+            float strength = World.FlareStrength(2000f);
+            Assert.That(strength, Is.InRange(0.3f, 0.5f));
+            Assert.That(lost[3], Is.LessThan(0.6f * strength * lost[0]), "a second or more behind: no burst");
+        }
+
+        /// <summary>Owner, 2026-12-30: beating a salvo should take pulling as hard as you can.</summary>
+        [Test]
+        public void FlaresGoByHowHardTheJetPulls()
+        {
+            var w = new World(1);
+            T.Park(w, 0);
+            foreach (var type in new[] { AircraftType.RateJet, AircraftType.RadiusJet })
             {
-                m.Position = m.PrevPosition = them.Position - SimMath.Forward * 1852f; // held there
-                m.Velocity = them.Velocity + SimMath.Forward * 300f;
-                w.Tick(SimConfig.Dt);
+                float Pull(float pitch, bool over, float seconds)
+                {
+                    var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f } };
+                    var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 200f, pilot);
+                    T.Run(w, 1f);
+                    pilot.Input.Pitch = pitch;
+                    pilot.Input.OverPull = over;
+                    float most = 0f;
+                    T.Run(w, seconds, () => most = Math.Max(most, World.FlarePull(jet)));
+                    return most;
+                }
+                Assert.That(Pull(0f, false, 1f), Is.EqualTo(K.FlareStraight).Within(0.1f), type + " straight");
+                Assert.That(Pull(1f, false, 2.5f), Is.InRange(0.8f, 1.05f), type + " normal full turn"); // fast, the radius jet's normal turn stops at about 6 g
+                Assert.That(Pull(1f, true, 2.5f), Is.GreaterThan(1.6f).And.LessThanOrEqualTo(K.FlareOver), type + " limiter off");
             }
-            Assert.That(m.Beaten, Is.True);
+        }
+
+        /// <summary>Owner, 2026-12-30: the build-up belongs to the hold. A second off the button starts it over; a slip of the finger does not.</summary>
+        [TestCase(1f, 0f, TestName = "ASecondsPauseStartsTheBurstOver")]
+        [TestCase(0.15f, 0.7f, TestName = "ASlipOfTheFingerKeepsMostOfTheBurst")]
+        public void LettingGoEndsTheBurst(float pause, float keeps)
+        {
+            var (w, them, pilot, m) = Incoming(400f);
+            void Run(float seconds) => T.Run(w, seconds, () =>
+            {
+                m.Lock = 100f;
+                m.Position = m.PrevPosition = them.Position - SimMath.Forward * 400f;
+                m.Velocity = them.Velocity + SimMath.Forward * 300f;
+            });
+            pilot.Input.Flares = true;
+            Run(1.2f);
+            float built = m.Burst;
+            Assert.That(built, Is.GreaterThan(8f));
+            pilot.Input.Flares = false;
+            Run(pause);
+            pilot.Input.Flares = true;
+            Run(2f * SimConfig.Dt);
+            Assert.That(m.Burst - 1f, Is.EqualTo(built * keeps).Within(2.5f));
+        }
+
+        /// <summary>Owner, 2026-12-29: 60 flares break almost anything. Since 2026-12-30 it takes the full turn with them.</summary>
+        [Test]
+        public void SixtyFlaresBreakAFullLockInAHardTurnButNotFlyingStraight()
+        {
+            float Lost(float pitch)
+            {
+                var (w, them, pilot, m) = Incoming(926f);
+                float lost = 0f;
+                pilot.Input.Pitch = pitch;
+                int before = them.Flares;
+                T.Run(w, 0.5f, () => m.Lock = 100f);
+                pilot.Input.Flares = true;
+                while (before - them.Flares < 60)
+                {
+                    m.Position = m.PrevPosition = them.Position - them.Forward * 926f; // held there, dead astern: no turn to follow
+                    m.Velocity = them.Velocity + them.Forward * 300f;
+                    m.Lock = 100f;
+                    float chunk = m.Burst;
+                    w.Tick(SimConfig.Dt);
+                    if (m.Burst > chunk) lost += K.FlareChunk * MathF.Pow(K.FlareBurst, chunk) * World.FlarePull(them);
+                }
+                return lost;
+            }
+            Assert.That(Lost(1f), Is.GreaterThan(0.75f * K.Max), "with a pull");
+            Assert.That(Lost(0f), Is.LessThan(0.5f * K.Max), "flying straight");
         }
 
         [Test]
@@ -425,7 +525,7 @@ namespace AllTheCircles.Tests
         [TestCase(800f)]
         public void AMissileBeatenByAFlareTurnsForItAndBurstsThere(float range)
         {
-            var (w, them, pilot, m) = Incoming(range, 0.5f);
+            var (w, them, pilot, m) = Incoming(range, 0.2f);
             pilot.Input.Flares = true;
             w.Tick(SimConfig.Dt);
             pilot.Input.Flares = false;

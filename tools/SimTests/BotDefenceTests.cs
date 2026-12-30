@@ -44,40 +44,45 @@ namespace AllTheCircles.Tests
             }
         }
 
-        /// <summary>
-        /// The owner's fight of 2026-12-28: a rate jet at 146 m/s, hot from the burner, and two missiles a second apart from
-        /// 1.9 km dead astern with 105 and 150 lock. How many of 20 bots it kills.
-        /// </summary>
-        private static int KilledByThePair(BotLevel level)
+        /// <summary>How many of 20 bots at 200 m/s die to this many full-lock missiles, 3 s apart, from 2.5 NM dead astern.</summary>
+        private static int Killed(BotLevel level, int missiles)
         {
             int dead = 0;
             for (int seed = 1; seed <= 20; seed++)
             {
                 var w = new World(seed);
-                var me = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 3500, 0), SimMath.Forward, 146f, new BotBrain(seed) { Level = level });
-                me.Heat = WeaponDefs.Lock.MaxHeat;
-                var them = w.Spawn(AircraftType.RadiusJet, 0, new Vector3(0, 3500, -1940), SimMath.Forward, 110f, null);
+                var me = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 3500, 0), SimMath.Forward, 200f, new BotBrain(seed) { Level = level });
+                var them = w.Spawn(AircraftType.RadiusJet, 0, new Vector3(0, 3500, -2.5f * 1852f), SimMath.Forward, 200f, null);
                 them.Frozen = true;
-                void Shoot(int id, float locked) => w.Missiles.Add(new Missile
+                for (int i = 0; i < missiles; i++)
                 {
-                    Id = id, Def = WeaponDefs.Missile, ShooterId = them.Id, Team = 0, TargetId = me.Id, TrackId = me.Id, Track = TrackKind.Aircraft,
-                    Position = them.Position, PrevPosition = them.Position, Velocity = SimMath.Forward * 110f, Mass = WeaponDefs.Missile.LaunchMass, Lock = locked,
-                });
-                Shoot(901, 105f);
-                T.Run(w, 1f);
-                Shoot(902, 150f);
+                    Vector3 to = SimMath.SafeNormalize(me.Position - them.Position, SimMath.Forward); // the shooter keeps its distance behind
+                    them.Position = them.PrevPosition = me.Position - to * 2.5f * 1852f;
+                    w.Missiles.Add(new Missile
+                    {
+                        Id = 901 + i, Def = WeaponDefs.Missile, ShooterId = them.Id, Team = 0, TargetId = me.Id, TrackId = me.Id, Track = TrackKind.Aircraft,
+                        Position = them.Position, PrevPosition = them.Position, Velocity = to * 200f, Mass = WeaponDefs.Missile.LaunchMass, Lock = 150f,
+                    });
+                    T.Run(w, 3f);
+                }
                 T.Run(w, 20f);
                 if (!me.Alive) dead++;
             }
             return dead;
         }
 
+        /// <summary>The owner's yardstick, 2026-12-30: one missile is almost always beaten, four well spaced almost always kill.</summary>
         [Test]
-        public void OnlyEasyDiesToTwoStrongMissilesTogether()
+        public void OneFullLockMissileIsBeatenAndFourSpacedOnesKill()
         {
-            Assert.That(KilledByThePair(BotLevels.Hard), Is.LessThanOrEqualTo(1), "Hard");
-            Assert.That(KilledByThePair(BotLevels.Medium), Is.LessThanOrEqualTo(1), "Medium");
-            Assert.That(KilledByThePair(BotLevels.Easy), Is.GreaterThanOrEqualTo(10), "Easy");
+            foreach (var level in new[] { BotLevels.Hard, BotLevels.Medium })
+            {
+                int one = Killed(level, 1), four = Killed(level, 4);
+                TestContext.WriteLine($"{level.Name}: {one} and {four} of 20");
+                Assert.That(one, Is.LessThanOrEqualTo(3), level.Name + ", one");
+                Assert.That(four, Is.GreaterThanOrEqualTo(16), level.Name + ", four");
+            }
+            Assert.That(Killed(BotLevels.Easy, 1), Is.GreaterThanOrEqualTo(10), "Easy, one");
         }
 
         /// <summary>Flares ten bots drop in 3 s with a full-lock missile held this many seconds from impact, and where their noses end up.</summary>

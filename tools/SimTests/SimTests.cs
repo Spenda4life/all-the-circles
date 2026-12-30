@@ -102,13 +102,13 @@ namespace AllTheCircles.Tests
             return new Vector3(MathF.Sin(r) * dist, alt, MathF.Cos(r) * dist);
         }
 
-        /// <summary>Holds the shooter's nose on the target until the seeker has a tone, then fires.</summary>
+        /// <summary>Holds the shooter's nose on the target until the seeker has a tone, or all the lock there is at this distance, then fires.</summary>
         public static Missile LockAndFire(World w, Aircraft shooter, FixedPilot pilot, Aircraft target, float within = 5f)
         {
             Run(w, within, () =>
             {
                 if (shooter.Frozen) shooter.Rotation = SimMath.LookRotation(target.Position - shooter.Position, SimMath.Up);
-                if (shooter.LockProgress >= 1f && w.Missiles.Count == 0) pilot.FireMissile = true;
+                if ((shooter.LockProgress >= 1f || shooter.Lock >= World.LockTop(Vector3.Distance(shooter.Position, target.Position)) - 0.5f) && w.Missiles.Count == 0) pilot.FireMissile = true;
                 if (w.Missiles.Count > 0) throw new FiredException();
             });
             return null;
