@@ -12,6 +12,7 @@ using AllTheCircles.Sim.Flight;
 //   Arena matrix A B C ... [--size 1] [--seeds 50] [--from 1000]            everyone against everyone, and a rating
 //   Arena balance A [--seeds 500]                                           one bot in both seats: the rate jet's share
 //   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
+//   Arena shots A B [--seeds 50] --csv FILE                                 every missile: how it was fired and how it ended (Shots.cs)
 //   Arena speed A [--seeds 40]                                              fights a second
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
@@ -63,6 +64,7 @@ switch (a[0])
         break;
     }
     case "ghost": GhostCheck.Run(seeds > 0 ? seeds : 60); break;
+    case "shots": Shots.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, csv ?? "shots.csv", terrain); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }
