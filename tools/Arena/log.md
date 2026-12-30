@@ -163,3 +163,10 @@ Script: tools/Arena/measure.sh. Offensive:defensive % of the time within 3 km in
 Official on the old game (bots-missiles): G12 v G11 56.0 ±1.7 of 3,000, 9:6, 2v2 52.0 ±5.5, 4v4 52.5 ±4.7, v Gen1 98.5; G13 v G12 57.3 ±1.7, 8:4, 2v2 58.0 ±4.9, 4v4 50.3 ±4.8, v Gen1 98.8.
 P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newguns-rx and shot hands, xr-n2, H0-4v4's team rules, and missiles on the growl in every pairing. V G13n 71.0 ±3.6 of 600 (57/78/88/68), 4:5;
 2v2 71.0 ±9.3 of 100, 8:9; 4v4 65.0 ±9.4 of 100, 14:14; v Gen1 99.2 ±1.2 of 240, 11:1; itself: 6 collisions in 360.
+
+## Rate v rate from fresh starts, second round (18:34 UTC, bots-fresh-rr; called off before any evolution, to free a machine)
+- G14 with only its RR plan numbers swapped (plan-nogun.axes: gun numbers left at G14's), 50 fights each v G14, a first look, nothing confirmed: fresh-rr-rand-10's 68 ±16, beat10-rr's 62 ±14, S5's 56,
+  fresh-rr1's 54, S6's 54, from the XR lines 38, S3 32, fresh-rr-from-RX 26, S9 26, XX 24, RX 22, P3 18. So several quite different sets of plan numbers look about level with G14's own.
+- rand-10's lead is not dogfighting: it is defensive 62% of the time near the enemy and offensive 0, and the SAM sites kill G14 30 times to its 9. A bot that runs and lets the SAMs win can look good on wins alone:
+  look at the SAM count too. Starts worth evolving next: beat10-rr's, S5's, fresh-rr1's and S6's lines on G14 (starts.py, then fresh.sh).
+- fresh-rr1 as a whole, tuned for the old guns, wins 27 ±9 of 100 v G14.

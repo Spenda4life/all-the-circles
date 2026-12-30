@@ -7,6 +7,6 @@ for s in "$@"; do
   n=$(basename $s .txt); seed=$((seed + 100000))
   { echo "gen P12"; echo "start $s"; echo "against $foes"; echo "jets RR"; echo "people 16"; echo "seeds ${SEEDS:-4}"; echo "seed0 $seed"; echo "minutes $min"; echo "step $step"; echo "out $out/$n.txt"
     grep -hv '^#' ${axes//,/ } | grep . | sort -u -k1,1 | sed 's/^/x RR./; s/@/Rate/'; } > $out/$n.spec
-  dotnet ${ARENA:-/tmp/arena/Arena.dll} tune $out/$n.spec --threads 1 > $out/$n.log 2>&1 &
+  dotnet ${ARENA:-/tmp/arena14/Arena.dll} tune $out/$n.spec --threads 1 > $out/$n.log 2>&1 &
 done
 wait
