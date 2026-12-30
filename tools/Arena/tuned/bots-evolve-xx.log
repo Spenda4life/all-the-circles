@@ -1,0 +1,25 @@
+09:47 XX dropped: [85, 54, 50, 50] -> [77, 46, 48, 48] against Gen1 P3@tools/Arena/tuned/P3.txt P7@tools/Arena/tuned/P7.txt SELF (arms.axes)
+10:14 XX kept: [85, 46, 50, 50] -> [87, 48, 45, 54] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (arms.axes)
+10:17 XX note: round 2's numbers scored 48.3 +-2.7 of 600 fresh fights (from 30000) against tuned/P7.txt, so back to tuned/P7.txt
+10:41 XX kept: [83, 50, 47, 49] -> [88, 54, 47, 49] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (plan.axes)
+10:42 XX note: round 3's numbers scored 51.4 +-3.3 of 800 fresh fights (from 32000, both in P10) against S3's: not a gain. Next: P10 from S3, step 0.3, 24 people, 45 minutes
+11:30 XX kept: [94, 63, 58, 50, 50] -> [93, 60, 64, 56, 66] against Gen1 P3@tools/Arena/tuned/P3.txt P10@tools/Arena/tuned/P8.txt P10@tools/Arena/tuned/S3.txt SELF (plan.axes)
+11:33 XX note: now on S5 (P10). S5 with RR's plan numbers in XX scores 56.5 +-3.3 of 800 fresh fights against S5 (from 35000); with round 4's plan 51.0 +-4.1; with RX's 14. Going on from the first; pool S5, S5 with round 4's plan, S4, SELF; kept only if a point better over 1,800 fights
+12:40 XX exploiter of S6, hands evolved 22 min against S6 only: 58.8 +-3.4 of 600 fresh (from 40000), but 92 of 600 ended mid-air: it won't dodge (BotAvoidMiss 15.7, BotAvoidTime 0.62). With 30 and 1.2 it scores 45.7 +-3.3. From S6 with XR's plan: 15 after 10 min, stopped
+12:40 XX note: on from S7 with XX.BotAvoidMiss 30 and BotAvoidTime 1.2 as floors; pool S7 S6 S5 SELF, ARENA_MIDAIR 0.5
+13:10 XX kept: [39, 41, 48, 42] -> [43, 39, 46, 47] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S5.txt SELF (hands.axes)
+13:20 XX note: that hands phase against its start: 54.1 +-3.3 of 800 fresh (from 42000), but 70 lost to the ground against 43. Replaced by P12@S9 before it went further
+13:21 XX note: P12 from S9; pool P12@S9 P10@S8 SELF, step 0.12, 25 minutes a phase
+13:48 XX kept: [48, 76, 48] -> [52, 81, 51] against P12@tools/Arena/tuned/S9.txt P10@tools/Arena/tuned/S8.txt SELF (hands.axes)
+14:00 XX hands on S9: 55.1 +-2.6 of 1,200 fresh fights (from 44000) against S9; lost to the ground 24 v 16, mid-air 32 fights
+14:00 XX plan phase stopped after 11 min at a mean of 33 (its step had grown); on to S10
+14:07 XX hands from S9 moved to S10: 47.9 +-3.1 of 800, with S10's ground and dodge numbers 51.5 +-3.4 of 600
+14:07 XX dodging costs points: against S10 (DodgeMiss 16) DodgeMiss 16/20/24 scores 52/47/35 of 400; mid-airs against itself 26, 10 and 4 of 300 fights. S10 itself: 32 of 400
+14:07 XX note: from S10 with these hands, DodgeMiss 20 (never under 19), pool xx-s10-dodge20 S10 S9 SELF, ARENA_CRASH 1; scores 51.1 +-2.7 of 1,000 against S10 with DodgeMiss 20
+14:34 XX kept: [48, 42, 47, 45] -> [54, 51, 54, 52] against P12@tools/Arena/tuned/xx-s10-dodge20.txt P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/S9.txt SELF (hands.axes)
+14:39 XX hands phase 7 on the new game (thrust, weightless missiles): 59.5 +-3.3 of 800 fresh (from 53000) against S11 with DodgeMiss 20, 51.1 +-3.1 of 800 against S11 as it is; against itself 14 mid-airs of 400, lost to the ground 9 a side
+14:39 XX flying lower is most of it: GroundMiss 42/60/80 gives 58/52/49 of 600; GroundOver adds nothing and loses more to the ground
+14:39 XX note: on from there (xx-h3), pool S11 at 20, S11, S9, SELF: plan, arms, hands
+15:09 XX kept: [54, 52, 54, 47] -> [61, 55, 66, 54] against P12@tools/Arena/tuned/xx-s11-dodge20.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/S9.txt SELF (plan.axes)
+15:15 XX counted from here (Gen1 final). Plan phase of 15:09 = xx-p1: v S10 61.5 +-3.7 of 600 (from 62000), v xx-h3 57.7 +-3.9 of 600; ground losses 8 of 600 (S10 14), offensive:defensive 5:3, mid-airs against itself 6 of 400; S10 with its XX in 4v4 v S10 47.5 +-5.8 of 200
+15:15 XX PlanReserve (P12, new): 450 and 700 are level with xx-p1 (50.3 +-2.1, 49.5 +-2.3 of 600), ground losses 12 and 8 of 1,200. On with 600: arms, hands, plan; pool S10, xx-h3, xx-p1, SELF; ARENA_SAM, CRASH, MIDAIR 0.5, POS 0.3
