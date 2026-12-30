@@ -31,3 +31,5 @@ Later practice runs (quick looks):
   alone they win 78 of 100 on S4 (XX and RR, 160 fights).
 - Throwing every missile away at the start (D10@A10) wins 80 in XX and 78 in RR v S3, because the jet is lighter; with weightless missiles 55.
   Kept as a strategy to measure against, not used.
+- S6 = S5 with RR plan numbers, the same in XX, RX and the XR missiles evolved again: v S5 63.5 ±3.7 of 600 (RR 51, XX 57, RX 74, XR 91), v Gen1 about 99.7 of 300.
+  The numbers of rest.axes gave nothing (50.5 ±2.7 of 600). RR and XX are close to level now.

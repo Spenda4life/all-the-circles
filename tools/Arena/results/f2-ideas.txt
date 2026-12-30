@@ -1,0 +1,19 @@
+base TP3@/tmp/w/B0.txt
+against P3@/tmp/w/P3.txt TP3@/tmp/w/P3.txt:TeamPlan=6
+high/low OwnHighRate=500,OwnHighRadius=500
+high/mid OwnHighRate=3000,OwnHighRadius=3000
+high/high OwnHighRate=7000,OwnHighRadius=7000
+side/none OwnSide=0
+side/wide OwnSide=11000
+space/tight OwnSpacing=100
+space/open OwnSpacing=2000
+space/split OwnSpacing=9000
+behind/none OwnBehindRate=0,OwnBehindRadius=0
+behind/far OwnBehindRate=10000,OwnBehindRadius=10000
+norear OwnRear=0
+fast/more OwnSpeedRate=400,OwnSpeedRadius=400,OwnBurner=1
+fast/less OwnSpeedRate=260,OwnSpeedRadius=260
+commit/near OwnCommit=5000
+commit/far OwnCommit=14000
+trail/rate OwnTrailRate=2500
+trail/radius OwnTrailRadius=2500
