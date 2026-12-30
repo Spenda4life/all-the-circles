@@ -222,12 +222,6 @@ static class SimRun
 
     // ---------- Run ----------
 
-    /// <summary>A gun damage a spec names holds at every distance the gun reaches, as when those specs were written.</summary>
-    private static void SetGunDamage(float damage)
-    {
-        if (damage != WeaponDefs.Gun.Damage) WeaponDefs.Gun.Damage = WeaponDefs.Gun.DamageFar = damage;
-    }
-
     public static int Run(string specPath, string outPath, int? fights, bool determinism = false)
     {
         if (determinism)
@@ -272,7 +266,7 @@ static class SimRun
         SimConfig.BotMatchupRate = spec.Strategy.MatchupByRate;
         SimConfig.BotCircleRelease = spec.Strategy.CircleReleaseDeg;
         SimConfig.BotNoHeadOn = spec.Restrictions.NoHeadOnGunDeg;
-        SetGunDamage(spec.Restrictions.GunDamage);
+        WeaponDefs.Gun.Damage = spec.Restrictions.GunDamage;
 
         var jets = spec.Aircraft.Jets.Select(ToVariant).ToArray();
         var md = new StringBuilder();
@@ -309,14 +303,14 @@ static class SimRun
         foreach (var c in spec.Conditions)
         {
             // The rules are process-global: set this row's, fly it, put the spec's back (rows run one after another).
-            float depart = SimConfig.DepartSpeed, departTime = SimConfig.DepartTime, noHeadOn = SimConfig.BotNoHeadOn, gun = WeaponDefs.Gun.Damage, gunFar = WeaponDefs.Gun.DamageFar;
+            float depart = SimConfig.DepartSpeed, departTime = SimConfig.DepartTime, noHeadOn = SimConfig.BotNoHeadOn, gun = WeaponDefs.Gun.Damage;
             if (c.DepartBelowStall.HasValue) SimConfig.DepartSpeed = c.DepartBelowStall.Value;
             if (c.DepartSeconds.HasValue) SimConfig.DepartTime = c.DepartSeconds.Value;
             if (c.NoHeadOnGunDeg.HasValue) SimConfig.BotNoHeadOn = c.NoHeadOnGunDeg.Value;
-            if (c.GunDamage.HasValue) SetGunDamage(c.GunDamage.Value);
+            if (c.GunDamage.HasValue) WeaponDefs.Gun.Damage = c.GunDamage.Value;
             Fight[] res;
             try { res = IsMatch(c) ? FlyMatch(c, new[] { a, b }, matchSeeds, spec.Restrictions.SixHoldS) : Fly(spec, c, jets, spec.Strategy.Jets[a], spec.Strategy.Jets[b]); }
-            finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; (WeaponDefs.Gun.Damage, WeaponDefs.Gun.DamageFar) = (gun, gunFar); }
+            finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) s.Team0Wins = res.Count(f => f.WinnerTeam == 0);
             rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });

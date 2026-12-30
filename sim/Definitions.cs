@@ -116,14 +116,18 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float HitScale = 1f;
         /// <summary>
-        /// A round's damage by distance (owner's numbers, 2026-12-30): 10 hits kill at 500 ft and nearer, 25 at 2,000 ft, evenly
-        /// between, and beyond that a round is spent. Before: 25 hits at any range (2026-12-23; four, eight, then sixteen before that).
+        /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
+        /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
         public float Damage = 10f;
-        public float DamageFar = 4f;
-        public float CloseRange = 152.4f;   // m (500 ft)
+        public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
-        public float SpreadRadians = 0.0039f; // each round is off by up to this, right or left and up or down (owner's ask, 2026-12-23: 30% more than 0.003)
+        /// <summary>
+        /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
+        /// it locks on, and that one gives the owner's numbers with the pip held: 10 rounds kill at 500 ft, 12 at 1,000, 17 at 1,500, 25 at 2,000.
+        /// </summary>
+        public float SpreadRadians = 0.028f;
+        public float TightSpread = 0.009f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
@@ -131,8 +135,8 @@ namespace AllTheCircles.Sim
         public int Rounds = 0;
 
         /// <summary>
-        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself, and its rounds bend toward the
-        /// lead by up to this. 0 is off.
+        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself: its cone draws in to TightSpread, and
+        /// its rounds bend toward the lead by up to this. 0 is off.
         /// </summary>
         public float AimHelp = 1.5f * SimMath.Deg2Rad;
         public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
@@ -146,12 +150,11 @@ namespace AllTheCircles.Sim
             (1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range))
             * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
 
-        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
-        public float WidestSpread => SpreadRadians + MathF.Tan(AimHelp);
+        /// <summary>The cone with the auto aim this far locked on, 0..1.</summary>
+        public float SpreadAt(float gunLock) => SimMath.Lerp(SpreadRadians, TightSpread, gunLock);
 
-        /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
-        public float DamageAt(float range) =>
-            range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
+        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
+        public float WidestSpread => Math.Max(SpreadRadians, TightSpread + MathF.Tan(AimHelp));
     }
 
     public sealed class FlareDef

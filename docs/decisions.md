@@ -2590,3 +2590,26 @@ The kills in the 1,900 ft column behind the weaving jet come at about 1,550 ft o
 **Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 25% before (with full awareness within 2 NM), 53 / 85 / 26% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 61, replay version 44.
+
+## 2026-12-30: One gun: a bullet is a bullet, and the auto aim draws the cone in
+
+**Owner.** "I like the idea of the spread. That way a bullet's a bullet, and the physics of a bullet is just a bullet. And it's just, if you're farther away, you're less likely to get hit. That might work out on the auto-aim thing, too." He asked for damage by distance, auto aim and spread "all together in one coherent PR".
+
+- **Every round does 10 damage.** Damage by distance is gone. The rounds leave in a cone, and a cone thins out with distance by itself, so nothing in the gun needs to know how far off the target is.
+- **The lock is the one thing that makes the gun better** (agent): as the brackets close, the cone draws in from 1.6° to 0.5° and the rounds bend onto the pip. Out of position the gun sprays.
+- **0.5° is his numbers** (agent): with the pip held, 10 rounds kill at 500 ft, 12 at 1,000, 17 at 1,500, 25 at 2,000. They were hits before and are rounds now.
+- **1.6° loose** (agent) keeps far shots hard. One 0.5° cone for everything catches a shaky aim's misses: 85 to 87% kills from 1,900 ft behind the weaving jet below, for 51 to 59% today.
+- **Rounds are still spent at 2,000 ft**: his "no damage beyond that" stands.
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kills with the gun before → now, by the distance it tries to hold:
+
+| | 500 ft | 1,000 ft | 1,500 ft | 1,900 ft | 2,500 ft |
+|---|---|---|---|---|---|
+| Behind a weaving jet | 86, 97 → 84, 96% | 99, 100 → 99, 100% | 99, 100 → 93, 99% | 51, 59 → 46, 49% | 2, 0 → 0, 0% |
+| Behind a Hard bot | 40, 39 → 37, 38% | 60, 51 → 57, 53% | 78, 47 → 67, 39% | 47, 16 → 52, 23% | 22, 3 → 8, 4% |
+
+**The price.** Without the lock (head-on, or a snapshot across the nose) the gun is weaker than before, more so the farther off, however well it is aimed.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
+
+Protocol 62, replay version 45.
