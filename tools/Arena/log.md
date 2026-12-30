@@ -169,3 +169,20 @@ G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + 
 v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
+
+## Generation 16: a missile a second before the pass, and the flares that answer it (beat-mixed)
+
+**Take: `tuned/G16-close.txt` with this branch's P12.** V G16 on fresh fights (block 6,330,000): **64.0 ±2.8 of 900** (RR 51.0 ±5.7, XX 59.3 ±5.6, RX 87.3 ±5.3, XR 76.0 ±6.9), 3:3 of the time within 3 km.
+V G15 71.0 ±5.1 of 300, v S9 92.3 ±3.3 of 300, v Gen1 98.0 ±1.3 of 450 (RX 90.7 ±6.6), 2v2 v G16 61.7 ±5.9 of 120. Against itself (300 fights): 10 collisions, 1 ground loss a side, XR 37 ±11.
+
+- A missile fired nose to nose at 600 to 800 m arrives in about a second and killed in about half the passes. G16 fires far out (2,500 m), where it is flared off, or in XR not at all v its own rate jet
+  (LooseLock 73.6). XR v G16 by FireFar with LooseLock 20 (300 fights each): 600 m 67.7, 800 m 69.3, 1,000 m 55.0, 1,300 m 37.3, G16's own 22.7.
+- Firing only from there cost the late fights v S6 (22.5 of 80), so it is a rule beside the others: `PointBlank` (m; 0 = off), `PointLock`.
+- **It has an answer:** flares before it is fired, on the lock bar and the distance (`PreLock` 20, `PreRange` 1,500 m, `PreKeep` 10 pairs burning). The radius jet's missile kills v the rate jet went from 96 to 12 in 200 fights.
+  With 6 pairs 62, so it takes a lot of them. Range (1,200 to 2,000) hardly matters. With both sides doing both, XR falls back to 24 to 37 of 100, the gun fight there was before.
+- In RR it gives nothing (51.0), and keeping the far missiles is right there. XX also takes LooseLock 73.6 and InFlight 1.12.
+- `SamFight=0`: FightOn is for the enemy's missiles, every SAM gets a break. XR v S6: 30.8 to 47.5 and 28.3 to 47.5 of 120 each, nothing changed v G16. Keeping fast among the SAMs: no gain, dropped.
+- V older ones (50 fights a line, G16 in brackets): XR v P3 74 (78), v S6 54 (52); RX v P3 92 (84), v S6 92 (90). All within the noise.
+- Not tried: 4v4, the T layers, and Michael's view: before the answer, a head-on missile from 750 m was a coin toss, and a player who doesn't flare early meets it that way.
+
+On G15, for the record: 82 numbers screened (16,608 fights) and two 12 minute evolutions of the 18 that mattered most (`sens-xr.axes`): no gain in XR.
