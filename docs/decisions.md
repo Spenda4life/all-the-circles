@@ -2376,3 +2376,39 @@ Protocol 52, replay version 35 (51 and 34 are the SAM sites').
 - **The HUD's clock counts down in this mode.** Its label said "carrier group arrives in" over a clock that counted up since matches lost their time limit.
 
 Protocol 53, replay version 36.
+
+## 2026-12-30: Bots that defend the airbase better
+
+**Decision (owner).** "We should also train bots to get better at defending", and "Run the sim and keep trying different techniques for defending bots".
+
+**What was wrong.** Bots saw a bomber some 50 s before its bomb fell and were on it, but met it head-on far out, passed it and were 8 to 13 km from the base when the bomb fell. In a team two often went for the same one.
+
+**Tried** (Hard bots, share of round 1 the attackers win, so lower is better; ±5 points at 100 matches):
+
+| technique | 1v1 | 2v2 | 4v4 | matches |
+|---|---|---|---|---|
+| Before (circle, then to and fro toward the last contact) | 33 | 60 | 81 | 200 |
+| Patrol: figure of eight, spokes, orbit (with radar marks, memory, spreading out) | 39 / 54 / 41 | 59 / 62 / 59 | 66 / 76 / 81 | 100 |
+| + stay within 9 km of the base | 45 | 69 | 74 | 100 |
+| + swing 2.5 km wide to come in behind | 47 | 72 | 88 | 100 |
+| + rush out at 450 m/s | 46 | 65 | 76 | 100 |
+| + press head-on gun shots | 42 | 59 | 66 | 100 |
+| + run down whoever got past | 36 | 52 | 40 | 100 |
+| + run down, engage from 4 / 15 km (8) | 39 / 42 | 67 / 47 | 59 / 51 | 100 |
+| + run down, slow for the pass | 39 | 46 | 55 | 100 |
+| + run down, nose right on it | 30 | 41 | 47 | 100 |
+| + the same, inbound attackers first | 30 | 49 | 56 | 100 |
+| + the same, chase to 25 km (18) | 33 | 52 | 49 | 100 |
+| + the same, an attacker each | 29 | 33 | 34 | 100, fresh |
+| + an attacker each, slow for the pass, engage from 12 km | 29 | 23 | 28 | 100, fresh |
+| **an attacker each, no lead or dash on the way out (taken)** | 20 | 29 | 30 | 100, fresh |
+| an attacker each, without the run down | 44 | 54 | 55 | 100, fresh |
+| an attacker each, without memory | 30 | 38 | 32 | 100, fresh |
+
+**Decisions (agent).**
+
+- **An attacker each, and run down whoever gets past.** These two do nearly all of it. Coming in behind and rushing out both make it worse: they give up the head-on gun pass or overshoot the turn after it.
+- **The simplest version that gets there.** Slowing for the pass and engaging from 12 km gain a little more at 2v2, but push attacking down to about one in four.
+- **No more knowing the unseen.** For 20 s after a hit, defenders knew every attacker within 6 km of the base. Now they only know to come back to it.
+
+1v1 is as it was: 600 matches a side, 29% before and 31% after.

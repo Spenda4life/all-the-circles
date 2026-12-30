@@ -428,11 +428,12 @@ namespace AllTheCircles.Sim
         public static float BotFieldFight = 60f;        // s: ...and for this long, longer while the defender's nose is on it
         public static float BotFieldJoin = 6000f;       // m: a person's wingmen attack the field once their leader is this near it
         public static float BotFieldLeash = 18000f;     // m from the field a defender goes after an attacker
-        public static float BotFieldGuard = 1f;         // how much an attacker's distance to the field counts for a defender, against its own to it
-        public static float BotFieldPost = 12000f;      // m from the field, toward the attackers, that waiting defenders fly out to and turn back from
-        public static float BotFieldLookout = 3000f; // m from the field a defender circles until it knows which way they come from
-        public static float BotFieldAlarm = 20f;        // s after the field is hit that every defender knows...
-        public static float BotFieldSeen = 6000f;       // ...of the attackers this near it (m)
+        public static float BotFieldLook = 25000f;      // m: ...or to look for one out of sight
+        public static float BotFieldNotMine = 3f;       // how much farther a teammate's attacker counts for a defender than its own
+        public static float BotFieldGunFight = 900f;    // m: nearer than this it fights an attacker that ignores it as any other
+        public static float BotFieldMemory = 30f;       // s it goes on looking where one it lost should be
+        public static float BotFieldLookout = 3000f;    // m: the size of the figure of eight it flies over the field while nothing shows
+        public static float BotFieldAlarm = 20f;        // s after the field is hit that a defender who sees nobody comes back to it
         public static float BotFieldPostHeight = 2500f; // m over the ground there
 
         // Sensors
