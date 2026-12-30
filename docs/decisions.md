@@ -2531,3 +2531,30 @@ Protocol 57, replay version 40.
 **Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 45 / 71 / 28% before, 42 / 69 / 21% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 58, replay version 41.
+
+
+
+## 2026-12-30: AGL shows below 5,000 ft MSL
+
+**Owner.** "If you drop below 5,000 MSL, it should start showing AGL. I think right now it's at 1,000."
+
+- The old trigger was 1,000 ft above the ground, not the sea. It stays as a second one (agent): peaks reach 10,000 ft, and over them a jet close to the ground is above 5,000 ft MSL and would have lost its AGL.
+- Still red under 300 m (984 ft) AGL. The debrief's follow view is the same HUD, so it follows.
+
+## 2026-12-30: The HUD stays up with the view locked on the target
+
+**Owner.** With the view locked on the designated target, "you look at the target, but you keep your HUD so you can see your pitch lines and speed", to be less disoriented.
+
+- **What went away before.** Speed, g, height and heading always stayed; the pitch lines, nose and flight path are drawn out in the world and left the screen with the nose.
+- **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
+- **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
+- **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
+
+## 2026-12-30: Gun damage falls with distance
+
+**Owner.** "Guns should be basically useless beyond 2000'. Maybe we make gun damage a function of distance? I want a 500' kill to be much quicker / easier than a 2000' kill", then: "The same 25 hits should kill at 2000', and no damage beyond that. Maybe 10 hits at 500'."
+
+- **Replaces 25 hits at any range** (2026-12-23). Damage is even between his two points: 10 a round at 500 ft and nearer, 4 at 2,000 ft. Still the same from any side.
+- **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
+- **Distance is measured when the round is fired** (agent), from the round's age and how fast the two close. By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
+- **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
