@@ -231,3 +231,8 @@ G17 + the 16 pass.axes numbers above, except ShotRoll 2.47 (G16's; the evolved 1
 - 300 each, G17 then this: Gen1 96.0 / 99.3, G16 80.7 / 85.3, S9 94.7 / 96.3, S6 96.0 / 96.3, P3 95.3 / 94.7. No ground losses.
 - Not flown: teams (their T layers don't see RX), the game's own two-missile flare test (no flare or missile defence number changed).
 - The floor of 0.08 on DodgeEarly, for the record: on G17's rate jet it costs 79.3 to 75.0 and gives more collisions (6 to 15). G16-rxpass.txt, which has it, is overtaken.
+### XR pass.axes on G17 (helper bots-evolve-rx): tuned/G17-pass.txt = G17-rxpass + XR from pass.axes (20 min, step 0.14, foes G17, G17-rxpass, S9, S6) + XR.DefAngle 3 (maneuvers' cure)
+Fresh fights, G17's radius jet then this one: v G17's rate jet **17.8 ±3.0 and 31.5 ±3.8** of 600 (30.3 before DefAngle), collisions 21 and 3; v G17-rxpass's 15.7 ±2.9 and 20.5 ±3.2 of 600 (before DefAngle).
+300 each: v Gen1 96.3 / 98.7 (93.0 before DefAngle), G16 25.0 / 36.7, S9 87.3 / 89.7; 200: S6 52.0 / 54.5 (before DefAngle). Ground losses 1 in 300 and 1 in 600, G17 none.
+Against itself before DefAngle: rate jet 77.7 ±3.2 of 600, 4 collisions, 1 ground loss. About a third of the radius jet's losses are missiles, and it gets no kill by missile itself.
+DefAngle 3 in RX on top of G17-rxpass: v G17 79.5 (81.3 without, same 600), v Gen1 99.7 (99.3): not taken there.
