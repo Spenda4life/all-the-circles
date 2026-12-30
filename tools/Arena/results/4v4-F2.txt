@@ -1,0 +1,13 @@
+P12@tools/Arena/tuned/F2-4v4.txt, 4v4, 2100 matches from 352000: with nothing on 54.9 ±6.0, over al
+  busyhelp                 +2.2 ±3.4    TeamBusy=0.65,TeamHelp=0.83
+  way                      -2.6 ±3.4    OwnCommit=15546,OwnSide=-231.6,OwnSpacing=1600.6
+  save                     -0.7 ±3.4    TeamSave=0.55
+  angle/less               -2.8 ±4.1    TeamAngle=1.8
+  angle/more               +1.0 ±4.1    TeamAngle=3.5
+  choose/less              -1.9 ±4.1    TeamChoose=2.4
+  choose/more             -+0.0 ±4.0    TeamChoose=5
+  threat/less              -0.7 ±4.1    TeamThreat=0.22
+  threat/more              +1.6 ±4.1    TeamThreat=0.05
+  lockany/none             -2.7 ±4.1    TeamLockAny=0
+  lockany/some             +1.0 ±4.1    TeamLockAny=0.1
+  xr                       -2.7 ±3.4    TXR.BurnBelow=1.5614558,TXR.DarkMost=0.5172417,TXR.DefEnerg

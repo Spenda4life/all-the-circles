@@ -1,0 +1,14 @@
+base P12@tools/Arena/tuned/F2-4v4.txt
+against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/G11-2v2.txt P12@tools/Arena/tuned/F2-4v4.txt
+busyhelp TeamBusy=0.65,TeamHelp=0.83
+way OwnCommit=15546,OwnSide=-231.6,OwnSpacing=1600.6
+save TeamSave=0.55
+angle/less TeamAngle=1.8
+angle/more TeamAngle=3.5
+choose/less TeamChoose=2.4
+choose/more TeamChoose=5
+threat/less TeamThreat=0.22
+threat/more TeamThreat=0.05
+lockany/none TeamLockAny=0
+lockany/some TeamLockAny=0.1
+xr TXR.BurnBelow=1.5614558,TXR.DarkMost=0.5172417,TXR.DefEnergy=0.13733031,TXR.DefGun=0.9357637,TXR.DefSpeed=2.4703157,TXR.DefThreat=2.06371,TXR.FoeThinks=2.4263124,TXR.GunWide=2.234743,TXR.LagTime=0.5850601,TXR.OffAngle=0.58114845,TXR.OffEnergy=0.62164354,TXR.OffThreat=0.38856712,TXR.PlanAhead=4.520274,TXR.PlanBrake=0.10138594,TXR.PlanEdge=-0.8756243,TXR.PlanFade=8.309315,TXR.PlanFast=0.093602575,TXR.PlanFirst=1.8792245,TXR.PlanKeep=0.0013210671,TXR.PlanLeaves=0.11778281,TXR.PlanNear=3828.8572,TXR.PlanRange=5770.393,TXR.PlanShot=11.28193,TXR.PlanWary=0.6055766,TXR.SpeedWant=1.1617488,TXR.ThenKeep=0.7645909,TXR.WAngle=7.485001,TXR.WEnergy=0.2759906,TXR.WGun=4.4839735,TXR.WLock=2.2641346,TXR.WLocked=1.0603381,TXR.WRange=0.14045404,TXR.WSpeed=3.352093,TXR.WThreat=0.36296377,TXR.YoYo=1.1572162
