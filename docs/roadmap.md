@@ -61,7 +61,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] SAM sites move in from the map's edges and shrink the arena: the SAM ring closes from 35 km to 4 km between 1:00 and 5:30; Cap v Cap no longer draws (#113, [strategy.md](strategy.md) round 19)
 - [x] Fuel burn follows the air like thrust: rated at the 4,000 m spawn height, less high up, more low down, no ram factor (#114, [decisions.md](decisions.md))
 - [x] Mobile SAM sites replace the closing ring: trucks spawn at 1:00, drive in and fire real missiles (owner, 2026-12-24, [decisions.md](decisions.md))
-- [x] SAM sites come up at random all over the map, ring by ring, the middle at 11:00, each with a radar sweep on the TSD in place of the line of its reach (owner, 2026-12-30, [decisions.md](decisions.md))
+- [x] SAM sites come up at random all over the map, ring by ring, two missiles at a time, each with a radar sweep on the TSD in place of the line of its reach (owner, 2026-12-30, [decisions.md](decisions.md))
 - [x] SAM sites need line of sight, are labelled on the TSD, and say no more on the HUD than "SAM site detected" (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] No draws and no time limit: SAM trucks come up nearer and nearer the middle until a side has won (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)

@@ -190,7 +190,7 @@ namespace AllTheCircles.Sim
         /// <summary>A SAM site's: the same seeker and warhead, bigger, with a motor that carries it to any jet that runs.</summary>
         public static readonly MissileDef Sam = new MissileDef
         {
-            Name = "SAM", LaunchMass = 180f, Propellant = 80f, BurnTime = 35f, Thrust = 8000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 60f,
+            Name = "SAM", LaunchMass = 230f, Propellant = 130f, BurnTime = 50f, Thrust = 9000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 75f,
         };
         /// <summary>The missile this shooter fires, for a copy of the world that is only told who fired it.</summary>
         public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
@@ -274,22 +274,26 @@ namespace AllTheCircles.Sim
 
         // Match
         // SAM sites (SamSites; owner, 2026-12-30): the map is rings round the arena's middle, the outermost going to the map's edge. Each gets
-        // its first site at a time of its own and then one every so often; the innermost gets one, on the middle itself. A match has no
-        // other clock. A first time of infinity: that ring gets none. Bounds pinned by SamTests.
-        public static readonly float[] SamFrom = { 46300f, 27780f, 9260f, 0f }; // m from the middle: 25, 15 and 5 NM
-        public static readonly float[] SamFirst = { 15f, 60f, 300f, 660f };     // s
-        public static readonly float[] SamEvery = { 15f, 60f, 120f, 0f };        // s; the last has only the one
-        public const int SamMost = 120;               // sites at most: the map is full at about 100
+        // its first site at a time of its own and then one every so often, while there is a place for one whose reach would
+        // overlap no other's by more than SamOverlap. Nothing comes up nearer the middle than the innermost. A match has no other clock. A first time of
+        // infinity: that ring gets none. Bounds pinned by SamTests.
+        public static readonly float[] SamFrom = { 46300f, 27780f, 18520f }; // m from the middle: 25, 15 and 10 NM
+        public static readonly float[] SamFirst = { 15f, 60f, 300f };        // s
+        public static readonly float[] SamEvery = { 15f, 60f, 120f };        // s
+        public static float SamOverlap = 0.15f;       // share of its reach a site may have in common with another (owner, 2026-12-30: "say 15% area")
+        public const int SamMost = 120;               // sites at most: the map is full long before
+        public static float SamHuntTime = 660f;       // s: from here on a jet that none fires at is hunted wherever it is (SamSites.Hunted)
         public const float SamWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
         public const int SamHunters = 4;              // sites at most, that come up near a jet that hides or leaves (SamSites.Hunted)...
         public static float SamHuntAfter = 15f;       // ...after this long without a missile fired at it (s); then the oldest moves
         public const int SamMostFiring = 4;           // trucks at most that take turns at one jet
-        public static float SamReach = 9000f;         // m along the ground
+        public static float SamReach = 12964f;        // m along the ground: 7 NM (owner, 2026-12-30)
         public const float SamMast = 10f;             // m above the ground its radar looks from: it fires only at a jet it sees
-        public static float SamFirstShot = 4f;        // s in reach before the first missile...
+        public static float SamFirstShot = 4f;        // s in reach before the first pair of missiles...
         public static float SamInterval = 8f;         // ...and between the next ones
-        public static float SamLock = 100f;           // the lock the first one leaves with...
-        public static float SamLockStep = 15f;        // ...and how much more each one after it has, so nobody can sit out there dodging
+        public const float SamSecond = 3f;            // s from the first of a pair to the second (owner, 2026-12-30)
+        public static float SamLock = 100f;           // the lock the first pair leaves with...
+        public static float SamLockStep = 15f;        // ...and how much more each pair after it has, so nobody can sit out there dodging
         public const float SamLaunchPitch = 10f;      // deg above the horizon at least, to clear the ground round the truck
         public const float SamLaunchSpeed = 350f;     // m/s its booster gives it: slow off the truck, the first turn would cost it its lock
         public const float ServiceCeiling = 12000f;

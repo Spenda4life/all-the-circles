@@ -15,49 +15,57 @@ namespace AllTheCircles.Tests
     {
         private static float Out(Vector3 at) => at.Length() / 1852f; // NM
 
+        private static int Ring(Vector3 at) => at.LengthSquared() >= SimConfig.SamFrom[0] * SimConfig.SamFrom[0] ? 0 : at.LengthSquared() >= SimConfig.SamFrom[1] * SimConfig.SamFrom[1] ? 1 : 2;
+
         /// <summary>
-        /// Owner, 2026-12-30: past 25 NM one every 15 s, 15 to 25 NM every minute, 5 to 15 NM the first at 5:00 and then every 2 minutes, the
-        /// middle at 11:00, and nothing within 15 NM before 4:00.
+        /// Owner, 2026-12-30: past 25 NM one every 15 s, 15 to 25 NM every minute, 10 to 15 NM the first at 5:00 and then every 2 minutes,
+        /// none nearer the middle, and in a ring where no more fit it stops.
         /// </summary>
         [Test]
         public void EachRingFillsOnItsOwnClock()
         {
-            for (int seed = 1; seed <= 20; seed++)
+            float[] first = { 15f, 60f, 300f }, every = { 15f, 60f, 120f };
+            for (int seed = 1; seed <= 40; seed++)
             {
-                var w = new World(seed);
-                var up = new int[4];
-                foreach (var (at, since) in w.SamPlan)
+                var up = new int[3];
+                foreach (var (at, since) in new World(seed).SamPlan)
                 {
-                    if (since > 660f) break;
-                    float far = Out(at);
-                    int ring = at == Vector3.Zero ? 3 : far >= 25f ? 0 : far >= 15f ? 1 : 2;
-                    up[ring]++;
-                    Assert.That(ring == 3 ? since == 660f : ring == 2 ? since >= 300f && since % 120f == 60f : since % (ring == 1 ? 60f : 15f) == 0f, $"seed {seed}: ring {ring} at {since} s");
-                    Assert.That(far, Is.GreaterThanOrEqualTo(15f).Or.EqualTo(0f).Or.InRange(5f, 15f));
-                    if (since < 240f) Assert.That(far, Is.GreaterThanOrEqualTo(15f));
+                    int ring = Ring(at);
+                    Assert.That(since, Is.EqualTo(first[ring] + every[ring] * up[ring]++), $"seed {seed}: ring {ring}");
+                    Assert.That(Out(at), Is.GreaterThanOrEqualTo(9.99f));
                     Assert.That(Math.Max(Math.Abs(at.X), Math.Abs(at.Z)), Is.LessThanOrEqualTo(SamSites.Edge));
                 }
-                Assert.That(up[0], Is.InRange(20, 44), "it may be full by then");
-                Assert.That((up[1], up[2], up[3]), Is.EqualTo((11, 4, 1)), $"seed {seed}");
+                Assert.That(up[0], Is.InRange(10, 20), $"seed {seed}");
+                Assert.That(up[1], Is.InRange(4, 9), $"seed {seed}");
+                Assert.That(up[2], Is.InRange(1, 4), $"seed {seed}");
             }
         }
 
-        /// <summary>Never inside another's reach, until the whole map is in reach. Only the one on the middle comes up whatever is near it.</summary>
+        /// <summary>Owner, 2026-12-30: two sites share at most 15% of what each reaches, and they come up until there is nowhere left for one.</summary>
         [Test]
-        public void TheyFillTheMapWithoutStandingInEachOthersReach()
+        public void TheyOverlapLittleAndFillWhatIsLeft()
         {
+            float apart = SamSites.Apart(SimConfig.SamOverlap);
+            int both = 0, one = 0;
+            for (float x = -1f; x <= 1f; x += 0.01f)
+                for (float z = -1f; z <= 1f; z += 0.01f)
+                    if (x * x + z * z <= 1f) { one++; if ((x - apart) * (x - apart) + z * z <= 1f) both++; }
+            Assert.That((float)both / one, Is.EqualTo(0.15f).Within(0.005f));
+            Assert.That(SamSites.Apart(0f), Is.EqualTo(2f).Within(0.01f));
+            Assert.That(SamSites.Apart(1f), Is.Zero.Within(0.01f));
+
+            apart *= SimConfig.SamReach;
             for (int seed = 1; seed <= 20; seed++)
             {
-                var w = new World(seed);
-                for (int i = 0; i < w.SamPlan.Length; i++)
-                    for (int j = 0; j < i; j++)
-                        if (w.SamPlan[i].At != Vector3.Zero)
-                            Assert.That(Vector3.Distance(w.SamPlan[i].At, w.SamPlan[j].At), Is.GreaterThanOrEqualTo(SimConfig.SamReach - 1f), $"seed {seed}: {i} and {j}");
-                Assert.That(w.SamPlan.Length, Is.LessThan(SimConfig.SamMost), "it stops because the map is full");
-                float end = w.SamPlan[^1].Since;
-                for (float x = -SamSites.Edge; x <= SamSites.Edge; x += 1000f)
-                    for (float z = -SamSites.Edge; z <= SamSites.Edge; z += 1000f)
-                        Assert.That(SamSites.Room(w, new Vector3(x, 0f, z), end), Is.LessThan(600f), $"seed {seed}: nothing reaches {x}, {z}");
+                var plan = new World(seed).SamPlan;
+                for (int i = 0; i < plan.Length; i++)
+                    for (int j = 0; j < i; j++) Assert.That(Vector3.Distance(plan[i].At, plan[j].At), Is.GreaterThanOrEqualTo(apart - 1f), $"seed {seed}: {i} and {j}");
+                for (float x = -51000f; x <= 51000f; x += 1000f)
+                    for (float z = -51000f; z <= 51000f; z += 1000f)
+                    {
+                        var p = new Vector3(x, 0f, z);
+                        if (p.Length() >= SimConfig.SamFrom[^1]) Assert.That(Array.Exists(plan, s => Vector3.Distance(s.At, p) < apart + 1f), $"seed {seed}: one more fits at {p}");
+                    }
             }
         }
 
@@ -70,17 +78,17 @@ namespace AllTheCircles.Tests
             for (int seed = 1; seed <= 100; seed++)
             {
                 var w = new World(seed);
-                for (int i = 1; i < 26; i++)
+                for (int i = 1; i < 15; i++)
                 {
-                    if (Out(w.SamPlan[i].At) is < 15f or >= 25f) continue;
+                    if (Ring(w.SamPlan[i].At) != 1) continue;
                     Vector3 q;
-                    do q = new Vector3(draw.Range(-1f, 1f), 0f, draw.Range(-1f, 1f)) * SamSites.Edge; while (Out(q) is < 15f or >= 25f || Near(q) < SimConfig.SamReach);
+                    do q = new Vector3(draw.Range(-1f, 1f), 0f, draw.Range(-1f, 1f)) * SamSites.Edge; while (Ring(q) != 1 || Near(q) < SamSites.Apart(SimConfig.SamOverlap) * SimConfig.SamReach);
                     theirs += Near(w.SamPlan[i].At);
                     blind += Near(q);
                     float Near(Vector3 p) { float d = float.MaxValue; for (int j = 0; j < i; j++) d = Math.Min(d, Vector3.Distance(p, w.SamPlan[j].At)); return d; }
                 }
             }
-            Assert.That(theirs, Is.GreaterThan(blind * 1.08f));
+            Assert.That(theirs, Is.GreaterThan(blind * 1.05f));
         }
 
         [Test]
@@ -111,7 +119,7 @@ namespace AllTheCircles.Tests
             for (int seed = 1; seed <= 40; seed++)
             {
                 var w = new World(seed);
-                Assert.That(SamSites.Room(w, Vector3.Zero, SimConfig.SamFirst[2] - 1f), Is.GreaterThan(0f), "the middle is free until the ring round it gets one");
+                Assert.That(SamSites.Room(w, Vector3.Zero, 3600f), Is.GreaterThan(0f), "the middle is free");
                 Assert.That(SamSites.Haven(w, SamSites.HuntTime - 1f, out _), "there is room somewhere until then");
                 Assert.That(SamSites.Haven(w, SamSites.HuntTime, out _), Is.False);
                 foreach (float r in new[] { 0f, 10000f, 40000f })
@@ -211,7 +219,7 @@ namespace AllTheCircles.Tests
         private static Vector3 BehindAMountain(World w, float time)
         {
             var firing = new System.Collections.Generic.List<int>();
-            for (float r = 3000f; r < 12000f; r += 250f)
+            for (float r = 3000f; r < 24000f; r += 250f)
                 for (int deg = 0; deg < 360; deg += 5)
                 {
                     var p = SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad) * r;
@@ -240,6 +248,35 @@ namespace AllTheCircles.Tests
             }
             Assert.That(Fired(false), Is.Zero, "behind the mountain");
             Assert.That(Fired(true), Is.GreaterThan(0), "over it");
+        }
+
+        /// <summary>Owner, 2026-12-30: a site always fires two, 3 s apart; the second only at a jet it still sees.</summary>
+        [Test]
+        public void ASiteFiresTwoAtATime()
+        {
+            var w = new World(1);
+            var a = T.Jet(w, 0, w.SamPlan[0].At + new Vector3(12000f, 6000f, 0), SimMath.Forward, 0f);
+            a.Frozen = true;
+            T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
+            w.Time = w.SamPlan[0].Since;
+            var fired = new System.Collections.Generic.List<float>();
+            float start = w.Time;
+            while (w.Time < start + SimConfig.SamFirstShot + SimConfig.SamInterval - 0.5f)
+            {
+                w.Tick(SimConfig.Dt);
+                if (w.Events.Exists(e => e.Type == SimEventType.MissileLaunched)) fired.Add(w.Time - start);
+                w.Events.Clear();
+                w.Missiles.Clear();
+            }
+            Assert.That(fired, Has.Count.EqualTo(2));
+            Assert.That(fired[0], Is.EqualTo(SimConfig.SamFirstShot).Within(0.05f));
+            Assert.That(fired[1] - fired[0], Is.EqualTo(3f).Within(0.05f));
+
+            while (w.Missiles.Count == 0) w.Tick(SimConfig.Dt); // the next pair's first
+            w.Missiles.Clear();
+            a.Position = new Vector3(0, 60000f, 0);
+            T.Run(w, 4f);
+            Assert.That(w.Missiles, Is.Empty, "gone before the second");
         }
 
         /// <summary>No match may stand still because a jet sits behind a mountain: once nowhere is out of reach, a truck comes up that sees it.</summary>
@@ -288,7 +325,7 @@ namespace AllTheCircles.Tests
 
         /// <summary>
         /// Two Cap teams orbit at home 30 km apart and, with no SAM sites, would circle for ever. The sites push them into each
-        /// other's commit range: every match has a winner, most bots get out of the way of one until the middle has its own,
+        /// other's commit range: every match has a winner, most bots get out of the way of one until every jet is hunted,
         /// and the same seed repeats bit for bit.
         /// </summary>
         [Test]

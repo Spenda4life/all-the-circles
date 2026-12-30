@@ -7,8 +7,8 @@ namespace AllTheCircles.Sim
     /// <summary>
     /// The SAM sites that end a match (owner, 2026-12-24, 2026-12-29 and 2026-12-30). They come up one at a time and stay where they
     /// are. The map is rings round the arena's middle, each filling on a clock of its own (<see cref="SimConfig.SamFirst"/>): the
-    /// outermost at once and fast, the inner ones later and slowly, and last one on the middle. In its ring a site comes up at random where no other
-    /// reaches, likelier the farther that is from any. A jet within a site's reach and sight is fired at (<see cref="World"/>),
+    /// outermost at once and fast, the inner ones later and slowly, and none near the middle. In its ring a site comes up at random where
+    /// it shares little of its reach with any other (<see cref="SimConfig.SamOverlap"/>), likelier the farther that is from any; with no such place left the ring is done. A jet within a site's reach and sight is fired at (<see cref="World"/>),
     /// and the more sites have it the faster; one that hides or leaves is hunted (<see cref="Hunted"/>). Where they are
     /// follows from the seed and the clock, so online, in a replay and in the debrief nothing has to be sent, but for the hunting
     /// ones, which ride in the snapshot. They can't be destroyed: they are the match's only clock.
@@ -55,34 +55,36 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A match must end, so nobody may sit in a gap or behind a mountain or fly away for good. From when the middle has its site everywhere,
+        /// A match must end, so nobody may sit in a gap or behind a mountain or fly away for good. From <see cref="HuntTime"/> everywhere,
         /// and before that past the map's edge, a jet that no site has fired at for a while gets one of its own
         /// (<see cref="World"/>), on the highest ground near it that sees it.
         /// </summary>
         public static bool Hunted(World w, Vector3 position, float time) =>
             Out(w, time) && (time >= HuntTime || Math.Max(Math.Abs(position.X), Math.Abs(position.Z)) > Edge);
 
-        /// <summary>When the one on the middle comes up.</summary>
-        public static float HuntTime => SimConfig.SamFirst[^1];
+        /// <summary>From when every jet none fires at is hunted.</summary>
+        public static float HuntTime => SimConfig.SamHuntTime;
 
         /// <summary>From the middle to the map's edge, m: past it the ground repeats.</summary>
         public const float Edge = Flight.Terrain.Tile / 2f;
 
         /// <summary>
-        /// The whole match's sites. In whole cells and whole numbers, so every machine draws the same: a cell weighs the square of its
-        /// distance to the nearest site, and nothing once that one reaches it. A ring with no such cell left is full.
+        /// The whole match's sites. In whole cells and whole numbers, so every machine draws the same: a cell weighs the fourth power
+        /// of its distance to the nearest site, and nothing where the two would share too much of what they reach.
         /// </summary>
         internal static (Vector3 At, float Since)[] Draw(int seed)
         {
-            const float cell = 500f;
-            const int half = (int)(Edge / cell), side = 2 * half + 1, far = 60 * 60; // nothing within 30 km weighs as much as it can
-            int middle = SimConfig.SamFrom.Length - 1, reach = (int)Math.Ceiling(SimConfig.SamReach * SimConfig.SamReach / (cell * cell));
-            var ring = new int[side * side];
+            const float cell = 1000f;
+            const int half = (int)(Edge / cell), side = 2 * half + 1, far = 40 * 40; // nothing within 40 km weighs as much as it can
+            int rings = SimConfig.SamFrom.Length;
+            float apart = Apart(SimConfig.SamOverlap) * SimConfig.SamReach / cell;
+            int least = Math.Max(1, (int)MathF.Ceiling(apart * apart));
+            var ring = new int[side * side]; // rings: too near the middle for any
             var near = new int[side * side];
             for (int c = 0; c < ring.Length; c++)
             {
                 float x = (c % side - half) * cell, z = (c / side - half) * cell;
-                while (x * x + z * z < SimConfig.SamFrom[ring[c]] * SimConfig.SamFrom[ring[c]]) ring[c]++;
+                while (ring[c] < rings && x * x + z * z < SimConfig.SamFrom[ring[c]] * SimConfig.SamFrom[ring[c]]) ring[c]++;
                 near[c] = far;
             }
             var draw = new SimRandom(seed ^ 0x1b873593);
@@ -91,24 +93,17 @@ namespace AllTheCircles.Sim
             while (plan.Count < SimConfig.SamMost)
             {
                 int k = 0;
-                for (int i = 1; i <= middle; i++) if (due[i] < due[k]) k = i;
+                for (int i = 1; i < rings; i++) if (due[i] < due[k]) k = i;
                 float time = due[k];
                 if (float.IsPositiveInfinity(time)) break;
-                due[k] = k == middle ? float.PositiveInfinity : time + Math.Max(SimConfig.SamEvery[k], 1f);
-                int at = half * side + half;
-                if (k != middle)
-                {
-                    uint all = 0;
-                    for (int c = 0; c < ring.Length; c++) if (ring[c] == k && near[c] >= reach) all += (uint)near[c];
-                    if (all == 0) { due[k] = float.PositiveInfinity; continue; }
-                    uint pick = draw.NextUInt() % all;
-                    for (at = 0; ; at++)
-                    {
-                        if (ring[at] != k || near[at] < reach) continue;
-                        if (pick < (uint)near[at]) break;
-                        pick -= (uint)near[at];
-                    }
-                }
+                due[k] = time + Math.Max(SimConfig.SamEvery[k], 1f);
+                ulong Weight(int c) => ring[c] == k && near[c] >= least ? (ulong)near[c] * (ulong)near[c] : 0;
+                ulong all = 0;
+                for (int c = 0; c < ring.Length; c++) all += Weight(c);
+                if (all == 0) { due[k] = float.PositiveInfinity; continue; }
+                ulong pick = ((ulong)draw.NextUInt() << 32 | draw.NextUInt()) % all;
+                int at = 0;
+                for (ulong w; pick >= (w = Weight(at)); at++) pick -= w;
                 int ax = at % side, az = at / side;
                 for (int c = 0; c < near.Length; c++)
                 {
@@ -118,6 +113,18 @@ namespace AllTheCircles.Sim
                 plan.Add((new Vector3((ax - half) * cell, 0f, (az - half) * cell), time));
             }
             return plan.ToArray();
+        }
+
+        /// <summary>How far apart two equal circles share this part of their area, in radii.</summary>
+        internal static float Apart(float share)
+        {
+            float low = 0f, high = 2f;
+            for (int i = 0; i < 30; i++)
+            {
+                float d = (low + high) / 2f, x = d / 2f;
+                if (2f * (MathF.Acos(x) - x * MathF.Sqrt(1f - x * x)) / MathF.PI > share) low = d; else high = d;
+            }
+            return high;
         }
 
         internal static Vector3 HunterSpot(World w, Vector3 jet)
