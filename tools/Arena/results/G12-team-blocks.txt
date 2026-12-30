@@ -1,0 +1,6 @@
+# Fight numbers for team matches only, on G12, v P12@G12
+TRR = G11's RR: 2v2 52.9 +-2.1 of 1000 (232000), 50.7 +-1.6 of 2000 (233000); 4v4 52.3 +-4.9 of 400 (235000)
+TXR = G11's XR: 2v2 49.0 +-2.6 of 1000 (232000)
+TXR = beat-mixed-xr5's XR: 2v2 51.2 +-2.9 of 1000 (232000)
+without the TRX lines: 2v2 51.3 +-2.8 of 800 (230000)
+G12 v G11-2v2: 2v2 47.8 +-4.1 of 400 (231000)
