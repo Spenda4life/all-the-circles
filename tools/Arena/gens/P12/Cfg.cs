@@ -126,6 +126,7 @@ namespace AllTheCircles.Gens.P12
         public float BotFieldThreat = 1250f;
         public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
         public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
+        public float BotFieldPress = 0f;      // m from the field within which an attacker with a bomb no longer turns on a defender; with it, one without a bomb fights as an escort does; 0: neither
         public float BotFieldThreatAngle = 60f;
         public float BotFieldFight = 60f;
         public float BotFieldJoin = 6000f;
