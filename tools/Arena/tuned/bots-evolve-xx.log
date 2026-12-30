@@ -39,3 +39,5 @@
 17:53 XX newguns-shot phase cut at 11 min for the auto aim, its mean = xx-s1: v G14g (XX is xx-n1s) with the auto aim 60.1 +-2.2 of 1,500 (from 92000); ground 2 (G14g 0), offensive:defensive 1:1; against itself 2 mid-airs in 400, none to the ground
 17:53 XX note: on from xx-s1 on bin17, foes G14g, SELF, newguns, S9: newguns-shot, plan, hands, arms
 18:17 XX kept: [62, 50, 75, 82] -> [55, 53, 78, 88] against P12@tools/Arena/tuned/G14g.txt SELF P12@tools/Arena/tuned/newguns.txt P12@tools/Arena/tuned/S9.txt (newguns-shot.axes)
+18:18 XX newguns-shot phase of 18:17 put on G14 = xx-s2: 49.8 +-2.0 of 2,000 v G14 (from 96000): no gain, dropped
+18:18 XX note: from G14, foes G14 twice, S9, SELF: next (30 min), plan, hands, next, plan
