@@ -178,15 +178,14 @@ namespace AllTheCircles.Sim
         /// <summary>Whether jet <paramref name="id"/> is still flying at <paramref name="seconds"/>.</summary>
         public bool AliveAt(int id, float seconds)
         {
-            var t = Debrief.Jets[id];
-            return t.DeathTick < 0 || seconds * SimConfig.TickRate < t.DeathTick;
+            return Debrief.Jets[id].AliveAt(seconds * SimConfig.TickRate);
         }
 
         // ------------------------------------------------------------------ geometry
 
         /// <summary>
         /// A jet's flight path from <paramref name="from"/> to <paramref name="to"/> seconds (clamped to its track): the
-        /// samples in between, with both ends interpolated, oldest first; each point's match time beside it, for the fade.
+        /// samples in between, of its last life, with both ends interpolated, oldest first; each point's match time beside it, for the fade.
         /// </summary>
         public void JetPath(int jet, float from, float to, List<(Vector3 Position, float Time)> into)
         {
@@ -194,7 +193,7 @@ namespace AllTheCircles.Sim
             var t = Debrief.Jets[jet];
             if (t.Samples.Count == 0) return;
             double last = t.Samples[t.Samples.Count - 1].Tick;
-            double a = Math.Max(0, from * (double)SimConfig.TickRate), b = Math.Min(last, to * (double)SimConfig.TickRate);
+            double b = Math.Min(last, to * (double)SimConfig.TickRate), a = Math.Max(t.LifeFrom(b), from * (double)SimConfig.TickRate); // not across to a fresh jet
             if (b <= a) return;
             into.Add((Debrief.JetAt(jet, a).Position, (float)(a / SimConfig.TickRate)));
             foreach (var s in t.Samples)

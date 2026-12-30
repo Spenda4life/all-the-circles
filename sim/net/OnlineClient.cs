@@ -518,7 +518,7 @@ namespace AllTheCircles.Sim.Net
                         continue;
                     }
                     view.Events.Add(e);
-                    if (e.Type == SimEventType.Kill && view.Get(e.TargetId) is Aircraft dead) dead.DeathCause = cause;
+                    if (e.Type == SimEventType.Kill && view.Get(e.TargetId) is Aircraft dead) (dead.DeathCause, dead.DownAt, dead.RespawnAt) = (cause, e.Time, view.BackAt(e.Time));
                 }
             }
 

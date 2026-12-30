@@ -142,7 +142,7 @@ namespace AllTheCircles.Sim.Net
                 var e = _events[n++].Event;
                 View.Events.Add(e);
                 // Not in snapshots; the HUD shows it when the player is shot down.
-                if (e.Type == SimEventType.Kill && View.Get(e.TargetId) is Aircraft dead) dead.DeathCause = Server.Get(e.TargetId)?.DeathCause;
+                if (e.Type == SimEventType.Kill && View.Get(e.TargetId) is Aircraft dead) (dead.DeathCause, dead.DownAt, dead.RespawnAt) = (Server.Get(e.TargetId)?.DeathCause, e.Time, View.BackAt(e.Time));
             }
             _events.RemoveRange(0, n);
         }
