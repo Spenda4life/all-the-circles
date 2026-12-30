@@ -334,6 +334,8 @@ namespace AllTheCircles.Gens.D13
             v += _k.Energy * MathF.Tanh(energy / 1500f);
             v += _k.Speed * Math.Min(0f, me.Speed / me.Best - c.SpeedWant);
             if (worst < c.PlanFloor) v -= 3f * (c.PlanFloor - worst) / c.PlanFloor;
+            float left = me.P.Y - ground + me.Speed * me.Speed / (2f * SimMath.G);
+            if (left < c.PlanReserve) v -= 3f * (c.PlanReserve - left) / c.PlanReserve;
             return v;
         }
 
@@ -359,7 +361,7 @@ namespace AllTheCircles.Gens.D13
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
             float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (c.GunWide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((1300f - d) / 500f) / (1f + off * off);
+            return SimMath.Clamp01((c.GunFar - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((c.GunFar - d) / (c.GunFar - 152f))) / (1f + off * off);
         }
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
