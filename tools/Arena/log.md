@@ -197,3 +197,9 @@ ARENA_GUN=old now also sets the old tight cone and no auto aim.
 - One-bullet gun, RX with only the head-on pass evolved (pass.axes, 15 min from G15, step 0.15, wins alone, foes G15 twice and S9; tuned/G15-rxpass.txt): on 600 fresh fights each (from 5,251,000) v G15's radius jet
   G15's rate jet 34.3 ±3.9, this one 49.3 ±4.3, offensive:defensive 0:0 both. What it still loses to most is missiles: 137 of its losses against 40 of its own kills.
 - S6 and P3 in the rate jet v G15's radius jet on this gun (120 each): 18.3 ±6.6 and 33.3 ±9.2, 115 and 104 of 120 ended by the SAM sites. Worse than on the gun before.
+
+## Generation 16 (19:32 UTC)
+G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + XR.Radius.LooseLock 73.6, InFlight 1.12. V G15 63.7 ±3.0 of 900 (59/63/71/67), 5:3; 2v2 56.0 ±5.2 of 300; 4v4 63.0 ±9.6 of 100;
+v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
+RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
+XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
