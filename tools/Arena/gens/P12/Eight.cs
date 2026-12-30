@@ -266,7 +266,7 @@ namespace AllTheCircles.Gens.P12
                     foe.Fly(Vector256.Min(fs * E.C(1f / SimMath.G), E.C(f0.Jet.MaxG)) * foe.Share(fl), fb, dt);
                 }
                 else foe = new Ghosts(path[i]);
-                if (i % 4 == 3) { for (int k = 0; k < 8; k++) gr[k] = w.Surface(me.P.X.GetElement(k), me.P.Z.GetElement(k)); ground = Vector256.Create<float>(gr); }
+                if (i % 4 == 3) { for (int k = 0; k < 8; k++) gr[k] = Eyes.Ground(w, new Vector3(me.P.X.GetElement(k), 0f, me.P.Z.GetElement(k))); ground = Vector256.Create<float>(gr); }
                 worst = Vector256.Min(worst, me.P.Y + me.V.Y * E.C(1.5f) - ground);
                 sum += E.C(fade) * Judge8(me, foe, c);
                 weight += fade;
@@ -290,9 +290,10 @@ namespace AllTheCircles.Gens.P12
             V a = E.Acos(V3.Dot(mine, dir)), b = E.Acos(-V3.Dot(theirs, dir));
             V near = one / (one + d * E.C(1f / c.PlanNear));
             V v = E.C(_k.Angle / MathF.PI) * (b - a) * near - E.C(_k.Range / 3000f) * d;
-            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c);
-            if (_k.Quiet > 0f) ours &= Vector256.GreaterThanOrEqual(b, E.C(_k.Quiet));
-            v += ours - E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c);
+            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c), other = E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c);
+            if (_k.Mute > 0f) ours = Vector256.ConditionalSelect(Vector256.LessThan(b, E.C(_k.Mute)), V.Zero, ours);
+            if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
+            v += ours - other;
             v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
             return v;
         }

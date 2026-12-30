@@ -71,7 +71,8 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// The first to <see cref="SimConfig.KillsToWin"/> kills wins. Once nobody comes back, the last one flying ends the match, and it goes
-        /// to whoever has the most kills. Level on kills: to one still flying, then to who was hurt less, then to the one with more energy.
+        /// to whoever has the most kills. Level on kills: to one still flying, then to who was hurt less, then to the one with more energy;
+        /// but a draw if the last ones flying, level on the most kills, went down in a mid-air (owner, 2026-12-30).
         /// </summary>
         private void CheckFreeForAll()
         {
@@ -86,7 +87,9 @@ namespace AllTheCircles.Sim
             Aircraft best = null;
             foreach (var a in Aircraft)
                 if (a.Kills == most && (best == null || Ahead(a, best))) best = a;
-            Winner = Time >= TimeLimit && most == 0 ? -1 : best.Team;
+            int together = 0;
+            if (_midAir && !best.Alive) foreach (var f in _fell) if (f.Jet.Kills == most) together++;
+            Winner = Time >= TimeLimit && most == 0 || together > 1 ? -1 : best.Team;
             Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, WinnerText(true, Winner, id => Get(id).Name));
         }
 
