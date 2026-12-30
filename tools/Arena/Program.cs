@@ -14,6 +14,8 @@ using AllTheCircles.Sim.Flight;
 //   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
 //   Arena shots A B [--seeds 50] --csv FILE                                 every missile: how it was fired and how it ended (Shots.cs)
 //   Arena speed A [--seeds 40]                                              fights a second
+//   Arena anatomy A B [--size 2] [--seeds 50]                               how team fights are won (Anatomy.cs)
+//   Arena factors FILE [--size 2] [--seeds 500]                             what many ideas are worth, all tried at once (Factors.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
 // --csv FILE appends one line for each result.
@@ -65,6 +67,8 @@ switch (a[0])
     }
     case "ghost": GhostCheck.Run(seeds > 0 ? seeds : 60); break;
     case "shots": Shots.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, csv ?? "shots.csv", terrain); break;
+    case "anatomy": Anatomy.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, terrain); break;
+    case "factors": Factors.Run(a[1], size, seeds > 0 ? seeds : 500, from, terrain, threads); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }
