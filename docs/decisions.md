@@ -2547,3 +2547,16 @@ Protocol 58, replay version 41.
 - **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
 - **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
 - **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
+
+## 2026-12-30: Every enemy within 2 NM is known
+
+**Owner.** "Jets should have full SA within 2 NM."
+
+- **Most of it was there.** A jet's eyes already knew every enemy within 3 km (1.6 NM) through ground, clutter and radar cells, except in the 45° either side of the tail past 800 m (0.4 NM), where a jet closing from behind was on nobody's display.
+- **Now it is 2 NM all round, with no blind spot** (`SimConfig.VisualRange`, F1's General page). The contact is live, its own, and can be designated, for people and bots, on and offline, and shared with the team as before. The two blind spot numbers are gone from the code and from F1.
+- **Locks and missiles are as they were.** A lock still needs the nose on the target and open air between: a jet behind a ridge is known and can't be locked. What follows from being seen: the red arc under your tail now shows the lock of a jet behind you out to 2 NM, and wingmen in a tight formation are told apart from 2 NM instead of 1.6.
+- **Missiles are not part of it** (agent): one with its motor out is still first seen at 2.5 km (1.35 NM), a burning one at 10 km.
+
+**Balance.** Hard bots, 1v1, 1,000 fights a kind (±3), the rate jet's share unrestricted / two-circle / one-circle: 45 / 73 / 23% before, 47 / 76 / 24% after (goals 50 / 70 / 30). No clear change. SAM sites catch as many jets as before (72 and 73 of 384 over 96 Cap v Cap matches); the test's 12 matches went from 11 to 12 with its limit at 12, so the limit is now 16.
+
+Protocol 59, replay version 42.
