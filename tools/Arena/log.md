@@ -170,6 +170,23 @@ v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rat
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
 
+## Maneuvers, round 1: how Gen1 beats G16 in the mixed pairings (one-bullet gun)
+Of 150 seeds a side (A on team 0), G16 lost 10 in the rate jet and 8 in the radius jet. All 8 radius jet losses are the same fight: after a pass or two it climbs steeply with the nose 80 to 130 deg off, falls to 0.35 to 0.65 of
+its best turn speed, and Gen1 at 0.75 comes up from below and shoots it in 1 to 3 s. In the rate jet 7 of 10 are the same thing in a turn: 0.5 to 0.6 of best speed, 3 to 4 g, nose 95 to 150 deg off, Gen1 behind at 0.6 to 0.95.
+Two died slow to a missile (after 2 were flared off), one in an even head-on pass.
+**tuned/G16-fast.txt = G16 with RX.SpeedWant 1.25 (0.88) and XR.DefAngle 3 (1.62).** Fresh seeds, G16 then G16-fast, wins of 100:
+| v | fights each | rate jet | radius jet | seeds |
+|---|---|---|---|---|
+| Gen1 | 600 | 93.8 ±2.0 / 95.8 ±1.6 | 95.8 ±1.8 / 98.5 ±1.1 | 3,600,000 |
+| G16 | 600 | 78.8 ±3.4 / 82.2 ±2.9 | 21.2 (the other seat's 78.8) / 22.2 ±3.5 | 3,610,000 |
+| S9 | 200 | 96.0 / 93.0 | 88.0 / 90.0 | 3,620,000 |
+| S6 | 200 | 75.0 / 89.5 | 41.0 / 47.5 | 3,620,000 |
+| G15 | 200 | 77.5 / 74.5 | 59.0 / 56.0 | 3,620,000 |
+
+Margins at 200 are 4 to 7. Only S6 v the rate jet is a clear gain there; S9 and G15 are level within them. V G16 the rate jet's gain is 3.4, inside the margins of the two runs, but every look before it (100 to 150 seeds) had it too.
+Mixed teams v G16: 2v2 49.7 ±2.3 of 600, 4v4 49.6 ±4.1 of 240 (TRX has its own SpeedWant 1.24 already). Collisions v G16: 7 and 8 in 600. Not run: the set against itself, ground losses 0 or 1 in every run above.
+So rule 1's "v Gen1 at least 98" is met in the radius jet and not in the rate jet; its remaining losses are 20 gun, 6 missile of 600. The rate jet still takes about 80 of 100 off the radius jet between two of these.
+No good: more weight on speed when losing (DefSpeed 3, 8: 85 to 92 v Gen1), XR.SpeedWant 1.3 (82), RX.SpeedWant 1.5 (62 v G16). Good v Gen1 only: XR.PlanAhead 6 and WAngle 8 (98, but 76 to 79 v S9, was 90).
 ## Generation 17 (19:55 UTC)
 G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX, TXX) + XR.Radius.FightOnSam 0, T layers keep G16's numbers. V G16 55.3 ±3.4 of 720 (54/59/84/21), 3:2; 2v2 50.8 ±1.2 of 240; 4v4 50.0 ±3.5 of 80;
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
@@ -214,3 +231,16 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+## Maneuvers, the same on G17: tuned/G17-nose.txt (RX.DefAngle 3, was 1.17; XR.DefAngle 3, was 1.62)
+DefAngle: how much the noses count while losing. On G17 it does the job in both seats; SpeedWant 1.25 does not carry over to G17's RX (73 v G17, was 82). Fresh seeds, G17 then G17-nose, wins of 100:
+| v | fights each | rate jet | radius jet | seeds |
+|---|---|---|---|---|
+| Gen1 | 600 | 96.3 ±1.5 / 98.7 ±0.9 | 95.0 ±1.8 / 98.3 ±1.0 | 3,700,000 |
+| G17 | 600 | 79.5 ±3.1 / 79.3 ±3.3 | 20.5 (the other seat's 79.5) / 19.2 ±3.2 | 3,710,000 |
+| S9 | 200 | 94.0 / 94.0 | 85.5 / 87.5 | 3,720,000 |
+| S6 | 200 | 92.0 / 92.0 | 55.0 / 52.0 | 3,720,000 |
+| G15 | 200 | 88.0 / 90.0 | 57.0 / 52.5 | 3,720,000 |
+| G16 | 200 | 69.5 / 79.0 | 17.0 / 24.0 | 3,720,000 |
+
+Losses to Gen1's gun: 15 to 4 and 17 to 2 of 600. Margins at 200 are 3 to 7, so S9, S6 and G15 are level. TXR.DefAngle holds G17's 1.62, so teams fly as before. It does nothing for the 80:20 between the jets.
+G16-fast v itself, rate v radius: 5 collisions, 0 ground losses in 400.

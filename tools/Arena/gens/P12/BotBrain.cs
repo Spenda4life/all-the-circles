@@ -93,6 +93,7 @@ namespace AllTheCircles.Gens.P12
         // Pilot quality: how hard they pull, how steady they aim, how quickly they see a missile.
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
+        private float _passAt = -100f, _passSide = 1f; // the last way in to a head-on pass, and the side it went
         private float _gunOn; // s the lead has been on the nose: a slow pilot fires only after BotLevel.GunDelay of it
         private bool _seesFlares = true; // whether this missile's flare cue gets an answer (BotLevel.FlareChance)
         private int _flaringAt = -1; // the missile the flare button is held for
@@ -663,6 +664,17 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > 200f && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && SimMath.Angle(target.Forward, -dir) < 0.6f)
+            {
+                if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
+                maxG = me.Body.Fbw.MaxG;
+                Vector3 side = SimMath.SafeNormalize(Vector3.Cross(Vector3.UnitY, dir), me.Right);
+                if (w.Time - _passAt > 5f) _passSide = Vector3.Dot(me.Velocity - target.Velocity, side) >= 0f ? 1f : -1f; // the side it is drifting to already
+                _passAt = w.Time;
+                Vector3 off = SimMath.SafeNormalize(side * _passSide + Vector3.UnitY * Cfg.Now.PassUp, side);
+                float a = Cfg.Now.PassAngle * SimMath.Deg2Rad;
+                return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
+            }
             if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);

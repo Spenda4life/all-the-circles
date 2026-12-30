@@ -163,9 +163,10 @@ namespace AllTheCircles.Arena
             if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
-                w = World.CreateMatch(new[] { (AircraftType)b.J0 }, new[] { (AircraftType)b.J1 }, b.Seed, terrain.At(spot), spot.Heading);
+                w = World.CreateMatch(Team(b.J0), Team(b.J1), b.Seed, terrain.At(spot), spot.Heading);
             }
             else w = MatchSetup.Create(new MatchStart { Seed = b.Seed, TeamSize = b.Size }, terrain);
+            AircraftType[] Team(int jet) { var t = new AircraftType[b.Size]; Array.Fill(t, (AircraftType)jet); return t; }
             var pick = new SimRandom(b.Seed ^ 0x5bd1e995);
             int[] plan = { (int)(pick.NextUInt() % (uint)Plans.All.Count), (int)(pick.NextUInt() % (uint)Plans.All.Count) };
             int[] n = { 0, 0 };
@@ -274,7 +275,7 @@ namespace AllTheCircles.Arena
         /// <summary>The bouts in pairs; of each the first has A on team 0, the second on team 1.</summary>
         public static void Add(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets = null)
         {
-            if (size == 1)
+            if (size == 1 || jets != null) // a team with jets named flies that jet in every seat
             {
                 if (jets is null or "RR") Pair(0, 0);
                 if (jets is null or "XX") Pair(1, 1);
@@ -289,13 +290,13 @@ namespace AllTheCircles.Arena
             }
             void Seat(int mine)
             {
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
             }
             void Pair(int j0, int j1)
             {
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = j0, J1 = j1 });
-                to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = j0, J1 = j1 });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = j0, J1 = j1 });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = j0, J1 = j1 });
             }
         }
     }
