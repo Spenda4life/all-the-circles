@@ -65,6 +65,8 @@ namespace AllTheCircles.Sim
         {
             get
             {
+                if (_samPlan != null && _samCheckedAt == Ticks) return _samPlan; // the bots ask many times a tick
+                _samCheckedAt = Ticks;
                 float[] first = SimConfig.SamFirst, every = SimConfig.SamEvery;
                 int rule = System.HashCode.Combine(System.HashCode.Combine(SimConfig.SamReach, SimConfig.SamOverlap), first[0], first[1], first[2], every[0], every[1], every[2], every[3]);
                 if (_samPlan == null || rule != _samRule)
@@ -77,7 +79,9 @@ namespace AllTheCircles.Sim
             }
         }
         private (Vector3, float)[] _samPlan;
+        internal int SamUp; // what SamSites.Up last counted: only where it starts looking
         private int _samRule; // what it was drawn with
+        private int _samCheckedAt = -1; // the tick the rule was last compared
         /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
         public readonly List<(Vector3 At, float Since)> SamHunters = new List<(Vector3, float)>();
         /// <summary>What <see cref="SamSites.Haven"/> found, by how many sites are up.</summary>
@@ -377,7 +381,8 @@ namespace AllTheCircles.Sim
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
             if (d > k.Range || d < 1f) return 0f;
-            return k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * BoresightShare(SimMath.Angle(a.Forward, to)) * t.Heat;
+            float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
+            return boresight == 0f ? 0f : k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
         }
 
         /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
@@ -829,6 +834,9 @@ namespace AllTheCircles.Sim
         {
             var g = WeaponDefs.Gun;
             while (SpentRounds.Count > 0 && SpentRounds[0].Tick < Ticks - (int)SimConfig.TickRate) SpentRounds.RemoveAt(0);
+            // Newest first; the ones that fly on are packed toward the end, in their order, and the rest cut off in one go: the
+            // oldest go first, and each taken out by itself moved the whole list.
+            int keep = Bullets.Count;
             for (int i = Bullets.Count - 1; i >= 0; i--)
             {
                 var b = Bullets[i];
@@ -854,9 +862,9 @@ namespace AllTheCircles.Sim
                         }
                     }
                 }
-                if (remove) Bullets.RemoveAt(i);
-                else Bullets[i] = b;
+                if (!remove) Bullets[--keep] = b;
             }
+            if (keep > 0) Bullets.RemoveRange(0, keep);
         }
 
         /// <summary>

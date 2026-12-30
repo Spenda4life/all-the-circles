@@ -165,7 +165,24 @@ namespace AllTheCircles.Sim
             return SimMath.SafeNormalize(w * u0 - shooterVel, w);
         }
 
-        public static Vector3 Aim(Aircraft me, Aircraft t, out float time) =>
-            Aim(me.Position + me.Forward * 8f, me.Velocity, t.Position, t.Velocity, t.Acceleration, out time);
+        public static Vector3 Aim(Aircraft me, Aircraft t, out float time)
+        {
+            // A jet and the one it fights ask for the same two aims several times a tick: the answer is kept, with all it follows from.
+            var g = WeaponDefs.Gun;
+            Vector3 from = me.Position + me.Forward * 8f;
+            ref var kept = ref me.AimKept;
+            if (kept.From == from && kept.Velocity == me.Velocity && kept.At == t.Position && kept.AtVelocity == t.Velocity && kept.AtAccel == t.Acceleration
+                && kept.Muzzle == g.MuzzleSpeed && kept.Drag == g.Drag && kept.Lifetime == g.Lifetime) { time = kept.Time; return kept.Aim; }
+            Vector3 aim = Aim(from, me.Velocity, t.Position, t.Velocity, t.Acceleration, out time);
+            kept = new AimAnswer
+            {
+                From = from, Velocity = me.Velocity, At = t.Position, AtVelocity = t.Velocity, AtAccel = t.Acceleration,
+                Muzzle = g.MuzzleSpeed, Drag = g.Drag, Lifetime = g.Lifetime, Time = time, Aim = aim,
+            };
+            return aim;
+        }
+
+        /// <summary>What <see cref="Aim(Aircraft, Aircraft, out float)"/> last answered for a shooter, and what for.</summary>
+        internal struct AimAnswer { public Vector3 From, Velocity, At, AtVelocity, AtAccel, Aim; public float Muzzle, Drag, Lifetime, Time; }
     }
 }

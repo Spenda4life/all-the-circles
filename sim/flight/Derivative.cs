@@ -31,11 +31,11 @@ namespace AllTheCircles.Sim.Flight
         public float this[int i] { get => _points[i]; set { _points[i] = value; Rebuild(); } }
 
         /// <summary>The value at <paramref name="alpha"/> (rad).</summary>
-        public float At(float alpha)
-        {
-            float t = SimMath.Clamp(alpha / Apart, 0f, 3f);
-            return _c0 + t * (_c1 + t * (_c2 + t * _c3));
-        }
+        public float At(float alpha) => Along(Steps(alpha));
+
+        /// <summary>The two halves of <see cref="At"/>, for reading many curves at one angle: every one has its points at the same angles.</summary>
+        internal static float Steps(float alpha) => SimMath.Clamp(alpha / Apart, 0f, 3f);
+        internal float Along(float t) => _c0 + t * (_c1 + t * (_c2 + t * _c3));
 
         /// <summary>The polynomial's coefficient of alpha to the power <paramref name="n"/>, alpha in radians as in the textbooks.</summary>
         public float Coefficient(int n) => n switch { 0 => _c0, 1 => _c1 / Apart, 2 => _c2 / (Apart * Apart), 3 => _c3 / (Apart * Apart * Apart), _ => 0f };

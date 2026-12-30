@@ -19,8 +19,9 @@ namespace AllTheCircles.Sim
         {
             Vector3 to = b.Position - a.Position;
             float d = to.Length();
+            if (d > SimConfig.VisualRange) return false;
             bool blind = d > SimConfig.BlindRange && SimMath.Angle(-a.Forward, to) < SimConfig.BlindHalfAngle * SimMath.Deg2Rad;
-            return d <= SimConfig.VisualRange && !blind;
+            return !blind;
         }
 
         public static bool Sees(World w, Aircraft a, Aircraft b)
@@ -82,7 +83,8 @@ namespace AllTheCircles.Sim
             foreach (var b in all)
             {
                 if (b.TightSize < 2 || !a.KnownContacts.Contains(b.Id)) continue;
-                var first = all.Find(c => c.TightId == b.TightId && a.KnownContacts.Contains(c.Id));
+                Aircraft first = null;
+                foreach (var c in all) if (c.TightId == b.TightId && a.KnownContacts.Contains(c.Id)) { first = c; break; }
                 if (first != b && !InSight(all, a.Team, b.TightId)) a.Merged[b.Id] = first.Id;
             }
             foreach (var (id, contact) in a.Merged)
@@ -159,8 +161,11 @@ namespace AllTheCircles.Sim
                     a.IncomingTime = t;
                     a.IncomingDirection = SimMath.SafeNormalize(m.Position - a.Position, SimMath.Forward);
                 }
-                a.AllIncoming.Sort((x, y) => x.TimeToImpact(a) != y.TimeToImpact(a) ? x.TimeToImpact(a).CompareTo(y.TimeToImpact(a)) : x.Id.CompareTo(y.Id));
+                if (a.AllIncoming.Count > 1) SortIncoming(a);
             }
         }
+
+        private static void SortIncoming(Aircraft a) => // apart, so its closure is made only when there is something to sort
+            a.AllIncoming.Sort((x, y) => x.TimeToImpact(a) != y.TimeToImpact(a) ? x.TimeToImpact(a).CompareTo(y.TimeToImpact(a)) : x.Id.CompareTo(y.Id));
     }
 }

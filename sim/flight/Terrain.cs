@@ -65,7 +65,7 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>The same map with a match's middle at the sim's origin: the heights are shared, only where they are read from moves.</summary>
         public Terrain At(StartSpot spot) => new Terrain(this, Wrap(spot.East), Wrap(spot.North));
 
-        private static int Wrap(int i) => ((i % Size) + Size) % Size;
+        private static int Wrap(int i) => i & (Size - 1); // Size is a power of two
 
         public float Sample(int i, int j)
         {
@@ -76,9 +76,11 @@ namespace AllTheCircles.Sim.Flight
         public float Height(float x, float z)
         {
             float fx = x / Cell, fz = z / Cell;
-            int i = (int)MathF.Floor(fx), j = (int)MathF.Floor(fz);
-            float u = fx - i, v = fz - j;
-            float a = Sample(i, j), b = Sample(i + 1, j), c = Sample(i, j + 1), d = Sample(i + 1, j + 1);
+            float west = MathF.Floor(fx), south = MathF.Floor(fz), u = fx - west, v = fz - south;
+            int i = (int)west + OriginI, j = (int)south + OriginJ;
+            int i0 = Wrap(i), i1 = Wrap(i + 1), j0 = Wrap(j) * Size, j1 = Wrap(j + 1) * Size;
+            var h = Heights;
+            float a = h[j0 + i0], b = h[j0 + i1], c = h[j1 + i0], d = h[j1 + i1];
             return (a + (b - a) * u) * (1f - v) + (c + (d - c) * u) * v;
         }
 
