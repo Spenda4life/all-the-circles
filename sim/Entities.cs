@@ -109,6 +109,9 @@ namespace AllTheCircles.Sim
         public int Rounds = -1;
         public float GunHeat;         // 0..1
         public bool GunOverheated;
+        /// <summary>The gun's own lock (<see cref="GunDef.AimHelp"/>): on whom, and how far along, 0..1.</summary>
+        public int GunLockId = -1;
+        public float GunLock;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
         // Lock (WeaponDefs.Lock). Missiles lock the designated enemy only (ControlInput.Designated): its id once anything is built on it.

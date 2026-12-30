@@ -2556,3 +2556,25 @@ Protocol 58, replay version 41.
 - **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
 - **Distance is measured when the round is fired** (agent) (`Bullet.Fired`). By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
 - **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
+
+## 2026-12-30: A gentle auto aim for the gun
+
+**Owner.** "The longer you're in position, can it do like a little auto aim thing? Can the pip just naturally lock on?" Shown three strengths as GIFs: "I like the gentle auto-aim, so go ahead and include that".
+
+- **Gentle is 2 s to lock and 1.5° of bend**, with brackets closing on the pip. The medium (1 s, 3°) and strong (0.4 s, 5°) ones, and a spread that grows with distance, stay on `experiment/close-guns`.
+- **Damage by distance stays the way close shots hurt more** (agent). The growing spread on top would weaken far shots twice.
+- **It fades with the square of the distance left to 2,000 ft** (agent), so far shots stay hard. The first version locked as fully from afar, only slower.
+- **Bots have it too** (agent): one gun for everyone.
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kills by hand and with the auto aim, by the distance it tries to hold:
+
+| | 500 ft | 1,000 ft | 1,500 ft | 1,900 ft | 2,500 ft |
+|---|---|---|---|---|---|
+| Behind a weaving jet | 54, 63 → 86, 97% | 79, 70 → 99, 100% | 49, 63 → 99, 100% | 33, 31 → 51, 59% | 1, 0 → 2, 0% |
+| Behind a Hard bot | 30, 29 → 40, 39% | 50, 36 → 60, 51% | 57, 31 → 78, 47% | 43, 12 → 47, 16% | 22, 3 → 22, 3% |
+
+The kills in the 1,900 ft column behind the weaving jet come at about 1,550 ft on average: it drifts closer.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 58 / 80 / 24% before, 58 / 83 / 25% after (goals 50 / 70 / 30). Not rebalanced.
+
+Protocol 60, replay version 43.

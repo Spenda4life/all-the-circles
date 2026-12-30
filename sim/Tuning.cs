@@ -106,6 +106,8 @@ namespace AllTheCircles.Sim
             Add("Gun", "Rounds in a match (0 = unlimited)", 0, 2000, 10, () => g.Rounds, v => g.Rounds = (int)MathF.Round(v));
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
+            Add("Gun", "Auto aim: bends rounds up to (deg, 0 = off)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
+            Add("Gun", "Auto aim: seconds to lock on", 0.25f, 10, 0.25f, () => g.AimTime, v => g.AimTime = v);
 
             var af = GroundDefs.Airfield;
             Add("Airfield", "Health", 10, 1000, 10, () => af.Health, v => af.Health = v);
