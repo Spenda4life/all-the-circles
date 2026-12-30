@@ -35,7 +35,7 @@ namespace AllTheCircles.Tests
             var w = new World(1);
             var a = Jet(w, 0, "Standard", new Vector3(0, 6000, 0), SimMath.Forward);
             var b = Jet(w, 1, "Standard", new Vector3(0, 6000, 3000), -SimMath.Forward);
-            b.Missiles = 1; b.UpdateStores();
+            b.Missiles = 1; b.Flares = 10; b.UpdateStores();
             foreach (var m in new[] { Matchup.Of(a, b), Matchup.Of(b, a) })
             {
                 Assert.That(m.Turn, Is.EqualTo(1f));
