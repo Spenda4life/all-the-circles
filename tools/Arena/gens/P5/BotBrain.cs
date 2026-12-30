@@ -565,7 +565,7 @@ namespace AllTheCircles.Gens.P5
                 _slashIn = false;
             }
 
-            if (d < Cfg.Now.PlanRange) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
