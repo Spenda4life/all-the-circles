@@ -9,7 +9,7 @@ namespace AllTheCircles.Gens.D2
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
-        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
+        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
@@ -155,6 +155,7 @@ namespace AllTheCircles.Gens.D2
     /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>
     public sealed class Arms
     {
+        public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
         public float FireLock = 35f;       // lock a missile needs before it is worth firing
         public float FireFar = 20000f;     // m
