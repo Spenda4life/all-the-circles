@@ -2456,6 +2456,8 @@ Protocol 54, replay version 37.
 - **Limiter off is now also a harder turn when slow.** The normal pull leaves lift unused: from 130 m/s the radius jet's path turns about 15% further in 1.2 s with the limiter off, where it was level before, and pays in speed. It follows from the ask.
 - **Bots pull to the same limit,** so they change with the slider. A bot's deeper pull for a gun shot in the radius jet has nothing left to use below 69%.
 
+**Tuned by what it costs (owner, same day).** "Can we tune what a "normal" turn is based on what % of corner speed we should exit a 180 turn with if we enter at 120% corner speed?" F1 flies that turn on the sliders as they are and shows the exit speed under the full pull slider. The slider still sets the angle: a target exit speed as the setting itself would shift with every other flight slider, and at low height the rate jet can't meet one.
+
 Protocol 55, replay version 38.
 
 ## 2026-12-30: The nose is calm at low speed

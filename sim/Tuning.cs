@@ -324,7 +324,7 @@ namespace AllTheCircles.Sim
             On(stall, "Wing drop dies away over (s)", 0.05f, 3, 0.05f, () => f.WingDropTime, v => f.WingDropTime = v);
             On(stall, "Stall horn from alpha, limiter off (deg)", 5, 60, 0.5f, () => c.StallWarnAlpha * d, v => c.StallWarnAlpha = v / d);
 
-            const string computer = "computer";
+            const string computer = ComputerPage;
             // In place of "Max angle of attack (deg)", so a value saved for that is left out: it would move the limiter-off pull instead.
             On(computer, PullLabel, 30, 100, 1, () => c.PullShare * 100f, v => c.PullShare = v / 100f);
             All[All.Count - 1].Reads = v => $"{Format(v)} = {v / 100f * f.Lift.CriticalAngle * d:0.#}°";
@@ -348,6 +348,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>The name, after the jet's, of the page that sets its lift plot (the dev menu draws the plot there).</summary>
         public const string LiftPage = "lift";
+        public const string ComputerPage = "computer";
         /// <summary>The one normal pull's slider, on each jet's computer page.</summary>
         public const string PullLabel = "Full pull (% of critical angle)";
         /// <summary>The page that sets each stability and control curve past its first point, and draws them.</summary>
