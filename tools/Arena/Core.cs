@@ -152,7 +152,8 @@ namespace AllTheCircles.Arena
 
     public static class Flier
     {
-        public static float Longest = 1800f;
+        // ARENA_LONGEST, for evolving only: stop a fight after so many seconds as a draw. With ARENA_SAM=0.5 a win by the SAM sites is a draw already, so waiting for them teaches nothing.
+        public static float Longest = float.TryParse(Environment.GetEnvironmentVariable("ARENA_LONGEST"), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 1800f;
 
         public static World Build(Bout b, Terrain terrain)
         {
