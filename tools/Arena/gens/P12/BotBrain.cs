@@ -445,7 +445,7 @@ namespace AllTheCircles.Gens.P12
             if (t > my.DefendTime && !breaks) return false;
             // Flares enough for this one, and a turn already hard across it: the fight goes on.
             float fightOn = my.FightOnSam >= 0f && m.ShooterId == SamSites.ShooterId ? my.FightOnSam : my.FightOn;
-            if (fightOn > 0f && Eyes.Read(m.Lock, m.Id, 1, Cfg.Now) * fightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
+            if (fightOn > 0f && Eyes.Read(m.Lock, m.Id, 1, Cfg.Now) * fightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2) * Math.Min(World.FlarePull(me), 1f)) return false; // at the pull it has now
 
             speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
