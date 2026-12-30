@@ -194,3 +194,6 @@ G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G
 On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
 My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
 ARENA_GUN=old now also sets the old tight cone and no auto aim.
+- One-bullet gun, RX with only the head-on pass evolved (pass.axes, 15 min from G15, step 0.15, wins alone, foes G15 twice and S9; tuned/G15-rxpass.txt): on 600 fresh fights each (from 5,251,000) v G15's radius jet
+  G15's rate jet 34.3 ±3.9, this one 49.3 ±4.3, offensive:defensive 0:0 both. What it still loses to most is missiles: 137 of its losses against 40 of its own kills.
+- S6 and P3 in the rate jet v G15's radius jet on this gun (120 each): 18.3 ±6.6 and 33.3 ±9.2, 115 and 104 of 120 ended by the SAM sites. Worse than on the gun before.
