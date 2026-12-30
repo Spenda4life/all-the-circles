@@ -180,3 +180,26 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+
+## Exploiters, same jets (branch bots-beat-same, stood down 21:10 UTC)
+Bots evolved only to beat the newest one, RR and XX. Wins of 100, fresh fights; the game changed between generations, so compare only within a line. Files in tuned/.
+| File | Against | Wins | Itself: fights with a collision | Note |
+|---|---|---|---|---|
+| beat10-rr | S10 | 59.8 ±3.7 of 600 | 10 of 300 | PlanKeep 0.004 and PlanWary 0.26 gave about 57 alone |
+| beat11-rr | G11 | 64.0 ±5.3 of 300 | not measured | from S11: comes in slow, missile head-on at the first pass, 29:1 by missile |
+| beat13-rr | G13 | 69.0 ±5.0 of 300 | 2 of 150 | from S11, missiles 76:9; loses to G14d (28.7 ±5.1 of 300), which closed that hole |
+| beat14-rr | G14d | 69.8 ±3.8 of 600 | 14 of 300 | |
+| beat14t-rr | G14 | 63.7 ±3.7 of 600 | 22 of 300, over the limit | beat14-rr with G14's growl; DodgeMiss 19 gives 58.3 ±5.8 of 300 and 10 of 300 |
+| beat15-rr-start | G15 | 54.2 ±4.0 of 600 | 8 of 600 (G15: 44) | beat14t-rr with DodgeMiss 19 on G15; weaker v G13 than G15 is |
+| beat15-rr | G15 | 53.7 ±3.8 of 600 | 2 of 300 | 35.3 ±5.3 of 300 v G16 |
+| beat16-rr1 | G16 | 47.5 ±4.0 of 600 | not measured | no gain |
+| beat17-rr1 | G17 | 55.5 ±4.0 of 600 | 46 of 600, over the limit (G17: 10) | not to be taken as it is |
+| beat10-xx | S10 | 50.7 ±5.4 of 300 | 4 of 200 | no gain |
+| beat11-xx-a | G11 | 54.0 ±6.2 of 200 | not measured | not proven |
+| beat15-xx1, beat15-xx2 | G15 | 51.7 ±5.3, 50.7 ±5.4 of 300 | not measured | no gain; xx2 with ARENA_POS 0.3: offensive time 12:1, wins the same |
+- XX was never beaten. Against G16 and G17 the XX runs were cut short by the next generation, so there is no answer there.
+- beat-rr-wide: step 0.2 over 33 numbers, 41.8 ±4.9 of 400 v S11. Step 0.07 works.
+- H line: H0 in RR gets 71.5 of 100 v the mix (30 fights a foe, 540 in all, from 360000), 27 v G18. Hb-rr-unchecked is H0 after 17 rounds (19 minutes) v MIX on beat14.axes; its own check was
+  not run, so whether it is better than H0 is not known. XX in the H line was not begun.
+- Tools: beat-step.sh (one long evolution), beat.sh (plan, then hands), mixshare.py (one pairing v every generation, several sets on the same seeds). Axes: beat.axes, beat13.axes, beat14.axes, beat16-plan.axes.
+  Other beat*, xx10-start and xx11-start files are starting points.
