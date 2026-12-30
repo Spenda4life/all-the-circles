@@ -139,6 +139,18 @@ namespace AllTheCircles.Sim
             _patience = _rng.Range(SimConfig.BotPatience * 0.7f, SimConfig.BotPatience * 1.3f);
         }
 
+        /// <summary>A fresh fight: with everyone when the jet is our own, with <paramref name="who"/> when it is theirs.</summary>
+        public void Respawned(Aircraft self, Aircraft who)
+        {
+            if (who == self || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
+            if (who == self || _circleFoe == who.Id) _circleFoe = -1;
+            if (who != self) return;
+            _reactingTo = _flaringAt = -1;
+            _lastChance = _lastAimTime = -1f;
+            _extendUntil = _jinkUntil = _gunOn = 0f;
+            _rebuild = _limiterOff = false;
+        }
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             input = new ControlInput(); // start clean: held buttons must not stick

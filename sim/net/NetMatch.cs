@@ -73,6 +73,20 @@ namespace AllTheCircles.Sim.Net
             _windowMax = _windowCount = 0;
         }
 
+        /// <summary>
+        /// A fresh jet: the stick, trigger and shots from before the old one went down are not for it. It flies straight on until the
+        /// first input its pilot makes in it arrives.
+        /// </summary>
+        public void Respawned(Aircraft self, Aircraft who)
+        {
+            if (who != self) return;
+            if (_have) _shotsFired = Math.Max(_shotsFired, _freshest.MissileShots);
+            _have = false;
+            _queue.Clear();
+            _lateSince = -1;
+            _windowMax = _windowCount = 0;
+        }
+
         public void Think(World w, Aircraft self, float dt, ref ControlInput input)
         {
             if (!_have) { input = new ControlInput(); self.ViewDelay = 0f; self.PilotView = PilotView.None; return; }
@@ -130,6 +144,7 @@ namespace AllTheCircles.Sim.Net
         private readonly List<byte[]> _inbox = new List<byte[]>();
         private readonly List<(int Tick, ControlInput Input)> _pending = new List<(int, ControlInput)>();
         private readonly List<Snapshot> _history = new List<Snapshot>(); // received snapshots, oldest first
+        private bool[] _wasUp = new bool[0]; // each jet's, before the newest snapshot
         private (Vector3 Position, Quaternion Rotation)[] _prev = new (Vector3, Quaternion)[0]; // each jet's pose a tick ago
 
         /// <summary>
@@ -226,12 +241,24 @@ namespace AllTheCircles.Sim.Net
                 newest = s;
             }
             var me = View.Get(AircraftId);
-            if (_prev.Length != View.Aircraft.Count) _prev = new (Vector3, Quaternion)[View.Aircraft.Count];
-            for (int i = 0; i < _prev.Length; i++) _prev[i] = (View.Aircraft[i].Position, View.Aircraft[i].Rotation);
+            if (_prev.Length != View.Aircraft.Count) { _prev = new (Vector3, Quaternion)[View.Aircraft.Count]; _wasUp = new bool[_prev.Length]; }
+            for (int i = 0; i < _prev.Length; i++) { _prev[i] = (View.Aircraft[i].Position, View.Aircraft[i].Rotation); _wasUp[i] = View.Aircraft[i].Alive; }
             if (newest != null)
             {
                 Vector3 predicted = me?.Position ?? Vector3.Zero;
                 newest.ApplyTo(View);
+                for (int i = 0; i < _prev.Length; i++)
+                {
+                    var a = View.Aircraft[i];
+                    if (_wasUp[i] || !a.Alive) continue;
+                    // Back in a fresh jet (a free-for-all).
+                    a.DeathCause = null;
+                    a.RespawnAt = 0f;
+                    foreach (var b in View.Aircraft) b.Pilot?.Respawned(b, a);
+                    if (a != me) continue;
+                    _pending.Clear(); // made in the old jet
+                    _synced = false;
+                }
                 SnapshotTick = newest.Tick;
                 Snapshots++;
                 foreach (var a in newest.Aircraft)
@@ -453,6 +480,16 @@ namespace AllTheCircles.Sim.Net
                 if (jet.Id == AircraftId) continue;
                 if (!Find(a, jet.Id, out var sa)) continue;
                 float ta = a.Tick * dt;
+                if (jet.Alive && !sa.Alive)
+                {
+                    // Back in a fresh jet in a snapshot newer than the time shown: from there, not from where the old one went down.
+                    int up = _history.FindIndex(h => Find(h, jet.Id, out var s) && s.Alive);
+                    if (up < 0) continue;
+                    Find(_history[up], jet.Id, out var fresh);
+                    Ahead(fresh, RenderTime - _history[up].Tick * dt).ApplyPose(jet, View);
+                    (jet.PrevPosition, jet.PrevRotation) = _wasUp[i] ? _prev[i] : (jet.Position, jet.Rotation);
+                    continue;
+                }
                 if (b != null && RenderTime > ta && Find(b, jet.Id, out var sb))
                     Between(sa, sb, b.Tick * dt - ta, RenderTime - ta).ApplyPose(jet, View);
                 else
@@ -476,6 +513,7 @@ namespace AllTheCircles.Sim.Net
         /// </summary>
         public static AircraftState Between(AircraftState a, AircraftState b, float span, float t)
         {
+            if (!a.Alive && b.Alive) return Ahead(b, t - span); // back in a fresh jet: nowhere near where the old one went down
             float u = SimMath.Clamp01(t / span), u2 = u * u, u3 = u2 * u;
             var s = a;
             s.Position = (2f * u3 - 3f * u2 + 1f) * a.Position + (u3 - 2f * u2 + u) * span * a.Velocity

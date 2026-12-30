@@ -70,7 +70,7 @@ namespace AllTheCircles.Sim
                 if (_samPlan == null || rule != _samRule)
                 {
                     _samRule = rule;
-                    _samPlan = SamSites.Draw(Seed);
+                    _samPlan = SamSites.Draw(Seed, FreeForAll);
                     SamHavens.Clear();
                 }
                 return _samPlan;
@@ -281,6 +281,7 @@ namespace AllTheCircles.Sim
             }
 
             UpdateSweep();
+            Respawns(); // before the sensors: it is seen, and thinks, from the next tick on
 
             // 5. Seekers and sensors for next tick, then win check.
             foreach (var a in Aircraft) UpdateHeat(a, dt);
@@ -948,6 +949,8 @@ namespace AllTheCircles.Sim
             _fell.Add((a, a.Health));
             a.Alive = false;
             a.Health = 0f;
+            a.DownAt = Time;
+            a.RespawnAt = BackAt(Time);
             a.DeathCause = killer != null ? $"{killer.Name} ({cause})" : cause;
             if (killer != null && killer.Team != a.Team) killer.Kills++;
             string text = killer != null ? $"{Tagged(killer)} killed {Tagged(a)} with {cause}" : $"{Tagged(a)} {cause}";
@@ -959,26 +962,13 @@ namespace AllTheCircles.Sim
 
         private void CheckMatchOver()
         {
-            if (FreeForAll) { CheckLastStanding(); return; }
+            if (FreeForAll) { CheckFreeForAll(); return; }
             if (Airfield != null) { CheckAirfield(); return; }
             int a0 = AliveCount(0), a1 = AliveCount(1);
             if (a0 > 0 && a1 > 0 && Time < TimeLimit) return;
             State = MatchState.Over;
             Winner = a0 > a1 ? 0 : a1 > a0 ? 1 : a0 > 0 ? -1 : BestOfTheFallen()?.Team ?? -1;
             Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, WinnerText(false, Winner, null));
-        }
-
-        /// <summary>A free-for-all goes to the last jet flying.</summary>
-        private void CheckLastStanding()
-        {
-            int alive = 0;
-            Aircraft last = null;
-            foreach (var a in Aircraft) if (a.Alive) { alive++; last = a; }
-            if (alive > 1 && Time < TimeLimit) return;
-            if (alive == 0) last = BestOfTheFallen();
-            State = MatchState.Over;
-            Winner = alive > 1 || last == null ? -1 : last.Team;
-            Emit(SimEventType.MatchOver, -1, -1, Vector3.Zero, WinnerText(true, Winner, id => Get(id).Name));
         }
 
         /// <summary>

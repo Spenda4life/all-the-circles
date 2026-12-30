@@ -1,6 +1,6 @@
 # All the Circles *(codename)*
 
-Online dogfighting on real flight physics, 1v1 to 4v4 or a free-for-all of up to eight, elimination. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares and hard turns that shake them off, a gun that needs lead. Choose how to close, then fight the merge. Mobile SAM sites driving in are the clock.
+Online dogfighting on real flight physics, 1v1 to 4v4 elimination or a free-for-all of up to eight, first to 5 kills. Simple controls, a true sim underneath: heat-seeking missiles that run out of energy, flares and hard turns that shake them off, a gun that needs lead. Choose how to close, then fight the merge. Mobile SAM sites driving in are the clock.
 
 - **Vision:** [docs/vision.md](docs/vision.md): the mission, the two bars the game must clear, and the principles
 - **Design:** [docs/design.md](docs/design.md): the game as built, with numbers
@@ -20,7 +20,7 @@ Download `AllTheCircles-Setup-<version>.exe` from the newest [release](https://g
 1. Install the **.NET build of Godot 4.7** (the download labelled ".NET", not the standard one) and the **.NET 8 SDK** or newer.
 2. Open Godot → **Import** → pick `project.godot` in this folder.
 3. Press **Play** (F5). Godot builds the C# project, then the game builds its world, jets and HUD from code (`game/GameRoot.cs`). `game/Main.tscn` is a single node; the only other scene is the flight test (`game/flight/`).
-4. Pick a match size (teams of 1 to 4, or a **free for all** of 3 to 8 jets) and how good the bots are (**Easy**, **Medium** or **Hard**), and press **Enter**.
+4. Pick a match size (teams of 1 to 4, or a **free for all** of 3 to 8 jets, where you come back after getting killed and the first to 5 kills wins) and how good the bots are (**Easy**, **Medium** or **Hard**), and press **Enter**.
 
 ### Online with friends
 One person picks **Host online game**; the others pick **Join online game**. On the same network the host shows up in a list; over the internet, type the host's address. In the lobby everyone picks a team and a jet (rate jet or radius jet), the host picks the size and the bots' difficulty and presses **Launch**, and bots fill the empty seats. Up to 8 people. With a **Free for all** size picked there are no teams: everyone in the lobby flies for themselves.

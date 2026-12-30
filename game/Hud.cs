@@ -679,7 +679,7 @@ namespace AllTheCircles.Game
         /// <summary>The lobby of a free-for-all: everyone in one list, in the colours they will fly in, four to a column.</summary>
         private void DrawFreeForAllLobby(System.Collections.Generic.List<LobbyPlayer> players, int myId, int jets, float x, float y, float colW)
         {
-            Text(R(x, y, colW * 2f, 24 * _scale), $"<color=white><b>FREE FOR ALL</b></color> <color=#aaaaaa>last one flying wins</color>", _label);
+            Text(R(x, y, colW * 2f, 24 * _scale), $"<color=white><b>FREE FOR ALL</b></color> <color=#aaaaaa>first to {SimConfig.KillsToWin} kills wins</color>", _label);
             var seats = new System.Collections.Generic.List<LobbyPlayer>(players);
             seats.Sort((a, b) => a.Id.CompareTo(b.Id)); // the order OnlineHost.CreateMatch seats them in
             float top = y + 30 * _scale;
@@ -802,7 +802,7 @@ namespace AllTheCircles.Game
             if (!me.Alive)
             {
                 var st = Root.SpectateTarget;
-                Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>", _labelCenter);
+                Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>{(w.ComesBack(me) ? $"<color=white> · back in {Mathf.CeilToInt(Mathf.Max(me.RespawnAt - w.Time, 0f))}</color>" : "")}", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
                     $"<color=white>Spectating {(st != null ? w.FreeForAll ? st.Name : $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 if (_view.TsdLarge && TsdSpectated(w) is { } centre) DrawTsd(w, centre);
@@ -1084,6 +1084,7 @@ namespace AllTheCircles.Game
             }
             // Owner, 2026-12-29: no countdown, no distance and no order to turn back; only this, for a moment, when one comes up near enough to matter. The TSD has the rest.
             if (SamSites.JustUp(w, me.Position, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
+            else if (w.FreeForAll && w.Time >= SimConfig.RespawnsEnd && w.Time < SimConfig.RespawnsEnd + 4f) Text(R(0, cy, W, 26 * _scale), "No more respawns", _labelCenter.With(Amber));
         }
 
         private void DrawTeamStatus(World w)
@@ -1092,8 +1093,12 @@ namespace AllTheCircles.Game
             float t = w.Airfield != null ? Mathf.Max(0f, Mathf.Ceil(w.TimeLimit - w.Time)) : w.Time; // down to the carrier group; any other match has no time limit and counts up
             if (w.FreeForAll)
             {
+                var me = _view.Me;
+                Aircraft best = null; // of the others
+                foreach (var a in w.Aircraft) if (a != me && (best == null || a.Kills > best.Kills)) best = a;
+                string goal = w.Time < SimConfig.RespawnsEnd ? $"FIRST TO {SimConfig.KillsToWin}" : $"{w.Aircraft.FindAll(a => a.Alive || w.ComesBack(a)).Count} LEFT";
                 Text(R(0, 10 * _scale, W, 26 * _scale),
-                    $"<color=white>{w.Aircraft.FindAll(a => a.Alive).Count} OF {w.Aircraft.Count} LEFT   {(int)t / 60}:{(int)t % 60:00}   KILLS {_view.Me.Kills}</color>", _labelCenter);
+                    $"<color=white>YOU: {me.Kills}   {(int)t / 60}:{(int)t % 60:00}   {goal}</color>   <color=#{Visuals.TeamColor(best.Team).Lightened(0.35f).ToHtml(false)}>{best.Name}: {best.Kills}</color>", _labelCenter);
                 return;
             }
             Text(R(0, 10 * _scale, W, 26 * _scale),

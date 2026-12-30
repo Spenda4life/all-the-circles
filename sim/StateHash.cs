@@ -41,7 +41,7 @@ namespace AllTheCircles.Sim
             foreach (var a in w.Aircraft)
             {
                 var b = a.Body;
-                h.Add(a.Id); h.Add(a.Team); h.Add(a.Alive);
+                h.Add(a.Id); h.Add(a.Team); h.Add(a.Alive); h.Add(a.RespawnAt);
                 h.Add(b.Position); h.Add(b.Velocity); h.Add(b.Rotation); h.Add(b.Rates);
                 h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Separated); h.Add(b.Controls.StallTime); h.Add(b.Controls.StallSide);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);

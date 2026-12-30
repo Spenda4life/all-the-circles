@@ -1276,7 +1276,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Owner's ask.** "We also need every man for themselves version put into the game. So it's just a free for all."
 
 **Calls (agent).**
-- **Last one flying wins, no respawns.** The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
+- **Last one flying wins, no respawns.** *Superseded by 2026-12-30, "Free for all: respawns, first to 5 kills".* The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
 - **Each jet is a team of one,** rather than a friendly-fire switch on two teams: every rule that asks "is it on my team" already gives the right answer, and team matches fly exactly as before (`BalanceHarness -- 20` is byte for byte the same).
 - **3 to 8 jets.** Two is a 1v1; eight is the most the netcode seats.
 - **A circle start, places drawn from the seed,** so nobody starts behind anybody and friends who join one after the other aren't always neighbours.
@@ -2547,3 +2547,23 @@ Protocol 58, replay version 41.
 - **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
 - **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
 - **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
+
+## 2026-12-30: Free for all: respawns, first to 5 kills
+
+**Owner.** "In free for all mode getting killed should respawn you and first to 5 kills wins."
+
+**Calls (agent).**
+- **Bots come back too,** and everyone comes back from any death. Otherwise the match thins out to the people in it.
+- **Only shooting a jet down scores.** A crash or a SAM kill costs the 5 s and the place, no points.
+- **5 s,** long enough to see who did it, short enough not to wait.
+- **The place is worked out, not drawn:** 72 places round the middle, the one farthest from everyone, with being on a tail counted as 0.4 of the distance. No random draw, so replays and team matches are untouched.
+- **SAM sites stay out of the middle until 25:00.** In other modes they fill the whole map by about 15:00, which would kill people as they come back. The outer ones stay: they are what keeps a fight together. With the change at 15:00 only 9 of 24 three-jet bot matches got to 5 kills; at 25:00, 22 of 24.
+- **After 25:00 nobody comes back,** so a match always ends, with no draw and no time limit (owner, 2026-12-29). The most kills win then, so hiding does not pay.
+- **The numbers are constants, not on F1:** the lobby packet is nearly full of shared F1 values.
+- **The replay of the final kill** shows the winner's kill if two jets go down on the last tick.
+
+**Measured.** Hard bots, 60 matches a size, before and after: the median match 408 → 1,136 s with 3 jets, 524 → 819 s with 5, 575 → 660 s with 8. The rate jet's wins fall from 75 / 82 / 73% to 40 / 35 / 18%, from about half the seats: it survives, the radius jet kills. Not rebalanced. Team bot matches (`BalanceHarness -- 20`) are the same as before.
+
+**Not known yet.** How it feels with people: whether 5 s and 5 kills are right, and whether three-jet matches run too long.
+
+Protocol 59, replay version 42.

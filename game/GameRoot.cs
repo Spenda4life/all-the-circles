@@ -1218,7 +1218,7 @@ namespace AllTheCircles.Game
             string screen = Phase switch
             {
                 Phase.Menu => _hud.MenuPageName == "front" ? "main menu" : _hud.MenuPageName,
-                Phase.Paused => Player.Alive ? "flying" : "shot down",
+                Phase.Paused => Player.Alive ? "flying" : World.ComesBack(Player) ? "shot down, back in a moment" : "shot down",
                 Phase.Over => "results",
                 _ => Phase.ToString().ToLowerInvariant(),
             };
@@ -1413,6 +1413,7 @@ namespace AllTheCircles.Game
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
+            if (Player.Alive && SpectateTarget != null) BackFlying();
             bool watching = !Player.Alive && SpectateTarget != null;
             if (TsdLarge && !Player.Alive && !watching) SetTsdLarge(false); // just shot down
             else if (Phase == Phase.Playing && (Player.Alive || watching) && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
@@ -1568,6 +1569,14 @@ namespace AllTheCircles.Game
             _alpha = _accumulator / dt;
         }
 
+        /// <summary>Back in a fresh jet: nothing left over from watching.</summary>
+        private void BackFlying()
+        {
+            TimeScale = 1f;
+            SpectateTarget = null;
+            SetTsdLarge(false);
+        }
+
         /// <summary>A client doesn't tick the world: its mirror moves on and the host's events come in.</summary>
         private void ClientStep(float frameDt)
         {
@@ -1594,7 +1603,10 @@ namespace AllTheCircles.Game
                 {
                     case SimEventType.Kill:
                         _fx.Explosion(pos, 40f);
-                        if (target == Player) SetTsdLarge(false);
+                        if (target != Player) break;
+                        SetTsdLarge(false);
+                        // Watch who did it until we are back; a respawn in a free-for-all is only seconds away.
+                        if (World.FreeForAll) SpectateTarget = World.Get(e.ActorId) is { Alive: true } killer ? killer : null;
                         break;
                     case SimEventType.GroundKill:
                         _fieldFell = true;
@@ -1651,6 +1663,7 @@ namespace AllTheCircles.Game
             {
                 if (!_aircraftViews.TryGetValue(a.Id, out var view)) continue;
                 if (!a.Alive) { view.Visible = false; continue; }
+                if (!view.Visible) _jets[a.Id].ClearTrails(); // back in a fresh jet, far from where it fell
                 view.Visible = true;
                 view.Position = InterpPosition(a);
                 view.Quaternion = InterpRotation(a);
@@ -1771,6 +1784,7 @@ namespace AllTheCircles.Game
                 _bot.Think(world, self, dt, ref input);
                 input.Flares |= HoldFlares;
             }
+            public void Respawned(Aircraft self, Aircraft who) => _bot.Respawned(self, who);
         }
 
         private bool _shotMissile;

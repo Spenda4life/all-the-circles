@@ -16,6 +16,9 @@ namespace AllTheCircles.Sim
         /// <summary>How far back it goes: the replay's lead-in, and before it the smoke still hanging when it starts.</summary>
         public const int KeepTicks = 7 * (int)SimConfig.TickRate;
 
+        /// <summary>A free-for-all's: if several go down on its last tick, the winner's kill is the one to show.</summary>
+        public bool FreeForAll;
+
         internal readonly List<Snapshot> Shots = new List<Snapshot>(); // oldest first, one a tick at most
         internal readonly List<SimEvent> Events = new List<SimEvent>();
         internal readonly List<(int Tick, Flare[] Flares)> Pairs = new List<(int, Flare[])>();
@@ -70,14 +73,14 @@ namespace AllTheCircles.Sim
         {
             kill = default;
             if (!HasEnd) return false;
-            int end = Shots[Shots.Count - 1].Tick;
+            int end = Shots[Shots.Count - 1].Tick, winner = FreeForAll ? Shots[Shots.Count - 1].Winner : -1;
             bool found = false;
             foreach (var e in Events)
             {
                 if (TickOf(e) != end) continue;
                 if (e.Type == SimEventType.GroundKill) { kill = default; return false; }
                 if (e.Type != SimEventType.Kill) continue;
-                if (found && (e.ActorId < 0 || kill.ActorId >= 0)) continue; // two on one tick: the first, a shot before a crash
+                if (found && (e.ActorId < 0 || kill.ActorId >= 0) && (winner < 0 || e.ActorId != winner || kill.ActorId == winner)) continue; // two on one tick: the first, a shot before a crash
                 kill = e;
                 found = true;
             }
@@ -134,7 +137,8 @@ namespace AllTheCircles.Sim
         private readonly List<Round> _rounds = new List<Round>();
         private readonly List<(int Born, Flare F)> _flares = new List<(int, Flare)>();
         private readonly Dictionary<int, MissileRun> _missiles = new Dictionary<int, MissileRun>();
-        private readonly Dictionary<int, int> _deaths = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> _deaths = new Dictionary<int, int>(); // the last on the tape
+        private readonly List<(int Id, int Tick)> _falls = new List<(int, int)>(); // all of them: in a free-for-all a jet can go down, come back and go down again
         private readonly float _side = 1f; // which side of the line the camera stands on
         private readonly Vector3 _burst; // where the missile went off
         private int _flown;              // the whole tick the rounds and flares have been flown to
@@ -157,6 +161,7 @@ namespace AllTheCircles.Sim
                 if (e.Type == SimEventType.Kill)
                 {
                     _deaths[e.TargetId] = t;
+                    _falls.Add((e.TargetId, t));
                     // A mid-air is two kills on one tick with nobody credited.
                     if (kill.ActorId < 0 && e.ActorId < 0 && t == KillTick && e.TargetId != VictimId && KillerId < 0) KillerId = e.TargetId;
                 }
@@ -259,6 +264,13 @@ namespace AllTheCircles.Sim
             return b != null ? NetClient.Between(sa, StateOf(b, id), (b.Tick - a.Tick) * SimConfig.Dt, t) : NetClient.Ahead(sa, t);
         }
 
+        private int ShotBefore(double tick)
+        {
+            int at = _shots[0].Tick;
+            foreach (var s in _shots) { if (s.Tick > tick) break; at = s.Tick; }
+            return at;
+        }
+
         private static AircraftState StateOf(Snapshot s, int id)
         {
             foreach (var a in s.Aircraft) if (a.Id == id) return a;
@@ -272,7 +284,8 @@ namespace AllTheCircles.Sim
             foreach (var a in w.Aircraft)
             {
                 var s = a.Id == VictimId ? VictimAt(Tick) : JetAt(a.Id, Tick);
-                if (_deaths.TryGetValue(a.Id, out int died)) s.Alive = Tick < died;
+                if (a.Id == VictimId) s.Alive &= Tick < KillTick;
+                else foreach (var (id, at) in _falls) if (id == a.Id && at <= Tick && at > ShotBefore(Tick)) s.Alive = false; // down since the last look
                 s.ApplyTo(a, w);
             }
 
