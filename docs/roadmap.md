@@ -143,7 +143,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief: the follow view is the followed player's own HUD, top-down has no clouds (owner's asks, 2026-12-22): `sim/DebriefWorld.cs`, `PilotView` in the replay (format 7) and in online inputs (protocol 17)
 - [x] Debrief: the follow view plays what the followed player heard (owner's ask, 2026-12-24): `sim/DebriefEars.cs`, no change to the recording or the protocol
 - [x] A simple front menu (#154): the first screen only starts or joins a match (Fly with match size and pylons, Host, Join, Debrief last match, Settings, Quit); sensitivity, pitch invert, flight test, Dev mode, the build and how to play are on Settings; `--menu-dump` checks it headless
-- [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves, last one flying wins; offline and online ([design.md](design.md#free-for-all))
+- [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves; offline and online ([design.md](design.md#free-for-all))
+- [x] Free for all: getting killed respawns you, and the first to 5 kills wins (owner's ask, 2026-12-30)
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
@@ -185,6 +186,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
 - [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)
 - [x] The gentle auto aim: the gun locks on from close behind and bends its rounds up to 1.5° (owner's pick, 2026-12-30); not yet flown by him
+- [x] One gun: a round does the same damage at any distance, and the cone it leaves in does the rest; the auto aim draws the cone in (owner's ask, 2026-12-30); not yet flown by him
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

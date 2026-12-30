@@ -1,0 +1,7 @@
+# The Hard bot's numbers for the modes the arena doesn't fly (helper bots-modes, 2026-12-30). port.py adds them to every generation
+# whose own file doesn't set them. A normal match reads none of them.
+# Attack and defend: an attacker turns on a defender this near, with its nose this close to it (Medium: 1250 m, 60 deg).
+BotFieldThreat=3000
+BotFieldThreatAngle=90
+# Free-for-all: m of room a dodge of an enemy makes, if that is more than DodgeMiss.
+AloneDodgeMiss=26

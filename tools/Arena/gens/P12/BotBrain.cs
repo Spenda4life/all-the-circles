@@ -172,6 +172,27 @@ namespace AllTheCircles.Gens.P12
         public Cfg Cfg = new Cfg();
         private Cfg _against; // the numbers for the jet it last fought
 
+        /// <summary>
+        /// A free-for-all's jets come back (<paramref name="who"/> just did, in a fresh jet). A fresh fight: with everyone when the jet is our
+        /// own, with it when it is theirs, whose flares are full again too.
+        /// </summary>
+        public void Respawned(Aircraft self, Aircraft who)
+        {
+            bool mine = who == self;
+            if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
+            if (mine || _circleFoe == who.Id) _circleFoe = -1;
+            if (mine || _flareFoe == who.Id) _flareFoe = -1;
+            if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
+            _prospects.Remove(who.Id);
+            if (!mine) return;
+            _prospects.Clear();
+            _ground.Reset();
+            _reactingTo = _flaringAt = -1;
+            _lastChance = _lastAimTime = _dodgeUntil = -1f;
+            _extendUntil = _jinkUntil = _gunOn = _dark = _circleSense = 0f;
+            _rebuild = _limiterOff = _over = _brake = _unloading = _planning = false;
+        }
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             Cfg.Now = Cfg; Eyes.From = me.Position;
@@ -308,11 +329,12 @@ namespace AllTheCircles.Gens.P12
             float soonest = Cfg.Now.BotAvoidTime;
             Vector3 push = Vector3.Zero;
             bool late = Cfg.Now.DodgeMiss > 0f;
+            float room = w.FreeForAll ? Math.Max(Cfg.Now.DodgeMiss, Cfg.Now.AloneDodgeMiss) : Cfg.Now.DodgeMiss;
             foreach (var jet in w.Aircraft)
             {
                 if (jet == me || !jet.Alive) continue;
                 var o = !_looks ? jet : Cfg.EyesDodge > 0f ? _eyes.Of(jet) : Eyes.Exact(_eyes.Of(jet));
-                if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
+                if (late && o.Team != me.Team) { if (Dodge(me, o, room, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
@@ -335,16 +357,16 @@ namespace AllTheCircles.Gens.P12
 
         /// <summary>
         /// Whether to dodge an enemy now, and which way: both paths flown on with the turn each is in, and only if they really meet,
-        /// at the last moment that still makes <see cref="Cfg.DodgeMiss"/> of room. Of pulling harder, letting go and rolling to
+        /// at the last moment that still makes <paramref name="want"/> metres of room. Of pulling harder, letting go and rolling to
         /// pull away from it, the one that makes the most room.
         /// </summary>
-        private static bool Dodge(Aircraft me, Aircraft o, ref float soonest, out Vector3 to)
+        private static bool Dodge(Aircraft me, Aircraft o, float want, ref float soonest, out Vector3 to)
         {
             to = default;
             Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
             if (p.LengthSquared() > 1500f * 1500f) return false;
             Vector3 mine = me.Acceleration, theirs = o.Acceleration;
-            float room = Room(p, v, theirs - mine, 0f, default, out float when), want = Cfg.Now.DodgeMiss;
+            float room = Room(p, v, theirs - mine, 0f, default, out float when);
             if (room >= want || when >= soonest && soonest < Cfg.Now.BotAvoidTime) return false;
             const float RollLag = 0.35f, PullLag = 0.12f;
             float pull = Math.Min(Autopilot.LiftG(me, Cfg.Now.DodgeOver ? me.Body.Fbw.MaxAlpha * JetSense.OverShare : me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
@@ -421,7 +443,7 @@ namespace AllTheCircles.Gens.P12
             bool breaks = Level.DefendsEarly && (t <= my.BreakTime || toMissile.Length() <= my.BreakRange);
             if (t > my.DefendTime && !breaks) return false;
             // Flares enough for this one, and a turn already hard across it: the fight goes on.
-            if (my.FightOn > 0f && m.Lock * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
+            if (my.FightOn > 0f && Eyes.Read(m.Lock, m.Id, 1, Cfg.Now) * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
 
             speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);

@@ -47,7 +47,7 @@ namespace AllTheCircles.Game
         private void BeginTape(MatchStart start)
         {
             _matchStart = start;
-            _tape = Net == null ? new KillTape() : null;
+            _tape = Net == null ? new KillTape { FreeForAll = start.FreeForAll > 0 } : null;
             if (IsClient) Client.Net.Tape = _tape;
             StopKillCam();
         }

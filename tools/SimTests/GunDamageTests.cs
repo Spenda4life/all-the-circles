@@ -5,28 +5,39 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>A gun round's damage falls with distance (owner's ask, 2026-12-30): 10 hits kill at 500 ft, 25 at 2,000, none do anything beyond.</summary>
+    /// <summary>A round does the same damage at any distance inside the gun's reach; from farther off fewer of them hit (owner's ask, 2026-12-30).</summary>
     public class GunDamageTests
     {
         private const float Ft = 0.3048f;
 
-        [TestCase(0f, 10), TestCase(500f, 10), TestCase(1000f, 13), TestCase(1500f, 17), TestCase(1999f, 25)]
-        public void HitsToKill(float feet, int hits) =>
-            Assert.That((int)System.MathF.Ceiling(AircraftDefs.RateJet.Health / WeaponDefs.Gun.DamageAt(feet * Ft) - 0.01f), Is.EqualTo(hits));
+        [TestCase(500f), TestCase(1200f), TestCase(1700f)]
+        public void ABulletIsABullet(float feet) => Assert.That(OneRound(feet * Ft, 1f), Is.EqualTo((true, WeaponDefs.Gun.Damage)));
 
-        [Test]
-        public void ARoundBeyondItsReachIsNoHit() => Assert.That(OneRound(2060f * Ft, 1f).Hit, Is.False);
+        [TestCase(1f, TestName = "ARoundFromBeyondItsReachIsNoHit")]
+        [TestCase(-1f, TestName = "ARoundFromBeyondItsReachIsNoHitHeadOnEither")]
+        public void ARoundBeyondItsReach(float way) => Assert.That(OneRound(2060f * Ft, way).Hit, Is.False);
 
-        /// <summary>One round at a jet flying the same way or straight at us counts from where it was fired, not from where they met.</summary>
-        [TestCase(1f, TestName = "RangeCountsFromWhereItWasFiredInAChase")]
-        [TestCase(-1f, TestName = "RangeCountsFromWhereItWasFiredHeadOn")]
-        public void RangeCountsFromWhereItWasFired(float way)
+        /// <summary>With the pip held dead astern, in the cone the auto aim's lock allows at that distance.</summary>
+        [TestCase(500f, 10f), TestCase(1000f, 12f), TestCase(1500f, 94f), TestCase(1990f, 247f)]
+        public void RoundsToKillWithThePipHeld(float feet, float rounds)
         {
-            const float range = 1200f * Ft;
-            var (hit, damage) = OneRound(range, way);
-            Assert.That(hit, Is.True);
-            float slack = 60f * Ft; // a tick's flight and the jet's length
-            Assert.That(damage, Is.InRange(WeaponDefs.Gun.DamageAt(range + slack), WeaponDefs.Gun.DamageAt(range - slack)));
+            var g = WeaponDefs.Gun;
+            var rng = new System.Random(5);
+            float r = feet * Ft;
+            float Off() => (float)(rng.NextDouble() * 2 - 1);
+            float best = g.AimBuild(r, 0f, 0f), cone = g.SpreadAt(System.MathF.Min(1f, best * best * GunDef.FullLock)); // as World.UpdateGunLock
+            const int n = 40000;
+            int hits = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var frame = (i % 2 == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet).Frame;
+                var turned = Quaternion.CreateFromYawPitchRoll(0.6f * Off(), 0.6f * Off(), System.MathF.PI * Off()); // the views a chase gives
+                var way = Vector3.Normalize(new Vector3(cone * Off(), cone * Off(), 1f));
+                var b = new Bullet { PrevPosition = way * (r - 30f), Position = way * (r + 30f) };
+                var at = new Vector3(0, 0, r);
+                if (World.RoundHits(b, at, at, turned, turned, frame, g.HitScale)) hits++;
+            }
+            Assert.That(AircraftDefs.RateJet.Health / g.Damage * n / hits, Is.EqualTo(rounds).Within(10).Percent);
         }
 
         private static (bool Hit, float Damage) OneRound(float range, float way)
