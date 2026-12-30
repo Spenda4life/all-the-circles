@@ -7,3 +7,4 @@
 11:36 phase 4 checked on fresh fights: 64.8 +-4.4 of 300 against S4; its plan numbers on S5 against S5 54.9 +-4.8 of 400. On from S5 with them
 11:58 RR kept: [50, 97, 96, 99, 50] -> [69, 98, 100, 99, 68] against P10@tools/Arena/tuned/S5.txt P10@tools/Arena/tuned/S4.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (hands.axes)
 12:14 phase 5 checked on 600 fresh fights against S6: 68.8 +-3.7; without its two BotAvoid numbers 61.5 +-3.9. On from the second, mid-airs cost 0.5, BotAvoid may only rise; rr-chicken.txt is the first
+12:30 RR dropped: [63, 38, 43] -> [58, 32, 44] against P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/rr-chicken.txt SELF (rest.axes)
