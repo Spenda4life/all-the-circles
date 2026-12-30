@@ -1,0 +1,16 @@
+T12@/tmp/w/S9.txt:TeamAvoidTime=2, 4v4, 2600 matches from 90000: with nothing on 46.0 ±7.2, over all 47.0
+  front/rate               -1.2 ±4.6    OwnTrailRadius=2500
+  front/radius             +5.1 ±4.6 *  OwnTrailRate=2500
+  high/rate                -1.7 ±4.6    OwnHighRate=2000
+  high/radius              -0.6 ±4.6    OwnHighRadius=2000
+  speed/rate               -0.5 ±4.6    OwnSpeedRate=400
+  speed/radius             +2.5 ±4.5    OwnSpeedRadius=280
+  commit/rate              -5.4 ±4.6 *  OwnCommitRate=7000
+  commit/radius            +0.3 ±4.6    OwnCommitRadius=7000
+  rate/other               -0.6 ±4.6    TeamOtherRate=0.6
+  rate/same                +1.9 ±4.5    TeamOtherRate=1.6
+  radius/other             +1.2 ±4.6    TeamOtherRadius=0.6
+  radius/same              +0.3 ±4.6    TeamOtherRadius=1.6
+  wary                     +2.1 ±3.7    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  lockany                  -0.9 ±3.7    TeamLockAny=0.15
+793 s
