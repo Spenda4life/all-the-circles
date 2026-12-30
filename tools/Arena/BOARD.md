@@ -1,6 +1,8 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 22:55 UTC. **Go on from tuned/L2.txt (H2 with BotNoHeadOn 0): on plain wins it is the best start in all four pairings.** Mean of 100 v N0, H2, G18, G17, G15, G13n, S9, S6, 50 fights each; N0 / H2 / L2: RR 75.6 69.8 76.8, RX 74.0 65.9 76.4, XR 64.0 68.8 69.4, XX 71.8 61.9 76.5.
+  Its holes: XR v S9 26 (N0 98!) and S6 50; RX v S9 76 and G13n 62 (N0 96); RR v G17 58. Pool: MIX plus N0.txt twice; training switches as in the entry below. Jobs as at 22:25, from L2.
 - 22:45 UTC. **Stop and restart any run that used ARENA_HEADON, ARENA_STYLE or LEAGUE_GATE. Michael, 22:15: a head-on gun kill is a win like any other ("they should count as a win no matter what").** All three are out of the code.
   The only training switches left: `ARENA_CRASH=0.5 ARENA_MIDAIR=0.5` (they cost a loser or a draw, never a winner). ARENA_SAM stays at 1 too. Making head-on kills harder is the game's job (25 hits).
   **BotNoHeadOn is a number like any other: a pairing keeps 60 only where that wins more plain fights than 0**, so evolve it (0 or 60) or leave it. Below: which of N0, H2 and H2 let loose is the start in each pairing.
