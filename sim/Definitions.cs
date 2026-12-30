@@ -391,8 +391,8 @@ namespace AllTheCircles.Sim
         public static float BotSlashEdge = 0.07f;   // share: a faster jet slashes only when it turns worse by more than this; the rate jet, 1% behind the radius jet, stays and turns
         public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
         public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
-        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
-        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, it may sit in the blind cone)
+        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs
+        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, off the radar and past 2 NM)
         public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
         public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
         public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
@@ -445,7 +445,7 @@ namespace AllTheCircles.Sim
         public static float BotFieldPostHeight = 2500f; // m over the ground there
 
         // Sensors
-        public static float VisualRange = 3000f;
+        public static float VisualRange = 3704f;   // 2 NM: every enemy this near is known, all round, whatever hides it from radar (owner, 2026-12-30)
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
         public static float SweepFirst = 10f;       // s into the match of the first ground sweep: time to form up, or to go high or low
@@ -454,8 +454,6 @@ namespace AllTheCircles.Sim
         public static float SweepFloor = 1524f;    // jets below this (5,000 ft) don't show up on it
         public static float SweepMemory = 60f;     // an old blip fades after this
 
-        public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
-        public static float BlindRange = 800f;     // ...beyond this
         public static float RadarFloor = 305f;     // m over the ground (1,000 ft): lower jets are lost in its echo...
         public static float LowRadarRange = 5000f; // ...to a jet's radar beyond this
         public const float RadarHold = 1f;         // s a jet's radar keeps a contact that slips behind a ridge or under the floor, so one on the edge doesn't flicker

@@ -5,7 +5,7 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Who can see whom. Each jet has eyes (short, with a blind spot behind) and a forward radar cone that
+    /// Who can see whom. Each jet has eyes (every enemy within 2 NM, all round, through ground and clutter: owner, 2026-12-30) and a forward radar cone that
     /// ground blocks and that loses low jets early (SimConfig.RadarFloor), shared live with the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. Heat seekers are passive, so nobody is
     /// warned of a lock; a missile warning sensor sees a burning motor, and a coasting missile is only seen close by.
     /// Each kind of radar has a resolution cell, inside which teammates are one return: the ground radar's is coarse (a formation is
@@ -15,13 +15,7 @@ namespace AllTheCircles.Sim
     public static class Sensors
     {
         /// <summary>With eyes alone.</summary>
-        private static bool Eyes(Aircraft a, Aircraft b)
-        {
-            Vector3 to = b.Position - a.Position;
-            float d = to.Length();
-            bool blind = d > SimConfig.BlindRange && SimMath.Angle(-a.Forward, to) < SimConfig.BlindHalfAngle * SimMath.Deg2Rad;
-            return d <= SimConfig.VisualRange && !blind;
-        }
+        private static bool Eyes(Aircraft a, Aircraft b) => Vector3.Distance(a.Position, b.Position) <= SimConfig.VisualRange;
 
         public static bool Sees(World w, Aircraft a, Aircraft b)
         {

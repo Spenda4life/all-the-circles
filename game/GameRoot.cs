@@ -51,7 +51,7 @@ namespace AllTheCircles.Game
         /// <summary>The view is locked on the designated target (V): it stays there until V again, or the target is gone.</summary>
         public bool Padlock;
         /// <summary>Where the designated jet was when the team last saw it (sim units, World.Time), so a blink out of sight
-        /// (the blind spot behind the tail, the edge of the radar cone) doesn't throw the designation and the view lock away.</summary>
+        /// (the edge of the radar cone, a ridge) doesn't throw the designation and the view lock away.</summary>
         private System.Numerics.Vector3 _desigSeenPos, _desigSeenVel;
         private float _desigSeenAt;
         /// <summary>The designated jet is out of sight right now and is being held on its last known track.</summary>
@@ -1482,7 +1482,7 @@ namespace AllTheCircles.Game
 
         /// <summary>
         /// A designation lasts while the jet is alive and the team sees it, or saw it within <see cref="CameraTuning.LostHold"/>
-        /// seconds: a bandit slipping into the blind spot behind the tail is exactly when the locked view matters most.
+        /// seconds: a bandit slipping off the radar is exactly when the locked view matters most.
         /// </summary>
         private void KeepDesignation()
         {
