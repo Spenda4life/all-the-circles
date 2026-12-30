@@ -11,9 +11,6 @@ namespace AllTheCircles.Sim.Flight
         private static Derivative C(float at0, float at20, float at40, float at60) => new Derivative(at0, at20, at40, at60);
 
         // ------------------------------------------------------------------ the rate jet
-        // Campaign branch only: the thrust cut that is being tried (Michael, 2026-12-30 22:17), until its size is picked.
-        private static readonly float Trial = float.Parse(System.Environment.GetEnvironmentVariable("ARENA_THRUST") ?? "0.8", System.Globalization.CultureInfo.InvariantCulture);
-
         /// <summary>Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.</summary>
         public static Airframe RateJet() => new Airframe
         {
@@ -50,7 +47,7 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.085f, WingDropTime = 0.5f, StallPitchBreak = 0.42f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 101700f * Trial, BurnerThrust = 226350f * Trial, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 81400f, BurnerThrust = 181000f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 
