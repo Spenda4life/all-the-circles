@@ -14,14 +14,14 @@ namespace AllTheCircles.Harness;
 /// </summary>
 static class ModesRun
 {
-    sealed class Side { public int Jets, Wins, Gun, Missile, Ground, MidAir, Sam, Dropped, Hits, GunHits, Rounds; public double Life, Left, Seconds; }
+    sealed class Side { public int Down, Jets, Wins, Gun, Missile, Ground, MidAir, Sam, Dropped, Hits, GunHits, Rounds; public double Life, Left, Seconds; }
 
     static void Lost(World w, SimEvent e, Func<Aircraft, Side> of, int seed, string where, List<string> lines)
     {
         var t = w.Get(e.TargetId);
         if (t == null) return;
         var s = of(t);
-        s.Life += w.Time;
+        s.Down++; s.Life += w.Time;
         if (e.ActorId >= 0) { var k = w.Get(e.ActorId); if (k != null) { if (e.Text.EndsWith("guns")) of(k).Gun++; else of(k).Missile++; } }
         else if (e.Text.Contains("collided with")) s.MidAir++;
         else if (t.DeathCause == World.SamKill) s.Sam++;
@@ -75,7 +75,7 @@ static class ModesRun
         var t = new Side();
         foreach (var s in all)
         {
-            t.Jets += s.Jets; t.Wins += s.Wins; t.Gun += s.Gun; t.Missile += s.Missile; t.Ground += s.Ground; t.MidAir += s.MidAir; t.Sam += s.Sam; t.Dropped += s.Dropped;
+            t.Jets += s.Jets; t.Down += s.Down; t.Wins += s.Wins; t.Gun += s.Gun; t.Missile += s.Missile; t.Ground += s.Ground; t.MidAir += s.MidAir; t.Sam += s.Sam; t.Dropped += s.Dropped;
             t.Hits += s.Hits; t.GunHits += s.GunHits; t.Rounds += s.Rounds; t.Life += s.Life; t.Left += s.Left; t.Seconds += s.Seconds;
         }
         return t;
@@ -94,7 +94,7 @@ static class ModesRun
         if (!args.Contains("field"))
         {
             Console.WriteLine($"FREE FOR ALL, Hard v Medium in every other seat ({matches} matches a size, half with the seats swapped, seeds from {first})");
-            Console.WriteLine("jets  Hard's wins, of 100  | level   kills gun/missile  lost to ground  mid-air  SAM   (of 100 jets)  mean life");
+            Console.WriteLine("jets  Hard's wins, of 100  | level   kills gun/missile  lost: in all  to ground  mid-air  SAM   (a match of 100 seats)");
             foreach (int n in sizes.Length > 0 ? sizes : new[] { 3, 5, 8 })
             {
                 var all = new Side[matches][];
@@ -104,7 +104,7 @@ static class ModesRun
                 double share = t[0].Wins / (double)Math.Max(1, decided);
                 Console.WriteLine($"{n,4}  {Err(share, decided)} of {decided}, median {all.Select(a => a[0].Seconds).OrderBy(x => x).ElementAt(matches / 2):0} s");
                 for (int k = 0; k < 2; k++)
-                    Console.WriteLine($"                            | {(k == 0 ? "Hard  " : "Medium")}  {100.0 * t[k].Gun / t[k].Jets,5:0.0} / {100.0 * t[k].Missile / t[k].Jets,-5:0.0}   {100.0 * t[k].Ground / t[k].Jets,8:0.0}  {100.0 * t[k].MidAir / t[k].Jets,8:0.0}  {100.0 * t[k].Sam / t[k].Jets,4:0.0}               {t[k].Life / t[k].Jets,5:0} s");
+                    Console.WriteLine($"                            | {(k == 0 ? "Hard  " : "Medium")}  {100.0 * t[k].Gun / t[k].Jets,5:0.0} / {100.0 * t[k].Missile / t[k].Jets,-5:0.0}   {100.0 * t[k].Down / t[k].Jets,8:0.0}  {100.0 * t[k].Ground / t[k].Jets,8:0.0}  {100.0 * t[k].MidAir / t[k].Jets,8:0.0}  {100.0 * t[k].Sam / t[k].Jets,4:0.0}");
                 report.Add("Free for all, Hard v Medium", $"{n} jets", $"{first}-", new Dictionary<string, double> { ["hardWinPercent"] = 100 * share, ["hardGround"] = t[0].Ground, ["mediumGround"] = t[1].Ground });
             }
         }
