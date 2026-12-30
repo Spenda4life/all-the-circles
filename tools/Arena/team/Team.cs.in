@@ -43,8 +43,9 @@ namespace AllTheCircles.Gens.TEAM
                 }
                 Role = _own = new Role
                 {
-                    Altitude = rate ? c.OwnHighRate : c.OwnHighRadius, Lateral = (rank - mine * 0.5f) * c.OwnSpacing,
-                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = c.OwnSpeed, Burner = c.OwnSpeed > 300f, CommitRange = c.OwnCommit,
+                    Altitude = rate ? c.OwnHighRate : c.OwnHighRadius, Lateral = c.OwnSide + (rank - mine * 0.5f) * c.OwnSpacing,
+                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = c.OwnBurner, CommitRange = c.OwnCommit,
+                    Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
             }
         }
@@ -205,7 +206,10 @@ namespace AllTheCircles.Gens.TEAM
         // Team play (Team.cs). As written here each does nothing.
         public int TeamPlan = -1;            // fly this plan of Plans.All whatever the match drew
         public bool TeamOwnPlan = false;     // or our own way in, below
-        public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnSpeed = 250f, OwnCommit = 8000f;
+        public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
+        public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
+        public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
+        public bool OwnBurner = false, OwnRear = false; // on the burner; no fight until behind their wing line
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
         public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)
         public float TeamFocus = 1f;         // for each teammate on it (below 1: gang up)
