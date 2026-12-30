@@ -2580,12 +2580,12 @@ Protocol 60, replay version 43.
 - **Only shooting a jet down scores.** A crash or a SAM kill costs the 5 s and the place, no points.
 - **5 s,** long enough to see who did it, short enough not to wait.
 - **The place is worked out, not drawn:** 72 places round the middle, the one farthest from everyone, with being on a tail counted as 0.4 of the distance. No random draw, so replays and team matches are untouched.
-- **SAM sites stay out of the middle until 25:00.** In other modes they fill the whole map by about 15:00, which would kill people as they come back. The outer ones stay: they are what keeps a fight together. With the change at 15:00 only 9 of 24 three-jet bot matches got to 5 kills; at 25:00, 22 of 24.
+- **SAM sites stay out of the middle until 25:00.** In other modes they fill the whole map by about 15:00, which would kill people as they come back. The outer ones stay: they are what keeps a fight together. With the change at 15:00 only 9 of 24 three-jet bot matches got to 5 kills; at 25:00, 22 of 24 (before the gun damage change above; all of them since).
 - **After 25:00 nobody comes back,** so a match always ends, with no draw and no time limit (owner, 2026-12-29). The most kills win then, so hiding does not pay.
 - **The numbers are constants, not on F1:** the lobby packet is nearly full of shared F1 values.
 - **The replay of the final kill** shows the winner's kill if two jets go down on the last tick.
 
-**Measured.** Hard bots, 60 matches a size, before and after: the median match 408 → 1,136 s with 3 jets, 524 → 819 s with 5, 575 → 660 s with 8. The rate jet's wins fall from 75 / 82 / 73% to 40 / 35 / 18%, from about half the seats: it survives, the radius jet kills. Not rebalanced. Team bot matches (`BalanceHarness -- 20`) are the same as before.
+**Measured.** Hard bots, 40 matches a size, before and after: the median match 244 → 874 s with 3 jets, 445 → 759 s with 5, 571 → 600 s with 8, and all 120 were won with 5 kills. The rate jet's wins (±15 points) fall from 70 / 78 / 80% to 55 / 45 / 35%, from about half the seats: it survives, the radius jet kills. Not rebalanced. Team bot matches (`BalanceHarness -- 20`) are the same as before.
 
 **Not known yet.** How it feels with people: whether 5 s and 5 kills are right, and whether three-jet matches run too long.
 

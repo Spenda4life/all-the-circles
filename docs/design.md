@@ -57,20 +57,20 @@ Every jet for itself, 3 to 8 jets, first to 5 kills, offline or online (owner's 
 - **Start:** evenly round a circle as wide as the teams' start distance (30 km), level, facing the middle; who is next to whom is drawn from the seed.
 - **Getting killed is not the end** (owner, 2026-12-30; `sim/FreeForAll.cs`). A jet that goes down, whatever did it, is back 5 s later (`SimConfig.RespawnDelay`), a person's or a bot's: whole, with full missiles and flares and a cold gun. It starts level and facing the middle, within 12 km of it, wherever is farthest from everyone flying; a place on somebody's tail, or with somebody on ours, counts as much nearer than it is. Never within a SAM site's reach. Until then the player watches whoever shot them down.
 - **End:** the first to 5 kills wins (`SimConfig.KillsToWin`). Only shooting another jet down scores: flying into the ground or a jet, or a SAM site's missile, gives nobody a point and takes none away.
-- **It still always ends.** SAM sites come up outside 15 NM as in any match, so nobody leaves, but the middle stays free of them until 25:00 (`RespawnsEnd`). From then on whoever goes down stays down (the HUD says "No more respawns" for 4 s), and sites come up in the middle every 30 s, then hunt. The last jet flying ends the match, and the most kills win; level on kills, one still flying, then who went down last, then as under "No draws". Few matches get that far.
+- **It still always ends.** SAM sites come up outside 15 NM as in any match, so nobody leaves, but the middle stays free of them until 25:00 (`RespawnsEnd`). From then on whoever goes down stays down (the HUD says "No more respawns" for 4 s), and sites come up in the middle every 30 s, then hunt. The last jet flying ends the match, and the most kills win; level on kills, one still flying, then who went down last, then as under "No draws". No bot match below got that far; the longest took 24:28.
 - **HUD:** at the top, your kills, the clock, "FIRST TO 5" and the best of the others; while down, who got you and "back in 4".
 - **Bots:** no plans and no leader; each goes for the nearest enemy it knows of, person or bot.
 - **Telling them apart:** each jet has its own colour, on its tail, the HUD, the TSD, the lobby, the debrief and the kill table on the results screen.
 
-Hard bots, `BalanceHarness -- ffa 60` (seeds 1 to 60 a size, 2026-12-30):
+Hard bots, `BalanceHarness -- ffa 40` (seeds 1 to 40 a size, 2026-12-30):
 
 | Jets | Median length | Longest | First kill | Won with 5 kills | Times each jet goes down | Missile / gun kills | Mid-air deaths | SAM | Crashes | Rate jet: seats, wins |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 3 | 1,136 s | 1,617 s | 176 s | 51 of 60 | 3.1 | 234 / 311 | 4 | 15 | 1 | 55%, 40% |
-| 5 | 819 s | 1,606 s | 122 s | 58 of 60 | 2.8 | 378 / 430 | 8 | 8 | 4 | 49%, 35% |
-| 8 | 660 s | 1,410 s | 74 s | 60 of 60 | 2.3 | 582 / 516 | 14 | 0 | 4 | 50%, 18% |
+| 3 | 874 s | 1,468 s | 129 s | 40 of 40 | 3.2 | 135 / 245 | 8 | 0 | 1 | 54%, 55% |
+| 5 | 759 s | 1,237 s | 102 s | 40 of 40 | 2.8 | 222 / 327 | 8 | 0 | 4 | 48%, 45% |
+| 8 | 600 s | 971 s | 69 s | 40 of 40 | 2.5 | 352 / 462 | 0 | 0 | 0 | 51%, 35% |
 
-With one life each the rate jet won 73 to 82% of the same matches: it lives longer, the radius jet kills more, and now kills are what counts.
+With one life each the rate jet won 70 to 80% of the same matches: it lives longer, the radius jet kills more, and now kills are what counts.
 
 ## Attack and defend
 
