@@ -8,8 +8,11 @@ namespace AllTheCircles.Sim
     static class HardNumbers
     {
         public const string Text = @"
+AloneDodgeMiss=26
 BotAvoidMiss=21
 BotAvoidTime=0.76
+BotFieldThreat=3000
+BotFieldThreatAngle=90
 BotShotSlow=0.32630718
 BotShotSlowCone=30.110514
 BurnBelow=1.0009917

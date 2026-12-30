@@ -25,6 +25,7 @@ namespace AllTheCircles.Sim
         public float BotAvoidMiss = SimConfig.BotAvoidMiss;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
         public float DodgeEarly = 0.15f;  // s before that last moment
+        public float AloneDodgeMiss = 0f; // m: the same room in a free-for-all, if more: there are more jets to meet, and two that collide only help the rest
         public float MinClearance = SimConfig.MinClearance;
         public float SlowUnloadShare = SimConfig.SlowUnloadShare;
         public float SlowUnloadHeight = SimConfig.SlowUnloadHeight;
