@@ -59,8 +59,8 @@ static class Jets
         },
         new Variant
         {
-            // A third pair of missiles on a heavier airframe: two more shots, more weight and rail drag on the same wing.
-            Name = "Carrier", Buys = "6 missiles (a third pair)", Pays = "+500 kg structure, +2 missiles' weight and rail drag",
+            // A third pair of missiles on a heavier airframe: two more shots on the same wing.
+            Name = "Carrier", Buys = "6 missiles (a third pair)", Pays = "+500 kg structure",
             Change = f => { f.EmptyMass += 500f; return f; }, Missiles = 6,
         },
         // The candidates of #58: each changes one physics or weapon number the #52 decision named.
@@ -81,8 +81,8 @@ static class Jets
         new Variant
         {
             // Per-jet missile energy instead of more missiles: the same four, with a motor that burns 60% longer at the same
-            // thrust, so its missiles keep their speed on a tail chase. Paid in the missiles' weight and drag on the rails.
-            Name = "Striker", Buys = "missiles burn 60% longer (8.8 s)", Pays = "+16 kg propellant a missile (102 kg each), rail drag x1.2",
+            // thrust, so its missiles keep their speed on a tail chase. Missiles weigh nothing on the jet, so it pays nothing.
+            Name = "Striker", Buys = "missiles burn 60% longer (8.8 s)", Pays = "nothing (missiles weigh nothing on the jet)",
             ChangeMissile = LongBurn,
         },
         // The candidates of #63: make the turner's best turn itself cost something, starting from the Delta (the honest turner).
@@ -134,7 +134,6 @@ static class Jets
         m.BurnTime *= 1.6f;
         m.Propellant *= 1.6f;
         m.LaunchMass += m.Propellant - WeaponDefs.Missile.Propellant;
-        m.RailDrag *= 1.2f;
         return m;
     }
 

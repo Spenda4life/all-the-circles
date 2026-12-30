@@ -502,7 +502,6 @@ namespace AllTheCircles.Sim
             var target = Get(a.LockTargetId);
             var d = a.MissileKind;
             a.Missiles--;
-            a.UpdateStores();
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;
             var m = new Missile
             {
