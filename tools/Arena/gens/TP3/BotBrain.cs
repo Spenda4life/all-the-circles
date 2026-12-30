@@ -1,8 +1,9 @@
 using System;
 using System.Numerics;
 using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.T1
+namespace AllTheCircles.Gens.TP3
 {
     /// <summary>
     /// Which weapons, defences and fight tactics a bot may use. The narrow styles exist for the balance harness; Classic is
@@ -116,7 +117,8 @@ namespace AllTheCircles.Gens.T1
         // trapped and until when it runs.
         private int _circleFoe = -1;
         private float _way, _settleAt, _same, _firstPass, _wasClosing, _wrongFor, _trappedFor, _escapeUntil;
-        private bool _limiterOff;
+        private bool _limiterOff, _over;
+        private float _dark; // how far its own sight has gone, as a player's screen would show
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
         private float _tallySeen = float.MinValue;
@@ -146,6 +148,7 @@ namespace AllTheCircles.Gens.T1
 
         /// <summary>This bot's own numbers.</summary>
         public Cfg Cfg = new Cfg();
+        private Cfg _against; // the numbers for the jet it last fought
 
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
@@ -155,9 +158,12 @@ namespace AllTheCircles.Gens.T1
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
-            if (_given == null || !_team) TeamStart(w, me);
+            TeamStart(w, me);
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
+            if (Cfg.For != null && target != null) _against = Cfg.For[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            Cfg.Now = _against ?? Cfg;
+            Level = Cfg.Now.Level;
             bool strikes = false;
             if (w.Airfield != null)
             {
@@ -176,7 +182,7 @@ namespace AllTheCircles.Gens.T1
             if (me.Incoming == null) _reactingTo = -1;
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
-            else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 away)) { desired = away; speed = 1000f; burner = true; maxG = 7f; }
+            else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
             {
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
@@ -213,6 +219,15 @@ namespace AllTheCircles.Gens.T1
                 input.Pitch = 1f;
             }
             _limiterOff = false;
+            if (_over && !me.Body.InStall && input.Pitch > 0.85f)
+            {
+                // Limiter off, no deeper than a little short of the alpha limit: past it the wing lets go.
+                float centred = me.Body.HoldG(), most = Autopilot.LiftG(me, me.Body.Fbw.MaxAlpha * JetSense.OverShare);
+                input.OverPull = true;
+                input.Pitch = MathF.Pow(SimMath.Clamp((most - centred) / Math.Max(me.Body.Fbw.MaxG - centred, 0.5f), 0.05f, 1f), 1f / Math.Max(me.Body.Fbw.StickExpo, 0.1f));
+            }
+            _over = false;
+            _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
             if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
                 Autopilot.HoldSpeed(me, Math.Max(speed, SimConfig.CruiseSpeed * 1.5f), ref input, !_evading);
@@ -392,14 +407,6 @@ namespace AllTheCircles.Gens.T1
             return best;
         }
 
-        /// <summary>The whole team's missiles on it.</summary>
-        private static int TeamMissilesOn(World w, Aircraft me, Aircraft t)
-        {
-            int n = 0;
-            foreach (var m in w.Missiles) if (m.Alive && m.Team == me.Team && m.Homing(t.Id)) n++;
-            return n;
-        }
-
         private static int MissilesOn(World w, Aircraft me, Aircraft t)
         {
             int n = 0;
@@ -447,6 +454,7 @@ namespace AllTheCircles.Gens.T1
             if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
             if (edge.Slash && me.KnownContacts.Contains(target.Id)) { _tally = target; _tallySeen = w.Time; }
+            if (!Cfg.Now.PlanLeaves) _extendUntil = 0f;
             if (_extendUntil > w.Time)
             {
                 // A slashing run is over at its range, or once it stops opening the range: chased, it only shows them its tail.
@@ -487,6 +495,8 @@ namespace AllTheCircles.Gens.T1
                 _slashRun = slashOut;
                 _slashIn = false;
             }
+
+            if (d < Cfg.Now.PlanRange) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
@@ -591,6 +601,31 @@ namespace AllTheCircles.Gens.T1
             }
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        private readonly Foresight _ahead = new Foresight();
+
+        /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
+        private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
+        {
+            var c = Cfg.Now;
+            SeeOthers(w, me, target);
+            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > 600f);
+            Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
+            Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
+                out Vector3 want, out bool pull, out float g, out burner);
+            speed = burner ? 1000f : me.BestTurnSpeed * 1.05f;
+            maxG = g < 0f ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : g;
+            _over = mv >= Foresight.Move.OverLead;
+            bool shot = d < 1300f && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
+            if (mv is Foresight.Move.Lead or Foresight.Move.OverLead || shot)
+            {
+                Wobble(w);
+                _deep = shot;
+                Vector3 aim = d < 1600f ? AimAhead(w, lead) : want;
+                return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+            }
+            return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 
         /// <summary>The wander of a pilot's aim, picked anew about once a second.</summary>

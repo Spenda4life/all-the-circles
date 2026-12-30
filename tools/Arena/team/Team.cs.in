@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.T1
+namespace AllTheCircles.Gens.TEAM
 {
     /// <summary>
     /// Team play. It reads only what the game's bots and players have: where teammates are and where they point, and the
-    /// team's contacts. Who a teammate is on is judged from that, never asked. All of it is off in a 1v1, which is flown as Gen1 does.
+    /// team's contacts, and who each teammate has designated, as players on voice would say. All of it is off in a 1v1, which is
+    /// flown as the generation it was added to flies it (tools/Arena/team.py; this is a copy of team/Team.cs.in).
     /// </summary>
     public sealed partial class BotBrain
     {
@@ -51,9 +52,11 @@ namespace AllTheCircles.Gens.T1
         private static float Claim(Aircraft a, Aircraft t) =>
             Vector3.Distance(a.Position, t.Position) * (1f + 0.5f * SimMath.Angle(a.Forward, t.Position - a.Position) / MathF.PI);
 
-        /// <summary>The enemy this teammate looks to be on: the one its place and nose say.</summary>
+        /// <summary>The enemy this teammate is on: the one it has designated, else the one its place and nose say.</summary>
         private static Aircraft LooksOn(World w, Aircraft mate)
         {
+            var said = mate.Input.Designated > 0 ? w.Get(mate.Input.Designated - 1) : null;
+            if (said != null && said.Alive) return said;
             Aircraft best = null; float least = float.MaxValue;
             foreach (var id in mate.KnownContacts)
             {
@@ -132,5 +135,91 @@ namespace AllTheCircles.Gens.T1
             way = Autopilot.HoldHeight(w, me, way, 3000f);
             return true;
         }
+
+        /// <summary>The whole team's missiles on it.</summary>
+        private static int TeamMissilesOn(World w, Aircraft me, Aircraft t)
+        {
+            int n = 0;
+            foreach (var m in w.Missiles) if (m.Alive && m.Team == me.Team && m.Homing(t.Id)) n++;
+            return n;
+        }
+//AHEAD
+        /// <summary>Tells the look ahead of the other enemies near: their noses count too.</summary>
+        private void SeeOthers(World w, Aircraft me, Aircraft target)
+        {
+            _ahead.Others = 0;
+            var c = Cfg.Now;
+            if (!_team || c.TeamSee <= 0f) return;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = w.Get(id);
+                if (e == null || !e.Alive || e == target || Vector3.Distance(e.Position, me.Position) > c.TeamSee) continue;
+                _ahead.AddOther(new Ghost(e, false));
+            }
+        }
+//END
+    }
+
+//AHEAD
+    public sealed partial class Foresight
+    {
+        private const int MostOthers = 3;
+        public int Others;
+        private readonly Ghost[] _others = new Ghost[MostOthers];
+        private readonly Ghost[,] _otherPaths = new Ghost[MostOthers, 64];
+
+        public void AddOther(in Ghost g) { if (Others < MostOthers) _others[Others++] = g; }
+
+        /// <summary>The others, going on as they are.</summary>
+        private void FlyOthers(int n, float dt)
+        {
+            for (int k = 0; k < Others; k++)
+            {
+                var g = _others[k];
+                for (int i = 0; i < n; i++) { g.Fly(g.Load, false, dt); _otherPaths[k, i] = g; }
+            }
+        }
+
+        /// <summary>What a moment is worth against the others: their guns and seekers on us, and ours on them.</summary>
+        private float JudgeOthers(in Ghost me, int i, Cfg c)
+        {
+            float v = 0f;
+            for (int k = 0; k < Others; k++)
+            {
+                ref readonly Ghost o = ref _otherPaths[k, i];
+                Vector3 to = o.P - me.P;
+                float d = Math.Max(to.Length(), 1f);
+                Vector3 dir = to / d, mine = me.Nose, theirs = o.Nose;
+                float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
+                v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
+                if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
+                v += c.TeamPrey * _k.Lock * Lock(a, b) - c.TeamLocked * Lock(b, a);
+            }
+            return v;
+        }
+    }
+//END
+
+    public sealed partial class Cfg
+    {
+        // Team play (Team.cs). As written here each does nothing.
+        public int TeamPlan = -1;            // fly this plan of Plans.All whatever the match drew
+        public bool TeamOwnPlan = false;     // or our own way in, below
+        public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnSpeed = 250f, OwnCommit = 8000f;
+        public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
+        public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)
+        public float TeamFocus = 1f;         // for each teammate on it (below 1: gang up)
+        public float TeamSave = 1f, TeamSaveRange = 4000f; // of one with its nose on a teammate
+        public float TeamRear = 1f;          // of one facing dead away from us, less the more it faces us
+        public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
+        public float TeamHurt = 1f;          // of one shot nearly to pieces
+        public bool TeamCool = false;        // the burner off for anyone lining up on us
+        public int TeamShots = 9;            // the most missiles the team has on one jet
+        public float TeamLeave = 0f, TeamLeaveMin = 2500f, TeamLeaveNose = 60f; // m: outnumbered inside this, go to a teammate; not with a nose this near on us
+        // In the look ahead: the other enemies inside TeamSee, 0 for none
+        public float TeamSee = 0f;
+        public float TeamWary = 0f;          // x WAngle: their noses toward us
+        public float TeamGunned = 1f, TeamLocked = 0.3f; // x WThreat: their guns on us; their seekers on us
+        public float TeamPrey = 0f;          // x WGun, WLock: ours on them
     }
 }

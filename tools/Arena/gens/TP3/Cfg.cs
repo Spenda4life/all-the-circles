@@ -1,12 +1,15 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.T1
+namespace AllTheCircles.Gens.TP3
 {
     /// <summary>This generation's numbers: one set for each bot. <see cref="Now"/> is the set of the bot that is thinking.</summary>
-    public sealed class Cfg
+    public sealed partial class Cfg
     {
         [ThreadStatic] public static Cfg Now;
+        /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
+        public Cfg[] For;
+        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
@@ -129,24 +132,40 @@ namespace AllTheCircles.Gens.T1
         public float BotAdvanceMid = 4000f;
         public float BotAdvanceHigh = 9000f;
 
-        // Team play (Team.cs). As written here each does nothing: Gen1.
-        public int TeamPlan = -1;            // fly this plan of Plans.All whatever the match drew
-        public bool TeamOwnPlan = false;     // or our own way in, below
-        public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnSpeed = 250f, OwnCommit = 8000f;
-        public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
-        public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)
-        public float TeamFocus = 1f;         // for each teammate on it (below 1: gang up)
-        public float TeamSave = 1f, TeamSaveRange = 4000f; // of one with its nose on a teammate
-        public float TeamRear = 1f;          // of one facing dead away from us, less the more it faces us
-        public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
-        public float TeamHurt = 1f;          // of one shot nearly to pieces
-        public bool TeamCool = false;        // the burner off for anyone lining up on us
-        public int TeamShots = 9;            // the most missiles the team has on one jet
-        public float TeamLeave = 0f, TeamLeaveMin = 2500f, TeamLeaveNose = 60f; // m: outnumbered inside this, go to a teammate; not with a nose this near on us
+        // Looking ahead (Foresight)
+        public float PlanRange = 5000f;   // m: inside this it flies the best of its moves
+        public float PlanEvery = 0.2f;    // s between thinking it over
+        public float PlanStep = 0.25f, PlanAhead = 4f, PlanFirst = 1.6f; // s: a step, how far it looks, and how long the move lasts before it pursues
+        public float PlanFade = 4f;       // s: what comes later counts less
+        public float PlanWary = 0.4f;     // 0 to 1: how much the worse of the enemy's two answers counts over their mean
+        public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
+        public float PlanKeep = 0.02f;    // what staying with a move is worth
+        public float PlanNear = 1500f;    // m: angles count half this far away
+        public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
+        // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
+        public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;
+        public float DefAngle = 1f, DefRange = 1f, DefGun = 1f, DefThreat = 1f, DefEnergy = 1f, DefSpeed = 1f;
+        public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
+        public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
+        public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
+        public float GunWide = 6f;        // deg off the lead at which a gun counts half
+        public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn
+        public float LagTime = 0.8f, YoYo = 0.6f;
+        public float PlanShot = 8f;       // deg: the lead this near the nose, it is all aiming
+        public bool PlanLeaves = true;    // the old run out of a stalemate stays
     }
 
     public static class Entry
     {
-        public static AllTheCircles.Arena.IBot Make(int seed, AllTheCircles.Arena.Settings s) => new BotBrain(seed, s.Fill(new Cfg()));
+        /// <summary>RR.x is the number x for a rate jet against a rate jet, RX for a rate jet against a radius jet, and so on; plain x is for all four.</summary>
+        public static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };
+
+        public static AllTheCircles.Arena.IBot Make(int seed, AllTheCircles.Arena.Settings s)
+        {
+            var all = s.Part(null).Fill(new Cfg());
+            all.For = new Cfg[4];
+            for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
+            return new BotBrain(seed, all);
+        }
     }
 }

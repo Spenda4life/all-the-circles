@@ -3,7 +3,7 @@ using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.T1
+namespace AllTheCircles.Gens.TP3
 {
     /// <summary>
     /// Turns "I want to fly that way, at this speed" into the same stick and throttle a player uses. The fly-by-wire
