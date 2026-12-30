@@ -78,6 +78,7 @@ using AllTheCircles.Sim.Flight;
 //   ... -- --compare before.json after.json   print what moved between two runs, as a Markdown table for a PR
 //   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
 //   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
+//   ... -- balance 1000 [medium] [--out x.md]  the balance benchmark: wins, position gained, energy spent, in 2v2 and 1v1 (BalanceRun.cs)
 
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
@@ -106,6 +107,11 @@ bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 BotLevels.Default = argList.Count > 0 && argList[0] == "plans" ? 1 : 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own; plans: Medium, since Hard bots make their own
+if (argList.Count > 0 && argList[0] == "balance")
+{
+    int oi = argList.IndexOf("--out");
+    return BalanceRun.Run(argList.Count > 1 && int.TryParse(argList[1], out int n) ? n : 1000, argList.Contains("medium") ? 1 : 2, oi > 0 ? argList[oi + 1] : null);
+}
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");

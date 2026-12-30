@@ -417,12 +417,12 @@ static class SimRun
     static float Interval(float p, int n) => n == 0 ? 0f : 196f * MathF.Sqrt(p * (1f - p) / n);
 
     /// <summary>
-    /// The game's 1v1 bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
+    /// The game's bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
     /// <see cref="OnlineHost.CreateMatch"/> draws it for a team with no people (same stream, same order).
     /// </summary>
-    static MatchStart GameStart(int seed)
+    public static MatchStart GameStart(int seed, int size = 1)
     {
-        var s = new MatchStart { Seed = seed, TeamSize = 1 };
+        var s = new MatchStart { Seed = seed, TeamSize = size };
         var pick = new SimRandom(seed ^ 0x5bd1e995);
         for (int t = 0; t < 2; t++) s.Plan[t] = (int)(pick.NextUInt() % (uint)Plans.All.Count);
         return s;

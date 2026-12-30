@@ -159,6 +159,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 
 ## Later
 - [x] Balance benchmark (owner's ask 2026-12-22): 3,000 fights set to each kind of circle, scored against 50/50 overall and 80% each, with a picture on every sim report
+- [x] Balance benchmark in 2v2, with position gained and energy spent (owner's ask 2026-12-30)
+- [ ] Give the jets two styles: the radius jet spends early for a quick kill, the rate jet saves energy for a long fight (owner, 2026-12-30)
 - [ ] Meet the balance goals (owner, 2026-12-22; 50/50 overall and 70/30 each, lowered from 80/20): 51% overall, rate jet 64% of two-circle, radius jet 62% of one-circle on the new mountains, since slow bots stay in their turn near high ground (69%, 76%, 38% before that; 50%, 67%, 68% on the old map)
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
