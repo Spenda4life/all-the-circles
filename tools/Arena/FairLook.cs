@@ -15,7 +15,7 @@ namespace AllTheCircles.Arena
         {
             "seconds a fight", "stick steps a second faster than 8 half throws/s", "stick flips from one side to the other in one tick, a minute",
             "limiter off, % of the time", "own sight past 0.4 dark, %", "past 0.625, %", "limiter off while past 0.625, %",
-            "designating an enemy no sensor has, %", "the same past 2 NM, %", "rounds a fight", "hits a fight", "hits of 100 rounds", "nose off the exact lead when firing, deg", "range when firing, m",
+            "designating an enemy no sensor has, %", "the same past 2 NM, %", "fighting one a player would not have (behind ground, no radar), %", "the same inside 2 NM, %", "rounds a fight", "hits a fight", "hits of 100 rounds", "nose off the exact lead when firing, deg", "range when firing, m",
         };
 
         public static void Run(Entrant a, Entrant b, int seeds, int from, string jets, Terrain terrain, int threads)
@@ -46,6 +46,7 @@ namespace AllTheCircles.Arena
                         if (dark > 0.4f) m[4]++;
                         if (dark > 0.625f) { m[5]++; if (now.OverPull) m[6]++; }
                         if (now.Designated == q.Id + 1 && !p.KnownContacts.Contains(q.Id)) { m[7]++; if (Vector3.Distance(p.Position, q.Position) > 3704f) m[8]++; }
+                        if (now.Designated == q.Id + 1 && !Gens.P12.Eyes.Shown(w, team, q)) { m[14]++; if (Vector3.Distance(p.Position, q.Position) < 3704f) m[15]++; }
                         if (now.FireGun && !p.GunOverheated) { m[11]++; m[12] += SimMath.Angle(p.Forward, Gunnery.Aim(p, q, out float _)) * SimMath.Rad2Deg; m[13] += Vector3.Distance(p.Position, q.Position); }
                     });
                     m[9] = fired;
@@ -57,7 +58,7 @@ namespace AllTheCircles.Arena
             double[] show =
             {
                 ticks * SimConfig.Dt / n, 60 * sum[1] / ticks, 3600 * sum[2] / ticks, 100 * sum[3] / ticks, 100 * sum[4] / ticks, 100 * sum[5] / ticks, 100 * sum[6] / ticks,
-                100 * sum[7] / ticks, 100 * sum[8] / ticks, sum[9] / n, sum[10] / n, 100 * sum[10] / Math.Max(1, sum[9]), sum[12] / Math.Max(1, sum[11]), sum[13] / Math.Max(1, sum[11]),
+                100 * sum[7] / ticks, 100 * sum[8] / ticks, 100 * sum[14] / ticks, 100 * sum[15] / ticks, sum[9] / n, sum[10] / n, 100 * sum[10] / Math.Max(1, sum[9]), sum[12] / Math.Max(1, sum[11]), sum[13] / Math.Max(1, sum[11]),
             };
             Console.WriteLine($"{a.Name} v {b.Name}{(jets == null ? "" : " " + jets)}, {n} fights; darkest its own sight got {most:0.00}");
             for (int k = 0; k < show.Length; k++) Console.WriteLine($"  {Names[k],-66} {show[k],8:0.00}");
