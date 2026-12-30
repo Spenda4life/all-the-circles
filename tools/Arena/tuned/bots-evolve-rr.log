@@ -10,3 +10,4 @@
 12:30 RR dropped: [63, 38, 43] -> [58, 32, 44] against P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/rr-chicken.txt SELF (rest.axes)
 12:57 RR kept: [59, 33, 48] -> [65, 47, 55] against P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/rr-chicken.txt SELF (hands.axes)
 13:02 phase 7 checked on 600 fresh fights: on S7, against S7, 60.0 +-3.8. On from there
+13:28 RR kept: [58, 50, 65, 48] -> [85, 66, 79, 90] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/rr-chicken.txt P10@tools/Arena/tuned/S5.txt SELF (plan.axes)
