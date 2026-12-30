@@ -203,7 +203,7 @@ namespace AllTheCircles.Sim
                 var e = w.Get(id);
                 if (e == null || !e.Alive || e == target) continue;
                 float d = Vector3.Distance(e.Position, me.Position);
-                if (c.TeamSnap && Style.Guns && d < Math.Min(BotNumbers.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, Gunnery.Aim(me, e, out _)) < Level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
+                if (c.TeamSnap && Style.Guns && d < Math.Min(BotNumbers.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, Gunnery.Aim(me, e, out _)) < _level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
                 if (c.TeamLockAny <= 0f || me.Missiles <= 0 || d > 6000f) continue;
                 float s = Seeker(me, e) + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f);
                 if (s > most) { most = s; best = e; }
