@@ -2513,3 +2513,21 @@ A zoom from top speed at 36,000 ft still peaks near 98,000 ft in the rate jet; i
 **Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 56 / 81 / 33% before, 30 / 53 / 28% with the engines alone, 46 / 76 / 28% with the lower turn drag too (goals 50 / 70 / 30).
 
 Protocol 57, replay version 40.
+
+## 2026-12-30: Missiles weigh nothing and have no drag on the jet
+
+**Owner.** "Yes make missiles weightless and add no drag", shown sims where a bot that threw its four missiles away at almost no lock beat the same bot keeping them 78 to 80% of the time, though 1 in 400 hit.
+
+- **On the jet only** (`Aircraft.UpdateStores`). A fired missile weighs its 86 kg and flies as before. Bombs and flares keep their weight, bombs their drag (agent).
+- **No jet number moved to make up for it** (agent). A jet with all four aboard is 344 kg lighter and cleaner than it was.
+- **What it does to the trick.** The campaign's bot S10, throwing its missiles away against itself, 400 fights each: rate jet 75 ±4% before, 55 ±5% after; radius jet 53 ±5% both.
+
+| at 4,000 m, four missiles aboard | rate jet before | after | radius jet before | after |
+|---|---|---|---|---|
+| turn it can hold | 19.2°/s | 19.9°/s | 15.7°/s | 16.2°/s |
+| best turn | 22.2°/s | 22.5°/s | 23.3°/s | 23.7°/s |
+| top speed | 653 m/s | 675 m/s | 377 m/s | 389 m/s |
+
+**Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 45 / 71 / 28% before, 42 / 69 / 21% after (goals 50 / 70 / 30). Not rebalanced.
+
+Protocol 58, replay version 41.
