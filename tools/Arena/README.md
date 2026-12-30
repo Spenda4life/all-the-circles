@@ -26,3 +26,10 @@ A candidate becomes the next generation when, on a fresh block:
 The campaign stops when, against the latest generation, all of these in a row bring no confirmed gain of 2 points or more:
 evolving all its numbers again from two starts, for each jet; a round on new maneuvers; a round on missiles and defence; a
 round on team play; and a bot evolved only to beat it (an exploiter) that gets no more than 55%.
+
+## Offensive and defensive time (Michael, 2026-12-30)
+Every `vs` prints the share of the time within 3 km of an enemy that the first bot is offensive and defensive, in all and per pairing. One definition for everybody, `Advantage.Of`:
+offensive is being within 60 degrees of the enemy's tail with the nose within 60 degrees of them; defensive is the same the other way about; the rest (head on, side by side, out
+of 3 km) is neither. In teams a jet counts as offensive if it is so against anyone near it and nobody is on its own tail.
+Evolving counts it on top of the win: `ARENA_POS=0.3` makes a fight worth 0.3 x (offensive share less defensive share) more. Never set it for a result that counts: a generation is
+still promoted on wins, and its offensive and defensive shares v Gen1 and v the one before stand next to them in the report. Watch for bots that sit behind an enemy and never finish.
