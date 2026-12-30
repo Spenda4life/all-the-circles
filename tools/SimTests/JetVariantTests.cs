@@ -26,14 +26,14 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheCarrierHangsSixMissilesAndTheirWeight()
+        public void TheCarrierHangsSixMissilesThatWeighNothing()
         {
             var w = new World(1);
             var a = w.Spawn(AircraftType.Base, 0, new Vector3(0f, 4000f, 0f), SimMath.Forward, 250f, null);
             float stores = a.Body.StoresMass;
             Get("Carrier").Apply(a);
             Assert.That(a.Missiles, Is.EqualTo(6));
-            Assert.That(a.Body.StoresMass, Is.EqualTo(stores + 2 * WeaponDefs.Missile.LaunchMass).Within(1e-3f));
+            Assert.That(a.Body.StoresMass, Is.EqualTo(stores));
         }
 
         [Test]
@@ -47,7 +47,7 @@ namespace AllTheCircles.Tests
             Get("Striker").Apply(a);
             Assert.That(a.MissileKind, Is.Not.SameAs(WeaponDefs.Missile));
             Assert.That(a.MissileKind.BurnTime, Is.EqualTo(burn * 1.6f).Within(1e-3f));
-            Assert.That(a.Body.StoresMass, Is.EqualTo(stores + 4 * (a.MissileKind.LaunchMass - mass)).Within(1e-2f), "heavier on the rails");
+            Assert.That(a.Body.StoresMass, Is.EqualTo(stores), "no heavier on the jet");
             Assert.That(WeaponDefs.Missile.BurnTime, Is.EqualTo(burn));
             Assert.That(WeaponDefs.Missile.LaunchMass, Is.EqualTo(mass));
             Get("Standard").Apply(a);
