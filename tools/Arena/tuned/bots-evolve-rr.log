@@ -12,3 +12,4 @@
 13:02 phase 7 checked on 600 fresh fights: on S7, against S7, 60.0 +-3.8. On from there
 13:28 RR kept: [58, 50, 65, 48] -> [85, 66, 79, 90] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/rr-chicken.txt P10@tools/Arena/tuned/S5.txt SELF (plan.axes)
 13:36 phase 8 checked on fresh fights: as P10 against its own start 87.5 +-4.6 of 200; its plan lines on P12@S9 against P12@S9 74.3 +-4.3 of 400. On with P12 from there
+13:57 phase 8's hole: against P10@S4 81.0 +-6.5 of 200, S9 gets 99.0; S4 kills it with missiles (38). Undoing SpeedWant, WEnergy, PlanBrake or PlanAhead, PlanRange, PlanNear closes it (100 of 100, 120 fights each) but against S9 leaves 45 and 64 of 100. Phase 9 started again with S4 and S5 in the pool
