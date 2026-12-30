@@ -18,6 +18,8 @@ namespace AllTheCircles.Gens.P10
         public float MergeRange = 8000f;
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
+        public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
+        public float DodgeEarly = 0.15f;  // s before that last moment
         public float MinClearance = 350f;
         public float SlowUnloadShare = 0.6f;
         public float SlowUnloadHeight = 1500f;
