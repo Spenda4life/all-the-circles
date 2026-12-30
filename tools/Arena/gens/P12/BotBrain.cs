@@ -94,6 +94,16 @@ namespace AllTheCircles.Gens.P12
         private readonly float _skill;
         private float Skill => Level.Skill ?? _skill;
         private float _passAt = -100f, _passSide = 1f; // the last way in to a head-on pass, and the side it went
+        private float _wideAt = -100f;                // when the enemy was last seen going wide of a head-on pass
+
+        /// <summary>Whether the pass is one to come in wide on: the enemy's nose near us, or with PassMin only once it holds that nose off us itself.</summary>
+        private bool Wide(World w, float nose)
+        {
+            var c = Cfg.Now;
+            if (c.PassMin <= 0f) return nose < 0.6f;
+            if (nose > c.PassMin * SimMath.Deg2Rad && nose < 1.6f) _wideAt = w.Time;
+            return w.Time - _wideAt < 1f;
+        }
         private float _gunOn; // s the lead has been on the nose: a slow pilot fires only after BotLevel.GunDelay of it
         private bool _seesFlares = true; // whether this missile's flare cue gets an answer (BotLevel.FlareChance)
         private int _flaringAt = -1; // the missile the flare button is held for
@@ -695,7 +705,7 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
-            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > 200f && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && SimMath.Angle(target.Forward, -dir) < 0.6f)
+            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
