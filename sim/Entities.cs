@@ -130,7 +130,7 @@ namespace AllTheCircles.Sim
 
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
-        /// <summary>When this jet's radar last had each enemy in the open (World.Time), for SimConfig.RadarHold.</summary>
+        /// <summary>When this jet's radar or eyes last had each enemy in the open (World.Time), for SimConfig.RadarHold.</summary>
         public readonly Dictionary<int, float> RadarSaw = new Dictionary<int, float>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
         /// <summary>Enemies our radars can't tell from another beside them (SimConfig.JetRadarCell): their id, and the id of the contact standing for them all.</summary>
