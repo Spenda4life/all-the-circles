@@ -103,7 +103,7 @@ namespace AllTheCircles.Gens.P12
             Load = Math.Min(lift.Length() / SimMath.G, Jet.MaxG * 1.5f);
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
-            Alpha = a.Body.Alpha;
+            Alpha = Eyes.Alpha(a);
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.

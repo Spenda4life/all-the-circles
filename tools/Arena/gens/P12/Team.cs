@@ -80,7 +80,7 @@ namespace AllTheCircles.Gens.P12
                 if (!m.Alive || m.Team != me.Team || m == me) continue;
                 Vector3 toMate = m.Position - t.Position;
                 if (toMate.Length() < c.TeamSaveRange && SimMath.Angle(t.Forward, toMate) < 0.7f) k *= c.TeamSave; // on a teammate, and not minding us
-                if (LooksOn(w, m) != t) continue;
+                if (LooksOn(w, m)?.Id != t.Id) continue;
                 k *= c.TeamFocus;
                 if (Claim(m, t) < mine) k *= c.TeamSort; // theirs before it is ours
             }
@@ -98,7 +98,7 @@ namespace AllTheCircles.Gens.P12
         {
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e != null && e.Alive && LiningUp(e, me)) return true;
             }
             return false;
@@ -117,7 +117,7 @@ namespace AllTheCircles.Gens.P12
             int them = 0, us = 1; Aircraft help = null; float near = float.MaxValue;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive) continue;
                 Vector3 to = me.Position - e.Position;
                 float de = to.Length();
@@ -159,10 +159,10 @@ namespace AllTheCircles.Gens.P12
             float most = target != null ? Seeker(me, target) + c.TeamLockAny : 0f;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive || e == target) continue;
                 float d = Vector3.Distance(e.Position, me.Position);
-                if (c.TeamSnap && Style.Guns && d < Cfg.Now.GunRange && SimMath.Angle(me.Forward, Gunnery.Aim(me, e, out _)) < Level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
+                if (c.TeamSnap && Style.Guns && d < Cfg.Now.GunRange && SimMath.Angle(me.Forward, Lead(me, e, out _)) < Level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
                 if (c.TeamLockAny <= 0f || me.Missiles <= 0 || d > 6000f) continue;
                 float s = Seeker(me, e) + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f);
                 if (s > most) { most = s; best = e; }
@@ -208,13 +208,13 @@ namespace AllTheCircles.Gens.P12
                     Vector3 to = m.Position - target.Position;
                     if (to.Length() > 4000f) continue;
                     if (SimMath.Angle(target.Forward, to) < Math.Min(mine, 1f)) _ahead.Busy = c.TeamBusy;
-                    if (c.TeamHelp > 0f && LooksOn(w, m) == target) _ahead.AddMate(new Ghost(m, false));
+                    if (c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
                 }
             }
             if (c.TeamSee <= 0f) return;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive || e == target || Vector3.Distance(e.Position, me.Position) > c.TeamSee) continue;
                 _ahead.AddOther(new Ghost(e, false));
             }
