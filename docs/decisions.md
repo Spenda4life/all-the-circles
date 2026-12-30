@@ -651,7 +651,7 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Decision (owner, Mike, on #128; built by agent).** The host refuses a friend on any other build, even at the same protocol number. A build is the release version plus the commit; uncommitted changes ("-dirty") are another build too, either way round. There is no warn-and-admit path and no host override. The side that is behind is told to update, with a button to the releases page; when the host is behind, the friend reads "the host is on an older build" and the host's lobby gets the update button.
 
-- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git log -1 --format=%ct`, as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
+- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git rev-list --timestamp`; until 0.9.0 `git log -1 --format=%ct`, which stamped no time on Windows, where cmd drops the percent sign; as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
 - **Wire** (agent): protocol 7 freezes the start of the hello (protocol, build), the Reject (reason, host build) and the LAN reply (protocol, build, host name) for every later version, so refusals can name builds across protocol bumps. The Reject's own reason stays under 120 characters so older clients show it whole; a protocol-7 client writes its fuller message itself from the host's build.
 - **One host notice per refused friend** (agent): a refused client repeats its hello four times a second until it hears back; the host keys its "Refused" line by seat key, else name and build.
 
@@ -2683,6 +2683,7 @@ Protocol 63, replay version 46.
 
 **Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
 
+<<<<<<< HEAD
 Protocol 64, replay version 47.
 
 ## 2026-12-30: The goals say what the owner wants now, and the required check flies the real jets
@@ -2691,9 +2692,12 @@ Protocol 64, replay version 47.
 - On energy: "We should not want to spend it all. ... maybe the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities and want to fly their own style."
 - On the rate jet: "I don't think they want to accept a slow fight. ... they accidentally get slow and then they're in a bad spot."
 - On loadouts: "All that loadout code and all that milestones and all that should be removed. We're not doing loadouts right now."
-- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out."
+- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out." He then picked 2v2 as the main balance benchmark, with 1v1 as the check; that change to the goals comes with the benchmark itself.
 - "We can update goals and the README with the current what the game does."
 
-**GOALS.md** has the two personalities, 2v2 as a maybe, and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
+**GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
 
 **`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
+=======
+Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
+>>>>>>> midair-draw
