@@ -19,7 +19,7 @@ def convert(t):
     return t
 def write(p, t): p.write_text(t.replace('\r\n', '\n'))
 for f in ('BotAirfield.cs', 'Matchup.cs'): write(to / 'sim' / f, convert((src / f).read_text()))
-for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
+for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
 # No unsafe code in the game: the tables read one lane at a time instead of gathered, the same numbers.
 e = (bots / 'Eight.cs').read_text()
 e = e.replace('static unsafe class', 'static class').replace('unsafe struct', 'struct').replace('float* t', 'float[] t').replace('b = Get(t + 1, i)', 'b = Get(t, i + Vector256<int>.One)')
@@ -54,13 +54,15 @@ b = swap(b, '''        /// <summary>This bot's own numbers.</summary>
 ''', '''        private BotNumbers _numbers, _against; // for its level, and of those the ones for the jet it last fought
         private BotLevel _level = BotLevels.All[BotLevels.Default]; // Level, or the one those numbers carry
 ''')
-b = swap(b, '            BotNumbers.Now = BotNumbers;\n', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level); _against = null; }\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n')
+b = swap(b, '            BotNumbers.Now = BotNumbers; ', '            if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level); _against = null; }\n            BotNumbers.Now = _numbers;\n            _level = _numbers.Level;\n            ')
 b = swap(b, 'if (BotNumbers.For != null && target != null) _against = (_team ? BotNumbers.ForTeam : BotNumbers.For)[', 'if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[')
 b = swap(b, 'BotNumbers.Now = _against ?? BotNumbers;', 'BotNumbers.Now = _against ?? _numbers;')
 b = swap(b, '_patience * BotNumbers.Now.BotPatience', 'SimMath.Lerp(BotNumbers.Now.BotPatience * 0.7f, BotNumbers.Now.BotPatience * 1.3f, _patience)')
 b = swap(b, '_patience = _rng.Range(0.7f, 1.3f);', '_patience = _rng.Value();')
 b = b.replace('// share of BotNumbers.BotPatience', '// 0 to 1, from the least to the most BotPatience')
 # The player's own autopilot asks for BotNumbers.Now too: a bot must not leave its numbers behind for it.
+b = re.sub(r'\bBotNumbers(?=\.(?:EyesPip|EyesDodge|AimHelpOff|DarkPays|DarkStop|HandSpeed|HandHold|StoresSecret|ShotBlur|ShotHidden|ShotLate)\b)', '_numbers', b) # the bot's own
+b = re.sub(r'(Eyes\.On\(|_dark, |_eyes\.Fought\(a, |input, dt, )BotNumbers\)', r'\1_numbers)', b)
 last = '''                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
 '''

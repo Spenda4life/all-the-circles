@@ -1,0 +1,29 @@
+# missiles on the growl, on the way in and between passes (FireTone 0.1, all four loose), and what the look ahead makes of a pass
+@.LooseLock 8 40
+@.FireFar 800 6000 log
+@.FireAspect 90 180
+@.InFlight 1 3.9
+@.SalvoGap 0.3 3
+@.Reserve 0 3.4
+@.FireLock 8 60
+@.SureShare 0 1.5
+@.DrawNose 0 60
+@.FlareFirst 0.5 4
+@.FlareMargin 0.8 5
+@.BreakTime 2 12
+@.BreakRange 500 8000
+@.DefendTime 0.5 6
+@.FightOn 0 3
+Level.MissileThink 0.1 1
+WThreat 0.3 20 log
+WGun 0.3 20 log
+WLock 0 4
+GunFar 500 1500
+GunFade 100 800
+GunClose 0 3
+PlanWary 0 1
+PlanFirst 0.4 4
+PlanAhead 2 8
+WAngle 0.1 10 log
+WSpeed 0 4
+SpeedWant 0.4 1.6
