@@ -30,6 +30,14 @@ namespace AllTheCircles.Arena
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";
             Console.WriteLine($"   kills by gun {Both(x => x.Guns)}  missile {Both(x => x.Missiles)} | lost to ground {Both(x => x.Crashes)}  SAM {Both(x => x.Sams)}  mid-air {Both(x => x.MidAirs)} (with a teammate {Both(x => x.OwnMidAirs)}) | missiles fired {Both(x => x.Shots)}  gun hits {Both(x => x.Hits)} | median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s");
+            string Pos(Func<Bout, bool, bool> of)
+            {
+                float near = 0, off = 0, def = 0;
+                for (int i = 0; i < r.Length; i++) if (of(bouts[i], i % 2 == 0)) { near += r[i].Near[i % 2]; off += r[i].Off[i % 2]; def += r[i].Def[i % 2]; }
+                return near > 0 ? $"{100 * off / near:0}:{100 * def / near:0}" : "-";
+            }
+            string per = size != 1 ? "" : string.Concat(new[] { ("RR", 0, 0), ("XX", 1, 1), ("RX", 0, 1), ("XR", 1, 0) }.Select(c => (c.Item1, Pos((x, first) => (first ? x.J0 : x.J1) == c.Item2 && (first ? x.J1 : x.J0) == c.Item3))).Where(c => c.Item2 != "-").Select(c => $"  {c.Item1} {c.Item2}"));
+            Console.WriteLine($"   % of the time within 3 km offensive:defensive {Pos((_, _) => true)}{per}");
             if (csv != null) File.AppendAllText(csv, string.Join(",", new[] { a.Name.Replace(',', ' '), b.Name.Replace(',', ' '), $"{size}", $"{from}", $"{all.Fights}", $"{all.Win:0.00}", $"{all.Error:0.00}" }.Concat(cells.Select(c => $"{c.Item2.Win:0.00}"))) + "\n");
         }
 
