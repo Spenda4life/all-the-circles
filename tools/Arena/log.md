@@ -170,3 +170,12 @@ Script: tools/Arena/measure.sh. Offensive:defensive % of the time within 3 km in
 Official on the old game (bots-missiles): G12 v G11 56.0 ±1.7 of 3,000, 9:6, 2v2 52.0 ±5.5, 4v4 52.5 ±4.7, v Gen1 98.5; G13 v G12 57.3 ±1.7, 8:4, 2v2 58.0 ±4.9, 4v4 50.3 ±4.8, v Gen1 98.8.
 P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newguns-rx and shot hands, xr-n2, H0-4v4's team rules, and missiles on the growl in every pairing. V G13n 71.0 ±3.6 of 600 (57/78/88/68), 4:5;
 2v2 71.0 ±9.3 of 100, 8:9; 4v4 65.0 ±9.4 of 100, 14:14; v Gen1 99.2 ±1.2 of 240, 11:1; itself: 6 collisions in 360.
+
+## The rate jet v the radius jet on the gun by distance with auto aim (helper bots-new-guns)
+- r2 (plan.axes, hands.axes from newguns-rx, 20 min): level with G14g's (70.0 ±5.3 v 71.0 ±5.0 of 300). Dropped. r3 (newguns-shot.axes from G14g): 80.1 ±2.8 of 800 v G14g, G14g's own 72.1 ±3.1 (block 4,010,000),
+  but on G14's missiles level v G14 (58.7) and weak v S9 (76.7, G14 88.3); only a start for the next.
+- **tuned/newguns-rx4b.txt** = G14 with RX from r3, next.axes 11 min, plan.axes 10 min, foes G14 twice, S9, itself. V G14's radius jet, block 4,020,000, 800 fights: 86.3 ±2.3 (G14's own 61.6 ±3.4); offensive:defensive
+  1:1; ground losses 0; mid-airs 2. Against itself mid-airs 1 in 400. 200 fights each, then G14's: G12 82.5 / 82.0, S9 90.5 / 91.5, xr5 81.0 / 75.0, S8 96.0 / 93.5, Gen1 97.0 / 98.0. No hole.
+  2v2 v G14 54.7 ±4.3 of 300, 4v4 51.5 ±6.7 of 200.
+- **The bots have become head-on duellers.** Gun kills head on, G14g v itself, 200 fights a pairing: RR 84%, XX 97%, RX 95%; offensive or defensive 0 to 5% of the time within 3 km. V Gen1 the same bot kills from behind
+  (RR 76 of 120 gun kills from behind, 6 head on). Told not to fire within 60 deg of head on (BotNoHeadOn 60) it wins 13.3 ±4.0 of 240 v itself and still 97.3 of 150 v Gen1.
