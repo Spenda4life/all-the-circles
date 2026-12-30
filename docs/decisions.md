@@ -1276,7 +1276,7 @@ Michael's play-test notes asked for better defaults with Space as the afterburne
 **Owner's ask.** "We also need every man for themselves version put into the game. So it's just a free for all."
 
 **Calls (agent).**
-- **Last one flying wins, no respawns.** The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
+- **Last one flying wins, no respawns.** *Superseded by 2026-12-30, "Free for all: respawns, first to 5 kills".* The game is elimination everywhere else, and missiles, damage and the SAM ring are balanced for one life. Out of time, the survivor with the most kills wins, so hiding to the end doesn't pay against someone who fought.
 - **Each jet is a team of one,** rather than a friendly-fire switch on two teams: every rule that asks "is it on my team" already gives the right answer, and team matches fly exactly as before (`BalanceHarness -- 20` is byte for byte the same).
 - **3 to 8 jets.** Two is a 1v1; eight is the most the netcode seats.
 - **A circle start, places drawn from the seed,** so nobody starts behind anybody and friends who join one after the other aren't always neighbours.
@@ -2590,3 +2590,49 @@ The kills in the 1,900 ft column behind the weaving jet come at about 1,550 ft o
 **Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 25% before (with full awareness within 2 NM), 53 / 85 / 26% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 61, replay version 44.
+
+## 2026-12-30: Free for all: respawns, first to 5 kills
+
+**Owner.** "In free for all mode getting killed should respawn you and first to 5 kills wins."
+
+**Calls (agent).**
+- **Bots come back too,** and everyone comes back from any death. Otherwise the match thins out to the people in it.
+- **Only shooting a jet down scores.** A crash or a SAM kill costs the 5 s and the place, no points.
+- **5 s,** long enough to see who did it, short enough not to wait.
+- **The place is worked out, not drawn:** 72 places round the middle, the one farthest from everyone, with being on a tail counted as 0.4 of the distance. No random draw, so replays and team matches are untouched.
+- **SAM sites stay out of the middle until 25:00.** In other modes they fill the whole map by about 15:00, which would kill people as they come back. The outer ones stay: they are what keeps a fight together. With the change at 15:00 only 9 of 24 three-jet bot matches got to 5 kills; at 25:00, 22 of 24 (before the gun damage change above; all of them since).
+- **After 25:00 nobody comes back,** so a match always ends, with no draw and no time limit (owner, 2026-12-29). The most kills win then, so hiding does not pay.
+- **The numbers are constants, not on F1:** the lobby packet is nearly full of shared F1 values.
+- **The replay of the final kill** shows the winner's kill if two jets go down on the last tick.
+
+**Measured.** Hard bots, 40 matches a size, before and after: the median match 244 → 874 s with 3 jets, 445 → 759 s with 5, 571 → 600 s with 8, and all 120 were won with 5 kills. The rate jet's wins (±15 points) fall from 70 / 78 / 80% to 55 / 45 / 35%, from about half the seats: it survives, the radius jet kills. Not rebalanced. Team bot matches (`BalanceHarness -- 20`) are the same as before.
+
+**Not known yet.** How it feels with people: whether 5 s and 5 kills are right, and whether three-jet matches run too long.
+
+Protocol 62, replay version 45.
+
+## 2026-12-30: One gun: a bullet is a bullet, and the auto aim draws the cone in
+
+**Owner.** "I like the idea of the spread. That way a bullet's a bullet, and the physics of a bullet is just a bullet. And it's just, if you're farther away, you're less likely to get hit. That might work out on the auto-aim thing, too." He asked for damage by distance, auto aim and spread "all together in one coherent PR".
+
+- **Every round does 10 damage.** Damage by distance is gone. The rounds leave in a cone, and a cone thins out with distance by itself, so nothing in the gun needs to know how far off the target is. That is instead of the exponential spread he named (agent): one that widened with the target's distance would again be a gun that knows it, and a plain cone already lands a quarter of the rounds at twice the distance.
+- **The lock is the one thing that makes the gun better** (agent): as the brackets close, the cone draws in from 1.6° to 0.5° and the rounds bend onto the pip. Out of position the gun sprays.
+- **Rounds to kill with the pip held as well as can be:** 10 at 500 ft and 12 at 1,000, where the lock is full; 36 at 1,250, 94 at 1,500, about 250 at 2,000. Out of position 17, 60, 94, 137 and 250. His "25 hits at 2,000" was for damage by distance; a perfectly held pip that far out now needs ten times that, and nobody holds one. What is kept is how often a hand-flown gun kills from there (below).
+- **1.6° loose** (agent) keeps far shots hard. One 0.5° cone for everything catches a shaky aim's misses: 85 to 87% kills from 1,900 ft behind the weaving jet below, for 51 to 59% today.
+- **The pip is green only where the cone is no wider than a jet** (agent), so green means most rounds land: about 700 ft without the lock, 1,000 to 1,200 with it.
+- **Rounds are still spent at 2,000 ft**: his "no damage beyond that" stands.
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kills with the gun before → now, by the distance it tries to hold:
+
+| | 500 ft | 1,000 ft | 1,500 ft | 1,900 ft | 2,500 ft |
+|---|---|---|---|---|---|
+| Behind a weaving jet | 86, 97 → 84, 96% | 99, 100 → 99, 100% | 99, 100 → 93, 99% | 51, 59 → 46, 49% | 2, 0 → 0, 0% |
+| Behind a Hard bot | 40, 39 → 37, 38% | 60, 51 → 57, 53% | 78, 47 → 67, 39% | 47, 16 → 52, 23% | 22, 3 → 8, 4% |
+
+**The price.** Guns-only bot fights last longer: with the bots' turning test at eight hits a kill, 23 of 80 pass 400 s, where the test allows 16. It now pins the old cone too, since it checks their turning. Without the lock (head-on, or a snapshot across the nose) the gun is weaker than before, more so the farther off, however well it is aimed. That suits the owner's wish to discourage head-on gun kills. In 400 head-on passes a kind at 400 kt (1.3 s inside 2,000 ft, and the lock never starts), a Hard bot's hits a pass go from 0.8 to 0.9 down to 0.2, and the scripted pilot's kills on a jet flying straight at it from 5% to 1%.
+
+**Attack and defend.** 60 bot matches a size: attackers win 43 / 27 / 33% before, 35 / 25 / 25% after (1v1 / 2v2 / 4v4). Inside the noise of so few, but all three go the defenders' way.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
+
+Protocol 63, replay version 46.
