@@ -5,3 +5,4 @@
 11:06 phase 3 checked on 500 fresh fights: 54.8 +-3.8 against S4 (S4's other numbers in both). On from S4 with these RR lines
 11:29 RR kept: [100, 71, 68, 52, 50] -> [100, 86, 74, 63, 67] against Gen1 P3@tools/Arena/tuned/P3.txt P10@tools/Arena/tuned/P8.txt P10@tools/Arena/tuned/S4.txt SELF (plan.axes)
 11:36 phase 4 checked on fresh fights: 64.8 +-4.4 of 300 against S4; its plan numbers on S5 against S5 54.9 +-4.8 of 400. On from S5 with them
+11:58 RR kept: [50, 97, 96, 99, 50] -> [69, 98, 100, 99, 68] against P10@tools/Arena/tuned/S5.txt P10@tools/Arena/tuned/S4.txt P3@tools/Arena/tuned/P3.txt Gen1 SELF (hands.axes)
