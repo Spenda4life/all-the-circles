@@ -15,15 +15,15 @@ namespace AllTheCircles.Tests
             Assert.That(new BotBrain(1).Level, Is.SameAs(BotLevels.Medium), "a bot nobody set");
         }
 
-        /// <summary>Medium and Hard have the evolved numbers and look ahead; Easy flies by SimConfig's.</summary>
+        /// <summary>Hard has the evolved numbers and looks ahead; Easy and Medium fly by SimConfig's.</summary>
         [Test]
-        public void AllButEasyLookAhead()
+        public void OnlyHardLooksAhead()
         {
             foreach (var level in BotLevels.All)
             {
                 var n = BotNumbers.For(level);
-                Assert.That(n.ForDuel != null, Is.EqualTo(level != BotLevels.Easy), level.Name);
-                Assert.That((n.ForDuel?[0] ?? n).PlanRange > 0f, Is.EqualTo(level != BotLevels.Easy), level.Name);
+                Assert.That(n.ForDuel != null, Is.EqualTo(level == BotLevels.Hard), level.Name);
+                Assert.That((n.ForDuel?[0] ?? n).PlanRange > 0f, Is.EqualTo(level == BotLevels.Hard), level.Name);
             }
         }
 
