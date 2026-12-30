@@ -2484,19 +2484,20 @@ Protocol 56, replay version 39.
 
 **Owner.** "the rate jet has crazy thrust right now and the radius jet can barely get out of it's own way. [...] The rate jet can also climb to over 90k ft". After a test version with 20% less: "yes cut thrust by 10% for the rate jet", "and the radius jet needs 10% more thrust". The missiles stay at four each.
 
-- **Both changes are to dry thrust and burner:** rate jet 101,700 and 226,350 N, radius jet 67,650 and 150,600 N. Drag is as it was.
+- **Both changes are to dry thrust and burner:** rate jet 101,700 and 226,350 N, radius jet 67,650 and 150,600 N.
+- **The rate jet gets less drag in a turn** (`InducedDrag` 0.17 to 0.135, `SuctionLost` 0.75 to 0.64; owner's pick, to keep the fights even).
 - **From 36,000 ft up, thrust fades with the square of the air left** (`FlightBody.Lapse`), not its 0.75 power (agent). Nothing changes below that.
 
 | at 10,000 ft | rate jet before | after | radius jet before | after |
 |---|---|---|---|---|
-| 200 to 400 kt | 5.1 s | 5.9 s | 7.3 s | 6.6 s |
+| 200 to 400 kt | 5.1 s | 5.8 s | 7.3 s | 6.6 s |
 | 5,000 to 30,000 ft, best climb | 21 s | 24 s | 39 s | 35 s |
 | top speed | Mach 2.1 | Mach 2.0 | Mach 1.10 | Mach 1.13 |
-| turn it can hold | 19.9°/s | 19.0°/s | 16.1°/s | 16.8°/s |
-| highest level flight | 88,600 ft | 54,800 ft | 63,300 ft | 49,500 ft |
+| turn it can hold | 19.9°/s | 20.5°/s | 16.1°/s | 16.8°/s |
+| highest level flight | 88,600 ft | 56,100 ft | 63,300 ft | 49,500 ft |
 
-A zoom from top speed at 36,000 ft still peaks near 95,000 ft in the rate jet; it can't stay there.
+A zoom from top speed at 36,000 ft still peaks near 98,000 ft in the rate jet; it can't stay there.
 
-**Balance cost.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 56 / 81 / 33% before, 30 / 53 / 28% after (goals 50 / 70 / 30). Bots turn on the thrust they have, so both changes help the radius jet. The owner was told.
+**Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 56 / 81 / 33% before, 30 / 53 / 28% with the engines alone, 46 / 76 / 28% with the lower turn drag too (goals 50 / 70 / 30).
 
 Protocol 57, replay version 40.
