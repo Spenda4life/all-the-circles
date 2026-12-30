@@ -171,6 +171,7 @@ namespace AllTheCircles.Gens.T12
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
 
         // The autopilot's hands
+        public bool GroundOver = false;   // the ground watch pulls with the limiter off, and counts on it
         public bool DodgeOver = false;    // a dodge pulls with the limiter off
         public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
         public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
