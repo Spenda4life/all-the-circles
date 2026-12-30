@@ -203,6 +203,8 @@ namespace AllTheCircles.Sim
         public int Only;
         public static readonly bool Holds = Environment.GetEnvironmentVariable("TRIAL_HOLD") != null;
         private int _foe = -1;
+        /// <summary>The next look starts from nothing.</summary>
+        public void Forget() { _foe = -1; _next = 0f; }
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="BotNumbers.PlanEvery"/> s.</summary>
