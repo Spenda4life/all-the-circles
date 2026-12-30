@@ -961,15 +961,27 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void ARidgeHidesNobodyWithin2NMButStillStopsALock()
+        public void ARidgeHidesAJetWithin2NMToo()
         {
             var (w, me, them) = Ridge(400f, 3500f);
             Assert.That(w.InSight(me.Position, them.Position), Is.False);
             me.Pilot = new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } };
             T.Run(w, 0.5f);
-            Assert.That(me.OwnContacts, Does.Contain(them.Id));
-            Assert.That(them.OwnContacts, Does.Contain(me.Id), "and the other way, dead astern");
+            Assert.That(me.KnownContacts, Is.Empty);
+            Assert.That(them.KnownContacts, Is.Empty);
             Assert.That(me.Lock, Is.Zero);
+            me.Body.Position += SimMath.Up * 4000f; // over the ridge, still as near
+            them.Body.Position += SimMath.Up * 4000f;
+            T.Run(w, 0.5f);
+            Assert.That(me.KnownContacts, Does.Contain(them.Id));
+            Assert.That(them.KnownContacts, Does.Contain(me.Id), "and the other way, dead astern");
+            me.Body.Position -= SimMath.Up * 4000f; // behind it again: held a second, then gone, astern as ahead
+            them.Body.Position -= SimMath.Up * 4000f;
+            T.Run(w, SimConfig.RadarHold * 0.7f);
+            Assert.That(them.KnownContacts, Does.Contain(me.Id));
+            T.Run(w, SimConfig.RadarHold * 0.5f);
+            Assert.That(me.KnownContacts, Is.Empty);
+            Assert.That(them.KnownContacts, Is.Empty);
         }
 
         [TestCase(1.1f, 9000f, true), TestCase(0.9f, 9000f, false), TestCase(0.9f, 4500f, true)]

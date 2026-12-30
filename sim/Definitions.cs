@@ -445,7 +445,7 @@ namespace AllTheCircles.Sim
         public static float BotFieldPostHeight = 2500f; // m over the ground there
 
         // Sensors
-        public static float VisualRange = 3704f;   // 2 NM: every enemy this near is known, all round, whatever hides it from radar (owner, 2026-12-30)
+        public static float VisualRange = 3704f;   // 2 NM: every enemy this near is known, all round, unless the ground is in the way (owner, 2026-12-30)
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
         public static float SweepFirst = 10f;       // s into the match of the first ground sweep: time to form up, or to go high or low
@@ -456,7 +456,7 @@ namespace AllTheCircles.Sim
 
         public static float RadarFloor = 305f;     // m over the ground (1,000 ft): lower jets are lost in its echo...
         public static float LowRadarRange = 5000f; // ...to a jet's radar beyond this
-        public const float RadarHold = 1f;         // s a jet's radar keeps a contact that slips behind a ridge or under the floor, so one on the edge doesn't flicker
+        public const float RadarHold = 1f;         // s a jet keeps a contact that slips behind a ridge or under the radar's floor, so one on the edge doesn't flicker
         // Resolution cells: teammates this near each other (or joined by others this near) are one return to that radar.
         public static float GroundRadarCell = 150f; // m, about 500 ft, close enough to hold by hand: one blip on the ground sweep
         public static float JetRadarCell = 50f;     // m, about 165 ft: one contact to a jet's radar, until an enemy is near enough to see them
