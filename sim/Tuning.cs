@@ -62,6 +62,7 @@ namespace AllTheCircles.Sim
             // The lock's main levers only: every shared value costs a byte or two of the lobby packet (OnlineTests).
             var k = WeaponDefs.Lock;
             Add("Lock", "Build: astern, on the nose, cold (/s)", 1, 100, 1, () => k.Build, v => k.Build = v);
+            Add("Lock", "Build: from 4 NM (x that; all of it inside 1)", 0, 1, 0.05f, () => k.BuildFar, v => k.BuildFar = v);
             Add("Lock", "Aspect: head-on (share)", 0, 1, 0.05f, () => k.Nose, v => k.Nose = v);
             Add("Lock", "Aspect curve (1 even, more: rear)", 1, 6, 0.5f, () => k.AspectCurve, v => k.AspectCurve = v);
             Add("Lock", "Boresight: cone (deg)", 2, 60, 1, () => k.Cone, v => k.Cone = v);

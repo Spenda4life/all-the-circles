@@ -185,7 +185,7 @@ namespace AllTheCircles.Sim
     /// </summary>
     public sealed class LockDef
     {
-        public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance only sets the most there is (below)
+        public float Build = 40f;          // per s: dead astern, nose right on it, a cold jet. Less from farther (BuildFar)
         public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
         public float Cone = 20f;           // deg off the nose: lock builds out to here...
         public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
@@ -193,6 +193,10 @@ namespace AllTheCircles.Sim
         public float AspectCurve = 3f;     // how the share rises from head-on to dead astern: 1 is a straight line, 3 keeps most of it for the rear
         public float Drain = 15f;          // per s once the target is out of the cone, or is no longer the designated one
         public float Max = 150f;           // the most lock there is: the full length of the HUD's bars
+        // Closer builds faster (owner, 2026-12-30): the full rate inside BuildNear, falling in a straight line to this share of it
+        // at TopFar, and no lower beyond.
+        public float BuildNear = 1852f; // m
+        public float BuildFar = 0.4f;
         // The most lock by distance (owner, 2026-12-30: a 5 mile shot is a poor one, so it should only growl): Max out to 3 NM,
         // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
         public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m

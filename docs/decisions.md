@@ -2681,6 +2681,7 @@ Protocol 63, replay version 46.
 - **A pair works by how hard the jet pulls:** 0.3 flying straight, 1 in the normal full turn, 2 at the critical angle with the limiter off. By angle of attack or g, whichever says more, so a slow jet pulling all it has gets it all.
 - Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
 - **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
+- **Lock builds faster the closer you are** (owner): 40 a second inside 1 NM down to 16 at 4 NM and beyond, where it was 30 at any distance (agent). Keeping 30 as the most and only slowing the long shots cut Hard bots' missiles from 150 to 28 in 100 1v1s, since a head-on lock is built on the way in; with 40 they fire 146, and 44% of losses are by missile (42% before).
 - Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
 
 **Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):

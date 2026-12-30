@@ -32,13 +32,13 @@ namespace AllTheCircles.Tests
         {
             var (_, me, them) = Pair(offTail);
             float cold = World.LockRate(me, them);
-            Assert.That(cold, Is.EqualTo(K.Build * share).Within(1.8f)); // the jets fly a few degrees nose up
+            Assert.That(cold, Is.EqualTo(K.Build * share).Within(2.4f)); // the jets fly a few degrees nose up
             them.Heat = 3f;
             Assert.That(World.LockRate(me, them), Is.EqualTo(3f * cold).Within(0.01f));
         }
 
         [Test]
-        public void DistanceDoesNotSlowTheLockInsideTheRange()
+        public void CloserBuildsFaster()
         {
             float At(float metres)
             {
@@ -46,7 +46,11 @@ namespace AllTheCircles.Tests
                 them.Body.Position = new Vector3(0, 5000, metres);
                 return World.LockRate(me, them);
             }
-            Assert.That(At(300f), Is.EqualTo(At(9000f)).Within(0.01f).And.GreaterThan(0f));
+            const float nm = 1852f;
+            Assert.That(At(0.9f * nm), Is.EqualTo(At(300f)).Within(0.01f), "all of it inside 1 NM");
+            Assert.That(At(2.5f * nm), Is.EqualTo(0.7f * At(300f)).Within(0.05f), "halfway down");
+            Assert.That(At(4f * nm), Is.EqualTo(K.BuildFar * At(300f)).Within(0.05f));
+            Assert.That(At(K.Range - 100f), Is.EqualTo(At(4f * nm)).Within(0.01f), "no slower beyond");
             Assert.That(At(K.Range + 100f), Is.Zero);
             Assert.That(K.Range, Is.EqualTo(SimConfig.RadarRange), "you can lock what your own radar sees (owner, 2026-12-29)");
         }
@@ -62,7 +66,7 @@ namespace AllTheCircles.Tests
             var them = w.Spawn(AircraftType.RateJet, 1, new Vector3(0, 5000, nm * 1852f), SimMath.Forward, 200f, new FixedPilot());
             var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, 5000, 0), SimMath.Forward, 200f, new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } });
             me.Frozen = them.Frozen = true;
-            T.Run(w, 9f);
+            T.Run(w, 14f);
             Assert.That(me.Lock, Is.EqualTo(most).Within(1f));
             Assert.That(me.LockProgress >= 1f, Is.EqualTo(nm < 4f), "the tone means a good shot");
             them.Position = them.PrevPosition = new Vector3(0, 5000, 5f * 1852f); // it opens the distance: the lock sinks back

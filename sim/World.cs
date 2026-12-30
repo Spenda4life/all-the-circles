@@ -386,7 +386,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Lock per second that <paramref name="a"/> builds on <paramref name="t"/> right now (owner, 2026-12-24): the rate times
-        /// the aspect, the boresight angle and t's heat. 0 outside the cone or the range; inside, distance doesn't slow it, it only limits it (<see cref="LockTop"/>).
+        /// the distance, the aspect, the boresight angle and t's heat. 0 outside the cone or the range.
         /// </summary>
         public static float LockRate(Aircraft a, Aircraft t)
         {
@@ -395,7 +395,7 @@ namespace AllTheCircles.Sim
             float d = to.Length();
             if (d > k.Range || d < 1f) return 0f;
             float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
-            return boresight == 0f ? 0f : k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
+            return boresight == 0f ? 0f : k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, d)) * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
         }
 
         /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
