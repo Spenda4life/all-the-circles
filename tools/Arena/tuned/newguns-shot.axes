@@ -6,7 +6,7 @@ GunFar 500 1500
 GunFade 100 800
 GunClose 0 3
 GunWide 2 20 log
-Level.GunCone 1 6
+Level.GunCone 1 12
 WGun 0.3 20 log
 WThreat 0.3 20 log
 OffThreat 0.1 3 log
@@ -34,4 +34,4 @@ ShotAhead 0 1.5
 ShotBank 0.1 1.5
 ShotBankTime 0.2 1.5
 DodgeMiss 16 26
-DodgeEarly 0 0.3
+DodgeEarly 0.08 0.3
