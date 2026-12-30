@@ -188,3 +188,12 @@ G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX,
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
 With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
 Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
+
+### Generation 17 measured in full (blocks 1,480,000 and 1,485,000, helper bots-ladder; results/ladder-G17-1v1.txt, ladder-G17-teams-earlier.txt)
+- V G16, 1v1: 54.9 ±1.7 of 3,000 (57.6 / 56.7 / 77.6 / 23.0) [3:2]; ground losses 10 to 8. 2v2 49.7 ±0.9 and 4v4 49.9 ±1.3 of 1,000 each [7:7, 13:12]: level, its T layer is G16's.
+  The gain is all in RR and XX. G16 v itself has the rate jet at 79.5, so RX 77.6 and XR 23.0 v G16 are no step over it.
+- V Gen1 98.8 ±0.6 of 1,200 (RX 96.0, XR 97.0) [15:1]; 2v2 98.3 ±1.4 of 300 [15:3].
+- Itself, 600 fights a pairing: collisions RR 28, XX 12, mixed 18 (4.7, 2.0, 3.0 in 100); ground losses 6, 2, 0 jets. Rate jet's share 76.5 ±3.3 of 600.
+- V earlier generations, 402 fights each, G17 then G16: P3 93.8, 90.5; S3 93.3, 89.1; S4 99.8, 96.8; S5 96.5, 92.0; S6 88.8, 81.8; S7 94.8, 93.3; S8 97.8, 96.0; S9 90.0, 88.8; S10 80.1, 80.3;
+  S11 84.1, 83.8; G11 77.6, 75.9; G12 82.3, 77.1; G13n 69.7, 68.2; G14 71.1, 68.4; G15 70.9, 66.2. Rule 2 holds. 400 fights each: RX v S3 98.5 (G16 74.0: the missile hole is shut);
+  XR v S6 53.0; XR v G11 71.3 (G16 72.8, G15 93.0: still open).
