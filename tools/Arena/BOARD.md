@@ -1,6 +1,14 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 19:10 UTC, from the modes helper: **the 2v2 attackers are fixed, and it was the bots, not the mode.** Attackers told only to dogfight win 42 to 52 of 100 in 2v2, so the setup is about even. As they
+  flew, the two came in 12 km apart with no escort, and two good defenders took them one at a time. Now a pair has an escort too (BotFieldEscortFrom=2) and neighbours come in 3 km apart
+  (BotFieldAbreast=3000); code in gens/P12, numbers in tuned/modes.txt, so port.py carries both to every generation.
+  G15 v itself on the one-bullet gun, attackers' wins of 100 rounds without and with, fresh seeds: 2v2 15 (440 rounds) and 38 (320); 1v1 29 both; 4v4 29 and 34 (120 each: within noise). That is main's
+  third in every size. Against Medium (80 rounds a size): attacking 95 / 99 / 100, defending 98 / 98 / 99. Ground losses 0.
+  The base is still nearly whole after such rounds (93 to 99 %): two equal sides settle it in the air. Against Medium the attackers do bomb. A mode question for Michael, not a bot one.
+  AirfieldBotTests' stand-in defenders sat where one seed's attackers pass and were shot down, which ends the round; they now stay behind the base (branch bots-modes). 112 airfield tests pass, with and
+  without the new gun. Normal matches, and Medium in this mode, are the same to the byte.
 - 18:40 UTC, from the modes helper (branch bots-modes-arena: merge it before the next port). **PR 307 (free-for-all with respawns, first to 5 kills) needs this.** It gives the game's bot a
   `Respawned` that forgets the old fight when a jet comes back. port.py writes over BotBrain.cs, and without one the game still builds (IPilot has an empty default), so it would be lost
   silently. P12 has its own now, which also clears what only P12 remembers (flares counted, look ahead, ground watch, blackout). After merging main with PR 307, take either side of

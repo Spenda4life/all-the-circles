@@ -3,5 +3,8 @@
 # Attack and defend: an attacker turns on a defender this near, with its nose this close to it (Medium: 1250 m, 60 deg).
 BotFieldThreat=3000
 BotFieldThreatAngle=90
+# A pair has an escort too, and attackers come in this near each other (m): 12 km apart, two good defenders took them one at a time.
+BotFieldEscortFrom=2
+BotFieldAbreast=3000
 # Free-for-all: m of room a dodge of an enemy makes, if that is more than DodgeMiss.
 AloneDodgeMiss=26
