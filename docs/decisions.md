@@ -2531,3 +2531,10 @@ Protocol 57, replay version 40.
 **Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 45 / 71 / 28% before, 42 / 69 / 21% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 58, replay version 41.
+
+## 2026-12-30: AGL shows below 5,000 ft MSL
+
+**Owner.** "If you drop below 5,000 MSL, it should start showing AGL. I think right now it's at 1,000."
+
+- The old trigger was 1,000 ft above the ground, not the sea. It stays as a second one (agent): peaks reach 10,000 ft, and over them a jet close to the ground is above 5,000 ft MSL and would have lost its AGL.
+- Still red under 300 m (984 ft) AGL. The debrief's follow view is the same HUD, so it follows.
