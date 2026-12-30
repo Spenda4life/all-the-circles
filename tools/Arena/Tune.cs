@@ -78,9 +78,10 @@ namespace AllTheCircles.Arena
                 }
                 for (int s = 0; s < seeds; s++)
                     for (int k = 0; k < people; k++)
-                        foreach (var foe in foes)
+                        for (int f = 0; f < foes.Count; f++)
                         {
-                            Card.Add(bouts, k < 0 ? null : Entrant.Of(gen, SetOf(u[k]), $"#{k}"), foe, seed0 + round * seeds + s, size, jets);
+                            // Each foe has seeds of its own: a foe named twice to weigh more would otherwise fly the very same fights twice.
+                            Card.Add(bouts, k < 0 ? null : Entrant.Of(gen, SetOf(u[k]), $"#{k}"), foes[f], seed0 + 1000 * f + round * seeds + s, size, jets);
                             while (of.Count < bouts.Count) of.Add(k);
                         }
                 Score(null);
