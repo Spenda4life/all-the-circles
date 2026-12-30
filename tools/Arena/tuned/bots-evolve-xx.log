@@ -20,3 +20,6 @@
 14:39 XX hands phase 7 on the new game (thrust, weightless missiles): 59.5 +-3.3 of 800 fresh (from 53000) against S11 with DodgeMiss 20, 51.1 +-3.1 of 800 against S11 as it is; against itself 14 mid-airs of 400, lost to the ground 9 a side
 14:39 XX flying lower is most of it: GroundMiss 42/60/80 gives 58/52/49 of 600; GroundOver adds nothing and loses more to the ground
 14:39 XX note: on from there (xx-h3), pool S11 at 20, S11, S9, SELF: plan, arms, hands
+15:09 XX kept: [54, 52, 54, 47] -> [61, 55, 66, 54] against P12@tools/Arena/tuned/xx-s11-dodge20.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/S9.txt SELF (plan.axes)
+15:15 XX counted from here (Gen1 final). Plan phase of 15:09 = xx-p1: v S10 61.5 +-3.7 of 600 (from 62000), v xx-h3 57.7 +-3.9 of 600; ground losses 8 of 600 (S10 14), offensive:defensive 5:3, mid-airs against itself 6 of 400; S10 with its XX in 4v4 v S10 47.5 +-5.8 of 200
+15:15 XX PlanReserve (P12, new): 450 and 700 are level with xx-p1 (50.3 +-2.1, 49.5 +-2.3 of 600), ground losses 12 and 8 of 1,200. On with 600: arms, hands, plan; pool S10, xx-h3, xx-p1, SELF; ARENA_SAM, CRASH, MIDAIR 0.5, POS 0.3
