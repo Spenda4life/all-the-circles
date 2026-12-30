@@ -126,7 +126,7 @@ New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 
 Everything here belongs to the new guns only. 1v1, quick looks unless a block of 1,000,000 or more is named.
 - **The order of the generations holds.** Matrix of G12, G11, S10, S9, S8, Gen1 (240 fights a pairing, seeds 60000, the same with either gun): ratings old gun 1000, 939, 872, 805, 695, 122;
   new gun 1000, 957, 897, 855, 742, 191. The steps are smaller: G12 v G11 59 -> 53, v S10 73 -> 67.
-- **Head-on passes still decide it.** G11 v itself (200 fights a pairing, seeds 62000): head-on share of gun kills 85 -> 71% in RR, 71 -> 78 in XX, 84 -> 82 in RX. RR kills come nearer, median 261 -> 111 m.
+- **Head-on passes still decide it.** G11 v itself (200 fights a pairing, seeds 62000): head-on share of gun kills 85 -> 71% in RR, 71 -> 78 in XX, 82 -> 80 in RX. RR kills come nearer, median 261 -> 111 m.
   What changed is who wins them: the rate jet's share v the radius jet goes from 47 to 70.
 - **Fire beyond 2,000 ft is wasted but costs nothing.** G11 with its old gun range fires about 45% of its rounds from over 610 m (RR 47 of 108 a fight), none of them hits. Holding fire inside 610 m:
   51.3 ±2.3 of 300 v the same bot, no worse and no proven gain (rounds are unlimited, the heat cools in time).
