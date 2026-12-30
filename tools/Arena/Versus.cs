@@ -33,7 +33,7 @@ namespace AllTheCircles.Arena
             if (csv != null) File.AppendAllText(csv, string.Join(",", new[] { a.Name.Replace(',', ' '), b.Name.Replace(',', ' '), $"{size}", $"{from}", $"{all.Fights}", $"{all.Win:0.00}", $"{all.Error:0.00}" }.Concat(cells.Select(c => $"{c.Item2.Win:0.00}"))) + "\n");
         }
 
-        public static void Matrix(List<Entrant> all, int size, int seeds, int from, string csv, Terrain terrain, int threads)
+        public static void Matrix(List<Entrant> all, int size, int seeds, int from, string csv, Terrain terrain, int threads, string jets = null)
         {
             int n = all.Count;
             var bouts = new List<Bout>(); var who = new List<(int, int)>();
@@ -42,7 +42,7 @@ namespace AllTheCircles.Arena
                     for (int j = i + 1; j < n; j++)
                     {
                         int before = bouts.Count;
-                        Card.Add(bouts, all[i], all[j], from + s, size);
+                        Card.Add(bouts, all[i], all[j], from + s, size, jets);
                         for (int k = before; k < bouts.Count; k += 2) who.Add((i, j));
                     }
             var r = Flier.FlyAll(bouts, terrain, threads);
