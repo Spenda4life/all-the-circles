@@ -41,3 +41,4 @@
 18:17 XX kept: [62, 50, 75, 82] -> [55, 53, 78, 88] against P12@tools/Arena/tuned/G14g.txt SELF P12@tools/Arena/tuned/newguns.txt P12@tools/Arena/tuned/S9.txt (newguns-shot.axes)
 18:18 XX newguns-shot phase of 18:17 put on G14 = xx-s2: 49.8 +-2.0 of 2,000 v G14 (from 96000): no gain, dropped
 18:18 XX note: from G14, foes G14 twice, S9, SELF: next (30 min), plan, hands, next, plan
+18:51 XX dropped: [50, 50, 89, 50] -> [50, 48, 88, 50] against P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/S9.txt SELF (next.axes)
