@@ -106,3 +106,8 @@ XR candidates v G11-mixed's rate jet, S6 and Gen1 (200 each): xr-plan-q 58.5, 87
 - XR from its XX plan numbers and RX's hands, plan evolved 25 min with ARENA_POS=0.3 (tuned/xr-from-xx.txt): v G11's rate jet 50.0 ±6.4 of 200 where G11's own XR (xr-plan-q) wins 56.0 ±7.0
   on the same seeds. Not better; kept as another radius jet to train against.
 - RX on G11, quick looks of 200 v G11's radius jet: G11's own 44.0, rx-p2 45.0, G11's XR lines in the rate jet 41.5, its RR lines 33.5 (±6 to 7). Swapping seats, which made XR, gives RX nothing.
+- RX phase 3 (plan.axes from G11, 25 min, step 0.14, ARENA_POS 0.3; foes G11 twice, xr-from-xx, S10, S8): dropped by the league, [48, 47, 52, 76, 96] to [42, 41, 55, 78, 88].
+- RX on G11, one change at a time v G11, 400 fights each on the same seeds: 32 changes to the way in, the look ahead, its weights, guns and missiles gave 31 to 45 where G11 as it
+  is gave 40.0; the best three and three more flown on 1,200 fresh fights gave 42.7 to 46.0 against 46.4 for G11 as it is. Nothing. Worse for sure: coming in at 1,500 m (31.5), opening fire
+  at 1,500 m (33.8), an 8 s look ahead (34.8). So G11's rate jet wins about 46 ±3 of 100 of its fights with G11's radius jet, and is offensive:defensive 2:15 in them.
+- A cost on running straight away after the pass, or running with a harder turn, changes nothing (46.0 ±2.8 of 1,200): not kept.
