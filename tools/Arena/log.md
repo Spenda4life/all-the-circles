@@ -140,3 +140,9 @@ New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 
   but too late. The rate jet slows from 1.6 to 1.3 x its best turn speed for the pass, the radius jet goes through at 1.8.
 - One change at a time in XR, 400 fights each v G14d's rate jet (24.5 ±4.3 with next to nothing changed): 28 changes to gun range, aim, threat, braking, shot hands, speed and height on the way in, dodge gave 0.8
   to 24.8. Nothing. Worse for sure: coming in slow (180 m/s 12.8) or high (3,500 m 8.3), a wider dodge (7.3), not firing head on (0.8).
+- Why XR loses to RX (G14g, new guns): the collision dodge. Each bot breaks off a head-on pass at the last moment its own pull still makes DodgeMiss of room; at 6.5 g against 10.5 the radius jet's
+  moment comes about 0.15 s sooner, after which the rate jet need not dodge and shoots at a target that no longer shoots. Radius jet's wins, 400 fights each on seeds 5,233,000 on: as it is 28.3 ±4.1;
+  rate jet made to break 0.05 / 0.1 s sooner 38.5 / 45.3; radius jet with 12 m of room 55.0 (38 collisions), 8 m 71.3 (30 collisions), counting on the limiter-off pull 49.0 (43 collisions): chicken, not used.
+  `Arena guns`: inside 300 m the rate jet gets 13.3 rounds and 7.9 hits away a fight, the radius jet 6.5 and 4.8.
+- Coming in beside them so that the paths miss with no dodge (aim 15 to 1,000 m to the side from 3 to 9 km until 600 to 2,000 m, level, up or down; 17 versions): 3 to 30, none above the 27.3 without.
+  It takes the nose off just as the gun comes into range. Code not kept.
