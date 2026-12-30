@@ -429,7 +429,7 @@ namespace AllTheCircles.Sim.Net
             {
                 // Back after a drop: the player flies the seat again from here (a dead jet they spectate).
                 p.Jet.IsPlayer = true;
-                if (p.Jet.Alive) p.Jet.Pilot = p.Pilot;
+                if (p.Jet.Alive || _world.ComesBack(p.Jet)) p.Jet.Pilot = p.Pilot;
                 LogEvents.Add($"flying: {p.Player.Name} flies seat {p.Jet.Id} again");
                 RecordSeat(SessionEventKind.FlyingAgain, p.Jet.Id, p.Player.Name);
             }
@@ -479,15 +479,16 @@ namespace AllTheCircles.Sim.Net
                 _departed.Add(new Departed { Token = p.Token, Player = p.Player, Slot = slot });
             }
             p.Jet.IsPlayer = false; // clients see the change and say so
-            if (p.Jet.Alive)
+            bool flies = p.Jet.Alive || _world != null && _world.ComesBack(p.Jet);
+            if (flies)
             {
                 // A bot takes the seat, so the match goes on with the same numbers.
                 p.Jet.Pilot = new BotBrain(p.Jet.Id * 7919 + (_world?.Ticks ?? 0)) { Level = BotLevels.All[Match?.Level ?? Level] };
                 p.Jet.ViewDelay = 0f;
                 p.Jet.PilotView = PilotView.None;
             }
-            LogEvents.Add($"drop: {p.Player.Name} {why}; " + (p.Jet.Alive ? $"a bot flies seat {p.Jet.Id}" : $"seat {p.Jet.Id} was already down"));
-            RecordSeat(SessionEventKind.Drop, p.Jet.Id, p.Player.Name, p.Jet.Alive);
+            LogEvents.Add($"drop: {p.Player.Name} {why}; " + (flies ? $"a bot flies seat {p.Jet.Id}" : $"seat {p.Jet.Id} was already down"));
+            RecordSeat(SessionEventKind.Drop, p.Jet.Id, p.Player.Name, flies);
         }
 
         /// <summary>
@@ -522,7 +523,7 @@ namespace AllTheCircles.Sim.Net
             p.Jet = a;
             p.Pilot = new RemotePilot();
             a.IsPlayer = false;
-            if (a.Alive && !(a.Pilot is BotBrain))
+            if ((a.Alive || _world.ComesBack(a)) && !(a.Pilot is BotBrain))
             {
                 a.Pilot = new BotBrain(a.Id * 7919 + _world.Ticks) { Level = BotLevels.All[Match.Level] };
                 a.ViewDelay = 0f;

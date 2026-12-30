@@ -135,22 +135,21 @@ namespace AllTheCircles.Sim
             var a = Debrief.Frames[i];
             var s = a.State.Aircraft[jet];
             g = a.G[jet];
-            if (!s.Alive || i + 1 >= Debrief.Frames.Count) return s;
+            if (i + 1 >= Debrief.Frames.Count || !s.Alive && !Debrief.Jets[jet].AliveAt(tick)) return s;
             var b = Debrief.Frames[i + 1];
             var next = b.State.Aircraft[jet];
             float span = (b.Tick - a.Tick) * SimConfig.Dt, t = (float)(tick - a.Tick) * SimConfig.Dt;
-            if (next.Alive)
+            if (next.Alive) // or, down in the first of them, back in a fresh jet since: as it flew on
             {
                 s = NetClient.Between(s, next, span, t);
-                g += (b.G[jet] - g) * SimMath.Clamp01(t / span);
+                g = a.State.Aircraft[jet].Alive ? g + (b.G[jet] - g) * SimMath.Clamp01(t / span) : b.G[jet];
                 return s;
             }
             // It goes down before the next frame: the track has where.
-            int died = Debrief.Jets[jet].DeathTick;
-            var at = Debrief.JetAt(jet, Math.Min(tick, died));
+            var at = Debrief.JetAt(jet, tick);
             s.Position = at.Position;
             s.Rotation = at.Rotation;
-            s.Alive = tick < died;
+            s.Alive = Debrief.Jets[jet].AliveAt(tick);
             return s;
         }
 
@@ -377,7 +376,7 @@ namespace AllTheCircles.Sim
             {
                 float age = seconds - tick / SimConfig.TickRate;
                 if (age < 0f) break;
-                bool targetAlive = e.TargetId >= 0 && e.TargetId < Debrief.Jets.Count && (Debrief.Jets[e.TargetId].DeathTick < 0 || Debrief.Jets[e.TargetId].DeathTick > tick);
+                bool targetAlive = e.TargetId >= 0 && e.TargetId < Debrief.Jets.Count && Debrief.Jets[e.TargetId].AliveAt(tick);
                 var n = HudNews.Of(e, jet, targetAlive);
                 if (!string.IsNullOrEmpty(n.Feed)) feed.Add(HudNews.Line(e.Time, n.Feed));
                 if (n.Toast != null) toast = age < n.Seconds ? n : default; // the newest message replaces the one before
