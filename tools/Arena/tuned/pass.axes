@@ -3,7 +3,7 @@ GunRange 450 620
 SnapRange 300 1300
 ShotRange 500 2500
 PlanShot 2 30 log
-Level.GunCone 1 6
+Level.GunCone 1 12
 GunWide 1.5 20 log
 WGun 0.5 25 log
 PlanRange 1000 9000 log
