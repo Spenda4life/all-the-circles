@@ -802,7 +802,7 @@ namespace AllTheCircles.Game
             if (!me.Alive)
             {
                 var st = Root.SpectateTarget;
-                Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down: {me.DeathCause}</color>{(w.ComesBack(me) ? $"<color=white> · back in {Mathf.CeilToInt(Mathf.Max(me.RespawnAt - w.Time, 0f))}</color>" : "")}", _labelCenter);
+                Text(R(0, H - 90 * _scale, W, 30 * _scale), $"<color=#ff8866>Shot down{(me.DeathCause != null ? $": {me.DeathCause}" : "")}</color>{(w.ComesBack(me) ? $"<color=white> · back in {Mathf.CeilToInt(Mathf.Max(me.RespawnAt - w.Time, 0f))}</color>" : "")}", _labelCenter);
                 Text(R(0, H - 60 * _scale, W, 30 * _scale),
                     $"<color=white>Spectating {(st != null ? w.FreeForAll ? st.Name : $"{World.TeamName(st.Team)} {st.Name}" : "-")} · {InputReader.Prompt(Bind.NextJet)}: next · {InputReader.Prompt(Bind.Map)}: large TSD · {InputReader.Prompt(Bind.TimeWarp)}: speed ×{(Root.TimeScale > 1 ? 1 : 4)}</color>", _labelCenter);
                 if (_view.TsdLarge && TsdSpectated(w) is { } centre) DrawTsd(w, centre);
@@ -1103,8 +1103,9 @@ namespace AllTheCircles.Game
                 cy += 44 * _scale;
             }
             // Owner, 2026-12-29: no countdown, no distance and no order to turn back; only this, for a moment, when one comes up near enough to matter. The TSD has the rest.
-            if (SamSites.JustUp(w, me.Position, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
-            else if (w.FreeForAll && w.Time >= SimConfig.RespawnsEnd && w.Time < SimConfig.RespawnsEnd + 4f) Text(R(0, cy, W, 26 * _scale), "No more respawns", _labelCenter.With(Amber));
+            // First, though, that nobody comes back any more: a site in the middle comes up the same moment.
+            if (w.FreeForAll && w.Time >= SimConfig.RespawnsEnd && w.Time < SimConfig.RespawnsEnd + 4f) Text(R(0, cy, W, 26 * _scale), "No more respawns", _labelCenter.With(Amber));
+            else if (SamSites.JustUp(w, me.Position, 2.5f)) Text(R(0, cy, W, 26 * _scale), "SAM site detected", _labelCenter.With(Amber));
         }
 
         private void DrawTeamStatus(World w)

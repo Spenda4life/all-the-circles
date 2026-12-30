@@ -247,6 +247,8 @@ namespace AllTheCircles.Sim.Net
             {
                 Vector3 predicted = me?.Position ?? Vector3.Zero;
                 newest.ApplyTo(View);
+                // Joined in the middle (a rejoin): when a jet went down before that isn't known, so at the latest it is back this much later.
+                if (Snapshots == 0) foreach (var a in View.Aircraft) if (!a.Alive) a.RespawnAt = View.BackAt(newest.Tick * dt);
                 for (int i = 0; i < _prev.Length; i++)
                 {
                     var a = View.Aircraft[i];

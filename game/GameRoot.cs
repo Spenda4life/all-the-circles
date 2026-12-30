@@ -1413,7 +1413,8 @@ namespace AllTheCircles.Game
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
-            if (Player.Alive && SpectateTarget != null) BackFlying();
+            if (!Player.Alive) _wasDown = true;
+            else if (_wasDown) BackFlying();
             bool watching = !Player.Alive && SpectateTarget != null;
             if (TsdLarge && !Player.Alive && !watching) SetTsdLarge(false); // just shot down
             else if (Phase == Phase.Playing && (Player.Alive || watching) && InputReader.ActPressed(Bind.Map)) SetTsdLarge(!TsdLarge);
@@ -1569,9 +1570,12 @@ namespace AllTheCircles.Game
             _alpha = _accumulator / dt;
         }
 
+        private bool _wasDown;
+
         /// <summary>Back in a fresh jet: nothing left over from watching.</summary>
         private void BackFlying()
         {
+            _wasDown = false;
             TimeScale = 1f;
             SpectateTarget = null;
             SetTsdLarge(false);
