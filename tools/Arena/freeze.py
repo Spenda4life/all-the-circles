@@ -22,7 +22,7 @@ out.mkdir(parents=True)
 defs = (root / 'sim/Definitions.cs').read_text()
 cfg = defs[defs.index('public static class SimConfig'):]
 fields = {}
-for m in re.finditer(r'public static (float|bool|int) ([^;]+);', cfg):
+for m in re.finditer(r'public (?:static|const) (float|bool|int) ([^;]+);', cfg):
     for part in re.split(r',\s*(?=[A-Z]\w+\s*=)', m.group(2)):
         n, _, v = part.partition('=')
         fields[n.strip()] = (m.group(1), v.strip())
@@ -33,17 +33,16 @@ def convert(t):
     t = t.replace('using System.Numerics;', 'using System.Numerics;\nusing AllTheCircles.Sim;', 1) if 'using System.Numerics;' in t else t.replace('using System;', 'using System;\nusing AllTheCircles.Sim;', 1)
     def sub(m):
         n = m.group(1)
-        if n in fields and keep(n): used.add(n); return f'Cfg.Now.{n}'
+        line = t[t.rfind('\n', 0, m.start()) + 1:t.find('\n', m.end())]
+        if n in fields and keep(n) and ' const ' not in line and not (' static ' in line and '(' in line and '= SimConfig' in line): used.add(n); return f'Cfg.Now.{n}'
         return m.group(0)
     t = re.sub(r'(?<!cref=")\bSimConfig\.(\w+)', sub, t)
     return t.replace('Net.MatchStart', 'AllTheCircles.Sim.Net.MatchStart').replace('Terrain.Cell', 'AllTheCircles.Sim.Flight.Terrain.Cell')
-def default_args(t):  # Cfg is not a constant: field initialisers are fine, nothing else needs one
-    return t
 for f in ('BotBrain.cs', 'BotAirfield.cs', 'Matchup.cs'):
     (out / f).write_text(convert((root / 'sim' / f).read_text()))
 p = (root / 'sim/Pilots.cs').read_text()
 end = p.index('    /// <summary>\n    /// The local player\'s pilot.')
-p = convert(p[:end].rstrip() + '\n}\n').replace('new SamPushAnswer', 'new AllTheCircles.Sim.Autopilot.SamPushAnswer')
+p = convert(p[:end].rstrip() + '\n}\n').replace('new SamPushAnswer', 'new AllTheCircles.Sim.Autopilot.SamPushAnswer').replace('new RoomAnswer', 'new AllTheCircles.Sim.Autopilot.RoomAnswer')
 (out / 'Autopilot.cs').write_text(p)
 b = (out / 'BotBrain.cs').read_text()
 b = b.replace('public sealed partial class BotBrain : IPilot', 'public sealed partial class BotBrain : IPilot, AllTheCircles.Arena.IBot')

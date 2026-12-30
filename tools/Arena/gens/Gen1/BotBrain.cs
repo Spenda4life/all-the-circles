@@ -139,7 +139,7 @@ namespace AllTheCircles.Gens.Gen1
             _rng = new SimRandom(seed);
             _skill = _rng.Value();
             float r = _rng.Value();
-            _tacticAlt = r < 0.2f ? SimConfig.BotAdvanceLow : r < 0.7f ? SimConfig.BotAdvanceMid : SimConfig.BotAdvanceHigh;
+            _tacticAlt = r < 0.2f ? Cfg.Now.BotAdvanceLow : r < 0.7f ? Cfg.Now.BotAdvanceMid : Cfg.Now.BotAdvanceHigh;
             _tacticOffset = _rng.Range(-6000f, 6000f);
             _patience = _rng.Range(Cfg.Now.BotPatience * 0.7f, Cfg.Now.BotPatience * 1.3f);
         }
@@ -200,9 +200,9 @@ namespace AllTheCircles.Gens.Gen1
                 maxG = 9f;
             }
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
-            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
+            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
-            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * SimConfig.BotDeepFloor);
+            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
             if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * Cfg.Now.BotLimiterFloor)
             {
@@ -227,13 +227,22 @@ namespace AllTheCircles.Gens.Gen1
         // ---------------------------------------------------------------- survival
 
         /// <summary>
+        /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which
+        /// else rolls the nose off a shot a second or two away (owner, 2026-12-30).
+        /// </summary>
+        private bool KeepsShot(World w, Aircraft me, Aircraft target) =>
+            Style.Tactics && target != null && Vector3.Distance(me.Position, target.Position) < Cfg.Now.BotShotSlowRange
+            && SimMath.Angle(me.Forward, Gunnery.Aim(me, target, out _)) < Cfg.Now.BotShotSlowCone * SimMath.Deg2Rad
+            && Autopilot.Room(w, me) > Cfg.Now.BotVerticalFloor;
+
+        /// <summary>
         /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is heat, and heat is a faster lock for it
         /// (a few seconds of it are a lock tone by themselves), so a pilot who sees it stays on dry power.
         /// </summary>
         private static bool LiningUp(Aircraft enemy, Aircraft me)
         {
             Vector3 to = me.Position - enemy.Position;
-            return enemy.Missiles > 0 && to.Length() < SimConfig.BotBurnerOffRange && Vector3.Dot(me.Forward, to) > 0f
+            return enemy.Missiles > 0 && to.Length() < Cfg.Now.BotBurnerOffRange && Vector3.Dot(me.Forward, to) > 0f
                 && SimMath.Angle(enemy.Forward, to) < Cfg.Now.BotBurnerOff * SimMath.Deg2Rad;
         }
 

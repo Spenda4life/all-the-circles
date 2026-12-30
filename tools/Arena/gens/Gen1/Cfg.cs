@@ -13,11 +13,22 @@ namespace AllTheCircles.Gens.Gen1
         public float MergeRange = 8000f;
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
+        public float MinClearance = 350f;
         public float SlowUnloadShare = 0.6f;
         public float SlowUnloadHeight = 1500f;
         public float SlowUnloadAlpha = 0.5f;
         public float SlowEscapeShare = 0.6f;
+        public float SlowEscapeSpeed = 90f;
         public float SlowEscapeRange = 1000f;
+        public float SlowLevelShare = 0.55f;
+        public float BotShotSlow = 0.4f;
+        public float BotShotSlowCone = 15f;
+        public float BotShotSlowRange = 1600f;
+        public float RoomTime = 6f;
+        public float SlowClimbShare = 0.4f;
+        public float SlowClimb = 0.6f;
+        public float SlowSink = 0.25f;
+        public float SlowPowerHeight = 500f;
         public float BotPatience = 25f;
         public float BotDefendTime = 3f;
         public float BotBreakTime = 8f;
@@ -35,6 +46,7 @@ namespace AllTheCircles.Gens.Gen1
         public float BotExtendDryRange = 0f;
         public float BotExtendG = 4f;
         public float BotExtendRunRange = 4000f;
+        public float BotDeepFloor = 0.6f;
         public float BotSlowShare = 0.85f;
         public float BotPullDepth = 0f;
         public bool BotMatchupRate = true;
@@ -88,6 +100,7 @@ namespace AllTheCircles.Gens.Gen1
         public float BotTrapRun = 4f;
         public float BotTrapClimb = 0.8f;
         public float BotBurnerOff = 20f;
+        public float BotBurnerOffRange = 9000f;
         public float BotLimiterOff = 8f;
         public float BotLimiterFloor = 1.02f;
         public float BotFieldSpeed = 250f;
@@ -112,6 +125,9 @@ namespace AllTheCircles.Gens.Gen1
         public float BotFieldAlarm = 20f;
         public float BotFieldPostHeight = 2500f;
         public float SilentUntil = 10000f;
+        public float BotAdvanceLow = 1500f;
+        public float BotAdvanceMid = 4000f;
+        public float BotAdvanceHigh = 9000f;
     }
 
     public static class Entry
