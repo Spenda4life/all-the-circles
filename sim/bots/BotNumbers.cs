@@ -127,6 +127,8 @@ namespace AllTheCircles.Sim
         public float BotFieldClearance = SimConfig.BotFieldClearance;
         public float BotFieldTurnBack = SimConfig.BotFieldTurnBack;
         public float BotFieldThreat = SimConfig.BotFieldThreat;
+        public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
+        public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
         public float BotFieldThreatAngle = SimConfig.BotFieldThreatAngle;
         public float BotFieldFight = SimConfig.BotFieldFight;
         public float BotFieldJoin = SimConfig.BotFieldJoin;

@@ -11,6 +11,8 @@ namespace AllTheCircles.Sim
 AloneDodgeMiss=26
 BotAvoidMiss=21
 BotAvoidTime=0.76
+BotFieldAbreast=3000
+BotFieldEscortFrom=2
 BotFieldThreat=3000
 BotFieldThreatAngle=90
 BotShotSlow=0.32630718

@@ -46,11 +46,13 @@ namespace AllTheCircles.Sim
         private float Lane(World w, Aircraft me)
         {
             int n = w.AliveCount(me.Team);
-            return n < 2 ? _tacticOffset / 6000f : 2f * Place(w, me) / (n - 1) - 1f;
+            if (n < 2) return _tacticOffset / 6000f;
+            float wide = BotNumbers.Now.BotFieldAbreast > 0f ? Math.Min(1f, BotNumbers.Now.BotFieldAbreast * (n - 1) * 0.5f / BotNumbers.Now.BotFieldFlank) : 1f; // near enough to help each other
+            return (2f * Place(w, me) / (n - 1) - 1f) * wide;
         }
 
-        /// <summary>Of three or more attackers one in three goes for defenders first and the field second; the others, and any pair, strike.</summary>
-        private static bool Escort(World w, Aircraft me) => w.AliveCount(me.Team) > 2 && Place(w, me) % 3 == 1;
+        /// <summary>From <see cref="BotNumbers.BotFieldEscortFrom"/> attackers on, one in three goes for defenders first and the field second; the others strike.</summary>
+        private static bool Escort(World w, Aircraft me) => w.AliveCount(me.Team) >= BotNumbers.Now.BotFieldEscortFrom && Place(w, me) % 3 == 1;
 
         /// <summary>
         /// The defender worth leaving the field for: any near one for an escort, for a striker only one close by with its nose
