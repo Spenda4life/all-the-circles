@@ -76,8 +76,8 @@ namespace AllTheCircles.Tests
             Assert.That(round.Serial, Is.EqualTo(7));
             Assert.That(round.Tick, Is.EqualTo(118));
             Assert.That(round.Late, Is.EqualTo(0.004f).Within(SimConfig.Dt / 255f));
-            Assert.That(round.SpreadX, Is.EqualTo(0.001f).Within(WeaponDefs.Gun.SpreadRadians / 127f));
-            Assert.That(round.SpreadY, Is.EqualTo(-0.002f).Within(WeaponDefs.Gun.SpreadRadians / 127f));
+            Assert.That(round.SpreadX, Is.EqualTo(0.001f).Within(WeaponDefs.Gun.WidestSpread / 127f));
+            Assert.That(round.SpreadY, Is.EqualTo(-0.002f).Within(WeaponDefs.Gun.WidestSpread / 127f));
 
             var client = World.CreateMatch(One, One, 42);
             snap.ApplyTo(client);
