@@ -1,0 +1,26 @@
+# round  28    9.2 min  mean  81.7%  best half  86.2%  step 0.088  (400 fights)
+RX.BotBreakTime=2.9963133
+RX.BotCircleSwitchNose=159.84834
+RX.BotPatience=50.509014
+RX.BotRateArrive=1.5740399
+RX.BotRateEase=0.69823515
+RX.BotRateZoom=0.7946166
+RX.BotShotCone=53.780197
+RX.DefAt=0.33719203
+RX.ManShot=41.07072
+RX.OffAt=0.22462532
+RX.PullDef=0.48334438
+RX.PullEven=0.8516746
+RX.PullOff=0.99033624
+RX.PursueEven=-0.33039132
+RX.PursueOff=0.3081696
+RX.SpeedDef=2.0804358
+RX.SpeedEven=1.507687
+RX.SpeedOff=1.3078015
+RX.UnloadBelow=0.23283947
+RX.UnloadNose=143.69574
+RX.UpDef=-0.2347083
+RX.UpEven=0.19092952
+RX.UpFastEven=0.501376
+RX.UpFastOff=0.71280223
+RX.UpOff=-0.49727365

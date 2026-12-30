@@ -8,7 +8,7 @@ using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
 // Any generation of bot against any other, in the game's own matches.
-//   Arena vs A B [--size 1] [--seeds 100] [--from 1000] [--jets RR|XX|RX|R>X|X>R]   A's win share, by jet, and how the kills came
+//   Arena vs A B [--size 1] [--seeds 100] [--from 1000] [--jets RR|XX|RX|R|X]   A's win share, by jet, and how the kills came
 //   Arena matrix A B C ... [--size 1] [--seeds 50] [--from 1000]            everyone against everyone, and a rating
 //   Arena balance A [--seeds 500]                                           one bot in both seats: the rate jet's share
 //   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
