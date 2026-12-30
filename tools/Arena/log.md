@@ -200,3 +200,7 @@ G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX,
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
 With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
 Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
+- **XR for generation 17: tuned/newguns-xr1.txt** = G17 with 35 of XR's plan numbers evolved (plan.axes, one phase of 20 min from G16, foes G16 twice, S9, S6, itself); G17's own kept in teams under TXR (2v2 v G17 identical,
+  80 matches). V G17's rate jet, block 4,060,000, 600 fights: 39.3 ±4.1, G17's own 21.7 ±3.2; offensive:defensive 1:0; ground losses 1; mid-airs 4 (G17's 9). Against its own rate jet 42.0 ±4.7 of 400, mid-airs 3, ground 0.
+  Then this and G17's own, 300 fights each unless named: G16 49.0 / 26.3 (block 4,061,000), S6 65.5 / 53.0 (200, 4,062,000), and on block 4,074,000 S9 85.5 / 88.5 (600), S10 75.0 / 87.3, G11 75.0 / 73.0, G13n 48.3 / 52.3,
+  G14 60.3 / 61.7, G15 60.3 / 61.3, P3 74.0 / 72.7, Gen1 96.3 / 92.3. Open under rule 2: S10, 12 points down (G13n, 4 down, is within the noise). Half its fights v S6 still end by SAM.
