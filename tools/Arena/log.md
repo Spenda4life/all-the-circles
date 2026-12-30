@@ -168,6 +168,25 @@ v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rat
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
 
+### Rate jet v radius jet from starts of its own (helper bots-fresh-rx, 19:45 UTC)
+Method: `Arena breed` (Breed.cs) crosses the lines of many bots, wild ones too, and keeps what does well; no RX line of a generation was among the parents. The start that worked: the RADIUS jet's
+lines (S9's and G11's XX, XR) in the rate jet's seat. The best of the random starts won 18 of 100 v G11 and was dropped.
+- **tuned/fresh-rx-g16.txt = G16 with new RX lines, DodgeEarly 0.08, DodgeMiss 16.** Rate jet's seat, one-bullet gun, fresh seeds (blocks 3,320,000 and 3,325,000), next to G16's RX with the same 0.08:
+
+  | v | fresh-rx-g16 | G16's RX, DodgeEarly 0.08 |
+  |---|---|---|
+  | G16 (600) | 71.8 ±3.6 | 62.7 ±4.0 |
+  | G15 / G14 (300 each) | 82.7 / 79.3 | 71.0 / 74.7 |
+  | S9 / S6 / P3 | 94.0 / 96.0 / 95.3 | 90.0 / 75.0 / 79.7 |
+  | Gen1 | 95.3 ±2.3 | 91.0 ±3.1 |
+
+  Collisions v G16's radius jet 11 of 600 (the other 18), ground losses 0, offensive:defensive 0:1 v G16 (both). 2v2 v G16 48.0 ±6.4 of 200: level. 4v4 not flown.
+- **Dodging late is worth about as much as all of this.** G16 as it stands has RX.DodgeEarly 0.026 and XR 0.012, under the board's 0.08. On one block (300 each): G16's rate jet v G16 77.3, with 0.08 66.3, v a radius jet with
+  0.08 87.0, both 0.08 78.3. My own line with DodgeEarly 0.004 (fresh-rx-g15.txt) gets 87 v G15 and G16; with 0.08 it is 65 to 68. So look at 85s with that in mind, and set 0.08 in both seats of the final one.
+- **Position: a clear no.** Of 92 gun kills v G15 all 92 are head on (median 204 m), 0 from behind; time offensive 0 %. A run with ARENA_POS=1.5 (18 min) still had 0 % and won 59 v G15. On the one-bullet gun the
+  head-on pass still decides bot fights: 14 % of the rounds hit there. (fresh-rx-g15, the late dodger.)
+- What carries it (ra3 v G15 85, groups put back, 120 fights each): the look ahead's weights and wanted speed -> 46, missiles and flares -> 66, the pass, hands and rules -> about level.
+- XR from starts of its own: 26 to 44 of 100 v G14 where G14's own had 38, 53 to 58 v G15 where G15's had 65. No gain.
 ## Generation 17 (19:55 UTC)
 G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX, TXX) + XR.Radius.FightOnSam 0, T layers keep G16's numbers. V G16 55.3 ±3.4 of 720 (54/59/84/21), 3:2; 2v2 50.8 ±1.2 of 240; 4v4 50.0 ±3.5 of 80;
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).

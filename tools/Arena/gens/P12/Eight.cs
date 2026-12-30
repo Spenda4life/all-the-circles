@@ -290,7 +290,9 @@ namespace AllTheCircles.Gens.P12
             V a = E.Acos(V3.Dot(mine, dir)), b = E.Acos(-V3.Dot(theirs, dir));
             V near = one / (one + d * E.C(1f / c.PlanNear));
             V v = E.C(_k.Angle / MathF.PI) * (b - a) * near - E.C(_k.Range / 3000f) * d;
-            v += E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c) - E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c);
+            V ours = E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c);
+            if (_k.Quiet > 0f) ours &= Vector256.GreaterThanOrEqual(b, E.C(_k.Quiet));
+            v += ours - E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c);
             v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
             return v;
         }
