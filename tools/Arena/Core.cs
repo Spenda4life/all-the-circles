@@ -125,15 +125,16 @@ namespace AllTheCircles.Arena
         public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], OwnMidAirs = new int[2], Shots = new int[2], Hits = new int[2];
         public ulong Hash;
         // For evolving only (never set for a result that counts): what a win the SAM sites hand over is worth, 1 as much as any other
-        // and 0.5 a draw, and what flying into the ground costs on top of the loss. So it learns to win with its own weapons.
-        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f);
+        // and 0.5 a draw, what flying into the ground costs on top of the loss, and what a collision with an enemy costs each of the two
+        // (without it a bot learns not to dodge, because the one that dodges gives up the shot). So it learns to win with its own weapons.
+        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
         public float Score(int team)
         {
             if (Winner < 0) return 0.5f;
             float s = Winner == team ? 1f : 0f;
             if (Sams[0] + Sams[1] > 0) s = 0.5f + (s - 0.5f) * (2f * SamWorth - 1f);
-            return s - (Crashes[team] > 0 ? CrashCost : 0f);
+            return s - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
         }
     }
 

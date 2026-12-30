@@ -27,7 +27,7 @@ while time.time() < end:
         new = base + '.new.txt'
         foes = [f if f != 'SELF' else f'{gen}@{old}' for f in pool.split()]
         lines = [f'gen {gen}', f'start {old}', 'against ' + ' '.join(foes), f'jets {jets[pair]}' if jets[pair] else '', 'people 16', f'seeds {max(4, 28 // len(foes) // (6 if pair == 'ALL' else 2))}', f'seed0 {seed}',
-                 f'minutes {phase}', f'step {random.choice([0.08, 0.14, 0.22])}', f'out {new}']
+                 f'minutes {phase}', f'step {os.environ.get("LEAGUE_STEP") or random.choice([0.08, 0.14, 0.22])}', f'out {new}']
         ax = random.choice(axes.split(','))
         lines += ['x ' + ('' if pair == 'ALL' else pair + '.') + l.strip().replace('@', 'Rate' if pair[0] == 'R' else 'Radius') for l in open(ax) if l.strip() and l[0] != '#']
         spec = base + '.spec'; open(spec, 'w').write('\n'.join(lines))
