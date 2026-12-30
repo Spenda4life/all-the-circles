@@ -55,3 +55,4 @@
 20:06 XX dropped: [57, 60, 92, 50] -> [53, 52, 87, 50] against P12@tools/Arena/tuned/G16.txt P12@tools/Arena/tuned/G16.txt P12@tools/Arena/tuned/S9.txt SELF (plan.axes)
 20:07 XX note: G17's XX is xx-b3. The plan phase v G16 above: no gain. On from G17, foes G17 twice, S9, G16: next, pass, hands, plan with a small step
 20:29 XX kept: [50, 50, 95, 58] -> [56, 62, 92, 55] against P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/S9.txt P12@tools/Arena/tuned/G16.txt (next.axes)
+20:34 XX next phase of 20:29 = xx-c1: v G17 58.2 +-2.2 of 2,000 (from 117000), ground 7 v 6; itself 4 mid-airs, 4 a side to the ground in 400; Gen1 99.7, S9 89.3, S6 97.0, P3 99.3 (G17 100, 91.3, 95.3, 100; 300 each); teams as G17
