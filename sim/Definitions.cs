@@ -116,14 +116,19 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float HitScale = 1f;
         /// <summary>
-        /// A round's damage by distance (owner's numbers, 2026-12-30): 10 hits kill at 500 ft and nearer, 25 at 2,000 ft, evenly
-        /// between, and beyond that a round is spent. Before: 25 hits at any range (2026-12-23; four, eight, then sixteen before that).
+        /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
+        /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
         public float Damage = 10f;
-        public float DamageFar = 4f;
-        public float CloseRange = 152.4f;   // m (500 ft)
+        public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
-        public float SpreadRadians = 0.0039f; // each round is off by up to this, right or left and up or down (owner's ask, 2026-12-23: 30% more than 0.003)
+        /// <summary>
+        /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
+        /// it locks on. With the pip held as well as can be, 10 rounds kill at 500 ft and 12 at 1,000, where it locks fully; then about
+        /// 95 at 1,500 and 250 at 2,000. Out of position: 17, 60, 140 and 250.
+        /// </summary>
+        public float SpreadRadians = 0.028f;
+        public float TightSpread = 0.009f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
@@ -131,8 +136,8 @@ namespace AllTheCircles.Sim
         public int Rounds = 0;
 
         /// <summary>
-        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself, and its rounds bend toward the
-        /// lead by up to this. 0 is off.
+        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself: its cone draws in to TightSpread, and
+        /// its rounds bend toward the lead by up to this. 0 is off.
         /// </summary>
         public float AimHelp = 1.5f * SimMath.Deg2Rad;
         public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
@@ -146,12 +151,11 @@ namespace AllTheCircles.Sim
             (1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range))
             * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
 
-        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
-        public float WidestSpread => SpreadRadians + MathF.Tan(AimHelp);
+        /// <summary>The cone with the auto aim this far locked on, 0..1.</summary>
+        public float SpreadAt(float gunLock) => SimMath.Lerp(SpreadRadians, TightSpread, gunLock);
 
-        /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
-        public float DamageAt(float range) =>
-            range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
+        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
+        public float WidestSpread => Math.Max(SpreadRadians, TightSpread + MathF.Tan(AimHelp));
     }
 
     public sealed class FlareDef
@@ -343,6 +347,12 @@ namespace AllTheCircles.Sim
         public const float SpawnAltitude = 2438f;  // 8,000 ft: a dive from here gets under SweepFloor before the first ground sweep
         public static float SpawnSpeed = 220f;
         public const float SpawnSpacing = 300f;    // m between teammates abreast: close enough to slide into a tight formation before the first sweep
+        // Free-for-all (World, FreeForAll.cs). Fixed, not on F1: the lobby packet has no room for more shared values.
+        public const int KillsToWin = 5;              // owner, 2026-12-30
+        public const float RespawnDelay = 5f;         // s down before a fresh jet
+        public const float RespawnRadius = 12000f;    // m from the middle at most: inside the start circle, clear of the SAM sites out past 15 NM
+        public const float RespawnsEnd = 1500f;       // s: whoever goes down from here on stays down, and the SAM sites close in...
+        public const float LastLivesSamEvery = 30f;   // ...with one this often, s
         public const float SpawnClearRun = 4000f;  // m ahead of a jet's start...
         public const float SpawnClearance = 900f;  // ...with at least this much height over the ground
         public static float MergeRange = 8000f;
