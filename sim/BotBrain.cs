@@ -882,7 +882,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A slashing jet runs with the enemy behind its wing, off the radar, which loses them past 2 NM; a pilot
+        /// A slashing jet runs with the enemy behind its wing, where the eyes' blind cone can hide them for a moment; a pilot
         /// who has just passed them knows where they are. For <see cref="SimConfig.BotSlashTally"/> after last seeing them it
         /// keeps fighting them; then they are lost like any other contact.
         /// </summary>
@@ -890,7 +890,8 @@ namespace AllTheCircles.Sim
             _tally != null && _tally.Alive && w.Time - _tallySeen < BotNumbers.Now.BotSlashTally ? _tally : null;
 
         /// <summary>
-        /// Which way a slashing jet runs: not straight away, tail to the enemy's guns, but off to the side nearer the nose, keeping them <paramref name="offDeg"/> off the nose
+        /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
+        /// be lost, but off to the side nearer the nose, keeping them <paramref name="offDeg"/> off the nose
         /// (<see cref="SimConfig.BotSlashRunAngle"/>; a stalemate run may use the same geometry, <see cref="SimConfig.BotExtendRunAngle"/>).
         /// </summary>
         private static Vector3 SlashRun(Aircraft me, Vector3 to, float offDeg)

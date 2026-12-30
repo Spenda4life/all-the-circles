@@ -18,6 +18,15 @@ static class Trial
         foreach (var p in (Environment.GetEnvironmentVariable("TRIAL") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             if (p == "gun=old") { var g = WeaponDefs.Gun; g.Damage = g.DamageFar = 4f; g.FarRange = 1e6f; continue; }
+            // Both seats in one airframe, or the two airframes swapped: what is left of the rate jet's share is its pilot's.
+            if (p is "both=rate" or "both=radius" or "swap")
+            {
+                var (r, x) = (AircraftDefs.RateJet, AircraftDefs.RadiusJet);
+                if (p == "both=rate") { x.Frame = r.Frame.Clone(); x.Fbw = r.Fbw.Clone(); }
+                else if (p == "both=radius") { r.Frame = x.Frame.Clone(); r.Fbw = x.Fbw.Clone(); }
+                else { (r.Frame, x.Frame) = (x.Frame, r.Frame); (r.Fbw, x.Fbw) = (x.Fbw, r.Fbw); }
+                continue;
+            }
             int op = p.IndexOfAny(new[] { '*', '=' }), dot = p.IndexOf('.');
             float v = float.Parse(p[(op + 1)..], CultureInfo.InvariantCulture);
             var def = p[..dot] switch { "rate" => AircraftDefs.RateJet, "radius" => AircraftDefs.RadiusJet, _ => throw new ArgumentException(p) };
