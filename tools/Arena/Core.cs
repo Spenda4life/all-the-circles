@@ -122,7 +122,7 @@ namespace AllTheCircles.Arena
     {
         public int Winner = -1;
         public float Time;
-        public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], Shots = new int[2], Hits = new int[2];
+        public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], OwnMidAirs = new int[2], Shots = new int[2], Hits = new int[2];
         public ulong Hash;
         // For evolving only (never set for a result that counts): what a win the SAM sites hand over is worth, 1 as much as any other
         // and 0.5 a draw, and what flying into the ground costs on top of the loss. So it learns to win with its own weapons.
@@ -178,7 +178,7 @@ namespace AllTheCircles.Arena
                     if (e.Type != SimEventType.Kill) continue;
                     int down = w.Get(e.TargetId).Team;
                     if (e.ActorId >= 0) (e.Text.EndsWith("guns") ? r.Guns : r.Missiles)[w.Get(e.ActorId).Team]++;
-                    else if (e.Text.Contains("collided with")) r.MidAirs[down]++;
+                    else if (e.Text.Contains("collided with")) { r.MidAirs[down]++; foreach (var o in w.Aircraft) if (o != w.Get(e.TargetId) && o.Team == down && System.Numerics.Vector3.Distance(o.Position, w.Get(e.TargetId).Position) < 60f && !w.Aircraft.Any(x => x.Team != down && System.Numerics.Vector3.Distance(x.Position, w.Get(e.TargetId).Position) < 40f)) { r.OwnMidAirs[down]++; break; } }
                     else if (w.Get(e.TargetId).DeathCause == World.SamKill) r.Sams[down]++;
                     else r.Crashes[down]++;
                 }

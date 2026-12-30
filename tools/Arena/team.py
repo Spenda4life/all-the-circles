@@ -25,6 +25,8 @@ patch('BotBrain.cs', [
  ('                if (score < bestScore) { bestScore = score; best = t; }', '                if (_team) score *= TeamWorth(w, me, t);\n                if (score < bestScore) { bestScore = score; best = t; }'),
  ('target != null && LiningUp(target, me))', '(target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me)))'),
  ('            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit', '            else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }\n            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit'),
+ ('if (t <= 0f || t >= soonest) continue;', 'bool ours = o.Team == me.Team;\n                if (t <= 0f || t >= (ours && soonest == Cfg.Now.BotAvoidTime ? Cfg.Now.TeamAvoidTime : soonest)) continue;'),
+ ('if (miss.Length() > Cfg.Now.BotAvoidMiss) continue;', 'if (miss.Length() > (ours ? Cfg.Now.TeamAvoidMiss : Cfg.Now.BotAvoidMiss)) continue;'),
  ('            maxG = Math.Min(maxG, Level.MaxG); // before', '            TeamShoot(w, me, target, ref input);\n            maxG = Math.Min(maxG, Level.MaxG); // before'),
  ('if (w.Time >= _fireAt && ', 'if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots) && '),
 ])
@@ -34,9 +36,10 @@ if ahead:
      ('            for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }', '            for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }\n            FlyOthers(n, c.PlanStep);'),
      ('                sum += fade * Judge(me, foe, c);', '                sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));'),
      ('                if (v > top) { top = v; best = (Move)i; }', '                v += (a - v) * Busy;\n                if (v > top) { top = v; best = (Move)i; }'),
-     ('    public sealed class Foresight', '    public sealed partial class Foresight'),
     ])
     f = out / 'Foresight.cs'; s = f.read_text()
+    s = s.replace('    public sealed class Foresight', '    public sealed partial class Foresight')
+    if '_oneByOne' in s: s = s.replace('            FlyOthers(n, c.PlanStep);', '            FlyOthers(n, c.PlanStep);\n            _oneByOne = Others > 0 || Mates > 0; // the eight at a time know nothing of them')
     guess = '            if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);' # the enemy's thoughts are of us alone
     s = s.replace(guess, '            int others = Others, mates = Mates; Others = Mates = 0;\n' + guess + '\n            Others = others; Mates = mates;')
     f.write_text(s)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP5
+namespace AllTheCircles.Gens.TP8
 {
     /// <summary>
     /// Team play. It reads only what the game's bots and players have: where teammates are and where they point, and the
@@ -324,6 +324,7 @@ namespace AllTheCircles.Gens.TP5
         public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
         public float TeamHurt = 1f;          // of one shot nearly to pieces
         public bool TeamCool = false;        // the burner off for anyone lining up on us
+        public float TeamAvoidTime = 1.5f, TeamAvoidMiss = 40f; // s, m: a collision with a teammate, seen this far ahead and given this much room
         public bool TeamSnap = false;        // the gun at anyone who crosses its lead
         public float TeamLockAny = 0f;       // the seeker on someone else when it would lock that much faster (0 to 1); 0: never
         public int TeamShots = 9;            // the most missiles the team has on one jet
