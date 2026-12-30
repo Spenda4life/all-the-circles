@@ -1,7 +1,7 @@
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// What makes a Hard bot: the numbers evolved over the bot campaign, on top of <see cref="BotNumbers"/>. RR. is for a rate jet
+    /// What makes a Hard bot, and Medium but for its limits (BotLevels): the numbers evolved over the bot campaign, on top of <see cref="BotNumbers"/>. RR. is for a rate jet
     /// against a rate jet, RX. rate against radius, XR. and XX. the same for a radius jet; T in front: in a match of teams, on top of those.
     /// Written by tools/Arena/port.py on branch bot-generations, not by hand.
     /// </summary>

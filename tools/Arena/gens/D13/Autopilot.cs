@@ -92,7 +92,7 @@ namespace AllTheCircles.Gens.D13
         /// the wings come nearly level and small errors are pulled or pushed out, or banked out sideways. The pull stops at
         /// <see cref="FlyByWire.WorkAlpha"/> unless it is <paramref name="deep"/>.
         /// </summary>
-        public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue, bool deep = false)
+        public static void Steer(Aircraft a, Vector3 worldDir, ref ControlInput input, float maxG = float.MaxValue, bool deep = false, bool fine = false)
         {
             var b = a.Body;
             var fbw = b.Fbw;
@@ -107,9 +107,9 @@ namespace AllTheCircles.Gens.D13
             // Close to the nose there is no rudder to slide it the last degree sideways (#115): bank a little toward the error
             // instead, so the lift curves the path across, as much as turns it out in about FineAimTime.
             float sideways = MathF.Atan2(local.X, Math.Max(local.Z, 1e-3f));
-            float fineBank = MathF.Atan(sideways * Math.Max(b.Speed, 40f) / (SimMath.G * FineAimTime));
-            float level = steep ? 0f : -bank + SimMath.Clamp(fineBank, -FineAimBank, FineAimBank);
-            float rollErr = push ? level : SimMath.Lerp(level, toTarget, SimMath.InverseLerp(1.5f * SimMath.Deg2Rad, 6f * SimMath.Deg2Rad, off));
+            float fineBank = MathF.Atan(sideways * Math.Max(b.Speed, 40f) / (SimMath.G * (fine ? Cfg.Now.ShotBankTime : FineAimTime)));
+            float level = steep ? 0f : -bank + SimMath.Clamp(fineBank, -(fine ? Cfg.Now.ShotBank : FineAimBank), fine ? Cfg.Now.ShotBank : FineAimBank);
+            float rollErr = push ? level : SimMath.Lerp(level, toTarget, SimMath.InverseLerp((fine ? Cfg.Now.ShotRollFrom : 1.5f) * SimMath.Deg2Rad, (fine ? Cfg.Now.ShotRollFull : 6f) * SimMath.Deg2Rad, off));
             if (rollErr > MathF.PI) rollErr -= 2f * MathF.PI;
             if (rollErr < -MathF.PI) rollErr += 2f * MathF.PI;
             // On its back with the target above the horizon (rolling upright to climb, or out of a dive), half a turn either
@@ -120,7 +120,7 @@ namespace AllTheCircles.Gens.D13
 
             float q = 0.5f * Atmosphere.Density(a.Altitude) * b.Speed * b.Speed;
             float rollScale = fbw.RollRate * (0.45f + 0.55f * SimMath.Clamp01(q / 4000f));
-            input.Roll = Unshape(SimMath.Clamp(rollErr * Cfg.Now.RollGain / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
+            input.Roll = Unshape(SimMath.Clamp(rollErr * (fine ? Cfg.Now.ShotRoll : Cfg.Now.RollGain) / Math.Max(rollScale, 0.1f), -1f, 1f), fbw.StickExpo);
 
             // Pull: the nose error in the lift plane, asked as a turn rate, turned into g. Less while the wings are still rolling.
             float v = Math.Max(b.Speed, 40f);
@@ -130,7 +130,7 @@ namespace AllTheCircles.Gens.D13
             if (local.Z < 0f) inPlane = MathF.PI * 0.5f; // behind: pull as hard as allowed
             float hold = SimMath.Clamp(a.Up.Y, 0.3f, 1.2f);
             float gTop = Math.Min(maxG, fbw.MaxG);
-            float want = Cfg.Now.TurnGain * inPlane * v / SimMath.G;
+            float want = (fine ? Cfg.Now.ShotGain : Cfg.Now.TurnGain) * inPlane * v / SimMath.G;
             float pitch;
             if (push)
                 pitch = -Math.Min(1f, -want / Math.Max(hold - fbw.MinG, 0.5f));
