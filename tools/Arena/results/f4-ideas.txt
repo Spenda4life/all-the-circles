@@ -1,0 +1,10 @@
+base TP5@/tmp/w/C1.txt
+against P5@/tmp/w/P5.txt
+snap TeamSnap=1
+lockany/small TeamLockAny=0.1
+lockany/large TeamLockAny=0.35
+choose/some TeamChoose=0.5
+choose/much TeamChoose=1.5
+see TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+angle TeamAngle=0.6
+cool TeamCool=1
