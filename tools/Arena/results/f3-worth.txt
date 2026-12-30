@@ -1,0 +1,22 @@
+TP5@/tmp/w/B5.txt, 2v2, 3000 matches from 36000: with nothing on 61.7 ±7.8, over all 55.1
+  way/straightlow          +4.0 ±3.5 *  OwnSide=0,OwnBehindRate=0,OwnBehindRadius=0,OwnRear=0
+  see/guns                 +1.7 ±4.9    TeamSee=4000,TeamLocked=0
+  see/all                  +1.4 ±4.8    TeamSee=4000
+  see/wary                 +4.8 ±4.9    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  help/some                -1.4 ±4.3    TeamHelp=0.4
+  help/much                -4.1 ±4.2    TeamHelp=1.2
+  busy/half                -2.5 ±4.2    TeamBusy=0.5
+  busy/full                -3.9 ±4.3    TeamBusy=1
+  angle/some               +4.3 ±4.2 *  TeamAngle=0.5
+  angle/much               +3.3 ±4.2    TeamAngle=2
+  focus/gang               -4.3 ±4.3    TeamFocus=0.35
+  focus/spread             -5.5 ±4.3 *  TeamSort=3
+  save                     -2.0 ±3.5    TeamSave=0.4
+  threat/face              -4.5 ±4.2 *  TeamThreat=0.6
+  threat/face2             -3.6 ±4.3    TeamThreat=0.35,TeamThreatRange=5000
+  stick                    -0.8 ±3.5    TeamStick=0.5
+  hurt                     -1.2 ±3.5    TeamHurt=0.3
+  shots                    -0.1 ±3.5    TeamShots=1
+  leave/7                  -2.0 ±3.5    TeamLeave=7000,TeamLeaveNose=90
+765 s
+done
