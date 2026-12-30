@@ -181,6 +181,8 @@ namespace AllTheCircles.Gens.P12
         // The autopilot's hands
         public float GroundRoll = 0f, GroundHold = 15f; // m: more height over the ground the watch wants the more the jet is on its back; what another way out must be better by
         public bool GroundOver = false;   // the ground watch pulls with the limiter off, and counts on it
+        public bool GroundSpare = false;  // it pulls with the limiter off but counts only on the limited pull: the rest is margin
+        public float GroundSpareSpeed = 0.5f; // x best turn speed: slower, it stays on the limiter: past it a slow jet only loses the speed it needs to climb away
         public bool DodgeOver = false;    // a dodge pulls with the limiter off
         public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
         public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
