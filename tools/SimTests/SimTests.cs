@@ -704,15 +704,22 @@ namespace AllTheCircles.Tests
             me.Frozen = true;
             var them = T.Jet(w, 1, new Vector3(-250, 5000, 400), SimMath.Right, 220f, new FixedPilot()); // inside the gun's reach
             int hits = 0;
-            T.Run(w, 2.5f, () => // to the overheat and the last round's flight
+            var g = WeaponDefs.Gun;
+            var (spread, tight) = (g.SpreadRadians, g.TightSpread);
+            g.SpreadRadians = g.TightSpread = 0f; // the lead alone, not the cone
+            try
             {
-                Vector3 aim = Gunnery.Aim(me, them, out _);
-                me.Rotation = SimMath.LookRotation(aim, SimMath.Up);
-                pilot.Input.FireGun = true;
-                hits += w.Events.Count(e => e.Type == SimEventType.GunHit);
-                w.Events.Clear();
-            });
-            Assert.That(hits, Is.InRange(13, 20), "from about 1,500 ft, and a dead jet takes no more");
+                T.Run(w, 2.5f, () => // to the overheat and the last round's flight
+                {
+                    Vector3 aim = Gunnery.Aim(me, them, out _);
+                    me.Rotation = SimMath.LookRotation(aim, SimMath.Up);
+                    pilot.Input.FireGun = true;
+                    hits += w.Events.Count(e => e.Type == SimEventType.GunHit);
+                    w.Events.Clear();
+                });
+            }
+            finally { (g.SpreadRadians, g.TightSpread) = (spread, tight); }
+            Assert.That(hits, Is.InRange(10, 11), "ten kill, and a dead jet takes no more");
             Assert.That(them.Alive, Is.False);
         }
 

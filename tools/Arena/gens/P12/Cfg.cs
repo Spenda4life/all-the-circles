@@ -18,10 +18,12 @@ namespace AllTheCircles.Gens.P12
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = 8000f;
+        public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 on the growl, as a player can
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
         public float DodgeEarly = 0.15f;  // s before that last moment
+        public float AloneDodgeMiss = 0f; // m: the same room in a free-for-all, if more: there are more jets to meet, and two that collide only help the rest
         public float MinClearance = 350f;
         public float SlowUnloadShare = 0.6f;
         public float SlowUnloadHeight = 1500f;
