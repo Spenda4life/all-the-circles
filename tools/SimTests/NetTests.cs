@@ -270,6 +270,7 @@ namespace AllTheCircles.Tests
             var spent = nm.Server.Aircraft[0];
             spent.Missiles = 0;
             spent.Flares = 10;
+            spent.Bombs = 1; // the only store with weight and drag
             spent.UpdateStores();
             for (int i = 0; i < 30; i++) nm.Step();
             foreach (var c in nm.Clients)
