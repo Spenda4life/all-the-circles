@@ -117,7 +117,7 @@ namespace AllTheCircles.Gens.T10
         // trapped and until when it runs.
         private int _circleFoe = -1;
         private float _way, _settleAt, _same, _firstPass, _wasClosing, _wrongFor, _trappedFor, _escapeUntil;
-        private bool _limiterOff, _over;
+        private bool _limiterOff, _over, _brake;
         private float _dark; // how far its own sight has gone, as a player's screen would show
         // The jet a slashing bot is fighting and when it last saw it: running, it keeps the tally a moment out of sight.
         private Aircraft _tally;
@@ -229,6 +229,7 @@ namespace AllTheCircles.Gens.T10
                 input.Pitch = MathF.Pow(SimMath.Clamp((most - centred) / Math.Max(me.Body.Fbw.MaxG - centred, 0.5f), 0.05f, 1f), 1f / Math.Max(me.Body.Fbw.StickExpo, 0.1f));
             }
             _over = false;
+            bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
             if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
@@ -238,7 +239,8 @@ namespace AllTheCircles.Gens.T10
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
+                if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
+                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
@@ -711,9 +713,9 @@ namespace AllTheCircles.Gens.T10
                 out Vector3 want, out bool pull, out float g, out burner);
             speed = burner ? 1000f : me.BestTurnSpeed * 1.05f;
             maxG = g < 0f ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : g;
-            _over = mv >= Foresight.Move.OverLead;
+            _over = Foresight.IsOver(mv); _brake = Foresight.Brakes(mv);
             bool shot = d < 1300f && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
-            if (mv is Foresight.Move.Lead or Foresight.Move.OverLead || shot)
+            if (mv is Foresight.Move.Lead or Foresight.Move.OverLead or Foresight.Move.BrakeLead || shot)
             {
                 Wobble(w);
                 _deep = shot;

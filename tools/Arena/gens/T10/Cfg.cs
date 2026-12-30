@@ -141,6 +141,7 @@ namespace AllTheCircles.Gens.T10
         public float PlanFade = 4f;       // s: what comes later counts less
         public float PlanWary = 0.4f;     // 0 to 1: how much the worse of the enemy's two answers counts over their mean
         public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
+        public float PlanBrake = 0f;      // looks at moves that slow down too, at idle with the speed brake out, above this share of the best turn speed (0 never)
         public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
         public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
