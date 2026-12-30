@@ -7,8 +7,8 @@ namespace AllTheCircles.Sim
     /// <summary>
     /// The SAM sites that end a match (owner, 2026-12-24, 2026-12-29 and 2026-12-30). They come up one at a time and stay where they
     /// are. The map is rings round the arena's middle, each filling on a clock of its own (<see cref="SimConfig.SamFirst"/>): the
-    /// outermost at once and fast, the inner ones later and slowly, and none near the middle. In its ring a site comes up at random where
-    /// it shares little of its reach with any other (<see cref="SimConfig.SamOverlap"/>), likelier the farther that is from any; with no such place left the ring is done. A jet within a site's reach and sight is fired at (<see cref="World"/>),
+    /// outermost at once and fast, the inner ones later and slowly, and the ground round the middle once nowhere else fits one. In its ring a site comes up at random where
+    /// it shares little of its reach with any other (<see cref="SimConfig.SamOverlap"/>), likelier the farther that is from any; with no such place left the ring is full. A jet within a site's reach and sight is fired at (<see cref="World"/>),
     /// and the more sites have it the faster; one that hides or leaves is hunted (<see cref="Hunted"/>). Where they are
     /// follows from the seed and the clock, so online, in a replay and in the debrief nothing has to be sent, but for the hunting
     /// ones, which ride in the snapshot. They can't be destroyed: they are the match's only clock.
@@ -60,10 +60,10 @@ namespace AllTheCircles.Sim
         /// (<see cref="World"/>), on the highest ground near it that sees it.
         /// </summary>
         public static bool Hunted(World w, Vector3 position, float time) =>
-            Out(w, time) && (time >= HuntTime || Math.Max(Math.Abs(position.X), Math.Abs(position.Z)) > Edge);
+            Out(w, time) && (time >= HuntTime(w) || Math.Max(Math.Abs(position.X), Math.Abs(position.Z)) > Edge);
 
-        /// <summary>From when every jet none fires at is hunted.</summary>
-        public static float HuntTime => SimConfig.SamHuntTime;
+        /// <summary>When the last site of the rings is up: from then on every jet none fires at is hunted.</summary>
+        public static float HuntTime(World w) => w.SamPlan[^1].Since;
 
         /// <summary>From the middle to the map's edge, m: past it the ground repeats.</summary>
         public const float Edge = Flight.Terrain.Tile / 2f;
@@ -79,16 +79,18 @@ namespace AllTheCircles.Sim
             int rings = SimConfig.SamFrom.Length;
             float apart = Apart(SimConfig.SamOverlap) * SimConfig.SamReach / cell;
             int least = Math.Max(1, (int)MathF.Ceiling(apart * apart));
-            var ring = new int[side * side]; // rings: too near the middle for any
+            var ring = new int[side * side];
             var near = new int[side * side];
             for (int c = 0; c < ring.Length; c++)
             {
                 float x = (c % side - half) * cell, z = (c / side - half) * cell;
-                while (ring[c] < rings && x * x + z * z < SimConfig.SamFrom[ring[c]] * SimConfig.SamFrom[ring[c]]) ring[c]++;
+                while (x * x + z * z < SimConfig.SamFrom[ring[c]] * SimConfig.SamFrom[ring[c]]) ring[c]++;
                 near[c] = far;
             }
             var draw = new SimRandom(seed ^ 0x1b873593);
-            var due = (float[])SimConfig.SamFirst.Clone();
+            var due = new float[rings];
+            SimConfig.SamFirst.CopyTo(due, 0);
+            due[^1] = float.PositiveInfinity; // until all the others are full
             var plan = new List<(Vector3, float)>();
             while (plan.Count < SimConfig.SamMost)
             {
@@ -100,7 +102,12 @@ namespace AllTheCircles.Sim
                 ulong Weight(int c) => ring[c] == k && near[c] >= least ? (ulong)near[c] * (ulong)near[c] : 0;
                 ulong all = 0;
                 for (int c = 0; c < ring.Length; c++) all += Weight(c);
-                if (all == 0) { due[k] = float.PositiveInfinity; continue; }
+                if (all == 0)
+                {
+                    due[k] = float.PositiveInfinity;
+                    if (k != rings - 1 && Array.TrueForAll(due, float.IsPositiveInfinity)) due[^1] = time;
+                    continue;
+                }
                 ulong pick = ((ulong)draw.NextUInt() << 32 | draw.NextUInt()) % all;
                 int at = 0;
                 for (ulong w; pick >= (w = Weight(at)); at++) pick -= w;
@@ -210,9 +217,9 @@ namespace AllTheCircles.Sim
         public static bool Haven(World w, float time, out Vector3 haven)
         {
             haven = Vector3.Zero;
-            if (time >= HuntTime) return false;
             int up = Up(w, time);
             if (up == 0) return true;
+            if (time >= HuntTime(w)) return false;
             if (!w.SamHavens.TryGetValue(up, out var found))
             {
                 // As it is when the newest comes up, so every copy of the match finds the same one whenever it asks.

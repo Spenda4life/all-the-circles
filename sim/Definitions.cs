@@ -275,14 +275,14 @@ namespace AllTheCircles.Sim
         // Match
         // SAM sites (SamSites; owner, 2026-12-30): the map is rings round the arena's middle, the outermost going to the map's edge. Each gets
         // its first site at a time of its own and then one every so often, while there is a place for one whose reach would
-        // overlap no other's by more than SamOverlap. Nothing comes up nearer the middle than the innermost. A match has no other clock. A first time of
+        // overlap no other's by more than SamOverlap. The innermost, round the middle,
+        // opens only when nowhere else fits one. A match has no other clock. A first time of
         // infinity: that ring gets none. Bounds pinned by SamTests.
-        public static readonly float[] SamFrom = { 46300f, 27780f, 18520f }; // m from the middle: 25, 15 and 10 NM
-        public static readonly float[] SamFirst = { 15f, 60f, 300f };        // s
-        public static readonly float[] SamEvery = { 15f, 60f, 120f };        // s
-        public static float SamOverlap = 0.15f;       // share of its reach a site may have in common with another (owner, 2026-12-30: "say 15% area")
+        public static readonly float[] SamFrom = { 46300f, 27780f, 18520f, 0f }; // m from the middle: 25, 15 and 10 NM
+        public static readonly float[] SamFirst = { 15f, 60f, 300f };           // s
+        public static readonly float[] SamEvery = { 15f, 60f, 120f, 120f };     // s
+        public static float SamOverlap = 0.2f;        // share of its reach a site may have in common with another (owner, 2026-12-30)
         public const int SamMost = 120;               // sites at most: the map is full long before
-        public static float SamHuntTime = 660f;       // s: from here on a jet that none fires at is hunted wherever it is (SamSites.Hunted)
         public const float SamWarn = 10f;        // s before one comes up that the TSD shows it and bots know of it
         public const int SamHunters = 4;              // sites at most, that come up near a jet that hides or leaves (SamSites.Hunted)...
         public static float SamHuntAfter = 15f;       // ...after this long without a missile fired at it (s); then the oldest moves

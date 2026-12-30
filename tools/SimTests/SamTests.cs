@@ -15,33 +15,43 @@ namespace AllTheCircles.Tests
     {
         private static float Out(Vector3 at) => at.Length() / 1852f; // NM
 
-        private static int Ring(Vector3 at) => at.LengthSquared() >= SimConfig.SamFrom[0] * SimConfig.SamFrom[0] ? 0 : at.LengthSquared() >= SimConfig.SamFrom[1] * SimConfig.SamFrom[1] ? 1 : 2;
+        private static int Ring(Vector3 at)
+        {
+            int k = 0;
+            while (at.LengthSquared() < SimConfig.SamFrom[k] * SimConfig.SamFrom[k]) k++;
+            return k;
+        }
 
         /// <summary>
-        /// Owner, 2026-12-30: past 25 NM one every 15 s, 15 to 25 NM every minute, 10 to 15 NM the first at 5:00 and then every 2 minutes,
-        /// none nearer the middle, and in a ring where no more fit it stops.
+        /// Owner, 2026-12-30: past 25 NM one every 15 s, 15 to 25 NM every minute, 10 to 15 NM the first at 5:00 and then every 2 minutes. In a
+        /// ring where no more fit it stops, and "once there are no more valid sites then the center can be used".
         /// </summary>
         [Test]
-        public void EachRingFillsOnItsOwnClock()
+        public void EachRingFillsOnItsOwnClockAndTheMiddleLast()
         {
             float[] first = { 15f, 60f, 300f }, every = { 15f, 60f, 120f };
             for (int seed = 1; seed <= 40; seed++)
             {
-                var up = new int[3];
+                var up = new int[4];
                 foreach (var (at, since) in new World(seed).SamPlan)
                 {
                     int ring = Ring(at);
-                    Assert.That(since, Is.EqualTo(first[ring] + every[ring] * up[ring]++), $"seed {seed}: ring {ring}");
-                    Assert.That(Out(at), Is.GreaterThanOrEqualTo(9.99f));
+                    if (ring < 3)
+                    {
+                        Assert.That(since, Is.EqualTo(first[ring] + every[ring] * up[ring]), $"seed {seed}: ring {ring}");
+                        Assert.That(up[3], Is.Zero, $"seed {seed}: the middle's come last");
+                    }
+                    up[ring]++;
                     Assert.That(Math.Max(Math.Abs(at.X), Math.Abs(at.Z)), Is.LessThanOrEqualTo(SamSites.Edge));
                 }
-                Assert.That(up[0], Is.InRange(10, 20), $"seed {seed}");
-                Assert.That(up[1], Is.InRange(4, 9), $"seed {seed}");
-                Assert.That(up[2], Is.InRange(1, 4), $"seed {seed}");
+                Assert.That(up[0], Is.InRange(10, 22), $"seed {seed}");
+                Assert.That(up[1], Is.InRange(4, 11), $"seed {seed}");
+                Assert.That(up[2], Is.InRange(1, 5), $"seed {seed}");
+                Assert.That(up[3], Is.InRange(1, 3), $"seed {seed}");
             }
         }
 
-        /// <summary>Owner, 2026-12-30: two sites share at most 15% of what each reaches, and they come up until there is nowhere left for one.</summary>
+        /// <summary>Owner, 2026-12-30: two sites share at most a set part of what each reaches, and they come up until there is nowhere left for one.</summary>
         [Test]
         public void TheyOverlapLittleAndFillWhatIsLeft()
         {
@@ -50,7 +60,7 @@ namespace AllTheCircles.Tests
             for (float x = -1f; x <= 1f; x += 0.01f)
                 for (float z = -1f; z <= 1f; z += 0.01f)
                     if (x * x + z * z <= 1f) { one++; if ((x - apart) * (x - apart) + z * z <= 1f) both++; }
-            Assert.That((float)both / one, Is.EqualTo(0.15f).Within(0.005f));
+            Assert.That((float)both / one, Is.EqualTo(SimConfig.SamOverlap).Within(0.005f));
             Assert.That(SamSites.Apart(0f), Is.EqualTo(2f).Within(0.01f));
             Assert.That(SamSites.Apart(1f), Is.Zero.Within(0.01f));
 
@@ -64,7 +74,7 @@ namespace AllTheCircles.Tests
                     for (float z = -51000f; z <= 51000f; z += 1000f)
                     {
                         var p = new Vector3(x, 0f, z);
-                        if (p.Length() >= SimConfig.SamFrom[^1]) Assert.That(Array.Exists(plan, s => Vector3.Distance(s.At, p) < apart + 1f), $"seed {seed}: one more fits at {p}");
+                        Assert.That(Array.Exists(plan, s => Vector3.Distance(s.At, p) < apart + 1f), $"seed {seed}: one more fits at {p}");
                     }
             }
         }
@@ -115,15 +125,15 @@ namespace AllTheCircles.Tests
         [Test]
         public void DefaultsStayInsideTheBounds()
         {
-            Assert.That(SamSites.HuntTime, Is.LessThanOrEqualTo(660f), "nowhere is safe from 11 minutes on");
             for (int seed = 1; seed <= 40; seed++)
             {
                 var w = new World(seed);
-                Assert.That(SamSites.Room(w, Vector3.Zero, 3600f), Is.GreaterThan(0f), "the middle is free");
-                Assert.That(SamSites.Haven(w, SamSites.HuntTime - 1f, out _), "there is room somewhere until then");
-                Assert.That(SamSites.Haven(w, SamSites.HuntTime, out _), Is.False);
+                Assert.That(SamSites.HuntTime(w), Is.LessThanOrEqualTo(960f), "nowhere is safe from 16 minutes on");
+                Assert.That(SamSites.Room(w, Vector3.Zero, 420f), Is.GreaterThan(0f), "the middle is free at first");
+                Assert.That(SamSites.Haven(w, SamSites.HuntTime(w) - 1f, out _), "there is room somewhere until then");
+                Assert.That(SamSites.Haven(w, SamSites.HuntTime(w), out _), Is.False);
                 foreach (float r in new[] { 0f, 10000f, 40000f })
-                    Assert.That(SamSites.Hunted(w, new Vector3(r, 0f, 0f), SamSites.HuntTime), "wherever a jet is, one comes for it");
+                    Assert.That(SamSites.Hunted(w, new Vector3(r, 0f, 0f), SamSites.HuntTime(w)), "wherever a jet is, one comes for it");
                 Assert.That(SamSites.Hunted(w, new Vector3(40000f, 0f, 0f), 200f), Is.False);
                 Assert.That(SamSites.Hunted(w, new Vector3(0f, 0f, SamSites.Edge + 1f), 200f), "nobody leaves the map");
             }
@@ -167,7 +177,8 @@ namespace AllTheCircles.Tests
 
         private static Aircraft Fly(float out_, bool dodge, float seconds, out int fired, out int beaten)
         {
-            var w = new World(1) { Time = SamSites.HuntTime };
+            var w = new World(1);
+            w.Time = SamSites.HuntTime(w);
             var a = w.Spawn(AircraftType.RateJet, 0, SimMath.Forward * out_ + new Vector3(0, 4000f, 0), SimMath.Forward, 250f, new Runner { Way = SimMath.Forward, Dodge = dodge });
             T.Park(w, 1).Position = new Vector3(0, 60000f, 0); // out of it all
             fired = beaten = 0;
@@ -182,7 +193,7 @@ namespace AllTheCircles.Tests
                 }
                 w.Events.Clear();
             }
-            TestContext.Out.WriteLine($"from {out_} m, dodge {dodge}: alive {a.Alive} at {w.Time - SamSites.HuntTime:0.0} s, fired {fired}, beaten {beaten}, flares {a.Flares}, {SimMath.Flat(a.Position).Length()} m out, {a.DeathCause}");
+            TestContext.Out.WriteLine($"from {out_} m, dodge {dodge}: alive {a.Alive} at {w.Time - SamSites.HuntTime(w):0.0} s, fired {fired}, beaten {beaten}, flares {a.Flares}, {SimMath.Flat(a.Position).Length()} m out, {a.DeathCause}");
             return a;
         }
 
@@ -237,7 +248,8 @@ namespace AllTheCircles.Tests
         {
             int Fired(bool above)
             {
-                var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+                var w = new World(1, Terrain.Shared);
+            w.Time = SamSites.HuntTime(w);
                 Vector3 at = BehindAMountain(w, w.Time);
                 if (above) at.Y += 5000f;
                 var a = T.Jet(w, 0, at, SimMath.Forward, 0f);
@@ -283,7 +295,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AJetTheGroundHidesGetsATruckOfItsOwn()
         {
-            var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+            var w = new World(1, Terrain.Shared);
+            w.Time = SamSites.HuntTime(w);
             var a = T.Jet(w, 0, BehindAMountain(w, w.Time), SimMath.Forward, 0f);
             a.Frozen = true;
             T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
@@ -342,7 +355,7 @@ namespace AllTheCircles.Tests
                 {
                     w.Tick(SimConfig.Dt);
                     foreach (var e in w.Events)
-                        if (e.Type == SimEventType.Kill && w.Time < SamSites.HuntTime && w.Get(e.TargetId).DeathCause == World.SamKill) caught++;
+                        if (e.Type == SimEventType.Kill && w.Time < SamSites.HuntTime(w) && w.Get(e.TargetId).DeathCause == World.SamKill) caught++;
                     w.Events.Clear();
                 }
                 return StateHash.Fold(w).Value;

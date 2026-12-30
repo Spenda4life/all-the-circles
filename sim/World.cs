@@ -66,7 +66,7 @@ namespace AllTheCircles.Sim
             get
             {
                 float[] first = SimConfig.SamFirst, every = SimConfig.SamEvery;
-                int rule = System.HashCode.Combine(SimConfig.SamReach, SimConfig.SamOverlap, first[0], first[1], first[2], every[0], every[1], every[2]);
+                int rule = System.HashCode.Combine(System.HashCode.Combine(SimConfig.SamReach, SimConfig.SamOverlap), first[0], first[1], first[2], every[0], every[1], every[2], every[3]);
                 if (_samPlan == null || rule != _samRule)
                 {
                     _samRule = rule;

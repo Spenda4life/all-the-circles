@@ -274,7 +274,7 @@ Tally RunMatch(World w, bool swap, int seed = 0)
     {
         t.Decided++;
         if (w.Time >= SimConfig.SamFirst[2]) t.DecidedAtSamStart++;
-        if (w.Time >= SamSites.HuntTime) t.DecidedAtSamStop++;
+        if (SamSites.Used(w) && w.Time >= SamSites.HuntTime(w)) t.DecidedAtSamStop++;
     }
     int row = swap ? 1 : 0;
     t.RowSurvivors += w.AliveCount(row);
@@ -440,7 +440,7 @@ void RunMatrix(string title, string[] names, int[] sizes, Action<World, int, int
             report.Add($"{title} {size}v{size}", "all pairings", all);
             float Pct(int n) => all.Decided == 0 ? 0f : 100f * n / all.Decided;
             Console.WriteLine($"all pairings: {all.TimedOut} timeouts in {all.Matches}; killed by the SAMs {all.RingKills}; " +
-                $"decided matches still running when the first SAM site comes up within 15 NM of the middle ({SimConfig.SamFirst[2]:0} s) {Pct(all.DecidedAtSamStart):0}%, when the middle has one ({SamSites.HuntTime:0} s) {Pct(all.DecidedAtSamStop):0}%");
+                $"decided matches still running when the first SAM site comes up within 15 NM of the middle ({SimConfig.SamFirst[2]:0} s) {Pct(all.DecidedAtSamStart):0}%, when the last one is up {Pct(all.DecidedAtSamStop):0}%");
         }
 
         // CRASHES=1: every crash, under the pairing it happened in (#60).
