@@ -131,3 +131,5 @@ P12@G11 passes all three rules. Offensive:defensive % of the time within 3 km in
 P12@G13 = G12 with rr-g13 (evolve-rr phase 13), xx-p3 (evolve-xx: arms and plan), rx-g13 (plan evolved 22 min here from G12). XR as G12: the helper's phase 9 is level with it. V G12, three blocks:
 58.5 ±2.7 of 1,200, 55.3 ±4.0 of 600; 2v2 52.5 ±8.6 of 80 (thin); v S6 88.0 ±4.0 of 300; against itself 4 collisions in 300. RX v G12's radius jet 46 (G12's own rate jet 36).
 New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 compared).
+- RX on the new guns (newguns.axes from G13n, 25 min, step 0.14, ARENA_POS 0.3; tuned/rx-ng1.txt): league, 60 fights a foe, [55, 55, 39, 48, 99] to [68, 71, 59, 61, 92] v G13n twice, beat-mixed-xr5,
+  xr-from-xx and S9. Before the 2 NM awareness was merged.
