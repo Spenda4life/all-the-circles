@@ -222,6 +222,8 @@ namespace AllTheCircles.Gens.P12
     {
         public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
+        public float PointBlank = 0f;      // m: nearer than this any missile with a lock of PointLock goes, whatever the numbers below say: a second from the pass there is no time to answer it
+        public float PointLock = 20f;
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept
