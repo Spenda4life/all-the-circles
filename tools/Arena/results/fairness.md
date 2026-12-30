@@ -133,7 +133,7 @@ The campaign's limit is 5 of 100 fights. 900 fights each, seeds 6,400,000.
 | All but the delay | **50.0 ±0.0** | 900 | 50 ±6 | 50 ±6 | 53 ±8 | 47 ±8 | 5.1 | 4:4 | 334:334 | 91:91 | 4:4 |
 | All but the delay and the stick limit | **50.0 ±0.0** | 900 | 50 ±6 | 50 ±6 | 42 ±8 | 58 ±8 | 2.4 | 4:4 | 341:341 | 97:97 | 5:5 |
 
-Two that dodge earlier or wider, and the sets without the delay (the first of them 1,800 fights, seeds 6,800,000 and 6,900,000), against the unchanged G15 (900 fights, seeds 6,500,000 and 6,800,000):
+Two that dodge earlier or wider, and the sets without the delay (the last row 1,800 fights, seeds 6,800,000 and 6,900,000), against the unchanged G15 (900 fights, seeds 6,500,000 and 6,800,000):
 
 | Version | Wins of 100 | Fights | RR | XX | RX | XR | Collisions per 100 | Ground | Gun kills | Missile kills | Off:def % |
 |---|---|---|---|---|---|---|---|---|---|---|---|
