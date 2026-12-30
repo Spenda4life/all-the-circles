@@ -56,11 +56,39 @@ namespace AllTheCircles.Gens.P12
             if (w.FreeForAll || w.Aircraft.Count <= 2) return (Cfg, Cfg.For);
             int us = 0, them = 0;
             foreach (var a in w.Aircraft) if (a.Alive) { if (a.Team == me.Team) us++; else them++; }
-            if (us == 1 && them == 1 && Cfg.TeamDuel) return (Cfg, Cfg.For);
+            if (us == 1 && them == 1 && Cfg.TeamDuel >= 1 || them == 1 && Cfg.TeamDuel == 2 || us == 1 && Cfg.TeamDuel == 3) return (Cfg, Cfg.For);
             if (us < them && Cfg.Few != null) return (Cfg.Few, Cfg.ForFew);
             if (us > them && Cfg.Many != null) return (Cfg.Many, Cfg.ForMany);
             return (Cfg, Cfg.ForTeam);
         }
+
+        /// <summary>
+        /// Outnumbered and not yet in reach of a gun: run from them on the burner while they come in together, so the faster ones get ahead of
+        /// the rest, and turn on the first when the next is <see cref="Cfg.RunGap"/> behind it.
+        /// </summary>
+        private bool Strings(World w, Aircraft me, out Vector3 way)
+        {
+            way = me.Forward;
+            var c = Cfg.Now;
+            if (c.RunFar <= 0f) return false;
+            int us = 0, them = 0; float first = float.MaxValue, second = float.MaxValue; Vector3 from = Vector3.Zero;
+            foreach (var a in w.Aircraft) if (a.Alive) { if (a.Team == me.Team) us++; else them++; }
+            if (us >= them) return false;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = w.Get(id);
+                if (e == null || !e.Alive) continue;
+                float d = Vector3.Distance(e.Position, me.Position);
+                from += e.Position - me.Position;
+                if (d < first) { second = first; first = d; } else if (d < second) second = d;
+            }
+            if (second > 1e6f || first < c.RunNear || first > c.RunFar || second - first > c.RunGap) return false;
+            if (_ran > c.RunMost) return false; // not all day: the SAM sites are closing in
+            _ran += SimConfig.Dt;
+            way = Autopilot.HoldHeight(w, me, SimMath.SafeNormalize(SimMath.Flat(-from), me.Forward), 1500f);
+            return true;
+        }
+        private float _ran;
 
         /// <summary>How far from help an enemy is, 0 to 1 from 4 km.</summary>
         private static float Apart(World w, Aircraft me, Aircraft t)
@@ -389,7 +417,8 @@ namespace AllTheCircles.Gens.P12
         public float TeamSave = 1f, TeamSaveRange = 4000f; // of one with its nose on a teammate
         public float TeamRear = 1f;          // of one facing dead away from us, less the more it faces us
         public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
-        public bool TeamDuel = false;        // the last two fly by the 1v1's numbers
+        public int TeamDuel = 0;             // 1: the last two fly by the 1v1's numbers; 2: also anybody against a last enemy; 3: also the last of us against several
+        public float RunFar = 0f, RunNear = 2500f, RunGap = 1500f, RunMost = 60f; // outnumbered: string them out by running (Strings); m, m, m, s; RunFar 0: never
         public float TeamApart = 1f;         // of one 4 km or more from its nearest teammate (below 1: pick off the stragglers)
         public float TeamHurt = 1f;          // of one shot nearly to pieces
         public bool TeamCool = false;        // the burner off for anyone lining up on us

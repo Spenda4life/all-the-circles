@@ -186,6 +186,7 @@ namespace AllTheCircles.Gens.P12
             if (me.Incoming == null) { _reactingTo = -1; if (Style.Defend && me.Flares > 0 && PreFlare(w, me)) input.Flares = true; }
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
+            else if (_team && w.Airfield == null && Strings(w, me, out Vector3 away)) { desired = away; speed = 1000f; burner = true; maxG = 7f; }
             else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
             {
