@@ -190,6 +190,7 @@ helps v Gen1, the rest within the noise.
 **Take: `tuned/G17-close3.txt`** = G17-close2 with maneuvers' DefAngle 3 in RX and XR. V G17 (6,390,000) **62.2 ±2.5 of 900** (RR 50.0, XX 61.0 ±5.5, RX 77.3 ±6.7, XR 74.0 ±7.0); v Gen1 **99.1 ±0.6 of 900** (RX 99.3, XR 98.0);
 itself 600 fights: 10 collisions, 2 ground losses a side, **RX 53 to XR 47 ±10: the two jets even**; XR v S6 50.0 ±8.7 of 120; 2v2 v G17 57.5 ±6.9 of 120; 4v4 45.0 ±8.6 of 60, then 58.8 ±6.5 of 240.
 Its missile numbers evolved once more (close.axes, 8 minutes, `G17-close2-arms.txt`): v G17-close2's rate jet 49.5 (44.7) and 50.7 (48.0) of 600 each, ±4, v S6 38.8 (47.5) of 80: not proven, left out.
+XR's pass.axes once more from G17-close3 (7 minutes, ARENA_POS=0.3, `G17-close4.txt`): v close3's rate jet 50.4 ±2.9 (47.5 ±2.9) of 1,200, v S6 40.0 (48.3) of 120, Gen1 and S9 level: +2.9 with a doubtful S6, **not proven, left out**.
 
 ## Generation 16: a missile a second before the pass, and the flares that answer it (beat-mixed)
 
