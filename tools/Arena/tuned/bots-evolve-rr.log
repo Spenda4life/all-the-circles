@@ -25,3 +25,4 @@
 16:43 phase 13 is rr-g13.txt: 2v2 against G11 66.0 +-5.5 of 300, 4v4 61.5 +-6.5 of 200, 6 mid-airs in 400 against itself, S9 72.5, S6 86.7, S4 100, Gen1 99.2 (120 each)
 16:58 RR dropped: [62, 62, 51, 100, 50] -> [61, 62, 50, 100, 50] against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/beat10-rr.txt P12@tools/Arena/tuned/rr-k11.txt P10@tools/Arena/tuned/S4.txt SELF (arms.axes)
 17:02 on G12, wins only, seeds 83000: rr-g13 against G12 and S11, 600 each, see the message. Phase 14 (arms) dropped. On with ARENA_POS 0, plan then hands, S11 in the pool
+17:26 RR kept: [67, 55, 62, 99, 50] -> [75, 68, 65, 100, 57] against P12@tools/Arena/tuned/G12.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/beat10-rr.txt P10@tools/Arena/tuned/S4.txt SELF (plan.axes)
