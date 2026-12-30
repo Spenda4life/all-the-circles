@@ -36,7 +36,7 @@ namespace AllTheCircles.Arena
         {
             int dot = k.IndexOf('.');
             if (dot < 1 || dot > 3) return null;
-            string p = k[..dot], pair = dot == 3 && p[0] is ('T' or 'F' or 'M') ? p[1..] : p;
+            string p = k[..dot], pair = dot == 3 && p[0] is ('T' or 'L' or 'F' or 'M') ? p[1..] : p;
             return p is "F" or "M" || pair.Length == 2 && pair[0] is ('R' or 'X') && pair[1] is ('R' or 'X') ? p : null;
         }
 
