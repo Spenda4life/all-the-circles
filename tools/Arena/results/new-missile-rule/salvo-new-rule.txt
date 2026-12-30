@@ -1,0 +1,72 @@
+bot (in the new rule file: first G18 as is, then M18), rate jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  15  25  33  40   lock  75:  95  98  98 100   lock 150: 100 100 100 100
+   ahead   1500 m   lock  35:  40  40  50  60   lock  75:  30  60  75  65   lock 150:  95  95  95  95
+   ahead   3000 m   lock  35:   0  13  18  25   lock  75:   0  65   3  15   lock 150:  20   8  68  83
+   ahead   4500 m   lock  35:  28  50  38  33   lock  75:  75  58 100 100   lock 150:  80  93 100 100
+   astern   800 m   lock  35:   3   3   3  18   lock  75:  33  33  33  38   lock 150:  98  98  98 100
+   astern  1500 m   lock  35:   0   0  13  53   lock  75:   3   3  48 100   lock 150:  73  75 100 100
+   astern  3000 m   lock  35:   0  15  38  28   lock  75:   0  70  70  98   lock 150:   0  93 100 100
+   astern  4500 m   lock  35:   0   0   0  60   lock  75:   0   0  93 100   lock 150:   0  58 100 100
+bot (in the new rule file: first G18 as is, then M18), radius jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  68  95 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   1500 m   lock  35: 100 100 100 100   lock  75:  75  78  95 100   lock 150: 100 100 100 100
+   ahead   3000 m   lock  35: 100 100 100 100   lock  75:   5   5 100 100   lock 150:  10  28 100 100
+   ahead   4500 m   lock  35:  98 100 100 100   lock  75:   0   0 100 100   lock 150: 100 100 100 100
+   astern   800 m   lock  35:  60   8  55  93   lock  75:  60  13  98 100   lock 150: 100  93 100 100
+   astern  1500 m   lock  35:   8  15  50  65   lock  75:   8  18  63 100   lock 150:  10  28 100 100
+   astern  3000 m   lock  35:   0   0   5  80   lock  75:   0   0  95 100   lock 150:   0   3 100 100
+   astern  4500 m   lock  35:   0   0  13  93   lock  75:   0  55 100 100   lock 150:   0  83 100 100
+bot (in the new rule file: first G18 as is, then M18), rate jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  13  13  13  20   lock  75:  38  38  43  45   lock 150: 100 100 100 100
+   ahead   1500 m   lock  35:  23  45  53  53   lock  75:  50  55  53  60   lock 150:  20  33  90  95
+   ahead   3000 m   lock  35:   0  15  15  35   lock  75:   0  28  10  10   lock 150:  28   5  95  95
+   ahead   4500 m   lock  35:  35  58  28  45   lock  75:  78   8   8 100   lock 150:  10   0 100 100
+   astern   800 m   lock  35:   0   0   0  10   lock  75:   5   5   5   5   lock 150:  25  28  28  48
+   astern  1500 m   lock  35:   0   0  20  40   lock  75:   0   3  40 100   lock 150:  13 100 100 100
+   astern  3000 m   lock  35:   0  23  20  13   lock  75:   0  15  20 100   lock 150:  70 100 100 100
+   astern  4500 m   lock  35:   0   0   0   0   lock  75:   0   0  95 100   lock 150:   0  73 100 100
+bot (in the new rule file: first G18 as is, then M18), radius jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  28  68  78  83   lock  75:  43  83  93 100   lock 150:  63  85 100 100
+   ahead   1500 m   lock  35:  55  80  88  95   lock  75:  65  15  60  98   lock 150:  78  68 100 100
+   ahead   3000 m   lock  35:  60  75  75  75   lock  75:   0   0  98 100   lock 150:   5   5 100 100
+   ahead   4500 m   lock  35:  78  95  95 100   lock  75:   0   0 100 100   lock 150:   0  15 100 100
+   astern   800 m   lock  35:  60   8  55  93   lock  75:  60  13  95 100   lock 150: 100  98  98 100
+   astern  1500 m   lock  35:   5  23  48  65   lock  75:  10  18  65 100   lock 150:  95 100 100 100
+   astern  3000 m   lock  35:   0   0   3  80   lock  75:   0   0  98 100   lock 150:   0  18 100 100
+   astern  4500 m   lock  35:   0   0   0  75   lock  75:   0   0 100 100   lock 150:   0  78 100 100
+flares, straight on, rate jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   1500 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   3000 m   lock  35:   0   0 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   4500 m   lock  35:  55  80 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern   800 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  1500 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  3000 m   lock  35:   0   0 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  4500 m   lock  35:   0   0 100 100   lock  75:   0 100 100 100   lock 150:   0 100 100 100
+flares, straight on, radius jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   1500 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   3000 m   lock  35:   0   0 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   ahead   4500 m   lock  35:  43  55 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern   800 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  1500 m   lock  35: 100 100 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  3000 m   lock  35:   0   0 100 100   lock  75: 100 100 100 100   lock 150: 100 100 100 100
+   astern  4500 m   lock  35:   0   0 100 100   lock  75:   0 100 100 100   lock 150:   0 100 100 100
+flares and hard turn, rate jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  93  93  93  93   lock  75:  95  95  95  95   lock 150:  95  95  95  98
+   ahead   1500 m   lock  35:   0   0   5  25   lock  75:   0   0  43 100   lock 150: 100 100 100 100
+   ahead   3000 m   lock  35:   0   0   0   0   lock  75:   0   0   0  73   lock 150:   0   0 100 100
+   ahead   4500 m   lock  35:   0   0   0   8   lock  75:   0   0   0 100   lock 150:   0   0 100 100
+   astern   800 m   lock  35:   0   0   0   0   lock  75:   0   0   0  45   lock 150:  18  68  68  95
+   astern  1500 m   lock  35:   0   0   0   0   lock  75:   0   0   0  85   lock 150:   0   0  65 100
+   astern  3000 m   lock  35:   0   0   0   0   lock  75:   0   0   0  70   lock 150:   0   0 100 100
+   astern  4500 m   lock  35:   0   0   0  10   lock  75:   0   0  15  60   lock 150:   0   0 100 100
+flares and hard turn, radius jet: killed of 100 by 1 / 2 / 3 / 4 missiles
+   ahead    800 m   lock  35:  80  80  80  83   lock  75:  95  95  95  98   lock 150:  95  95  95 100
+   ahead   1500 m   lock  35:   0   0   0  53   lock  75:  13  13  68 100   lock 150: 100 100 100 100
+   ahead   3000 m   lock  35:   0   0   0   0   lock  75:   0   0   0  95   lock 150:   0   0 100 100
+   ahead   4500 m   lock  35:   0   0   0  38   lock  75:   0   0  60 100   lock 150:   0   0 100 100
+   astern   800 m   lock  35:   0   0   0   5   lock  75:   0   0   0  85   lock 150:  63  85  90 100
+   astern  1500 m   lock  35:   0   0   0   0   lock  75:   0   0   0  85   lock 150:   0  20  88 100
+   astern  3000 m   lock  35:   0   0   0   0   lock  75:   0   0   0  88   lock 150:   0   3  98 100
+   astern  4500 m   lock  35:   0   0   0   0   lock  75:   0   0  38  60   lock 150:   0   0 100 100

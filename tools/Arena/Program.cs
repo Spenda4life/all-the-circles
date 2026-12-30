@@ -40,6 +40,7 @@ switch (a[0])
 {
     case "vs": Versus.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv, terrain, threads); break;
     case "habits": Habits.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 10, from, jets, terrain, threads); break;
+    case "salvo": Salvo.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 50, from, terrain); break;
     case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads, jets); break;
     case "crashes": Crashes.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 200, from, jets, terrain, int.Parse(Opt("last", "9"))); break;
     case "balance":

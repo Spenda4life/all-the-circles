@@ -1,0 +1,62 @@
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   rate v rate       50.0 ±4.0 
+   kills by gun 249:249  missile 35:35 | lost to ground 4:4  SAM 0:0  mid-air 24:24 (with a teammate 0:0) | missiles fired 402:402  gun hits 3851:3851 | median 90 s
+37 s
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   radius v radius   50.0 ±4.0 
+   kills by gun 39:39  missile 261:261 | lost to ground 0:0  SAM 0:0  mid-air 8:8 (with a teammate 0:0) | missiles fired 490:490  gun hits 784:784 | median 60 s
+17 s
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   rate v radius     66.0 ±5.4 
+   radius v rate     34.0 ±5.4 
+   kills by gun 93:93  missile 208:208 | lost to ground 0:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 505:505  gun hits 2321:2321 | median 52 s
+15 s
+M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1 v M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1, 1v1:  50.0 ±0.0 % of 600
+   rate v rate       50.0 ±4.0 
+   kills by gun 254:254  missile 34:34 | lost to ground 3:3  SAM 0:0  mid-air 18:18 (with a teammate 0:0) | missiles fired 381:381  gun hits 3850:3850 | median 89 s
+30 s
+M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1 v M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1, 1v1:  50.0 ±0.0 % of 600
+   radius v radius   50.0 ±4.0 
+   kills by gun 144:144  missile 157:157 | lost to ground 0:0  SAM 1:1  mid-air 8:8 (with a teammate 0:0) | missiles fired 970:970  gun hits 2220:2220 | median 63 s
+20 s
+M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1 v M18@G18:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1, 1v1:  50.0 ±0.0 % of 600
+   rate v radius     63.0 ±5.5 
+   radius v rate     37.0 ±5.5 
+   kills by gun 130:130  missile 171:171 | lost to ground 0:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 536:536  gun hits 2769:2769 | median 52 s
+14 s
+M18 v G18 as is |  50.6 ±1.1 % of 1800| 47.7 51.2 66.3 39.3 | kills by gun 365:400  missile 528:476 mid-air 32
+pulls |  61.7 ±1.7 % of 1800| 47.7 84.7 66.3 39.3 | kills by gun 365:435  missile 728:236 mid-air 30
+pulls point1500 |  62.9 ±1.8 % of 1800| 47.7 84.7 66.3 46.7 | kills by gun 435:438  missile 677:212 mid-air 32
+P12@G18 v Gen1, 1v1:  99.5 ±0.6 % of 600
+16 s
+pulls v Gen1 |  99.7 ±0.5 % of 600| 100.0 100.0 100.0 98.0 | kills by gun 518:0  missile 80:2 mid-air 0
+P12@G18 v P12@S9, 1v1:  94.2 ±1.9 % of 600
+25 s
+pulls v S9.txt |  94.2 ±1.9 % of 600| 93.0 95.0 96.0 93.0 | kills by gun 414:32  missile 146:1 mid-air 4
+P12@G18 v P12@G15, 1v1:  62.0 ±3.8 % of 600
+22 s
+pulls v G15.txt |  72.5 ±3.6 % of 600| 72.0 81.0 75.0 54.0 | kills by gun 205:111  missile 221:50 mid-air 8
+P12@G18 v P12@G17, 1v1:  56.5 ±3.1 % of 600
+18 s
+pulls v G17.txt |  71.0 ±3.5 % of 600| 55.0 85.0 96.0 50.0 | kills by gun 183:120  missile 239:50 mid-air 4
+18 s
+17 s
+/tmp/a/sh/new2.csv 848 [('kill', 332), ('flying', 240), ('turned', 190), ('flared', 82), ('missed', 4)]
+  RR 0+: 2/12 (from front 0) | 400+: 8/16 (from front 6) | 800+: 2/44 (from front 0) | 1500+: 4/136 (from front 4) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+  XX 0+: 2/10 (from front 2) | 400+: 10/42 (from front 6) | 800+: 36/60 (from front 32) | 1500+: 40/78 (from front 40) | 2800+: 82/138 (from front 82) | 5600+: 0/0 (from front 0)
+  RX 0+: 2/74 (from front 2) | 400+: 20/44 (from front 20) | 800+: 62/76 (from front 62) | 1500+: 0/0 (from front 0) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+  XR 0+: 4/32 (from front 4) | 400+: 58/86 (from front 58) | 800+: 0/0 (from front 0) | 1500+: 0/0 (from front 0) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+/tmp/a/sh/pulls2.csv 1158 [('turned', 398), ('flared', 358), ('kill', 242), ('flying', 152), ('missed', 8)]
+  RR 0+: 2/16 (from front 0) | 400+: 6/12 (from front 6) | 800+: 4/42 (from front 2) | 1500+: 4/136 (from front 4) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+  XX 0+: 0/36 (from front 0) | 400+: 50/166 (from front 48) | 800+: 40/212 (from front 32) | 1500+: 12/78 (from front 12) | 2800+: 2/138 (from front 2) | 5600+: 0/0 (from front 0)
+  RX 0+: 2/72 (from front 2) | 400+: 20/50 (from front 20) | 800+: 38/76 (from front 38) | 1500+: 0/0 (from front 0) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+  XR 0+: 4/38 (from front 4) | 400+: 58/86 (from front 58) | 800+: 0/0 (from front 0) | 1500+: 0/0 (from front 0) | 2800+: 0/0 (from front 0) | 5600+: 0/0 (from front 0)
+
+Generation 17's numbers, with the fix v without:
+M18@G17:RR.Rate.FlarePulls=1,RX.Rate.FlarePulls=1,XR.Radius.FlarePulls=1,XX.Radius.FlarePulls=1 v M18@G17, 1v1:  61.1 ±1.7 % of 1200
+   rate v rate       50.0 ±4.9 
+   radius v radius   83.3 ±3.7 
+   rate v radius     87.5 ±4.6 
+   radius v rate     12.5 ±4.6 
+   kills by gun 328:341  missile 393:114 | lost to ground 5:5  SAM 0:0  mid-air 18:18 (with a teammate 0:0) | missiles fired 911:1102  gun hits 5416:5630 | median 69 s
+   % of the time within 3 km offensive:defensive 3:3  RR 4:4  XX 0:0  RX 0:1  XR 1:0
