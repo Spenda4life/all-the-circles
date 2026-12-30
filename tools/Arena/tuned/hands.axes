@@ -14,7 +14,7 @@ SlowClimbShare 0.2 0.6
 SlowSink 0.05 0.6
 BotShotSlow 0.2 0.55
 BotShotSlowCone 5 60
-BotAvoidTime 0.6 2.5
-BotAvoidMiss 15 70
+BotAvoidTime 1.2 2.5
+BotAvoidMiss 30 70
 MinClearance 200 600
 RoomTime 3 9
