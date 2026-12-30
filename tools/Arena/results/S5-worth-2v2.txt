@@ -1,0 +1,30 @@
+T10@/tmp/w/S5.txt:TeamAvoidTime=2, 2v2, 4000 matches from 65000: with nothing on 43.1 ±8.1, over all 47.2
+  side                     -1.5 ±3.0    OwnSide=7000,OwnBehindRate=4000,OwnBehindRadius=4000
+  high/mid                 -1.3 ±3.7    OwnHighRate=2000,OwnHighRadius=2000
+  high/lower               -0.4 ±3.7    OwnHighRate=200,OwnHighRadius=200
+  space/tight              -3.4 ±3.7    OwnSpacing=500
+  space/open               +0.6 ±3.7    OwnSpacing=4000
+  commit/near              +3.1 ±3.7    OwnCommit=7000
+  commit/far               +2.4 ±3.7    OwnCommit=20000
+  avoid/some               +3.5 ±3.7    TeamAvoidMiss=60
+  avoid/much               +4.3 ±3.7 *  TeamAvoidMiss=100
+  snap                     +0.7 ±3.0    TeamSnap=1
+  lockany                  -0.2 ±3.0    TeamLockAny=0.15
+  choose/some              +2.9 ±3.7    TeamChoose=0.5
+  choose/much              -0.5 ±3.7    TeamChoose=1.5
+  see/guns                 +0.3 ±3.7    TeamSee=4000
+  see/wary                 +0.6 ±3.7    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  help                     -2.1 ±3.0    TeamHelp=0.5
+  busy                     +2.0 ±3.0    TeamBusy=0.6
+  angle/some               +3.3 ±3.7    TeamAngle=0.6
+  angle/much               +3.5 ±3.7    TeamAngle=2
+  focus/gang               -5.4 ±3.7 *  TeamFocus=0.5
+  focus/spread             +1.1 ±3.7    TeamSort=2
+  save                     +3.4 ±3.0 *  TeamSave=0.5
+  threat/face              +1.8 ±3.7    TeamThreat=0.5
+  threat/shun              -2.3 ±3.7    TeamThreat=2
+  shots                    -0.6 ±3.0    TeamShots=1
+  hurt                     -1.4 ±3.0    TeamHurt=0.4
+  leave                    -2.3 ±3.0    TeamLeave=5000
+  cool                     +0.7 ±3.0    TeamCool=1
+694 s
