@@ -4,7 +4,7 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Attack and defend (<see cref="World.Airfield"/>). An attacker flies in low or high, shoots missiles at the field, makes gun runs
+    /// Attack and defend (<see cref="World.Airfield"/>). An attacker flies in low or high, bombs the field on its way over, makes gun runs
     /// on it and turns back for more; one in three escorts them, taking on defenders from further out. A defender waits
     /// between the field and the attackers, meets the one nearest the field and isn't drawn far from it.
     /// </summary>
@@ -88,7 +88,7 @@ namespace AllTheCircles.Sim
             return _striking = d < SimConfig.BotFieldJoin * (_striking ? 1.5f : 1f);
         }
 
-        /// <summary>In to the field, missiles, a dive on it with the gun, out past it, and round again.</summary>
+        /// <summary>In to the field, its bomb from level flight, a dive on it with the gun, out past it, and round again.</summary>
         private Vector3 Strike(World w, Aircraft me, float dt, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
             var field = w.Airfield;
@@ -113,7 +113,7 @@ namespace AllTheCircles.Sim
             }
 
             bool clear = d < WeaponDefs.Lock.Range && ClearLine(w, me.Position, field.AimPoint);
-            if (clear) ShootField(w, me, ref input);
+            if (_pass == Pass.In && ground < SimConfig.BotFieldDive * 3f && BombNow(w, me)) input.FireMissile = true;
             float off = SimMath.Angle(me.Forward, to);
             if (_pass == Pass.In)
             {
@@ -139,7 +139,6 @@ namespace AllTheCircles.Sim
                     return SimMath.SafeNormalize(lead + me.Right * _aimYaw * 0.3f + me.Up * _aimPitch * 0.3f, lead);
                 }
             }
-            if (clear && d < SimConfig.BotFieldShot && me.Missiles > 0) return Vector3.Normalize(to); // the nose on it for the lock
             // The way in: off to one side until the last few km, and down to the dive's height as it nears.
             float aside = _lane.Value * SimConfig.BotFieldFlank * SimMath.Clamp01((ground - 5000f) / 8000f);
             return Transit(w, me, flat + SimMath.Yaw(way, MathF.PI * 0.5f) * aside, _low, ground);
@@ -152,19 +151,17 @@ namespace AllTheCircles.Sim
             return Autopilot.HoldAltitude(w, me, heading, SimConfig.SweepFloor - 300f);
         }
 
-        private void ShootField(World w, Aircraft me, ref ControlInput input)
+        /// <summary>Whether a bomb dropped this moment lands on the field: it has run up to the middle, and not off to a side. Not one more than it takes.</summary>
+        private static bool BombNow(World w, Aircraft me)
         {
             var field = w.Airfield;
-            // Some are kept for the defenders, while there are any.
-            int keep = w.AliveCount(w.DefendingTeam) > 0 ? SimConfig.BotFieldKeep : 0;
-            if (!Style.Missiles || me.Missiles <= keep || me.LockTargetId != field.Id || !me.LockInRange || me.LockProgress < 1f
-                || Vector3.Distance(me.Position, field.Position) > SimConfig.BotFieldShot || w.ShotBlocker(me) != null) { _fireAt = 0f; return; }
-            if (_fireAt <= 0f) _fireAt = w.Time + _rng.Range(0.2f, 1f) * Level.MissileThink;
+            if (me.Bombs <= 0 || me.MissileCooldown > 0f || !Bombing.Impact(w, me, out Vector3 at, out _)) return false;
             float coming = 0f;
-            foreach (var m in w.Missiles) if (m.Alive && m.Homing(field.Id)) coming += GroundDefs.Airfield.MissileDamage;
-            if (w.Time < _fireAt || coming >= field.Health) return;
-            input.FireMissile = true;
-            _fireAt = 0f;
+            foreach (var m in w.Missiles) if (m.Alive && m.IsBomb && m.TargetId == field.Id) coming += GroundDefs.Airfield.BombDamage;
+            if (coming >= field.Health) return false;
+            Vector3 way = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), off = SimMath.Flat(at - field.Position);
+            float past = Vector3.Dot(off, way);
+            return past > -SimConfig.BotFieldBombError * 0.5f && past < SimConfig.BotFieldBombError && (off - way * past).Length() < SimConfig.BotFieldBombError;
         }
 
         /// <summary>No ground in the way of a shot from here to there.</summary>

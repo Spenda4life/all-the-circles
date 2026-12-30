@@ -147,7 +147,7 @@ namespace AllTheCircles.Sim
     public sealed class LockDef
     {
         public float Build = 30f;          // per s: dead astern, nose right on it, a cold jet. Distance does not matter
-        public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-29)
+        public float Range = 15000f;       // m: farther than this, nothing builds. As far as the jet's own radar sees (SimConfig.RadarRange; owner, 2026-12-30)
         public float Cone = 20f;           // deg off the nose: lock builds out to here...
         public float Edge = 0.05f;         // ...at this share of the rate at the edge, all of it on boresight, falling with the square between
         public float Nose = 0.05f;         // share of the rate from head-on the target
@@ -173,10 +173,10 @@ namespace AllTheCircles.Sim
         // lining up after a launch off its lead, the shooter's error, and free. So a jet flying straight takes nothing.
         public float PullShare = 2f;
         public float FlareChunk = 2.4f;    // a flare pair's chunk at full strength, before the burst
-        // Flares fade with the missile's distance (owner, 2026-12-29): full strength out to 0.5 NM, half at 1 NM, nothing
+        // Flares fade with the missile's distance (owner, 2026-12-30): full strength out to 0.5 NM, half at 1 NM, nothing
         // from 1.5 NM. A smooth curve between (World.FlareStrength).
         public float FlareFull = 0.5f * 1852f, FlareNone = 1.5f * 1852f; // m
-        public float FlareBurst = 1.13f;   // each of your flare pairs still burning multiplies a new one's chunk by this, with no cap (owner, 2026-12-29)
+        public float FlareBurst = 1.13f;   // each of your flare pairs still burning multiplies a new one's chunk by this, with no cap (owner, 2026-12-30)
     }
 
     public static class GroundDefs
@@ -192,8 +192,16 @@ namespace AllTheCircles.Sim
         {
             Name = "SAM", LaunchMass = 180f, Propellant = 80f, BurnTime = 35f, Thrust = 8000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 60f,
         };
-        /// <summary>The missile this shooter fires, for a copy of the world that is only told who fired it.</summary>
-        public static MissileDef MissileOf(int shooterId) => shooterId == SamSites.ShooterId ? Sam : Missile;
+        /// <summary>
+        /// The bomb of attack and defend (owner, 2026-12-30): 1,000 lb, no motor, no seeker, no fins to steer. It flies as a missile
+        /// that only falls (<see cref="TrackKind.Bomb"/>), so it travels online, in replays and in the debrief as one.
+        /// </summary>
+        public static readonly MissileDef Bomb = new MissileDef
+        {
+            Name = "bomb", LaunchMass = 450f, RailDrag = 0.0008f, Propellant = 0f, BurnTime = 0f, Thrust = 0f, DragArea = 0.03f, MaxAge = 90f,
+        };
+        /// <summary>The missile this shooter fires, or its bomb, for a copy of the world that is only told who fired it.</summary>
+        public static MissileDef MissileOf(int shooterId, bool bomb = false) => bomb ? Bomb : shooterId == SamSites.ShooterId ? Sam : Missile;
         public static readonly GunDef Gun = new GunDef();
         public static readonly FlareDef Flare = new FlareDef();
         public static readonly LockDef Lock = new LockDef();
@@ -281,7 +289,7 @@ namespace AllTheCircles.Sim
         public static float SamSpawnRadius = 28000f;  // m from the arena's middle
         public static float SamStopTime = 330f;       // s
         public static float SamStopRadius = 13500f;   // m
-        // A match has no time limit (owner, 2026-12-29): from SamInnerTime more trucks come up inside that circle, one every
+        // A match has no time limit (owner, 2026-12-30): from SamInnerTime more trucks come up inside that circle, one every
         // SamInnerEvery at a random bearing, each nearer the middle than the last until SamInnerSteps of them reach it.
         public static float SamInnerTime = 360f;      // s
         public static float SamInnerEvery = 15f;      // s
@@ -414,9 +422,8 @@ namespace AllTheCircles.Sim
         public static float BotFieldSpeed = 250f;       // m/s on the way to the field and in a gun run
         public static float BotFieldEscortSpeed = 300f; // m/s: an escort gets there first, to keep the defenders busy
         public static float BotFieldFlank = 6000f;      // m to either side of the straight way in that a team of attackers fans out
-        public static float BotFieldHeight = 1000f;     // m over the ground a high attacker comes down to for its dive
-        public static float BotFieldShot = 6000f;       // m: missiles go at the field from inside this
-        public static int BotFieldKeep = 1;             // missiles kept for the defenders while any fly
+        public static float BotFieldHeight = 1000f;     // m over the ground a high attacker comes down to for its bomb and its dive
+        public static float BotFieldBombError = 45f;    // m: a bomb goes when it would land no farther to the side of the field's middle than this
         public static float BotFieldDive = 2600f;       // m: the gun run starts here...
         public static float BotFieldClearance = 120f;   // ...and ends when a pull-out would leave only this much height
         public static float BotFieldTurnBack = 4000f;   // m past the field before it turns in again
@@ -424,9 +431,9 @@ namespace AllTheCircles.Sim
         public static float BotFieldThreatAngle = 60f;  // deg: ...with its nose this close to it...
         public static float BotFieldFight = 60f;        // s: ...and for this long, longer while the defender's nose is on it
         public static float BotFieldJoin = 6000f;       // m: a person's wingmen attack the field once their leader is this near it
-        public static float BotFieldLeash = 12000f;     // m from the field a defender goes after an attacker
+        public static float BotFieldLeash = 18000f;     // m from the field a defender goes after an attacker
         public static float BotFieldGuard = 1f;         // how much an attacker's distance to the field counts for a defender, against its own to it
-        public static float BotFieldPost = 6000f;       // m from the field, toward the attackers, that waiting defenders fly out to and turn back from
+        public static float BotFieldPost = 12000f;      // m from the field, toward the attackers, that waiting defenders fly out to and turn back from
         public static float BotFieldAlarm = 20f;        // s after the field is hit that every defender knows...
         public static float BotFieldSeen = 6000f;       // ...of the attackers this near it (m)
         public static float BotFieldPostHeight = 2500f; // m over the ground there

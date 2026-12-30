@@ -208,12 +208,13 @@ namespace AllTheCircles.Sim
             return n;
         }
 
-        /// <summary>Why a missile can't be fired right now (null = good to go).</summary>
-        public string ShotBlocker(Aircraft a)
+        /// <summary>Why the missile button would do nothing right now (null = good to go): a missile, or a bomb with the enemy base designated.</summary>
+        public string ShotBlocker(Aircraft a) => BombTarget(a) != null ? a.Bombs <= 0 ? "NO BOMBS" : null : MissileBlocker(a);
+
+        private string MissileBlocker(Aircraft a)
         {
             if (a.Missiles <= 0) return "NO MISSILES";
-            var t = Get(a.LockTargetId);
-            if (!(t != null ? t.Alive : Hostile(GetGround(a.LockTargetId), a.Team)) || a.Lock <= 0f) return "NO LOCK";
+            if (!(Get(a.LockTargetId) is { Alive: true }) || a.Lock <= 0f) return "NO LOCK";
             return null; // a shot on the growl is allowed: it just leaves with little lock
         }
 
@@ -295,7 +296,7 @@ namespace AllTheCircles.Sim
                 if (a.GunHeat <= g.ResumeHeat) a.GunOverheated = false;
             }
 
-            if (c.FireMissile) TryFireMissile(a);
+            if (c.FireMissile) { if (BombTarget(a) != null) TryDropBomb(a); else TryFireMissile(a); }
             if (c.Flares && a.FlareCooldown <= 0f) DropFlares(a);
         }
 
@@ -335,7 +336,6 @@ namespace AllTheCircles.Sim
                 if (mine && built > most) { most = built; best = b; }
             }
             if (a.Missiles <= 0) best = null;
-            if (LockGround(a, dt)) return;
             if (best == null || best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
             a.LockTargetId = best?.Id ?? -1;
             a.Lock = best != null ? most : 0f;
@@ -381,7 +381,6 @@ namespace AllTheCircles.Sim
         /// </summary>
         private void StepLock(Missile m, Vector3 steer, float dt)
         {
-            if (m.Track == TrackKind.Ground) return; // it doesn't turn, and steering onto it costs nothing
             var k = WeaponDefs.Lock;
             var jet = Get(m.TargetId);
             float needed = MissileFlight.NeededG(m.Velocity, steer - new Vector3(0, SimMath.G, 0)); // holding itself up is free
@@ -462,10 +461,8 @@ namespace AllTheCircles.Sim
 
         public bool TryFireMissile(Aircraft a)
         {
-            if (a.MissileCooldown > 0f || ShotBlocker(a) != null) return false;
+            if (a.MissileCooldown > 0f || MissileBlocker(a) != null) return false;
             var target = Get(a.LockTargetId);
-            var ground = GetGround(a.LockTargetId);
-            int targetId = target?.Id ?? ground.Id;
             var d = a.MissileKind;
             a.Missiles--;
             a.UpdateStores();
@@ -476,9 +473,8 @@ namespace AllTheCircles.Sim
                 Def = d,
                 ShooterId = a.Id,
                 Team = a.Team,
-                TargetId = targetId,
-                TrackId = targetId,
-                Track = ground != null ? TrackKind.Ground : TrackKind.Aircraft,
+                TargetId = target.Id,
+                TrackId = target.Id,
                 Position = a.Position + a.Forward * 4f - a.Up * 2.5f,
                 Velocity = a.Velocity + a.Forward * 15f,
                 Mass = d.LaunchMass,
@@ -486,7 +482,7 @@ namespace AllTheCircles.Sim
             };
             m.PrevPosition = m.Position;
             Missiles.Add(m);
-            Emit(SimEventType.MissileLaunched, a.Id, targetId, m.Position, $"{a.Name} fired at {target?.Name ?? "the " + ground.Name.ToLowerInvariant()}");
+            Emit(SimEventType.MissileLaunched, a.Id, target.Id, m.Position, $"{a.Name} fired at {target.Name}");
             return true;
         }
 
@@ -698,7 +694,6 @@ namespace AllTheCircles.Sim
             pos = vel = Vector3.Zero;
             if (m.Track == TrackKind.Aircraft && Get(m.TrackId) is { Alive: true } a) { pos = Vector3.Lerp(a.PrevPosition, a.Position, share); vel = a.Velocity; return true; }
             if (m.Track == TrackKind.Flare && GetFlare(m.TrackId) is { } f) { pos = f.Position; vel = f.Velocity; return true; }
-            if (m.Track == TrackKind.Ground && GetGround(m.TrackId) is { Alive: true } g) { pos = g.AimPoint; vel = g.Velocity; return true; }
             return false;
         }
 
@@ -708,6 +703,7 @@ namespace AllTheCircles.Sim
             {
                 if (!m.Alive) continue;
                 m.PrevPosition = m.Position;
+                if (m.IsBomb) { StepBomb(m, dt); continue; }
                 bool sees = Source(m, share, out Vector3 tp, out Vector3 tv);
                 if (!sees && m.Tracking) // its jet is gone, or its flare has burnt out
                 {
@@ -725,7 +721,7 @@ namespace AllTheCircles.Sim
                 MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, want, dt, whip);
                 m.Age += dt;
 
-                if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m) || GroundFuse(m))) continue;
+                if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m))) continue;
 
                 if (m.Position.Y <= Surface(m.Position)) Expire(m, "hit the ground");
                 else if (m.Age > m.Def.MaxAge) Expire(m, "timed out");

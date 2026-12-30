@@ -8,8 +8,8 @@ namespace AllTheCircles.Sim
     public enum GroundKind { Airfield }
 
     /// <summary>
-    /// Something on the ground that the other side can designate, lock, gun and destroy. Not a jet: it has no flares, no
-    /// radar and no heat model, so a missile locked on it keeps its lock until it arrives. Everyone knows where it is.
+    /// Something on the ground that the other side can designate, bomb, gun and destroy. Missiles
+    /// don't lock it or hurt it (owner, 2026-12-30). Everyone knows where it is.
     /// </summary>
     public sealed class GroundTarget
     {
@@ -26,13 +26,13 @@ namespace AllTheCircles.Sim
         /// <summary>Which way it lies or faces (radians, 0 is +Z, clockwise).</summary>
         public float Heading;
         public float Health, MaxHealth;
-        /// <summary>False: nobody can lock or hurt it.</summary>
+        /// <summary>False: nobody can designate or hurt it.</summary>
         public bool Shootable = true;
         /// <summary>Its hit shape: an upright cylinder this wide (m, from the middle) and this tall.</summary>
         public float Radius, Height;
         public bool Alive => Health > 0f;
         public float Share => MaxHealth > 0f ? SimMath.Clamp01(Health / MaxHealth) : 0f;
-        /// <summary>What missiles, pips and brackets point at: halfway up it.</summary>
+        /// <summary>What pips and brackets point at: halfway up it.</summary>
         public Vector3 AimPoint => Position + new Vector3(0f, Height * 0.5f, 0f);
 
         /// <summary>Whether a step from <paramref name="from"/> to <paramref name="to"/> went through the hit shape.</summary>
@@ -59,16 +59,19 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// Attack and defend (owner, 2026-12-24 and 25): a match of two rounds over an island with an airbase. One team, drawn from
-    /// the seed, defends it first; then they change over. The attackers win a round by destroying it with missiles and gun runs;
+    /// the seed, defends it first; then they change over. The attackers win a round by destroying it with bombs and gun runs;
     /// the defenders win it if the base still stands when the attackers are gone or the carrier group gets there.
     /// </summary>
     public sealed class AirfieldDef
     {
-        public float HealthPerAttacker = 110f;
-        public float MissileDamage = 15f;
-        public float GunDamage = 1.5f;       // a round
+        // Two bombs, or a bomb and some gun runs (owner, 2026-12-30), however many attack it: a bomb takes half, 67 rounds the other half.
+        public float Health = 100f;
+        public float BombDamage = 50f;
+        public float GunDamage = 0.75f;      // a round: more than one run before the gun overheats (60 rounds) for half of it
+        public int Bombs = 1;                // each attacker's
+        public const float BombReach = 120f; // m from the base's middle: a bomb that lands inside does all its damage, one outside none
         public float DefenderDepth = 1500f;  // m behind the base that the defenders start, over their island...
-        public float AttackerDepth = 20f * 1852f; // ...and the attackers from it: 20 nautical miles (owner, 2026-12-25), any way round
+        public float AttackerDepth = 15f * 1852f; // ...and the attackers from it: 15 nautical miles (owner, 2026-12-30; 20 before), any way round
         public float Reinforcements = 360f;  // s until the carrier group is there and the defenders have held
         public const float RunwayLength = 1200f, RunwayWidth = 45f;
         public const float RunwayLies = 0.6f; // rad: which way the runway lies on the island
@@ -91,23 +94,51 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The carrier battle group on its way to the island (owner, 2026-12-25): the round's clock, as something to see. It comes
-    /// from the side the attackers don't, and is there when the time is up. Its place follows from the clock alone; it does nothing else.
+    /// from the side the attackers don't, and is at the base's island when the time is up. Its place follows from the clock alone; it does nothing else.
     /// </summary>
     public static class CarrierGroup
     {
         public const float Speed = 15.4f;       // m/s: 30 knots
-        public const float Arrives = 9000f;     // m from the base: close in, still in deep water
-        /// <summary>Each ship's place in the group: to the right of the carrier and ahead of it (m). The carrier is first.</summary>
-        public static readonly Vector2[] Places = { new Vector2(0f, 0f), new Vector2(-900f, 700f), new Vector2(900f, 700f), new Vector2(0f, -1100f) };
+        /// <summary>Each ship's place in the group: to the right of the carrier and ahead of it (m). The carrier is first, and leads: she is the one that comes in to the island.</summary>
+        public static readonly Vector2[] Places = { new Vector2(0f, 0f), new Vector2(-900f, -400f), new Vector2(900f, -400f), new Vector2(0f, -1200f) };
+        private const float Nearest = 1200f, Draught = 25f, Length = 250f; // m from the base; of water a ship needs, under her and this far ahead
 
-        /// <summary>Which way it sails.</summary>
-        public static Vector3 Course(World w) => SimMath.Yaw(new Vector3(0f, 0f, w.DefendingTeam == 0 ? 1f : -1f), w.StartHeading);
+        /// <summary>
+        /// Which way it sails: at the base from the side opposite the attackers, but at least <see cref="OffTheChain"/> off the line
+        /// of the island chain, or the outer islands would stop it miles short of the base's.
+        /// </summary>
+        public static Vector3 Course(World w)
+        {
+            float from = w.StartHeading + (w.DefendingTeam == 0 ? MathF.PI : 0f); // the bearing it comes from
+            float off = MathF.IEEERemainder(from - AirfieldDef.RunwayLies, 2f * MathF.PI);
+            off = MathF.CopySign(Math.Clamp(MathF.Abs(off), OffTheChain, MathF.PI - OffTheChain), off);
+            return SimMath.Yaw(-SimMath.Forward, AirfieldDef.RunwayLies + off);
+        }
+        private const float OffTheChain = MathF.PI / 4f; // rad
 
         public static Vector3 Position(World w, int ship, float time)
         {
             Vector3 along = Course(w), right = SimMath.Yaw(along, MathF.PI * 0.5f);
             float left = Math.Max(0f, w.ReinforcementsAt - time) * Speed;
-            return along * (Places[ship].Y - Arrives - left) + right * Places[ship].X;
+            return along * (Places[ship].Y - w.CarrierArrives - left) + right * Places[ship].X;
+        }
+
+        /// <summary>
+        /// How far from the base she is when the time is up (m): off the island chain's shore on her side, as near as every ship
+        /// has water (owner, 2026-12-30: the group arrives at the base's island).
+        /// </summary>
+        internal static float Arrival(World w)
+        {
+            if (w.Terrain == null) return Nearest;
+            Vector3 along = Course(w), right = SimMath.Yaw(along, MathF.PI * 0.5f);
+            for (float d = Flight.Terrain.IslandReach + 1500f; d > Nearest; d -= Flight.Terrain.Cell)
+                foreach (var place in Places)
+                    for (float ahead = 0f; ahead <= Length; ahead += Flight.Terrain.Cell)
+                    {
+                        Vector3 p = along * (place.Y - d + ahead) + right * place.X;
+                        if (w.Terrain.Height(p.X, p.Z) > -Draught) return d + Flight.Terrain.Cell;
+                    }
+            return Nearest;
         }
     }
 
@@ -152,6 +183,9 @@ namespace AllTheCircles.Sim
         public RoundResult FirstRound { get; private set; }
         /// <summary>When the carrier group is there (s). The second round can be decided sooner: <see cref="TimeLimit"/>.</summary>
         public float ReinforcementsAt { get; private set; }
+        /// <summary>How far from the base it stops (<see cref="CarrierGroup.Arrival"/>).</summary>
+        internal float CarrierArrives => _carrierArrives ??= CarrierGroup.Arrival(this);
+        private float? _carrierArrives;
         /// <summary>The second round, and the first one's attackers won theirs: the new ones have only as long as it took them.</summary>
         public bool TimeToBeat => Round == 1 && FirstRound.Winner == DefendingTeam;
         /// <summary>This round is over and there is another to fly.</summary>
@@ -169,17 +203,17 @@ namespace AllTheCircles.Sim
             var d = GroundDefs.Airfield;
             w._teamDepth[defenders] = d.DefenderDepth;
             w._teamDepth[1 - defenders] = d.AttackerDepth;
-            float health = d.HealthPerAttacker * (defenders == 0 ? team1 : team0).Count;
             w.Airfield = w.AddGround(new GroundTarget
             {
                 Kind = GroundKind.Airfield, Name = "Airbase", Team = defenders, Position = new Vector3(0f, terrain?.Height(0f, 0f) ?? 0f, 0f), Heading = AirfieldDef.RunwayLies,
-                Health = health, MaxHealth = health, Radius = AirfieldDef.HitRadius, Height = AirfieldDef.HitHeight,
+                Health = d.Health, MaxHealth = d.Health, Radius = AirfieldDef.HitRadius, Height = AirfieldDef.HitHeight,
             });
             w.ReinforcementsAt = d.Reinforcements;
             w.TimeLimit = w.TimeToBeat ? Math.Min(d.Reinforcements, first.Ticks / SimConfig.TickRate) : d.Reinforcements;
             float altitude = Math.Max(w.TeamAltitude(team0.Count, 0), w.TeamAltitude(team1.Count, 1));
             w.SpawnTeam(team0, 0, altitude);
             w.SpawnTeam(team1, 1, altitude);
+            foreach (var a in w.Aircraft) if (a.Team != defenders) { a.Bombs = d.Bombs; a.UpdateStores(); }
             Sensors.Update(w);
             return w;
         }
@@ -202,60 +236,46 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ being shot at
 
-        /// <summary>
-        /// Lock on a ground target: it builds as on a cold jet from dead astern, whatever the side, since a building has no
-        /// tail to hide and no burner; only the angle off the nose counts, out to the range.
-        /// </summary>
-        public static float LockRate(Aircraft a, GroundTarget g)
-        {
-            var k = WeaponDefs.Lock;
-            Vector3 to = g.AimPoint - a.Position;
-            float d = to.Length();
-            return d > k.Range || d < 1f ? 0f : k.Build * BoresightShare(SimMath.Angle(a.Forward, to));
-        }
+        /// <summary>The ground target this jet has designated and may bomb, or null: then its missile button is for jets.</summary>
+        public GroundTarget BombTarget(Aircraft a) => GetGround(a.Input.Designated - 1) is { } g && Hostile(g, a.Team) ? g : null;
 
-        /// <summary>The ground half of <see cref="UpdateLock"/>. True if this jet's lock is now on a ground target.</summary>
-        private bool LockGround(Aircraft a, float dt)
+        /// <summary>
+        /// The missile button with the enemy base designated (owner's bomb, 2026-12-30; the button is the agent's pick): one bomb
+        /// falls away with the jet's own speed. It can be dropped anywhere; the HUD's mark shows where it would land.
+        /// </summary>
+        public bool TryDropBomb(Aircraft a)
         {
-            if (Ground.Count == 0) return false;
-            var k = WeaponDefs.Lock;
-            int picked = a.Input.Designated - 1;
-            GroundTarget best = null;
-            float most = 0f;
-            foreach (var g in Ground)
+            var g = BombTarget(a);
+            if (g == null || a.Bombs <= 0 || a.MissileCooldown > 0f) return false;
+            a.Bombs--;
+            a.UpdateStores();
+            a.MissileCooldown = SimConfig.MissileLaunchCooldown;
+            var m = new Missile
             {
-                if (!Hostile(g, a.Team)) { a.Built.Remove(g.Id); continue; }
-                a.Built.TryGetValue(g.Id, out float built);
-                float rate = g.Id == picked ? LockRate(a, g) : 0f;
-                built = rate > 0f ? Math.Min(k.Max, built + rate * dt) : Math.Max(0f, built - k.Drain * dt);
-                if (built > 0f) a.Built[g.Id] = built; else a.Built.Remove(g.Id);
-                if (g.Id == picked && built > 0f) { best = g; most = built; }
-            }
-            if (best == null || a.Missiles <= 0) return false;
-            if (best.Id != a.LockTargetId) { a.LockInRange = false; a.NextEnvelope = 0f; }
-            a.LockTargetId = best.Id;
-            a.Lock = most;
-            a.LockProgress = SimMath.Clamp01(most / Math.Max(k.Tone, 1f));
-            if (Time >= a.NextEnvelope)
-            {
-                a.NextEnvelope = Time + 0.25f;
-                a.LockInRange = MissileFlight.InRange(a.MissileKind, a, best.AimPoint, best.Velocity);
-            }
+                Id = _nextId++, Def = WeaponDefs.Bomb, ShooterId = a.Id, Team = a.Team, TargetId = g.Id, TrackId = g.Id, Track = TrackKind.Bomb,
+                Position = Bombing.From(a), Velocity = a.Velocity, Mass = WeaponDefs.Bomb.LaunchMass, Lock = 0f,
+            };
+            m.PrevPosition = m.Position;
+            Missiles.Add(m);
+            Emit(SimEventType.BombDropped, a.Id, g.Id, m.Position, $"{a.Name} dropped a bomb");
             return true;
         }
 
-        /// <summary>A missile's step through a hostile ground target, or its burst on the ground beside it.</summary>
-        private bool GroundFuse(Missile m)
+        /// <summary>One step of a bomb's fall. It bursts on the ground, the sea or the base itself, and hurts only the base.</summary>
+        private void StepBomb(Missile m, float dt)
         {
-            foreach (var g in Ground)
-            {
-                if (!Hostile(g, m.Team) || !g.Hit(m.PrevPosition, m.Position)) continue;
-                m.Alive = false;
-                Emit(SimEventType.MissileHit, m.ShooterId, g.Id, m.Position, $"{m.Def.Name} hit the {g.Name.ToLowerInvariant()}");
-                Damage(g, GroundDefs.Airfield.MissileDamage, Get(m.ShooterId), "missile");
-                return true;
-            }
-            return false;
+            MissileFlight.Step(m.Def, ref m.Position, ref m.Velocity, ref m.Mass, m.Age, Vector3.Zero, dt);
+            m.Age += dt;
+            var g = GetGround(m.TargetId);
+            bool struck = g != null && g.Hit(m.PrevPosition, m.Position);
+            if (!struck && m.Position.Y > Surface(m.Position) && m.Age < m.Def.MaxAge) return;
+            m.Alive = false;
+            m.Position.Y = Math.Max(m.Position.Y, Surface(m.Position));
+            float miss = g == null ? float.MaxValue : SimMath.Flat(m.Position - g.Position).Length();
+            bool hurt = Hostile(g, m.Team) && miss <= AirfieldDef.BombReach;
+            string where = g == null || miss > 9000f ? "missed" : $"missed the {g.Name.ToLowerInvariant()} by {miss / 0.3048f:0} ft";
+            Emit(SimEventType.BombBurst, m.ShooterId, hurt ? g.Id : -1, m.Position, hurt ? $"bomb hit the {g.Name.ToLowerInvariant()}" : $"bomb {where}");
+            if (hurt) Damage(g, GroundDefs.Airfield.BombDamage, Get(m.ShooterId), "a bomb");
         }
 
         private bool GunGround(in Bullet b)

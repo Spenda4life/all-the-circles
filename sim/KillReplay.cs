@@ -285,7 +285,7 @@ namespace AllTheCircles.Sim
                 if (MissileAt(kv.Key, Tick, out var m))
                     w.Missiles.Add(new Missile
                     {
-                        Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
+                        Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId, m.Track == TrackKind.Bomb), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                         Track = m.Track, Position = m.Position, PrevPosition = m.Position, Velocity = m.Velocity, Age = m.Age, Lock = m.Lock,
                     });
 

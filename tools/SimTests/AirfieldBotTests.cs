@@ -36,26 +36,23 @@ namespace AllTheCircles.Tests
         {
             var w = Match(seed, size);
             foreach (var a in w.Aircraft) if (a.Team == w.DefendingTeam) a.Pilot = new Bystander();
-            int missiles = 0, rounds = 0;
+            int bombs = 0, rounds = 0;
             while (w.State == MatchState.Running)
             {
                 w.Tick(SimConfig.Dt);
-                missiles += w.Events.Count(e => e.Type == SimEventType.MissileHit && e.TargetId == w.Airfield.Id);
+                bombs += w.Events.Count(e => e.Type == SimEventType.BombBurst && e.TargetId == w.Airfield.Id);
                 rounds += w.Events.Count(e => e.Type == SimEventType.GunHit && e.TargetId == w.Airfield.Id);
                 w.Events.Clear();
             }
             Assert.That(w.Airfield.Alive, Is.False, $"{w.Airfield.Share:P0} left at {w.Time:0} s");
             Assert.That(w.AliveCount(1 - w.DefendingTeam), Is.EqualTo(size), "a gun run ends above the ground");
-            Assert.That(missiles, Is.GreaterThan(0));
-            Assert.That(rounds, Is.GreaterThan(0));
+            Assert.That(bombs, Is.GreaterThan(0));
+            if (size == 1) Assert.That(rounds, Is.GreaterThan(0));
         }
 
         [Test]
-        public void ItsMissilesAloneAreNotEnoughForOneJet()
-        {
-            foreach (var jet in AircraftDefs.All)
-                Assert.That(jet.Missiles * GroundDefs.Airfield.MissileDamage, Is.LessThan(GroundDefs.Airfield.HealthPerAttacker));
-        }
+        public void ItsBombAloneIsNotEnoughForOneJet() =>
+            Assert.That(GroundDefs.Airfield.Bombs * GroundDefs.Airfield.BombDamage, Is.LessThan(GroundDefs.Airfield.Health));
 
         [Test]
         public void DefendersMeetTheAttackersNearTheField([Values(1, 2, 3)] int seed)

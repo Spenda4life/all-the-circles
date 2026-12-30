@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace AllTheCircles.Tests
 {
     /// <summary>
-    /// Flies at the airfield, fires a missile each time it has the tone, then makes gun runs. Not a game bot: it gives the
+    /// Flies at the airfield, bombs it from level flight, then makes gun runs. Not a game bot: it gives the
     /// tests matches that are about the field, whatever the real bots do.
     /// </summary>
     internal sealed class Striker : IPilot
@@ -23,12 +23,12 @@ namespace AllTheCircles.Tests
             input = new ControlInput { Designated = g.Id + 1 };
             Vector3 to = g.AimPoint - me.Position;
             float d = to.Length(), maxG = float.MaxValue;
-            bool guns = me.Missiles <= 0;
-            if (d < 1100f || (!guns && d < 2500f)) _away = true;
+            bool guns = me.Bombs <= 0;
+            if (d < 1100f) _away = true;
             if (d > 6000f || !World.Hostile(g, me.Team)) _away = false;
             Vector3 dir;
             if (_away) dir = Autopilot.HoldHeight(w, me, me.Forward, 1500f);
-            else if (d > 8000f) dir = Autopilot.HoldHeight(w, me, to, 2000f);
+            else if (!guns || d > 3000f) dir = Autopilot.HoldHeight(w, me, to, 1000f);
             else if (guns && d < 3000f) dir = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, Vector3.Zero, out _);
             else dir = to;
             Vector3 want = dir;
@@ -36,7 +36,7 @@ namespace AllTheCircles.Tests
             if (_away || !guns || d > 3000f) dir = Autopilot.ApplySafety(w, me, dir, ref maxG);
             Autopilot.Steer(me, dir, ref input, maxG);
             Autopilot.HoldSpeed(me, 260f, ref input, false);
-            input.FireMissile = !_away && d < 10000f && me.LockTargetId == g.Id && me.LockProgress >= 1f && me.LockInRange && me.MissileCooldown <= 0f;
+            input.FireMissile = !_away && !guns && Bombing.Impact(w, me, out var at, out _) && SimMath.Flat(at - g.Position).Length() < 60f;
             input.FireGun = !_away && guns && d < 2000f && SimMath.Angle(me.Forward, want) < 1.5f * SimMath.Deg2Rad;
         }
     }
@@ -154,7 +154,7 @@ namespace AllTheCircles.Tests
                 float Bearing(World w)
                 {
                     var p = w.Aircraft.Single(a => a.Team != w.DefendingTeam).Position;
-                    Assert.That(SimMath.Flat(p).Length(), Is.EqualTo(20f * 1852f).Within(50f), "20 nautical miles");
+                    Assert.That(SimMath.Flat(p).Length(), Is.EqualTo(15f * 1852f).Within(50f), "15 nautical miles");
                     return (MathF.Atan2(p.X, p.Z) / (2f * MathF.PI) + 1f) % 1f;
                 }
                 float b1 = Bearing(one), b2 = Bearing(two);
@@ -168,23 +168,46 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheBaseIsOnALevelPlainOfAnIslandWithSeaRoundIt()
+        public void TheBaseIsOnTheMiddleOneOfASmallIslandChainWithNothingButSeaRoundIt()
         {
             var t = Terrain.Island;
-            float peak = 0f;
-            for (int k = 0; k < 180; k++)
-            {
-                Vector3 way = SimMath.Yaw(SimMath.Forward, k * MathF.PI / 90f);
-                for (float r = 0; r < Terrain.OpenSea; r += 100f)
+            Vector3 along = SimMath.Yaw(SimMath.Forward, AirfieldDef.RunwayLies), right = SimMath.Yaw(along, MathF.PI / 2f);
+            for (float a = -700f; a <= 700f; a += 50f)
+                for (float r = -200f; r <= 200f; r += 50f)
                 {
-                    float h = t.Height(way.X * r, way.Z * r);
-                    if (r <= 900f) Assert.That(h, Is.EqualTo(Terrain.PlainHeight).Within(0.01f), $"level {r} m out, {k * 2} degrees");
-                    if (r >= Terrain.IslandReach + 100f) Assert.That(h, Is.LessThan(-100f), $"deep water {r} m out, {k * 2} degrees");
-                    peak = Math.Max(peak, h);
+                    Vector3 p = along * a + right * r;
+                    Assert.That(t.Height(p.X, p.Z), Is.EqualTo(Terrain.PlainHeight).Within(0.01f), $"level under the runway and the buildings, {a} along, {r} right");
                 }
+            Assert.That(t.Max, Is.InRange(80f, 250f), "low islands");
+            // Land in one piece each: fill from sample to sample.
+            const int n = Terrain.Size;
+            var seen = new bool[n * n];
+            var sizes = new List<int>();
+            for (int k = 0; k < n * n; k++)
+            {
+                if (seen[k] || t.Heights[k] <= 0f) continue;
+                int size = 0;
+                var todo = new Stack<int>();
+                todo.Push(k);
+                seen[k] = true;
+                while (todo.Count > 0)
+                {
+                    int c = todo.Pop(), i = c % n, j = c / n;
+                    size++;
+                    float x = (i < n / 2 ? i : i - n) * Terrain.Cell, z = (j < n / 2 ? j : j - n) * Terrain.Cell;
+                    Assert.That(MathF.Sqrt(x * x + z * z), Is.LessThan(Terrain.IslandReach), "no land outside the chain");
+                    foreach (var (di, dj) in new[] { (1, 0), (n - 1, 0), (0, 1), (0, n - 1) })
+                    {
+                        int next = (j + dj) % n * n + (i + di) % n;
+                        if (seen[next] || t.Heights[next] <= 0f) continue;
+                        seen[next] = true;
+                        todo.Push(next);
+                    }
+                }
+                sizes.Add(size);
             }
-            TestContext.WriteLine($"REPORT the island's highest point: {peak:0} m");
-            Assert.That(peak, Is.InRange(500f, SimConfig.SweepFloor - 300f), "hills to hide behind, all of them under the radar floor");
+            TestContext.WriteLine($"REPORT islands of {string.Join(", ", sizes.Select(c => $"{c * Terrain.Cell * Terrain.Cell / 1e6:0.00}"))} km2, highest point {t.Max:0} m");
+            Assert.That(sizes.Count, Is.EqualTo(5));
             var w = MatchSetup.Create(Start(3), Terrain.Shared);
             Assert.That(w.Terrain, Is.SameAs(t));
             Assert.That(w.Airfield.Position, Is.EqualTo(new Vector3(0f, Terrain.PlainHeight, 0f)));
@@ -204,7 +227,7 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void TheCarrierGroupIsThereWhenTheTimeIsUpAndNeverAground([Values(1, 2, 3, 4, 5, 6)] int seed)
+        public void TheCarrierGroupIsAtTheIslandWhenTheTimeIsUpAndNeverAground([Range(1, 40)] int seed)
         {
             var w = MatchSetup.Create(Start(seed), Terrain.Shared);
             Assert.That(w.TimeLimit, Is.EqualTo(GroundDefs.Airfield.Reinforcements).And.EqualTo(w.ReinforcementsAt));
@@ -213,10 +236,10 @@ namespace AllTheCircles.Tests
                 for (float t = 0f; t <= w.TimeLimit; t += 10f)
                 {
                     Vector3 p = CarrierGroup.Position(w, i, t);
-                    Assert.That(w.Terrain.Height(p.X, p.Z), Is.LessThan(-50f), $"ship {i} at {t} s");
+                    Assert.That(w.Terrain.Height(p.X, p.Z), Is.LessThan(-20f), $"ship {i} at {t} s");
                     Assert.That(Vector3.Dot(p, attackers), Is.LessThan(0f), "from the side the attackers don't come from");
                 }
-            Assert.That(CarrierGroup.Position(w, 0, w.TimeLimit).Length(), Is.EqualTo(CarrierGroup.Arrives).Within(1f));
+            Assert.That(CarrierGroup.Position(w, 0, w.TimeLimit).Length(), Is.InRange(1000f, 1852f), "at the base's own island");
         }
 
         // ------------------------------------------------------------------ two rounds
@@ -311,137 +334,122 @@ namespace AllTheCircles.Tests
             }
         }
 
-        // ------------------------------------------------------------------ lock
+        // ------------------------------------------------------------------ bombs
 
-        [Test]
-        public void OnlyAnAttackerWhoDesignatesItLocksIt()
+        /// <summary>A bomb dropped so that it lands this far from the field's middle, straight and level at this height; the events until it is down.</summary>
+        private static List<SimEvent> Bomb(World w, Aircraft a, float height, float miss)
         {
-            var w = Parked();
-            var pilots = w.Aircraft.Select(a => new FixedPilot { Input = new ControlInput { Designated = Field + 1 } }).ToArray();
-            foreach (var a in w.Aircraft) { a.Pilot = pilots[a.Id]; Aim(w, a, new Vector3(a.Id * 300f, 3000f, 5000f)); }
-            pilots[3].Input.Designated = 0 + 1; // a jet instead
-            Run(w, 1f);
-            Assert.That(w.Get(2).LockTargetId, Is.EqualTo(Field));
-            Assert.That(w.Get(2).Lock, Is.EqualTo(WeaponDefs.Lock.Build).Within(1f), "as fast as on a cold jet from dead astern");
-            Assert.That(w.ShotBlocker(w.Get(2)), Is.Null);
-            foreach (int id in new[] { 0, 1, 3 }) Assert.That(w.Get(id).Built.ContainsKey(Field), Is.False, $"jet {id}");
-            foreach (int id in new[] { 0, 1 }) { Assert.That(w.ShotBlocker(w.Get(id)), Is.EqualTo("NO LOCK")); Assert.That(w.TryFireMissile(w.Get(id)), Is.False); }
-
-            // Off it, the lock drains and is no longer the one a missile would take.
-            float had = w.Get(2).Lock;
-            pilots[2].Input.Designated = 1 + 1;
-            Run(w, 0.5f);
-            Assert.That(w.Get(2).Built[Field], Is.EqualTo(had - 0.5f * WeaponDefs.Lock.Drain).Within(0.5f));
-            Assert.That(w.Get(2).LockTargetId, Is.Not.EqualTo(Field));
-
-            // An id nobody has (anything can come over the network) is nothing.
-            pilots[2].Input.Designated = Field + 5 + 1;
-            Run(w, 0.5f);
-            Assert.That(w.Get(2).LockTargetId, Is.EqualTo(-1));
-            Assert.That(w.TryFireMissile(w.Get(2)), Is.False);
+            a.Pilot = new FixedPilot { Input = new ControlInput { Designated = Field + 1 } };
+            Point(a, new Vector3(0f, w.Airfield.Position.Y + height, 0f), SimMath.Forward);
+            Assert.That(Bombing.Impact(w, a, out var at, out float fall), Is.True);
+            Vector3 from = a.Position + SimMath.Flat(w.Airfield.Position - at) + new Vector3(0f, 0f, miss);
+            Point(a, from, SimMath.Forward);
+            Bombing.Impact(w, a, out at, out _);
+            ((FixedPilot)a.Pilot).FireMissile = true;
+            var seen = Run(w, 1.5f * SimConfig.Dt);
+            seen.AddRange(Run(w, fall + 2f));
+            var burst = seen.Single(e => e.Type == SimEventType.BombBurst);
+            // Onto the buildings it goes off a little short, on their roofs.
+            Assert.That(Vector3.Distance(burst.Position, at), Is.LessThan(miss > 90f && height > 500f || miss > 140f ? 5f : 90f), "the mark tells the truth");
+            return seen;
         }
 
         [Test]
-        public void OnlyTheAngleOffTheNoseCounts()
+        public void ABombOnTheBaseTakesHalfOfIt([Values(150f, 1000f, 2400f)] float height, [Values(0f, 100f, 150f)] float miss)
         {
             var w = Parked();
             var a = w.Get(2);
-            float Rate(Vector3 at, float off) { Aim(w, a, at, off); return World.LockRate(a, w.Airfield); }
-            float full = Rate(new Vector3(0, 2000, 5000), 0f);
-            Assert.That(full, Is.EqualTo(WeaponDefs.Lock.Build).Within(0.01f));
-            foreach (var at in new[] { new Vector3(0, 300, 1500), new Vector3(9000, 2000, 0), new Vector3(-3000, 6000, 3000) })
-                Assert.That(Rate(at, 0f), Is.EqualTo(full).Within(0.05f), $"{at}");
-            Assert.That(Rate(new Vector3(0, 0, 5000), 10f), Is.EqualTo(full * World.BoresightShare(10f * SimMath.Deg2Rad)).Within(0.05f));
-            Assert.That(Rate(new Vector3(0, 0, 5000), 21f), Is.Zero);
-            Assert.That(Rate(new Vector3(0, 0, WeaponDefs.Lock.Range + 100f), 0f), Is.Zero);
+            Assert.That(a.Bombs, Is.EqualTo(1));
+            float mass = a.Body.StoresMass;
+            w.Airfield.Health = w.Airfield.MaxHealth = 100f; // the recorded match below has another
+            var seen = Bomb(w, a, height, miss);
+            bool hit = miss < AirfieldDef.BombReach;
+            Assert.That(seen.Where(e => e.Type != SimEventType.Sweep).Select(e => (e.Type, e.ActorId, e.TargetId)), Is.EqualTo(new[]
+                { (SimEventType.BombDropped, 2, Field), (SimEventType.BombBurst, 2, hit ? Field : -1) }), string.Join("; ", seen.Select(e => $"{e.Type} {e.Text}")));
+            Assert.That(seen[^1].Text, hit ? Is.EqualTo("bomb hit the airbase") : Does.StartWith("bomb missed the airbase by "));
+            Assert.That(w.Airfield.Share, Is.EqualTo(hit ? 0.5f : 1f));
+            Assert.That((a.Bombs, a.Missiles), Is.EqualTo((0, a.Def.Missiles)));
+            Assert.That(a.Body.StoresMass, Is.EqualTo(mass - WeaponDefs.Bomb.LaunchMass).Within(0.01f), "and the jet is lighter");
+            Assert.That(w.ShotBlocker(a), Is.EqualTo("NO BOMBS"));
+            Assert.That(w.TryDropBomb(a), Is.False);
+        }
+
+        [Test]
+        public void TwoBombsDestroyIt([Values(1, 2, 4)] int size)
+        {
+            var w = MatchSetup.Create(Start(SeedFor(0), size), null);
+            foreach (var j in w.Aircraft) { j.Pilot = null; j.Frozen = true; }
+            var a = w.Aircraft.First(j => j.Team == 1);
+            w.Airfield.Health = w.Airfield.MaxHealth = 100f; // the recorded match below has another
+            Bomb(w, a, 1000f, 0f);
+            Assert.That(w.Airfield.Alive, Is.True, "one is not enough");
+            a.Bombs = 1;
+            var seen = Bomb(w, a, 1000f, 0f);
+            Assert.That((w.Airfield.Alive, w.State, w.Winner), Is.EqualTo((false, MatchState.Over, 1)));
+            Assert.That(seen.Single(e => e.Type == SimEventType.GroundKill).Text, Does.EndWith("destroyed the airbase with a bomb"));
+        }
+
+        [Test]
+        public void ABombAndSomeGunRunsDoItToo()
+        {
+            var d = GroundDefs.Airfield;
+            float rounds = (100f - d.BombDamage) / d.GunDamage, burst = WeaponDefs.Gun.RoundsPerSecond * WeaponDefs.Gun.SecondsToOverheat;
+            Assert.That(rounds, Is.InRange(burst, 3f * burst), "hits for the other half: more than one run has before the gun overheats");
+        }
+
+        [Test]
+        public void OnlyAttackersHaveBombsAndOnlyInThisMode()
+        {
+            var w = MatchSetup.Create(Start(SeedFor(1), 3), null);
+            foreach (var a in w.Aircraft) Assert.That(a.Bombs, Is.EqualTo(a.Team == 0 ? 1 : 0));
+            var defender = w.Get(3);
+            defender.Bombs = 1;
+            defender.Input.Designated = Field + 1;
+            Assert.That(w.TryDropBomb(defender), Is.False, "not on their own base");
+            Assert.That(MatchSetup.Create(new MatchStart { Seed = 1 }, null).Aircraft.All(a => a.Bombs == 0), Is.True);
         }
 
         // ------------------------------------------------------------------ missiles
 
-        private static readonly Vector3[] ShotsFrom =
-        {
-            new Vector3(0, 2500, 9000), new Vector3(4000, 400, 0), new Vector3(-5000, 7000, 1000), new Vector3(100, 3000, -700), new Vector3(0, 120, 3000),
-        };
-
         [Test]
-        public void EachMissileThatArrivesTakesItsShare([ValueSource(nameof(ShotsFrom))] Vector3 from)
+        public void NoMissileLocksOrHurtsIt()
         {
             var w = Parked();
             var a = w.Get(2);
-            Aim(w, a, from);
+            Aim(w, a, new Vector3(0, 2500, 5000));
             a.Pilot = new FixedPilot { Input = new ControlInput { Designated = Field + 1 } };
-            Run(w, 1.5f);
-            Assert.That(a.LockInRange, Is.True);
-            Assert.That(w.TryFireMissile(a), Is.True);
-            Assert.That(a.LockTargetId, Is.EqualTo(Field), "and the shooter keeps its lock");
-            var seen = w.Events.ToList();
-            w.Events.Clear();
-            seen.AddRange(Run(w, 40f));
-            Assert.That(seen.Where(e => e.Type != SimEventType.Sweep).Select(e => (e.Type, e.ActorId, e.TargetId)), Is.EqualTo(new[]
-                { (SimEventType.MissileLaunched, 2, Field), (SimEventType.MissileHit, 2, Field) }), string.Join("; ", seen.Select(e => $"{e.Type} {e.Text}")));
-            Assert.That(seen[0].Text, Does.EndWith("fired at the airbase"));
-            Assert.That(w.Airfield.Health, Is.EqualTo(w.Airfield.MaxHealth - GroundDefs.Airfield.MissileDamage));
+            Run(w, 2f);
+            Assert.That((a.LockTargetId, a.Lock, a.Built.Count), Is.EqualTo((-1, 0f, 0)));
+            Assert.That(w.TryFireMissile(a), Is.False);
+            // An id nobody has (anything can come over the network) is nothing.
+            a.Pilot = new FixedPilot { FireMissile = true, Input = new ControlInput { Designated = Field + 5 + 1 } };
+            Run(w, 0.5f);
+            Assert.That((a.Bombs, a.Missiles, w.Missiles.Count), Is.EqualTo((1, a.Def.Missiles, 0)));
+
+            Vector3 from = w.Airfield.Position + new Vector3(0, 1000, 200); // one after nothing, falling on the field
+            w.Missiles.Add(new Missile
+            {
+                Id = 5000, Def = WeaponDefs.Missile, ShooterId = 2, Team = 1, TargetId = -1, TrackId = -1, Track = TrackKind.None,
+                Position = from, PrevPosition = from, Velocity = Vector3.Normalize(w.Airfield.Position - from) * 600f, Mass = WeaponDefs.Missile.LaunchMass,
+            });
+            Run(w, 5f);
+            Assert.That(w.Missiles, Is.Empty);
+            Assert.That(w.Airfield.Share, Is.EqualTo(1f));
         }
 
         [Test]
-        public void ADefendersMissileDoesItNoHarm()
+        public void AJetDesignatedInsteadGetsAMissileNotABomb()
         {
             var w = Parked();
-            foreach (int shooter in new[] { 0, 2 }) // a missile after nothing, falling on the field: the other side's hurts it
-            {
-                Vector3 from = w.Airfield.Position + new Vector3(0, 1000, 200);
-                w.Missiles.Add(new Missile
-                {
-                    Id = 5000 + shooter, Def = WeaponDefs.Missile, ShooterId = shooter, Team = w.Get(shooter).Team, TargetId = -1, TrackId = -1, Track = TrackKind.None,
-                    Position = from, PrevPosition = from, Velocity = Vector3.Normalize(w.Airfield.Position - from) * 600f, Mass = WeaponDefs.Missile.LaunchMass,
-                });
-                Run(w, 5f);
-                Assert.That(w.Missiles, Is.Empty);
-                Assert.That(w.Airfield.Health, Is.EqualTo(w.Airfield.MaxHealth - (shooter == 2 ? GroundDefs.Airfield.MissileDamage : 0f)), $"jet {shooter}'s");
-            }
-        }
-
-        /// <summary>
-        /// Shots from every side: with the field in plain sight a missile arrives; with a hill in the way it
-        /// flies into the hill and does nothing.
-        /// </summary>
-        [Test]
-        public void AHillInFrontOfTheFieldStopsAMissile()
-        {
-            int blocked = 0, clear = 0;
-            {
-                int seed = SeedFor(0);
-                for (int k = 0; k < 36; k++)
-                    foreach (float height in new[] { 80f, 2500f })
-                    {
-                        var w = MatchSetup.Create(Start(seed), Terrain.Shared);
-                        foreach (var j in w.Aircraft) { j.Pilot = null; j.Frozen = true; }
-                        var g = w.Airfield;
-                        var a = w.Get(2);
-                        Vector3 p = g.Position + SimMath.Yaw(SimMath.Forward, k * MathF.PI / 18f) * 6000f;
-                        p.Y = w.Surface(p) + height;
-                        float room = float.MaxValue; // the least the straight line to the field clears the ground by, short of the pad
-                        for (float u = 0f; u < 0.87f; u += 0.004f) { Vector3 q = Vector3.Lerp(p, g.AimPoint, u); room = Math.Min(room, q.Y - w.Surface(q)); }
-                        if (room > -100f && room < 40f) continue; // a graze: either may happen
-                        Aim(w, a, p);
-                        a.Pilot = new FixedPilot { Input = new ControlInput { Designated = Field + 1 } };
-                        Run(w, 1.2f);
-                        Assert.That(w.TryFireMissile(a), Is.True);
-                        w.Events.Clear();
-                        var seen = Run(w, 35f);
-                        string what = $"from {k * 10}, {height} m up, room {room:0}: {string.Join("; ", seen.Select(e => e.Text))}";
-                        if (room > 0f) { clear++; Assert.That(g.Health, Is.LessThan(g.MaxHealth), what); }
-                        else
-                        {
-                            blocked++;
-                            Assert.That(g.Health, Is.EqualTo(g.MaxHealth), what);
-                            Assert.That(seen.Single(e => e.Type == SimEventType.MissileDefeated).Text, Is.EqualTo("hit the ground"), what);
-                        }
-                    }
-            }
-            TestContext.WriteLine($"REPORT {clear} shots in the clear, {blocked} behind a hill");
-            Assert.That(clear, Is.GreaterThan(30));
-            Assert.That(blocked, Is.GreaterThan(5));
+            var a = w.Get(2);
+            Point(w.Get(0), new Vector3(0, 3000, 2000), SimMath.Forward);
+            Point(a, new Vector3(0, 3000, 0), SimMath.Forward);
+            var pilot = new FixedPilot { Input = new ControlInput { Designated = 1 } };
+            a.Pilot = pilot;
+            Run(w, 1.5f);
+            pilot.FireMissile = true;
+            Run(w, 1.5f * SimConfig.Dt);
+            Assert.That((a.Bombs, a.Missiles), Is.EqualTo((1, a.Def.Missiles - 1)));
         }
 
         // ------------------------------------------------------------------ guns
@@ -582,10 +590,10 @@ namespace AllTheCircles.Tests
             Aim(w, a, new Vector3(0, 2500, 5000));
             a.Pilot = new FixedPilot { Input = new ControlInput { Designated = Field + 1 } };
             Run(w, 1f);
-            Assert.That(w.TryFireMissile(a), Is.True);
+            Assert.That(w.TryDropBomb(a), Is.True);
             Run(w, 1f);
             var there = MatchSetup.Create(Start(SeedFor(0)), null);
-            foreach (float health in new[] { w.Airfield.MaxHealth, 137.5f, 1e-4f, 0f })
+            foreach (float health in new[] { w.Airfield.MaxHealth, 37.5f, 1e-4f, 0f })
             {
                 w.Airfield.Health = health;
                 foreach (int viewer in new[] { -1, 0, 2 })
@@ -595,9 +603,9 @@ namespace AllTheCircles.Tests
                     var g = there.Airfield;
                     Assert.That((g.Id, g.Team, g.Position, g.Alive), Is.EqualTo((Field, 0, w.Airfield.Position, health > 0f)), $"health {health}: it stands until it doesn't");
                     Assert.That(g.Health, Is.EqualTo(health).Within(g.MaxHealth / 65000f));
-                    Assert.That(there.Get(2).LockTargetId, Is.EqualTo(Field), "the shooter's lock, in full and packed");
+                    Assert.That((there.Get(2).Bombs, there.Get(3).Bombs, there.Get(0).Bombs), Is.EqualTo((0, 1, 0)), "in full and packed");
                     var m = there.Missiles.Single();
-                    Assert.That((m.TargetId, m.TrackId, m.Track, m.Homing(Field)), Is.EqualTo((Field, Field, TrackKind.Ground, true)));
+                    Assert.That((m.TargetId, m.TrackId, m.Track, m.Def), Is.EqualTo((Field, Field, TrackKind.Bomb, WeaponDefs.Bomb)));
                 }
             }
         }
@@ -613,7 +621,7 @@ namespace AllTheCircles.Tests
             Assert.That(last, Is.EqualTo(World.FirstGroundId + World.MaxGround - 1));
             w.Get(2).LockTargetId = last;
             w.Get(3).LockTargetId = last;
-            w.Missiles.Add(new Missile { Id = 900, Def = WeaponDefs.Missile, ShooterId = 2, Team = 1, TargetId = last, TrackId = last, Track = TrackKind.Ground });
+            w.Missiles.Add(new Missile { Id = 900, Def = WeaponDefs.Missile, ShooterId = 2, Team = 1, TargetId = last, TrackId = last, Track = TrackKind.Bomb });
             var s = Snapshot.FromBytes(Snapshot.Capture(w, 1).ToBytes(2, 1));
             Assert.That(s.Ground.Select(g => g.Id), Is.EqualTo(w.Ground.Select(g => g.Id)));
             Assert.That((s.Aircraft[2].LockTargetId, s.Aircraft[3].LockTargetId), Is.EqualTo((last, last)));
@@ -634,11 +642,11 @@ namespace AllTheCircles.Tests
         private static ulong _end;
         private static List<float> _health; // after each tick, from tick 0
 
-        /// <summary>A 2v2 over real ground the attackers win on missiles and guns, recorded: the defenders only fly on.</summary>
+        /// <summary>A 2v2 over real ground the attackers win on bombs and guns, recorded: the defenders only fly on.</summary>
         [OneTimeSetUp]
         public void RecordAMatch()
         {
-            Tuning.Import("Airfield.Health per attacker = 120"); // more than their eight missiles take: the rest is guns
+            Tuning.Import("Airfield.Health = 130"); // more than their two bombs take: the rest is guns
             (_replay, _tape, _end, _health) = Record();
         }
 
@@ -706,8 +714,8 @@ namespace AllTheCircles.Tests
             var lines = d.Events.Select(marks.LogLine).ToList();
             foreach (var l in lines) TestContext.WriteLine(l);
             Assert.That(lines.Any(l => l.What.Contains('?')), Is.False, "everything has a name");
-            Assert.That(lines.Any(l => l.What == "fired at the airbase"), Is.True);
-            Assert.That(lines.Any(l => l.What == "missile hit the airbase"), Is.True);
+            Assert.That(lines.Any(l => l.What == "dropped a bomb"), Is.True);
+            Assert.That(lines.Any(l => l.What == "bomb hit the airbase"), Is.True);
             Assert.That(d.Events.Any(e => e.Kind == DebriefEventKind.GunBurst && e.TargetId == Field && e.Text.EndsWith("on the airbase")), Is.True, "a gun run");
             var gone = d.Events.Single(e => e.Kind == DebriefEventKind.GroundKill);
             Assert.That((gone.Tick, gone.TargetId, marks.TeamOf(gone)), Is.EqualTo((d.Ticks, Field, 1)));
@@ -737,13 +745,13 @@ namespace AllTheCircles.Tests
                     shown.News(a.Id, now, feed, out var toast, out _, out _);
                     told |= toast.Toast == "TARGET DESTROYED";
                 }
-                flying |= shown.World.Missiles.Any(m => m.Homing(Field));
+                flying |= shown.World.Missiles.Any(m => m.IsBomb && m.TargetId == Field && m.Def == WeaponDefs.Bomb);
             }
             shown.Show(d.Duration);
             Assert.That(shown.World.Airfield.Alive, Is.False);
             shown.News(2, d.Duration, feed, out _, out _, out _);
             Assert.That(feed.Any(l => l.Contains("destroyed the airbase")), Is.True);
-            Assert.That(flying, Is.True, "missiles after it");
+            Assert.That(flying, Is.True, "bombs falling on it");
         }
 
         [Test]

@@ -917,6 +917,7 @@ namespace AllTheCircles.Game
                 DrawDesignationArrow(me);
                 DrawLockMeter(w, me, noseOn ? nosePt : new Vector2(W, H) / 2f);
                 DrawGunPipper(w, me, mePos);
+                DrawBombMark(w, me, mePos);
             }
             DrawLockArc(me);
             DrawStores(me);
@@ -1010,13 +1011,9 @@ namespace AllTheCircles.Game
         /// </summary>
         private void DrawLockMeter(World w, Aircraft me, Vector2 nosePt)
         {
-            if (_view.ShotRefused && me.Missiles <= 0)
-                Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), w.ShotBlocker(me), _big.With(Warn));
-            if (World.Hostile(w.GetGround(me.LockTargetId), me.Team))
-            {
-                if (FieldOnScreen(w, out var f, out float r)) DrawLockBar(me, new Vector2(f.X, f.Y + r + 17 * _scale));
-                return;
-            }
+            bool bombing = World.Hostile(w.GetGround(_view.DesignatedId), me.Team);
+            if (_view.ShotRefused && (bombing ? me.Bombs : me.Missiles) <= 0)
+                Text(R(nosePt.X - 200 * _scale, nosePt.Y + 30 * _scale, 400 * _scale, 36 * _scale), bombing ? "NO BOMBS" : "NO MISSILES", _big.With(Warn));
             var t = w.Get(me.LockTargetId);
             // On the contact that stands for its group: a meter beside it would give the others away.
             if (t == null || !t.Alive) return;
@@ -1054,10 +1051,12 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>Bottom left: missiles, flares, gun. No hull bar (owner's ask, 2026-12-21).</summary>
+        /// <summary>Bottom left: missiles, bombs for an attacker of the base, flares, gun. No hull bar (owner's ask, 2026-12-21).</summary>
         private void DrawStores(Aircraft me)
         {
-            float bw = 330 * _scale, x = 20 * _scale, y = H - 92 * _scale, col = bw / 3f;
+            bool bomber = _view.World.Airfield is { } field && field.Team != me.Team;
+            int cols = bomber ? 4 : 3, next = 1;
+            float col = 110 * _scale, bw = cols * col, x = 20 * _scale, y = H - 92 * _scale;
             Fill(R(x, y, bw, 72 * _scale), new Color(0, 0, 0, 0.35f));
 
             void Count(int i, int n, string label, Color c)
@@ -1066,11 +1065,12 @@ namespace AllTheCircles.Game
                 Text(R(x + i * col, y + 46 * _scale, col, 18 * _scale), label, _small.With(c).Centered());
             }
             Count(0, me.Missiles, "MISSILES", me.Missiles <= 0 ? Warn : HudGreen);
-            Count(1, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 40 ? Amber : HudGreen);
+            if (bomber) Count(next++, me.Bombs, me.Bombs == 1 ? "BOMB" : "BOMBS", me.Bombs <= 0 ? Warn : HudGreen);
+            Count(next++, me.Flares, "FLARES", me.Flares <= 0 ? Warn : me.Flares <= 40 ? Amber : HudGreen);
             Color gun = me.GunOverheated || me.Rounds == 0 ? Warn : me.GunHeat > 0.7f ? Amber : HudGreen;
             string gunText = me.Rounds == 0 ? "EMPTY" : me.GunOverheated ? "HOT" : me.Rounds > 0 ? $"GUN {me.Rounds}" : "GUN";
-            Text(R(x + 2 * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
-            Bar(R(x + 2 * col + 12 * _scale, y + 48 * _scale, col - 24 * _scale, 10 * _scale), me.GunHeat, gun);
+            Text(R(x + next * col, y + 4 * _scale, col, 42 * _scale), gunText, _labelCenter.With(gun));
+            Bar(R(x + next * col + 12 * _scale, y + 48 * _scale, col - 24 * _scale, 10 * _scale), me.GunHeat, gun);
         }
 
         /// <summary>What the bar of each missile on us last showed, and the chunks breaking off it (for the white blocks).</summary>

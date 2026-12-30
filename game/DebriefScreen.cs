@@ -470,7 +470,7 @@ namespace AllTheCircles.Game
                 seen.Add(m);
                 if (!_missiles.TryGetValue(m, out var mv))
                 {
-                    mv = Visuals.BuildMissile(m.Id);
+                    mv = m.Bomb ? Visuals.BuildBomb(m.Id) : Visuals.BuildMissile(m.Id);
                     _root.AddChild(mv);
                     _missiles[m] = mv;
                 }
@@ -479,7 +479,7 @@ namespace AllTheCircles.Game
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
                 mv.Scale = Vector3.One * (hud ? 1f : Enlarge(pos, 0.006f));
-                Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
+                if (!m.Bomb) Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;
@@ -530,6 +530,9 @@ namespace AllTheCircles.Game
                     }
                     case DebriefEventKind.MissileHit:
                         begin(); Disc(at, Mathf.Lerp(8f, 40f, age), new Color(HitColour, 0.9f * (1f - age)), camPos, camBasis, 0.012f);
+                        break;
+                    case DebriefEventKind.BombBurst:
+                        begin(); Disc(at, Mathf.Lerp(20f, AirfieldDef.BombReach, age), new Color(HitColour, 0.9f * (1f - age)), camPos, camBasis, 0.015f);
                         break;
                     case DebriefEventKind.Collision:
                         begin(); Disc(at, Mathf.Lerp(10f, 60f, age), new Color(1f, 0.95f, 0.8f, 0.9f * (1f - age)), camPos, camBasis, 0.015f);

@@ -2319,3 +2319,21 @@ Protocol 49, replay version 32.
 So 3 s apart mostly costs the target its flares, not its life; the end of the curve is not what decides it, because bots hold their flares until a missile is well inside it. In whole matches (100 a row) the missiles that kill stay within a point: 1v1 14.4 → 13.6%, 2v2 12.9 → 13.0%, 4v4 13.8 → 14.7%, free-for-all 13.3 → 13.4%.
 
 Protocol 50, replay version 33.
+
+## 2026-12-30: Attack and defend: bombs, a small island chain, 15 NM
+
+**Decision (owner).** "Make it so jet's carry a air to ground bomb that can be dropped on the airbase. Missiles can no longer be used against the airbase. The base should take two bombs or a bomb and some gun runs to destroy. Remove all the islands and make the base just a small island chain. We probably don't need to start as far away. (make it 75% the distance it is now)." And: "Carrier group should arrive at base island at 6 minutes". This replaces the island, the 20 NM, the lock on the base and the health per attacker of "Attack and defend on an island, in two rounds".
+
+**Decisions (agent).** What the owner left open:
+
+- **One bomb per attacker, none for the defenders.** Two jets that both hit take the base at once; a lone attacker needs its gun as well. F1 has the number.
+- **The missile button drops it, with the base designated.** Nothing else can be fired at the base, so no new key, and nothing new in an input.
+- **A mark on the HUD shows where it would land,** green with DROP when that counts. A free-falling bomb with no mark would be a guess, a guided one no flying at all.
+- **A hit is anything within 120 m of the base's middle,** all or nothing: "two bombs" should mean two.
+- **The base's health no longer grows with the team,** since two bombs is a fixed number. It makes attacking easier the more there are (table in design.md); per-size health would even it out but break the rule.
+- **A gun round takes 0.75 (was 1.5):** at 1.5 one run finished what a bomb left, and "some gun runs" is more than one.
+- **A bomb is a missile that only falls** in the code (`TrackKind.Bomb`), so snapshots, replays and the debrief carry it as they are.
+- **The carrier group stops where its ships run out of water,** and comes in at least 45° off the line of the chain. Straight along it the outer islands held it 5 km short.
+- **Bot defenders wait 12 km out, not 6, and chase to 18, not 12.** From 15 NM the attackers were over the base before the defenders had met them, and won 85 to 100%.
+
+Protocol 52, replay version 35 (51 and 34 are the scattered SAM trucks').

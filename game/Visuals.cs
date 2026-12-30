@@ -103,6 +103,20 @@ namespace AllTheCircles.Game
             return root;
         }
 
+        /// <summary>A 1,000 lb bomb, a touch thicker than life like the missile: olive, a yellow band at the nose, a boxed tail.</summary>
+        public static Node3D BuildBomb(int id)
+        {
+            const float r = 0.26f, half = 1.5f;
+            var olive = new Color(0.27f, 0.3f, 0.2f);
+            var root = new Node3D { Name = $"Bomb {id}" };
+            Tube(root, r, r, 1.5f, -0.1f, Material(olive, false));
+            Tube(root, r, r * 0.25f, 0.7f, -half + 0.3f, Material(olive, false));
+            Tube(root, r * 1.03f, r * 1.03f, 0.12f, -0.72f, Material(new Color(0.85f, 0.7f, 0.1f), false));
+            Tube(root, r * 0.45f, r, 0.8f, half - 0.45f, Material(olive, false));
+            for (int i = 0; i < 4; i++) Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r * 0.45f, half - 0.25f, 0.55f, 0.36f, olive);
+            return root;
+        }
+
         /// <summary>The flame each frame: on with the motor, flickering, its glow never too small to see from <paramref name="eye"/>.</summary>
         public static void ShowFlame(Node3D missile, bool burning, Vector3 eye)
         {

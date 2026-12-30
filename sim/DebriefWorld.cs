@@ -225,7 +225,7 @@ namespace AllTheCircles.Sim
                 var at = Debrief.MissileAt(t, tick);
                 w.Missiles.Add(new Missile
                 {
-                    Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
+                    Id = m.Id, Def = WeaponDefs.MissileOf(m.ShooterId, m.Track == TrackKind.Bomb), ShooterId = m.ShooterId, Team = m.Team, TargetId = m.TargetId, TrackId = m.TrackId,
                     Track = m.Track, Position = at, PrevPosition = at, Velocity = m.Velocity, Age = (float)(tick - t.LaunchTick) * SimConfig.Dt,
                     Detected = have && m.Detected, Lock = m.Lock,
                     Warned = WarnedOf(t),

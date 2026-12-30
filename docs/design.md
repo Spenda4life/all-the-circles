@@ -73,27 +73,27 @@ It plays as a string of duels, about a minute each. The time-outs are two jets l
 
 ## Attack and defend
 
-A team match over an island airbase, 1v1 to 4v4, offline or online (owner's asks, 2026-12-24 and 2026-12-25). One team, drawn from the seed (`World.DefenderOf`), defends it; the other tries to destroy it; then they change over. The rules are in `sim/GroundTargets.cs`, the numbers in `AirfieldDef` and on the F1 Airfield page.
+A team match over an island airbase, 1v1 to 4v4, offline or online (owner's asks, 2026-12-24, 2026-12-25 and 2026-12-30). One team, drawn from the seed (`World.DefenderOf`), defends it; the other tries to destroy it; then they change over. The rules are in `sim/GroundTargets.cs`, the numbers in `AirfieldDef` and on the F1 Airfield page.
 
-- **The map** is this mode's own (`Terrain.Island`): one island about 13 km across in the middle of open sea, the airbase on a plain at its middle, hills up to 870 m to the north-east, small islands from 17 km out. It is the same every match.
-- **Start:** the defenders 1.5 km behind the base as the attackers see it, the attackers 20 nautical miles (37 km) from it, in a direction drawn afresh each round.
+- **The map** is this mode's own (`Terrain.Island`): a chain of five small islands about 5 NM long, alone in open sea. The airbase is on the middle one, flat and about 1.5 NM long; the others have hills, up to 520 ft. It is the same every match.
+- **Start:** the defenders 1.5 km behind the base as the attackers see it, the attackers 15 nautical miles (28 km) from it, in a direction drawn afresh each round.
 - **Two rounds make a match.** The second follows the first by itself 4 s after the first round's result (R skips the wait), with the sides changed over and every jet back and rearmed. The rounds, in order of what decides: the team that won both; if both took the base, the one that took it sooner; if both held it, the one that did it more damage; then the one that shot the attackers down sooner; else a draw. So when the first attackers take the base, the second round ends at their time: the HUD's clock runs to that "time to beat".
-- **The clock** is a carrier group coming to help the defenders: a carrier and three escorts sail in from the sea and arrive 6 minutes after the start (9 km off). The base still standing then is a round for the defenders. They are seen on the water and on the TSD, but don't shoot and can't be hit. No SAM trucks in this mode.
-- **Lock:** an attacker designates the base and builds lock on it as on a jet. Only the angle off the nose counts (30 a second on boresight, nothing past 20°), out to 8.1 NM: a building has no tail to get behind and no burner. Nothing takes that lock off a missile, so one that doesn't meet a hill arrives. Defenders can't lock or hurt it.
-- **Damage:** the base has 110 health per attacker. A missile takes 15, a gun round 1.5, inside a cylinder 70 m in radius and 16 m tall at its middle. So a jet's four missiles alone (60) never do it: the last 50 is 34 gun hits.
+- **The clock** is a carrier group coming to help the defenders: a carrier and three escorts sail in from the sea and are at the base's island 6 minutes after the start, the carrier 1,200 to 1,550 m from the base. She comes from the side away from the attackers, but at least 45° off the line of the chain, whose outer islands would stop her short. The base still standing then is a round for the defenders. They are seen on the water and on the TSD, but don't shoot and can't be hit. No SAM trucks in this mode.
+- **Bombs:** each attacker carries one, the defenders none. With the base designated the missile button drops it. It falls free (1,000 lb, no guidance), and the HUD marks where it would land if dropped now (`Bombing.Impact`), green with DROP when that is within reach of the base. Missiles neither lock the base nor hurt it, and defenders can't hurt it.
+- **Damage:** the base has 100 health at every team size. A bomb that lands within 120 m of its middle takes 50, one outside that nothing. A gun round takes 0.75, inside a cylinder 70 m in radius and 16 m tall. So two bombs destroy it, or one and 67 gun hits, which is more than one run before the gun overheats (60 rounds).
 - **End of a round:** the attackers win when the base is destroyed or every defender is down. The defenders win when every attacker is down, or when the clock runs out with the base standing. On one tick the base comes first (destroyed with the last attacker: the attackers win), then the attackers (the last of both sides down together: the defenders win).
 - **Afterwards:** each round is its own replay; the debrief opens the second. It has the base's health at every moment and a mark where it was destroyed. A round that ends with the base has no final kill replay: it films one jet going for another.
-- **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they shoot three missiles at the base, keep one for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders fly to and fro up to 6 km out on the attackers' side, go for the one nearest the base, turn back when it is hit, and leave alone any more than 12 km from it. A person's wingmen attack the base once their leader is within 6 km.
+- **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they drop their bomb flying level over the base, keep all their missiles for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders fly to and fro up to 12 km out on the attackers' side, go for the one nearest the base, turn back when it is hit, and leave alone any more than 18 km from it. A person's wingmen attack the base once their leader is within 6 km.
 
-`BalanceHarness -- airfield 200`, Hard bots (2026-12-26, with the bots that keep fighting for their own circle; ±3.5 points; round 1 unless it says otherwise):
+`BalanceHarness -- airfield 200`, Hard bots (2026-12-30, with bombs, the island chain and 15 NM; ±3.5 points; round 1 unless it says otherwise):
 
-| size | attackers win | base destroyed | defenders all down | attackers all down | carrier group arrives | mean length | jets crashed | match won by the first attackers |
-|---|---|---|---|---|---|---|---|---|
-| 1v1 | 60% | 54% | 6% | 41% | 0% | 187 s | 0 | 47% |
-| 2v2 | 73% | 71% | 2% | 28% | 0% | 220 s | 0 | 54% |
-| 4v4 | 48% | 45% | 3% | 50% | 3% | 247 s | 0 | 52% |
+| size | attackers win | base destroyed | defenders all down | attackers all down | carrier group arrives | bombs on the base | mean length | jets crashed | match won by the first attackers |
+|---|---|---|---|---|---|---|---|---|---|
+| 1v1 | 34% | 26% | 8% | 65% | 1% | 0.4 of 0.4 | 172 s | 0 | 49% |
+| 2v2 | 43% | 43% | 0% | 58% | 0% | 0.7 of 0.8 | 186 s | 0 | 49% |
+| 4v4 | 67% | 67% | 1% | 33% | 1% | 0.7 of 0.9 | 191 s | 0 | 49% |
 
-Attacking is easier at 1v1 and 2v2 than at 4v4 (54, 71 and 41% before those bots), but both teams attack once, so the match is even at every size. No match was a draw.
+Attacking gets easier with more jets, since two bombs are enough at every size (61, 78 and 52% before, with missiles). Both teams attack once, so the match is even at every size. No match was a draw.
 
 ## Measured (bot vs bot)
 

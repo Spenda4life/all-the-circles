@@ -106,6 +106,35 @@ namespace AllTheCircles.Sim
         }
     }
 
+    /// <summary>Where a bomb would land.</summary>
+    public static class Bombing
+    {
+        /// <summary>Where it leaves the jet: under the belly.</summary>
+        public static Vector3 From(Aircraft a) => a.Position - a.Up * 2.5f;
+
+        /// <summary>Where one dropped now would come down, and in how many seconds. False: not within its life (thrown up from very high).</summary>
+        public static bool Impact(World w, Aircraft a, out Vector3 at, out float time)
+        {
+            const float dt = 1f / 15f;
+            var d = WeaponDefs.Bomb;
+            Vector3 vel = a.Velocity;
+            at = From(a);
+            float mass = d.LaunchMass;
+            for (time = 0f; time < d.MaxAge; time += dt)
+            {
+                Vector3 before = at;
+                MissileFlight.Step(d, ref at, ref vel, ref mass, time, Vector3.Zero, dt);
+                float over = at.Y - w.Surface(at);
+                if (over > 0f) continue;
+                float above = Math.Max(before.Y - w.Surface(before), 0f), part = above / Math.Max(above - over, 1e-3f);
+                at = Vector3.Lerp(before, at, part);
+                time += part * dt;
+                return true;
+            }
+            return false;
+        }
+    }
+
     /// <summary>Where to point the gun. Rounds keep the jet's velocity, slow down in the air and drop.</summary>
     public static class Gunnery
     {

@@ -102,8 +102,8 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
             var af = GroundDefs.Airfield;
-            Add("Airfield", "Health per attacker", 10, 1000, 10, () => af.HealthPerAttacker, v => af.HealthPerAttacker = v);
-            Add("Airfield", "Damage per missile", 1, 500, 1, () => af.MissileDamage, v => af.MissileDamage = v);
+            Add("Airfield", "Health", 10, 1000, 10, () => af.Health, v => af.Health = v);
+            Add("Airfield", "Damage per bomb", 1, 500, 1, () => af.BombDamage, v => af.BombDamage = v);
             Add("Airfield", "Damage per gun hit", 0.05f, 10, 0.05f, () => af.GunDamage, v => af.GunDamage = v);
             Add("Airfield", "Defenders start behind it (m)", 0, 20000, 500, () => af.DefenderDepth, v => af.DefenderDepth = v);
             Add("Airfield", "Attackers start this far out (m)", 5000, 45000, 20, () => af.AttackerDepth, v => af.AttackerDepth = v);
@@ -191,7 +191,7 @@ namespace AllTheCircles.Sim
             Add("Bots", "No burner with an armed nose behind within (deg)", 0, 90, 5, () => SimConfig.BotBurnerOff, v => SimConfig.BotBurnerOff = v);
             // Attack and defend: the bots' two main levers (sim/BotAirfield.cs), and no more: the lobby packet has room for one more shared value (OnlineTests).
             Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
-            Add("Airfield", "Bots: missiles kept for the defenders", 0, 12, 1, () => SimConfig.BotFieldKeep, v => SimConfig.BotFieldKeep = (int)MathF.Round(v));
+            Add("Airfield", "Bombs an attacker carries", 0, 8, 1, () => af.Bombs, v => af.Bombs = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
             // Each jet's stability and control curves, last for the same reason.
             foreach (var jet in AircraftDefs.All) AddCurves(jet);

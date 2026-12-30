@@ -59,6 +59,7 @@ namespace AllTheCircles.Sim
     public sealed class MissileTrack
     {
         public int Id, ShooterId, TargetId, LaunchTick, EndTick;
+        public bool Bomb;
         public readonly List<MissileSample> Samples = new List<MissileSample>();
     }
 
@@ -95,6 +96,9 @@ namespace AllTheCircles.Sim
         Collision,
         /// <summary>A ground target destroyed (<see cref="DebriefEvent.TargetId"/> is its id, from <see cref="World.FirstGroundId"/> up).</summary>
         GroundKill,
+        BombDrop,
+        /// <summary>A bomb went off: on the ground target it hurt, or (-1) nowhere near it.</summary>
+        BombBurst,
         MatchOver,
         /// <summary>A player dropped out of an online match (a bot took the seat, or the jet was already down).</summary>
         Dropped,
@@ -344,6 +348,8 @@ namespace AllTheCircles.Sim
                         case SimEventType.MissileDefeated: Add(DebriefEventKind.MissileDefeated, e, tick); break;
                         case SimEventType.Flares: Flares(e, tick); break;
                         case SimEventType.FlaresEmpty: Add(DebriefEventKind.FlaresEmpty, e, tick); break;
+                        case SimEventType.BombDropped: Add(DebriefEventKind.BombDrop, e, tick); break;
+                        case SimEventType.BombBurst: Add(DebriefEventKind.BombBurst, e, tick); break;
                         case SimEventType.GroundKill: Add(DebriefEventKind.GroundKill, e, tick); break;
                         case SimEventType.MatchOver: Add(DebriefEventKind.MatchOver, e, tick); break;
                         case SimEventType.Kill:
@@ -387,7 +393,7 @@ namespace AllTheCircles.Sim
                     _seen.Add(m.Id);
                     if (!_flying.TryGetValue(m.Id, out var f))
                     {
-                        var track = new MissileTrack { Id = m.Id, ShooterId = m.ShooterId, TargetId = m.TargetId, LaunchTick = tick, EndTick = tick };
+                        var track = new MissileTrack { Id = m.Id, ShooterId = m.ShooterId, TargetId = m.TargetId, Bomb = m.IsBomb, LaunchTick = tick, EndTick = tick };
                         track.Samples.Add(Sample(m, tick));
                         _flying[m.Id] = (m, track);
                         _d.MissileTracks.Add(track);
@@ -441,7 +447,7 @@ namespace AllTheCircles.Sim
                     else held.Add((tick, tick));
                 }
                 foreach (var a in w.Aircraft)
-                    if (a.Input.FireMissile && _d.Jets[a.Id].DeathTick < 0 && !w.Events.Exists(e => e.Type == SimEventType.MissileLaunched && e.ActorId == a.Id))
+                    if (a.Input.FireMissile && _d.Jets[a.Id].DeathTick < 0 && !w.Events.Exists(e => e.Type is SimEventType.MissileLaunched or SimEventType.BombDropped && e.ActorId == a.Id))
                         _d.RefusedShots.Add((tick, a.Id));
             }
 
