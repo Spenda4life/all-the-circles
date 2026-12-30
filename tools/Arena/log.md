@@ -183,3 +183,8 @@ results/ladder-G16-teams-earlier.txt and ladder-G16-mixed-holes.txt; 1v1, Gen1 a
 - Where from, 400 fresh fights each, G16 then G15: RX v S3 74.0 and 99.8 (86 of the losses by missile, 0 before), RX v S5 75.0 and 91.3; XR v G11 72.8 and 93.0 (53 by missile, 0 before).
   So G16's mixed pairings have a missile defence hole in both seats.
 - XR v S6 41.0 ±4.9 and 16.0; v P3 see the file. Better, still under half, still by SAM.
+## Generation 17 (19:55 UTC)
+G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX, TXX) + XR.Radius.FightOnSam 0, T layers keep G16's numbers. V G16 55.3 ±3.4 of 720 (54/59/84/21), 3:2; 2v2 50.8 ±1.2 of 240; 4v4 50.0 ±3.5 of 80;
+v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
+With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
+Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
