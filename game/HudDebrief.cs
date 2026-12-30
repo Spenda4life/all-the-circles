@@ -264,6 +264,8 @@ namespace AllTheCircles.Game
                     DrawLine(c + new Vector2(0, -s), c + new Vector2(0, s * 1.2f), col, t);
                     DrawPolyline(new[] { c + new Vector2(-s * 0.7f, -s * 0.2f), c + new Vector2(0, -s), c + new Vector2(s * 0.7f, -s * 0.2f) }, col, t, true);
                     break;
+                case MarkShape.DownTriangle: DrawColoredPolygon(new[] { c + new Vector2(-s, -s), c + new Vector2(s, -s), c + new Vector2(0, s) }, col); break; // a bomb falls
+                case MarkShape.Burst: Circle(c, s, col, t); DrawCircle(c, s * 0.45f, col); break; // and goes off
                 case MarkShape.Block: Fill(new Rect2(c - new Vector2(s, s), new Vector2(2f * s, 2f * s)), col); break; // the airfield gone
                 default: DrawLine(c + new Vector2(0, -s * 1.6f), c + new Vector2(0, s * 1.6f), col, t * 1.5f); break;
             }
