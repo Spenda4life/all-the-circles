@@ -12,7 +12,18 @@ A misspelt key is an error, not a silent default. Anything left out takes the de
 
 ## The balance benchmark
 
-`tools/BalanceHarness/sims/balance-benchmark.json` is the standard test of the two jets against the owner's goals (2026-12-22): 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights. It flies the game's own 1v1 bot match with Hard bots (since 2026-12-24; Medium in older reports) 3,000 times each way. Every balance run measures all three sets (owner, 2026-12-25):
+`BalanceHarness -- balance 1000 --out docs/sims/balance-hard.md` flies the game's own bot matches with nothing set. **Two rate jets against two radius jets is the score, 1v1 the check** (owner, 2026-12-30); mixed pairs, one of each jet on both teams, are there too. It reports:
+
+- **Fights won**, against 50/50.
+- **Position gained** (`tools/BalanceHarness/PositionGains.cs`), against 70% for each jet in its own circle. Each pair of enemies is read four times a second from the first pass on. A jet is offensive when its nose is 60° or more nearer to the enemy than the enemy's nose is to it, inside 3 km, at four readings in a row (0.75 s). Becoming offensive is a gain; it counts for the kind of turning the two flew while the lead was built: the same way round (two-circle) or opposite ways (one-circle). A gain by the jet that was the last defensive one, however long ago, is an **overturn**. Gains made while the two were not both turning level (one flying straight, or a turn in the vertical) are counted apart, under the tables.
+- **Energy**: each jet's energy height at the first pass (in 2v2 the first of any two enemies, for all four jets), the share of it spent 10 and 30 s later (by the jets still flying), and how often its side won when it had spent least or most, in metres. Those thirds count only fights with every jet still flying at 10 s, and show what goes with winning, not what causes it.
+- **Early or late**: who wins the fights that end soon after the first pass and those that last. The owner wants a radius jet that cashes in early for a quick kill and a rate jet that saves energy for a long fight.
+
+Fewer than 50 of anything isn't scored.
+
+## The restricted benchmark
+
+`tools/BalanceHarness/sims/balance-benchmark.json` was the standard test of the two jets against the owner's goals (2026-12-22) until 2026-12-30, and is now a side check. The bots that look ahead mostly ignore the set way after the first turn, and setting that turn can change who wins (docs/decisions.md). The goals: 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights. It flies the game's own 1v1 bot match with Hard bots (since 2026-12-24; Medium in older reports) 3,000 times each way. Every balance run measures all three sets (owner, 2026-12-25):
 
 - **Set to two-circle:** at the first pass both jets are turned the same way round as seen from above, each toward the side the other passed on (across its tail).
 - **Set to one-circle:** one jet is turned each way round, so both go to the same side of the pass, nose to nose. Which side is drawn from the seed.

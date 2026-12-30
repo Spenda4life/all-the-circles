@@ -214,7 +214,14 @@ dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarn
 
 The standard sim run (`tools/BalanceHarness/SimRun.cs`, [docs/sim-report.md](docs/sim-report.md)): one JSON spec in three parts (aircraft, strategy, restrictions) fully defines a 1v1 run, and the report is always the same table: wins, kill types, first clean shot, first gun hit, turn flown, first to the six, match length, head-on kills and which circle the fight went into. Reports are kept in `docs/sims/`.
 
-Every report comes with the balance picture: who wins unrestricted, two-circle and one-circle fights against the goals in [GOALS.md](GOALS.md), as an `.svg` beside the report and, when Chrome, Chromium or Edge is on the machine, a `.png`. The standard check after a change to the jets, weapons or bots is the balance benchmark (about 9 minutes on 4 cores):
+**The balance benchmark** (`tools/BalanceHarness/BalanceRun.cs`, [docs/sim-report.md](docs/sim-report.md#the-balance-benchmark)) is the standard check after a change to the jets, weapons or bots: two rate jets against two radius jets, with 1v1 beside it. It says who wins, who gains position in its own circle, how much energy each jet spends and whether its wins come early or late (about 3 minutes on 4 cores):
+
+```bash
+dotnet run -c Release --project tools/BalanceHarness -- balance 1000 --out docs/sims/balance-hard.md
+dotnet run -c Release --project tools/BalanceHarness -- balance 300 medium --out docs/sims/balance-medium.md
+```
+
+Every `simrun` report comes with the balance picture: who wins unrestricted, two-circle and one-circle fights against the goals in [GOALS.md](GOALS.md), as an `.svg` beside the report and, when Chrome, Chromium or Edge is on the machine, a `.png`. The benchmark before 2026-12-30, 1v1 with restricted circles, is still there as a side check:
 
 ```bash
 dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarness/sims/balance-benchmark.json --out docs/sims/balance-benchmark.md
