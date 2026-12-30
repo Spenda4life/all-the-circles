@@ -6,3 +6,7 @@
 18:32 G14 with phase 1's plan, 400 fights on seeds 53000 against G14 / G14g / S9 / Gen1: G14's own 41.3 / 49.0 / 87.8 / 99.0 (mid-airs 3 / 0 / 5 / 0), with ours 44.3 / 51.8 / 84.5 / 99.0 (5 / 4 / 10 / 1) <- start
 19:01 XR phase 2, fresh seeds 60800, 400 fights each, its share, tuned/G14 -> ours: G14: 42.5 -> 48.0 (off:def 3:1, ground 0:0, mid-air 3:3); S9: 88.0 -> 91.3 (off:def 4:0, ground 1:0, mid-air 7:7); Gen1: 98.8 -> 98.3 (off:def 6:0, ground 0:1, mid-air 1:1)
 19:01 after phase 2, ours against itself, 600 fights: the rate jet 52.0 ±3.8 %, mid-air 0:0
+19:12 G15 with phase 2's plan, 600 fights on seeds 54000 against G15 / S9 / S6: G15's own 63.8 / 95.0 / 18.7, with ours 60.5 / 95.2 / 18.8: dropped
+19:31 S6's rate jet v G15's radius jet: nobody is shot down and the SAM sites end it at about 11.5 min. XR's share, 120 to 200 fights each, seeds 55000/55500: G15 22, FightOn=0 32 (120), G14 35 (120), G13 52 (120), new switch FightOnSam=0 (break off for SAM missiles, fight on against a jet's) 31.5 v 22.0 on 200. Same share v G15 (61.0 both), and in RX v S6 (90.5 both).
+      With FightOnSam=0 on top (150 fights, seeds 55500, v S6): 36.7; G13's plan 34.7, hands 33.3, arms 62.7, only its Reserve/FireFar/LooseLock 48.0. Seeds 56000: Reserve 2 41.3, Reserve 3 46.0, FireFar 5797 34.0, LooseLock 73.5 38.0.
+      What they cost v G15 (400 fights, seeds 56000): FightOnSam=0 65.8, G13's arms 53.8, Reserve/FireFar/LooseLock 56.3, Reserve 2 60.0, Reserve 3 55.5, FireFar 51.3. So missiles kept for the end help against S6 and cost against G15.
