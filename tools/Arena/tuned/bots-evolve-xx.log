@@ -46,3 +46,4 @@
 18:56 XX ONE-BULLET GUN, base G15. By hand v G15: XX.Level.GunCone (2.2 in G15) 1.5: 45.0 +-1.6, 5: 54.8 +-1.9 of 800 (from 100000); 5: 54.8 +-1.7, 8: 55.4 +-1.8, 5 with PlanShot 12: 56.4 +-2.5 of 1,000 (from 101000). GunRange 450 to 610, GunFar 650, GunClose 1.5: nothing
 18:56 XX note: on from G15 with GunCone 6 (xx-b0), foes G15 twice, S9, SELF, 20 minutes a phase
 19:18 XX kept: [56, 52, 90, 50] -> [58, 61, 90, 62] against P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt SELF (pass.axes)
+19:40 XX kept: [64, 66, 91, 50] -> [66, 60, 92, 60] against P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt SELF (next.axes)
