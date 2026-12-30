@@ -270,6 +270,7 @@ namespace AllTheCircles.Tests
             var spent = nm.Server.Aircraft[0];
             spent.Missiles = 0;
             spent.Flares = 10;
+            spent.Bombs = 1; // the only store with weight and drag
             spent.UpdateStores();
             for (int i = 0; i < 30; i++) nm.Step();
             foreach (var c in nm.Clients)
@@ -281,7 +282,6 @@ namespace AllTheCircles.Tests
                     Assert.That(v.Body.StoresMass, Is.EqualTo(s.Body.StoresMass));
                     Assert.That(v.Body.StoresDrag, Is.EqualTo(s.Body.StoresDrag));
                 }
-            Assert.That(spent.Body.StoresMass, Is.LessThan(nm.Server.Aircraft[1].Body.StoresMass));
         }
 
         // Lag compensation, with the geometry under control: a frozen shooter fires one round straight ahead, and a frozen

@@ -66,6 +66,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Mobile SAM sites replace the closing ring: trucks spawn at 1:00, drive in and fire real missiles (owner, 2026-12-24, [decisions.md](decisions.md))
 - [x] SAM sites come up at random all over the map, ring by ring, two missiles at a time, each with a radar sweep on the TSD in place of the line of its reach (owner, 2026-12-30, [decisions.md](decisions.md))
 - [x] SAM sites need line of sight, are labelled on the TSD, and say no more on the HUD than "SAM site detected" (owner, 2026-12-29, [decisions.md](decisions.md))
+- [x] A mid-air between the last jets is a draw, so ramming can't win, and flares weigh nothing (owner's asks, 2026-12-30)
 - [x] No draws and no time limit: SAM trucks come up nearer and nearer the middle until a side has won (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight

@@ -91,7 +91,7 @@ Setup (the three parts as tables, then the resolved spec), the jets as flown, th
 | Column | Meaning |
 |---|---|
 | Wins | first jet's share of decided fights, with the 95% interval |
-| Ended by the SAMs | share of all fights in which the loser fell to a SAM truck; there are no draws (reports from before 2026-12-29 show draws here) |
+| Ended by the SAMs | share of all fights in which the loser fell to a SAM truck; the only draws are mid-airs (reports from before 2026-12-29 show other draws here) |
 | Kills by each jet | gun / missile / ground (the loser flew into the ground fighting it) |
 | First clean shot | who first had a gun solution (lead within 2 deg inside 1,100 m) after the first pass with the other jet's nose at least 60 deg away; how many fights had none |
 | First gun hit | who first landed a round after the first pass, head-on or not; how many fights had none |

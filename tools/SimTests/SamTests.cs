@@ -150,7 +150,7 @@ namespace AllTheCircles.Tests
                 foreach (var a in w.Aircraft) { ((BotBrain)a.Pilot).Style = careful; a.Missiles = 0; }
                 while (w.State == MatchState.Running && w.Time < 900f) { w.Tick(SimConfig.Dt); w.Events.Clear(); }
                 Assert.That(w.State, Is.EqualTo(MatchState.Over), $"seed {seed} still going after fifteen minutes");
-                Assert.That(w.Winner, Is.Not.EqualTo(-1));
+                if (w.Winner < 0) Assert.That(w.Aircraft[0].DeathCause, Does.Contain("collided"), "only a mid-air is a draw");
             }
         }
 
