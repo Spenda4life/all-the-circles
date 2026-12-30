@@ -103,3 +103,6 @@ P12@G11 = S10 with: RR PlanKeep 0.0043, PlanWary 0.256, PlanLeaves 0.067 (holds 
 RX from the RX and mixed helpers; XR plan evolved against that rate jet (xr-plan-q); in team fights S9's RX numbers (TRX).
 V S10 65.8 ±2.9 of 900 (59.0 / 59.3 / 84.7 / 73.3), offensive:defensive 8:6; 2v2 60.5 ±6.6 of 200; 4v4 63.3 ±6.9 of 120. Against itself: collisions 6 of 240, rate jet's share 40 ±12.
 XR candidates v G11-mixed's rate jet, S6 and Gen1 (200 each): xr-plan-q 58.5, 87.5, 99.0; beat-mixed-xr2 48.5, 56.5, 95.5; xr-from-rx 52.0, 39.0, 89.0.
+- XR from its XX plan numbers and RX's hands, plan evolved 25 min with ARENA_POS=0.3 (tuned/xr-from-xx.txt): v G11's rate jet 50.0 ±6.4 of 200 where G11's own XR (xr-plan-q) wins 56.0 ±7.0
+  on the same seeds. Not better; kept as another radius jet to train against.
+- RX on G11, quick looks of 200 v G11's radius jet: G11's own 44.0, rx-p2 45.0, G11's XR lines in the rate jet 41.5, its RR lines 33.5 (±6 to 7). Swapping seats, which made XR, gives RX nothing.
