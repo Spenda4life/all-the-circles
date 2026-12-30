@@ -181,6 +181,11 @@ V G17, fresh fights (block 6,340,000): **62.1 ±2.7 of 900** (RR 47.7 ±5.7, XX 
 As filed: v Gen1 97.6 ±1.5 of 450; itself 400 fights: 16 collisions, 4 ground losses a side, XR 30 ±9 (G17: 14 to 21); 2v2 v G17 57.0 ±6.9 of 100.
 G17 in brackets, same fights: RX v G17 82.0 (80.0) of 150, so all of the gain is XR and XX; XR v S6 52.5 ±11 (45.0) of 80; XR v G15 86.7 ±6 (65.0) of 120. Not run: 4v4 and the game's two-missile test (RX.Rate.Pre* changed).
 
+**The radius jet's pass again, from there: `tuned/G17-close2.txt`** (one 9 minute run of pass.axes, foes G17-close twice and S9; only XR's numbers differ from G17-close: aims harder and earlier, PlanShot 8.9 to 24, WGun 11.8 to 16.7).
+XR v G17-close's rate jet, fresh (6,350,000): **46.8 ±4.0 of 600** (29.0 ±3.8 before), so the mixed pairing is nearly even. In brackets G17-close on the same fights: v G17 82.7 (70.7), v G15 83.3 (83.3), v S9 94.0 (94.0), v Gen1 96.7 (92.7),
+150 each, about ±6. **Cost: v S6 38.8 (51.3) of 80 and 45.6 ±8.4 (52.5 ±7.8) of 160**, about 9 lower over both. Itself in XR (200): 44.5 ±6.8, 3 collisions, no ground losses.
+All four pairings v G17 61.0 ±3.1 of 600.
+
 ## Generation 16: a missile a second before the pass, and the flares that answer it (beat-mixed)
 
 **Take: `tuned/G16-close.txt` with this branch's P12.** V G16 on fresh fights (block 6,330,000): **64.0 ±2.8 of 900** (RR 51.0 ±5.7, XX 59.3 ±5.6, RX 87.3 ±5.3, XR 76.0 ±6.9), 3:3 of the time within 3 km.
