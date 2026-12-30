@@ -1,0 +1,47 @@
+P12@tools/Arena/tuned/S11.txt, 4v4, 3400 matches from 300000: with nothing on 40.4 ±9.9, over all 48.7
+  rr/S10                   +4.3 ±2.9 *  RR.BurnBelow=0.99529815,RR.DarkMost=0.5909267,RR.DefEnergy=0.6669914,RR.DefGun=0.4506099,RR.DefSpeed=0.21255387,RR.DefThreat=1.2163126,RR.DodgeEarly=0.08,RR.DodgeMiss=16,RR.FoeThinks=2.2634473,RR.GunWide=14.5119505,RR.LagTime=1.0097324,RR.OffAngle=2.7960331,RR.OffEnergy=0.21615106,RR.OffThreat=0.4627524,RR.PlanAhead=3.7991917,RR.PlanBrake=0.4178749,RR.PlanEdge=-1,RR.PlanFade=7.443611,RR.PlanFast=0.08935796,RR.PlanFirst=3.2830315,RR.PlanKeep=0.014464247,RR.PlanLeaves=0.24750412,RR.PlanNear=4529.401,RR.PlanRange=6546.275,RR.PlanShot=8.64689,RR.PlanWary=0.04791319,RR.SpeedWant=0.78478307,RR.ThenKeep=0.4040131,RR.WAngle=10,RR.WEnergy=0.3516743,RR.WGun=2.0590537,RR.WLock=3.3868573,RR.WLocked=0.5232445,RR.WRange=-0.54900753,RR.WSpeed=1.3036838,RR.WThreat=0.45299172,RR.YoYo=0.9257613
+  groundover-off           +2.0 ±2.9    RR.GroundOver=0
+  rx-S9                    +8.9 ±2.9 *  RX.BurnBelow=1.277625,RX.DarkMost=0.65697354,RX.DefEnergy=0.111963935,RX.DefGun=0.59068596,RX.DefSpeed=2.884533,RX.DefThreat=2.9398315,RX.FoeThinks=2.2094202,RX.GunWide=2.7793536,RX.LagTime=0.21325897,RX.OffAngle=0.36545807,RX.OffEnergy=0.3626163,RX.OffThreat=0.37818924,RX.PlanAhead=4.245207,RX.PlanEdge=-0.8633029,RX.PlanFade=10,RX.PlanFast=0.14686966,RX.PlanFirst=2.2182245,RX.PlanKeep=0.0028953499,RX.PlanLeaves=0.109205924,RX.PlanNear=3335.5889,RX.PlanRange=4771.7095,RX.PlanShot=9.745434,RX.PlanWary=0.6150651,RX.SpeedWant=1.2414085,RX.ThenKeep=0.793151,RX.WAngle=10,RX.WEnergy=1.108548,RX.WGun=2.3096318,RX.WLock=1.7249597,RX.WLocked=0.5976015,RX.WRange=-0.14656378,RX.WSpeed=3.3877916,RX.WThreat=0.5606153,RX.YoYo=1.071849
+  high/lower               +0.6 ±3.5    OwnHighRate=200,OwnHighRadius=200
+  high/mid                 -1.7 ±3.6    OwnHighRate=1500,OwnHighRadius=1500
+  space/tight              +3.4 ±3.5    OwnSpacing=600
+  space/open               -1.5 ±3.6    OwnSpacing=3500
+  trail/rate               -2.2 ±3.6    OwnTrailRate=2500
+  trail/radius             +1.1 ±3.5    OwnTrailRadius=2500
+  speed/slow               +1.9 ±3.6    OwnSpeedRate=270,OwnSpeedRadius=270
+  speed/fast               +2.9 ±3.5    OwnSpeedRate=420,OwnSpeedRadius=420
+  commit/near              +0.7 ±3.5    OwnCommit=8000
+  commit/far               +2.2 ±3.5    OwnCommit=20000
+  avoid/less               +0.0 ±3.5    TeamAvoidMiss=45
+  avoid/more               -1.6 ±3.5    TeamAvoidMiss=110
+  time/less                -2.3 ±3.6    TeamAvoidTime=1.2
+  time/more                -2.1 ±3.5    TeamAvoidTime=3
+  lockany/some             +1.6 ±3.5    TeamLockAny=0.15
+  lockany/much             +2.8 ±3.6    TeamLockAny=0.05
+  snap                     +1.6 ±2.9    TeamSnap=1
+  choose/less              -4.2 ±3.6 *  TeamChoose=0.9
+  choose/more              +1.6 ±3.5    TeamChoose=3.5
+  angle/less               -2.3 ±3.5    TeamAngle=0.4
+  angle/more               +3.9 ±3.5 *  TeamAngle=3
+  sort/less                +4.7 ±3.6 *  TeamSort=1.4
+  sort/more                +1.2 ±3.5    TeamSort=4
+  stick/stay               +1.6 ±3.5    TeamStick=0.75
+  stick/move               -0.6 ±3.5    TeamStick=1.5
+  threat/less              -3.0 ±3.5    TeamThreat=0.6
+  threat/more              -0.8 ±3.6    TeamThreat=0.08
+  threatrange              -1.6 ±2.9    TeamThreatRange=5000
+  saverange                -1.2 ±2.9    TeamSaveRange=7000
+  save/more                -3.7 ±3.5 *  TeamSave=0.4
+  save/less                +0.7 ±3.5    TeamSave=1
+  hurt/more                +0.3 ±3.5    TeamHurt=0.2
+  hurt/less                -0.4 ±3.5    TeamHurt=1
+  rear                     +1.3 ±2.9    TeamRear=2
+  focus/gang               -2.9 ±3.5    TeamFocus=0.7
+  focus/spread             +2.2 ±3.5    TeamFocus=1.4
+  see/guns                 -3.5 ±3.5    TeamSee=3000
+  see/wary                 +0.3 ±3.5    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  help                     +0.1 ±2.9    TeamHelp=0.5
+  busy                     +1.4 ±2.9    TeamBusy=0.6
+  shots                    +1.2 ±2.9    TeamShots=2
+  cool                     -2.4 ±2.9    TeamCool=1
+1283 s

@@ -9,6 +9,8 @@ namespace AllTheCircles.Gens.P12
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
+        /// <summary>The same in a match of teams: <see cref="For"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
+        public Cfg[] ForTeam;
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
@@ -249,6 +251,8 @@ namespace AllTheCircles.Gens.P12
             var all = s.Part(null).Fill(new Cfg());
             all.For = new Cfg[4];
             for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
+            all.ForTeam = new Cfg[4];
+            for (int i = 0; i < 4; i++) all.ForTeam[i] = s.Part("T" + Pairings[i]).Fill(all.For[i].Copy());
             return new BotBrain(seed, all);
         }
     }
