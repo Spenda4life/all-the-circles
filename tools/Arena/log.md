@@ -236,3 +236,10 @@ Fresh fights, G17's radius jet then this one: v G17's rate jet **17.8 ±3.0 and 
 300 each: v Gen1 96.3 / 98.7 (93.0 before DefAngle), G16 25.0 / 36.7, S9 87.3 / 89.7; 200: S6 52.0 / 54.5 (before DefAngle). Ground losses 1 in 300 and 1 in 600, G17 none.
 Against itself before DefAngle: rate jet 77.7 ±3.2 of 600, 4 collisions, 1 ground loss. About a third of the radius jet's losses are missiles, and it gets no kill by missile itself.
 DefAngle 3 in RX on top of G17-rxpass: v G17 79.5 (81.3 without, same 600), v Gen1 99.7 (99.3): not taken there.
+
+## Generation 18 (20:52 UTC)
+G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) + XR pass (G17-close2) + rr-g18 + RX G17-rxpass + DefAngle 3 (RX, XR) + R1's TRR. V G17 62.8 ±2.3 of 1,200 (61/52/82/70), 2:2; 2v2 57.7 ±5.9 of 300;
+4v4 53.8 ±7.4 of 160; itself 16 collisions, 12 jets into the ground, in 900. V every earlier one (210 each): Gen1 99.0, P3 94.8, S3 92.4, S4 99.5, S5 91.9, S6 90.0, S7 94.8, S8 99.0, S9 91.4, S10 81.9, G11 85.2, G12 87.6, G13n 80.0,
+G14 73.3, G15 72.9, G16 67.1, G17 58.1.
+No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
+Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
