@@ -65,8 +65,8 @@ void fragment() {
         /// warnings start below <see cref="TapeBottom"/>.
         /// </summary>
         public const float TapeTop = 40f, TapeBottom = 108f;
-        /// <summary>The AGL readout shows below this height above the ground or sea: 1,000 ft.</summary>
-        private const float AglShowBelow = 1000f / Conv.Feet;
+        /// <summary>The AGL readout shows below 5,000 ft over the sea, and within 1,000 ft of the ground wherever that is: the peaks stand higher.</summary>
+        private const float AglShowBelowMsl = 5000f / Conv.Feet, AglShowBelow = 1000f / Conv.Feet;
 
         private static Rect2 R(float x, float y, float w, float h) => new Rect2(x, y, w, h);
 
@@ -220,7 +220,7 @@ void fragment() {
             Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), "ft MSL", small);
             // Height above what is under the jet, ground or sea: what matters low down, where the MSL number can mislead.
             float agl = b.Position.Y - Ground.Surface(b.Position.X, b.Position.Z);
-            if (agl < AglShowBelow) // only when low (owner's ask, 2026-12-21)
+            if (b.Position.Y < AglShowBelowMsl || agl < AglShowBelow) // only when low (owner's asks, 2026-12-21 and 2026-12-30)
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
             bool limit = b.Alpha > b.PullLimit - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
