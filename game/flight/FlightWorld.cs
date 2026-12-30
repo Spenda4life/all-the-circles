@@ -20,6 +20,8 @@ namespace AllTheCircles.Game
         public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground, _sea;
+        private readonly GorgeView _gorges = new GorgeView { Name = "Gorges" };
+        private NoiseTexture2D _detail; // the noise every ground, rock and waterfall texture is made of
         private ShaderMaterial _streakMaterial, _groundMaterial;
 
         public const float CloudBase = 2300f, CloudTop = 3300f;
@@ -41,8 +43,11 @@ namespace AllTheCircles.Game
         {
             Terrain = terrain;
             _groundMaterial.SetShaderParameter("heights", Heights(terrain));
-            // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
-            _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
+            _groundMaterial.SetShaderParameter("origin", GorgeView.Origin(terrain));
+            var (mouths, sizes) = GorgeView.Mouths(terrain);
+            _groundMaterial.SetShaderParameter("mouth_count", mouths.Length);
+            if (mouths.Length > 0) { _groundMaterial.SetShaderParameter("mouths", mouths); _groundMaterial.SetShaderParameter("mouth_sizes", sizes); }
+            _gorges.Show(terrain, Heights(terrain), _detail);
             _groundMaterial.SetShaderParameter("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
             BurnField(0f);
         }
@@ -198,8 +203,10 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("cell", Terrain.Cell);
             mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
             _groundMaterial = mat;
+            _detail = Noise(512, 0.012f, 3, false);
+            mat.SetShaderParameter("detail", _detail);
+            AddChild(_gorges);
             Show(Terrain);
-            mat.SetShaderParameter("detail", Noise(512, 0.012f, 3, false));
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
         }
@@ -224,6 +231,21 @@ varying vec3 wpos;
 uniform vec4 field;        // the airfield: sim x, z, and the way its runway lies (0, 0: none)
 uniform vec2 runway;       // half its length and width
 uniform float burnt;
+
+// The caverns' mouths, left open: x, z and the way in (sim), and half the width and the height of the opening.
+uniform int mouth_count = 0;
+uniform vec4 mouths[14];
+uniform vec2 mouth_sizes[14];
+
+bool in_mouth(vec3 p) {
+    for (int i = 0; i < mouth_count; i++) {
+        vec2 d = vec2(p.x, -p.z) - mouths[i].xy;
+        if (dot(d, d) > 16000.0) continue;
+        float across = dot(d, vec2(mouths[i].w, -mouths[i].z)) / mouth_sizes[i].x, up = p.y / mouth_sizes[i].y;
+        return across * across + up * up < 1.0;
+    }
+    return false;
+}
 
 // Godot z is sim -z; the height grid is in sim x, z.
 float H(vec2 xz, float lod) {
@@ -281,6 +303,7 @@ void vertex() {
 }
 
 void fragment() {
+    if (wpos.y < 130.0 && in_mouth(wpos)) discard;
     vec2 xz = wpos.xz;
     float lod = max(0.0, log2(max(length(fwidth(xz)), 1e-3) / cell));
     float e = cell * exp2(lod);
@@ -295,6 +318,16 @@ void fragment() {
     float mid = texture(detail, xz / 3100.0).r;
     float fine = texture(detail, xz / 260.0).r;
     float grain = texture(detail, xz / 37.0).r;
+    // Cliffs: seen from above a texture would smear down them, so it is laid on their face, in level bands.
+    float cliff = smoothstep(0.4, 0.62, slope);
+    if (cliff > 0.0) {
+        float side = n.z * n.z / max(n.x * n.x + n.z * n.z, 1e-4);
+        float f2 = mix(texture(detail, wpos.zy / 260.0).r, texture(detail, wpos.xy / 260.0).r, side);
+        float g2 = mix(texture(detail, wpos.zy / 41.0).r, texture(detail, wpos.xy / 41.0).r, side);
+        float bands = texture(detail, vec2((xz.x + xz.y) / 5200.0, (h + 30.0 * f2) / 210.0)).r;
+        fine = mix(fine, clamp(0.45 * f2 + 0.55 * bands + 1.1 * (bands - 0.5), 0.0, 1.0), cliff);
+        grain = mix(grain, g2, cliff);
+    }
 
     vec3 grass = mix(vec3(0.20, 0.27, 0.11), vec3(0.31, 0.35, 0.15), mid);
     vec3 forest = mix(vec3(0.08, 0.14, 0.07), vec3(0.12, 0.18, 0.09), fine);
@@ -303,6 +336,8 @@ void fragment() {
     col = mix(col, dry, smoothstep(0.62, 0.7, mid) * (1.0 - smoothstep(0.42, 0.55, big)) * (1.0 - smoothstep(0.03, 0.08, slope)));
     vec3 rock = mix(vec3(0.33, 0.31, 0.29), vec3(0.50, 0.47, 0.42), fine);
     col = mix(col, rock, smoothstep(0.16, 0.3, slope + max(h - 1100.0, 0.0) / 1400.0 + (fine - 0.5) * 0.2 + (grain - 0.5) * 0.08));
+    vec3 face = mix(vec3(0.13, 0.115, 0.105), vec3(0.47, 0.41, 0.34), clamp((fine - 0.5) * 1.9 + (grain - 0.5) * 0.7 + 0.5, 0.0, 1.0));
+    col = mix(col, face, cliff);
     col = mix(col, vec3(0.74, 0.69, 0.53), 1.0 - smoothstep(3.0, 16.0, h + (fine - 0.5) * 10.0));
     float snow = smoothstep(2150.0, 2400.0, h + (mid - 0.5) * 300.0 + (fine - 0.5) * 200.0) * (1.0 - smoothstep(0.18, 0.3, slope + (fine - 0.5) * 0.25));
     snow *= smoothstep(0.45, 0.7, grain * 0.6 + fine * 0.7);
@@ -313,6 +348,10 @@ void fragment() {
         vec2 s = vec2(xz.x, -xz.y) - field.xy, p = vec2(dot(s, vec2(field.w, -field.z)), dot(s, field.zw));
         if (max(abs(p.x), abs(p.y)) < 900.0) col = paved(col, p, max(length(fwidth(xz)) * 0.7, 0.02), fine, grain, smoothstep(2050.0, 2300.0, h));
     }
+
+    // Less sky reaches the bottom of a valley.
+    float round_it = 0.25 * (H(xz + vec2(280.0, 0.0), 2.0) + H(xz - vec2(280.0, 0.0), 2.0) + H(xz + vec2(0.0, 280.0), 2.0) + H(xz - vec2(0.0, 280.0), 2.0));
+    col *= 1.0 - 0.5 * clamp((round_it - max(h, 0.0)) / 500.0, 0.0, 1.0);
 
     ALBEDO = col;
     ROUGHNESS = mix(0.95, 0.55, snow);

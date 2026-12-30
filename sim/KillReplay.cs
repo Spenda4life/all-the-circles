@@ -394,7 +394,7 @@ namespace AllTheCircles.Sim
             float past = (float)(Tick - t) * SimConfig.Dt;
             const float stop = 0.08f; // s it takes to come to rest, so the cut from flying along to standing isn't a jolt
             eye += VictimAt(KillTick).Velocity * (stop * (1f - MathF.Exp(-past / stop)));
-            eye.Y = MathF.Max(eye.Y, Stage.Surface(eye) + 6f);
+            eye.Y = MathF.Max(eye.Y, Stage.Under(eye) + 6f);
 
             Vector3 toVictim = SimMath.SafeNormalize(victim - eye, axis);
             Vector3 look = toVictim;

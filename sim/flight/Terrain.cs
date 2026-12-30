@@ -23,6 +23,8 @@ namespace AllTheCircles.Sim.Flight
         public readonly int Seed;
         /// <summary>The sample that lies at the sim's x = 0, z = 0 (<see cref="At"/>).</summary>
         public readonly int OriginI, OriginJ;
+        /// <summary>The gorges cut into it, with their caverns (none on the island map, or a test's).</summary>
+        public readonly System.Collections.Generic.IReadOnlyList<Gorge> Gorges = Array.Empty<Gorge>();
         public float Min { get; private set; }
         public float Max { get; private set; }
 
@@ -34,7 +36,9 @@ namespace AllTheCircles.Sim.Flight
         public static Terrain Island => _island.Value;
         private const int IslandSeed = 11;
 
-        public Terrain(int seed = 7) : this(seed, -1) { }
+        private const int MapSeed = 7;
+
+        public Terrain(int seed = MapSeed) : this(seed, -1) { }
 
         /// <summary>Builds with at most <paramref name="threads"/> worker threads (-1: as many as the machine has).
         /// Every cell is computed on its own, so the heights are the same whatever the thread count.</summary>
@@ -47,6 +51,11 @@ namespace AllTheCircles.Sim.Flight
                 for (int i = 0; i < Size; i++)
                     Heights[j * Size + i] = island ? GenerateIsland(i / (float)Size, j / (float)Size) : Generate(i / (float)Size, j / (float)Size);
             });
+            if (seed == MapSeed && !island)
+            {
+                Gorges = Gorge.All;
+                foreach (var g in Gorges) g.Carve(Heights, (i, j) => Fbm(Wrap(i) / (float)Size, Wrap(j) / (float)Size, 400, 2, 0.6f, 91));
+            }
             Min = float.MaxValue;
             Max = float.MinValue;
             foreach (float h in Heights) { Min = Math.Min(Min, h); Max = Math.Max(Max, h); }
@@ -56,6 +65,7 @@ namespace AllTheCircles.Sim.Flight
         {
             Heights = map.Heights;
             Seed = map.Seed;
+            Gorges = map.Gorges;
             Min = map.Min;
             Max = map.Max;
             OriginI = i;
@@ -87,7 +97,31 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>What a jet would hit: the ground or the sea.</summary>
         public float Surface(float x, float z) => Math.Max(Height(x, z), 0f);
 
-        private const float Steepest = 3.2f; // m up per m along: no slope of either map is steeper (LineOfSightTests)
+        /// <summary>What is under a point: the ground or the sea, or a cavern's water when the point is in the cavern
+        /// (its mouth too, where the rock face is cut away).
+        /// <see cref="Surface"/> is the mountain over it.</summary>
+        public float Under(Vector3 p) => InCavern(p) ? 0f : Surface(p.X, p.Z);
+
+        /// <summary>Whether a point is in the hollow of a cavern.</summary>
+        public bool InCavern(Vector3 p)
+        {
+            if (p.Y < 0f || p.Y > Gorge.CavernHeight * 1.2f || Gorges.Count == 0) return false;
+            float east = OnMap(p.X + OriginI * Cell), north = OnMap(p.Z + OriginJ * Cell);
+            foreach (var g in Gorges) if (g.Inside(east, p.Y, north)) return true;
+            return false;
+        }
+
+        /// <summary>The height a camera following a jet must stay above: with the jet in a cavern, or the camera still in the one it left, not the mountain over them.</summary>
+        public Func<float, float, float> CameraFloor(Vector3 jet)
+        {
+            bool under = InCavern(jet);
+            return (x, z) => under ? 0f : Under(new Vector3(x, jet.Y, z));
+        }
+
+        /// <summary>The nearest repeat of a map coordinate to the map's zero (m).</summary>
+        public static float OnMap(float m) => m - Tile * MathF.Round(m / Tile);
+
+        private const float Steepest = 6.5f; // m up per m along: no slope of either map is steeper (LineOfSightTests)
 
         /// <summary>
         /// Whether no ground or sea rises above the straight line between two points. High over the ground it steps as far as the
@@ -102,7 +136,7 @@ namespace AllTheCircles.Sim.Flight
             for (float s = Cell / 2f; s < along;)
             {
                 float t = s / along, clear = from.Y + up * t - Surface(from.X + east * t, from.Z + north * t);
-                if (clear < 0f) return false;
+                if (clear < 0f && !InCavern(new Vector3(from.X + east * t, from.Y + up * t, from.Z + north * t))) return false;
                 s += Math.Max(clear / closing, Cell / 2f);
             }
             return true;

@@ -117,8 +117,9 @@ namespace AllTheCircles.Game
         private void Chase(int jet, FlightBody body, float time, float dt)
         {
             var v = _world.ViewOf(jet, time);
+            var floor = Terrain.CameraFloor(body.Position);
             _chase.Update(Cam, body.Position.G(), body.Rotation.G(), body, Vector2.Zero, dt, false,
-                (x, z) => Terrain.Surface(x, -z), view: new Vector2(v.YawDegrees, v.PitchDegrees),
+                (x, z) => floor(x, -z), view: new Vector2(v.YawDegrees, v.PitchDegrees),
                 distance: v.Camera > 0 ? v.CameraMetres : CameraTuning.DefaultDistance);
         }
 

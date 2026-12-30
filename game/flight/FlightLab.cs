@@ -169,6 +169,12 @@ namespace AllTheCircles.Game
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
 
+        private System.Func<float, float, float> CameraFloor()
+        {
+            var floor = Terrain.CameraFloor(Body.Position);
+            return (x, z) => floor(x, -z);
+        }
+
         private PilotInput ReadPilot() => _controls.Read();
 
         // ------------------------------------------------------------------ screenshots
@@ -201,14 +207,40 @@ namespace AllTheCircles.Game
                 ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
                 ("mach", 1.2f, () => { Place(new SVec3(0, 6000, 0), SimMath.Forward, 313f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = Vector2.Zero; }),
                 ("side", 1.5f, () => { Place(peak + new SVec3(2500, 900, -5000), SimMath.Forward, 260f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = new Vector2(110f, -8f); }),
+                ("gorge", 0.6f, () => InGorge(0, -2600f, 260f)),
+                ("gorge-high", 0.6f, () => InGorge(0, -3200f, 900f, 15f)),
+                ("gorge-above", 0.6f, () => InGorge(0, -4200f, 2600f, 28f)),
+                ("gorge-fall", 0.6f, () => InGorge(5, 1700f, 200f)),
+                ("gorge-low", 0.6f, () => InGorge(3, 2200f, 90f)),
+                ("cavern-mouth", 0.6f, () => InGorge(0, -430f, 65f)),
+                ("cavern-near", 0.6f, () => InGorge(0, -230f, 55f)),
+                ("cavern-inside", 0.6f, () => InGorge(0, 130f, 45f)),
+                ("cavern-way-out", 0.6f, () => InGorge(0, 640f, 45f)),
+                ("cavern-far-end", 0.6f, () => InGorge(1, 1500f, 80f)),
             };
+        }
+
+        /// <summary>Down one of the map's gorges, this far (m) past where its cavern starts and this high.</summary>
+        private void InGorge(int which, float past, float height, float look = 0f)
+        {
+            var g = Terrain.Gorges[which];
+            var at = g.At(g.CavernFrom + past);
+            var way = g.Heading(g.CavernFrom + past + 150f);
+            Place(new SVec3(at.X, height, at.Y), new SVec3(way.X, 0f, way.Y), 200f, 0f);
+            _scriptInput = new PilotInput();
+            _scriptLook = new Vector2(0f, look);
         }
 
         private List<(string name, float settle, System.Action setup)> _shots;
 
         private void RunShots(float dt)
         {
-            _shots ??= Shots();
+            if (_shots == null)
+            {
+                _shots = Shots();
+                foreach (string a in OS.GetCmdlineUserArgs()) // --only=gorge,cavern: just the ones whose names start so
+                    if (a.StartsWith("--only=")) _shots.RemoveAll(s => !System.Array.Exists(a.Substring(7).Split(','), n => s.name.StartsWith(n)));
+            }
             _shotClock += dt;
             if (_shot < 0) { if (_shotClock < 3.0) return; _shot = 0; _shotClock = 0; _shots[0].setup(); return; }
             if (_shotClock > 0.4) { _shotFrames++; _shotTime += dt; }
@@ -273,7 +305,7 @@ namespace AllTheCircles.Game
                     Body.Step();
                 }
                 _alpha = _accumulator / FlightBody.StepTime;
-                if (Body.Position.Y < Terrain.Surface(Body.Position.X, Body.Position.Z) + 2f) { ResetFlight(); Say("You hit the ground"); }
+                if (Body.Position.Y < Terrain.Under(Body.Position) + 2f) { ResetFlight(); Say("You hit the ground"); }
             }
 
             _view.Position = _prevPos.G().Lerp(Body.Position.G(), _alpha);
@@ -288,7 +320,7 @@ namespace AllTheCircles.Game
         }
 
         private void MoveCamera(float dt) =>
-            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, Paused ? Vector2.Zero : _controls.Look(), dt, Paused, (x, z) => Terrain.Surface(x, -z), _scriptLook);
+            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, Paused ? Vector2.Zero : _controls.Look(), dt, Paused, CameraFloor(), _scriptLook);
     }
 
 }
