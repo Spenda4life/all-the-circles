@@ -97,31 +97,35 @@ static class LadderRun
     public static int Run(List<string> args, Terrain terrain)
     {
         string Opt(string name, string or) { int i = args.IndexOf("--" + name); if (i < 0) return or; var v = args[i + 1]; args.RemoveRange(i, 2); return v; }
-        int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "100")), from = int.Parse(Opt("from", "1000")), threads = int.Parse(Opt("threads", $"{Environment.ProcessorCount}"));
+        int[] sizes = Opt("size", "1").Split(',').Select(int.Parse).ToArray();
+        int seeds = int.Parse(Opt("seeds", "100")), from = int.Parse(Opt("from", "1000")), threads = int.Parse(Opt("threads", $"{Environment.ProcessorCount}"));
         string csv = Opt("csv", null);
-        if (args.Count == 0 || args.Count % 2 != 0) { Console.Error.WriteLine("usage: ladder A B [C D ...] [--size 1] [--seeds 100] [--from 1000] [--threads 3] [--csv FILE]"); return 2; }
+        if (args.Count == 0 || args.Count % 2 != 0) { Console.Error.WriteLine("usage: ladder A B [C D ...] [--size 1,2,4] [--seeds 100] [--from 1000] [--threads 3] [--csv FILE]"); return 2; }
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        // Four fights a seed in 1v1: the first pilot in the rate jet, then the radius jet, against each jet; every one from both seats.
-        (string Name, int Mine, int Theirs)[] cells = size == 1 ? new[] { ("RR", 0, 0), ("XX", 1, 1), ("RX", 0, 1), ("XR", 1, 0) } : new[] { ("", -1, -1) };
-        for (int p = 0; p < args.Count; p += 2)
+        foreach (int size in sizes)
         {
-            Entrant a = Entrant.Parse(args[p]), b = Entrant.Parse(args[p + 1]);
-            var all = new Fight[seeds * cells.Length * 2];
-            Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+            // Four fights a seed in 1v1: the first pilot in the rate jet, then the radius jet, against each jet; every one from both seats.
+            (string Name, int Mine, int Theirs)[] cells = size == 1 ? new[] { ("RR", 0, 0), ("XX", 1, 1), ("RX", 0, 1), ("XR", 1, 0) } : new[] { ("", -1, -1) };
+            for (int p = 0; p < args.Count; p += 2)
             {
-                var (_, mine, theirs) = cells[i / 2 % cells.Length];
-                int seed = from + i / 2 / cells.Length;
-                all[i] = i % 2 == 0 ? Fly(seed, size, a, b, mine, theirs, terrain) : Fly(seed, size, b, a, theirs, mine, terrain);
-            });
-            double Score(int i) => all[i].Winner < 0 ? 0.5 : all[i].Winner == i % 2 ? 1 : 0;
-            double Pair(int i) => (Score(2 * i) + Score(2 * i + 1)) / 2;
-            // The error is over the seeds: the fights of one seed share their start and plans.
-            string total = Share(Enumerable.Range(0, seeds).Select(s => Enumerable.Range(0, cells.Length).Average(c => Pair(s * cells.Length + c))));
-            string each = size > 1 ? "" : string.Join("  ", cells.Select((c, k) => $"{c.Name} {Share(Enumerable.Range(0, seeds).Select(s => Pair(s * cells.Length + k)))}"));
-            string Both(Func<Fight, int[]> of) => $"{all.Select((f, i) => of(f)[i % 2]).Sum()}:{all.Select((f, i) => of(f)[1 - i % 2]).Sum()}";
-            string line = $"{a.Name} v {b.Name} | {size}v{size} | {all.Length} fights from {from} | wins {total} | {each} | draws {all.Count(f => f.Winner < 0)} | guns {Both(f => f.Guns)} missiles {Both(f => f.Missiles)} ground {Both(f => f.Ground)} sam {Both(f => f.Sams)} mid-air {Both(f => f.MidAirs)} | median {all.Select(f => f.Time).OrderBy(t => t).ElementAt(all.Length / 2):0} s";
-            Console.WriteLine(line);
-            if (csv != null) File.AppendAllText(csv, line + "\n");
+                Entrant a = Entrant.Parse(args[p]), b = Entrant.Parse(args[p + 1]);
+                var all = new Fight[seeds * cells.Length * 2];
+                Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+                {
+                    var (_, mine, theirs) = cells[i / 2 % cells.Length];
+                    int seed = from + i / 2 / cells.Length;
+                    all[i] = i % 2 == 0 ? Fly(seed, size, a, b, mine, theirs, terrain) : Fly(seed, size, b, a, theirs, mine, terrain);
+                });
+                double Score(int i) => all[i].Winner < 0 ? 0.5 : all[i].Winner == i % 2 ? 1 : 0;
+                double Pair(int i) => (Score(2 * i) + Score(2 * i + 1)) / 2;
+                // The error is over the seeds: the fights of one seed share their start and plans.
+                string total = Share(Enumerable.Range(0, seeds).Select(s => Enumerable.Range(0, cells.Length).Average(c => Pair(s * cells.Length + c))));
+                string each = size > 1 ? "" : string.Join("  ", cells.Select((c, k) => $"{c.Name} {Share(Enumerable.Range(0, seeds).Select(s => Pair(s * cells.Length + k)))}"));
+                string Both(Func<Fight, int[]> of) => $"{all.Select((f, i) => of(f)[i % 2]).Sum()}:{all.Select((f, i) => of(f)[1 - i % 2]).Sum()}";
+                string line = $"{a.Name} v {b.Name} | {size}v{size} | {all.Length} fights from {from} | wins {total} | {each} | draws {all.Count(f => f.Winner < 0)} | guns {Both(f => f.Guns)} missiles {Both(f => f.Missiles)} ground {Both(f => f.Ground)} sam {Both(f => f.Sams)} mid-air {Both(f => f.MidAirs)} | median {all.Select(f => f.Time).OrderBy(t => t).ElementAt(all.Length / 2):0} s";
+                Console.WriteLine(line);
+                if (csv != null) File.AppendAllText(csv, line + "\n");
+            }
         }
         Console.Error.WriteLine($"{clock.Elapsed.TotalSeconds:0} s on {threads} threads");
         return 0;
