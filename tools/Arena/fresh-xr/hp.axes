@@ -1,0 +1,67 @@
+WThreat 0.3 60 log
+DefThreat 0.3 15 log
+DefAngle 0.3 6 log
+DefGun 0.1 3 log
+BotShotSlow 0.2 0.55
+BurnBelow 0.7 2.5
+DarkMost 0.05 0.7
+DefEnergy 0.1 3 log
+DefSpeed 0.1 3 log
+DodgeEarly 0 0.3
+DodgeMiss 16 26
+FireTone 0.05 1
+FoeThinks 0 4
+GunClose 0 3
+GunFade 100 800
+GunFar 500 1500
+GunRange 450 620
+GunWide 1.5 20 log
+LagTime 0.1 2
+Level.GunCone 1 6
+Level.PressOn 0 40
+OffAngle 0.3 3 log
+OffEnergy 0.1 3 log
+OffThreat 0.1 3 log
+PlanAhead 2 8
+PlanBrake 0 1.2
+PlanFade 1 10 log
+PlanFast 0 1.2
+PlanFirst 0.4 4
+PlanKeep 0.001 0.2 log
+PlanLeaves 0 1
+PlanNear 300 8000 log
+PlanRange 1000 9000 log
+PlanShot 2 30 log
+PlanWary 0 1
+Radius.AlertLock 20 150
+Radius.FightOn 0 3
+Radius.FireFar 800 8000 log
+Radius.FireLock 25 95
+Radius.FlareFirst 0.5 4
+Radius.FlareMargin 0.8 5
+Radius.InFlight 1 3.9
+Radius.LooseAfter 100 900
+Radius.LooseLock 20 80
+Radius.PreKeep 0 6
+Radius.PreLock 30 200
+Radius.Reserve 0 4.4
+Radius.SalvoGap 0.3 4
+RollGain 1.5 10 log
+ShotAhead 0 1.5
+ShotBank 0.1 1.5
+ShotBankTime 0.2 1.5
+ShotGain 1 6 log
+ShotRange 500 2500
+ShotRoll 1 8 log
+SnapRange 300 1300
+SpeedWant 0.4 1.6
+ThenKeep 0 1
+TurnGain 1 6 log
+WAngle 0.1 10 log
+WEnergy 0 6
+WGun 0.5 25 log
+WLock 0 4
+WLocked 0 4
+WRange -0.6 0.6
+WSpeed 0 4
+YoYo 0.1 1.5
