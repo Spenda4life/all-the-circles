@@ -1,0 +1,12 @@
+TeamAngle 0 3.5
+TeamChoose 0.3 4
+TeamSort 0.8 4
+TeamStick 0.6 1.4
+TeamFocus 0.6 1.6
+TeamSave 0.3 1.2
+TeamRear 0.5 2
+TeamThreat 0.05 1 log
+TeamHurt 0.1 1.2
+TeamAvoidMiss 30 120
+TeamAvoidTime 0.8 3
+TeamLockAny 0 0.4
