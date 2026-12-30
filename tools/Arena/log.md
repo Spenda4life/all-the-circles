@@ -116,3 +116,16 @@ P12@G11 passes all three rules. Offensive:defensive % of the time within 3 km in
 - V every earlier generation, 402 fights each on the same seeds, G11 then S10: P3 96.8, 93.8; S3 93.8, 86.6; S4 96.3, 93.8; S5 82.6, 84.3; S6 89.1, 81.1; S7 83.3, 75.4;
   S8 84.3, 77.9; S9 77.1, 66.4 (±2 to 4).
 - In XX it looked weaker than S10 v S5 (71 v 81) and S3 (87 v 93), on 134 fights each. 600 fresh fights each: v S5 84.2 and 82.5, v S3 90.7 and 93.3 (±2 to 3). No hole.
+
+## The look ahead helper (branch bots-lookahead, 2026-12-30)
+All wins ± are 95%. `Arena story`, `aim` and `think` are new modes.
+- What decides fights (story, S11 v itself, 300 a pairing): about 85% of gun hits are nose to nose; somebody dies in the first pass in 48% (RR), 38% (XX), 33% (RX) of fights; 40 health ahead after it wins 85 to 90%.
+- The look ahead as a game of two (gens/L1, Deep.cs): each plan flown against 8 or 16 enemy answers, both jets moving, answers weighed by how good they are for the enemy and by what it did so far.
+  Untuned on S11's numbers: level or worse. Polishing the best plan (clock, depth, length, what comes after): -13.8 ±5.8 in RR. Tuned for XR (27 rounds of 480 fights; the old look ahead, 21 rounds, from the same start), seeds 1,315,000,
+  800 each: v G11-mixed 40.5 ±3.4 (old 40.4 ±3.4), v S10 50.3 ±3.6 (old 56.1 ±3.5). No gain, 3 times the thinking time. Not compared after tuning in RR, XX or RX.
+- An S11-like enemy whose move is told to us (a cheat, only to measure): 65.0 ±6.7 of 120 in RR, no gain in XR. So guessing the enemy better has a low ceiling.
+- A picture of how rolls and pulls build up that is a third nearer the truth: no gain (120 a pairing). Looking 5.5 or 7.5 s ahead: worse (-6 to -27, RR and XX).
+- Refusing the head-on pass (gens/L1 Joust): damage in it drops from about 65% of health to 15, but RR 42 to 47 of 180, and XR v G11-mixed 2 to 9 of 200 (26 without). Breaking off in the last 300 to 600 m: 25 to 35 against 33.
+- Numbers of its own for the hands while the gun is nearly on (gens/L2): V G11 52.4 ±1.3 of 3,000 (seeds 1,310,000), 4v4 60.5 ±4.9 of 200. On G12 (tuned/L2-shot12.txt, RR XX RX only): 1v1 50.6 ±1.3 of 3,000
+  (seeds 1,320,000; a quick look had said XX 55.6 ±2.3), 2v2 51.8 ±4.4 of 400, 4v4 60.0 ±5.3 of 240 (1,323,000) and the line below.
+- 4v4 again, 600 matches from 1,325,000: 62.0 ±3.7 v G12. Thinking: 0.03 to 0.07% of one core a bot, as P12; L1's look ahead 0.13%. Not yet the 2,000 team matches the promotion rule asks for.
