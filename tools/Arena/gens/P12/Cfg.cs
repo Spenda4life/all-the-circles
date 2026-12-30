@@ -163,6 +163,7 @@ namespace AllTheCircles.Gens.P12
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
+        public float KAngle = 1f, KRange = 1f, KGun = 1f, KThreat = 1f, KLock = 1f, KLocked = 1f, KEnergy = 1f, KSpeed = 1f; // x the weight below, whatever the pairing: for F and M, fewer or more of us
         public float WAngle = 1f, WRange = 0.1f, WGun = 3f, WThreat = 3f, WLock = 0.3f, WLocked = 0.3f, WEnergy = 0.2f, WSpeed = 0.5f;
         // x the weight above when it is winning (Off: its nose nearer them than theirs is to it) and when it is losing (Def)
         public float OffAngle = 1f, OffRange = 1f, OffGun = 1f, OffThreat = 1f, OffEnergy = 1f, OffSpeed = 1f;

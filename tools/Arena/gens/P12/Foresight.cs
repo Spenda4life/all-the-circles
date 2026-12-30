@@ -187,10 +187,10 @@ namespace AllTheCircles.Gens.P12
                 float s = (SimMath.Angle(foe.Nose, -to) - SimMath.Angle(me.Nose, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
                 float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
                 float By(float o, float d) => 1f + (o - 1f) * off + (d - 1f) * def;
-                Angle = c.WAngle * By(c.OffAngle, c.DefAngle); Range = c.WRange * By(c.OffRange, c.DefRange);
-                Gun = c.WGun * By(c.OffGun, c.DefGun); Threat = c.WThreat * By(c.OffThreat, c.DefThreat);
-                Energy = c.WEnergy * By(c.OffEnergy, c.DefEnergy); Speed = c.WSpeed * By(c.OffSpeed, c.DefSpeed);
-                Lock = c.WLock; Locked = c.WLocked;
+                Angle = c.KAngle * c.WAngle * By(c.OffAngle, c.DefAngle); Range = c.KRange * c.WRange * By(c.OffRange, c.DefRange);
+                Gun = c.KGun * c.WGun * By(c.OffGun, c.DefGun); Threat = c.KThreat * c.WThreat * By(c.OffThreat, c.DefThreat);
+                Energy = c.KEnergy * c.WEnergy * By(c.OffEnergy, c.DefEnergy); Speed = c.KSpeed * c.WSpeed * By(c.OffSpeed, c.DefSpeed);
+                Lock = c.KLock * c.WLock; Locked = c.KLocked * c.WLocked;
             }
         }
         private Weights _k;
