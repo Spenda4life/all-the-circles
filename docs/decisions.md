@@ -2697,3 +2697,24 @@ Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
 **GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
 
 **`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
+
+## 2026-12-30: The rate jet's engine is 20% weaker, so a hard turn costs it
+
+**Owner.** "I think the rate jet has just insane thrust to weight, so bleeding its energy is not really a cost. It can just punch it and get out of there. You probably need to kill some of the rate jet's thrust."
+
+**What it is.** Rate jet 81,400 N dry and 181,000 N on the burner (was 101,700 and 226,350): 1.62 times its weight at sea level, was 2.03. Nothing else changes.
+
+**Measured** at 13,000 ft on full burner, a normal-pull 180 from 400 kt, holding the height:
+
+| | Today | -10% | **-20%** | -30% | Radius jet |
+|---|---|---|---|---|---|
+| Ends at, kt | 373 | 357 | **341** | 324 | 312 |
+| Seconds to win the speed back | 0.8 | 1.4 | **2.2** | 3.3 | 3.2 |
+| Best held turn, deg/s | 19.6 | 18.8 | **17.8** | 16.7 | 15.9 |
+| 200 to 400 kt, s | 6.2 | 7.0 | **7.9** | 9.1 | 6.9 |
+
+Rate pair's wins of 100 in 2v2 (300 fights a row, about 6 either way), generation 17 / generation 18 / Medium: 48 / 36 / 59 today, 47 / 27 / 46 at 20% less. None of these bots has trained on the weaker engine.
+
+**Rejected.** Only undoing the lower turn drag of earlier today (1.4 s to win the speed back). Taking away the rate jet's burner boost in clean flight (1.1 s). A weaker boost for the radius jet to win back the balance: no clear gain, and it would undo what the owner asked for on 2026-12-23.
+
+Protocol 66, replay version 49.

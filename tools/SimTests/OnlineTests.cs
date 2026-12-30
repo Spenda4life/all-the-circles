@@ -2483,7 +2483,7 @@ namespace AllTheCircles.Tests
         {
             using var s = new Session(3, lag: 0.06f, loss: 0.05f);
             s.Run(0.5f);
-            s.Launch(seed: 31, teamSize: 2, record: true);
+            s.Launch(seed: 32, teamSize: 2, record: true);
             s.Run(40f);
             var bytes = EndAndShare(s);
             var asking = new[] { s.Clients[0], s.Clients[1] };
