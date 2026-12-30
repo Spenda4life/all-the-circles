@@ -369,7 +369,7 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
 ### RX with 20% less thrust (helper bots-evolve-rx): tuned/L2-rxenergy.txt closes the hole v the new radius jet
 energy.axes (18 numbers: what speed and energy are worth, minding a lock, looking ahead, PointBlank, FightOn), 20 min from L2 with FightOn 1 and WLocked 3, step 0.12, MIX + N0 x2 + L2 x3, plain wins. League: mean of 28 foes 71 to 85.
 - 600 fresh fights each (5,440,000): v M1's radius jet L2 19.2 ±3.5, M1 22.8 ±3.4, **this 62.9 ±3.8**; v L2's 26.5, 23.0, **80.2 ±3.1**.
-- **How it wins: it stays fast and outlasts.** V L2's radius jet 283 of that jet's 477 losses are to the SAM sites, 124 by gun, 73 by missile; v M1's 178 SAM, 129 gun, 70 missile. Its own losses to M1 are mostly missiles (162) and SAMs (59). Offensive 1%, defensive 24 to 27% of the time inside 3 km.
+- **How it wins: it stays fast and outlasts.** V L2's radius jet 283 of that jet's 481 losses are to the SAM sites, 124 by gun, 73 by missile; v M1's 178 SAM, 129 gun, 70 missile. Its own losses to M1 are mostly missiles (162) and SAMs (59). Offensive 1%, defensive 24 to 27% of the time inside 3 km.
   `style`, this set in every seat (80 fights): 1v1 rate jet 77.5 ±9.2, 72 of 80 fights last over 60 s; gun kills behind:head on:side 4:0:10. 2v2 (team layers L2's) 67.5 ±10.3.
 - What it gives back, 200 each, M1 then this: Gen1 96.0 / 89.3, G18 77.0 / 67.5, N0 70.5 / 66.5.
 - Single changes from it (120 each v M1, G18, Gen1; mean 79.4): PointBlank 1,100 79.4, 1,250 76.6; WThreat 3 71.5; WLocked 1 75.5; PlanFade 4.5 70.5; DefSpeed 2 79.0; WSpeed 2.5 73.7; SpeedWant 1.1 66.2 (v M1 27.5: speed is what does it);
