@@ -207,7 +207,7 @@ namespace AllTheCircles.Gens.P12
         public float EyesCarry = 1f;    // 0: and not carried on to now by the turn it was in
         public float EyesNoise = 0f;    // x the errors of judging it by eye (range and speed 5%, course 4 deg, nose 3 deg, pull 20% and 10 deg)
         public float BlurRange = 1f, BlurCourse = 1f, BlurPull = 1f, BlurNose = 1f; // x each kind of error, to find which matters
-        public float EyesDodge = 1f;    // 0: a collision is dodged by the exact motion all the same; to find what an error does where
+        public float EyesDodge = 1f;    // 0: a collision is dodged by the jet itself all the same, neither late nor misjudged; to find what an error does where
         public float EyesFight = 1f;    // 0: and all but the dodge goes by the exact motion
         public float EyesPip = 1f;      // the lead stays exact where a player's HUD draws it (the gun pip: 1,800 m, 40 deg off the nose); 0: judged too
         public float StoresSecret = 0f; // 1: the enemy's missiles and flares are not counted: it is taken to have them all

@@ -333,7 +333,7 @@ namespace AllTheCircles.Gens.P12
             foreach (var jet in w.Aircraft)
             {
                 if (jet == me || !jet.Alive) continue;
-                var o = !_looks ? jet : Cfg.EyesDodge > 0f ? _eyes.Of(jet) : Eyes.Exact(_eyes.Of(jet));
+                var o = _looks && Cfg.EyesDodge > 0f ? _eyes.Of(jet) : jet;
                 if (late && o.Team != me.Team) { if (Dodge(me, o, room, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();

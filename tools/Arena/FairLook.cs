@@ -53,7 +53,7 @@ namespace AllTheCircles.Arena
                         if (dark > 0.625f) { m[5]++; if (now.OverPull) m[6]++; }
                         if (now.Designated == q.Id + 1 && !p.KnownContacts.Contains(q.Id)) { m[7]++; if (Vector3.Distance(p.Position, q.Position) > 3704f) m[8]++; }
                         if (now.Designated == q.Id + 1 && !Gens.P12.Eyes.Shown(w, team, q)) { m[14]++; if (Vector3.Distance(p.Position, q.Position) < 3704f) m[15]++; }
-                        if (now.FireGun && !p.GunOverheated) { m[11]++; m[12] += SimMath.Angle(p.Forward, Gunnery.Aim(p, q, out float _)) * SimMath.Rad2Deg; m[13] += Vector3.Distance(p.Position, q.Position); }
+                        if (now.FireGun && !p.GunOverheated) { m[11]++; m[20] += p.GunLock; if (p.GunLock > 0.5f) m[21]++; m[12] += SimMath.Angle(p.Forward, Gunnery.Aim(p, q, out float _)) * SimMath.Rad2Deg; m[13] += Vector3.Distance(p.Position, q.Position); }
                     });
                     m[9] = fired;
                     lock (sum) { for (int k = 0; k < sum.Length; k++) sum[k] += m[k]; most = Math.Max(most, darkest); }
@@ -67,6 +67,7 @@ namespace AllTheCircles.Arena
                 100 * sum[7] / ticks, 100 * sum[8] / ticks, 100 * sum[14] / ticks, 100 * sum[15] / ticks, sum[9] / n, sum[10] / n, 100 * sum[10] / Math.Max(1, sum[9]), sum[12] / Math.Max(1, sum[11]), sum[13] / Math.Max(1, sum[11]), sum[16] / n, sum[17] / n, 100 * sum[19] / Math.Max(1, sum[18]),
             };
             Console.WriteLine($"{a.Name} v {b.Name}{(jets == null ? "" : " " + jets)}, {n} fights; darkest its own sight got {most:0.00}");
+            Console.WriteLine($"  auto aim while firing: locked on {100 * sum[20] / Math.Max(1, sum[11]):0.0}% on average, more than half {100 * sum[21] / Math.Max(1, sum[11]):0.0}% of the time");
             for (int k = 0; k < show.Length; k++) Console.WriteLine($"  {Names[k],-66} {show[k],8:0.00}");
         }
     }
