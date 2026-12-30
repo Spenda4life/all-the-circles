@@ -777,7 +777,7 @@ namespace AllTheCircles.Tests
                 host.Missiles = 0;
                 host.Health = 0.01f;
                 var from = host.Position - host.Forward * 20f;
-                s.World.Bullets.Add(new Bullet { OwnerId = 3, Team = 3, Position = from, PrevPosition = from, Velocity = host.Forward * 1500f });
+                s.World.Bullets.Add(new Bullet { OwnerId = 3, Team = 3, Position = from, PrevPosition = from, Fired = from, Velocity = host.Forward * 1500f });
                 s.Run(1f);
                 Assert.That((host.Alive, c.Jet.Alive), Is.EqualTo((false, false)));
                 Assert.That(c.World.ComesBack(c.Jet), Is.True, "its HUD can say when it is back");

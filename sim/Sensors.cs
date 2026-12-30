@@ -5,8 +5,8 @@ using System.Numerics;
 namespace AllTheCircles.Sim
 {
     /// <summary>
-    /// Who can see whom. Each jet has eyes (short, with a blind spot behind) and a forward radar cone that
-    /// ground blocks and that loses low jets early (SimConfig.RadarFloor), shared live with the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. Heat seekers are passive, so nobody is
+    /// Who can see whom. Each jet has eyes (every enemy within 2 NM, all round: owner, 2026-12-30) and a forward radar cone
+    /// that loses low jets early (SimConfig.RadarFloor). Ground blocks both, and both are shared live with the whole team. A rare ground-radar sweep (World.Sweep) adds coarse map blips. Heat seekers are passive, so nobody is
     /// warned of a lock; a missile warning sensor sees a burning motor, and a coasting missile is only seen close by.
     /// Each kind of radar has a resolution cell, inside which teammates are one return: the ground radar's is coarse (a formation is
     /// one blip), a jet's own much finer, and someone's eyes on one of the jets tell them all apart.
@@ -15,22 +15,20 @@ namespace AllTheCircles.Sim
     public static class Sensors
     {
         /// <summary>With eyes alone.</summary>
-        private static bool Eyes(Aircraft a, Aircraft b)
-        {
-            Vector3 to = b.Position - a.Position;
-            float d = to.Length();
-            bool blind = d > SimConfig.BlindRange && SimMath.Angle(-a.Forward, to) < SimConfig.BlindHalfAngle * SimMath.Deg2Rad;
-            return d <= SimConfig.VisualRange && !blind;
-        }
+        private static bool Eyes(World w, Aircraft a, Aircraft b) => Near(a, b) && w.InSight(a.Position, b.Position);
+
+        private static bool Near(Aircraft a, Aircraft b) => Vector3.Distance(a.Position, b.Position) <= SimConfig.VisualRange;
 
         public static bool Sees(World w, Aircraft a, Aircraft b)
         {
-            if (Eyes(a, b)) return true;
-            Vector3 to = b.Position - a.Position;
-            float d = to.Length();
-            if (!a.RadarOn && SimConfig.RadarWarning) return false; // a silent jet has only its eyes
-            if (d > SimConfig.RadarRange || SimMath.Angle(a.Forward, to) > SimConfig.RadarHalfAngle * SimMath.Deg2Rad) return false;
-            if (Open(w, a, b)) { a.RadarSaw[b.Id] = w.Time; return true; }
+            bool near = Near(a, b);
+            if (!near)
+            {
+                Vector3 to = b.Position - a.Position;
+                if (!a.RadarOn && SimConfig.RadarWarning) return false; // a silent jet has only its eyes
+                if (to.Length() > SimConfig.RadarRange || SimMath.Angle(a.Forward, to) > SimConfig.RadarHalfAngle * SimMath.Deg2Rad) return false;
+            }
+            if (near ? w.InSight(a.Position, b.Position) : Open(w, a, b)) { a.RadarSaw[b.Id] = w.Time; return true; }
             return a.RadarSaw.TryGetValue(b.Id, out float saw) && w.Time >= saw && w.Time - saw < SimConfig.RadarHold;
         }
 
@@ -77,13 +75,13 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>Folds each tight group <paramref name="a"/>'s team holds on radar alone into one contact: the first of its jets they hold.</summary>
-        private static void MergeTight(List<Aircraft> all, Aircraft a)
+        private static void MergeTight(World w, List<Aircraft> all, Aircraft a)
         {
             foreach (var b in all)
             {
                 if (b.TightSize < 2 || !a.KnownContacts.Contains(b.Id)) continue;
                 var first = all.Find(c => c.TightId == b.TightId && a.KnownContacts.Contains(c.Id));
-                if (first != b && !InSight(all, a.Team, b.TightId)) a.Merged[b.Id] = first.Id;
+                if (first != b && !InSight(w, all, a.Team, b.TightId)) a.Merged[b.Id] = first.Id;
             }
             foreach (var (id, contact) in a.Merged)
             {
@@ -92,12 +90,12 @@ namespace AllTheCircles.Sim
             }
         }
 
-        private static bool InSight(List<Aircraft> all, int team, int tight)
+        private static bool InSight(World w, List<Aircraft> all, int team, int tight)
         {
             foreach (var m in all)
             {
                 if (!m.Alive || m.Team != team) continue;
-                foreach (var b in all) if (b.Alive && b.TightId == tight && Eyes(m, b)) return true;
+                foreach (var b in all) if (b.Alive && b.TightId == tight && Eyes(w, m, b)) return true;
             }
             return false;
         }
@@ -121,7 +119,7 @@ namespace AllTheCircles.Sim
                 foreach (var m in all)
                     if (m.Alive && m.Team == a.Team) a.KnownContacts.UnionWith(m.OwnContacts);
             }
-            foreach (var a in all) if (a.Alive) MergeTight(all, a); // after every jet has its team's whole picture
+            foreach (var a in all) if (a.Alive) MergeTight(w, all, a); // after every jet has its team's whole picture
 
             // Radar warning: each jet hears, for itself only, the direction of every enemy radar that has it in its cone.
             foreach (var a in all)

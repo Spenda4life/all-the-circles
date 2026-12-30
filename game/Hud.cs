@@ -940,7 +940,7 @@ namespace AllTheCircles.Game
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
             SVec3 aim;
-            float good = 1200f, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
+            float good = WeaponDefs.Gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
             if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
             {
                 aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);

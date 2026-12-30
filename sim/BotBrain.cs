@@ -328,7 +328,7 @@ namespace AllTheCircles.Sim
             if (Style.Guns) // a snap shot if the break swings the nose across someone
             {
                 var tg = PickTarget(w, me);
-                if (tg != null && Vector3.Distance(tg.Position, me.Position) < 1100f
+                if (tg != null && Vector3.Distance(tg.Position, me.Position) < WeaponDefs.Gun.FarRange
                     && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < 2f * SimMath.Deg2Rad) input.FireGun = true;
             }
             return true;
@@ -423,7 +423,7 @@ namespace AllTheCircles.Sim
 
             // Guns: point the nose at the lead and fire when it's there.
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
-            if (Style.Guns && d < 1100f && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
+            if (Style.Guns && d < WeaponDefs.Gun.FarRange && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
                 && !(SimConfig.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < SimConfig.BotNoHeadOn * SimMath.Deg2Rad))
                 input.FireGun = true;
 
@@ -691,7 +691,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>
-        /// A slashing jet runs with the enemy behind its wing, where the eyes' blind cone can hide them for a moment; a pilot
+        /// A slashing jet runs with the enemy behind its wing, off the radar, which loses them past 2 NM; a pilot
         /// who has just passed them knows where they are. For <see cref="SimConfig.BotSlashTally"/> after last seeing them it
         /// keeps fighting them; then they are lost like any other contact.
         /// </summary>
@@ -699,8 +699,7 @@ namespace AllTheCircles.Sim
             _tally != null && _tally.Alive && w.Time - _tallySeen < SimConfig.BotSlashTally ? _tally : null;
 
         /// <summary>
-        /// Which way a slashing jet runs: not straight away, where the enemy would sit in the blind cone behind the tail and
-        /// be lost, but off to the side nearer the nose, keeping them <paramref name="offDeg"/> off the nose
+        /// Which way a slashing jet runs: not straight away, tail to the enemy's guns, but off to the side nearer the nose, keeping them <paramref name="offDeg"/> off the nose
         /// (<see cref="SimConfig.BotSlashRunAngle"/>; a stalemate run may use the same geometry, <see cref="SimConfig.BotExtendRunAngle"/>).
         /// </summary>
         private static Vector3 SlashRun(Aircraft me, Vector3 to, float offDeg)

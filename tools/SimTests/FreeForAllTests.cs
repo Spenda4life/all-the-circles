@@ -171,7 +171,7 @@ namespace AllTheCircles.Tests
             var a = w.Get(target);
             a.Health = 0.01f;
             a.PrevPosition = a.Position;
-            w.Bullets.Add(new Bullet { OwnerId = shooter, Team = shooter, Position = a.Position - a.Forward * 20f, PrevPosition = a.Position - a.Forward * 20f, Velocity = a.Forward * 1500f });
+            w.Bullets.Add(new Bullet { OwnerId = shooter, Team = shooter, Position = a.Position - a.Forward * 20f, Fired = a.Position, PrevPosition = a.Position - a.Forward * 20f, Velocity = a.Forward * 1500f });
             w.Tick(SimConfig.Dt);
             Assert.That(a.Alive, Is.False);
         }
@@ -292,7 +292,7 @@ namespace AllTheCircles.Tests
             {
                 var a = w.Get(target);
                 a.Health = 0.01f;
-                w.Bullets.Add(new Bullet { OwnerId = shooter, Team = shooter, Position = a.Position - a.Forward * 20f, PrevPosition = a.Position - a.Forward * 20f, Velocity = a.Forward * 1500f });
+                w.Bullets.Add(new Bullet { OwnerId = shooter, Team = shooter, Position = a.Position - a.Forward * 20f, Fired = a.Position, PrevPosition = a.Position - a.Forward * 20f, Velocity = a.Forward * 1500f });
             }
             w.Tick(SimConfig.Dt);
             tape.Capture(w);

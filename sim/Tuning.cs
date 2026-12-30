@@ -93,7 +93,10 @@ namespace AllTheCircles.Sim
             Add("Flares", "Hard bots: never early from beyond (NM)", 0, 5, 0.1f, () => fl.BotFarthest / 1852f, v => fl.BotFarthest = v * 1852f);
 
             var g = WeaponDefs.Gun;
-            Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit up close", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit at its reach", 0, 100, 0.25f, () => g.DamageFar, v => g.DamageFar = v);
+            Add("Gun", "Close is inside (ft)", 100, 3000, 50, () => g.CloseRange / 0.3048f, v => g.CloseRange = v * 0.3048f);
+            Add("Gun", "Reach: no damage beyond (ft)", 200, 6000, 50, () => g.FarRange / 0.3048f, v => g.FarRange = v * 0.3048f);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 20, 0.1f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
@@ -121,9 +124,7 @@ namespace AllTheCircles.Sim
             Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
             Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
-            Add("General", "Visual range (m)", 500, 15000, 250, () => SimConfig.VisualRange, v => SimConfig.VisualRange = v);
-            Add("General", "Blind spot half-angle (deg)", 0, 90, 5, () => SimConfig.BlindHalfAngle, v => SimConfig.BlindHalfAngle = v);
-            Add("General", "Blind spot starts at (m)", 0, 5000, 100, () => SimConfig.BlindRange, v => SimConfig.BlindRange = v);
+            Add("General", "Every enemy in sight known within (NM)", 0.25f, 8, 0.25f, () => SimConfig.VisualRange / 1852f, v => SimConfig.VisualRange = v * 1852f);
             Add("General", "Radar range vs low jets (m)", 500, 40000, 500, () => SimConfig.LowRadarRange, v => SimConfig.LowRadarRange = v);
             Add("General", "Radar: low is under, over the ground (m)", 0, 3000, 5, () => SimConfig.RadarFloor, v => SimConfig.RadarFloor = v);
             Add("General", "Slow: unload below best turn speed x", 0, 1, 0.05f, () => SimConfig.SlowUnloadShare, v => SimConfig.SlowUnloadShare = v);
