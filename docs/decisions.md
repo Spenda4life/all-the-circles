@@ -2556,3 +2556,17 @@ Protocol 58, replay version 41.
 - **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
 - **Distance is measured when the round is fired** (agent) (`Bullet.Fired`). By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
 - **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
+
+## 2026-12-30: Every enemy within 2 NM is known, unless the ground is in the way
+
+**Owner.** "Jets should have full SA within 2 NM." Then: "Terrain should be the exception. No auto SA if terrain blocks LOS."
+
+- **What there was.** A jet's eyes knew every enemy within 3 km (1.6 NM), even through a mountain, except in the 45° either side of the tail past 800 m (0.4 NM), where a jet closing from behind was on nobody's display.
+- **Now it is 2 NM all round, with no blind spot** (`SimConfig.VisualRange`, F1's General page). The contact is live, its own, and can be designated, for people and bots, on and offline, and shared with the team as before. The two blind spot numbers are gone from the code and from F1.
+- **Ground hides a jet at any range now** (`World.InSight`), close in as well: within 1.6 NM a ridge used to hide nobody. One that slips behind a ridge is held 1 s (`RadarHold`), in any direction, as the radar already did (agent), so it doesn't flicker; a designation lasts 6 s as LOST. Bots lose it the same way.
+- **Locks and missiles are as they were.** What follows from being seen: the red arc under your tail now shows the lock of a jet behind you out to 2 NM, and wingmen in a tight formation are told apart from 2 NM instead of 1.6.
+- **Missiles are not part of it** (agent): one with its motor out is still first seen at 2.5 km (1.35 NM), a burning one at 10 km.
+
+**Balance.** Hard bots, 1v1, 1,000 fights a kind (±3), the rate jet's share unrestricted / two-circle / one-circle: 45 / 73 / 23% before, 47 / 75 / 24% after (goals 50 / 70 / 30). No clear change. Measured before the gun damage change above, on both sides. SAM sites catch as many jets as before (72 and 73 of 384 over 96 Cap v Cap matches); the test's 12 matches went from 11 to 12 with its limit at 12, so the limit is now 16.
+
+Protocol 60, replay version 43.
