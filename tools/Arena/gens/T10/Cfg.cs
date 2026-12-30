@@ -146,6 +146,9 @@ namespace AllTheCircles.Gens.T10
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
+        // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
+        public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
+        public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away

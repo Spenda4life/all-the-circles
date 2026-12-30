@@ -71,13 +71,13 @@ namespace AllTheCircles.Gens.P10
     {
         public JetSense Jet;
         public V3 P, V, U, F;
-        public V Speed, Load, Alpha, Over;
+        public V Speed, Load, Alpha, Over, Brake;
         public float Mass, Best;
 
         public Ghosts(in Ghost g)
         {
             Jet = g.Jet; P = new V3(g.P); V = new V3(g.V); U = new V3(g.U); F = new V3(g.F);
-            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best;
+            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Brake = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best;
         }
 
 
@@ -127,7 +127,9 @@ namespace AllTheCircles.Gens.P10
             n = Vector256.Min(Vector256.Max(n, zero), cap);
             Load += (n - Load) * E.C(Math.Min(1f, dt * 3f));
             Alpha = Jet.AlphaFor(Load * E.C(w) / Vector256.Max(qs, one));
-            V along = (Jet.Thrust(lapse, mach, Alpha, burner) * E.Cos(Alpha) - qs * Jet.Drag(Alpha, mach)) * E.C(1f / Mass);
+            V thrust = Jet.Thrust(lapse, mach, Alpha, Vector256.AndNot(burner, Brake)), drag = Jet.Drag(Alpha, mach) + (Brake & E.C(Jet.BrakeCd));
+            thrust = E.If(Brake, thrust * E.C(0.05f), thrust);
+            V along = (thrust * E.Cos(Alpha) - qs * drag) * E.C(1f / Mass);
             V3 acc = F * along + U * (Load * E.C(SimMath.G));
             acc.Y -= E.C(SimMath.G);
             V step = E.C(dt);
@@ -183,34 +185,35 @@ namespace AllTheCircles.Gens.P10
         /// <summary>What eight moves ask for (<see cref="Direct"/>), one in each lane.</summary>
         private struct Asks
         {
-            public V Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over;
+            public V Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over, Brake;
             public Asks(ReadOnlySpan<Move> mv, Cfg c, float maxG)
             {
                 const int L = 8;
                 Span<float> lead = stackalloc float[L], lag = stackalloc float[L], flat = stackalloc float[L], straight = stackalloc float[L], pull = stackalloc float[L], up = stackalloc float[L],
-                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L];
+                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L], brake = stackalloc float[L];
                 float yes = BitConverter.Int32BitsToSingle(-1);
                 for (int i = 0; i < L; i++)
                 {
                     var m = mv[i];
-                    lead[i] = m is Move.Lead or Move.Keep or Move.OverLead ? yes : 0f;
-                    lag[i] = m == Move.Lag ? yes : 0f;
+                    lead[i] = m is Move.Lead or Move.Keep or Move.OverLead or Move.BrakeLead ? yes : 0f;
+                    lag[i] = m is Move.Lag or Move.BrakeLag ? yes : 0f;
                     up[i] = m == Move.HighYoYo ? c.YoYo : m == Move.LowYoYo ? -c.YoYo * 0.6f : 0f;
                     flat[i] = m == Move.Extend ? yes : 0f;
                     straight[i] = m == Move.Unload ? yes : 0f;
-                    bool pulls = m is >= Move.Pull0 and <= Move.Hold315 or > Move.OverLead;
+                    bool pulls = m is >= Move.Pull0 and <= Move.Hold315 or > Move.OverLead and <= Move.Over270 or >= Move.Brake0;
                     pull[i] = pulls ? yes : 0f;
                     float o = pulls ? Clock(m) * SimMath.Deg2Rad : 0f;
                     co[i] = MathF.Cos(o); si[i] = MathF.Sin(o);
                     bool h = m == Move.Keep || m is >= Move.Hold45 and <= Move.Hold315;
                     held[i] = h ? yes : 0f;
-                    g[i] = m >= Move.OverLead ? maxG * 1.5f : m == Move.Extend ? 5f : m == Move.Unload ? 1.5f : maxG;
+                    g[i] = IsOver(m) ? maxG * 1.5f : m == Move.Extend ? 5f : m == Move.Unload ? 1.5f : maxG;
                     burn[i] = h || m is Move.LowYoYo or Move.Extend or Move.Unload ? yes : 0f;
-                    over[i] = m >= Move.OverLead ? yes : 0f;
+                    over[i] = IsOver(m) ? yes : 0f;
+                    brake[i] = Brakes(m) ? yes : 0f;
                 }
                 Lead = Vector256.Create<float>(lead); Lag = Vector256.Create<float>(lag); Flat = Vector256.Create<float>(flat); Straight = Vector256.Create<float>(straight);
                 Pull = Vector256.Create<float>(pull); Up = Vector256.Create<float>(up); CosO = Vector256.Create<float>(co); SinO = Vector256.Create<float>(si);
-                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over);
+                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over); Brake = Vector256.Create<float>(brake);
             }
         }
 
@@ -250,7 +253,7 @@ namespace AllTheCircles.Gens.P10
                 V hold = Vector256.Max(E.C(1.2f), E.C(0.62f * 0.5f * m0.Jet.Area * m0.Jet.ClWork / (m0.Mass * SimMath.G)) * rho * me.Speed * me.Speed);
                 g = E.If(now.Held, hold, g);
                 V burner = now.Burner | Vector256.LessThan(me.Speed, E.C(m0.Best * c.BurnBelow));
-                me.Over = now.Over;
+                me.Over = now.Over; me.Brake = now.Brake;
                 V3 meV = me.V;
                 me.Roll(lift, dt);
                 me.Fly(E.If(now.Pull, g, Vector256.Min(size * E.C(1f / SimMath.G), g)) * me.Share(lift), burner, dt);

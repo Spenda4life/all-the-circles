@@ -198,6 +198,22 @@ namespace AllTheCircles.Gens.T10
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="Cfg.PlanEvery"/> s.</summary>
+        private readonly float[] _way = new float[Moves];
+
+        /// <summary>What each move is worth for the way round it turns (<see cref="Cfg.WStay"/>, <see cref="Cfg.WCircle"/>), all of it with the nose 70 deg or more off them.</summary>
+        private void Ways(Aircraft me, Aircraft foe, Cfg c)
+        {
+            Vector3 to = foe.Position - me.Position, f = SimMath.SafeNormalize(me.Velocity, me.Forward);
+            float far = SimMath.Clamp01((SimMath.Angle(me.Forward, to) - 0.5f) / 0.7f);
+            static float Round(Aircraft a) => SimMath.Clamp(Vector3.Cross(a.Velocity, a.Acceleration).Y / Math.Max(a.Speed, 1f) / 15f, -1f, 1f); // 1: right, all of it from 1.5 g across
+            float value = far * (c.WStay * Round(me) + c.WCircle * Round(foe));
+            for (int i = 0; i < Moves; i++)
+            {
+                Direct((Move)i, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, foe.Position, foe.Velocity, foe.Acceleration, to, c, me.Body.Fbw.MaxG, out Vector3 want, out _, out _, out _);
+                _way[i] = value * SimMath.Clamp(Vector3.Cross(f, want).Y * 1.5f, -1f, 1f);
+            }
+        }
+
         public Move Pick(World w, Aircraft me, Aircraft foe, Cfg c, bool mayOver)
         {
             if (w.Time < _next && _foe == foe.Id) return Best;
@@ -217,7 +233,9 @@ namespace AllTheCircles.Gens.T10
             Others = others; Mates = mates;
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
             LookAll(w, m0, f0, AllMoves, Moves, _path, c, ground, _calm);
-            for (int i = 0; i < Moves; i++) { if (i >= (int)Move.OverLead && !mayOver) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
+            bool ways = c.WStay != 0f || c.WCircle != 0f;
+            if (ways) Ways(me, foe, c);
+            for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (i >= (int)Move.OverLead && !mayOver) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             int deep = Math.Min(mayOver ? Moves : (int)Move.OverLead, (int)c.PlanDeep);
             for (int k = 0; k < deep; k++) _tried[k] = (Move)_order[k];
@@ -226,7 +244,7 @@ namespace AllTheCircles.Gens.T10
             for (int k = 0; k < deep; k++)
             {
                 int i = _order[k];
-                float hold = same && (Move)i == Best ? c.PlanKeep : 0f, a = _calm[i], b = _fought[k] + hold;
+                float hold = (same && (Move)i == Best ? c.PlanKeep : 0f) + (ways ? _way[i] : 0f), a = _calm[i], b = _fought[k] + hold;
                 float mean = (a + b) * 0.5f, least = Math.Min(a, b);
                 if (c.FoeThinks > 0f)
                 {
