@@ -1,6 +1,10 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 22:45 UTC. **Stop and restart any run that used ARENA_HEADON, ARENA_STYLE or LEAGUE_GATE. Michael, 22:15: a head-on gun kill is a win like any other ("they should count as a win no matter what").** All three are out of the code.
+  The only training switches left: `ARENA_CRASH=0.5 ARENA_MIDAIR=0.5` (they cost a loser or a draw, never a winner). ARENA_SAM stays at 1 too. Making head-on kills harder is the game's job (25 hits).
+  **BotNoHeadOn is a number like any other: a pairing keeps 60 only where that wins more plain fights than 0**, so evolve it (0 or 60) or leave it. Below: which of N0, H2 and H2 let loose is the start in each pairing.
+  The jets' two styles (radius jet a quick kill, rate jet a long fight) are read from `style` and only choose between sets that win the same.
 - 22:35 UTC. **25 gun hits to kill is decided (Michael, 22:10) and in bot-generations now, with a quicker auto aim: merge, rebuild, restart your phase from H2.** Damage 4, AimTime 1, TightSpread 0.0045; the last two are my reading of
   "locks twice as fast, half the cone" until his pull request is there. H2 gains from it: v N0 RR 44, RX 93, XR 94, XX 56; v G18 53, 59, 89, 53; v G15 79, 81, 72, 91 (80 fights each, +-10). So not firing head on no longer costs wins in any pairing.
   Open: **2v2, rate pair v radius pair 83 +-8** (team layers are still N0's: evolve-4v4 and team tactics, first try the mixed pairings' own new numbers there); RX fights that end at the SAM sites (39 of 80 v G15); RR into the ground 4 in 100, collisions 4 in 100.
