@@ -174,3 +174,12 @@ G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + 
 v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
+
+### Generation 16, teams and earlier generations (block 1,470,000, helper bots-ladder)
+results/ladder-G16-teams-earlier.txt and ladder-G16-mixed-holes.txt; 1v1, Gen1 and itself: ladder-G16-1v1.txt on bots-missiles.
+- V G15: 2v2 54.1 ±3.0 of 1,000 [7:7]; 4v4 61.9 ±2.8 of 1,000 [15:12], 10 ground losses to 4. V Gen1 2v2 97.3 ±1.8 of 300.
+- V earlier generations, 402 fights each on the same seeds, G16 then G15: P3 90.3, 86.8; S3 89.1, 96.0; S4 97.3, 99.8; S5 91.3, 91.0; S6 87.1, 83.6; S7 93.8, 96.8; S8 97.3, 96.3; S9 93.3, 92.5;
+  S10 82.8, 81.3; S11 83.1, 78.4; G11 77.4, 81.3; G12 75.6, 77.4; G13n 65.2, 65.2; G14 64.4, 55.5. Rule 2 fails: S3 is 6.9 down and G11 3.9.
+- Where from, 400 fresh fights each, G16 then G15: RX v S3 74.0 and 99.8 (86 of the losses by missile, 0 before), RX v S5 75.0 and 91.3; XR v G11 72.8 and 93.0 (53 by missile, 0 before).
+  So G16's mixed pairings have a missile defence hole in both seats.
+- XR v S6 41.0 ±4.9 and 16.0; v P3 see the file. Better, still under half, still by SAM.

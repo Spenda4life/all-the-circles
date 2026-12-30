@@ -1,0 +1,32 @@
+# G16's mixed pairings v old bots where it looked weaker than G15, 400 fresh fights each
+# vs P12@tools/Arena/tuned/G16.txt P10@tools/Arena/tuned/S3.txt --jets R --seeds 200 --from 1474000
+P12@G16 v P10@S3, 1v1:  74.0 ±5.2 % of 400
+   rate v radius     74.0 ±4.3 
+   kills by gun 279:18  missile 16:86 | lost to ground 0:0  SAM 0:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 490:133  gun hits 3357:298 | median 65 s
+   % of the time within 3 km offensive:defensive 6:7  RX 6:7
+# vs P12@tools/Arena/tuned/G15.txt P10@tools/Arena/tuned/S3.txt --jets R --seeds 200 --from 1474000
+P12@G15 v P10@S3, 1v1:  99.8 ±0.5 % of 400
+   rate v radius     99.8 ±0.5 
+   kills by gun 358:1  missile 41:0 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 1440:0  gun hits 3627:65 | median 71 s
+   % of the time within 3 km offensive:defensive 32:4  RX 32:4
+# vs P12@tools/Arena/tuned/G16.txt P10@tools/Arena/tuned/S5.txt --jets R --seeds 200 --from 1474000
+P12@G16 v P10@S5, 1v1:  75.0 ±4.2 % of 400
+   rate v radius     75.0 ±4.2 
+   kills by gun 289:92  missile 9:9 | lost to ground 0:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 724:31  gun hits 3494:1912 | median 104 s
+   % of the time within 3 km offensive:defensive 16:6  RX 16:6
+# vs P12@tools/Arena/tuned/G15.txt P10@tools/Arena/tuned/S5.txt --jets R --seeds 200 --from 1474000
+P12@G15 v P10@S5, 1v1:  91.3 ±2.8 % of 400
+   rate v radius     91.3 ±2.8 
+   kills by gun 308:35  missile 50:0 | lost to ground 0:0  SAM 0:2  mid-air 5:5 (with a teammate 0:0) | missiles fired 1235:143  gun hits 3453:1068 | median 107 s
+   % of the time within 3 km offensive:defensive 25:8  RX 25:8
+# vs P12@tools/Arena/tuned/G16.txt P12@tools/Arena/tuned/G11.txt --jets X --seeds 200 --from 1474000
+P12@G16 v P12@G11, 1v1:  72.8 ±4.5 % of 400
+   radius v rate     72.8 ±4.4 
+   kills by gun 291:54  missile 0:53 | lost to ground 1:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 21:117  gun hits 3266:1903 | median 72 s
+   % of the time within 3 km offensive:defensive 2:1  XR 2:1
+# vs P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/G11.txt --jets X --seeds 200 --from 1474000
+P12@G15 v P12@G11, 1v1:  93.0 ±2.4 % of 400
+   radius v rate     93.0 ±2.5 
+   kills by gun 354:27  missile 18:0 | lost to ground 0:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 561:0  gun hits 3704:1526 | median 74 s
+   % of the time within 3 km offensive:defensive 0:0  XR 0:0
+# done
