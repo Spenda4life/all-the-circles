@@ -112,6 +112,9 @@ namespace AllTheCircles.Sim
         public int Rounds = -1;
         public float GunHeat;         // 0..1
         public bool GunOverheated;
+        /// <summary>The gun's own lock (<see cref="GunDef.AimHelp"/>): on whom, and how far along, 0..1.</summary>
+        public int GunLockId = -1;
+        public float GunLock;
         public float GunCooldown, MissileCooldown, FlareCooldown;
 
         // Lock (WeaponDefs.Lock). Missiles lock the designated enemy only (ControlInput.Designated): its id once anything is built on it.
@@ -130,7 +133,7 @@ namespace AllTheCircles.Sim
 
         // Sensors and warnings (rebuilt every tick by Sensors.Update)
         public readonly HashSet<int> OwnContacts = new HashSet<int>();
-        /// <summary>When this jet's radar last had each enemy in the open (World.Time), for SimConfig.RadarHold.</summary>
+        /// <summary>When this jet's radar or eyes last had each enemy in the open (World.Time), for SimConfig.RadarHold.</summary>
         public readonly Dictionary<int, float> RadarSaw = new Dictionary<int, float>();
         public readonly HashSet<int> KnownContacts = new HashSet<int>();
         /// <summary>Enemies our radars can't tell from another beside them (SimConfig.JetRadarCell): their id, and the id of the contact standing for them all.</summary>
