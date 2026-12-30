@@ -291,3 +291,8 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
 
 **Trap: an 18 minute run (L2-nose, wide-finish.axes, old thrust) thrown away.** The axis file searched WRange on a log scale, L2's XR.WRange is -0.087, and the log of a negative number made it nan in every candidate. The run's own score still rose (59 to 70) and it beat L2 96 of 100 and N0 98, but fell to 53.5 v S9 and 71 v G15 (100 fights each, new thrust). Fixed: WRange is linear in wide-finish.axes, and Tune.cs starts a value at or under 0 from the axis' low end. Check a result file for nan before believing it.
 **20% less rate jet thrust, XR, 100 fights each (seed 6,730,000), N0 / L2-nose:** v L2 35.0 / 82.0, v N0 46.0 / 93.0, v G18 62.0 / 94.0, v G15 85.0 / 92.5, v S9 97.0 / 85.0. The S9 hole is mostly gone there.
+
+**L2-xr (radius jet v rate jet): L2-nose + 15 minutes of wide-finish.axes, 20% less thrust, pool MIX, N0 twice, S9.** Kept. Fresh fights, 80 a foe, mean over all 18 generations, N0 / L2-nose / L2-xr: 83.4 / 93.7 / **96.8** (S3 20 / 80 / 94, S6 54 / 91 / 99, S5 66 / 98 / 99, G18 76 / 94 / 99). Against itself 3 mid-airs and no ground in 100 fights.
+Fails the rule of at most 3 under N0 v S9: 86.1 ±3.4 v N0's 96.8 ±1.7 (400 each); G12 passes, 95.9 v 97.9.
+**Beside bots-evolve-xr (the one taken):** M1's rate jet wins 40.5 ±4.8 of 400 v bots-evolve-xr but only 21.9 ±4.2 v L2-xr. V old rate jets (100 each; S9 200), bots-evolve-xr / L2-xr: G18 98 / 96, G17 98 / 99, G15 91 / 90, S9 88 / 86, S6 93 / 97, S3 84 / 94.
+**Which rate jets do best v these two radius jets** (80 each, bots-evolve-xr / L2-xr): M1 44 / 18, S9 16 / 12, L2-nose 15 / 6, S3 10 / 11, G15 8 / 5, G18 5 / 5, S6 5 / 3, N0 3 / 6. So G15's and N0's rate jets are nothing to copy here.
