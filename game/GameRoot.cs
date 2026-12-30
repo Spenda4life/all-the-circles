@@ -26,7 +26,8 @@ namespace AllTheCircles.Game
         /// <summary>The jet picked on the menu, the only choice before a match.</summary>
         public AircraftType PlayerJet = AircraftType.RateJet;
         /// <summary>How good the bots are (index in <see cref="BotLevels.All"/>): offline, and for everyone when hosting.</summary>
-        public int BotLevel { get => PlayerSettings.BotLevel; set => PlayerSettings.BotLevel = value; }
+        public int BotLevel { get => _botsArg ?? PlayerSettings.BotLevel; set { _botsArg = null; PlayerSettings.BotLevel = value; } }
+        private int? _botsArg; // --bots=LEVEL: this run only, so it never reaches settings.cfg
         public float MouseSensitivity { get => PlayerSettings.MouseSensitivity; set => PlayerSettings.MouseSensitivity = value; }
         public bool InvertStick { get => FlightControls.InvertPitch; set => FlightControls.InvertPitch = value; }
         /// <summary>The dev menu's Network test page: route the player through simulated links (issue #20).</summary>
@@ -254,7 +255,7 @@ namespace AllTheCircles.Game
         /// net logs, issue #94), --portmap (open the port by UPnP without asking), --noportmap (never ask), --noupdatecheck (don't
         /// ask GitHub whether a newer release is out, issue #127), --fetchdebrief (a client: at the results screen fetch the host's
         /// replay, play its debrief at 8x and quit at its end; issue #139). Offline too: --botseat (a bot flies your jet, for
-        /// headless matches), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
+        /// headless matches), --bots=easy|medium|hard (the bots' level for this run, not saved), --debrief=FILE (open a replay's debrief, play it at 8x, quit at its end; issue #137) and
         /// --tuning=FILE (shared dev-menu values for this run only, e.g. a short match for a smoke test) and --feedbackurl=URL
         /// (where "Send feedback" goes, for trying a relay). Without port forwarding, by hole punching: --host --direct=ADDRESS (the
         /// friend's; several with commas), --direct=ADDRESS alone (the host's), and --stun=SERVER,SERVER (ask these for our
@@ -278,6 +279,7 @@ namespace AllTheCircles.Game
                 else if (a == "--airfield") Airfield = true;
                 else if (a == "--jet=radius") PlayerJet = AircraftType.RadiusJet; // the smoke test flies one of each
                 else if (a == "--jet=rate") PlayerJet = AircraftType.RateJet;
+                else if (a.StartsWith("--bots=")) { for (int i = 0; i < BotLevels.All.Count; i++) if (BotLevels.All[i].Name.Equals(v, System.StringComparison.OrdinalIgnoreCase)) _botsArg = i; }
                 else if (a == "--netstats") _netStats = true;
                 else if (a == "--norecord") PlaytestRecorder.Enabled = false;
                 else if (a == "--portmap") _forcePortMap = true;
@@ -337,7 +339,7 @@ namespace AllTheCircles.Game
             World = MatchSetup.Create(start, Terrain);
             Player = World.Aircraft[0];
             Pilot = new PlayerPilot();
-            Player.Pilot = _shotDir != null ? _shotPilot = new ShotPilot(new BotBrain(1)) : _botSeat ? new BotBrain(1) : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
+            Player.Pilot = _shotDir != null ? _shotPilot = new ShotPilot(new BotBrain(1)) : _botSeat ? new BotBrain(1) { Level = BotLevels.All[BotLevel] } : (IPilot)Pilot; // the screenshot run and --botseat let a bot fly
             int n = 1;
             foreach (var a in World.Aircraft) if (!a.IsPlayer) a.Name = $"{(a.Team == Player.Team ? "Wing" : "Bandit")} {n++}";
             EnemyPlan = PlanOf(start, 1);
@@ -664,7 +666,7 @@ namespace AllTheCircles.Game
             World = MatchSetup.Create(s, Terrain);
             Player = World.Get(s.SlotOf(0));
             Pilot = Player.Pilot as PlayerPilot ?? new PlayerPilot();
-            Player.Pilot = _botSeat ? new BotBrain(1) : (IPilot)Pilot;
+            Player.Pilot = _botSeat ? new BotBrain(1) { Level = BotLevels.All[BotLevel] } : (IPilot)Pilot;
             Server.BeginMatch(World, s);
             _evidence.BeginMatch(s, World, Server);
             EnemyPlan = s.FreeForAll > 0 || s.Airfield ? null : PlanOf(s, 1 - Player.Team);
