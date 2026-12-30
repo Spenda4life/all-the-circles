@@ -408,7 +408,7 @@ namespace AllTheCircles.Sim
             if (Style.Guns) // a snap shot if the break swings the nose across someone
             {
                 var tg = PickTarget(w, me);
-                if (tg != null && Vector3.Distance(tg.Position, me.Position) < BotNumbers.Now.SnapRange
+                if (tg != null && Vector3.Distance(tg.Position, me.Position) < Math.Min(BotNumbers.Now.SnapRange, WeaponDefs.Gun.FarRange)
                     && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < my.SnapCone * SimMath.Deg2Rad) input.FireGun = true;
             }
             return true;
@@ -578,7 +578,7 @@ namespace AllTheCircles.Sim
 
             // Guns: point the nose at the lead and fire when it's there.
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
-            if (Style.Guns && d < BotNumbers.Now.GunRange && SimMath.Angle(me.Forward, lead) < _level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
+            if (Style.Guns && d < Math.Min(BotNumbers.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, lead) < _level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
                 && !(BotNumbers.Now.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < BotNumbers.Now.BotNoHeadOn * SimMath.Deg2Rad))
                 input.FireGun = true;
 
