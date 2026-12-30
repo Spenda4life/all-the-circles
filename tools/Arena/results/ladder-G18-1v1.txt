@@ -1,2 +1,36 @@
 # Generation 18 v 17, 1v1, on the one-bullet gun. Seeds 1,495,000 to 1,496,799.
 # vs P12@tools/Arena/tuned/G18.txt P12@tools/Arena/tuned/G17.txt --seeds 500 --from 1495000
+P12@G18 v P12@G17, 1v1:  62.3 ±1.5 % of 3000
+   rate v rate       58.2 ±3.1 
+   radius v radius   50.8 ±3.1 
+   rate v radius     81.2 ±3.4 
+   radius v rate     74.6 ±3.8 
+   kills by gun 1190:813  missile 625:280 | lost to ground 13:6  SAM 2:3  mid-air 75:75 (with a teammate 0:0) | missiles fired 4345:3708  gun hits 17865:15446 | median 74 s
+   % of the time within 3 km offensive:defensive 2:2  RR 3:3  XX 2:2  RX 0:0  XR 1:0
+# vs P12@tools/Arena/tuned/G18.txt Gen1 --seeds 200 --from 1495000
+P12@G18 v Gen1, 1v1:  99.5 ±0.4 % of 1200
+   rate v rate      100.0 ±0.0 
+   radius v radius   99.8 ±0.5 
+   rate v radius    100.0 ±0.0 
+   radius v rate     97.5 ±2.2 
+   kills by gun 1150:1  missile 44:3 | lost to ground 0:0  SAM 1:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 1664:62  gun hits 11713:241 | median 79 s
+   % of the time within 3 km offensive:defensive 14:0  RR 20:0  XX 9:0  RX 2:0  XR 14:0
+# balance P12@tools/Arena/tuned/G18.txt --seeds 300 --from 1495700
+P12@G18: the rate jet wins  54.0 ±4.2 % of 600 against the radius jet; median 80 s; by SAM 0, ground 0
+# vs P12@tools/Arena/tuned/G18.txt P12@tools/Arena/tuned/G18.txt --jets RR --seeds 300 --from 1496500
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   rate v rate       50.0 ±4.0 
+   kills by gun 269:269  missile 15:15 | lost to ground 8:8  SAM 0:0  mid-air 16:16 (with a teammate 0:0) | missiles fired 429:429  gun hits 4132:4132 | median 89 s
+   % of the time within 3 km offensive:defensive 3:3  RR 3:3
+# vs P12@tools/Arena/tuned/G18.txt P12@tools/Arena/tuned/G18.txt --jets XX --seeds 300 --from 1496500
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   radius v radius   50.0 ±4.0 
+   kills by gun 157:157  missile 137:137 | lost to ground 2:2  SAM 1:1  mid-air 10:10 (with a teammate 0:0) | missiles fired 1426:1426  gun hits 2778:2778 | median 70 s
+   % of the time within 3 km offensive:defensive 2:2  XX 2:2
+# vs P12@tools/Arena/tuned/G18.txt P12@tools/Arena/tuned/G18.txt --jets RX --seeds 300 --from 1496500
+P12@G18 v P12@G18, 1v1:  50.0 ±0.0 % of 600
+   rate v radius     59.7 ±5.6 
+   radius v rate     40.3 ±5.6 
+   kills by gun 215:215  missile 82:82 | lost to ground 0:0  SAM 0:0  mid-air 6:6 (with a teammate 0:0) | missiles fired 563:563  gun hits 3751:3751 | median 80 s
+   % of the time within 3 km offensive:defensive 0:0  RX 0:0  XR 0:0
+# done

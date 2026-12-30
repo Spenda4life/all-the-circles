@@ -203,3 +203,12 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+
+### Generation 18 measured in full (blocks 1,490,000 and 1,495,000, helper bots-ladder; results/ladder-G18-1v1.txt, ladder-G18-teams-earlier.txt)
+- V G17, 1v1: 62.3 ±1.5 of 3,000 (58.2 / 50.8 / 81.2 / 74.6) [2:2]; ground losses 13 to 6; 75 collisions. XX is level. 2v2 59.1 ±3.0 [6:6] and 4v4 53.6 ±3.1 [12:11] of 1,000 each.
+- V Gen1 99.5 ±0.4 of 1,200 (XR 97.5) [14:0]; 2v2 97.7 ±1.7 of 300 [16:4].
+- Itself, 600 fights a pairing: collisions RR 16, XX 10, mixed 6 (2.7, 1.7, 1.0 in 100; G17 4.7, 2.0, 3.0). Ground losses 16, 4, 0 jets (G17 6, 2, 0): RR is 2.7 jets in 100 fights, over the 1 in 100 rule;
+  all three pairings together 1.1. Rate jet's share 54.0 ±4.2 of 600 (59.7 ±5.6 in the 600 mixed fights against itself).
+- V earlier generations, 402 fights each on the same seeds, G18 then G17: P3 94.0, 95.5; S3 92.5, 91.3; S4 99.3, 99.5; S5 94.8, 95.5; S6 88.3, 90.3; S7 96.5, 94.0; S8 97.5, 96.8; S9 94.3, 93.8;
+  S10 86.6, 79.1; S11 91.3, 83.3; G11 85.3, 78.1; G12 89.3, 79.9; G13n 81.1, 70.6; G14 79.6, 71.1; G15 78.4, 70.9; G16 67.4, 52.7. Rule 2 holds, the worst is S6 at 2.0 under.
+- 400 fights each: RX v S3 98.5 (G17 98.5); XR v G11 93.8 (G17 71.3: closed); XR v S6 47.0 ±4.9 (G17 53.0: no better, 206 of the kills and 147 of the losses by SAM, median 692 s).
