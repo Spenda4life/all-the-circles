@@ -115,13 +115,24 @@ namespace AllTheCircles.Sim
         /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
         /// </summary>
         public float HitScale = 1f;
-        public float Damage = 4f;           // 25 hits kill (owner's ask, 2026-12-23; four, eight, then sixteen before)
+        /// <summary>
+        /// A round's damage by distance (owner's numbers, 2026-12-30): 10 hits kill at 500 ft and nearer, 25 at 2,000 ft, evenly
+        /// between, and beyond that a round is spent. Before: 25 hits at any range (2026-12-23; four, eight, then sixteen before that).
+        /// </summary>
+        public float Damage = 10f;
+        public float DamageFar = 4f;
+        public float CloseRange = 152.4f;   // m (500 ft)
+        public float FarRange = 609.6f;     // m (2,000 ft)
         public float SpreadRadians = 0.0039f; // each round is off by up to this, right or left and up or down (owner's ask, 2026-12-23: 30% more than 0.003)
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
         /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
         public int Rounds = 0;
+
+        /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
+        public float DamageAt(float range) =>
+            range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
     }
 
     public sealed class FlareDef

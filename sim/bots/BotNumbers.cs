@@ -209,6 +209,11 @@ namespace AllTheCircles.Sim
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
         public float GunRange = 1100f;   // m: opens fire inside this
+        // Where the gun is worth having. As they stand: the gun with the same damage at any range.
+        public float SnapRange = 1100f;  // m: a snap shot in a break, and "a shot is near" (no running out of a stalemate), inside this
+        public float ShotRange = 1300f;  // m: the lead near the nose inside this, it is all aiming (PlanShot)
+        public float GunFar = 1300f, GunFade = 500f; // m: the look ahead counts a gun (ours and theirs) from GunFar, all of it GunFade nearer...
+        public float GunClose = 0f;      // ...and this much more of it again at 500 ft (152 m), evenly from GunFar: 1.5 is damage by distance as it is
     }
 
     public sealed partial class BotNumbers
