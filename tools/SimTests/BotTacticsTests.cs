@@ -56,6 +56,30 @@ namespace AllTheCircles.Tests
             finally { SimConfig.BotPatience = savedPatience; SimConfig.BotExtendWait = savedWait; }
         }
 
+        /// <summary>
+        /// Owner's 1v1 of 2026-12-30: at 55% of its best turn speed, climbing after a slow jet with its gun 9° off and coming on,
+        /// a bot with 13,000 ft under it levelled off for the speed and rolled its nose 50° away.
+        /// </summary>
+        [Test]
+        public void ASlowBotKeepsAShotThatIsNearlyOnWhileItHasTheHeight()
+        {
+            float OffSoonAfter(float height, float share)
+            {
+                var w = new World(5);
+                var bot = new BotBrain(4) { Level = BotLevels.Hard };
+                Vector3 up = Vector3.Normalize(new Vector3(0, 0.7f, 1f));
+                var me = T.Jet(w, 0, new Vector3(0, height, 0), up, 150f, bot);
+                me.Body.Reset(me.Position, up, me.BestTurnSpeed * share);
+                var them = T.Jet(w, 1, me.Position + 550f * Vector3.Normalize(new Vector3(0, 0.95f, 1f)), up, 0f, null);
+                them.Frozen = true;
+                T.Run(w, 1.5f, () => { });
+                return SimMath.Angle(me.Forward, Gunnery.Aim(me, them, out _)) * SimMath.Rad2Deg;
+            }
+            Assert.That(OffSoonAfter(6000f, 0.5f), Is.LessThan(8f), "high: the nose goes on to the shot");
+            Assert.That(OffSoonAfter(1200f, 0.5f), Is.GreaterThan(12f), "low: it levels off");
+            Assert.That(OffSoonAfter(6000f, 0.36f), Is.GreaterThan(12f), "nearly stalled: it levels off");
+        }
+
         [Test]
         public void ATacticsBotDoesNotRunWithTheEnemyNoseOnIt()
         {
