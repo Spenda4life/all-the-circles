@@ -124,6 +124,8 @@ namespace AllTheCircles.Gens.P12
         public float BotFieldClearance = 120f;
         public float BotFieldTurnBack = 4000f;
         public float BotFieldThreat = 1250f;
+        public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
+        public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
         public float BotFieldThreatAngle = 60f;
         public float BotFieldFight = 60f;
         public float BotFieldJoin = 6000f;
