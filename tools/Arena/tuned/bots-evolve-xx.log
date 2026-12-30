@@ -66,3 +66,5 @@
 22:06 XX note: stopped, moving to the new game (generation 19 from N0, XX: missiles, plan)
 22:08 XX note: the new game (bot-generations 0700902), from N0; score with HEADON 0.3, STYLE 0.3 and the usual prices, pool MIX SELF; missiles, then plan, 20 minutes each
 22:29 XX note: stopped (that score is gone). On from L2, 25 hits, plain wins, pool MIX N0 N0 SELF
+22:36 XX xx-l2m = L2 with the 23 missile numbers from the stopped phase on N0: 500 fights each, same seeds, xx-l2m / L2: v L2 54.6 +-4.3, v G18 60.4 / 49.9, v N0 64.5 / 53.0, v S9 90.6 / 94.4
+22:36 XX note: on from xx-l2m, plan, missiles, next, pass
