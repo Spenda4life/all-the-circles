@@ -276,6 +276,7 @@ namespace AllTheCircles.Gens.D13
             V energy = (me.P.Y - foe.P.Y + (me.Speed * me.Speed - foe.Speed * foe.Speed) * E.C(1f / (2f * SimMath.G))) * E.C(1f / 1500f);
             value += E.C(_k.Speed) * Vector256.Min(zero, me.Speed * E.C(1f / m0.Best) - E.C(c.SpeedWant));
             value -= E.C(3f / c.PlanFloor) * Vector256.Max(zero, E.C(c.PlanFloor) - worst);
+            if (c.PlanReserve > 0f) value -= E.C(3f / c.PlanReserve) * Vector256.Max(zero, E.C(c.PlanReserve) - (me.P.Y - ground + me.Speed * me.Speed * E.C(1f / (2f * SimMath.G))));
             for (int k = 0; k < 8; k++) v[k] = value.GetElement(k) + _k.Energy * MathF.Tanh(energy.GetElement(k));
         }
 
@@ -300,7 +301,8 @@ namespace AllTheCircles.Gens.D13
             V one = Vector256<float>.One, time = d * E.C(1f / 1050f);
             V3 lead = to + (t.V - s.V) * time + t.U * (t.Load * E.C(0.5f * SimMath.G) * time * time);
             V off = E.Acos(V3.Dot(nose, lead) / Vector256.Max(lead.Length(), one)) * E.C(1f / (c.GunWide * SimMath.Deg2Rad));
-            return E.Clamp01((E.C(1300f) - d) * E.C(1f / 500f)) / (one + off * off);
+            V inside = E.C(c.GunFar) - d;
+            return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (c.GunFar - 152f)))) / (one + off * off);
         }
 
 
