@@ -19,6 +19,18 @@ namespace AllTheCircles.Arena
     public sealed class Settings
     {
         public readonly SortedDictionary<string, float> Values = new SortedDictionary<string, float>(StringComparer.Ordinal);
+        /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX), without it; null: those with none.</summary>
+        public Settings Part(string pairing)
+        {
+            var s = new Settings();
+            foreach (var (k, v) in Values)
+            {
+                bool has = k.Length > 3 && k[2] == '.' && k[0] is ('R' or 'X') && k[1] is ('R' or 'X');
+                if (pairing == null ? !has : has && k.StartsWith(pairing)) s.Values[has ? k[3..] : k] = v;
+            }
+            return s;
+        }
+
         public T Fill<T>(T cfg) where T : class
         {
             foreach (var (k, v) in Values)
