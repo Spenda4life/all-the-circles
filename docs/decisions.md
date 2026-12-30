@@ -2698,6 +2698,32 @@ Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
 
 **`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
 
+## 2026-12-30: 25 gun hits to kill again, with a quicker auto aim
+
+**Owner.** "I think the gun balance should probably go back to 25 hits, but it is still 4 missiles." Shown the numbers below, he picked 25 hits with a quicker auto aim over 25 hits alone and over staying at 10.
+
+- **25 hits kill** (`GunDef.Damage` 4), from any distance and side. The loose cone, the 2,000 ft reach and the four missiles stay.
+- **The auto aim locks on in 1 s at best, was 2, and draws the cone in to 0.3°, was 0.5°** (agent's proposal). With 25 hits alone, a kill at 1,000 ft takes 2.4 s of firing from no lock, more than the 2 s that overheats the gun; now 1.6 s, near the 1.4 s of 10 hits. Where it locks and how far it bends rounds are unchanged.
+- **At 500 ft nearly every round hits already**, so only fewer hits would make that quicker: 1.0 s, was 0.5 s.
+
+| Rounds, seconds from no lock, pip held | 500 ft | 1,000 ft | 1,500 ft |
+|---|---|---|---|
+| 10 hits | 16, 0.5 | 41, 1.4 | 100, 3.3 |
+| 25 hits alone | 36, 1.2 | 72, 2.4 | 237, 7.9 |
+| 25 hits, quicker auto aim | 30, 1.0 | 47, 1.6 | 213, 7.1 |
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim, kills before → now: behind a weaving jet 84, 96 → 63, 83% at 500 ft, 99, 100 → 97, 100% at 1,000, 93, 99 → 51, 51% at 1,500; behind a Hard bot 35, 45 → 23, 39%, 49, 40 → 48, 22% and 70, 57 → 19, 18%.
+
+**Head-on.** A Hard bot's kills in one pass at a jet flying straight at it fall from 9% to none in 400. In 150 Hard 1v1 bot matches head-on gun kills fall from 101 to 39. Fights that end by gun: Hard 73 → 54% at 1v1 and 92 → 89% at 2v2, Medium 49 → 21% and 31 → 17%.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), main with PRs 314 and 315 before and after, the rate jet's share unrestricted / two-circle / one-circle: 78 / 84 / 44% → 72 / 76 / 54% (goals 50 / 70 / 30). The median fight goes from 81 to 120 s.
+
+**Attack and defend.** 60 bot matches of two rounds a size: attackers win 40 / 45 / 62% before, 13 / 43 / 65% after (1v1 / 2v2 / 4v4, about ±13). At 1v1 a lone attacker now mostly loses. Each side attacks once, so the match stays even.
+
+**Not known yet.** How it feels: he has not flown it. The Hard bots were bred on the 10-hit gun.
+
+Protocol 67, replay version 50.
+
 ## 2026-12-30: The balance benchmark is 2v2, and scores position and energy, not only wins
 
 **Owner.** 2v2 is the main balance benchmark, 1v1 the check: the game is about a squad, not an ace. All fights unrestricted, then score "where they were able to gain advantage by flying their circle". And energy: "the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities".
@@ -2706,6 +2732,6 @@ Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
 
 **Why not restricted circles.** Setting the circle changed the result it was meant to measure. With generation 15 of the bot campaign (measured on branch `bots-balance`, `docs/sims/balance-new-bots/README.md`) the rate jet won 63 ±3% of the one-circle fights it was held to, and 35 ±3% of those the bots chose themselves.
 
-**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300). Hard in 2v2: the rate jets win 47%, and make 63% of the gains in two-circle turning and 34% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 82%, and 97% of the gun kills there are head-on. The styles are not there yet: the rate jet spends 38% of its energy in the first 10 s of a 1v1 and does no better in long fights. With Medium in 1v1 it does: 47% of the fights that end 30 to 60 s after the pass, 64% of the later ones, though with 300 fights those ranges nearly touch.
+**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300), with the 25-hit gun. Hard in 2v2: the rate jets win 70%, and make 60% of the gains in two-circle turning and 41% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 76%, and 80% of the gun kills there are head-on. On main just before that gun, the same run gave 47 / 63 / 34 in 2v2 and 82% in 1v1. The styles are not there yet: the rate jet spends 38% of its energy in the first 10 s of a 1v1 and does worse in long fights than in short ones. Medium in 2v2: 54 / 38 / 33.
 
-**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, flown before the mid-air draw and weightless flares, and not on main. No jet was changed.
+**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, both flown with the 10-hit gun; generation 18 is not on main. No jet was changed.

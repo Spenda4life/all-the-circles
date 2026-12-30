@@ -866,7 +866,7 @@ namespace AllTheCircles.Tests
             w.Airfield.Health = 50f;
             var victim = w.Get(2);
             Point(victim, new Vector3(0, 3000, 1500), SimMath.Forward);
-            Point(w.Get(0), new Vector3(0, 3000, 1000), SimMath.Forward);
+            Point(w.Get(0), new Vector3(0, 3000, 1300), SimMath.Forward);
             w.Get(0).Pilot = new FixedPilot { Input = new ControlInput { FireGun = true, Designated = 3 } };
             var tape = new KillTape();
             for (int i = 0; i < 90; i++) { w.Get(0).GunHeat = 0f; w.Get(0).GunOverheated = false; if (i < 80) victim.Health = victim.Def.Health; w.Tick(SimConfig.Dt); tape.Capture(w); w.Events.Clear(); }

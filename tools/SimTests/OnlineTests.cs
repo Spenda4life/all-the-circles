@@ -448,7 +448,8 @@ namespace AllTheCircles.Tests
                 }
             }
 
-            // After the match nothing is left burning on the clients.
+            // After the last drop nothing is left burning on the clients. The match may still be on: its bots drop no more.
+            foreach (var a in s.World.Aircraft) if (a.Pilot is not RemotePilot) a.Pilot = null;
             s.Run(WeaponDefs.Flare.BurnTime + 1f);
             foreach (var c in s.Clients) Assert.That(c.World.Flares, Is.Empty);
         }
