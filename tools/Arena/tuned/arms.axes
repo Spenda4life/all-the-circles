@@ -20,6 +20,12 @@
 @.LateNose -1 1.5
 @.BreakUp -0.6 0.6
 @.SnapCone 1 8
-@.ColdRange 2000 14000
+@.ColdRange 1 14000
 @.ColdCone 5 90
 @.ColdLock 20 150
+@.Reserve 0 4.4
+@.LooseLock 20 80
+@.LooseAfter 100 900
+@.FlareHold 1000 12000 log
+@.PreKeep 0 6
+@.QuickTime 0 1.5
