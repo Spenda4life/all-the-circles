@@ -34,6 +34,9 @@ namespace AllTheCircles.Game
         /// <summary>Where the view is turned off the jet's own, degrees: right and down are positive.</summary>
         public Vector2 View => _look;
 
+        /// <summary>The view straight ahead, as it would be with the look let go.</summary>
+        public Quaternion Ahead => _rot;
+
         /// <summary>0..1: how far over-g has blacked out the view of whoever flies this jet (<see cref="Blackout"/>).</summary>
         public float Dark { get; private set; }
 
