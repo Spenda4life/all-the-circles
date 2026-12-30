@@ -161,3 +161,11 @@ G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G
 On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
 My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
 ARENA_GUN=old now also sets the old tight cone and no auto aim.
+
+### Generation 15, teams and earlier generations (block 1,455,000, helper bots-ladder), on the one-bullet gun
+results/ladder-G15-teams-earlier.txt and ladder-G15-xr-old-foes.txt; 1v1, Gen1 and itself are the missile helper's (ladder-G15-1v1.txt).
+- V G14: 2v2 57.7 ±2.8 of 1,000 [10:9]; 4v4 62.2 ±2.9 of 1,000 [18:15]. V Gen1 2v2 97.3 ±1.8 of 300.
+- V earlier generations, 402 fights each on the same seeds, G15 then G14: P3 87.8, 89.1; S3 95.5, 97.3; S4 100, 99.5; S5 93.0, 88.6; S6 80.8, 82.6; S7 97.3, 97.3; S8 96.5, 96.8; S9 91.5, 91.0;
+  S10 83.6, 82.8; S11 77.6, 76.9; G11 79.4, 79.6; G12 84.1, 81.8; G13n 68.4, 68.9. All within 3 points of G14, so rule 2 holds on the totals.
+- The hole is the radius jet v old rate jets, and it grows. V S6's rate jet, 400 fresh fights each: G13n 49.8 ±5.3, G14 34.0 ±4.6, G15 21.0 ±4.0. 380 of G15's 400 fights there end by SAM after about 11.5 min:
+  neither jet kills the other, the sites come up, and the radius jet dies first in 310. It fires all four missiles early for 1 kill in 400 fights. V P3's rate jet see the file: the same way of losing.

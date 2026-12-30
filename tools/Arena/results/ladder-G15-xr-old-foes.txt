@@ -1,0 +1,31 @@
+# the radius jet v old rate jets, 400 fresh fights each, one-bullet gun
+# vs P12@tools/Arena/tuned/G15.txt P10@tools/Arena/tuned/S6.txt --jets X --seeds 200 --from 1458000
+P12@G15 v P10@S6, 1v1:  21.0 ±4.0 % of 400
+   radius v rate     21.0 ±4.0 
+   kills by gun 12:5  missile 1:1 | lost to ground 0:1  SAM 310:70  mid-air 0:0 (with a teammate 0:0) | missiles fired 1587:24  gun hits 639:152 | median 694 s
+   % of the time within 3 km offensive:defensive 8:0  XR 8:0
+# vs P12@tools/Arena/tuned/G14.txt P10@tools/Arena/tuned/S6.txt --jets X --seeds 200 --from 1458000
+P12@G14 v P10@S6, 1v1:  34.0 ±4.6 % of 400
+   radius v rate     34.0 ±4.6 
+   kills by gun 3:2  missile 4:3 | lost to ground 1:1  SAM 258:128  mid-air 0:0 (with a teammate 0:0) | missiles fired 1582:28  gun hits 400:130 | median 697 s
+   % of the time within 3 km offensive:defensive 8:0  XR 8:0
+# vs P12@tools/Arena/tuned/G13n.txt P10@tools/Arena/tuned/S6.txt --jets X --seeds 200 --from 1458000
+P12@G13n v P10@S6, 1v1:  49.8 ±5.3 % of 400
+   radius v rate     49.8 ±4.9 
+   kills by gun 6:13  missile 19:5 | lost to ground 0:0  SAM 183:174  mid-air 0:0 (with a teammate 0:0) | missiles fired 1518:45  gun hits 826:253 | median 691 s
+   % of the time within 3 km offensive:defensive 9:1  XR 9:1
+# vs P12@tools/Arena/tuned/G15.txt P3@tools/Arena/tuned/P3.txt --jets X --seeds 200 --from 1458000
+P12@G15 v P3@P3, 1v1:  32.8 ±4.7 % of 400
+   radius v rate     32.8 ±4.6 
+   kills by gun 32:1  missile 10:1 | lost to ground 4:3  SAM 263:86  mid-air 0:0 (with a teammate 0:0) | missiles fired 1574:133  gun hits 1184:79 | median 691 s
+   % of the time within 3 km offensive:defensive 38:0  XR 38:0
+# vs P12@tools/Arena/tuned/G14.txt P3@tools/Arena/tuned/P3.txt --jets X --seeds 200 --from 1458000
+P12@G14 v P3@P3, 1v1:  34.5 ±4.6 % of 400
+   radius v rate     34.5 ±4.7 
+   kills by gun 29:1  missile 1:2 | lost to ground 1:1  SAM 258:107  mid-air 0:0 (with a teammate 0:0) | missiles fired 1584:67  gun hits 1170:95 | median 689 s
+   % of the time within 3 km offensive:defensive 37:0  XR 37:0
+# vs P12@tools/Arena/tuned/G13n.txt P3@tools/Arena/tuned/P3.txt --jets X --seeds 200 --from 1458000
+P12@G13n v P3@P3, 1v1:  69.8 ±4.2 % of 400
+   radius v rate     69.8 ±4.5 
+   kills by gun 96:0  missile 33:0 | lost to ground 0:3  SAM 121:147  mid-air 0:0 (with a teammate 0:0) | missiles fired 1564:25  gun hits 1555:55 | median 578 s
+   % of the time within 3 km offensive:defensive 41:0  XR 41:0
