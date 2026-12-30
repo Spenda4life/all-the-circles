@@ -194,3 +194,10 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+
+## H line, XR, on the old game (helper bots-fresh-xr, G18's rules, before PR 312 and 25 hits)
+- `H-xr-a` (H0's XR, 40 min v MIX, BotNoHeadOn 60): v G18's rate jet 48.2 ±4 of 600 fresh fights (block 3,350,000), H0 22.3 ±3.6 on the same seeds. Collisions 2, no ground losses, off:def 2:0.
+  V the 17 earlier ones, 60 fights each: mean 72.0, H0 68.5; lower than H0 v G14 (58 / 75), S8 (73 / 87), S5 (62 / 73); weak v S3 (25 / 12).
+- **It wins by missiles, not position:** 269 of its 290 kills are missiles, 21 guns (none head on in 80 fights looked at), 3% of the time offensive.
+- With close and front-side missiles off too (PointBlank 0, FireAspect 90; two runs of 24 min, ARENA_POS 0.5): `H-xr-position` 20 of 80 v G18 with 2 gun kills from behind and 14 from the side, mean 35.6 v the earlier ones;
+  the other run 3 of 80 v G18, mean 55.4. So on the old rules this jet did not learn to win by position alone.
