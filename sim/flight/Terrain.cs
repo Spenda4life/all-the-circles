@@ -76,9 +76,9 @@ namespace AllTheCircles.Sim.Flight
         public float Height(float x, float z)
         {
             float fx = x / Cell, fz = z / Cell;
-            int i = (int)MathF.Floor(fx), j = (int)MathF.Floor(fz);
-            float u = fx - i, v = fz - j;
-            int i0 = Wrap(i + OriginI), i1 = Wrap(i + 1 + OriginI), j0 = Wrap(j + OriginJ) * Size, j1 = Wrap(j + 1 + OriginJ) * Size;
+            float west = MathF.Floor(fx), south = MathF.Floor(fz), u = fx - west, v = fz - south;
+            int i = (int)west + OriginI, j = (int)south + OriginJ;
+            int i0 = Wrap(i), i1 = Wrap(i + 1), j0 = Wrap(j) * Size, j1 = Wrap(j + 1) * Size;
             var h = Heights;
             float a = h[j0 + i0], b = h[j0 + i1], c = h[j1 + i0], d = h[j1 + i1];
             return (a + (b - a) * u) * (1f - v) + (c + (d - c) * u) * v;

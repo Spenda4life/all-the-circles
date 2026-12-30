@@ -50,8 +50,18 @@ namespace AllTheCircles.Sim
         /// The height a jet has to work with: over the highest ground under it and along its path for the next
         /// <see cref="SimConfig.RoomTime"/> seconds, so a slope it is flying toward counts before it is underneath.
         /// </summary>
-        public static float Room(World w, Aircraft me) =>
-            me.Altitude - GroundTo(w, me.Position, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward)), SimMath.Flat(me.Velocity).Length() * SimConfig.RoomTime);
+        public static float Room(World w, Aircraft me)
+        {
+            // Asked several times a tick with nothing moved in between: the answer is kept, with all it follows from.
+            ref var kept = ref me.RoomKept;
+            if (kept.Ground == w.Terrain && kept.At == me.Position && kept.Velocity == me.Velocity && kept.Rotation == me.Rotation) return kept.Room;
+            float room = me.Altitude - GroundTo(w, me.Position, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward)), SimMath.Flat(me.Velocity).Length() * SimConfig.RoomTime);
+            kept = new RoomAnswer { Ground = w.Terrain, At = me.Position, Velocity = me.Velocity, Rotation = me.Rotation, Room = room };
+            return room;
+        }
+
+        /// <summary>What <see cref="Room"/> last answered for a jet, and what for.</summary>
+        internal struct RoomAnswer { public Terrain Ground; public Vector3 At, Velocity; public Quaternion Rotation; public float Room; }
 
         /// <summary>The highest ground from here to <paramref name="reach"/> m along a level direction.</summary>
         private static float GroundTo(World w, Vector3 from, Vector3 dir, float reach)

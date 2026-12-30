@@ -79,6 +79,7 @@ namespace AllTheCircles.Sim
             }
         }
         private (Vector3, float)[] _samPlan;
+        internal int SamUp; // what SamSites.Up last counted: only where it starts looking
         private int _samRule; // what it was drawn with
         private int _samCheckedAt = -1; // the tick the rule was last compared
         /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
@@ -380,7 +381,8 @@ namespace AllTheCircles.Sim
             Vector3 to = t.Position - a.Position;
             float d = to.Length();
             if (d > k.Range || d < 1f) return 0f;
-            return k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * BoresightShare(SimMath.Angle(a.Forward, to)) * t.Heat;
+            float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
+            return boresight == 0f ? 0f : k.Build * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
         }
 
         /// <summary>1 from dead astern, falling along <see cref="LockDef.AspectCurve"/> to <see cref="LockDef.Nose"/> head-on, for an angle off the target's nose in radians.</summary>
@@ -833,6 +835,9 @@ namespace AllTheCircles.Sim
         {
             var g = WeaponDefs.Gun;
             while (SpentRounds.Count > 0 && SpentRounds[0].Tick < Ticks - (int)SimConfig.TickRate) SpentRounds.RemoveAt(0);
+            // Newest first; the ones that fly on are packed toward the end, in their order, and the rest cut off in one go: the
+            // oldest go first, and each taken out by itself moved the whole list.
+            int keep = Bullets.Count;
             for (int i = Bullets.Count - 1; i >= 0; i--)
             {
                 var b = Bullets[i];
@@ -858,9 +863,9 @@ namespace AllTheCircles.Sim
                         }
                     }
                 }
-                if (remove) Bullets.RemoveAt(i);
-                else Bullets[i] = b;
+                if (!remove) Bullets[--keep] = b;
             }
+            if (keep > 0) Bullets.RemoveRange(0, keep);
         }
 
         /// <summary>

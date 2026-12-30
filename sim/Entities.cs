@@ -98,6 +98,8 @@ namespace AllTheCircles.Sim
         public float SamSecond;
         public int SamSite, SamPairs;
         internal Autopilot.SamPushAnswer SamPushKept;
+        internal Autopilot.RoomAnswer RoomKept;
+        internal Gunnery.AimAnswer AimKept;
         /// <summary>Seconds since one last fired at it, while it is hunted (<see cref="SamSites.Hunted"/>).</summary>
         public float SamQuiet;
 
@@ -200,7 +202,7 @@ namespace AllTheCircles.Sim
             if (Frozen) return;
             Vector3 v0 = Velocity;
             Body.Input = Input.Stick;
-            for (int i = 0; i < World.FlightSteps; i++) Body.Step();
+            for (int i = 0; i < World.FlightSteps; i++) Body.Step(i == World.FlightSteps - 1);
             Acceleration = (Velocity - v0) / dt;
         }
     }
