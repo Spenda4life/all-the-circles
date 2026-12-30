@@ -83,6 +83,8 @@ namespace AllTheCircles.Sim
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
         public float ArmTime = 0.6f;       // s before the fuse is live
+        public float RetardArea = 0f;      // m², drag coefficient and all: a tail that opens to brake it, 0 for none...
+        public float RetardTime = 0f;      // ...s after it is let go
 
         /// <summary>
         /// A missile a flare has beaten turns for that flare this many times harder than its fins allow, and only once it is
@@ -193,12 +195,14 @@ namespace AllTheCircles.Sim
             Name = "SAM", LaunchMass = 230f, Propellant = 130f, BurnTime = 50f, Thrust = 9000f, DragArea = 0.02f, LiftArea = 0.25f, InducedArea = 1.15f, MaxAge = 75f,
         };
         /// <summary>
-        /// The bomb of attack and defend (owner, 2026-12-30): 1,000 lb, no motor, no seeker, no fins to steer. It flies as a missile
+        /// The bomb of attack and defend (owner, 2026-12-30): 1,000 lb, no motor, no seeker, no fins to steer, and a tail that opens
+        /// to brake it. A smooth bomb hit from 7 NM out when let go high and fast (owner, 2026-12-30), as a real one does; this one has
+        /// a Mk 82 Snakeye's drag for its weight (0.0189 ft²/lb), which carries it about a mile at the most. It flies as a missile
         /// that only falls (<see cref="TrackKind.Bomb"/>), so it travels online, in replays and in the debrief as one.
         /// </summary>
         public static readonly MissileDef Bomb = new MissileDef
         {
-            Name = "bomb", LaunchMass = 450f, RailDrag = 0.0008f, Propellant = 0f, BurnTime = 0f, Thrust = 0f, DragArea = 0.03f, MaxAge = 90f,
+            Name = "bomb", LaunchMass = 450f, RailDrag = 0.0008f, Propellant = 0f, BurnTime = 0f, Thrust = 0f, DragArea = 0.03f, RetardArea = 1.74f, RetardTime = 1f, MaxAge = 240f,
         };
         /// <summary>The missile this shooter fires, or its bomb, for a copy of the world that is only told who fired it.</summary>
         public static MissileDef MissileOf(int shooterId, bool bomb = false) => bomb ? Bomb : shooterId == SamSites.ShooterId ? Sam : Missile;
@@ -419,7 +423,8 @@ namespace AllTheCircles.Sim
         public static float BotFieldEscortSpeed = 300f; // m/s: an escort gets there first, to keep the defenders busy
         public static float BotFieldFlank = 6000f;      // m to either side of the straight way in that a team of attackers fans out
         public static float BotFieldHeight = 1000f;     // m over the ground a high attacker comes down to for its bomb and its dive
-        public static float BotFieldBombError = 45f;    // m: a bomb goes when it would land no farther to the side of the field's middle than this
+        public static float BotFieldBombError = 60f;    // m: a bomb goes when it would land no farther from the field's middle than this
+        public static float BotFieldBombDive = 1200f;   // m over the ground from the field: nearer than this in its dive, a jet with a bomb flies the bomb's fall onto it, not the gun
         public static float BotFieldDive = 2600f;       // m: the gun run starts here...
         public static float BotFieldClearance = 120f;   // ...and ends when a pull-out would leave only this much height
         public static float BotFieldTurnBack = 4000f;   // m past the field before it turns in again
