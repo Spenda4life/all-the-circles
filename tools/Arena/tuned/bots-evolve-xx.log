@@ -42,3 +42,6 @@
 18:18 XX newguns-shot phase of 18:17 put on G14 = xx-s2: 49.8 +-2.0 of 2,000 v G14 (from 96000): no gain, dropped
 18:18 XX note: from G14, foes G14 twice, S9, SELF: next (30 min), plan, hands, next, plan
 18:51 XX dropped: [50, 50, 89, 50] -> [50, 48, 88, 50] against P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/G14.txt P12@tools/Arena/tuned/S9.txt SELF (next.axes)
+18:56 XX next.axes phase from G14 dropped: with the newguns-shot one before, two in a row with nothing on G14
+18:56 XX ONE-BULLET GUN, base G15. By hand v G15: XX.Level.GunCone (2.2 in G15) 1.5: 45.0 +-1.6, 5: 54.8 +-1.9 of 800 (from 100000); 5: 54.8 +-1.7, 8: 55.4 +-1.8, 5 with PlanShot 12: 56.4 +-2.5 of 1,000 (from 101000). GunRange 450 to 610, GunFar 650, GunClose 1.5: nothing
+18:56 XX note: on from G15 with GunCone 6 (xx-b0), foes G15 twice, S9, SELF, 20 minutes a phase
