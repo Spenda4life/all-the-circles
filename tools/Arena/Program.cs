@@ -84,6 +84,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
