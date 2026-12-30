@@ -6,7 +6,7 @@ everyone.py ARENA_DLL SEEDS FROM NEW.txt [OLD.txt ...]   wins of 100 for each, i
 import subprocess, sys, re, os
 dll, seeds, at, sets = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4:]
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned')
-GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17'.split()
+GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17 G18'.split()
 print('foe'.ljust(6), *(os.path.basename(s)[:-4].ljust(28) for s in sets), flush=True)
 for i, g in enumerate(['Gen1', *GENS]):
     row = []

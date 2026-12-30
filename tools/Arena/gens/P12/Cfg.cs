@@ -126,6 +126,7 @@ namespace AllTheCircles.Gens.P12
         public float BotFieldThreat = 1250f;
         public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
         public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
+        public float BotFieldPress = 0f;      // m from the field within which an attacker with a bomb no longer turns on a defender; with it, one without a bomb fights as an escort does; 0: neither
         public float BotFieldThreatAngle = 60f;
         public float BotFieldFight = 60f;
         public float BotFieldJoin = 6000f;
@@ -241,6 +242,8 @@ namespace AllTheCircles.Gens.P12
         public float SalvoGap = 1f;        // s between them
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
+        public float FlareSooner = 1.5f;   // x FlareMargin: the margins of generations up to 18 date from stronger flares
+        public float FlareOver = 2f, FlareOverSpeed = 0.6f; // flaring, limiter off from this many s to impact, with this share of the best turn speed left
         public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
         public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
