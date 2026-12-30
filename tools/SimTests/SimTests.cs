@@ -719,7 +719,7 @@ namespace AllTheCircles.Tests
                 });
             }
             finally { (g.SpreadRadians, g.TightSpread) = (spread, tight); }
-            Assert.That(hits, Is.InRange(10, 11), "ten kill, and a dead jet takes no more");
+            Assert.That(hits, Is.InRange(25, 26), "25 kill, and a dead jet takes no more");
             Assert.That(them.Alive, Is.False);
         }
 
