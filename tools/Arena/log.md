@@ -155,6 +155,8 @@ Script: tools/Arena/measure.sh. Offensive:defensive % of the time within 3 km in
 Official on the old game (bots-missiles): G12 v G11 56.0 ±1.7 of 3,000, 9:6, 2v2 52.0 ±5.5, 4v4 52.5 ±4.7, v Gen1 98.5; G13 v G12 57.3 ±1.7, 8:4, 2v2 58.0 ±4.9, 4v4 50.3 ±4.8, v Gen1 98.8.
 P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newguns-rx and shot hands, xr-n2, H0-4v4's team rules, and missiles on the growl in every pairing. V G13n 71.0 ±3.6 of 600 (57/78/88/68), 4:5;
 2v2 71.0 ±9.3 of 100, 8:9; 4v4 65.0 ±9.4 of 100, 14:14; v Gen1 99.2 ±1.2 of 240, 11:1; itself: 6 collisions in 360.
+- G14-xr-k1 (XR of G14g-growl evolved 11 min on growl.axes, step 0.14, v G14g, G14g with growl in RX, and S9; MissileThink 0.5) on G14 v G14's rate jet: 51.7 ±3.9 of 600 (block 6,320,000), G14's own
+  radius jet 41.7 ±4.0 on the same seeds. No ground losses, 1 collision, off:def 2:4 (G14 3:1). V S9 86 ±7 (G14 91 ±5), v Gen1 97 ±4 (G14 100), 100 each.
 
 ## Generation 15, base (18:45 UTC)
 G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G14 on the gun by distance: 54.5 ±2.3 of 600, 5:5; 2v2 54.3 ±5.3 of 300, 9:8; 4v4 55.5 ±6.4 of 200, 16:14; itself 10 collisions in 480.
@@ -173,3 +175,25 @@ G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX,
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
 With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
 Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
+
+## The same on generation 17: `tuned/G17-close.txt` (beat-mixed)
+V G17, fresh fights (block 6,340,000): **62.1 ±2.7 of 900** (RR 47.7 ±5.7, XX 63.3 ±5.5, RX 79.3 ±6.5, XR 71.3 ±7.3), 2:2. RR gains nothing, so the file leaves RR as in G17 (that run still had it there too).
+As filed: v Gen1 97.6 ±1.5 of 450; itself 400 fights: 16 collisions, 4 ground losses a side, XR 30 ±9 (G17: 14 to 21); 2v2 v G17 57.0 ±6.9 of 100.
+G17 in brackets, same fights: RX v G17 82.0 (80.0) of 150, so all of the gain is XR and XX; XR v S6 52.5 ±11 (45.0) of 80; XR v G15 86.7 ±6 (65.0) of 120. Not run: 4v4 and the game's two-missile test (RX.Rate.Pre* changed).
+
+## Generation 16: a missile a second before the pass, and the flares that answer it (beat-mixed)
+
+**Take: `tuned/G16-close.txt` with this branch's P12.** V G16 on fresh fights (block 6,330,000): **64.0 ±2.8 of 900** (RR 51.0 ±5.7, XX 59.3 ±5.6, RX 87.3 ±5.3, XR 76.0 ±6.9), 3:3 of the time within 3 km.
+V G15 71.0 ±5.1 of 300, v S9 92.3 ±3.3 of 300, v Gen1 98.0 ±1.3 of 450 (RX 90.7 ±6.6), 2v2 v G16 61.7 ±5.9 of 120. Against itself (300 fights): 10 collisions, 1 ground loss a side, XR 37 ±11.
+
+- A missile fired nose to nose at 600 to 800 m arrives in about a second and killed in about half the passes. G16 fires far out (2,500 m), where it is flared off, or in XR not at all v its own rate jet
+  (LooseLock 73.6). XR v G16 by FireFar with LooseLock 20 (300 fights each): 600 m 67.7, 800 m 69.3, 1,000 m 55.0, 1,300 m 37.3, G16's own 22.7.
+- Firing only from there cost the late fights v S6 (22.5 of 80), so it is a rule beside the others: `PointBlank` (m; 0 = off), `PointLock`.
+- **It has an answer:** flares before it is fired, on the lock bar and the distance (`PreLock` 20, `PreRange` 1,500 m, `PreKeep` 10 pairs burning). The radius jet's missile kills v the rate jet went from 96 to 12 in 200 fights.
+  With 6 pairs 62, so it takes a lot of them. Range (1,200 to 2,000) hardly matters. With both sides doing both, XR falls back to 24 to 37 of 100, the gun fight there was before.
+- In RR it gives nothing (51.0), and keeping the far missiles is right there. XX also takes LooseLock 73.6 and InFlight 1.12.
+- `SamFight=0` (now `FightOnSam=0`, evolve-xr's, the same rule): FightOn is for the enemy's missiles, every SAM gets a break. XR v S6: 30.8 to 47.5 and 28.3 to 47.5 of 120 each, nothing changed v G16. Keeping fast among the SAMs: no gain, dropped.
+- V older ones (50 fights a line, G16 in brackets): XR v P3 74 (78), v S6 54 (52); RX v P3 92 (84), v S6 92 (90). All within the noise.
+- Not tried: 4v4, the T layers, and Michael's view: before the answer, a head-on missile from 750 m was a coin toss, and a player who doesn't flare early meets it that way.
+
+On G15, for the record: 82 numbers screened (16,608 fights) and two 12 minute evolutions of the 18 that mattered most (`sens-xr.axes`): no gain in XR.

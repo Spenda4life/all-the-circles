@@ -118,7 +118,7 @@ namespace AllTheCircles.Arena
         }
 
         /// <summary>A generation's own value of a number.</summary>
-        static Func<string, double> Defaults(string gen)
+        internal static Func<string, double> Defaults(string gen)
         {
             var t = System.Reflection.Assembly.GetExecutingAssembly().GetType($"AllTheCircles.Gens.{gen}.Cfg");
             var cfg = Activator.CreateInstance(t);
