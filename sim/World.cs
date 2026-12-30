@@ -286,6 +286,7 @@ namespace AllTheCircles.Sim
             // 5. Seekers and sensors for next tick, then win check.
             foreach (var a in Aircraft) UpdateHeat(a, dt);
             foreach (var a in Aircraft) UpdateLock(a, dt);
+            foreach (var a in Aircraft) UpdateGunLock(a, dt);
             Sensors.Update(this);
             CheckMatchOver();
         }
@@ -518,10 +519,64 @@ namespace AllTheCircles.Sim
             return true;
         }
 
+        /// <summary>Where to point the gun at a jet as its pilot sees it: over a link, where it was <see cref="Aircraft.ViewDelay"/> ago, as the hits are.</summary>
+        private Vector3 GunLead(Aircraft a, Aircraft t, out Vector3 at)
+        {
+            at = t.Position;
+            Vector3 vel = t.Velocity;
+            float back = History != null ? a.ViewDelay / SimConfig.Dt : 0f;
+            if (back > 0f && History.PoseAt(t, Ticks - back, out var p1, out _) && History.PoseAt(t, Ticks - 1 - back, out var p0, out _))
+                (at, vel) = (p1, (p1 - p0) / SimConfig.Dt);
+            return Gunnery.Aim(a.Position + a.Forward * 8f, a.Velocity, at, vel, t.Acceleration, out _);
+        }
+
+        /// <summary>
+        /// The gun locks on by itself while its jet stays in position: close, behind and with the nose near the lead. It holds
+        /// one enemy, the one it is best placed on, until that lock has run out or the nose leaves it.
+        /// </summary>
+        private void UpdateGunLock(Aircraft a, float dt)
+        {
+            var g = WeaponDefs.Gun;
+            if (g.AimHelp <= 0f || !a.Alive) { a.GunLockId = -1; a.GunLock = 0f; return; }
+            float best = 0f;
+            int on = -1;
+            foreach (var t in Aircraft)
+            {
+                if (!t.Alive || t.Team == a.Team || (a.GunLock > 0f && t.Id != a.GunLockId)) continue;
+                if (Vector3.DistanceSquared(a.Position, t.Position) > 4f * g.FarRange * g.FarRange || !a.KnownContacts.Contains(t.Id)) continue;
+                Vector3 lead = GunLead(a, t, out var at);
+                float build = g.AimBuild(Vector3.Distance(a.Position, at), SimMath.Angle(-t.Forward, a.Position - at), SimMath.Angle(a.Forward, lead));
+                if (build > best) { best = build; on = t.Id; }
+            }
+            if (on >= 0)
+            {
+                // It locks only as far as the position is worth: fully within about 1,000 ft, a quarter at 1,500, nothing near the gun's reach.
+                float top = Math.Min(1f, best * best * GunDef.FullLock), step = dt / g.AimTime;
+                a.GunLockId = on;
+                a.GunLock = a.GunLock < top ? Math.Min(top, a.GunLock + best * step) : Math.Max(top, a.GunLock - step);
+            }
+            // Dead, or the nose has gone elsewhere: let go at once, so the rounds and the pip are free for the next one.
+            else if (Get(a.GunLockId) is not { Alive: true } held || SimMath.Angle(a.Forward, GunLead(a, held, out _)) >= GunDef.AimNose) a.GunLock = 0f;
+            else a.GunLock = Math.Max(0f, a.GunLock - dt / g.AimTime);
+            if (a.GunLock <= 0f) a.GunLockId = -1;
+        }
+
         private void FireGun(Aircraft a, float late)
         {
             var g = WeaponDefs.Gun;
             float right = Random.Range(-g.SpreadRadians, g.SpreadRadians), up = Random.Range(-g.SpreadRadians, g.SpreadRadians);
+            if (a.GunLock > 0f && Get(a.GunLockId) is { Alive: true } t)
+            {
+                Vector3 lead = GunLead(a, t, out _), fwd = a.Forward;
+                float off = SimMath.Angle(fwd, lead), bend = Math.Min(off, a.GunLock * g.AimHelp);
+                Vector3 side = lead - fwd * Vector3.Dot(lead, fwd);
+                if (side.LengthSquared() > 1e-10f)
+                {
+                    side = Vector3.Normalize(side) * MathF.Tan(bend);
+                    right += Vector3.Dot(side, a.Right);
+                    up += Vector3.Dot(side, a.Up);
+                }
+            }
             var b = NewRound(a.Position, a.Velocity, a.Rotation, late, right, up);
             a.RoundsFired++;
             b.OwnerId = a.Id;
