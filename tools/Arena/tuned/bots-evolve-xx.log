@@ -1,3 +1,5 @@
 09:47 XX dropped: [85, 54, 50, 50] -> [77, 46, 48, 48] against Gen1 P3@tools/Arena/tuned/P3.txt P7@tools/Arena/tuned/P7.txt SELF (arms.axes)
 10:14 XX kept: [85, 46, 50, 50] -> [87, 48, 45, 54] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (arms.axes)
 10:17 XX note: round 2's numbers scored 48.3 +-2.7 of 600 fresh fights (from 30000) against tuned/P7.txt, so back to tuned/P7.txt
+10:41 XX kept: [83, 50, 47, 49] -> [88, 54, 47, 49] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (plan.axes)
+10:42 XX note: round 3's numbers scored 51.4 +-3.3 of 800 fresh fights (from 32000, both in P10) against S3's: not a gain. Next: P10 from S3, step 0.3, 24 people, 45 minutes
