@@ -565,7 +565,30 @@ namespace AllTheCircles.Gens.P5
                 _slashIn = false;
             }
 
-            if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose))
+            {
+                _ruled = false;
+                if (Cfg.Now.RulesKeep > -1f)
+                {
+                    // What the rules would do, as one more move to weigh.
+                    float rs = speed, rg = maxG; bool rb = burner;
+                    _ruleWay = FightByRules(w, me, target, edge, to, d, dir, closing, offNose, behind, lead, nearShot, ref input, ref rs, ref rb, ref rg);
+                    _ruleSpeed = rs; _ruleBurner = rb; _ruleG = rg; _ruled = true;
+                }
+                return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            }
+            return FightByRules(w, me, target, edge, to, d, dir, closing, offNose, behind, lead, nearShot, ref input, ref speed, ref burner, ref maxG);
+        }
+
+        private bool _ruled, _ruleBurner;
+        private float _ruleSpeed, _ruleG;
+        private Vector3 _ruleWay;
+
+        /// <summary>The fight by rules: this jet's own circle and the maneuvers of Maneuvers.cs.</summary>
+        private Vector3 FightByRules(World w, Aircraft me, Aircraft target, Matchup edge, Vector3 to, float d, Vector3 dir, float closing, float offNose, bool behind, Vector3 lead, bool nearShot,
+            ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
+        {
+            float best = me.BestTurnSpeed;
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
@@ -684,7 +707,10 @@ namespace AllTheCircles.Gens.P5
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
             var c = Cfg.Now;
+            _ahead.Rules = _ruled ? (_ruleWay, _ruleG, _ruleBurner) : null;
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > 600f);
+            if (mv == Foresight.Move.Rules && _ruled) { speed = _ruleSpeed; burner = _ruleBurner; maxG = _ruleG; return _ruleWay; }
+            _deep = _limiterOff = false;
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);
