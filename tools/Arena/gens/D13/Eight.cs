@@ -276,6 +276,7 @@ namespace AllTheCircles.Gens.D13
             V energy = (me.P.Y - foe.P.Y + (me.Speed * me.Speed - foe.Speed * foe.Speed) * E.C(1f / (2f * SimMath.G))) * E.C(1f / 1500f);
             value += E.C(_k.Speed) * Vector256.Min(zero, me.Speed * E.C(1f / m0.Best) - E.C(c.SpeedWant));
             value -= E.C(3f / c.PlanFloor) * Vector256.Max(zero, E.C(c.PlanFloor) - worst);
+            if (c.PlanReserve > 0f) value -= E.C(3f / c.PlanReserve) * Vector256.Max(zero, E.C(c.PlanReserve) - (me.P.Y - ground + me.Speed * me.Speed * E.C(1f / (2f * SimMath.G))));
             for (int k = 0; k < 8; k++) v[k] = value.GetElement(k) + _k.Energy * MathF.Tanh(energy.GetElement(k));
         }
 
