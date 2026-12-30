@@ -203,3 +203,9 @@ G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + 
 v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
 RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
 XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.
+### RX and the hole v S6, before and after G16 (helper bots-evolve-rx)
+- RX missiles and growl (missiles.axes from G15-rxpass; tuned/G15-rx2.txt), 600 fresh fights each from 5,253,000 v G15's radius jet: G15-rxpass 49.0 ±4.2, G15-rx2 58.3 ±3.8; 10 collisions in 600, 0 ground. Overtaken by G16's ra1:
+  v G16's radius jet G15-rx2 37.7 ±5.9, G16's own rate jet 77.3 ±4.6 (300 each, 5,257,000). Not taken further.
+- Cut the corner (my own version: extrapolate the circle of an enemy we can't close on, fly for the first point we reach as soon as it does, after 3 s of stalemate): in G15's line v S6's rate jet 15.8 ±6.8 to 30.0 ±8.8 of 120,
+  v P3's 29.2 ±8.5 to 42.5 ±8.3. On G16, whose missile habit is mended, nothing: v S6 37.5 ±6.4 without, 36.5 ±7.4 with (200 each, 5,256,000). Code dropped; it is in commit history of this branch. A clear no.
+- G16's XR v S6's rate jet is 37.5 ±6.4 of 200 on fresh seeds (the 46 was of 80).

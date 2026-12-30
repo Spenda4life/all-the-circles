@@ -155,9 +155,6 @@ namespace AllTheCircles.Gens.P12
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
-        // Cutting the corner: behind a jet that circles away (its nose CutNose deg or more off us) with the range hardly changing for this long
-        // (s; 0: never), between these ranges: fly for the point of its circle where we can meet it, not at the jet itself.
-        public float CutAfter = 0f, CutNear = 900f, CutFar = 3000f, CutNose = 60f, CutClose = 40f, CutBurn = 1f;
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
