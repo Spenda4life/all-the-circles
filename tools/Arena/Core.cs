@@ -132,12 +132,12 @@ namespace AllTheCircles.Arena
         // For evolving only (never set for a result that counts): what a win the SAM sites hand over is worth, 1 as much as any other
         // and 0.5 a draw, what flying into the ground costs on top of the loss, and what a collision with an enemy costs each of the two
         // (without it a bot learns not to dodge, because the one that dodges gives up the shot). So it learns to win with its own weapons.
-        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f);
+        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f),
+            // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
+            // question with less noise in it, so fewer matches tell two bots apart.
+            LeftShare = Env("ARENA_LEFT", 0f);
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
-        // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
-        // question with less noise in it, so fewer matches tell two bots apart.
-        private static readonly float LeftShare = Env("ARENA_LEFT", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
         public float Score(int team)
         {
