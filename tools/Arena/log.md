@@ -244,3 +244,16 @@ DefAngle: how much the noses count while losing. On G17 it does the job in both 
 
 Losses to Gen1's gun: 15 to 4 and 17 to 2 of 600. Margins at 200 are 3 to 7, so S9, S6 and G15 are level. TXR.DefAngle holds G17's 1.62, so teams fly as before. It does nothing for the 80:20 between the jets.
 G16-fast v itself, rate v radius: 5 collisions, 0 ground losses in 400.
+
+## The first pass from the other side: an answer to a gun head on that isn't one (beat-mixed, round 2)
+
+**The radius jet has one: go wide.** `PassAngle` 60, `PassFrom` 3,500, `PassTo` 1,000 (maneuvers' code): whenever the two close nose to nose between 3,500 and 1,000 m it holds the enemy 60 deg off its nose, level, then turns in behind it.
+On H0 (no head-on gun shots), radius jet v the rate jet, on this branch's P12, 100 fights a line, without the offset in brackets:
+v G18 **88.0 ±6.6** (8.0), v G17 68.0 (41.0), v G16 71.0 (37.0), v G15 51.0 (54.0), v S9 39.0 (51.0), v Gen1 97.0 (92.0), v S6 25 (35) of 40. Behind the enemy 30% of the time inside 3 km, 9% in front;
+**gun kills v G18 in 80 fights: 62 from behind, 8 from the side, none head on.** In G18 itself, still free to shoot head on: 80.0 ±6.7 v G18 (50.7) of 150. File `tuned/H0-wide.txt`.
+- The shape matters: 120 fights each v G18: from 3,500 to 1,000 m 85.8, from 4,500 or 6,000 77.5, from 2,500 61.7, from 1,800 5.0; to 700 or 500 m 75.0; 45 deg 47.5; tilted up or down (from 2,500) 41 and 31, level 62.
+- Weaker v S9 and S6, so it is an answer to the newest rate jets rather than to everyone yet.
+- The other pairings with the same offset v G18, 120 each (without): RR 30.8, from 4,500 m 37.5 (20.0); RX 15.0 to 19.2 (6.7); XX 5 to 9 (23.3), worse.
+- A fault in H0: BotNoHeadOn silenced the trigger only. The look ahead still paid for its own head-on gun, and the last aiming still flew down the enemy's. Fixed (nothing changes with BotNoHeadOn 0). That alone: 21.7 ±4.1 to 19.0 ±4.4 v G18
+  of 300, and XR 24 to 4: it was living on missiles flown straight in.
+- No gain v G18 on H0, 240 fights each (24.2 without): WThreat x3, x8, x20 (19.6, 22.5, 11.3); a full pull off the line from 300 to 1,400 m (14.6 to 19.2, dropped); 2 to 4 missiles close in (17.5 to 21.3); offsets of 15 to 40 deg (10.4 to 20.4).
