@@ -43,3 +43,4 @@
 20:30 on G17, no env: phase 21 (next.axes less missiles, POS 0; rr-g18.txt) against G17 55.5 +-2.8 of 1200 (54.2 from 8120000, 56.8 from 8120700), off:def 3:3, ground 10:7; itself 400 fights: 14 mid-airs, ground 2:2; S6 97.7 +-1.7, S9 93.3 +-2.6. Teams fly G17. A find
 20:44 RR dropped: [59, 55, 95, 50] -> [49, 44, 91, 45] against P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/S9.txt SELF (arms.axes)
 20:46 phase 22 (arms.axes, 1v1 only) from rr-g18: dropped by its own check, a no. Phase 23: next.axes less missiles again, POS 0.3, from rr-g18 with rr-g18 among the foes
+20:56 phase 23 stopped after 10 min for G18 (its RR is rr-g18). Round 2: pool MIX SELF, next.axes less missiles, first POS 0, then POS 0.3 with ARENA_HEADON 0.3
