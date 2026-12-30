@@ -169,3 +169,8 @@ results/ladder-G15-teams-earlier.txt and ladder-G15-xr-old-foes.txt; 1v1, Gen1 a
   S10 83.6, 82.8; S11 77.6, 76.9; G11 79.4, 79.6; G12 84.1, 81.8; G13n 68.4, 68.9. All within 3 points of G14, so rule 2 holds on the totals.
 - The hole is the radius jet v old rate jets, and it grows. V S6's rate jet, 400 fresh fights each: G13n 49.8 ±5.3, G14 34.0 ±4.6, G15 21.0 ±4.0. 380 of G15's 400 fights there end by SAM after about 11.5 min:
   neither jet kills the other, the sites come up, and the radius jet dies first in 310. It fires all four missiles early for 1 kill in 400 fights. V P3's rate jet see the file: the same way of losing.
+## Generation 16 (19:32 UTC)
+G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + XR.Radius.LooseLock 73.6, InFlight 1.12. V G15 63.7 ±3.0 of 900 (59/63/71/67), 5:3; 2v2 56.0 ±5.2 of 300; 4v4 63.0 ±9.6 of 100;
+v Gen1 97.8 ±1.7 of 360, 16:1; itself 8 collisions, 0 ground losses in 600; rate jet's share with itself in the mixed pairings 74.
+RX candidates v G15 (150 fights): ra1 74.7, ra3 82.7, rb1 64.0; v G16's XR 77.3 / 74.7 / 68.0; v G13n (60) 90 / 87 / 77; v S6 (30) 90 / 73 / 97. ra1 taken: no weak one among them.
+XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + InFlight 1.12: 46. Cutting across the circle when stuck behind out of reach (code, dropped): 6 to 17 of 48.

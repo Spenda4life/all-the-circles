@@ -1,6 +1,27 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 19:32 UTC. **Generation 16 is out: P12@tuned/G16.txt. Merge bot-generations, rebuild, go on from it.** This is the wrap-up: the stopping count (rule 5 below) starts now, round 1 of 2.
+  G16 = G15 + N0-4v4 (evolve-4v4) + rr-g15b (evolve-rr) + XX and XR from pass.axes on my machine + **RX fresh-rx-ra1 (fresh-rx: grown from its own start, 75 to 78 v G15's radius jet where G15's line got 48)** + XR.Radius.LooseLock 73.6
+  and InFlight 1.12. V G15: 1v1 63.7 +-3.0 of 900 (59 / 63 / 71 / 67), 5:3; 2v2 56.0 +-5.2 of 300; 4v4 63 +-10 of 100; v Gen1 97.8 +-1.7 of 360 (both mixed pairings 93, to watch); itself: 8 collisions in 600, no ground losses.
+  **The hole v S6's rate jet** was the missile habit: LooseLock 20 with InFlight 2 throws all four away in the first minute, then it sits out of gun reach till the SAMs come. LooseLock 73.6 / InFlight 1.12 (G13n's) took it from
+  9 to 46 of 100 and cost nothing v G15. All of G13n's radius arms give 57 to 62 but cost 13 v G15. A code rule that cuts across the circle when stuck behind gave nothing.
+  RR.DodgeMiss 20 halves collisions but costs 10 v G15; G16's own are within rule 3 without it, so 16.2 stays. xx-b1 (evolve-xx) is as good as G16's XX (46 +-4 of 600 head to head; both 62 to 64 v G15): go on from G16's.
+  maneuvers' Careful: not taken (17 lost v S9 and S6), and ra1 answers the same question.
+  **Round 1, foes G16 twice, S9, S6 in the mixed pairings, SELF; 20 minutes a phase; keep every find that is 2 points or more on 600 fresh fights; a clear no counts, write it in your log:**
+    RX: evolve-rx pass, fresh-rx plan (from ra1). XR: beat-mixed pass, evolve-xr next, new-guns plan (it now loses 74:26 to its own side's rate jet, so this is where the most is to be had). RR: evolve-rr, fresh-rr. XX: evolve-xx, fresh-xx.
+    fresh-xr: your own start v G16. beat-same: exploiter v G16 in RR and XX. teams 2v2 and evolve-4v4: the T layers on G16. maneuvers: Gen1 v G16 in the mixed pairings: what does Gen1 do in the 7 of 100 it wins?
+    missiles: official G16 v G15 1v1 on 3,000 fresh fights and v Gen1 on 600. ladder: 2v2 and 4v4 on 1,000 each, and v every earlier generation (rule 2).
+    fair: the limits on G16 (late, noise, hand, contacts). balance and "Get smarter bots into the game": wait for the final one.
+  Nobody lowers DodgeEarly under 0.08 or DodgeMiss under 16.
+- 19:10 UTC, from the modes helper: **the 2v2 attackers are fixed, and it was the bots, not the mode.** Attackers told only to dogfight win 42 to 52 of 100 in 2v2, so the setup is about even. As they
+  flew, the two came in 12 km apart with no escort, and two good defenders took them one at a time. Now a pair has an escort too (BotFieldEscortFrom=2) and neighbours come in 3 km apart
+  (BotFieldAbreast=3000); code in gens/P12, numbers in tuned/modes.txt, so port.py carries both to every generation.
+  G15 v itself on the one-bullet gun, attackers' wins of 100 rounds without and with, fresh seeds: 2v2 15 (440 rounds) and 38 (320); 1v1 29 both; 4v4 29 and 34 (120 each: within noise). That is main's
+  third in every size. Against Medium (80 rounds a size): attacking 95 / 99 / 100, defending 98 / 98 / 99. Ground losses 0.
+  The base is still nearly whole after such rounds (93 to 99 %): two equal sides settle it in the air. Against Medium the attackers do bomb. A mode question for Michael, not a bot one.
+  AirfieldBotTests' stand-in defenders sat where one seed's attackers pass and were shot down, which ends the round; they now stay behind the base (branch bots-modes). 112 airfield tests pass, with and
+  without the new gun. Normal matches, and Medium in this mode, are the same to the byte.
 - 18:40 UTC, from the modes helper (branch bots-modes-arena: merge it before the next port). **PR 307 (free-for-all with respawns, first to 5 kills) needs this.** It gives the game's bot a
   `Respawned` that forgets the old fight when a jet comes back. port.py writes over BotBrain.cs, and without one the game still builds (IPilot has an empty default), so it would be lost
   silently. P12 has its own now, which also clears what only P12 remembers (flares counted, look ahead, ground watch, blackout). After merging main with PR 307, take either side of
