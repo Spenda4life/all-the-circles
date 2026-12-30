@@ -18,6 +18,18 @@ namespace AllTheCircles.Gens.P5
         private float _dodgeUntil = -1f, _dodgeSide = 1f;
         private bool _unloading;
 
+        private bool _planning;
+
+        /// <summary>Rules to build the advantage, the look-ahead to use it: only once we are this far ahead in angles (Cfg.PlanEdge), until well behind that again.</summary>
+        private bool PlansNow(Aircraft me, Aircraft target, Vector3 dir, float offNose)
+        {
+            var c = Cfg.Now;
+            if (c.PlanEdge <= -1f) return true;
+            float ahead = (SimMath.Angle(target.Forward, -dir) - offNose) / MathF.PI;
+            float fast = me.Speed / me.BestTurnSpeed;
+            return _planning = ahead > c.PlanEdge - (_planning ? 0.15f : 0f) && fast > c.PlanFast - (_planning ? 0.15f : 0f);
+        }
+
         /// <summary>Whose nose is nearer whom. None: out of range, or the gun is nearly on, which is shooting.</summary>
         private Man Situation(Aircraft me, Aircraft target, float d, Vector3 dir, Vector3 lead, float offNose)
         {
