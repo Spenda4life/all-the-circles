@@ -25,7 +25,7 @@ namespace AllTheCircles.Arena
             var s = new Settings();
             foreach (var (k, v) in Values)
             {
-                int t = k[0] == 'T' ? 1 : 0;
+                int t = k[0] is 'T' or 'L' ? 1 : 0;
                 bool has = k.Length > 3 + t && k[2 + t] == '.' && k[t] is ('R' or 'X') && k[1 + t] is ('R' or 'X');
                 if (pairing == null ? !has : has && k.StartsWith(pairing + ".", StringComparison.Ordinal)) s.Values[has ? k[(3 + t)..] : k] = v;
             }
