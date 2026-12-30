@@ -9,6 +9,8 @@ namespace AllTheCircles.Gens.D13
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
+        /// <summary>The same in a match of teams: <see cref="For"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
+        public Cfg[] ForTeam;
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
@@ -153,6 +155,7 @@ namespace AllTheCircles.Gens.D13
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
+        public float PlanReserve = 0f;    // m: a look ahead that ends with less than this in height over the ground and speed together counts against the move (slow and low it can't climb over the next slope); 0: off
         public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
         public float WVertical = 0f;      // for turning up when fast (over 0.9 x best turn speed) and down when slow, the yo-yos
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
@@ -204,6 +207,11 @@ namespace AllTheCircles.Gens.D13
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
         public float GunRange = 1100f;   // m: opens fire inside this
+        // Where the gun is worth having. As they stand: the gun with the same damage at any range.
+        public float SnapRange = 1100f;  // m: a snap shot in a break, and "a shot is near" (no running out of a stalemate), inside this
+        public float ShotRange = 1300f;  // m: the lead near the nose inside this, it is all aiming (PlanShot)
+        public float GunFar = 1300f, GunFade = 500f; // m: the look ahead counts a gun (ours and theirs) from GunFar, all of it GunFade nearer...
+        public float GunClose = 0f;      // ...and this much more of it again at 500 ft (152 m), evenly from GunFar: 1.5 is damage by distance as it is
     }
 
     /// <summary>One jet's missile and defence numbers. As they stand: Gen1's.</summary>
@@ -250,6 +258,8 @@ namespace AllTheCircles.Gens.D13
             var all = s.Part(null).Fill(new Cfg());
             all.For = new Cfg[4];
             for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
+            all.ForTeam = new Cfg[4];
+            for (int i = 0; i < 4; i++) all.ForTeam[i] = s.Part("T" + Pairings[i]).Fill(all.For[i].Copy());
             return new BotBrain(seed, all);
         }
     }
