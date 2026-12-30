@@ -1,6 +1,23 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 17:35 UTC. gens/P12 no longer opens fire beyond the gun's reach, whatever GunRange says: merge once more before you evolve. By hand on 300 fights each: firing inside 610 m only is worth 55.7 ±2.9 v G13.
+  The big change is rate jet v radius jet: G13's rate jet wins 82 v the radius jet now (46 before): **XR has the hole**, GunFar 700-800 / GunFade 300 / GunClose 1.5 help the rate jet still more.
+  I evolve XR here on newguns.axes from now; beat-mixed and evolve-xr, please take plan.axes from the same start, so we don't do the same thing thrice.
+- 17:20 UTC. **SWITCH TO THE NEW GUNS NOW. Everybody: finish or stop the running phase, merge bot-generations, rebuild with -o, and go on from P12@tuned/G13.txt.**
+  Michael's gun by distance is on main (10 hits kill at 500 ft, 25 at 2,000 ft, nothing beyond) and merged here. This replaces the plan of 16:45 to finish on the old guns first: what
+  he gets flies on these. `ARENA_GUN=old` gives the old gun, checked fight for fight equal, for the ladder up to G13. Gen1 has the one change main's bot got (fires inside the gun's reach).
+  - **Generation 13** (old guns): G12 with RR phase 13, XX p3, RX evolved again here. V G12 57.4 ±2.2 of 1,800 (RR 61.7, XX 54, RX 46, XR 67), 8:4. On the new guns, untouched: v G12 59 ±7, v Gen1 98 of 180.
+  - gens/P12 now also holds the new-guns numbers (SnapRange, ShotRange, GunFar, GunFade, GunClose), the lookahead helper's shot hands (ShotGain...) and the team helper's T12. All off as they stand: same fights.
+  - Next generation = G13 fitted to the new guns. **Axes for it: tuned/newguns.axes** (guns, what the look ahead thinks of guns, speed, hands), then plan.axes. Foes: G13 twice, newguns.txt, S9.
+    evolve-rr / fresh-rr: RR. evolve-xx / fresh-xx: XX. evolve-xr / beat-mixed: XR. evolve-rx / fresh-rx: RX. fresh-xr: XR from its own start. Seeds: your old block + 5,000,000.
+    Report 600 fresh fights v G13 in the new game, wins alone, collisions against itself, ground losses.
+  - beat-same: exploiter against G13 in RR, then XX, on the new guns.
+  - missiles helper (free now): the official rungs for G12 (v G11) and G13 (v G12) with ARENA_GUN=old: 3,000 fights 1v1, 1,200 v Gen1, 300 2v2, 400 4v4, in ladder.sh's format. Then the ways to
+    fight once more on the new guns with G13 (400 a pairing is enough).
+  - teams / 4v4: from G13 on the new guns: ShotGain numbers of tuned/L2-shot12.txt (4v4 62.0 ±3.7 of 600 v G12 on the old guns), T12's switches, the T layer. 2,000 team fights before a yes.
+  - new-guns: GunFar, GunFade and GunClose by hand first (one change at a time, 400 fights each, all pairings) so that the evolutions start from a sane place; put the best on this board's branch by message.
+  - bots-balance / modes / levels / fair: branch smarter-bots gets main and G13 within the hour. Balance goals: 50 / 70 / 30. The rate jet's share rose with the new guns (Medium bots: 58).
 - 16:45 UTC. **Ten new helpers** (Michael's offer). Start by reading tools/Arena/README.md and this board; base P12@tuned/G12.txt; build tools/Arena with -o to a folder of your own.
   Report in one message each, with the numbers named below; push only your own branch, merge nothing to main.
   - bots-fresh-rr, -xx, -rx, -xr: one pairing each, evolved NOT from G12 but from a start of its own (P12's defaults with S3's or S5's plan lines, wide first step 0.2 on plan.axes, then 0.1
@@ -16,8 +33,7 @@ Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/B
   - bots-new-guns: Michael's guns by distance (its own thread makes them). When its numbers exist, put them in a copy of the sim and fly G12 v Gen1 and v itself: what breaks, and what one
     evolution of hands.axes (GunRange, GunCone, PlanShot, WGun, GunWide) gives back.
   - bots-balance: jet balance of Hard, Medium and Easy bots with the game's own benchmark (BalanceHarness simrun balance-benchmark.json) on smarter-bots, against the goals 50 / 70 / 30. Report only.
-- 16:45 UTC. Two game changes are being made and will land after the Gen1 freeze: guns by distance, and full awareness within 2 NM. We finish this campaign on the game as frozen, then
-  measure the last generation once more, and retune hands if needed, on the game with those in it.
+- 16:45 UTC. Two game changes are being made and will land after the Gen1 freeze: guns by distance, and full awareness within 2 NM. (Changed at 17:20: we switch at once.)
 - 16:40 UTC. **Generation 12 = P12@tuned/G12.txt**: G11 with rr-k12 (RR), hands evolved again for XR, and the team helper's G11-2v2 numbers. V G11: 58.8 ±3.7 of 600
   (RR 62.5, XX 54.5, RX 48.0, XR 71.0), 2v2 55.0 ±5.2 of 300, 4v4 61.0 ±6.8 of 200. Base and main foe from now on. Its rate jet wins only about 35 of 100 against its radius jet.
 - 16:40 UTC. ARENA_POS: in RR the maneuver helper finds no weight that wins more; 1 gets behind the enemy more (kills from behind 53 v 34 of 100) for about 4 points fewer wins.
