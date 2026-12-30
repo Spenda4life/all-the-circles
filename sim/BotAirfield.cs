@@ -90,7 +90,7 @@ namespace AllTheCircles.Sim
             return _striking = d < SimConfig.BotFieldJoin * (_striking ? 1.5f : 1f);
         }
 
-        /// <summary>In to the field, its bomb from level flight, a dive on it with the gun, out past it, and round again.</summary>
+        /// <summary>In to the field, a dive on it with the gun and at the end its bomb, out past it, and round again.</summary>
         private Vector3 Strike(World w, Aircraft me, float dt, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
             var field = w.Airfield;
@@ -115,7 +115,10 @@ namespace AllTheCircles.Sim
             }
 
             bool clear = d < WeaponDefs.Lock.Range && ClearLine(w, me.Position, field.AimPoint);
-            if (_pass == Pass.In && ground < SimConfig.BotFieldDive * 3f && BombNow(w, me)) input.FireMissile = true;
+            Vector3 at = default;
+            bool bomb = _pass != Pass.Out && ground < SimConfig.BotFieldDive && WantsBomb(w, me) && Bombing.Impact(w, me, out at, out _);
+            Vector3 miss = bomb ? SimMath.Flat(field.Position - at) : Vector3.Zero;
+            if (bomb && miss.Length() < SimConfig.BotFieldBombError) input.FireMissile = true;
             float off = SimMath.Angle(me.Forward, to);
             if (_pass == Pass.In)
             {
@@ -131,13 +134,18 @@ namespace AllTheCircles.Sim
                 if (Autopilot.PulloutMargin(w, me) < SimConfig.BotFieldClearance || off > 0.8f) _pass = Pass.Out;
                 else
                 {
+                    maxG = 9f;
+                    _diving = true;
+                    if (bomb && ground < SimConfig.BotFieldBombDive)
+                    {
+                        _gunOn = 0f;
+                        return SimMath.SafeNormalize(to + miss * Math.Min(1f, 600f / Math.Max(miss.Length(), 1f)), way);
+                    }
                     Wobble(w);
                     float nose = SimMath.Angle(me.Forward, lead);
                     bool on = Style.Guns && clear && tof < WeaponDefs.Gun.Lifetime && nose < MathF.Atan(field.Radius * 0.6f / d);
                     _gunOn = on ? _gunOn + dt : 0f;
                     input.FireGun = on && _gunOn >= Level.GunDelay;
-                    maxG = 9f;
-                    _diving = true;
                     return SimMath.SafeNormalize(lead + me.Right * _aimYaw * 0.3f + me.Up * _aimPitch * 0.3f, lead);
                 }
             }
@@ -153,17 +161,13 @@ namespace AllTheCircles.Sim
             return Autopilot.HoldAltitude(w, me, heading, SimConfig.SweepFloor - 300f);
         }
 
-        /// <summary>Whether a bomb dropped this moment lands on the field: it has run up to the middle, and not off to a side. Not one more than it takes.</summary>
-        private static bool BombNow(World w, Aircraft me)
+        /// <summary>It has a bomb, and the field needs more than the bombs already falling on it.</summary>
+        private static bool WantsBomb(World w, Aircraft me)
         {
-            var field = w.Airfield;
-            if (me.Bombs <= 0 || me.MissileCooldown > 0f || !Bombing.Impact(w, me, out Vector3 at, out _)) return false;
+            if (me.Bombs <= 0 || me.MissileCooldown > 0f) return false;
             float coming = 0f;
-            foreach (var m in w.Missiles) if (m.Alive && m.IsBomb && m.TargetId == field.Id) coming += GroundDefs.Airfield.BombDamage;
-            if (coming >= field.Health) return false;
-            Vector3 way = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), off = SimMath.Flat(at - field.Position);
-            float past = Vector3.Dot(off, way);
-            return past > -SimConfig.BotFieldBombError * 0.5f && past < SimConfig.BotFieldBombError && (off - way * past).Length() < SimConfig.BotFieldBombError;
+            foreach (var m in w.Missiles) if (m.Alive && m.IsBomb && m.TargetId == w.Airfield.Id) coming += GroundDefs.Airfield.BombDamage;
+            return coming < w.Airfield.Health;
         }
 
         /// <summary>No ground in the way of a shot from here to there.</summary>
