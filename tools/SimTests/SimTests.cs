@@ -812,9 +812,10 @@ namespace AllTheCircles.Tests
             return (w, me, other);
         }
 
-        [TestCase(2500f, 0f, true, TestName = "EyesSeeToTheSide")]
-        [TestCase(0f, -700f, true, TestName = "EyesSeeCloseBehind")]
-        [TestCase(0f, -2500f, false, TestName = "EyesHaveABlindSpotBehind")]
+        [TestCase(3650f, 0f, true, TestName = "EverythingWithin2NMIsKnownToTheSide")]
+        [TestCase(0f, -700f, true, TestName = "EverythingWithin2NMIsKnownCloseBehind")]
+        [TestCase(0f, -3650f, true, TestName = "EverythingWithin2NMIsKnownDeadAstern")]
+        [TestCase(0f, -3750f, false, TestName = "NothingIsKnownAsternBeyond2NM")]
         [TestCase(0f, 9000f, true, TestName = "RadarSeesAhead")]
         [TestCase(9000f, 1000f, false, TestName = "RadarMissesTheFlank")]
         public void WhoIsSeen(float right, float ahead, bool seen)
@@ -831,7 +832,8 @@ namespace AllTheCircles.Tests
         }
 
         [TestCase(-700f, true, TestName = "LockFromASeenJetOnOurTail")]
-        [TestCase(-2500f, false, TestName = "NoLockShownFromAJetInTheBlindSpot")]
+        [TestCase(-2500f, true, TestName = "LockFromAJetFurtherBack")]
+        [TestCase(-4500f, false, TestName = "NoLockShownFromAJetNobodySees")]
         public void LockOnMeCountsOnlyJetsWeCanSee(float behind, bool seen)
         {
             var w = new World(1);
@@ -920,14 +922,14 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>Two jets either side of a ridge, the enemy at this height over the ground.</summary>
-        private static (World w, Aircraft me, Aircraft them) Ridge(float over)
+        private static (World w, Aircraft me, Aircraft them) Ridge(float over, float apart = 7000f)
         {
             var r = new Random(2);
             while (true)
             {
                 float x = r.Next(-30000, 30000), z = r.Next(-30000, 30000);
                 var a = new Vector3(x, Map.Surface(x, z) + 400f, z);
-                var b = new Vector3(x, Map.Surface(x, z + 7000f) + over, z + 7000f);
+                var b = new Vector3(x, Map.Surface(x, z + apart) + over, z + apart);
                 if (Plain(a, b, out float least) || least > -200f) continue;
                 var w = new World(1, Map);
                 var me = T.Jet(w, 0, a, b - a, 200f);
@@ -956,6 +958,30 @@ namespace AllTheCircles.Tests
             T.Run(w, SimConfig.RadarHold * 0.5f);
             Assert.That(me.KnownContacts, Is.Empty);
             Assert.That(w.InSight(me.Position, them.Position), Is.False);
+        }
+
+        [Test]
+        public void ARidgeHidesAJetWithin2NMToo()
+        {
+            var (w, me, them) = Ridge(400f, 3500f);
+            Assert.That(w.InSight(me.Position, them.Position), Is.False);
+            me.Pilot = new FixedPilot { Input = new ControlInput { Designated = them.Id + 1 } };
+            T.Run(w, 0.5f);
+            Assert.That(me.KnownContacts, Is.Empty);
+            Assert.That(them.KnownContacts, Is.Empty);
+            Assert.That(me.Lock, Is.Zero);
+            me.Body.Position += SimMath.Up * 4000f; // over the ridge, still as near
+            them.Body.Position += SimMath.Up * 4000f;
+            T.Run(w, 0.5f);
+            Assert.That(me.KnownContacts, Does.Contain(them.Id));
+            Assert.That(them.KnownContacts, Does.Contain(me.Id), "and the other way, dead astern");
+            me.Body.Position -= SimMath.Up * 4000f; // behind it again: held a second, then gone, astern as ahead
+            them.Body.Position -= SimMath.Up * 4000f;
+            T.Run(w, SimConfig.RadarHold * 0.7f);
+            Assert.That(them.KnownContacts, Does.Contain(me.Id));
+            T.Run(w, SimConfig.RadarHold * 0.5f);
+            Assert.That(me.KnownContacts, Is.Empty);
+            Assert.That(them.KnownContacts, Is.Empty);
         }
 
         [TestCase(1.1f, 9000f, true), TestCase(0.9f, 9000f, false), TestCase(0.9f, 4500f, true)]
@@ -1015,6 +1041,14 @@ namespace AllTheCircles.Tests
             T.Jet(w, 0, new Vector3(0, 6000, 9000f - SimConfig.VisualRange * 0.8f), SimMath.Forward, 200f);
             Sensors.Update(w);
             Assert.That(me.KnownContacts, Is.EquivalentTo(them.Select(t => t.Id)));
+        }
+
+        [Test]
+        public void ATightFormationWithin2NMShowsOneByOneEvenBehindUs()
+        {
+            var (_, me, them) = Scene(-3600f, 0f, Near);
+            Assert.That(me.OwnContacts, Is.EquivalentTo(them.Select(t => t.Id)));
+            Assert.That(me.Merged, Is.Empty);
         }
 
         [Test]
@@ -1173,7 +1207,7 @@ namespace AllTheCircles.Tests
                 float far = 0f;
                 T.Run(w, 12f, () => { extended |= bot.Extending; far = Math.Max(far, Vector3.Distance(me.Position, them.Position)); });
                 Assert.That(extended, Is.True);
-                Assert.That(far, Is.GreaterThan(2500f), "runs away from it (until it drops into the blind spot behind)");
+                Assert.That(far, Is.GreaterThan(2500f), "runs away from it to make room");
                 Assert.That(me.Alive, Is.True, me.DeathCause);
             }
             finally { SimConfig.BotPatience = saved; }
