@@ -130,6 +130,25 @@ namespace AllTheCircles.Sim
         /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
         public int Rounds = 0;
 
+        /// <summary>
+        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself, and its rounds bend toward the
+        /// lead by up to this. 0 is off.
+        /// </summary>
+        public float AimHelp = 1.5f * SimMath.Deg2Rad;
+        public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
+        public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
+        public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
+        public const float AimNose = 15f * SimMath.Deg2Rad;  // this far off the lead it lets go
+        private const float AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
+
+        /// <summary>How fast the gun locks on, 0..1 of the best: near, behind, and with the nose near the lead. Angles in radians.</summary>
+        public float AimBuild(float range, float offTail, float offLead) =>
+            (1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range))
+            * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
+
+        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
+        public float WidestSpread => SpreadRadians + MathF.Tan(AimHelp);
+
         /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
         public float DamageAt(float range) =>
             range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
