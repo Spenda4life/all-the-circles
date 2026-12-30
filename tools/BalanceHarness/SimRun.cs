@@ -222,6 +222,12 @@ static class SimRun
 
     // ---------- Run ----------
 
+    /// <summary>A gun damage a spec names holds at every distance the gun reaches, as when those specs were written.</summary>
+    private static void SetGunDamage(float damage)
+    {
+        if (damage != WeaponDefs.Gun.Damage) WeaponDefs.Gun.Damage = WeaponDefs.Gun.DamageFar = damage;
+    }
+
     public static int Run(string specPath, string outPath, int? fights, bool determinism = false)
     {
         if (determinism)
@@ -266,7 +272,7 @@ static class SimRun
         SimConfig.BotMatchupRate = spec.Strategy.MatchupByRate;
         SimConfig.BotCircleRelease = spec.Strategy.CircleReleaseDeg;
         SimConfig.BotNoHeadOn = spec.Restrictions.NoHeadOnGunDeg;
-        WeaponDefs.Gun.Damage = spec.Restrictions.GunDamage;
+        SetGunDamage(spec.Restrictions.GunDamage);
 
         var jets = spec.Aircraft.Jets.Select(ToVariant).ToArray();
         var md = new StringBuilder();
@@ -303,14 +309,14 @@ static class SimRun
         foreach (var c in spec.Conditions)
         {
             // The rules are process-global: set this row's, fly it, put the spec's back (rows run one after another).
-            float depart = SimConfig.DepartSpeed, departTime = SimConfig.DepartTime, noHeadOn = SimConfig.BotNoHeadOn, gun = WeaponDefs.Gun.Damage;
+            float depart = SimConfig.DepartSpeed, departTime = SimConfig.DepartTime, noHeadOn = SimConfig.BotNoHeadOn, gun = WeaponDefs.Gun.Damage, gunFar = WeaponDefs.Gun.DamageFar;
             if (c.DepartBelowStall.HasValue) SimConfig.DepartSpeed = c.DepartBelowStall.Value;
             if (c.DepartSeconds.HasValue) SimConfig.DepartTime = c.DepartSeconds.Value;
             if (c.NoHeadOnGunDeg.HasValue) SimConfig.BotNoHeadOn = c.NoHeadOnGunDeg.Value;
-            if (c.GunDamage.HasValue) WeaponDefs.Gun.Damage = c.GunDamage.Value;
+            if (c.GunDamage.HasValue) SetGunDamage(c.GunDamage.Value);
             Fight[] res;
             try { res = IsMatch(c) ? FlyMatch(c, new[] { a, b }, matchSeeds, spec.Restrictions.SixHoldS) : Fly(spec, c, jets, spec.Strategy.Jets[a], spec.Strategy.Jets[b]); }
-            finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; WeaponDefs.Gun.Damage = gun; }
+            finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; (WeaponDefs.Gun.Damage, WeaponDefs.Gun.DamageFar) = (gun, gunFar); }
             var s = Summarise(res, a, b);
             if (IsMatch(c)) s.Team0Wins = res.Count(f => f.WinnerTeam == 0);
             rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
@@ -358,7 +364,7 @@ static class SimRun
 
         json["jets"] = perf.ToDictionary(kv => kv.Key, kv => new { mass = kv.Value.Mass, wingLoading = kv.Value.WingLoading, cornerSpeed = kv.Value.BestTurnSpeed, bestTurn = kv.Value.BestTurn, sustainedTurn = kv.Value.SustainedTurn, sustainedSpeed = kv.Value.SustainedSpeed, topSpeed = kv.Value.TopSpeed });
         json["rows"] = rows;
-        string guns = $"{MathF.Ceiling(100f / spec.Restrictions.GunDamage):0} gun hits to kill";
+        string guns = $"{MathF.Ceiling(100f / spec.Restrictions.GunDamage):0} gun hits up close to kill";
         return (md.ToString(), JsonSerializer.Serialize(json, Json), BalancePicture.Svg(spec.Name, $"Bots, {spec.Restrictions.Fights:N0} fights a row, {guns}", a, b, panels));
     }
 
@@ -803,7 +809,7 @@ static class SimRun
             + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0.##}" : "")
             + (c.NoHeadOnGunDeg.HasValue ? $", head-on gun shots {(c.NoHeadOnGunDeg.Value > 0f ? $"not taken inside {c.NoHeadOnGunDeg.Value:0} deg" : "allowed")}" : "");
         md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", {(c.EveryTurn ? "every" : "first")} turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
-        md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
+        md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit up close ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill up close, more the further off); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; {(rs.TimeLimitS is float limit ? $"cut off undecided at {limit:0} s" : "no time limit: the SAM sites end what the jets don't")}.");
         if (spec.Conditions.Any(IsMatch))
