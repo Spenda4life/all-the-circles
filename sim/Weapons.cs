@@ -46,7 +46,7 @@ namespace AllTheCircles.Sim
 
             float force = motor ? d.Thrust : 0f;
             float mach = speed / Atmosphere.SpeedOfSound(pos.Y);
-            force -= q * d.DragArea * DragCoefficient(mach, motor);
+            force -= q * (d.RetardArea > 0f && age >= d.RetardTime ? d.RetardArea : d.DragArea * DragCoefficient(mach, motor));
             float side = made / whip * mass;
             force -= side * side / Math.Max(q * d.InducedArea, 1f);
 
@@ -115,7 +115,7 @@ namespace AllTheCircles.Sim
         /// <summary>Where one dropped now would come down, and in how many seconds. False: not within its life (thrown up from very high).</summary>
         public static bool Impact(World w, Aircraft a, out Vector3 at, out float time)
         {
-            const float dt = 1f / 15f;
+            const float dt = SimConfig.Dt; // the bomb's own step: a coarser one opens its tail late, 13 m of error
             var d = WeaponDefs.Bomb;
             Vector3 vel = a.Velocity;
             at = From(a);

@@ -2424,3 +2424,19 @@ Protocol 53, replay version 36.
 - **No more knowing the unseen.** For 20 s after a hit, defenders knew every attacker within 6 km of the base. Now they only know to come back to it.
 
 1v1 is as it was: 600 matches a side, 29% before and 31% after.
+
+## 2026-12-30: Bombs brake as they fall
+
+**Owner.** "Bomb physics needs to be evaluated. I dropped a bomb from 7 NM out and hit -- That shouldn't happen".
+
+**What it was.** No fault in the fall. The bomb left with the jet's own speed and had drag close to a real smooth 1,000 lb bomb's (the Mk 82 database, DTIC ADA329921: 0.15 below the speed of sound, 0.36 above), and from 15,000 ft at 650 kt in a 45° climb, or level from 25,000 ft at 750 kt, such a bomb does carry 7 NM. What isn't real is hitting with it: the mark on the HUD has no error and there is no wind.
+
+**Decision (agent).** The bomb gets a tail that opens after 1 s, as the Snakeye's and the later air-bag tails do for close, low runs. Its drag for its weight is the Snakeye's, 0.0189 ft²/lb (US patent 4112843), scaled to 1,000 lb: 1.74 m². No cutoff in range or height, just the fall. At most 0.9 NM from 8,000 ft at 600 kt, 1.4 NM from 25,000 ft at 750 kt, 2.5 NM from 40,000 ft at 1,000 kt.
+
+- **Against more drag on the smooth shape:** no real smooth bomb has it, and an in-between number is a guess.
+- **Against scatter that grows with the fall:** luck, where a braked bomb takes flying.
+- **The mark leaves the screen from high level flight,** since the bomb now falls some 40° under the nose from 3,300 ft. An arrow at the bottom edge stands in, and a dive brings the mark back up.
+- **Bots drop at the end of the dive.** Level drops cost attackers their gun run (24% of 1v1 and 11% of 2v2 rounds won over 100 matches); flying the bomb's fall onto the base over the last 1,200 m of the dive gives 35 / 29 / 32%, against 37 / 27 / 30% before.
+- **The mark is worked out at the simulation's own step.** At the coarse one it had, the tail opened late and the mark was 13 m off.
+
+Protocol 54, replay version 37.

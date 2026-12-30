@@ -99,15 +99,24 @@ namespace AllTheCircles.Game
         /// <summary>
         /// Where a bomb dropped now would land, while the base is what we have designated and there is one to drop: a cross in a
         /// ring on the ground, on a line down from where the jet is going. Green with DROP by it when it would hurt the base.
+        /// The bomb falls steeply, so from high level flight that is under the screen: then an arrow at the bottom edge.
         /// </summary>
         private void DrawBombMark(World w, Aircraft me, Vector3 mePos)
         {
             var g = w.GetGround(_view.DesignatedId);
             if (me.Bombs <= 0 || !World.Hostile(g, me.Team) || !Bombing.Impact(w, me, out var land, out _)) return;
-            if (!Project(land.G(), out var p)) return;
+            bool seen = Project(land.G(), out var p);
+            if (!seen && (Root.Cam.IsPositionBehind(land.G()) || p.Y < H)) return;
             bool on = SimMath.Flat(land - g.Position).Length() <= AirfieldDef.BombReach;
             Color c = on ? HudGreen : Amber;
             float r = 13 * _scale;
+            if (!seen)
+            {
+                p = new Vector2(Mathf.Clamp(p.X, W * 0.3f, W * 0.7f), H - 60 * _scale);
+                DrawPolyline(new[] { p + new Vector2(-r, -r * 0.6f), p + new Vector2(0f, r * 0.6f), p + new Vector2(r, -r * 0.6f) }, c, 3f * _scale, true);
+                Text(R(p.X + r + 8 * _scale, p.Y - 14 * _scale, 160 * _scale, 28 * _scale), on ? "DROP" : "BOMB", _label.With(c));
+                return;
+            }
             if (Project(mePos + me.Velocity.G().Normalized() * _view.AimRange, out var from) && from.DistanceTo(p) > r) DrawLine(from, p + (from - p).Normalized() * r, new Color(c, 0.6f), 2f * _scale, true);
             Circle(p, r, c, 2.5f * _scale);
             DrawLine(p - new Vector2(r * 0.6f, 0f), p + new Vector2(r * 0.6f, 0f), c, 2f * _scale, true);

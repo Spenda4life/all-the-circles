@@ -438,6 +438,31 @@ namespace AllTheCircles.Tests
             Assert.That(w.TryDropBomb(a), Is.False);
         }
 
+        /// <summary>The owner hit from 7 NM out (2026-12-30): from no height, speed or climb a fight sees does one carry far.</summary>
+        [Test]
+        public void ABombOnlyReachesTheBaseFromCloseBy()
+        {
+            var w = Parked();
+            var a = w.Get(2);
+            float Carry(float feet, float knots, float climb)
+            {
+                float c = climb * SimMath.Deg2Rad;
+                Point(a, w.Airfield.Position + new Vector3(0f, feet * 0.3048f, 0f), SimMath.Forward);
+                a.Body.Velocity = new Vector3(0f, MathF.Sin(c), MathF.Cos(c)) * (knots / 1.944f);
+                Assert.That(Bombing.Impact(w, a, out var at, out _), Is.True);
+                return SimMath.Flat(at - a.Position).Length() / 1852f;
+            }
+            float usual = 0f, most = 0f;
+            for (float climb = -30f; climb <= 60f; climb += 10f)
+            {
+                usual = Math.Max(usual, Carry(8000f, 600f, climb));
+                most = Math.Max(most, Carry(40000f, 1000f, climb));
+            }
+            TestContext.WriteLine($"REPORT bomb: at most {usual:0.00} NM from 8,000 ft at 600 kt, {most:0.00} NM from 40,000 ft at 1,000 kt");
+            Assert.That(usual, Is.LessThan(1f));
+            Assert.That(most, Is.LessThan(3f));
+        }
+
         [Test]
         public void TwoBombsDestroyIt([Values(1, 2, 4)] int size)
         {

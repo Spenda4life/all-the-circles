@@ -114,8 +114,14 @@ namespace AllTheCircles.Game
             Tube(root, r * 1.03f, r * 1.03f, 0.12f, -0.72f, Material(new Color(0.85f, 0.7f, 0.1f), false));
             Tube(root, r * 0.45f, r, 0.8f, half - 0.45f, Material(olive, false));
             for (int i = 0; i < 4; i++) Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r * 0.45f, half - 0.25f, 0.55f, 0.36f, olive);
+            var brake = new Node3D { Name = "Brake", Visible = false };
+            root.AddChild(brake);
+            Tube(brake, r * 2.6f, r * 0.7f, 0.7f, half + 0.35f, Material(new Color(0.42f, 0.44f, 0.34f), false));
             return root;
         }
+
+        /// <summary>The bomb's tail, open once it brakes.</summary>
+        public static void ShowBrake(Node3D bomb, float age) => bomb.GetNode<Node3D>("Brake").Visible = age >= WeaponDefs.Bomb.RetardTime;
 
         /// <summary>The flame each frame: on with the motor, flickering, its glow never too small to see from <paramref name="eye"/>.</summary>
         public static void ShowFlame(Node3D missile, bool burning, Vector3 eye)

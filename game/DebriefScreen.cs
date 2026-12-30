@@ -479,7 +479,7 @@ namespace AllTheCircles.Game
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
                 mv.Scale = Vector3.One * (hud ? 1f : Enlarge(pos, 0.006f));
-                if (!m.Bomb) Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
+                if (m.Bomb) Visuals.ShowBrake(mv, (float)now - m.LaunchTick / SimConfig.TickRate); else Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;

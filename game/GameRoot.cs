@@ -1669,7 +1669,7 @@ namespace AllTheCircles.Game
                 }
                 mv.Position = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
                 mv.Quaternion = Conv.Look(m.Velocity.G());
-                if (m.IsBomb) continue;
+                if (m.IsBomb) { Visuals.ShowBrake(mv, m.Age); continue; }
                 Visuals.ShowFlame(mv, m.MotorBurning, Cam.Position);
                 _fx.Smoke.LayRocket(m.Id, m.MotorBurning, mv.Position + mv.Quaternion * Vector3.Back * 1.6f, frozen ? 0f : dt);
             }
