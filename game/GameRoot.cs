@@ -1176,6 +1176,13 @@ namespace AllTheCircles.Game
             if (_menuHeldReplay) _debrief.Player.Pause();
         }
 
+        /// <summary>The Keybinds page straight away (Settings); closing it comes back to the screen under it.</summary>
+        public void OpenKeybinds()
+        {
+            OpenMenu();
+            _menu.OpenKeybinds(alone: true);
+        }
+
         public void CloseMenu()
         {
             if (Phase == Phase.Paused) { Resume(); return; }
@@ -1199,7 +1206,7 @@ namespace AllTheCircles.Game
             if (flying && !Online) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
             Add("Quit game", () => { LeaveOnline(); GetTree().Quit(); });
             string note = null;
-            if (flying && Online) note = "The match goes on: your jet holds its course.";
+            if (flying && Online) note = "The match goes on: your jet flies on as it was.";
             if (World != null && IsClient) note = (note == null ? "" : note + " ") + $"Only {HostDisplayName} can restart.";
             return (flying && !Online ? "PAUSED" : "MENU", note, items);
         }
@@ -1249,11 +1256,11 @@ namespace AllTheCircles.Game
             return true;
         }
 
-        /// <summary>Offline the match stops. Online it can't: the jet holds its course while the menu is up.</summary>
+        /// <summary>Offline the match stops. Online it can't: the jet flies on as it was while the menu is up (<see cref="PlayerPilot.LetGo"/>).</summary>
         public void Pause()
         {
             Phase = Phase.Paused;
-            if (Online && Pilot != null) { Pilot.HoldCourse = true; Pilot.GunHeld = Pilot.FlaresHeld = false; }
+            Pilot?.LetGo();
             UpdateCursor();
         }
 
@@ -1265,7 +1272,7 @@ namespace AllTheCircles.Game
             TsdLarge = large;
             if (Pilot != null)
             {
-                Pilot.HoldCourse = false;
+                Pilot.HoldCourse = Pilot.FlyOn = false;
                 Pilot.GunHeld = false;
                 Pilot.FireMissilePressed = false;
             }
@@ -1324,13 +1331,15 @@ namespace AllTheCircles.Game
         private void Frame(float dt)
         {
             PollNetwork();
+            // What comes up under the Keybinds page (the host launches, the match ends) must not take the keys being bound.
+            if (_menu.Binds.IsOpen && !MenuOpen) OpenMenu();
             InputReader.Poll(CurrentPadMode(), GetWindow().HasFocus());
             StallFeel.RumblePad(Player?.Body, World != null && Phase == Phase.Playing && Player != null && Player.Alive && !DevOpen && !MenuOpen);
             if (Updater.Installing) { _hud.TickCovered(); return; } // the installer is about to close the game: nothing may begin
             _controls.Refresh(GetWindow().HasFocus());
-            MoveCursorWithStick(dt);
+            InputReader.MoveCursor(GetViewport(), dt);
             bool dev = DevOpen;
-            if (InputReader.ActPressed(Bind.DevMenu)) { if (DevOpen) CloseDev(); else OpenDev(); }
+            if (InputReader.ActPressed(Bind.DevMenu) && !Keybinds.Busy) { if (DevOpen) CloseDev(); else OpenDev(); }
             else if (DevOpen && InputReader.ActPressed(Bind.Back)) CloseDev();
             else if (DevOpen && InputReader.ActPressed(Bind.Pause)) { CloseDev(); OpenMenu(); }
             _dev.Tick();
@@ -1345,8 +1354,7 @@ namespace AllTheCircles.Game
             if (!covered) _menuOpen = false;
             // While a name or address is being typed only Esc itself opens it, not a letter it may be bound to.
             bool toggle = InputReader.ActPressed(Bind.Pause) && !Keybinds.Busy && (!_hud.Typing || InputReader.UsingPad || InputReader.Held(GameKey.Escape));
-            if (toggle && covered && _menu.Feedback.IsOpen) _menu.Feedback.Close();
-            else if (toggle && covered) CloseMenu();
+            if (toggle && covered) { if (!_menu.ClosePage()) CloseMenu(); }
             else if (toggle) { OpenMenu(); covered = true; }
             _menu.Tick(MenuOpen);
             if (covered) _hud.TickCovered();
@@ -1370,7 +1378,7 @@ namespace AllTheCircles.Game
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
             {
-                if (Player.Alive && Phase == Phase.Playing) ReadPlayerInput();
+                if (Player.Alive && Phase == Phase.Playing && !covered) ReadPlayerInput();
                 if (IsClient) ClientStep(dt);
                 else StepSim(dt);
             }
@@ -1390,29 +1398,6 @@ namespace AllTheCircles.Game
             if (Phase != Phase.Playing || Player == null) return PadMode.Menu;
             if (!Player.Alive) return PadMode.Dead;
             return TsdLarge ? PadMode.Tsd : PadMode.Fly;
-        }
-
-        /// <summary>In menus either stick drives the mouse cursor; on the large TSD only the look stick, as the other one flies.</summary>
-        private Vector2 _padCursor;
-        private bool _padCursorActive;
-
-        private void MoveCursorWithStick(float dt)
-        {
-            Vector2 stick = InputReader.Stick;
-            if (stick == Vector2.Zero || Input.MouseMode != Input.MouseModeEnum.Visible)
-            {
-                _padCursorActive = false;
-                return;
-            }
-            var vp = GetViewport();
-            Vector2 size = vp.GetVisibleRect().Size;
-            if (!_padCursorActive) _padCursor = vp.GetMousePosition();
-            _padCursorActive = true;
-            // Gentle near the centre for precise picks; crosses the screen in about a second at full tilt.
-            _padCursor += new Vector2(stick.X, -stick.Y) * stick.Length() * size.Y * 1.1f * dt;
-            _padCursor = _padCursor.Clamp(Vector2.Zero, size - Vector2.One);
-            InputReader.NoteWarp();
-            vp.WarpMouse(_padCursor);
         }
 
         private void HandleGlobalKeys(bool covered)
@@ -1714,7 +1699,7 @@ namespace AllTheCircles.Game
             Aircraft follow = Player.Alive ? Player : SpectateTarget;
             if (follow == null) return;
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
-            Vector2 look = TsdLarge && Player.Alive ? Vector2.Zero : _controls.Look();
+            Vector2 look = MenuOpen || (TsdLarge && Player.Alive) ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player ? DesignatedPoint() : null;
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
                 (x, z) => World.Terrain.Surface(x, -z), _shotLook, lookAt: held);
@@ -1934,8 +1919,8 @@ namespace AllTheCircles.Game
             _shotClock += dt;
             switch (_shot)
             {
-                case 0: if (_shotClock > 1.5) { Save("menu"); _hud.SettingsOpen = _hud.KeybindsOpen = true; } break;
-                case 1: if (_shotClock > 1.0) { Save("keybinds"); _hud.SettingsOpen = false; StartMatch(); } break;
+                case 0: if (_shotClock > 1.5) { Save("menu"); _hud.SettingsOpen = true; OpenKeybinds(); } break;
+                case 1: if (_shotClock > 1.0) { Save("keybinds"); CloseMenu(); _hud.SettingsOpen = false; StartMatch(); } break;
                 case 2: if (_shotClock > 3.0) Save("start"); break;
                 case 3: // a missile on us: its lock bar, the flare chunks breaking off it, and the clock to impact
                     if (!_shotMissile) { _shotMissile = true; ShotMissileOnUs(); }

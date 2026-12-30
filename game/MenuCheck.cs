@@ -68,7 +68,7 @@ namespace AllTheCircles.Game
             Need(Game.MenuOpen && Menu.Visible, $"Esc on {name} did not open the menu");
             string on = string.Join(" | ", Menu.Items.Select(i => i.Label));
             GD.Print($"[menu] Esc on {name}: {on}");
-            foreach (string l in lines.Append("Quit game")) Need(on.Contains(l), $"no '{l}' on the menu over {name}");
+            foreach (string l in lines.Append("Keybinds").Append("Quit game")) Need(on.Contains(l), $"no '{l}' on the menu over {name}");
             Save(name);
             await Press(Key.Escape);
             Need(!Game.MenuOpen && !Menu.Visible, $"Esc did not close the menu over {name}");
@@ -217,6 +217,63 @@ namespace AllTheCircles.Game
             Need(Game.DirectOpen, $"the menu closed {name}");
         }
 
+        private async Task Hold(Key key, bool down)
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down });
+            await Frames(4);
+        }
+
+        /// <summary>In a match that goes on under the menu: the pull and the burner stay, and nothing pressed there reaches the jet.</summary>
+        private async Task HandsOff()
+        {
+            var p = Game.Pilot;
+            foreach (var k in new[] { Key.S, Key.Space, Key.A, Key.E }) await Hold(k, true);
+            Need(p.Stick.Pitch == 1f && p.Stick.Throttle == 1f && p.Stick.Roll == -1f && p.FlaresHeld, "the keys did not fly the jet");
+            await Press(Key.Escape);
+            foreach (var k in new[] { Key.S, Key.Space, Key.A, Key.E }) await Hold(k, false);
+            void Same(string when) => Need(p.Stick.Pitch == 1f && p.Stick.Throttle == 1f && p.Stick.Roll == 0f && !p.FlaresHeld && !p.GunHeld && !p.FireMissilePressed && (p.FlyOn || p.HoldCourse),
+                $"{when}: pitch {p.Stick.Pitch} throttle {p.Stick.Throttle} roll {p.Stick.Roll} flares {p.FlaresHeld} fly on {p.FlyOn}");
+            Same("under the menu");
+            foreach (var k in new[] { Key.W, Key.D, Key.C, Key.E, Key.Shift, Key.Tab, Key.V, Key.M }) { await Hold(k, true); Same($"{k} under the menu"); await Hold(k, false); }
+            Need(!Game.TsdLarge && Game.DesignatedId < 0, "a key under the menu did something in the fight");
+            await Press(Key.Escape);
+            await Pick("Keybinds");
+            foreach (var k in new[] { Key.F1, Key.R, Key.G })
+            {
+                Keybinds.BeginCapture(Bind.Missile, 1);
+                await Press(k);
+                Need(Keybinds.Get(Bind.Missile, 1).Key == k && Menu.Binds.IsOpen && !Game.DevOpen && !Game.Pilot.FireMissilePressed, $"binding {k} in a match did something else");
+            }
+            Save("hosting-keybinds");
+            await Press(Key.Escape);
+            Need(Game.MenuOpen && !Menu.Binds.IsOpen, "Esc on Keybinds did not go back to the menu");
+            await Press(Key.Escape);
+            await Frames(4);
+            Need(Game.Phase == Phase.Playing && !p.FlyOn && !p.HoldCourse && p.Stick.Pitch == 0f, "the player did not get the jet back");
+            Keybinds.ResetAll();
+            GD.Print("[menu] hands off: the jet flies on under the menu, and keys bound there do nothing else");
+        }
+
+        /// <summary>A keybinds file from when Slow down was on D-pad left, or put on LB, gets it on X; another button stays.</summary>
+        private static void OldBrake()
+        {
+            const string path = "user://keybinds.cfg";
+            void Is(string file, PadButton brake, PadButton limiter)
+            {
+                using (var f = FileAccess.Open(path, FileAccess.ModeFlags.Write)) f.StoreString(file);
+                Keybinds.Reload();
+                var (b, l) = (Keybinds.PadOf(Bind.SlowDown), Keybinds.PadOf(Bind.LimiterOff));
+                Need(b == brake && l == limiter, $"'{file.Replace('\n', ' ')}' gave slow down {b}, limiter off {l}");
+            }
+            Is("SlowDown=Key:C,,Pad:DpadLeft\nLimiterOff=Key:Shift,,Pad:LB\n", PadButton.X, PadButton.LB);
+            Is("SlowDown=Key:C,,Pad:LB\nLimiterOff=Key:Shift,,\n", PadButton.X, PadButton.LB);
+            Is("SlowDown=Key:C,,Pad:R3\n", PadButton.R3, PadButton.LB);
+            Is("SlowDown=Key:C,,Pad:DpadLeft\nMissile=Mouse:Right,,Pad:X\n", PadButton.DpadLeft, PadButton.LB);
+            Is("SlowDown=Key:C,,Pad:LB\nLimiterOff=Key:Shift,,\n~BrakeOnX=Yes\n", PadButton.LB, PadButton.None);
+            Keybinds.ResetAll();
+            Need(Keybinds.PadOf(Bind.SlowDown) == PadButton.X, "slow down is not on X by default");
+        }
+
         private async Task Walk()
         {
             _hud = Game.FindChildren("*", "", true, false).OfType<Hud>().First();
@@ -232,13 +289,17 @@ namespace AllTheCircles.Game
             await Press(Key.Enter);
             Need(_hud.MenuPageName == "settings", "Enter on Settings left it");
             await Screen("settings", "Main menu");
-            _hud.KeybindsOpen = true;
-            await Screen("keybinds", "Main menu");
-            Keybinds.BeginCapture(Bind.Gun, 1);
-            await Press(Key.Escape);
-            Need(Keybinds.Capturing == null && !Game.MenuOpen, "Esc while binding a key must only cancel that");
-            await Press(Key.Backspace);
-            Need(_hud.MenuPageName == "settings", "Backspace on Keybinds did not go back to Settings");
+            foreach (var close in new[] { Key.Backspace, Key.Escape })
+            {
+                Game.OpenKeybinds();
+                await Frames(4);
+                Keybinds.BeginCapture(Bind.Gun, 1);
+                await Press(Key.Escape);
+                Need(Keybinds.Capturing == null && Menu.Binds.IsOpen, "Esc while binding a key must only cancel that");
+                await Press(close);
+                Need(!Menu.Binds.IsOpen && !Game.MenuOpen && _hud.MenuPageName == "settings", $"{close} on Keybinds did not go back to Settings");
+            }
+            OldBrake();
             await Press(Key.Backspace);
             Need(_hud.MenuPageName == "front", "Backspace on Settings did not go back to the front page");
             Need(Game.World == null, "a match started");
@@ -251,8 +312,16 @@ namespace AllTheCircles.Game
             await Screen("lobby", "Stop hosting");
             await Direct("lobby-direct", "Stop hosting");
             Game.CloseDirect();
+            await Pick("Keybinds");
+            Need(Menu.Binds.IsOpen, "no Keybinds page in the lobby");
+            Save("lobby-keybinds");
             Game.LaunchOnline();
             await Frames(10);
+            Need(Menu.Binds.IsOpen && Game.Phase == Phase.Paused && Game.Pilot.FlyOn, "a launch must not take the Keybinds page away");
+            await Press(Key.Backspace);
+            await Press(Key.Escape);
+            Need(Game.Phase == Phase.Playing, "the match did not take over after the Keybinds page");
+            await HandsOff();
             await Press(Key.Escape);
             float t = Game.World.Time;
             await Until(() => Game.World.Time > t, "a hosted match must go on under the menu");
@@ -325,6 +394,14 @@ namespace AllTheCircles.Game
             Save("flight-test");
             await Press(Key.Escape);
             Need(!lab.MenuOpen, "Esc did not close the menu in the flight test");
+            await Press(Key.Escape);
+            await Press(Key.Down);
+            await Press(Key.Enter);
+            Need(MenuOf(lab).Binds.IsOpen, "no Keybinds page in the flight test");
+            Save("flight-test-keybinds");
+            await Press(Key.Escape);
+            Need(lab.MenuOpen && !MenuOf(lab).Binds.IsOpen, "Esc on Keybinds in the flight test did not go back to the menu");
+            await Press(Key.Escape);
             await Press(Key.Escape);
             GD.Print("[menu] ok: quitting from the menu");
             await Press(Key.Up); // round to the last line

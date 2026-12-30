@@ -22,9 +22,6 @@ namespace AllTheCircles.Game
         /// <summary>The menu shows its Settings page instead of the front page (a page of <see cref="Phase.Menu"/>, issue #154).</summary>
         public bool SettingsOpen;
 
-        /// <summary>Settings shows its Keybinds page instead.</summary>
-        public bool KeybindsOpen;
-
         public static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
         public static readonly Color Warn = new Color(1f, 0.35f, 0.25f);
         public static readonly Color Amber = new Color(1f, 0.8f, 0.3f);
@@ -106,18 +103,11 @@ namespace AllTheCircles.Game
             act?.Invoke();
 
             if (Root.Phase != Phase.Menu) SettingsOpen = false; // a return to the menu lands on the front page
-            if (!SettingsOpen) KeybindsOpen = false;
-            if (!KeybindsOpen) Keybinds.CancelCapture();
-            Keybinds.Tick();
 
             if (Root.Phase == Phase.Menu && SettingsOpen)
             {
                 // Enter does nothing here. Back (Backspace, B) goes back; Esc and Start open the menu (GameRoot.OpenMenu).
-                // Back while a keyboard slot is being bound only cancels that (Keybinds.Busy); on Keybinds it goes back to Settings.
-                bool back = InputReader.ActPressed(Bind.Back);
-                if (Keybinds.Capturing is { slot: < Keybinds.PadSlot } && (back || InputReader.ActPressed(Bind.Pause))) Keybinds.CancelCapture(); // the controller's B or Start
-                else if (back && !Keybinds.Busy)
-                    _pending = KeybindsOpen ? () => KeybindsOpen = false : () => SettingsOpen = false;
+                if (InputReader.ActPressed(Bind.Back)) _pending = () => SettingsOpen = false;
             }
             else if (Root.Phase == Phase.Menu)
             {
@@ -141,7 +131,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>What the front menu is showing, for the --menu-dump check.</summary>
-        public string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : KeybindsOpen ? "keybinds" : SettingsOpen ? "settings" : "front";
+        public string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : SettingsOpen ? "settings" : "front";
 
         /// <summary>The buttons of the last frame drawn (the --menu-dump check).</summary>
         public System.Collections.Generic.List<string> ButtonsDrawn => ButtonLog ??= new System.Collections.Generic.List<string>();
@@ -303,7 +293,6 @@ namespace AllTheCircles.Game
         /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
         private void DrawSettings()
         {
-            if (KeybindsOpen) { DrawKeybinds(); return; }
             Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
             float w = Mathf.Min(1100 * _scale, W - 40);
             float x = (W - w) / 2f;
@@ -348,7 +337,7 @@ namespace AllTheCircles.Game
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
                 ChaseCamera.InvertLookX = !ChaseCamera.InvertLookX;
             ry += 48 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = () => KeybindsOpen = true;
+            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = Root.OpenKeybinds;
             ry += 56 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
             ry += 48 * _scale;
@@ -363,97 +352,6 @@ namespace AllTheCircles.Game
 
         private static string K(Bind b) => Keybinds.Label(b);
         private static string P(Bind b) => Keybinds.PadLabel(b);
-
-        /// <summary>
-        /// Keybinds: every action, grouped by where it is used, with two keyboard/mouse slots and a controller slot each.
-        /// Click a slot, then press the input (Esc cancels, Delete clears it, a capture gives up after a few seconds).
-        /// An input moves off whatever else used it on the same screens. Above them: which stick flies, the throttle trigger,
-        /// mouse look. Saved at once.
-        /// </summary>
-        private void DrawKeybinds()
-        {
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.7f));
-            float w = Mathf.Min(1840 * _scale, W - 30);
-            float x = (W - w) / 2f;
-            float y = 14 * _scale;
-            Text(R(x, y, w, 50 * _scale), "KEYBINDS", _title);
-            y += 52 * _scale;
-            var cap = Keybinds.Capturing;
-            bool live = !Keybinds.Busy; // the click or key that ends a capture must not also press a button here
-            string help = cap == null
-                ? "Click a slot, then press a key, mouse button or controller button. Esc cancels, Delete clears the slot. Saved as you go."
-                : $"<color=#ffcc66>Press {(cap.Value.slot == Keybinds.PadSlot ? "a controller button" : "a key or mouse button")} for {Keybinds.Name(cap.Value.bind)} · Esc cancels · gives up in {Keybinds.CaptureLeft:0} s</color>";
-            Text(R(x, y, w, 24 * _scale), $"<color=#cccccc>{help}</color>", _desc);
-            y += 30 * _scale;
-
-            // The controller's sticks and throttle, and mouse look.
-            float tw = (w - 3 * 12 * _scale) / 4f, th = 36 * _scale;
-            if (Button(R(x, y, tw, th), $"Flying: <b>{Keybinds.FlyStickName}</b> · look: {Keybinds.LookStickName.ToLower()}", _buttonCenter) && live)
-                _pending = () => Keybinds.FlyRightStick = !Keybinds.FlyRightStick;
-            if (Button(R(x + (tw + 12 * _scale), y, tw, th), $"Power and burner: <b>{Keybinds.ThrottleName}</b>", _buttonCenter) && live)
-                _pending = () => Keybinds.ThrottleRight = !Keybinds.ThrottleRight;
-            if (Button(R(x + 2 * (tw + 12 * _scale), y, tw, th), Keybinds.MouseLook ? "Mouse look: <b>on</b>" : "Mouse look: <b>off</b>", _buttonCenter, !Keybinds.MouseLook) && live)
-                _pending = () => Keybinds.MouseLook = !Keybinds.MouseLook;
-            if (Button(R(x + 3 * (tw + 12 * _scale), y, tw, th), "Reset everything to defaults", _buttonCenter) && live) _pending = Keybinds.ResetAll;
-            y += th + 10 * _scale;
-
-            // Three columns of sections, each section kept whole.
-            const int cols = 3;
-            float gap = 24 * _scale, colW = (w - (cols - 1) * gap) / cols;
-            float rowH = 25 * _scale, headH = 30 * _scale;
-            float slotW = Mathf.Min(112 * _scale, colW * 0.19f), slotGap = 4 * _scale, nameW = colW - 3 * (slotW + slotGap);
-            float total = 0f;
-            string last = null;
-            for (int i = 0; i < Keybinds.Count; i++)
-            {
-                string sec = Keybinds.Section((Bind)i);
-                if (sec != last) { total += headH; last = sec; }
-                total += rowH;
-            }
-            float perCol = total / cols, top = y, cy = y, cx = x;
-            int col = 0;
-            last = null;
-            for (int i = 0; i < Keybinds.Count; i++)
-            {
-                var b = (Bind)i;
-                string sec = Keybinds.Section(b);
-                if (sec != last)
-                {
-                    float secH = headH;
-                    for (int j = i; j < Keybinds.Count && Keybinds.Section((Bind)j) == sec; j++) secH += rowH;
-                    // Move on when this column is past its share, or the section would overflow it badly.
-                    if (last != null && col < cols - 1 && (cy - top >= perCol || cy - top + secH * 0.5f > perCol))
-                    {
-                        col++;
-                        cx = x + col * (colW + gap);
-                        cy = top;
-                    }
-                    Text(R(cx, cy + 6 * _scale, nameW, headH), $"<color=#88ccff><b>{sec.ToUpper()}</b></color>", _small);
-                    if (last == null || cy == top)
-                    {
-                        Text(R(cx + nameW, cy + 8 * _scale, 2 * (slotW + slotGap), headH), "<color=#888888>keyboard / mouse</color>", _small);
-                        Text(R(cx + nameW + 2 * (slotW + slotGap), cy + 8 * _scale, slotW, headH), "<color=#888888>controller</color>", _small);
-                    }
-                    cy += headH;
-                    last = sec;
-                }
-                Text(R(cx, cy + 3 * _scale, nameW - 6 * _scale, rowH), $"<color=white>{Keybinds.Name(b)}</color>", _small);
-                for (int s = 0; s < Keybinds.Slots; s++)
-                {
-                    bool waiting = cap.HasValue && cap.Value.bind == b && cap.Value.slot == s;
-                    string text = waiting ? "<color=#ffcc66>press…</color>" : Keybinds.Label(Keybinds.Get(b, s));
-                    if (text == "") text = "<color=#666666>-</color>";
-                    var r = R(cx + nameW + s * (slotW + slotGap), cy, slotW, rowH - 3 * _scale);
-                    if (Button(r, $"<size={Px(12)}>{text}</size>", _buttonCenter, waiting) && live) { int slot = s; _pending = () => Keybinds.BeginCapture(b, slot); }
-                }
-                cy += rowH;
-            }
-
-            y = H - 54 * _scale;
-            if (Keybinds.LastNote != null) Text(R(x, y + 8 * _scale, w - 230 * _scale, 24 * _scale), $"<color=#ffcc66>{Keybinds.LastNote}</color>", _desc);
-            if (Button(R(x + w - 200 * _scale, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter) && live)
-                _pending = () => KeybindsOpen = false;
-        }
 
         // ------------------------------------------------------------------ online screens
 

@@ -1234,6 +1234,57 @@ namespace AllTheCircles.Tests
         }
     }
 
+    public class LetGoTests
+    {
+        private static (World w, Aircraft me, PlayerPilot pilot) Turning(float altitude)
+        {
+            var w = new World(3);
+            T.Park(w, 1);
+            var pilot = new PlayerPilot();
+            var me = T.Jet(w, 0, new Vector3(0, altitude, 0), SimMath.Forward, 220f, pilot);
+            me.IsPlayer = true;
+            pilot.Stick.Roll = 1f;
+            for (int i = 0; i < 200 && me.Up.Y > 0.35f; i++) T.Run(w, 0.02f); // about 70 degrees of bank
+            pilot.Stick = new ControlInput { Pitch = 0.6f, Roll = 1f, Throttle = 1f, OverPull = true };
+            pilot.GunHeld = pilot.FlaresHeld = pilot.FireMissilePressed = true;
+            pilot.LetGo();
+            return (w, me, pilot);
+        }
+
+        [Test]
+        public void JetFliesOnAsItWasUnderTheMenu()
+        {
+            var (w, me, pilot) = Turning(6000f);
+            float bank = me.Up.Y, turned = 0f;
+            var last = me.Velocity;
+            T.Run(w, 5f, () => { turned += SimMath.Angle(last, me.Velocity); last = me.Velocity; });
+            Assert.That(pilot.HoldCourse, Is.False, "nothing in the way");
+            Assert.That(turned * SimMath.Rad2Deg, Is.GreaterThan(30f), "the turn goes on");
+            Assert.That(me.Up.Y, Is.EqualTo(bank).Within(0.12f), "at the bank it had");
+            Assert.That(me.Engine, Is.EqualTo(EngineState.Burner), "with the power it had");
+            Assert.That(me.Input.FireGun || me.Input.Flares || me.Input.OverPull, Is.False);
+        }
+
+        [Test]
+        public void JetLeftFlyingKeepsOutOfTheGround()
+        {
+            var (w, me, pilot) = Turning(1200f);
+            pilot.Stick.Pitch = -0.3f; // on its way down
+            T.Run(w, 60f);
+            Assert.That(me.Alive, Is.True, me.DeathCause);
+            Assert.That(pilot.HoldCourse, Is.True, "the autopilot took it");
+        }
+
+        [Test]
+        public void TheSpeedBrakeIsNotLeftOut()
+        {
+            var pilot = new PlayerPilot();
+            pilot.Stick.Throttle = PilotInput.SlowDown;
+            pilot.LetGo();
+            Assert.That(pilot.Stick.Throttle, Is.EqualTo(0f));
+        }
+    }
+
     public class MatchTests
     {
         [Test]

@@ -2376,3 +2376,15 @@ Protocol 52, replay version 35 (51 and 34 are the SAM sites').
 - **The HUD's clock counts down in this mode.** Its label said "carrier group arrives in" over a clock that counted up since matches lost their time limit.
 
 Protocol 53, replay version 36.
+
+## 2026-12-30: Keybinds on every Esc menu, a jet that flies on under it, slow down on Square
+
+**Decision (owner).** "Keybinds needs to be on the main esc menu from any screen. Keybinds needs to be set by each player during online play. No game inputs while in the menu (jet just keeps flying as it was). Speedbreak should default to square instead of left bumper."
+
+**Details (agent).**
+
+- **One page, two ways in.** `KeybindsPage` sits over the Esc menu, as Send feedback does; Settings opens the same one. Back or Esc returns to where it was opened. A binding is saved on the player's own PC and never sent, so a joined player changes theirs like the host.
+- **The page outlives the screen under it.** When the host launches, a match ends or a round begins while someone is binding keys, the menu stays up over the new screen; otherwise the key meant for a slot would fly the jet.
+- **"As it was" is the bank, the pull and the power** (`PlayerPilot.LetGo`), where before the autopilot levelled the wings. A turn goes on turning, so the bank is held; a stick left alone in a hard turn overbanks into a dive within seconds. A roll stops at the bank it had, as it would otherwise go on for good. What is only held for a moment ends: limiter off, speed brake, gun, flares. When the ground gets in the way the autopilot takes over and flies straight on until the menu closes, so binding a key is not a crash.
+- **Slow down is on X**, which is Square on a PlayStation controller, and D-pad left is free. The default was D-pad left, not the left bumper, which is limiter off and stays so. A saved file with slow down on either of those two moves to X once, unless X is already used in flight; any other button is the player's own choice.
+- **X also starts a match**, so flying controls on a button held since before the screen came up do nothing until it is let go.

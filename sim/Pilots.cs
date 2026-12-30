@@ -391,16 +391,59 @@ namespace AllTheCircles.Sim
         public ControlInput Stick;
         public int DesignatedId = -1; // missiles lock this enemy only; -1: nobody
         public bool HoldCourse;
+        /// <summary>
+        /// Set by <see cref="LetGo"/>: the last stick is flown on, until the ground is in the way; from there the autopilot has it (<see cref="HoldCourse"/>).
+        /// </summary>
+        public bool FlyOn;
         public bool GunHeld;
         public bool FlaresHeld; // held: a pair every FlareDef.Interval, at the stick or not
         public bool FireMissilePressed; // latched until the next tick reads it
 
+        /// <summary>
+        /// The player opened a menu and the match goes on (owner, 2026-12-30: "jet just keeps flying as it was"): the bank, the
+        /// pull and the power stay. A roll stops at the bank it had, or it would go on for good, and what is only ever held for a
+        /// moment ends: limiter off, the speed brake, gun, flares.
+        /// </summary>
+        public void LetGo()
+        {
+            Stick.Roll = 0f;
+            Stick.OverPull = false;
+            Stick.Throttle = Math.Max(Stick.Throttle, 0f);
+            GunHeld = FlaresHeld = FireMissilePressed = false;
+            FlyOn = true;
+            _bank = null;
+            _bankHeld = true;
+        }
+
+        private float? _bank;    // rad, right wing down: what the jet had when the stick was let go
+        private bool _bankHeld;
+        private const float FlyOnSteep = 0.85f;  // sine of the climb or dive past which there is no bank to speak of: a loop just goes round
+        private const float FlyOnRollGain = 1.5f; // stick per radian off the bank
+
+        /// <summary>A hard turn left alone rolls on into a dive, which the player's own hand would stop.</summary>
+        private float KeepBank(Aircraft self)
+        {
+            if (Math.Abs(self.Forward.Y) > FlyOnSteep) _bankHeld = false;
+            if (!_bankHeld) return 0f;
+            float bank = MathF.Atan2(-self.Right.Y, self.Up.Y);
+            _bank ??= bank;
+            return Math.Clamp(FlyOnRollGain * MathF.IEEERemainder(_bank.Value - bank, 2f * MathF.PI), -1f, 1f);
+        }
+
+        private const float FlyOnBend = 2f; // degrees the ground safety may bend the path before the autopilot takes over
+
         public void Think(World world, Aircraft self, float dt, ref ControlInput input)
         {
             input = new ControlInput();
+            float maxG = 4f;
+            if (FlyOn && !HoldCourse)
+            {
+                Vector3 path = SimMath.SafeNormalize(self.Velocity, self.Forward);
+                HoldCourse = SimMath.Angle(path, Autopilot.ApplySafety(world, self, path, ref maxG)) > FlyOnBend * SimMath.Deg2Rad;
+                maxG = 4f;
+            }
             if (HoldCourse)
             {
-                float maxG = 4f;
                 Vector3 dir = Autopilot.ApplySafety(world, self, Autopilot.HoldCourse(world, self, out float speed), ref maxG);
                 Autopilot.Steer(self, dir, ref input, maxG);
                 Autopilot.HoldSpeed(self, speed, ref input, burner: false);
@@ -408,7 +451,7 @@ namespace AllTheCircles.Sim
             else
             {
                 input.Pitch = Stick.Pitch;
-                input.Roll = Stick.Roll;
+                input.Roll = FlyOn ? KeepBank(self) : Stick.Roll;
                 input.Throttle = Stick.Throttle;
                 input.OverPull = Stick.OverPull;
                 input.FireGun = GunHeld;

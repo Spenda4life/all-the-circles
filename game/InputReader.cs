@@ -55,6 +55,28 @@ namespace AllTheCircles.Game
         /// <summary>The controller is moving the cursor itself, so ignore the mouse motion that causes.</summary>
         public static void NoteWarp() => _warpedAt = Time.GetTicksMsec() / 1000f;
 
+        private static Vector2 _padCursor;
+        private static bool _padCursorActive;
+
+        /// <summary>In menus either stick drives the mouse cursor; on the large TSD only the look stick, as the other one flies.</summary>
+        public static void MoveCursor(Viewport vp, float dt)
+        {
+            Vector2 stick = Stick;
+            if (stick == Vector2.Zero || Input.MouseMode != Input.MouseModeEnum.Visible)
+            {
+                _padCursorActive = false;
+                return;
+            }
+            Vector2 size = vp.GetVisibleRect().Size;
+            if (!_padCursorActive) _padCursor = vp.GetMousePosition();
+            _padCursorActive = true;
+            // Gentle near the centre for precise picks; crosses the screen in about a second at full tilt.
+            _padCursor += new Vector2(stick.X, -stick.Y) * stick.Length() * size.Y * 1.1f * dt;
+            _padCursor = _padCursor.Clamp(Vector2.Zero, size - Vector2.One);
+            NoteWarp();
+            vp.WarpMouse(_padCursor);
+        }
+
         public static void Feed(InputEvent e)
         {
             if (Keybinds.TryCapture(e)) return; // the Keybinds page took it
@@ -134,10 +156,10 @@ namespace AllTheCircles.Game
 
             // A button held through a mode change must be released before it means something else
             // (so the press that ends one screen never acts on the next).
-            // Held flares stream on through the TSD growing or shrinking.
+            // Held flares, and the flying controls, carry on through the TSD growing or shrinking.
             bool flying = (mode is PadMode.Fly or PadMode.Tsd) && (_mode is PadMode.Fly or PadMode.Tsd);
             for (int i = 0; i < _stale.Length; i++)
-                _stale[i] = Keybinds.PadDown(_pad, (PadButton)i) && (_stale[i] || (mode != _mode && !(flying && (PadButton)i == Keybinds.PadOf(Bind.Flares))));
+                _stale[i] = Keybinds.PadDown(_pad, (PadButton)i) && (_stale[i] || (mode != _mode && !(flying && Flies((PadButton)i))));
             _mode = mode;
 
             // Each action's controller button counts on the screens it is read on (Keybinds.Screens).
@@ -166,6 +188,16 @@ namespace AllTheCircles.Game
             if (dd && !_dpadDownPrev) MenuStep = 1;
             _dpadUpPrev = du; _dpadDownPrev = dd;
         }
+
+        private static bool Flies(PadButton p)
+        {
+            if (p == Keybinds.PadOf(Bind.Flares)) return true;
+            for (var b = Bind.PitchUp; b <= Bind.LimiterOff; b++) if (p == Keybinds.PadOf(b)) return true;
+            return false;
+        }
+
+        /// <summary>Held since before this screen came up (the X that started the match): it means nothing until let go.</summary>
+        public static bool Stale(PadButton b) => _stale[(int)b];
 
         private static bool Down(PadButton b) => b != PadButton.None && Keybinds.PadDown(_pad, b) && !_stale[(int)b];
         private static void OrAct(Bind b, bool down) => _actHeld[(int)b] |= down;

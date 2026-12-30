@@ -123,7 +123,7 @@ namespace AllTheCircles.Game
         private (string, string, List<MenuItem>) MenuContent() => ("PAUSED", null, new List<MenuItem>
         {
             new MenuItem($"Resume ({InputReader.Prompt(Bind.Pause)})", () => SetPaused(false)),
-            new MenuItem($"Restart the flight ({InputReader.Prompt(Bind.TestReset)})", ResetFlight),
+            new MenuItem("Restart the flight", ResetFlight),
             new MenuItem($"Fly the {Other.Name.ToLowerInvariant()}", () => { Fly(Other); ResetFlight(); }),
             new MenuItem("Main menu", Quit),
             new MenuItem($"Sliders ({InputReader.Prompt(Bind.DevMenu)})", OpenDev),
@@ -150,21 +150,21 @@ namespace AllTheCircles.Game
         private void ReadButtons()
         {
             _controls.Refresh(GetWindow().HasFocus());
-            if (Edge(1, On(Bind.DevMenu))) { if (_dev.Open) CloseDev(); else OpenDev(); }
-            bool esc = Edge(2, On(Bind.Pause));
-            if (esc && _menu.Feedback.IsOpen) _menu.Feedback.Close();
+            if (Edge(1, On(Bind.DevMenu)) && !Keybinds.Busy) { if (_dev.Open) CloseDev(); else OpenDev(); }
+            bool esc = Edge(2, On(Bind.Pause)) && !Keybinds.Busy;
+            if (esc && MenuOpen && _menu.ClosePage()) { }
             else if (esc) { if (_dev.Open) { CloseDev(); SetPaused(true); } else SetPaused(!Paused); } // from the sliders too, to the menu
             else if (_dev.Open && InputReader.ActPressed(Bind.Back)) CloseDev();
-            if (Edge(4, On(Bind.TestReset))) ResetFlight();
-            if (Paused) return; // the D-pad moves through the menu
-            if (Edge(5, On(Bind.TestHelp))) ShowHelp = !ShowHelp;
-            if (Edge(6, On(Bind.TestData))) ShowData = !ShowData;
-            if (Edge(7, On(Bind.TestInvert)))
+            bool Now(int id, Bind b) => Edge(id, On(b)) && !Paused; // under a menu the keys are the menu's
+            if (Now(4, Bind.TestReset)) ResetFlight();
+            if (Now(5, Bind.TestHelp)) ShowHelp = !ShowHelp;
+            if (Now(6, Bind.TestData)) ShowData = !ShowData;
+            if (Now(7, Bind.TestInvert))
             {
                 FlightControls.InvertPitch = !FlightControls.InvertPitch;
                 Say(FlightControls.InvertPitch ? "Pitch inverted: stick forward climbs" : "Pitch normal: stick back climbs");
             }
-            if (Edge(8, On(Bind.TestCentre))) _chase.CentreLook();
+            if (Now(8, Bind.TestCentre)) _chase.CentreLook();
         }
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
@@ -250,7 +250,8 @@ namespace AllTheCircles.Game
         public override void _Process(double delta)
         {
             float dt = Mathf.Min((float)delta, 0.1f);
-            InputReader.Poll(PadMode.Menu, GetWindow().HasFocus()); // only the dev menu's mouse uses this here
+            InputReader.Poll(PadMode.Menu, GetWindow().HasFocus()); // only the menus use this here
+            InputReader.MoveCursor(GetViewport(), dt);
             ReadButtons();
             _menu.Tick(MenuOpen);
             if (!IsInsideTree() || GetTree() == null) return;
@@ -287,7 +288,7 @@ namespace AllTheCircles.Game
         }
 
         private void MoveCamera(float dt) =>
-            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, _controls.Look(), dt, Paused, (x, z) => Terrain.Surface(x, -z), _scriptLook);
+            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, Paused ? Vector2.Zero : _controls.Look(), dt, Paused, (x, z) => Terrain.Surface(x, -z), _scriptLook);
     }
 
 }

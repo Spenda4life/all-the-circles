@@ -93,7 +93,7 @@ namespace AllTheCircles.Game
             Def(Bind.RollLeft, fly, "Roll left", flying, K(Key.A), K(Key.Left));
             Def(Bind.RollRight, fly, "Roll right", flying, K(Key.D), K(Key.Right));
             Def(Bind.Burner, fly, "Afterburner", flying, K(Key.Space), no);
-            Def(Bind.SlowDown, fly, "Slow down (idle and speed brake, hold)", flying, K(Key.C), no, PadButton.DpadLeft);
+            Def(Bind.SlowDown, fly, "Speed brake, engine to idle (hold)", flying, K(Key.C), no, PadButton.X); // Square on a PlayStation controller
             Def(Bind.EasePull, fly, "Ease the pull (saves speed)", flying, K(Key.Ctrl), no);
             Def(Bind.LimiterOff, fly, "Limiter off (pull past the G limit)", flying, K(Key.Shift), no, PadButton.LB);
             Def(Bind.LookUp, look, "Look up", flying, no, no);
@@ -177,6 +177,8 @@ namespace AllTheCircles.Game
 
         private static Binding[,] _binds;
         private static Binding[,] Binds => _binds ??= Load();
+        /// <summary>Reads the file again (the --menu-dump check).</summary>
+        public static void Reload() => _binds = null;
 
         public static string Name(Bind b) => Infos[(int)b].Name;
         public static string Section(Bind b) => Infos[(int)b].Section;
@@ -359,12 +361,14 @@ namespace AllTheCircles.Game
             using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
             if (f == null) return d;
             var saved = new bool[Count];
+            bool brakeMoved = false;
             while (!f.EofReached())
             {
                 string line = f.GetLine().Trim();
                 int eq = line.IndexOf('=');
                 if (eq < 0) continue;
                 string key = line[..eq], value = line[(eq + 1)..];
+                if (key == "~BrakeOnX") { brakeMoved = true; continue; }
                 if (key == "~FlyStick") { _flyRight = value != "Left"; continue; }
                 if (key == "~Throttle") { _throttleRight = value != "LT"; continue; }
                 if (key == "~MouseLook") { _mouseLook = value != "Off"; continue; }
@@ -405,6 +409,21 @@ namespace AllTheCircles.Game
                             if (!used) { d[(int)o, s] = to; break; }
                         }
                     }
+            // Slow down moved to X (Square) on 2026-12-30 (owner's ask: not the left bumper). A file from before has it on the old
+            // default, D-pad left, or on LB: it moves once, unless X already does something in flight, and LB goes back to
+            // limiter off. Any other button is the player's own choice and stays.
+            if (!brakeMoved && saved[(int)Bind.SlowDown] && d[(int)Bind.SlowDown, PadSlot].Pad is PadButton.DpadLeft or PadButton.LB)
+            {
+                var x = fresh[(int)Bind.SlowDown, PadSlot];
+                bool used = false;
+                for (int p = 0; p < Count && !used; p++) used = Shared(p, (int)Bind.SlowDown) && Has(p, x);
+                if (!used)
+                {
+                    bool bumper = d[(int)Bind.SlowDown, PadSlot].Pad == PadButton.LB;
+                    d[(int)Bind.SlowDown, PadSlot] = x;
+                    if (bumper && d[(int)Bind.LimiterOff, PadSlot].IsNone) d[(int)Bind.LimiterOff, PadSlot] = fresh[(int)Bind.LimiterOff, PadSlot];
+                }
+            }
             // An action newer than the file keeps its default only where no saved action on the same screens already has it
             // (a file from before Tab designated targets still has the map on Tab).
             for (int n = 0; n < Count; n++)
@@ -444,6 +463,7 @@ namespace AllTheCircles.Game
             }
             f.StoreLine($"~FlyStick={(_flyRight ? "Right" : "Left")}");
             f.StoreLine($"~Throttle={(_throttleRight ? "RT" : "LT")}");
+            f.StoreLine("~BrakeOnX=Yes"); // Load has moved it, or the player has put it elsewhere since
             f.StoreLine($"~MouseLook={(_mouseLook ? "On" : "Off")}");
         }
     }
