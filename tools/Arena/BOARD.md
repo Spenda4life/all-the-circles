@@ -1,6 +1,9 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 22:35 UTC. **25 gun hits to kill is decided (Michael, 22:10) and in bot-generations now, with a quicker auto aim: merge, rebuild, restart your phase from H2.** Damage 4, AimTime 1, TightSpread 0.0045; the last two are my reading of
+  "locks twice as fast, half the cone" until his pull request is there. H2 gains from it: v N0 RR 44, RX 93, XR 94, XX 56; v G18 53, 59, 89, 53; v G15 79, 81, 72, 91 (80 fights each, +-10). So not firing head on no longer costs wins in any pairing.
+  Open: **2v2, rate pair v radius pair 83 +-8** (team layers are still N0's: evolve-4v4 and team tactics, first try the mixed pairings' own new numbers there); RX fights that end at the SAM sites (39 of 80 v G15); RR into the ground 4 in 100, collisions 4 in 100.
 - 22:25 UTC. **Generation 19 is the line that never fires head on. Merge, rebuild, go on from tuned/H2.txt** (N0's runs may finish, their missile finds carry over).
   H2 = N0 + fresh-rx's rate jet (G18-rxh) + beat-mixed's radius jet (H1-wide) + evolve-rx's missiles from 1,250 m, BotNoHeadOn 60 everywhere, team layers still N0's. On the new rules RX and XR no longer pay for it:
   v N0 RX 86, XR 92; v G18 63 and 88; v G15 54 and 74. Against itself in 1v1 all gun kills are from behind or the side, the attacker is offensive 25% of the time inside 3 km (1%), and the rate jet wins 80% of the fights over 60 s and 8 to 29% of
