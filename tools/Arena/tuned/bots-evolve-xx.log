@@ -64,3 +64,5 @@
 21:12 XX note: training on from xx-d2, pool MIX SELF, 20 minutes a phase
 22:04 XX dropped: 76.2 -> 73.7 [100, 100, 100, 100, 97, 97, 97, 99, 90, 84, 85, 87, 72, 67, 66, 53, 54, 58, 48, 64, 55, 53, 53, 50] -> [100, 98, 87, 96, 89, 91, 88, 83, 91, 84, 82, 72, 71, 69, 64, 66, 61, 65, 56, 60, 48, 49, 51, 49] against 24 foes (next.axes)
 22:06 XX note: stopped, moving to the new game (generation 19 from N0, XX: missiles, plan)
+22:08 XX note: the new game (bot-generations 0700902), from N0; score with HEADON 0.3, STYLE 0.3 and the usual prices, pool MIX SELF; missiles, then plan, 20 minutes each
+22:29 XX note: stopped (that score is gone). On from L2, 25 hits, plain wins, pool MIX N0 N0 SELF
