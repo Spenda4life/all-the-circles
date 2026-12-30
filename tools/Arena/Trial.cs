@@ -6,7 +6,7 @@ using AllTheCircles.Sim;
 
 /// <summary>
 /// Measuring only (branch bots-balance): changes to the game for one run, from the environment, in Arena and in BalanceHarness.
-///   TRIAL="rate.BurnerThrust*0.95,radius.MaxG=7,gun=old"   numbers of a jet's airframe or flight computer, times or set to
+///   TRIAL="rate.BurnerThrust*0.95,radius.MaxG=7"   numbers of a jet's airframe or flight computer, times or set to
 ///   TRIAL_HARD=file                                         other numbers for the Hard bot (BalanceHarness), as in tools/Arena/tuned
 ///   TRIAL_HOLD=1                                            the look ahead keeps a set way round (BotBrain.SetWay); without it it knows nothing of one
 /// </summary>
@@ -17,7 +17,6 @@ static class Trial
     {
         foreach (var p in (Environment.GetEnvironmentVariable("TRIAL") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (p == "gun=old") { var g = WeaponDefs.Gun; g.Damage = g.DamageFar = 4f; g.FarRange = 1e6f; continue; }
             // Both seats in one airframe, or the two airframes swapped: what is left of the rate jet's share is its pilot's.
             if (p is "both=rate" or "both=radius" or "swap")
             {
