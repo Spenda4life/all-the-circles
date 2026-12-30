@@ -211,7 +211,7 @@ namespace AllTheCircles.Gens.P12
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
                 maxG = 9f;
             }
-            if (AvoidCollision(w, me, ref desired)) maxG = 9f;
+            if (AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (Cfg.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
             if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = _deep = _limiterOff = _brake = false; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
@@ -319,7 +319,7 @@ namespace AllTheCircles.Gens.P12
             float room = Room(p, v, theirs - mine, 0f, default, out float when), want = Cfg.Now.DodgeMiss;
             if (room >= want || when >= soonest && soonest < Cfg.Now.BotAvoidTime) return false;
             const float RollLag = 0.35f, PullLag = 0.12f;
-            float pull = Math.Min(Autopilot.LiftG(me, me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
+            float pull = Math.Min(Autopilot.LiftG(me, Cfg.Now.DodgeOver ? me.Body.Fbw.MaxAlpha * JetSense.OverShare : me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
             Vector3 lift = mine + new Vector3(0, SimMath.G, 0), away = -(p + v * when + (theirs - mine) * (0.5f * when * when));
             away -= Vector3.Dot(away, me.Forward) * me.Forward;
             away = away.LengthSquared() > 4f ? Vector3.Normalize(away) : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
@@ -758,7 +758,7 @@ namespace AllTheCircles.Gens.P12
         {
             var c = Cfg.Now;
             SeeOthers(w, me, target);
-            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > 600f);
+            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);
