@@ -300,3 +300,24 @@ The same XR numbers in G18, head-on shots allowed (`tuned/G18-wide.txt`): v G18 
 `PointNose` (deg, 180 = as before): the close missile only while their nose is this near us. XR.Radius.PointNose 45, 80 fights each (L2 in brackets): v S9 **61.3 ±11.9 (35.0 ±10.2)**, v G15 70.0 (72.5), v N0 93.8 (93.8). File `tuned/L2-nose.txt`.
 With it: LooseLock 110 the same (62.5), 50 worse (45.6), Reserve 4 with FireLock 100 worse (50.0, and G15 50.0). In the other pairings it makes no difference beyond noise (v S9, G15, N0: RR +1 +4 +3, XX -4 -3 -1, RX 0 +3 +1).
 Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fights: v N0 93.8 (28.1), v L2 55.0 (23.1), v G18 87.5 (60.0), v G15 72.5 (48.1), v S9 35.0 (83.1).
+
+## fresh-rx, 23:20 UTC: the rate jet on 20% less thrust, and an end to the long fights (tuned/fresh-rx-t1.txt)
+Why RX fights dragged on (traced on H2 v G15, today's thrust): the rate jet circles at 1.6 x its best turning speed with the radius jet 900 m behind, 18 deg off its nose, for 450 s, both steady, until the SAM sites fire. BurnBelow 1.64 and SpeedWant 1.26 hold it there.
+By hand on H2 (80 fights v G15 and v G18 each): BurnBelow 1.2, 1.0, SpeedWant 1.0, 0.8 and BackAfter 15 gave no clear gain; most were worse. So it was evolved instead: `breed`, 30 minutes, from L2, MIX + N0 x2 + L2 x2, ARENA_CRASH and ARENA_MIDAIR 0.5 only.
+Rate jet's wins of 100, fresh seeds 7,800,000 to 7,840,000, thrust -20%, the gun as on main:
+| v | L2 | fresh-rx-t1 |
+|---|---|---|
+| L2 (600) | 27.0 | **46.0** |
+| N0 (120 from here down) | 73 | 63 |
+| G18 | 64 | 70 |
+| G17 | 61 | 85 |
+| G15 | 83 | 82 |
+| G14 | 86 | 92 |
+| G13n | 50 | 98 |
+| S9 | 61 | 98 |
+| S6 | 53 | 86 |
+| S3 | 99 | **83** |
+
+(+-4 at 600, +-7 to 10 at 120.) In the t1 fights nobody fell to the SAM sites; with L2 v G14 63 of 120 did. v L2: gun kills 48 from behind, 4 head on, 11 from the side; offensive 6%, defensive 21%.
+v itself 46.5 +-7 for the rate jet, 0 collisions, 0 ground losses in 200. v G18 3 collisions in 120. 2v2 rate pair v L2's radius pair: same output as L2 in 30 matches (TRX pinned with mix.py).
+Weaker: v S3, and perhaps N0. Not flown: other thrust sizes, everyone.py, the game's own tests.
