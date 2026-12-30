@@ -547,7 +547,13 @@ namespace AllTheCircles.Sim
                 float build = g.AimBuild(Vector3.Distance(a.Position, at), SimMath.Angle(-t.Forward, a.Position - at), SimMath.Angle(a.Forward, lead));
                 if (build > best) { best = build; on = t.Id; }
             }
-            if (on >= 0) { a.GunLockId = on; a.GunLock = Math.Min(1f, a.GunLock + best * dt / g.AimTime); }
+            if (on >= 0)
+            {
+                // It locks only as far as the position is worth: fully within about 1,000 ft, hardly at all near the gun's reach.
+                float top = Math.Min(1f, best * GunDef.FullLock), step = dt / g.AimTime;
+                a.GunLockId = on;
+                a.GunLock = a.GunLock < top ? Math.Min(top, a.GunLock + best * step) : Math.Max(top, a.GunLock - step);
+            }
             else if (Get(a.GunLockId) is not { Alive: true }) a.GunLock = 0f;
             else a.GunLock = Math.Max(0f, a.GunLock - dt / g.AimTime);
             if (a.GunLock <= 0f) a.GunLockId = -1;
