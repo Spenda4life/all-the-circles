@@ -44,3 +44,5 @@
 20:44 RR dropped: [59, 55, 95, 50] -> [49, 44, 91, 45] against P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/G17.txt P12@tools/Arena/tuned/S9.txt SELF (arms.axes)
 20:46 phase 22 (arms.axes, 1v1 only) from rr-g18: dropped by its own check, a no. Phase 23: next.axes less missiles again, POS 0.3, from rr-g18 with rr-g18 among the foes
 20:56 phase 23 stopped after 10 min for G18 (its RR is rr-g18). Round 2: pool MIX SELF, next.axes less missiles, first POS 0, then POS 0.3 with ARENA_HEADON 0.3
+21:17 RR kept: [100, 100, 100, 100, 96, 96, 100, 100, 100, 67, 71, 75, 71, 88, 75, 46, 62, 62, 33, 50, 50, 50, 50, 50] -> [100, 100, 100, 100, 96, 96, 100, 100, 96, 92, 75, 83, 58, 83, 67, 75, 58, 54, 58, 58, 50, 58, 46, 42] against 24 foes (next.axes)
+21:50 phase 24 (next.axes less missiles, MIX SELF) from G18, fresh and no env: against G18 50.8 +-2.8 of 1200 (8130000, 8130400), every generation 85.1 against G18's 85.9 (120 a foe, 8131000), 38 of 400 mid-airs against itself: dropped, a no. Phase 25 (POS 0.3, HEADON 0.3) lost to a restart after 4 min, again from G18
