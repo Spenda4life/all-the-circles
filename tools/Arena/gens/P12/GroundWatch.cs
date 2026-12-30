@@ -29,7 +29,7 @@ namespace AllTheCircles.Gens.P12
                 else
                 {
                     float best = float.MinValue; int way = _way; bool open = false;
-                    var start = new Ghost(me, true);
+                    var start = new Ghost(me, true) { RollBy = c.GroundRollBy };
                     float need = c.GroundMiss * (Pulling ? 1.3f : 1f) + c.GroundRoll * Math.Max(0f, -me.Up.Y); // on its back it must roll first, which the ghost does too fast
                     for (int k = 0; k < Lean.Length; k++)
                     {

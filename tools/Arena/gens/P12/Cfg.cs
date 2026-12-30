@@ -179,6 +179,7 @@ namespace AllTheCircles.Gens.P12
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
 
         // The autopilot's hands
+        public float GroundRollBy = 0f; // share of the roll rate the ground watch counts on (0: as the look ahead, 0.27): rolling upright from its back takes longer than that
         public float GroundRoll = 0f, GroundHold = 15f; // m: more height over the ground the watch wants the more the jet is on its back; what another way out must be better by
         public bool GroundOver = false;   // the ground watch pulls with the limiter off, and counts on it
         public bool GroundSpare = false;  // it pulls with the limiter off but counts only on the limited pull: the rest is margin

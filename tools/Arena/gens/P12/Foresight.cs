@@ -92,6 +92,7 @@ namespace AllTheCircles.Gens.P12
         public float Speed, Load, Alpha, Mass, Best;
         public bool Over; // the limiter is off
         public bool Brake; // at idle with the speed brake out
+        public float RollBy; // share of the roll rate it counts on; 0: RollShare
 
         public Ghost(Aircraft a, bool mine)
         {
@@ -139,7 +140,7 @@ namespace AllTheCircles.Gens.P12
         {
             float c = SimMath.Clamp(Vector3.Dot(U, lift), -1f, 1f);
             if (c > 0.9999f) { U = lift; return; }
-            float angle = Quick.Acos(c), most = Jet.Roll * RollShare * dt;
+            float angle = Quick.Acos(c), most = Jet.Roll * (RollBy > 0f ? RollBy : RollShare) * dt;
             if (angle <= most) { U = lift; return; }
             Vector3 side = lift - U * c;
             side = side.LengthSquared() > 1e-8f ? Vector3.Normalize(side) : Vector3.Cross(F, U);
