@@ -245,6 +245,7 @@ namespace AllTheCircles.Gens.D12
             // Stay out of the SAM sites' reach. With a missile about to hit, dodging it comes first.
             float push = SamPush(w, me, out Vector3 home);
             if (me.Incoming != null && me.IncomingTime < Cfg.Now.BotDefendTime) push *= 0.3f;
+            push *= push >= 1f ? Cfg.Now.SamLast : Cfg.Now.SamShy;
             if (push > 0f)
             {
                 desired = SimMath.SafeNormalize(Vector3.Lerp(desired, home + new Vector3(0, desired.Y, 0), push), home);
