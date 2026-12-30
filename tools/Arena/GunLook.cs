@@ -10,7 +10,7 @@ namespace AllTheCircles.Arena
     /// <summary>How A uses its gun chances: for each distance, the time with the nose within so many degrees of the aim point, the share of it firing, and the hits.</summary>
     static class GunLook
     {
-        static readonly float[] Off = { 0.25f, 0.5f, 1, 2, 4, 8, 15 }, Far = { 150, 300, 500, 800, 1200 };
+        static readonly float[] Off = { 0.25f, 0.5f, 1, 2, 4, 8, 15 }, Far = { 152, 300, 450, 610, 800, 1200 };
         public static void Run(Entrant a, Entrant b, string jets, int seeds, int from, Terrain terrain)
         {
             var bouts = new List<Bout>();
