@@ -15,6 +15,16 @@ namespace AllTheCircles.Tests
             Assert.That(new BotBrain(1).Level, Is.SameAs(BotLevels.Medium), "a bot nobody set");
         }
 
+        /// <summary>The player's autopilot asks for the same numbers a bot does: a bot that has thought must not leave its own behind.</summary>
+        [Test]
+        public void ABotLeavesItsNumbersToNobody()
+        {
+            var w = MatchSetup.Create(new MatchStart { Seed = 3, TeamSize = 1, Level = 2 }, null);
+            w.Tick(SimConfig.Dt);
+            Assert.That(BotNumbers.Now.GroundLead, Is.EqualTo(new BotNumbers().GroundLead));
+            Assert.That(BotNumbers.Now.ForDuel, Is.Null);
+        }
+
         /// <summary>Only Hard has the evolved numbers and looks ahead; the others fly by SimConfig's.</summary>
         [Test]
         public void OnlyHardLooksAhead()

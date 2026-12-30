@@ -298,12 +298,16 @@ namespace AllTheCircles.Sim
 
     public static class BotLevels
     {
+        /// <summary>For children and first flights (owner, 2026-12-30): gentle turns, a loose aim, seldom a missile and seldom flares.</summary>
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+            Name = "Easy", GunCone = 2f, GunDelay = 0.8f, Wobble = 6f, MaxG = 3f, LimiterOff = false, MissileThink = 20f, LooksAway = 3f, FlareChance = 0.1f,
         };
-        /// <summary>The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy).</summary>
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        /// <summary>
+        /// The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy), but for the early
+        /// defense against missiles, which stays Hard's alone (owner, 2026-12-28).
+        /// </summary>
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
         /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
