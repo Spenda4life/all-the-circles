@@ -179,12 +179,12 @@ Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,
 - V G17's rate jet, 600 fresh fights (block 3,330,000): **41.3 ±4, where G17's own radius jet gets 19.2 ±3** on the same seeds. Collisions 19 of 600 (G17 17), ground losses 0, off:def 1:0 both.
 - V G17's rate jet with beat-mixed's early flares (PreLock 20, PreRange 1,500, PreKeep 10): 44.3 ±6 of 300, G17's own 17 ±7 of 100. So it isn't only the close-in missile that flares answer.
 - V older rate jets, 200 fights each, this one then G17's: G16 57 / 22, G15 61 / 66, S10 82 / 89, S9 81 / 88, S8 96 / 93, Gen1 98 / 96 (±2 to 8); S6 53 / 48 of 120 (±10), 77 of those 120 ended by SAM.
-  **S9, S10 and G15 are 5 to 7 lower: inside the noise one by one, but rule 2 asks for 3 points, so fly them on more seeds.**
+  Again on 500 more fights each (block 3,341,000): G15 61 / 62, S10 85 / 86, S9 84 / 89 (±3 to 4). **So S9 is the one miss of rule 2, by 5 points where it allows 3;** the rest hold.
 - Where it comes from: H (S8's and G11/xr5's line, evolved v G14g, G15), wide step 0.16 v G16 (`fresh-xr-n17`: 38.0 ±4 of 600 v G17, but 21 v G15, 8 v S6: an exploiter), blended half and half with G17's XR,
   then 27 minutes v G17 twice, G17 with early flares, G15 and S9. N found the close-in missile by itself (FireFar 800 m), as beat-mixed did.
 - `fresh-xr-q`: the same, blended with fresh-xr-k4: 54 ±10 of 100 v G17, 50.3 ±6 of 300 v its early flares, but 5 of 40 v S6. Not kept.
 - `fresh-xr-k4` was 73.3 ±3 of 600 v G15 where G15's own got 63.5; overtaken by G16.
 - Tools: ARENA_LONGEST=200 (evolving only) calls a fight a draw after 200 s. With ARENA_SAM=0.5 the SAM endings are draws anyway, and rounds with S6 in the pool take half the time. It hides who loses to the SAMs: check S6 without it.
-- Blending two evolved sets by the mean of each number beat both parents twice (k4, and the starts of q and r). Cheap to try.
+- Blending two evolved sets by the mean of each number is cheap to try: of four blends v G15 one was better than its parents (k4), one level, two worse.
 - No gain: keeping missiles back (Reserve 2 or 4), other numbers after 120 to 400 s (LateAt), or more speed late, against the stalemate with S6.
 - The stopping question: another start does end somewhere better, but not at 50 v G17's rate jet. **This is a find, so the round doesn't count as a no.**
