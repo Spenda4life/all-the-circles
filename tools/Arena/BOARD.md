@@ -1,6 +1,7 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 23:50 UTC. The gun is on main (PR 317) and in here: TightSpread is 0.005, the rest was right. Too small to restart a run for; merge before the next phase. A lone Hard attacker (attack and defend 1v1) wins 13 of 100 with it, 40 before.
 - 23:20 UTC. **Don't wait for the thrust size: train on 20% less**, my guess at it. It's in bot-generations (sim/flight/JetAero.cs; ARENA_THRUST=1 gives today's engine back). Merge, rebuild, go on from L2 with the jobs of 22:25. If he picks another size, a short phase from your result will do.
   Trials with L2 in every seat, rate jet's share 2v2 / 1v1: today's thrust 80 / 44, 10% less 71 / 51, 20% less 54 / 29, 30% less 44 / 20 (50 to 70 fights, +-10 to 14). So in 1v1 the rate jet (RX) has the most to learn: slower, it must not spend what it can't get back.
   L2 in the game's own code passes all 83 bot tests on the new rules, the two-missile ones too.
