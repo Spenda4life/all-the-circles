@@ -4,7 +4,7 @@ using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.TP3
+namespace AllTheCircles.Gens.P6
 {
     /// <summary>What a pilot knows of a jet type by heart: how much lift and drag each angle of attack gives, and its engine.</summary>
     public sealed class JetSense
@@ -164,7 +164,7 @@ namespace AllTheCircles.Gens.TP3
     /// Looking ahead: each of a pilot's moves flown a few seconds on in the head, against an enemy that goes on as it is and one
     /// that turns to fight, and the one that comes out best is flown. What "best" weighs is <see cref="Cfg"/>'s.
     /// </summary>
-    public sealed partial class Foresight
+    public sealed class Foresight
     {
         /// <summary>The moves: three pursuits, eight full pulls round the clock, four at the pull the engine holds, leaving, chasing no harder than the engine holds, and five with the limiter off.</summary>
         public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload, Keep, OverLead, Over0, Over90, Over180, Over270 }
@@ -172,10 +172,10 @@ namespace AllTheCircles.Gens.TP3
         private struct Weights
         {
             public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
-            public Weights(Cfg c, Aircraft me, Aircraft foe)
+            public Weights(Cfg c, in Ghost me, in Ghost foe)
             {
-                Vector3 to = foe.Position - me.Position;
-                float s = (SimMath.Angle(foe.Forward, -to) - SimMath.Angle(me.Forward, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
+                Vector3 to = foe.P - me.P;
+                float s = (SimMath.Angle(foe.Nose, -to) - SimMath.Angle(me.Nose, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
                 float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
                 float By(float o, float d) => 1f + (o - 1f) * off + (d - 1f) * def;
                 Angle = c.WAngle * By(c.OffAngle, c.DefAngle); Range = c.WRange * By(c.OffRange, c.DefRange);
@@ -203,28 +203,80 @@ namespace AllTheCircles.Gens.TP3
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = w.Surface(me.Position);
-            _k = new Weights(c, me, foe);
+            _k = new Weights(c, m0, f0);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
-            FlyOthers(n, c.PlanStep);
+            if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
-            for (int i = 0; i < Moves; i++) { _calm[i] = i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, false, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
+            for (int i = 0; i < Moves; i++) { _calm[i] = i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, _path, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             for (int k = 0; k < Math.Min(Moves, (int)c.PlanDeep); k++)
             {
                 int i = _order[k];
                 if (_calm[i] == float.MinValue) break;
-                float a = _calm[i], b = Look(w, m0, f0, (Move)i, true, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
-                float v = (a + b) * 0.5f * (1f - c.PlanWary) + Math.Min(a, b) * c.PlanWary;
+                float a = _calm[i];
+                _then = Move.Keep; _useThen = false;
+                if (c.PlanThen > 0f && k < (int)c.PlanThen) Follow(w, m0, f0, (Move)i, c, ground, ref a, same && (Move)i == Best ? c.PlanKeep : 0f);
+                float b = Look(w, m0, f0, (Move)i, null, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                float mean = (a + b) * 0.5f, least = Math.Min(a, b);
+                if (c.FoeThinks > 0f)
+                {
+                    float t = Look(w, m0, f0, (Move)i, _theirs, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                    mean = (a + b + t * c.FoeThinks) / (2f + c.FoeThinks);
+                    least = Math.Min(least, t);
+                }
+                _useThen = false;
+                float v = mean * (1f - c.PlanWary) + least * c.PlanWary;
                 if (v > top) { top = v; best = (Move)i; }
             }
             Value = top;
             return Best = best;
         }
 
-        private float Look(World w, Ghost me, Ghost foe, Move mv, bool fights, Cfg c, float ground)
+        /// <summary>What to do after the first move: the best of a few second moves, against the enemy we expect; the rest of the looks at this move use it.</summary>
+        private void Follow(World w, in Ghost m0, in Ghost f0, Move mv, Cfg c, float ground, ref float calm, float keep)
+        {
+            var path = c.FoeThinks > 0f ? _theirs : _path;
+            float top = Look(w, m0, f0, mv, path, null, c, ground); // as it was: on to the lead
+            Move best = Move.Lead; bool found = false;
+            foreach (var t in Second)
+            {
+                if (t == mv) continue;
+                _then = t; _useThen = true;
+                float v = Look(w, m0, f0, mv, path, null, c, ground);
+                if (v > top) { top = v; best = t; found = true; }
+            }
+            _then = best; _useThen = found;
+            if (found) calm = Look(w, m0, f0, mv, _path, null, c, ground) + keep;
+        }
+        private static readonly Move[] Second = { Move.Keep, Move.Lag, Move.HighYoYo, Move.LowYoYo, Move.Pull0, Move.Pull90, Move.Pull180, Move.Pull270, Move.Extend };
+        private Move _then; private bool _useThen;
+
+        /// <summary>
+        /// What a good pilot over there would do now: the best of its own moves, by what we would weigh in its seat, against us
+        /// going on with ours.
+        /// </summary>
+        private void GuessTheirs(World w, in Ghost m0, in Ghost f0, Move ours, Cfg c, float ground)
+        {
+            var kept = _k;
+            Look(w, m0, f0, ours, _path, _ours, c, ground);
+            _k = new Weights(c, f0, m0);
+            Move best = Move.Lead; float top = float.MinValue;
+            foreach (var mv in Theirs)
+            {
+                float v = Look(w, f0, m0, mv, _ours, null, c, ground);
+                if (v > top) { top = v; best = mv; }
+            }
+            Look(w, f0, m0, best, _ours, _theirs, c, ground);
+            _k = kept;
+        }
+        private static readonly Move[] Theirs = { Move.Lead, Move.Keep, Move.Lag, Move.Pull0, Move.Pull45, Move.Pull90, Move.Pull180, Move.Pull270, Move.Pull315, Move.Extend };
+        private readonly Ghost[] _ours = new Ghost[64], _theirs = new Ghost[64];
+
+        /// <summary>How a move comes out against an enemy on <paramref name="path"/>, or with none, one that turns to fight; the way flown goes into <paramref name="record"/>.</summary>
+        private float Look(World w, Ghost me, Ghost foe, Move mv, Ghost[] path, Ghost[] record, Cfg c, float ground)
         {
             float dt = c.PlanStep, sum = 0f, weight = 0f, fade = 1f, keep = MathF.Exp(-dt / c.PlanFade);
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
@@ -232,16 +284,17 @@ namespace AllTheCircles.Gens.TP3
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
-                if (fights)
+                Apply(ref me, foe, i < first ? mv : _useThen ? _then : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
+                if (path == null)
                 {
                     float dd = to.Length();
                     foe.Toward(SimMath.SafeNormalize(-to + me.V * Math.Min(dd / 900f, 1f), foe.F), foe.Jet.MaxG, foe.Speed < foe.Best, dt);
                 }
-                else foe = _path[i];
+                else foe = path[i];
+                if (record != null) record[i] = me;
                 if (i % 4 == 3) ground = w.Surface(me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
-                sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f));
+                sum += fade * Judge(me, foe, c);
                 weight += fade;
                 fade *= keep;
             }

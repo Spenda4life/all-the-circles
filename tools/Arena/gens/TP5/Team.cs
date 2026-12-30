@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP3
+namespace AllTheCircles.Gens.TP5
 {
     /// <summary>
     /// Team play. It reads only what the game's bots and players have: where teammates are and where they point, and the
@@ -70,10 +70,10 @@ namespace AllTheCircles.Gens.TP3
         }
 
         /// <summary>How much this enemy is worth going for to a team: below 1, more. Multiplies the score of the pick.</summary>
-        private float Worth(World w, Aircraft me, Aircraft t)
+        private float TeamWorth(World w, Aircraft me, Aircraft t)
         {
             var c = Cfg.Now;
-            float k = 1f, mine = Claim(me, t);
+            float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
             foreach (var m in w.Aircraft)
             {
@@ -147,9 +147,23 @@ namespace AllTheCircles.Gens.TP3
         /// <summary>Tells the look ahead of the other enemies near: their noses count too.</summary>
         private void SeeOthers(World w, Aircraft me, Aircraft target)
         {
-            _ahead.Others = 0;
+            _ahead.Others = _ahead.Mates = 0;
+            _ahead.Busy = 0f;
             var c = Cfg.Now;
-            if (!_team || c.TeamSee <= 0f) return;
+            if (!_team) return;
+            if (c.TeamHelp > 0f || c.TeamBusy > 0f)
+            {
+                float mine = SimMath.Angle(target.Forward, me.Position - target.Position);
+                foreach (var m in w.Aircraft)
+                {
+                    if (!m.Alive || m.Team != me.Team || m == me) continue;
+                    Vector3 to = m.Position - target.Position;
+                    if (to.Length() > 4000f) continue;
+                    if (SimMath.Angle(target.Forward, to) < Math.Min(mine, 1f)) _ahead.Busy = c.TeamBusy;
+                    if (c.TeamHelp > 0f && LooksOn(w, m) == target) _ahead.AddMate(new Ghost(m, false));
+                }
+            }
+            if (c.TeamSee <= 0f) return;
             foreach (var id in me.KnownContacts)
             {
                 var e = w.Get(id);
@@ -164,7 +178,13 @@ namespace AllTheCircles.Gens.TP3
         private const int MostOthers = 3;
         public int Others;
         private readonly Ghost[] _others = new Ghost[MostOthers];
-        private readonly Ghost[,] _otherPaths = new Ghost[MostOthers, 64];
+        private readonly Ghost[,] _otherPaths = new Ghost[MostOthers, 64], _matePaths = new Ghost[MostOthers, 64];
+        /// <summary>Teammates on the same enemy, and how far (0 to 1) to believe that enemy is minding one of them, not us.</summary>
+        public int Mates;
+        public float Busy;
+        private readonly Ghost[] _mates = new Ghost[MostOthers];
+
+        public void AddMate(in Ghost g) { if (Mates < MostOthers) _mates[Mates++] = g; }
 
         public void AddOther(in Ghost g) { if (Others < MostOthers) _others[Others++] = g; }
 
@@ -176,6 +196,32 @@ namespace AllTheCircles.Gens.TP3
                 var g = _others[k];
                 for (int i = 0; i < n; i++) { g.Fly(g.Load, false, dt); _otherPaths[k, i] = g; }
             }
+            for (int k = 0; k < Mates; k++)
+            {
+                var g = _mates[k];
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 to = _path[i].P - g.P;
+                    g.Toward(SimMath.SafeNormalize(to + (_path[i].V - g.V) * Math.Min(to.Length() / 1000f, 2f), g.F), g.Jet.MaxG, g.Speed < g.Best, dt);
+                    _matePaths[k, i] = g;
+                }
+            }
+        }
+
+        /// <summary>What the enemy gives our teammates where our move takes it: turn it into their guns.</summary>
+        private float JudgeHelp(in Ghost foe, int i, Cfg c)
+        {
+            float v = 0f;
+            for (int k = 0; k < Mates; k++)
+            {
+                ref readonly Ghost m = ref _matePaths[k, i];
+                Vector3 to = foe.P - m.P;
+                float d = Math.Max(to.Length(), 1f);
+                Vector3 nose = m.Nose;
+                if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
+                v += _k.Lock * Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d));
+            }
+            return v * c.TeamHelp;
         }
 
         /// <summary>What a moment is worth against the others: their guns and seekers on us, and ours on them.</summary>
@@ -191,7 +237,7 @@ namespace AllTheCircles.Gens.TP3
                 float a = Quick.Acos(Vector3.Dot(mine, dir)), b = Quick.Acos(-Vector3.Dot(theirs, dir));
                 v -= c.TeamWary * _k.Angle * (1f - b / MathF.PI) / (1f + d / c.PlanNear);
                 if (d < 1500f) v += c.TeamPrey * _k.Gun * Gun(me, o, mine, d, c) - c.TeamGunned * _k.Threat * Gun(o, me, theirs, d, c);
-                v += c.TeamPrey * _k.Lock * Lock(a, b) - c.TeamLocked * Lock(b, a);
+                v += c.TeamPrey * _k.Lock * Lock(a, b) - 0.2f * c.TeamLocked * _k.Threat * Lock(b, a);
             }
             return v;
         }
@@ -206,6 +252,7 @@ namespace AllTheCircles.Gens.TP3
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
         public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
         public bool OwnBurner = false, OwnRear = false; // on the burner; no fight until behind their wing line
+        public float TeamAngle = 0f;         // more for one ahead of us than behind
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
         public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)
         public float TeamFocus = 1f;         // for each teammate on it (below 1: gang up)
@@ -219,7 +266,9 @@ namespace AllTheCircles.Gens.TP3
         // In the look ahead: the other enemies inside TeamSee, 0 for none
         public float TeamSee = 0f;
         public float TeamWary = 0f;          // x WAngle: their noses toward us
-        public float TeamGunned = 1f, TeamLocked = 0.3f; // x WThreat: their guns on us; their seekers on us
+        public float TeamGunned = 1f, TeamLocked = 1f; // x WThreat: their guns on us; x a fifth of it: their seekers
         public float TeamPrey = 0f;          // x WGun, WLock: ours on them
+        public float TeamHelp = 0f;          // x WGun, WLock: a teammate's gun and seeker on the one we both fight, as our move turns it
+        public float TeamBusy = 0f;          // 0 to 1: how far to take an enemy with its nose on a teammate as not minding us
     }
 }
