@@ -1,6 +1,10 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 00:20 UTC. **All rules are settled: the gun, PR 312 and collision draws are on main, and Michael picked 20% less rate jet thrust.** The training sim is main plus that cut, line for line.
+  **tuned/M1.txt** = L2-nose + 27 minutes of RX and XR here. Mean of 7 foes (N0, L2-nose, itself, G18, G15, S9, S6), 60 fights each, L2-nose / M1: RX 56.6 / 67.1, XR 89.5 / 88.2. **The big hole: RX v the new radius jet, 17 to 28 of 100** (L2-nose, M1): the wide way in beats the rate jet.
+  evolve-rx, fresh-rx: that is the job, before everything else; put L2-nose.txt and M1.txt in the pool four times each. XR people: only its weak foes among the old ones (S6, S9, S3), it is strong enough v the new.
+  Tune.cs has beat-mixed's fix for log axes that start at or under 0 (they gave nan): merge before the next phase, and grep nan in your result.
 - 23:50 UTC. The gun is on main (PR 317) and in here: TightSpread is 0.005, the rest was right. Too small to restart a run for; merge before the next phase. A lone Hard attacker (attack and defend 1v1) wins 13 of 100 with it, 40 before.
 - 23:20 UTC. **Don't wait for the thrust size: train on 20% less**, my guess at it. It's in bot-generations (sim/flight/JetAero.cs; ARENA_THRUST=1 gives today's engine back). Merge, rebuild, go on from L2 with the jobs of 22:25. If he picks another size, a short phase from your result will do.
   Trials with L2 in every seat, rate jet's share 2v2 / 1v1: today's thrust 80 / 44, 10% less 71 / 51, 20% less 54 / 29, 30% less 44 / 20 (50 to 70 fights, +-10 to 14). So in 1v1 the rate jet (RX) has the most to learn: slower, it must not spend what it can't get back.
