@@ -138,7 +138,8 @@ namespace AllTheCircles.Sim
         public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
         public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
         public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
-        private const float AimNose = 15f * SimMath.Deg2Rad, AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
+        public const float AimNose = 15f * SimMath.Deg2Rad;  // this far off the lead it lets go
+        private const float AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
 
         /// <summary>How fast the gun locks on, 0..1 of the best: near, behind, and with the nose near the lead. Angles in radians.</summary>
         public float AimBuild(float range, float offTail, float offLead) =>

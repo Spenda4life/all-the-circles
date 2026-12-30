@@ -531,7 +531,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// The gun locks on by itself while its jet stays in position: close, behind and with the nose near the lead. It holds
-        /// one enemy, the one it is best placed on, until that lock has run out.
+        /// one enemy, the one it is best placed on, until that lock has run out or the nose leaves it.
         /// </summary>
         private void UpdateGunLock(Aircraft a, float dt)
         {
@@ -554,7 +554,8 @@ namespace AllTheCircles.Sim
                 a.GunLockId = on;
                 a.GunLock = a.GunLock < top ? Math.Min(top, a.GunLock + best * step) : Math.Max(top, a.GunLock - step);
             }
-            else if (Get(a.GunLockId) is not { Alive: true }) a.GunLock = 0f;
+            // Dead, or the nose has gone elsewhere: let go at once, so the rounds and the pip are free for the next one.
+            else if (Get(a.GunLockId) is not { Alive: true } held || SimMath.Angle(a.Forward, GunLead(a, held, out _)) >= GunDef.AimNose) a.GunLock = 0f;
             else a.GunLock = Math.Max(0f, a.GunLock - dt / g.AimTime);
             if (a.GunLock <= 0f) a.GunLockId = -1;
         }

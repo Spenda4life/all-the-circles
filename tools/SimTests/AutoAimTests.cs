@@ -47,5 +47,24 @@ namespace AllTheCircles.Tests
             Assert.That(me.GunLock, Is.Zero);
             Assert.That(them.Health, Is.EqualTo(them.Def.Health));
         }
+
+        [Test]
+        public void SwingingTheNoseToAnotherJetFreesTheGunAtOnce()
+        {
+            var w = new World(1);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 0f, new FixedPilot());
+            var first = T.Jet(w, 1, me.Position + new Vector3(0, 0, Near), SimMath.Forward, 0f);
+            var to = SimMath.Yaw(SimMath.Forward, 30f * SimMath.Deg2Rad);
+            var second = T.Jet(w, 1, me.Position + to * Near, to, 0f);
+            foreach (var a in new[] { me, first, second }) a.Frozen = true;
+            me.Rotation = first.Rotation = SimMath.LookRotation(SimMath.Forward, SimMath.Up);
+            second.Rotation = SimMath.LookRotation(to, SimMath.Up);
+            T.Run(w, 3f);
+            Assert.That(me.GunLockId, Is.EqualTo(first.Id));
+            me.Rotation = SimMath.LookRotation(to, SimMath.Up);
+            T.Run(w, 0.1f);
+            Assert.That(me.GunLockId, Is.EqualTo(second.Id));
+            Assert.That(me.GunLock, Is.LessThan(0.2f));
+        }
     }
 }
