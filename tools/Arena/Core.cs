@@ -95,16 +95,26 @@ namespace AllTheCircles.Arena
 
         private static Func<int, Settings, IBot> Factory(string gen)
         {
-            if (gen == "sim") return (seed, _) => new SimBot(seed);
+            if (gen == "sim") return (seed, _) => new SimBot(seed, BotLevels.Hard);
+            if (BotLevels.All.FirstOrDefault(l => l.Name == gen) is { } level) return (seed, _) => new SimBot(seed, level); // the game's own Easy, Medium, Hard
+            if (gen is "Chase" or "Rookie") return (seed, _) => new Person { Pilot = (gen == "Chase" ? Harness.Chase.Player() : Harness.Chase.NewPlayer()).Seeded(seed) };
             var t = Assembly.GetExecutingAssembly().GetType($"AllTheCircles.Gens.{gen}.Entry") ?? throw new ArgumentException($"no generation {gen}");
             return (Func<int, Settings, IBot>)Delegate.CreateDelegate(typeof(Func<int, Settings, IBot>), t.GetMethod("Make"));
         }
 
-        /// <summary>The bot in sim/ as it stands, Hard: to check a frozen copy against.</summary>
+        /// <summary>A stand-in for a person (BalanceHarness/Chase.cs).</summary>
+        private sealed class Person : IBot
+        {
+            public IPilot Pilot;
+            public Role Role { get; set; }
+            public void Think(World w, Aircraft a, float dt, ref ControlInput i) => Pilot.Think(w, a, dt, ref i);
+        }
+
+        /// <summary>The bot in sim/ as it stands: to check a frozen copy against, or to measure the game's levels.</summary>
         private sealed class SimBot : IBot
         {
             private readonly BotBrain _b;
-            public SimBot(int seed) { _b = new BotBrain(seed) { Level = BotLevels.Hard }; }
+            public SimBot(int seed, BotLevel level) { _b = new BotBrain(seed) { Level = level }; }
             public Role Role { get => _b.Role; set => _b.Role = value; }
             public void Think(World w, Aircraft a, float dt, ref ControlInput i) => _b.Think(w, a, dt, ref i);
         }
