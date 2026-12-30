@@ -2587,6 +2587,6 @@ A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kil
 
 The kills in the 1,900 ft column behind the weaving jet come at about 1,550 ft on average: it drifts closer.
 
-**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 58 / 80 / 24% before, 58 / 83 / 25% after (goals 50 / 70 / 30). Not rebalanced.
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 25% before (with full awareness within 2 NM), 53 / 85 / 26% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 61, replay version 44.
