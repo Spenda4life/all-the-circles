@@ -62,8 +62,8 @@ namespace AllTheCircles.Gens.P12
             {
                 if (i < on) g.Toward(desired, Math.Min(maxG, g.Jet.MaxG), true, dt);
                 // Climbing well enough it eases to a straight climb: a loop is not a way out.
-                else if (g.F.Y > 0.45f) g.Toward(SimMath.SafeNormalize(SimMath.SafeNormalize(SimMath.Flat(g.F), g.F) + new Vector3(0f, 0.45f, 0f), g.F), g.Jet.MaxG, true, dt);
-                else g.Pull(Lift(g.F, lean), g.Jet.MaxG, true, dt);
+                else if (g.F.Y > 0.45f) { g.Over = false; g.Toward(SimMath.SafeNormalize(SimMath.SafeNormalize(SimMath.Flat(g.F), g.F) + new Vector3(0f, 0.45f, 0f), g.F), g.Jet.MaxG, true, dt); }
+                else { g.Over = c.GroundOver; g.Pull(Lift(g.F, lean), c.GroundOver ? g.Jet.OverG : g.Jet.MaxG, true, dt); }
                 least = Math.Min(least, g.P.Y - w.Surface(g.P));
                 if (least < c.GroundMiss * 0.2f && i > on + 12) break;
             }
