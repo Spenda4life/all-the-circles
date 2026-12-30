@@ -127,6 +127,8 @@ namespace AllTheCircles.Sim
         public float BotFieldClearance = SimConfig.BotFieldClearance;
         public float BotFieldTurnBack = SimConfig.BotFieldTurnBack;
         public float BotFieldThreat = SimConfig.BotFieldThreat;
+        public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
+        public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
         public float BotFieldThreatAngle = SimConfig.BotFieldThreatAngle;
         public float BotFieldFight = SimConfig.BotFieldFight;
         public float BotFieldJoin = SimConfig.BotFieldJoin;
@@ -295,6 +297,7 @@ namespace AllTheCircles.Sim
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
+        public float FightOnSam = -1f;     // the same for a missile from a SAM site, whose lock grows with each one it sends (below 0: as FightOn)
         public float BreakSpeed = 0.9f;    // x the best turn speed
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
