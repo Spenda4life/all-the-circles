@@ -185,3 +185,6 @@ P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newg
   87.7 to 93.0. 200 each: v S11 77.0 to 86.5, v Gen1 99.0 to 99.5. Against itself (400): 5 collisions, 1 lost to the ground. So few numbers with one job found what 30 to 60 at a time did not.
 - A hole in G14's XR, not from this change: 200 fights each v S6's rate jet 39.0 ±7.6 (this one 38.5) and v P3's 41.5 ±7.0 (36.5). About 190 of 200 of them end by the SAM sites, not by a gun: neither side gets a kill.
 - The same 16 numbers in the other pairings, 300 each: RX 38.7 (36.0 without), RR 60.0 ±5.9 but 15 collisions, XX 40.0. They don't carry over as they are.
+- RX pass.axes v G14-xrpass: stopped unjudged after a part of its 18 min, because the gun changed again.
+- The fights with no kill (G14 or G14-xrpass in the radius jet v S6 or P3 in the rate jet), three traced or partly: the radius jet sits 1,300 to 1,500 m behind the rate jet, 90 to 130 deg off its nose, both turning, and
+  comes no closer until the SAM sites end it; all its missiles went in the first 80 s, beaten.
