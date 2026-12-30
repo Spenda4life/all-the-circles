@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.T12
 {
     /// <summary>
     /// Basic fighter maneuvers: who is behind whom, and what a pilot does about it. Behind (Off): pursuit ahead of or behind the
