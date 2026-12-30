@@ -1,0 +1,16 @@
+base T12@/tmp/w/S9.txt:TeamAvoidTime=2
+against P12@/tmp/w/S9.txt
+front/rate OwnTrailRadius=2500
+front/radius OwnTrailRate=2500
+high/rate OwnHighRate=2000
+high/radius OwnHighRadius=2000
+speed/rate OwnSpeedRate=400
+speed/radius OwnSpeedRadius=280
+commit/rate OwnCommitRate=7000
+commit/radius OwnCommitRadius=7000
+rate/other TeamOtherRate=0.6
+rate/same TeamOtherRate=1.6
+radius/other TeamOtherRadius=0.6
+radius/same TeamOtherRadius=1.6
+wary TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+lockany TeamLockAny=0.15
