@@ -1420,6 +1420,7 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Playing && Player.Alive)
             {
                 if (InputReader.ActPressed(Bind.NextTarget)) CycleDesignation();
+                if (!TsdLarge && InputReader.ActPressed(Bind.GunVersion)) NextGunVersion();
                 if (!TsdLarge && InputReader.ActPressed(Bind.LookAtTarget))
                 {
                     if (DesignatedId < 0) CycleDesignation(); // nothing designated: take the nearest, then hold on it
@@ -1432,6 +1433,16 @@ namespace AllTheCircles.Game
                 if (InputReader.ActPressed(Bind.TimeWarp) && !Online) TimeScale = TimeScale > 1f ? 1f : 4f;
                 if (InputReader.ActPressed(Bind.NextJet) || SpectateTarget == null || !SpectateTarget.Alive) CycleSpectate();
             }
+        }
+
+        /// <summary>Close-guns experiment: the next gun to try, saved like any F1 value. Online the host's from the start of the match is everyone's.</summary>
+        private void NextGunVersion()
+        {
+            if (Online) { ShowToast("PICK THE GUN BEFORE AN ONLINE MATCH", Hud.Amber); return; }
+            var g = WeaponDefs.Gun;
+            g.Version = (g.Version + 1) % GunDef.Versions.Length;
+            _dev.Save();
+            ShowToast(GunDef.Versions[g.Version], Hud.HudGreen);
         }
 
         /// <summary>What the airfield has left, 0 to 1.</summary>

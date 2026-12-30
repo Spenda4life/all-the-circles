@@ -10,7 +10,7 @@ namespace AllTheCircles.Game
         PitchUp, PitchDown, RollLeft, RollRight, Burner, SlowDown, LimiterOff,
         LookUp, LookDown, LookLeft, LookRight, ZoomIn, ZoomOut, // the view, the large TSD and the debrief
         // the fight
-        Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help,
+        Gun, Missile, Flares, NextTarget, LookAtTarget, Map, Help, GunVersion,
         // spectating
         NextJet, TimeWarp,
         // menus
@@ -108,6 +108,7 @@ namespace AllTheCircles.Game
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);
             Def(Bind.Map, fight, "Enlarge the TSD / shrink it", Screen.Fly | Screen.Tsd | Screen.Dead, /* named Map in saved keybinds */ K(Key.M), no, PadButton.Y);
             Def(Bind.Help, fight, "Tips on or off", Screen.Fly, K(Key.H), no, PadButton.Back);
+            Def(Bind.GunVersion, fight, "Next gun to try (experiment)", Screen.Fly, K(Key.Key4), no);
             Def(Bind.Pause, menu, "Esc menu (every screen)", Screen.All, K(Key.Escape), no, PadButton.Start);
             Def(Bind.NextJet, spec, "Next jet", Screen.Dead, K(Key.F), no, PadButton.A);
             Def(Bind.TimeWarp, spec, "×4 speed", Screen.Dead, K(Key.T), no, PadButton.X);

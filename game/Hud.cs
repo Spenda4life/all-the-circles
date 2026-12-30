@@ -828,6 +828,7 @@ namespace AllTheCircles.Game
             }
             DrawLockArc(me);
             DrawStores(me);
+            if (view.Live) Text(R(20 * _scale, H - 122 * _scale, 520 * _scale, 26 * _scale), $"Gun {WeaponDefs.Gun.Version + 1}/{GunDef.Versions.Length}: {GunDef.Versions[WeaponDefs.Gun.Version]}{(Root.Online ? "" : $" · {InputReader.Prompt(Bind.GunVersion)}: next")}", _small.With(Amber));
             DrawTsd(w, me);
             DrawWarnings(w, me);
             // Close enough to a teammate that the ground radar shows us as one (owner's ask, 2026-12-22), or tight enough that a jet's does too. A missile warning takes its place.
@@ -940,21 +941,34 @@ namespace AllTheCircles.Game
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
             SVec3 aim;
-            float good = 1200f, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
+            var gun = WeaponDefs.Gun;
+            float good = gun.Version == 0 ? 1200f : gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
             if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
             {
                 aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);
                 good = 1800f;
                 off = Mathf.Atan(0.6f * g.Radius / Mathf.Max(best, 1f));
             }
+            else if (gun.AutoAim && me.GunLock > 0f && w.Get(me.GunLockId) is { Alive: true } held)
+            {
+                aim = Gunnery.Aim(me, held, out _);
+                best = SVec3.Distance(me.Position, held.Position);
+            }
             else if (HudView.GunTarget(w, me, out best) is { } t) aim = Gunnery.Aim(me, t, out _);
             else return;
+            // The auto aim's circle is as wide as it bends the rounds: with the nose anywhere in it they go to the lead.
+            float bend = gun.AutoAim ? me.GunLock * gun.AimHelp : 0f;
+            off = Mathf.Max(off, bend);
             if (Project(mePos + aim.G() * _view.AimRange, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < off && best < good;
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
-                Circle(pp, 10 * _scale, c, 2);
+                Vector3 at = mePos + aim.G() * _view.AimRange;
+                float focal = H / 2f / Mathf.Tan(Mathf.DegToRad(Root.Cam.Fov) / 2f), depth = Mathf.Max(Root.Cam.GlobalPosition.DistanceTo(at), 1f);
+                float r = Mathf.Max(10 * _scale, focal * Mathf.Tan(bend) * _view.AimRange / depth);
+                Circle(pp, r, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
+                if (bend > 0f) DrawArc(pp, r + 4 * _scale, -Mathf.Pi / 2f, -Mathf.Pi / 2f + Mathf.Tau * me.GunLock, 48, c, 4 * _scale, true); // full circle: locked on
             }
         }
 

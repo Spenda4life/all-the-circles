@@ -104,6 +104,16 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
+            Add("Gun", "Version (0 today, 1 hard, 2 big, 3 aim, 4 aim + hard)", 0, GunDef.Versions.Length - 1, 1, () => g.Version, v => g.Version = (int)MathF.Round(v));
+            Add("Gun", "Close: full effect inside (NM)", 0.05f, 1, 0.05f, () => g.CloseRange / 1852f, v => g.CloseRange = v * 1852f);
+            Add("Gun", "Close: none from (NM)", 0.1f, 2, 0.05f, () => g.FarRange / 1852f, v => g.FarRange = v * 1852f);
+            Add("Gun", "Harder hits: x damage up close", 1, 10, 0.25f, () => g.CloseDamage, v => g.CloseDamage = v);
+            Add("Gun", "All but today's: x damage far off", 0, 1, 0.05f, () => g.FarDamage, v => g.FarDamage = v);
+            Add("Gun", "Bigger target: x size up close", 1, 4, 0.1f, () => g.CloseHitScale, v => g.CloseHitScale = v);
+            Add("Gun", "Auto aim: bends rounds up to (deg)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
+            Add("Gun", "Auto aim: seconds in position to lock", 0.1f, 5, 0.1f, () => g.AimTime, v => g.AimTime = v);
+            Add("Gun", "Auto aim: fastest within (deg of dead astern)", 5, 180, 5, () => g.AimTail * SimMath.Rad2Deg, v => g.AimTail = v * SimMath.Deg2Rad);
+
             var af = GroundDefs.Airfield;
             Add("Airfield", "Health", 10, 1000, 10, () => af.Health, v => af.Health = v);
             Add("Airfield", "Damage per bomb", 1, 500, 1, () => af.BombDamage, v => af.BombDamage = v);

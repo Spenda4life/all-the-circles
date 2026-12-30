@@ -122,6 +122,40 @@ namespace AllTheCircles.Sim
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
         /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
         public int Rounds = 0;
+
+        // Experiment (owner's ask, 2026-12-30): kills easy up close, nearly none from afar. Which gun is on, and what each one has.
+        public static readonly string[] Versions = { "TODAY'S GUN", "HARDER HITS UP CLOSE", "BIGGER TARGET UP CLOSE", "AUTO AIM", "AUTO AIM + HARDER HITS" };
+        public int Version = 0;
+        public float CloseRange = 370f;     // m (0.2 NM): inside this a round has all its close-in strength...
+        public float FarRange = 740f;       // m (0.4 NM): ...and from here on only FarDamage
+        public float CloseDamage = 4f;      // x Damage, "harder hits": 7 hits kill up close
+        public float FarDamage = 0.2f;      // x Damage, every version but today's: 125 hits kill from afar
+        public float CloseHitScale = 3f;    // x HitScale up close, "bigger target"
+        public float AimHelp = 3f * SimMath.Deg2Rad;   // rounds bend toward the lead by up to this at a full gun lock
+        public float AimTime = 1f;          // s in the best position to a full gun lock, and to lose it once out
+        public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
+        private const float AimNose = 15f * SimMath.Deg2Rad, AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
+
+        public bool HardHits => Version is 1 or 4;
+        public bool BigTarget => Version == 2;
+        public bool AutoAim => Version >= 3;
+
+        /// <summary>1 up close, 0 from <see cref="FarRange"/> on.</summary>
+        private float Closeness(float range) => 1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range);
+
+        /// <summary>How far off its target was when a round this old was fired: the jets' own speed is nearly the same for both.</summary>
+        public float RangeOf(float age) => age * MuzzleSpeed;
+
+        public float DamageAt(float range) => Version == 0 ? Damage : Damage * SimMath.Lerp(FarDamage, HardHits ? CloseDamage : 1f, Closeness(range));
+
+        public float HitScaleAt(float range) => BigTarget ? HitScale * SimMath.Lerp(1f, CloseHitScale, Closeness(range)) : HitScale;
+
+        /// <summary>How fast the gun locks on, 0..1 of the best: near, behind, and with the nose near the lead. Angles in radians.</summary>
+        public float AimBuild(float range, float offTail, float offLead) =>
+            Closeness(range) * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
+
+        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
+        public float WidestSpread => SpreadRadians + (AutoAim ? MathF.Tan(AimHelp) : 0f);
     }
 
     public sealed class FlareDef
