@@ -62,7 +62,7 @@ namespace AllTheCircles.Arena
             void Fly(List<One> who, int seeds)
             {
                 var bouts = new List<Bout>(); var of = new List<One>();
-                foreach (var o in who) { var e = Entrant.Of(gen, SetOf(o.U), "x"); for (int s = 0; s < seeds; s++) foreach (var f in foes) { Card.Add(bouts, e, f, at + s, 1, jets); while (of.Count < bouts.Count) of.Add(o); } }
+                foreach (var o in who) { var e = Entrant.Of(gen, SetOf(o.U), "x"); for (int s = 0; s < seeds; s++) for (int f = 0; f < foes.Count; f++) { Card.Add(bouts, e, foes[f], at + 100_000 * f + s, 1, jets); while (of.Count < bouts.Count) of.Add(o); } }
                 at += seeds;
                 var r = Flier.FlyAll(bouts, terrain, threads);
                 for (int i = 0; i < r.Length; i++) { var o = of[i]; int t = i % 2; o.N++; o.Score += r[i].Score(t); o.Win += r[i].Winner == t ? 1 : r[i].Winner < 0 ? 0.5 : 0; o.Near += r[i].Near[t]; o.Off += r[i].Off[t]; o.Def += r[i].Def[t]; }
