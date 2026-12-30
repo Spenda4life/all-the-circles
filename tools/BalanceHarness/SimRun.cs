@@ -208,6 +208,7 @@ static class SimRun
         public float SameWay, OppositeWay; // seconds inside 3 km with both turning hard the same way round (two-circle or a tail chase) or opposite (one-circle)
         public int FirstTurn;       // the circle the first pass was flown into: +1 two-circle, -1 one-circle, 0 no pass or no clear turn
         public List<string> TurnLog; // measuring only: one line a turn between two meetings
+        public string PosLog;
         public string Probe;        // measuring only: how the jets come round to each other the first time after the pass
         public int WinnerTeam;      // the winner's team (0 or 1), -1 draw: the seat check of a match row
     }
@@ -316,6 +317,7 @@ static class SimRun
             var s = Summarise(res, a, b);
             if (Environment.GetEnvironmentVariable("TRIAL_CSV") is { } csv)
                 File.WriteAllLines(csv + ".turns", res.SelectMany((x, i) => x.TurnLog.Select(l => $"{i},{x.Winner},{l}")));
+            if (Environment.GetEnvironmentVariable("TRIAL_CSV") is { } csv3) File.WriteAllLines(csv3 + ".pos", res.Select(x => FormattableString.Invariant($"{x.Winner},{x.KillType}|{x.PosLog}")));
             if (Environment.GetEnvironmentVariable("TRIAL_CSV") is { } csv2)
                 foreach (var x in res) File.AppendAllText(csv2, FormattableString.Invariant($"{c.Label},{x.Winner},{x.KillType},{x.Length:0.0},{x.Pass:0.0},{x.FirstTurn},{(x.HeadOnGunKill ? 1 : 0)},{x.SameWay:0.0},{x.OppositeWay:0.0}{x.Probe}\n"));
             if (IsMatch(c)) s.Team0Wins = res.Count(f => f.WinnerTeam == 0);
@@ -565,6 +567,13 @@ static class SimRun
         }
     }
 
+    /// <summary>Measuring only: time after the pass, each nose's angle off the other jet, range, each jet's turn seen from above (deg/s, + to the right), speeds.</summary>
+    static void Pos(StringBuilder o, float t, Aircraft[] jet, Vector3 gap)
+    {
+        float Yaw(Aircraft j) => Vector3.Cross(j.Velocity, j.Acceleration).Y / Math.Max(j.Velocity.LengthSquared(), 1f) * SimMath.Rad2Deg;
+        o.Append(FormattableString.Invariant($"{t:0.00},{SimMath.Angle(jet[0].Forward, gap) * SimMath.Rad2Deg:0},{SimMath.Angle(jet[1].Forward, -gap) * SimMath.Rad2Deg:0},{gap.Length():0},{Yaw(jet[0]):0.0},{Yaw(jet[1]):0.0},{jet[0].Speed:0},{jet[1].Speed:0};"));
+    }
+
     [ThreadStatic] static StringBuilder _trace; // measuring only
 
     /// <summary>Flies <paramref name="w"/> to its end and reads the fight. <paramref name="swap"/>: jet 0 is on team 1.</summary>
@@ -572,7 +581,7 @@ static class SimRun
     {
         var f = new Fight { CleanShot = -1, GunHit = -1, FirstSix = -1, Winner = -1, Turned = new float[2], Flown = new float[2] };
         var hold = new float[2];
-        var turns = new Turns();
+        var turns = new Turns(); var pos = new StringBuilder(); float nextPos = 0f;
         string probe = null; var probeHits = new int[2]; var trace = _trace; _trace = null; float nextTrace = 0f; var v0 = new float[2];
         float prevClosing = -1f, passAt = -1f, turnSame = 0f, turnOpp = 0f;
         while (w.State == MatchState.Running)
@@ -618,6 +627,7 @@ static class SimRun
                 }
             }
             turns.Tick(w.Time, jet, gap, closing);
+            if (passAt >= 0f && w.Time >= nextPos) { nextPos = w.Time + 0.25f; Pos(pos, w.Time - passAt, jet, gap); }
             if (gap.Length() < 3000f)
             {
                 float s0 = Vector3.Cross(jet[0].Velocity, jet[0].Acceleration).Y, s1 = Vector3.Cross(jet[1].Velocity, jet[1].Acceleration).Y;
@@ -645,7 +655,7 @@ static class SimRun
         f.WinnerTeam = win;
         f.Probe = probe;
         turns.End();
-        f.TurnLog = turns.Log;
+        f.TurnLog = turns.Log; f.PosLog = pos.ToString();
         if (trace != null) trace.AppendLine(FormattableString.Invariant($"end,{w.Time:0.0},{f.Winner},{f.KillType},{passAt:0.0}"));
         return f;
     }
