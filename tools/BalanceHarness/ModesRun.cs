@@ -14,7 +14,7 @@ namespace AllTheCircles.Harness;
 /// </summary>
 static class ModesRun
 {
-    sealed class Side { public int Down, Jets, Wins, Gun, Missile, Ground, MidAir, Sam, Dropped, Hits, GunHits, Rounds; public double Life, Left, Seconds; }
+    sealed class Side { public int Down, Jets, Wins, Gun, Missile, Ground, MidAir, Sam, Dropped, Hits, GunHits, Rounds, Destroyed, Shot; public double Life, Left, Seconds; }
 
     static void Lost(World w, SimEvent e, Func<Aircraft, Side> of, int seed, string where, List<string> lines)
     {
@@ -67,6 +67,8 @@ static class ModesRun
         s[0].Seconds = w.Time; s[0].Left = w.Airfield.Share;
         bool won = !w.Airfield.Alive || w.Winner == 1 - w.DefendingTeam;
         s[won ? 0 : 1].Wins++;
+        if (!w.Airfield.Alive) s[0].Destroyed++;
+        else if (w.AliveCount(1 - w.DefendingTeam) == 0) s[0].Shot++;
         return s;
     }
 
@@ -76,7 +78,7 @@ static class ModesRun
         foreach (var s in all)
         {
             t.Jets += s.Jets; t.Down += s.Down; t.Wins += s.Wins; t.Gun += s.Gun; t.Missile += s.Missile; t.Ground += s.Ground; t.MidAir += s.MidAir; t.Sam += s.Sam; t.Dropped += s.Dropped;
-            t.Hits += s.Hits; t.GunHits += s.GunHits; t.Rounds += s.Rounds; t.Life += s.Life; t.Left += s.Left; t.Seconds += s.Seconds;
+            t.Hits += s.Hits; t.GunHits += s.GunHits; t.Rounds += s.Rounds; t.Destroyed += s.Destroyed; t.Shot += s.Shot; t.Life += s.Life; t.Left += s.Left; t.Seconds += s.Seconds;
         }
         return t;
     }
@@ -111,7 +113,7 @@ static class ModesRun
         if (!args.Contains("ffa"))
         {
             Console.WriteLine($"\nATTACK AND DEFEND ({matches} matches of two rounds a pairing, seeds from {first}; both rounds counted)");
-            Console.WriteLine("size  attack v defend   attackers win, of 100 | base left  bombs hit/dropped  gun hits  (a round) | attackers: kills  ground  mid-air | defenders: kills  ground  mid-air (of 100 jets) | mean");
+            Console.WriteLine("size  attack v defend   attackers win, of 100 (base destroyed) lost: all shot down | base left  bombs hit/dropped  gun hits  (a round) | attackers: kills  ground  mid-air | defenders: kills  ground  mid-air (of 100 jets) | mean");
             var pairs = new[] { (BotLevels.Medium, BotLevels.Medium), (BotLevels.Hard, BotLevels.Medium), (BotLevels.Medium, BotLevels.Hard), (BotLevels.Hard, BotLevels.Hard) }
                 .Where(p => !args.Any(a => a.Contains('-')) || args.Contains($"{p.Item1.Name}-{p.Item2.Name}".ToLowerInvariant())).ToArray();
             foreach (int n in sizes.Length > 0 ? sizes : new[] { 1, 2, 4 })
@@ -128,7 +130,7 @@ static class ModesRun
                     });
                     Side A = Sum(all.Select(x => x[0])), D = Sum(all.Select(x => x[1]));
                     double R = A.Rounds, share = A.Wins / R;
-                    Console.WriteLine($"{n}v{n}   {a.Name,-6} v {d.Name,-6}  {Err(share, A.Rounds),14}         | {100 * A.Left / R,8:0}%  {A.Hits / R,8:0.00}/{A.Dropped / R,-6:0.00} {A.GunHits / R,9:0.0}             | {100.0 * (A.Gun + A.Missile) / A.Jets,15:0}  {100.0 * A.Ground / A.Jets,6:0.0}  {100.0 * A.MidAir / A.Jets,7:0.0} | {100.0 * (D.Gun + D.Missile) / D.Jets,16:0}  {100.0 * D.Ground / D.Jets,6:0.0}  {100.0 * D.MidAir / D.Jets,7:0.0}               | {A.Seconds / R:0} s");
+                    Console.WriteLine($"{n}v{n}   {a.Name,-6} v {d.Name,-6}  {Err(share, A.Rounds),14} ({100 * A.Destroyed / R,3:0}) {100 * A.Shot / R,14:0}                 | {100 * A.Left / R,8:0}%  {A.Hits / R,8:0.00}/{A.Dropped / R,-6:0.00} {A.GunHits / R,9:0.0}             | {100.0 * (A.Gun + A.Missile) / A.Jets,15:0}  {100.0 * A.Ground / A.Jets,6:0.0}  {100.0 * A.MidAir / A.Jets,7:0.0} | {100.0 * (D.Gun + D.Missile) / D.Jets,16:0}  {100.0 * D.Ground / D.Jets,6:0.0}  {100.0 * D.MidAir / D.Jets,7:0.0}               | {A.Seconds / R:0} s");
                     report.Add("Attack and defend", $"{n}v{n} {a.Name} v {d.Name}", $"{first}-", new Dictionary<string, double> { ["attackersWinPercent"] = 100 * share, ["attackersGround"] = A.Ground, ["defendersGround"] = D.Ground });
                 }
         }

@@ -129,6 +129,7 @@ namespace AllTheCircles.Sim
         public float BotFieldThreat = SimConfig.BotFieldThreat;
         public float BotFieldEscortFrom = 3f; // attackers still flying from which one in three escorts the others
         public float BotFieldAbreast = 0f;    // m between attackers side by side on the way in, no wider than BotFieldFlank in all; 0: always that wide
+        public float BotFieldPress = 0f;      // m from the field within which an attacker with a bomb no longer turns on a defender; with it, one without a bomb fights as an escort does; 0: neither
         public float BotFieldThreatAngle = SimConfig.BotFieldThreatAngle;
         public float BotFieldFight = SimConfig.BotFieldFight;
         public float BotFieldJoin = SimConfig.BotFieldJoin;
@@ -277,6 +278,8 @@ namespace AllTheCircles.Sim
     {
         public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
+        public float PointBlank = 0f;      // m: nearer than this any missile with a lock of PointLock goes, whatever the numbers below say: a second from the pass there is no time to answer it
+        public float PointLock = 20f;
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept
