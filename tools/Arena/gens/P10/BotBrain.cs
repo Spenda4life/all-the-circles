@@ -278,9 +278,11 @@ namespace AllTheCircles.Gens.P10
             if (SimConfig.CollisionScale <= 0f) return false;
             float soonest = Cfg.Now.BotAvoidTime;
             Vector3 push = Vector3.Zero;
+            bool late = Cfg.Now.DodgeMiss > 0f;
             foreach (var o in w.Aircraft)
             {
                 if (o == me || !o.Alive) continue;
+                if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
@@ -299,6 +301,53 @@ namespace AllTheCircles.Gens.P10
             if (push == Vector3.Zero) return false;
             desired = SimMath.SafeNormalize(me.Forward + push * 2f, me.Forward);
             return true;
+        }
+
+        /// <summary>
+        /// Whether to dodge an enemy now, and which way: both paths flown on with the turn each is in, and only if they really meet,
+        /// at the last moment that still makes <see cref="Cfg.DodgeMiss"/> of room. Of pulling harder, letting go and rolling to
+        /// pull away from it, the one that makes the most room.
+        /// </summary>
+        private static bool Dodge(Aircraft me, Aircraft o, ref float soonest, out Vector3 to)
+        {
+            to = default;
+            Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
+            if (p.LengthSquared() > 1500f * 1500f) return false;
+            Vector3 mine = me.Acceleration, theirs = o.Acceleration;
+            float room = Room(p, v, theirs - mine, 0f, default, out float when), want = Cfg.Now.DodgeMiss;
+            if (room >= want || when >= soonest && soonest < Cfg.Now.BotAvoidTime) return false;
+            const float RollLag = 0.35f, PullLag = 0.12f;
+            float pull = Math.Min(Autopilot.LiftG(me, me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
+            Vector3 lift = mine + new Vector3(0, SimMath.G, 0), away = -(p + v * when + (theirs - mine) * (0.5f * when * when));
+            away -= Vector3.Dot(away, me.Forward) * me.Forward;
+            away = away.LengthSquared() > 4f ? Vector3.Normalize(away) : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
+            // What each way out does to our acceleration, and how long it takes to start.
+            Vector3 harder = me.Up * pull - lift, letGo = -lift + new Vector3(0, SimMath.G, 0), roll = away * pull - lift;
+            float early = Cfg.Now.DodgeEarly; // could it still wait this long?
+            // Only ways out on our side of it: theirs is the other one, and two jets that dodge the same way still meet.
+            float Gets(Vector3 extra, float lag) => Vector3.Dot(extra, away) > 0f ? Room(p, v, theirs - mine, lag + early, extra, out _) : 0f;
+            float a = Gets(harder, PullLag), b = Gets(letGo, PullLag), c = Gets(roll, RollLag);
+            float best = Math.Max(a, Math.Max(b, c));
+            if (best >= want) return false; // time yet
+            soonest = when;
+            if (best < room + 1f) best = c; // nothing helps by much: at least roll for it
+            to = best == a ? me.Up : best == b ? new Vector3(0, 0.001f, 0) : away;
+            return true;
+        }
+
+        /// <summary>The closest two jets come in the next seconds, theirs from ours, with an extra acceleration of ours from <paramref name="lag"/> on.</summary>
+        private static float Room(Vector3 p, Vector3 v, Vector3 a, float lag, Vector3 extra, out float when)
+        {
+            float least = float.MaxValue; when = 0f;
+            float close = -Vector3.Dot(p, v), end = close > 0f ? Math.Min(2f, close / Math.Max(v.LengthSquared(), 1f) * 1.5f + 0.1f) : 0.6f;
+            const int Steps = 24;
+            for (int i = 0; i <= Steps; i++)
+            {
+                float t = end * i / Steps, u = Math.Max(0f, t - lag);
+                float d = (p + v * t + a * (0.5f * t * t) - extra * (0.5f * u * u)).LengthSquared();
+                if (d < least) { least = d; when = t; }
+            }
+            return MathF.Sqrt(least);
         }
 
         /// <summary>
