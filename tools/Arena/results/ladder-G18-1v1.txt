@@ -1,0 +1,2 @@
+# Generation 18 v 17, 1v1, on the one-bullet gun. Seeds 1,495,000 to 1,496,799.
+# vs P12@tools/Arena/tuned/G18.txt P12@tools/Arena/tuned/G17.txt --seeds 500 --from 1495000
