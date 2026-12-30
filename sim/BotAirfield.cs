@@ -19,6 +19,7 @@ namespace AllTheCircles.Sim
         private float _engagedAt, _ignoreUntil;
         private bool _outbound = true;
         private float _fieldShare = 1f, _alarmUntil;
+        private Vector3? _from; // a defender's: the way from the field the attackers were last seen, null until it knows
 
         private bool Attacking(World w, Aircraft me) => me.Team != w.DefendingTeam;
 
@@ -209,7 +210,10 @@ namespace AllTheCircles.Sim
             return best;
         }
 
-        /// <summary>Nobody to fight yet: out to meet one we see coming, else to and fro between the field and where they should be, the nose on them all the way out.</summary>
+        /// <summary>
+        /// Nobody to fight yet: out to meet one we see coming, else to and fro between the field and where they were last seen, the
+        /// nose on them all the way out. Until then nobody knows which way that is, a bot no more than a person: round the field, so the radar looks every way in turn, each on a ring of its own, all the same way round: nobody crosses a teammate.
+        /// </summary>
         private Vector3 Guard(World w, Aircraft me, Aircraft target, ref float speed, ref bool burner)
         {
             burner = me.Speed < me.BestTurnSpeed;
@@ -217,9 +221,19 @@ namespace AllTheCircles.Sim
             if (target != null)
             {
                 speed = SimConfig.BotFieldSpeed;
+                _from = SimMath.SafeNormalize(SimMath.Flat(target.Position) - field, me.Forward);
                 return Autopilot.HoldAltitude(w, me, SimMath.Flat(target.Position + target.Velocity * 5f) - at, target.Altitude);
             }
-            Vector3 toward = SimMath.SafeNormalize(EnemyGuess(w, me, null) - field, me.Forward);
+            if (w.Sweep[me.Team].Count > 0) _from = SimMath.SafeNormalize(EnemyGuess(w, me, null) - field, me.Forward);
+            if (_from is not { } toward)
+            {
+                // Straight on over the middle first: round a point right under it, the way to go would spin.
+                if ((at - field).Length() < SimConfig.BotFieldLookout * 0.6f) return Autopilot.HoldHeight(w, me, SimMath.Flat(me.Velocity), SimConfig.BotFieldPostHeight);
+                Vector3 radius = SimMath.SafeNormalize(at - field, me.Forward);
+                float ring = SimConfig.BotFieldLookout * (1f + 0.25f * Place(w, me)), outside = (at - field).Length() / ring - 1f;
+                Vector3 way = SimMath.Yaw(radius, MathF.PI * 0.5f) - radius * Math.Clamp(outside, -1f, 1f);
+                return Autopilot.HoldHeight(w, me, way, SimConfig.BotFieldPostHeight);
+            }
             float side = Place(w, me) % 2 == 1 ? 0.5f : -0.5f; // two posts, so two pairs of eyes
             if (w.AliveCount(me.Team) < 2) side = 0f;
             float reach = Vector3.Dot(at - field, SimMath.Yaw(toward, side));

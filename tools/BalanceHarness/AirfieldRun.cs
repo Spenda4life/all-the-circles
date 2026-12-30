@@ -76,7 +76,7 @@ static class AirfieldRun
         Console.WriteLine("size  attackers win | field down  defenders down  attackers down  carrier there | field left  bomb hits/drops  gun hits | mean  mid-air  crash (of jets) | round 2 attackers win | match: first attackers  first defenders  draw");
         foreach (int n in sizes)
         {
-            // The rounds' own numbers are the first rounds': a second one can stop when the time to beat runs out.
+            // The rounds' own numbers are the first rounds'.
             var both = new (Result[] Rounds, int Won)[matches];
             Parallel.For(0, matches, i => both[i] = FlyMatch((i + 1) * 7919, n, level, terrain));
             var all = both.Select(b => b.Rounds[0]).ToArray();

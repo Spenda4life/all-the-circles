@@ -1182,7 +1182,7 @@ namespace AllTheCircles.Game
         private void DrawTeamStatus(World w)
         {
             int b = w.AliveCount(0), r = w.AliveCount(1);
-            float t = w.Time; // counts up: a match has no time limit
+            float t = w.Airfield != null ? Mathf.Max(0f, Mathf.Ceil(w.TimeLimit - w.Time)) : w.Time; // down to the carrier group; any other match has no time limit and counts up
             if (w.FreeForAll)
             {
                 Text(R(0, 10 * _scale, W, 26 * _scale),

@@ -430,6 +430,7 @@ namespace AllTheCircles.Sim
         public static float BotFieldLeash = 18000f;     // m from the field a defender goes after an attacker
         public static float BotFieldGuard = 1f;         // how much an attacker's distance to the field counts for a defender, against its own to it
         public static float BotFieldPost = 12000f;      // m from the field, toward the attackers, that waiting defenders fly out to and turn back from
+        public static float BotFieldLookout = 3000f; // m from the field a defender circles until it knows which way they come from
         public static float BotFieldAlarm = 20f;        // s after the field is hit that every defender knows...
         public static float BotFieldSeen = 6000f;       // ...of the attackers this near it (m)
         public static float BotFieldPostHeight = 2500f; // m over the ground there

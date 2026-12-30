@@ -128,7 +128,6 @@ namespace AllTheCircles.Tests
         {
             var w = MatchSetup.Create(Start(SeedFor(defenders), 4), Terrain.Shared);
             var ahead = new[] { SimMath.Flat(w.Aircraft[0].Forward), SimMath.Flat(w.Aircraft[4].Forward) };
-            Assert.That(Vector3.Dot(ahead[0], ahead[1]), Is.LessThan(-0.99f), "facing each other");
             foreach (var a in w.Aircraft)
             {
                 float depth = -Vector3.Dot(a.Position, SimMath.SafeNormalize(ahead[a.Team], SimMath.Forward));
@@ -231,13 +230,11 @@ namespace AllTheCircles.Tests
         {
             var w = MatchSetup.Create(Start(seed), Terrain.Shared);
             Assert.That(w.TimeLimit, Is.EqualTo(GroundDefs.Airfield.Reinforcements).And.EqualTo(w.ReinforcementsAt));
-            var attackers = SimMath.Flat(w.Aircraft.First(a => a.Team != w.DefendingTeam).Position);
             for (int i = 0; i < CarrierGroup.Places.Length; i++)
                 for (float t = 0f; t <= w.TimeLimit; t += 10f)
                 {
                     Vector3 p = CarrierGroup.Position(w, i, t);
                     Assert.That(w.Terrain.Height(p.X, p.Z), Is.LessThan(-20f), $"ship {i} at {t} s");
-                    Assert.That(Vector3.Dot(p, attackers), Is.LessThan(0f), "from the side the attackers don't come from");
                 }
             Assert.That(CarrierGroup.Position(w, 0, w.TimeLimit).Length(), Is.InRange(1000f, 1852f), "at the base's own island");
         }
@@ -276,14 +273,81 @@ namespace AllTheCircles.Tests
             Assert.That(MatchSetup.Create(new MatchStart { Seed = 1 }, null).RoundToCome, Is.False);
         }
 
+        /// <summary>Owner, 2026-12-30: the second round doesn't end at the first one's winning time.</summary>
         [Test]
-        public void TheSecondAttackersHaveOnlyAsLongAsTheFirstOnesTook()
+        public void TheSecondRoundHasItsFullTimeWhateverTheFirstTook()
         {
             var start = Start(SeedFor(0));
             var beaten = MatchSetup.Create(start.NextRound(Ended(start, 1, 200f, 0f)), null);
-            Assert.That((beaten.TimeToBeat, beaten.TimeLimit), Is.EqualTo((true, 200f)));
+            Assert.That((beaten.TimeToBeat, beaten.TimeLimit), Is.EqualTo(((float?)200f, GroundDefs.Airfield.Reinforcements)));
+            foreach (var a in beaten.Aircraft) a.Pilot = new FixedPilot();
+            beaten.Time = 201f;
+            beaten.Tick(SimConfig.Dt);
+            Assert.That(beaten.State, Is.EqualTo(MatchState.Running));
             var held = MatchSetup.Create(start.NextRound(Ended(start, 0, 200f, 0.3f)), null);
-            Assert.That((held.TimeToBeat, held.TimeLimit), Is.EqualTo((false, GroundDefs.Airfield.Reinforcements)));
+            Assert.That((held.TimeToBeat, held.TimeLimit), Is.EqualTo(((float?)null, GroundDefs.Airfield.Reinforcements)));
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-30: "where are they coming from" is to be a surprise. Neither where the defenders start, nor the way
+        /// they face, nor the carrier group says it, and no radar shows it before the first sweep.
+        /// </summary>
+        [Test]
+        public void NothingAtTheStartTellsDefendersWhereTheAttackersAre([Values(0, 1)] int round)
+        {
+            var starts = new int[4];
+            var facing = new int[4];
+            var ships = new int[4];
+            const int n = 2000;
+            for (int seed = 1; seed <= n; seed++)
+            {
+                var s = Start(seed);
+                s.Round = round;
+                s.First = new RoundResult { Winner = 0, Ticks = 9000 };
+                var w = MatchSetup.Create(s, null);
+                var def = w.Aircraft.First(a => a.Team == w.DefendingTeam);
+                Vector3 to = SimMath.Flat(w.Aircraft.First(a => a.Team != w.DefendingTeam).Position);
+                int Quarter(Vector3 v)
+                {
+                    float off = MathF.Atan2(v.X, v.Z) - MathF.Atan2(to.X, to.Z) + MathF.PI / 4f; // 0: toward them
+                    return (int)((off / (2f * MathF.PI) + 2f) % 1f * 4f) % 4;
+                }
+                starts[Quarter(SimMath.Flat(def.Position))]++;
+                facing[Quarter(SimMath.Flat(def.Forward))]++;
+                ships[Quarter(-CarrierGroup.Course(w))]++;
+            }
+            foreach (var (what, q) in new[] { ("start", starts), ("face", facing), ("carrier group from", ships) })
+            {
+                TestContext.WriteLine($"REPORT defenders' {what}, quarters from the attackers' bearing: {string.Join(", ", q)} of {n}");
+                Assert.That(q, Is.All.InRange(n * 0.21f, n * 0.29f), what);
+            }
+        }
+
+        [Test]
+        public void ADefendingBotDoesNotKnowTheWayBeforeAnyRadarDoes()
+        {
+            float toward = 0f;
+            int jets = 0;
+            const int n = 40;
+            for (int seed = 1; seed <= n; seed++)
+            {
+                var w = MatchSetup.Create(Start(seed, 4), Terrain.Shared);
+                Run(w, AirfieldDef.FirstSweep - 1f);
+                Assert.That(w.AliveCount(w.DefendingTeam), Is.EqualTo(4), $"seed {seed}: nobody flies into a teammate on the way round");
+                var foes = w.Aircraft.Where(a => a.Team != w.DefendingTeam).ToList();
+                foreach (var a in w.Aircraft.Where(a => a.Team == w.DefendingTeam))
+                {
+                    Assert.That(a.KnownContacts, Is.Empty, $"seed {seed}: seen before the first sweep");
+                    Assert.That(SimMath.Flat(a.Position).Length(), Is.LessThan(6000f), "over the island");
+                    jets++;
+                    toward += Vector3.Dot(SimMath.SafeNormalize(SimMath.Flat(a.Position), Vector3.Zero), SimMath.SafeNormalize(SimMath.Flat(foes[0].Position), Vector3.Zero));
+                }
+                Assert.That(w.Sweep[w.DefendingTeam], Is.Empty);
+                Run(w, SimConfig.SweepTurn + 1.5f);
+                if (foes.Any(World.OnSweep)) Assert.That(w.Sweep[w.DefendingTeam], Is.Not.Empty, "then the ground radar shows a high one");
+            }
+            TestContext.WriteLine($"REPORT defending bots after {AirfieldDef.FirstSweep - 1f:0} s, mean share of their way from the field that is toward the attackers: {toward / jets:0.00}");
+            Assert.That(MathF.Abs(toward / jets), Is.LessThan(0.3f));
         }
 
         /// <summary>Team 0 defends the first round and attacks the second.</summary>
