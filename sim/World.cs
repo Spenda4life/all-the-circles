@@ -90,6 +90,7 @@ namespace AllTheCircles.Sim
         public float NextSweep = SimConfig.SweepFirst;
 
         private int _nextId;
+        private float? _defenderHeading; // attack and defend: the defenders' own, so where they start and face says nothing about the attackers (owner, 2026-12-30)
         private readonly float?[] _teamDepth = new float?[2]; // m from the arena's middle a team starts, where the mode sets it (attack and defend)
 
         public World(int seed, Terrain terrain = null)
@@ -182,14 +183,17 @@ namespace AllTheCircles.Sim
             return altitude;
         }
 
-        private Vector3 TeamForward(int team) => SimMath.Yaw(new Vector3(0, 0, team == 0 ? 1f : -1f), StartHeading);
+        /// <summary>What a team's start is turned by (rad): the match's heading, or the defenders' own in attack and defend.</summary>
+        private float TeamHeading(int team) => _defenderHeading is float own && team == DefendingTeam ? own : StartHeading;
+
+        private Vector3 TeamForward(int team) => SimMath.Yaw(new Vector3(0, 0, team == 0 ? 1f : -1f), TeamHeading(team));
 
         /// <summary>Left to right as the team faces, the order the plans' places run in (Plans.Abreast), so nobody starts by crossing a teammate.</summary>
         private Vector3 TeamPlace(int i, int count, int team, float jitter, float altitude)
         {
             float side = team == 0 ? -1f : 1f;
             float lateral = -side * (i - (count - 1) * 0.5f) * SimConfig.SpawnSpacing + jitter;
-            return SimMath.Yaw(new Vector3(lateral, altitude, side * (_teamDepth[team] ?? SimConfig.SpawnDepth)), StartHeading);
+            return SimMath.Yaw(new Vector3(lateral, altitude, side * (_teamDepth[team] ?? SimConfig.SpawnDepth)), TeamHeading(team));
         }
 
         private void SpawnTeam(IList<AircraftType> types, int team, float altitude)
@@ -638,8 +642,8 @@ namespace AllTheCircles.Sim
         /// <summary>
         /// Seconds to the next ground sweep, from the clock alone: a client isn't sent <see cref="NextSweep"/>, and its TSD counts down too.
         /// </summary>
-        public float UntilSweep => Time < SimConfig.SweepFirst ? SimConfig.SweepFirst - Time
-            : SimConfig.SweepPeriod - (Time - SimConfig.SweepFirst) % SimConfig.SweepPeriod;
+        public float UntilSweep => Time < FirstSweep ? FirstSweep - Time : SimConfig.SweepPeriod - (Time - FirstSweep) % SimConfig.SweepPeriod;
+        private float FirstSweep => Airfield != null ? AirfieldDef.FirstSweep : SimConfig.SweepFirst;
 
         /// <summary>Above the ground radar's floor: the next sweep shows it.</summary>
         public static bool OnSweep(Aircraft a) => a.Altitude >= SimConfig.SweepFloor;
@@ -659,7 +663,7 @@ namespace AllTheCircles.Sim
         /// Where the ground radar's beam points while it is going round: radians clockwise from north (sim +Z), from the middle of the
         /// map. Null between sweeps. From the clock alone, like <see cref="UntilSweep"/>, so an online client draws the same one.
         /// </summary>
-        public float? SweepBeam => Time < SimConfig.SweepFirst ? null : BeamAt((Time - SimConfig.SweepFirst) % SimConfig.SweepPeriod);
+        public float? SweepBeam => Time < FirstSweep ? null : BeamAt((Time - FirstSweep) % SimConfig.SweepPeriod);
 
         private static float? BeamAt(float since)
         {

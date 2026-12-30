@@ -16,7 +16,7 @@ namespace AllTheCircles.Game
         // menus
         Pause, Click, Confirm, Back, DevMenu,
         // match over
-        Restart, ToMenu, OpenDebrief,
+        Restart, ToMenu, OpenDebrief, NextRound,
         // debrief
         Play, StepBack, StepForward, Slower, Faster, Camera, ReplayJet, TopDown, ShowValues, ShowLog, ShowEm,
         // flight test
@@ -119,6 +119,7 @@ namespace AllTheCircles.Game
             Def(Bind.Restart, over, "Fly again", Screen.Over, K(Key.R), no, PadButton.X);
             Def(Bind.ToMenu, over, "Back to the menu / lobby", Screen.Over, K(Key.Enter), K(Key.KpEnter), PadButton.Back);
             Def(Bind.OpenDebrief, over, "Debrief the match", Screen.Over, K(Key.D), no);
+            Def(Bind.NextRound, over, "Start round 2 (attack and defend)", Screen.Over | Screen.Debrief, K(Key.N), no, PadButton.Y);
             Def(Bind.Play, deb, "Play / pause", Screen.Debrief, K(Key.Space), no, PadButton.X);
             Def(Bind.StepBack, deb, "Back 5 s", Screen.Debrief, K(Key.Left), no, PadButton.DpadLeft);
             Def(Bind.StepForward, deb, "Forward 5 s", Screen.Debrief, K(Key.Right), no, PadButton.DpadRight);

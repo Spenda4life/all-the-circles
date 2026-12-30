@@ -19,6 +19,20 @@ namespace AllTheCircles.Game
 
         private void DrawDebrief()
         {
+            DrawDebriefScreen();
+            // Between the rounds of attack and defend: on to the second while the debrief is being prepared or won't open; once it is up, the button is beside Back.
+            if (!Root.CanStartRound) return;
+            if (Root.DebriefView.State != DebriefScreen.Status.Ready) RoundButton(R(W / 2f - 150 * _scale, H / 2f + 100 * _scale, 300 * _scale, 40 * _scale));
+            if (Root.RoundStartsIn is { } left && left < 30.0) Text(R(0, H - 210 * _scale, W, 30 * _scale), RoundBreakNote(), _labelCenter);
+        }
+
+        private void RoundButton(Rect2 r)
+        {
+            if (Button(r, $"<b>Start round 2 ({InputReader.Prompt(Bind.NextRound)})</b>", _buttonCenter)) _pending = Root.NextRound;
+        }
+
+        private void DrawDebriefScreen()
+        {
             var screen = Root.DebriefView;
             float cx = W / 2f, cy = H / 2f;
             if (screen.State == DebriefScreen.Status.Preparing)
@@ -132,7 +146,7 @@ namespace AllTheCircles.Game
                 // A friend watches the host's debrief: the host has the controls.
                 string speed = $"{DebriefPlayer.Speeds[p.SpeedIndex]:0.##}x";
                 Text(R(x, by + 6 * _scale, w - 200 * _scale, 26 * _scale),
-                    $"<color=white>Watching {Root.HostDisplayName}'s debrief</color>  <color=#cccccc>· {(p.Playing ? "playing at " + speed : "paused")} · the host has the controls</color>", _label);
+                    $"<color=white>Watching {Root.HostDisplayName}'s debrief</color>  <color=#cccccc>· {(p.Playing ? "playing at " + speed : "paused")} · the host has the controls{(Root.AwaitingRound ? " and starts round 2" : "")}</color>", _label);
                 bx = W - 20 * _scale - 200 * _scale;
                 if (Button(R(bx, by, 200 * _scale, bh), $"Stop watching ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = Root.CloseDebrief;
                 Text(R(x, top + 104 * _scale, w, 50 * _scale), $"<color=#cccccc>The host plays, pauses, picks the camera and the jet for everyone in the game · {InputReader.Prompt(Bind.Back)}: stop watching (it opens again when the host next opens it) · {InputReader.Prompt(Bind.Pause)}: menu</color>", _desc);
@@ -149,6 +163,7 @@ namespace AllTheCircles.Game
             for (int i = 0; i < CameraNames.Length; i++)
                 if (Btn(110, CameraNames[i], (int)p.Camera == i)) { if ((DebriefCamera)i != p.Camera) p.NextCamera(); }
             if (p.Camera == DebriefCamera.TopDown && Btn(70, "Fit (T)")) p.FitTopDown();
+            if (Root.CanStartRound) RoundButton(R(Mathf.Max(bx + 16 * _scale, W - 20 * _scale - 160 * _scale - 16 * _scale - 260 * _scale), by, 260 * _scale, bh));
             bx = Mathf.Max(bx + 16 * _scale, W - 20 * _scale - 160 * _scale);
             if (Btn(160, $"Back ({InputReader.Prompt(Bind.Back)})")) _pending = Root.CloseDebrief;
 

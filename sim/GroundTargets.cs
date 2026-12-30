@@ -70,8 +70,10 @@ namespace AllTheCircles.Sim
         public float GunDamage = 0.75f;      // a round: more than one run before the gun overheats (60 rounds) for half of it
         public int Bombs = 1;                // each attacker's
         public const float BombReach = 120f; // m from the base's middle: a bomb that lands inside does all its damage, one outside none
-        public float DefenderDepth = 1500f;  // m behind the base that the defenders start, over their island...
+        public float DefenderDepth = 1500f;  // m from the base's middle that the defenders start, over their island, on a heading of their own (World.TeamHeading)...
         public float AttackerDepth = 15f * 1852f; // ...and the attackers from it: 15 nautical miles (owner, 2026-12-30; 20 before), any way round
+        /// <summary>The first ground sweep (s), 10 in every other mode: it is what shows defenders where a high attacker comes from (owner, 2026-12-30: that is to be a surprise).</summary>
+        public const float FirstSweep = 30f;
         public float Reinforcements = 360f;  // s until the carrier group is there and the defenders have held
         public const float RunwayLength = 1200f, RunwayWidth = 45f;
         public const float RunwayLies = 0.6f; // rad: which way the runway lies on the island
@@ -94,7 +96,8 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The carrier battle group on its way to the island (owner, 2026-12-25): the round's clock, as something to see. It comes
-    /// from the side the attackers don't, and is at the base's island when the time is up. Its place follows from the clock alone; it does nothing else.
+    /// from a side of its own, which says nothing about the attackers' (owner, 2026-12-30), and is at the base's island when the
+    /// time is up. Its place follows from the clock alone; it does nothing else.
     /// </summary>
     public static class CarrierGroup
     {
@@ -104,15 +107,14 @@ namespace AllTheCircles.Sim
         private const float Nearest = 1200f, Draught = 25f, Length = 250f; // m from the base; of water a ship needs, under her and this far ahead
 
         /// <summary>
-        /// Which way it sails: at the base from the side opposite the attackers, but at least <see cref="OffTheChain"/> off the line
-        /// of the island chain, or the outer islands would stop it miles short of the base's.
+        /// Which way it sails: at the base from a side drawn from the seed, at least <see cref="OffTheChain"/> off the line of the
+        /// island chain, or the outer islands would stop it miles short of the base's.
         /// </summary>
         public static Vector3 Course(World w)
         {
-            float from = w.StartHeading + (w.DefendingTeam == 0 ? MathF.PI : 0f); // the bearing it comes from
-            float off = MathF.IEEERemainder(from - AirfieldDef.RunwayLies, 2f * MathF.PI);
-            off = MathF.CopySign(Math.Clamp(MathF.Abs(off), OffTheChain, MathF.PI - OffTheChain), off);
-            return SimMath.Yaw(-SimMath.Forward, AirfieldDef.RunwayLies + off);
+            var draw = new SimRandom(w.Seed ^ 0x3ad8025f);
+            float off = draw.Range(OffTheChain, MathF.PI - OffTheChain);
+            return SimMath.Yaw(-SimMath.Forward, AirfieldDef.RunwayLies + (draw.Value() < 0.5f ? off : -off)); // off: the bearing it comes from
         }
         private const float OffTheChain = MathF.PI / 4f; // rad
 
@@ -181,35 +183,39 @@ namespace AllTheCircles.Sim
         public int Round { get; private set; }
         /// <summary>In the second round, how the first ended.</summary>
         public RoundResult FirstRound { get; private set; }
-        /// <summary>When the carrier group is there (s). The second round can be decided sooner: <see cref="TimeLimit"/>.</summary>
+        /// <summary>When the carrier group is there (s): the end of either round.</summary>
         public float ReinforcementsAt { get; private set; }
         /// <summary>How far from the base it stops (<see cref="CarrierGroup.Arrival"/>).</summary>
         internal float CarrierArrives => _carrierArrives ??= CarrierGroup.Arrival(this);
         private float? _carrierArrives;
-        /// <summary>The second round, and the first one's attackers won theirs: the new ones have only as long as it took them.</summary>
-        public bool TimeToBeat => Round == 1 && FirstRound.Winner == DefendingTeam;
+        /// <summary>The second round, and the first one's attackers took the base: seconds they needed (the new ones win the match by being sooner). Else null. It ends nothing (owner, 2026-12-30).</summary>
+        public float? TimeToBeat => Round == 1 && FirstRound.Winner == DefendingTeam ? FirstRound.Ticks / SimConfig.TickRate : null;
         /// <summary>This round is over and there is another to fly.</summary>
         public bool RoundToCome => Airfield != null && Round == 0 && State == MatchState.Over;
 
         /// <summary>
         /// Attack and defend: the airbase at the middle of the island, the defenders over it, the attackers far out to sea in a
-        /// direction drawn from the seed, another each round. Every aircraft gets a bot unless a pilot is assigned afterwards.
+        /// direction drawn from the seed, another each round. Which way the defenders start and face is a
+        /// draw of its own. Every aircraft gets a bot unless a pilot is assigned afterwards.
         /// </summary>
         public static World CreateAirfieldMatch(IList<AircraftType> team0, IList<AircraftType> team1, int seed, Terrain terrain = null, int round = 0, RoundResult first = default)
         {
             int drawn = seed ^ round * 0x5f356495;
-            var w = new World(drawn, terrain) { StartHeading = new SimRandom(drawn ^ 0x2c1b3c6d).Range(0f, 2f * MathF.PI), Round = round, FirstRound = first };
+            var draw = new SimRandom(drawn ^ 0x2c1b3c6d);
+            var w = new World(drawn, terrain) { StartHeading = draw.Range(0f, 2f * MathF.PI), Round = round, FirstRound = first };
             int defenders = DefenderOf(seed) ^ round;
             var d = GroundDefs.Airfield;
             w._teamDepth[defenders] = d.DefenderDepth;
             w._teamDepth[1 - defenders] = d.AttackerDepth;
+            w._defenderHeading = draw.Range(0f, 2f * MathF.PI);
+            w.NextSweep = AirfieldDef.FirstSweep;
             w.Airfield = w.AddGround(new GroundTarget
             {
                 Kind = GroundKind.Airfield, Name = "Airbase", Team = defenders, Position = new Vector3(0f, terrain?.Height(0f, 0f) ?? 0f, 0f), Heading = AirfieldDef.RunwayLies,
                 Health = d.Health, MaxHealth = d.Health, Radius = AirfieldDef.HitRadius, Height = AirfieldDef.HitHeight,
             });
             w.ReinforcementsAt = d.Reinforcements;
-            w.TimeLimit = w.TimeToBeat ? Math.Min(d.Reinforcements, first.Ticks / SimConfig.TickRate) : d.Reinforcements;
+            w.TimeLimit = d.Reinforcements;
             float altitude = Math.Max(w.TeamAltitude(team0.Count, 0), w.TeamAltitude(team1.Count, 1));
             w.SpawnTeam(team0, 0, altitude);
             w.SpawnTeam(team1, 1, altitude);

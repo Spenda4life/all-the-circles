@@ -34,8 +34,8 @@ namespace AllTheCircles.Game
             {
                 bool defend = g.Team == _view.Me.Team;
                 Text(R(0, H * 0.25f, W, 40 * _scale), $"ROUND {w.Round + 1}: {(defend ? "DEFEND THE AIRBASE" : "ATTACK THE AIRBASE")}", _big);
-                Text(R(0, H * 0.25f + 40 * _scale, W, 28 * _scale), w.TimeToBeat
-                    ? defend ? $"You took it in {Clock(w.TimeLimit)}. Hold it longer than that." : $"They took it in {Clock(w.TimeLimit)}. Be faster."
+                Text(R(0, H * 0.25f + 40 * _scale, W, 28 * _scale), w.TimeToBeat is float took
+                    ? defend ? $"You took theirs in {Clock(took)}. Hold yours longer than that to win, or until the carrier group arrives in {Clock(w.TimeLimit)}." : $"They took yours in {Clock(took)}. Take theirs sooner to win the match."
                     : defend ? $"A carrier group comes to help in {Clock(w.TimeLimit)}. Hold until then." : $"Destroy it before the carrier group arrives in {Clock(w.TimeLimit)}.", _labelCenter);
                 if (!defend) Text(R(0, H * 0.25f + 66 * _scale, W, 28 * _scale), $"Pick the base ({InputReader.Prompt(Bind.NextTarget)}), fly the bomb mark onto it, drop ({InputReader.Prompt(Bind.Missile)}).", _labelCenter);
             }
@@ -44,7 +44,7 @@ namespace AllTheCircles.Game
         private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
 
         /// <summary>Left of the score: the round, and what the clock runs to.</summary>
-        private void DrawRound(World w) => Text(R(W / 2f - 430 * _scale, 10 * _scale, 310 * _scale, 26 * _scale), $"<color=#cccccc>ROUND {w.Round + 1} OF 2 · {(w.TimeToBeat ? "TIME TO BEAT" : "CARRIER GROUP ARRIVES IN")}</color>", _small.Centered());
+        private void DrawRound(World w) => Text(R(W / 2f - 430 * _scale, 10 * _scale, 310 * _scale, 26 * _scale), $"<color=#cccccc>ROUND {w.Round + 1} OF 2 · CARRIER GROUP ARRIVES IN</color>", _small.Centered());
 
         /// <summary>The carrier group on the TSD, on its side's colour: a ship's outline with its bow the way it sails.</summary>
         private void DrawTsdShips(World w, Aircraft me, float z, TextStyle text, bool large)
@@ -153,7 +153,7 @@ namespace AllTheCircles.Game
         {
             if (Root.FieldShare <= 0f) return "The airbase was destroyed";
             if (w.AliveCount(1 - w.DefendingTeam) == 0) return "The attackers are all down: the airbase held";
-            if (w.Time >= w.TimeLimit) return w.TimeToBeat ? $"The base held past {Clock(w.TimeLimit)}" : "The carrier group arrived: the airbase held";
+            if (w.Time >= w.TimeLimit) return "The carrier group arrived: the airbase held";
             return "The defenders are all down";
         }
 
