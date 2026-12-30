@@ -31,3 +31,4 @@
 17:08 XX hands phase of 17:05 = xx-h4 (old guns): v G12 56.8 +-1.8 of 3,000 (from 76000), v xx-p3 52.8 +-2.1 of 2,000; ground losses 10 of 3,000, offensive:defensive 7:2, no mid-air in 400 against itself
 17:12 XX NEW GUNS, base G13. xx-h4's hands lose there: 47.4 +-1.9 of 2,000 v G13. Set by hand on G13, 800 fights each (from 83000): GunRange 620 and SnapRange 700: 55.5; GunFar 900 and GunFade 500: 52.9; both: 57.6 +-3.2 (xx-n0); GunRange and SnapRange 850 with it: 57.0; GunClose 1 with it: 50.5; GunFar 700 and GunFade 300: 50.3
 17:12 XX note: on from xx-n0, foes G13 twice, newguns, S9; ARENA_POS 0; newguns, plan, hands, newguns
+17:39 XX kept: [58, 53, 54, 73] -> [70, 70, 65, 74] against P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/newguns.txt P12@tools/Arena/tuned/S9.txt (newguns.axes)
