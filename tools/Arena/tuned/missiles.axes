@@ -1,3 +1,7 @@
+# missiles, both ways: the growl and arms parts of next.axes
+FireTone 0.05 1
+Level.MissileThink 0.4 4 log
+@.FireFar 800 8000 log
 @.FireLock 25 95
 @.FireAspect 40 180
 @.SureShare 0 1.5
@@ -29,3 +33,6 @@
 @.FlareHold 1000 12000 log
 @.PreKeep 0 6
 @.QuickTime 0 1.5
+PlanWary 0 1
+WLock 0 4
+WLocked 0 4

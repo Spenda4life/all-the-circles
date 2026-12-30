@@ -3,3 +3,4 @@
 16:31 RX dropped: [48, 47, 52, 76, 96] -> [42, 41, 55, 78, 88] against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/xr-from-xx.txt P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S8.txt (plan.axes)
 17:42 RX kept: [55, 55, 39, 48, 99] -> [68, 71, 59, 61, 92] against P12@tools/Arena/tuned/G13n.txt P12@tools/Arena/tuned/G13n.txt P12@tools/Arena/tuned/beat-mixed-xr5.txt P12@tools/Arena/tuned/xr-from-xx.txt P12@tools/Arena/tuned/S9.txt (newguns.axes)
 18:54 RX kept: [30, 34, 94] -> [45, 50, 97] against P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt (pass.axes)
+19:15 RX kept: [50, 44, 94] -> [60, 56, 90] against P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt (missiles.axes)

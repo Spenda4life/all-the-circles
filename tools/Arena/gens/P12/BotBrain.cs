@@ -161,7 +161,7 @@ namespace AllTheCircles.Gens.P12
             if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
-            if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
+            if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _staleFor = 0f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             if (!mine) return;
             _prospects.Clear();
@@ -661,6 +661,7 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (CutCorner(w, me, target, d, dir, closing, ref speed, ref burner, ref maxG, out Vector3 across)) return across;
             if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
@@ -772,6 +773,36 @@ namespace AllTheCircles.Gens.P12
             }
             if (Style.Tactics) aim = AimAhead(w, aim);
             return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
+        }
+
+        private float _staleFor;
+        private int _cutFoe = -1;
+
+        /// <summary>
+        /// A stern chase inside a faster jet's wide circle never closes by pointing at it (<see cref="Cfg.CutAfter"/>): its turn is carried on
+        /// in the head, and the nose goes to the first point of it that we reach as soon as it does.
+        /// </summary>
+        private bool CutCorner(World w, Aircraft me, Aircraft target, float d, Vector3 dir, float closing, ref float speed, ref bool burner, ref float maxG, out Vector3 to)
+        {
+            var c = Cfg.Now; to = dir;
+            if (c.CutAfter <= 0f) return false;
+            if (_cutFoe != target.Id) { _cutFoe = target.Id; _staleFor = 0f; }
+            if (d < c.CutNear || d > c.CutFar || SimMath.Angle(target.Forward, -dir) < c.CutNose * SimMath.Deg2Rad || me.Incoming != null) { _staleFor = 0f; return false; }
+            // Once cutting, the range is meant to change: only the limits above end it.
+            if (_staleFor < c.CutAfter) { _staleFor = Math.Abs(closing) < c.CutClose ? _staleFor + SimConfig.Dt : 0f; return false; }
+            Vector3 v = target.Velocity, f = SimMath.SafeNormalize(v, target.Forward), side = target.Acceleration - f * Vector3.Dot(target.Acceleration, f);
+            float pace = Math.Max(target.Speed, 1f), turn = side.Length() / pace; // rad/s
+            Vector3 n = SimMath.SafeNormalize(side, target.Up);
+            Vector3 at = target.Position;
+            for (float t = 0.5f; t <= 12f; t += 0.5f)
+            {
+                float o = Math.Min(turn * t, MathF.PI);
+                at = turn > 0.02f ? target.Position + (f * MathF.Sin(o) + n * (1f - MathF.Cos(o))) * (pace / turn) : target.Position + v * t;
+                if ((at - me.Position).Length() <= me.Speed * t || o >= MathF.PI) break;
+            }
+            to = SimMath.SafeNormalize(at - me.Position, dir);
+            speed = c.CutBurn > 0.5f ? 1000f : me.BestTurnSpeed * 1.05f; burner = c.CutBurn > 0.5f; maxG = me.Body.Fbw.MaxG;
+            return true;
         }
 
         private readonly Foresight _ahead = new Foresight();
