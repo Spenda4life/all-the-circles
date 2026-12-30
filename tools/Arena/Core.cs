@@ -148,7 +148,7 @@ namespace AllTheCircles.Arena
             if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
-                w = World.CreateMatch(new[] { (AircraftType)b.J0 }, new[] { (AircraftType)b.J1 }, b.Seed, terrain.At(spot), spot.Heading);
+                w = World.CreateMatch(Enumerable.Repeat((AircraftType)b.J0, b.Size).ToList(), Enumerable.Repeat((AircraftType)b.J1, b.Size).ToList(), b.Seed, terrain.At(spot), spot.Heading);
             }
             else w = MatchSetup.Create(new MatchStart { Seed = b.Seed, TeamSize = b.Size }, terrain);
             var pick = new SimRandom(b.Seed ^ 0x5bd1e995);
@@ -239,8 +239,9 @@ namespace AllTheCircles.Arena
             }
             else
             {
-                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = -1, J1 = -1 });
-                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = -1, J1 = -1 });
+                int all = jets == "RR" ? 0 : jets == "XX" ? 1 : -1; // everyone in one kind of jet, or the match's own mix
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = all, J1 = all });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = all, J1 = all });
             }
             void Seat(int mine)
             {
