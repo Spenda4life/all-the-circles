@@ -8,11 +8,11 @@ namespace AllTheCircles.Tests
     public class AutoAimTests
     {
         private readonly GunDef _g = WeaponDefs.Gun;
-        private readonly float _help = WeaponDefs.Gun.AimHelp;
+        private readonly float _help = WeaponDefs.Gun.AimHelp, _spread = WeaponDefs.Gun.SpreadRadians, _tight = WeaponDefs.Gun.TightSpread;
         private const float Near = 200f, HalfMile = 926f;
 
         [TearDown]
-        public void Reset() => _g.AimHelp = _help;
+        public void Reset() => (_g.AimHelp, _g.SpreadRadians, _g.TightSpread) = (_help, _spread, _tight);
 
         /// <summary>A shooter with its nose <paramref name="offDeg"/> to the side of a level jet ahead of it, trigger held for four seconds.</summary>
         private static (Aircraft Me, Aircraft Them) Shoot(float range, float offDeg, bool theyFaceUs = false)
@@ -30,6 +30,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AutoAimLocksOnFromCloseBehindAndBendsTheRoundsOntoThem()
         {
+            _g.SpreadRadians = _g.TightSpread = 0f; // no lucky hits from the cone
             _g.AimHelp = 0f;
             Assert.That(Shoot(Near, 2f).Them.Health, Is.EqualTo(AircraftDefs.RateJet.Health), "the plain gun, 2 degrees off: every round misses");
             _g.AimHelp = _help;
@@ -43,9 +44,18 @@ namespace AllTheCircles.Tests
         [TestCase(Near, 20f, false, TestName = "NoGunLockWithTheNoseFarOff")]
         public void NoGunLockOutOfPosition(float range, float offDeg, bool theyFaceUs)
         {
+            _g.SpreadRadians = _g.TightSpread = 0f;
             var (me, them) = Shoot(range, offDeg, theyFaceUs);
             Assert.That(me.GunLock, Is.Zero);
             Assert.That(them.Health, Is.EqualTo(them.Def.Health));
+        }
+
+        [Test]
+        public void LockingOnDrawsTheConeIn()
+        {
+            Assert.That(_g.SpreadAt(0f), Is.EqualTo(_g.SpreadRadians));
+            Assert.That(_g.SpreadAt(1f), Is.EqualTo(_g.TightSpread).Within(1e-6f));
+            Assert.That(_g.TightSpread, Is.LessThan(_g.SpreadRadians));
         }
 
         [Test]
