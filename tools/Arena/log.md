@@ -155,3 +155,16 @@ Script: tools/Arena/measure.sh. Offensive:defensive % of the time within 3 km in
 Official on the old game (bots-missiles): G12 v G11 56.0 ±1.7 of 3,000, 9:6, 2v2 52.0 ±5.5, 4v4 52.5 ±4.7, v Gen1 98.5; G13 v G12 57.3 ±1.7, 8:4, 2v2 58.0 ±4.9, 4v4 50.3 ±4.8, v Gen1 98.8.
 P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newguns-rx and shot hands, xr-n2, H0-4v4's team rules, and missiles on the growl in every pairing. V G13n 71.0 ±3.6 of 600 (57/78/88/68), 4:5;
 2v2 71.0 ±9.3 of 100, 8:9; 4v4 65.0 ±9.4 of 100, 14:14; v Gen1 99.2 ±1.2 of 240, 11:1; itself: 6 collisions in 360.
+
+## Uneven fights: no gain to be had from rules of their own (helper bots-outnumbered, practice seeds)
+`vs`, `factors`, `same`, `tune` ("uneven" in a spec) with --uneven: a match of teams in which one side loses a jet, drawn from the seed, when the first two enemies are 1.5 to 8 km apart; each entrant flies both parts.
+"Points" is ARENA_LEFT=1, by jets left at the end, since the short side so seldom wins.
+- G14 v itself, short side's wins: 1v2 4.5 ±2.9 of 200, 2v3 16.7 ±6.7 of 120, 3v4 20.0 ±8.8 of 80. In even matches the first kill wins 88 of 100 in 2v2 (120) and 84 in 4v4 (50).
+- G14 alone v two of: Gen1 67.0 ±6.5, S9 20.0 ±5.6, G11 17.5 ±5.3, G13n 11.5 ±4.4 of 200 each. Two G14 v one of them: 100, 100, 98, 98.5. Gen1 alone v two Gen1: 2.0 ±1.9.
+- 29 ideas one by one on G12, for being fewer (F.) and more (M.): 5,200 matches of 2v2 and 2,800 of 3v3 (results/uneven-ideas-*). Three of 58 effects passed 95%, what chance gives, and none did in both sizes.
+  Among them: gang up, spread out, pick the straggler, heed the other enemies, go to a teammate, spend missiles freely, snap shots, turn it into a teammate's guns.
+- 40 numbers evolved for F and M, 21 rounds, 15,120 matches of 3v3 on G13n (uneven-evolve.*). On G14g, fresh: F lines 48.9 ±1.3 points of 1,000, M lines 49.7 ±1.3. Dropped.
+- Running from the enemies so that they string out, then turning on the first (RunFar): 48.8, 48.3 and 50.1 ±1.0 points of 520 for three settings. Dropped.
+- 1v1 numbers for the last jet of a team (TeamDuel=3), the one lead: points 50.3 ±0.6 of 3,600 uneven, even 2v2 51.3 ±1.1 of 2,400 (9:9, ground 9:14, teammate collisions 2:0), even 4v4 49.1 ±1.0 of 1,000
+  (16:15, ground 16:15, teammate collisions 10:14). Not taken: too small in 2v2, not there in 4v4.
+What does move it is the fight itself: G14 alone does better v each older generation. The first kill is where a team match is won. Everything here is in P12, off as it stands (same fights, checked).

@@ -1,0 +1,14 @@
+base P12@tuned/G14.txt
+against P12@tuned/G14.txt
+duel/1 TeamDuel=1
+duel/2 TeamDuel=2
+duel/3 TeamDuel=3
+run F.RunFar=15000,F.RunNear=4000,F.RunGap=2500
+F-loose F.Rate.Reserve=0,F.Radius.Reserve=0
+F-lockany F.TeamLockAny=0.3
+F-w/press F.KGun=2,F.KThreat=0.6
+F-w/care F.KThreat=2,F.KLocked=2
+M-w/press M.KGun=2,M.KThreat=0.6
+M-w/care M.KThreat=2,M.KLocked=2
+M-help M.TeamHelp=2
+M-gang M.TeamFocus=0.5,M.TeamSort=1

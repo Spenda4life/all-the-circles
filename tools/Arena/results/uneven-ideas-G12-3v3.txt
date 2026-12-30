@@ -1,0 +1,30 @@
+P12@tuned/G12.txt, 3v3, 2800 matches from 30000: with nothing on 52.0 ±4.7, over all 49.7
+  duel                     +0.6 ±1.7    TeamDuel=1
+  F-see/wary3              +0.4 ±2.5    F.TeamSee=4000,F.TeamWary=0.3
+  F-see/wary1prey          -0.8 ±2.4    F.TeamSee=4000,F.TeamWary=0.1,F.TeamPrey=0.5
+  F-see/prey               +0.2 ±2.4    F.TeamSee=4000,F.TeamPrey=1
+  F-apart                  +0.4 ±1.7    F.TeamApart=0.4
+  F-threat                 -0.9 ±1.7    F.TeamThreat=0.5
+  F-nohelp                 -0.6 ±1.7    F.TeamHelp=0,F.TeamBusy=0
+  F-focus/gang             -1.1 ±2.1    F.TeamFocus=0.6,F.TeamSort=1
+  F-focus/spread           -1.0 ±2.1    F.TeamFocus=1.6
+  F-cool                   +0.1 ±1.7    F.TeamCool=1
+  F-snap                   -1.4 ±1.7    F.TeamSnap=1
+  F-lockany                +0.2 ±1.7    F.TeamLockAny=0.3
+  F-stick                  +0.1 ±1.7    F.TeamStick=0.6
+  F-loose                  +0.9 ±1.7    F.Rate.Reserve=0,F.Radius.Reserve=0
+  F-planwary               -2.1 ±1.7 *  F.PlanWary=0.9
+  F-leave                  -0.9 ±1.7    F.TeamLeave=5000
+  M-focus/gang             +1.0 ±2.1    M.TeamFocus=0.6,M.TeamSort=1
+  M-focus/spread           +1.3 ±2.1    M.TeamFocus=1.6
+  M-busy                   -0.3 ±1.7    M.TeamBusy=1
+  M-help/2                 +1.1 ±2.1    M.TeamHelp=2
+  M-help/0                 +0.2 ±2.1    M.TeamHelp=0
+  M-save                   -0.9 ±1.7    M.TeamSave=0.25
+  M-snap                   +0.8 ±1.7    M.TeamSnap=1
+  M-lockany                -2.3 ±1.7 *  M.TeamLockAny=0.3
+  M-see                    +1.1 ±1.7    M.TeamSee=4000,M.TeamWary=0.2
+  M-loose                  +0.3 ±1.7    M.Rate.Reserve=0,M.Radius.Reserve=0
+  M-choose                 -0.5 ±1.7    M.TeamChoose=1
+  M-cool                   -0.1 ±1.7    M.TeamCool=1
+  M-planwary               -0.1 ±1.7    M.PlanWary=0.9
