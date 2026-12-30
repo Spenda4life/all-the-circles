@@ -228,6 +228,7 @@ namespace AllTheCircles.Gens.P12
         // Shooting
         public float PointBlank = 0f;      // m: nearer than this any missile with a lock of PointLock goes, whatever the numbers below say: a second from the pass there is no time to answer it
         public float PointLock = 20f;
+        public float PointNose = 180f;     // deg: only while their nose is this near us (45: nose to nose, which is what it is for; from behind it would throw the missiles away at a weak lock)
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept
