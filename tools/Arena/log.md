@@ -297,3 +297,15 @@ v G18 **88.0 ±6.6** (8.0), v G17 68.0 (41.0), v G16 71.0 (37.0), v G15 51.0 (54
 - A fault in H0: BotNoHeadOn silenced the trigger only. The look ahead still paid for its own head-on gun, and the last aiming still flew down the enemy's. Fixed (nothing changes with BotNoHeadOn 0). That alone: 21.7 ±4.1 to 19.0 ±4.4 v G18
   of 300, and XR 24 to 4: it was living on missiles flown straight in.
 - No gain v G18 on H0, 240 fights each (24.2 without): WThreat x3, x8, x20 (19.6, 22.5, 11.3); a full pull off the line from 300 to 1,400 m (14.6 to 19.2, dropped); 2 to 4 missiles close in (17.5 to 21.3); offsets of 15 to 40 deg (10.4 to 20.4).
+
+**Trained from there against MIX: `tuned/H1-wide.txt`** (wide.axes, 12.5 minutes; only XR's numbers differ from H0; PassAngle 55, from 2,850 to 720 m). Radius jet, fresh seeds: v G18 **92.7 ±3.0 of 300** (block 6,621,000), v Gen1 100 of 120, v S9 54.2 ±8.5 of 120, v S6 40 of 40.
+100 fights v G18: 71 gun kills from behind, 21 from the side, 0 head on; offensive 36% of the time inside 3 km, defensive 6%. V S9: 32 behind, 23 side, 0 head on; 164 s a fight inside 3 km.
+Radius jet's wins of 100 v every generation's rate jet, 80 fights each (about ±10), H1-wide / H0-wide / H0 (with the planning fix):
+G18 95/81/3, G17 90/74/28, G16 91/76/35, G15 81/53/44, G14 85/66/59, G13n 69/59/68, G12 83/51/51, G11 79/53/61, S10 75/69/83, S9 61/40/54, S8 74/74/83, S7 90/70/76, S6 38/41/46, S5 74/83/86, S4 100/100/100, S3 48/34/11, P3 56/61/58, Gen1 98/98/88.
+The same XR numbers in G18, head-on shots allowed (`tuned/G18-wide.txt`): v G18 93.7 ±3.0 (46.3 ±5.7 without) of 300, but **v S9 62.5 ±7.9 (96.7 ±3.2) of 120**: too much lost to an old one to go into the G line as it is.
+
+## Generation 19, radius jet v rate jet from L2 (beat-mixed; 25 hits, new missiles)
+**L2's hole v S9 was the close missile fired from behind.** L2 gets behind S9 as it does behind the others, but PointBlank (1,250 m) had no word on direction, so all four missiles went at a lock of 13 to 26 in the first 15 s, and the fight became a long turning one S9 wins.
+`PointNose` (deg, 180 = as before): the close missile only while their nose is this near us. XR.Radius.PointNose 45, 80 fights each (L2 in brackets): v S9 **61.3 ±11.9 (35.0 ±10.2)**, v G15 70.0 (72.5), v N0 93.8 (93.8). File `tuned/L2-nose.txt`.
+With it: LooseLock 110 the same (62.5), 50 worse (45.6), Reserve 4 with FireLock 100 worse (50.0, and G15 50.0). In the other pairings it makes no difference beyond noise (v S9, G15, N0: RR +1 +4 +3, XX -4 -3 -1, RX 0 +3 +1).
+Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fights: v N0 93.8 (28.1), v L2 55.0 (23.1), v G18 87.5 (60.0), v G15 72.5 (48.1), v S9 35.0 (83.1).
