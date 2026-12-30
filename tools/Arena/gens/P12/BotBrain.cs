@@ -261,6 +261,7 @@ namespace AllTheCircles.Gens.P12
             else
             {
                 bool power = Autopilot.NeedsPower(w, me);
+                if (Cfg.Now.SamFast > 0f && SamSites.Out(w, w.Time) && !SamSites.Haven(w, w.Time, out _)) { speed = Math.Max(speed, Cfg.Now.SamFast); burner = true; }
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
@@ -416,7 +417,7 @@ namespace AllTheCircles.Gens.P12
             bool breaks = Level.DefendsEarly && (t <= my.BreakTime || toMissile.Length() <= my.BreakRange);
             if (t > my.DefendTime && !breaks) return false;
             // Flares enough for this one, and a turn already hard across it: the fight goes on.
-            if (my.FightOn > 0f && m.Lock * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
+            if (my.FightOn > 0f && (Cfg.Now.SamFight > 0f || m.ShooterId != SamSites.ShooterId) && m.Lock * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
 
             speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
