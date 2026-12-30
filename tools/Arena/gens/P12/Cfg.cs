@@ -199,6 +199,7 @@ namespace AllTheCircles.Gens.P12
         public float UpOff = 0f, UpEven = 0f, UpDef = 0f, UpFastOff = 0f, UpFastEven = 0f, UpFastDef = 0f;
         // Pursuit: s along their path the aim point is moved, ahead (lead) or behind (lag), while the gun isn't near.
         public float PursueOff = 0f, PursueEven = 0f, PursueDef = 0f;
+        public bool PlanNoHeadOn = false; // where BotNoHeadOn keeps the gun quiet, the look ahead counts no shot of its own and nothing is all aiming
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;

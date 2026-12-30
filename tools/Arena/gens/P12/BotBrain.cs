@@ -790,7 +790,7 @@ namespace AllTheCircles.Gens.P12
             speed = burner ? 1000f : me.BestTurnSpeed * 1.05f;
             maxG = g < 0f ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : g;
             _over = Foresight.IsOver(mv); _brake = Foresight.Brakes(mv);
-            bool shot = d < c.ShotRange && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
+            bool shot = !(c.PlanNoHeadOn && SimMath.Angle(target.Forward, me.Position - target.Position) < c.BotNoHeadOn * SimMath.Deg2Rad) && d < c.ShotRange && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
             if (mv is Foresight.Move.Lead or Foresight.Move.OverLead or Foresight.Move.BrakeLead || shot)
             {
                 Wobble(w);

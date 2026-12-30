@@ -11,6 +11,7 @@ namespace AllTheCircles.Arena
     /// Another way to look for numbers than <see cref="Tune"/>, which walks from one start: crosses the lines of many bots, wild ones too, and keeps
     /// what does well. Every child flies a few fights, the better ones more, and the kept go on flying, so luck wears off. A spec file:
     ///   gen P12 / start FILE / against FOE FOE / jets R / minutes 20 / seed0 N / out PREFIX (PREFIX1.txt and on: the best at the end)
+    ///   draw 6              only so many foes for each seed, going round the list: for a long one
     ///   donor FILE PAIR     the lines of PAIR in FILE to cross from
     ///   wild 0.25           share of children drawn anywhere between the bounds, not crossed;  "strange 200" so many of those to begin with
     ///   children 40 / keep 14
@@ -23,7 +24,7 @@ namespace AllTheCircles.Arena
 
         public static int Run(string spec, Terrain terrain, int threads)
         {
-            string gen = null, start = null, jets = null, prefix = "bred"; double minutes = 20, wild = 0.2; int seed0 = 30_000_000, children = 40, keep = 14, strange = 0;
+            string gen = null, start = null, jets = null, prefix = "bred"; double minutes = 20, wild = 0.2; int seed0 = 30_000_000, children = 40, keep = 14, strange = 0, draw = 0, next = 0;
             var foes = new List<Entrant>(); var donors = new List<(string File, string Pair)>(); var axes = new List<Tune.Axis>();
             foreach (var raw in File.ReadAllLines(spec))
             {
@@ -39,6 +40,7 @@ namespace AllTheCircles.Arena
                     case "minutes": minutes = D(1); break;
                     case "seed0": seed0 = (int)D(1); break;
                     case "out": prefix = p[1]; break;
+                    case "draw": draw = (int)D(1); break;
                     case "wild": wild = D(1); break;
                     case "strange": strange = (int)D(1); break;
                     case "children": children = (int)D(1); break;
@@ -59,11 +61,12 @@ namespace AllTheCircles.Arena
             double[] Wild() => axes.Select(_ => rng.NextDouble()).ToArray();
             var pool = donors.Select(d => new One { U = Lines(d.File, d.Pair), From = $"{Path.GetFileNameWithoutExtension(d.File)}.{d.Pair}" }).ToList();
             int at = seed0; var clock = System.Diagnostics.Stopwatch.StartNew();
+            int per = draw > 0 ? Math.Min(draw, foes.Count) : foes.Count;
             void Fly(List<One> who, int seeds)
             {
                 var bouts = new List<Bout>(); var of = new List<One>();
-                foreach (var o in who) { var e = Entrant.Of(gen, SetOf(o.U), "x"); for (int s = 0; s < seeds; s++) for (int f = 0; f < foes.Count; f++) { Card.Add(bouts, e, foes[f], at + 100_000 * f + s, 1, jets); while (of.Count < bouts.Count) of.Add(o); } }
-                at += seeds;
+                foreach (var o in who) { var e = Entrant.Of(gen, SetOf(o.U), "x"); for (int s = 0; s < seeds; s++) for (int f = 0; f < per; f++) { Card.Add(bouts, e, foes[(next + s * per + f) % foes.Count], at + 100_000 * f + s, 1, jets); while (of.Count < bouts.Count) of.Add(o); } }
+                at += seeds; next = (next + seeds * per) % foes.Count;
                 var r = Flier.FlyAll(bouts, terrain, threads);
                 for (int i = 0; i < r.Length; i++) { var o = of[i]; int t = i % 2; o.N++; o.Score += r[i].Score(t); o.Win += r[i].Winner == t ? 1 : r[i].Winner < 0 ? 0.5 : 0; o.Near += r[i].Near[t]; o.Off += r[i].Off[t]; o.Def += r[i].Def[t]; }
             }
@@ -71,7 +74,7 @@ namespace AllTheCircles.Arena
             List<One> Best(IEnumerable<One> of) => of.OrderByDescending(o => o.Rate(prior)).ToList();
             string Say(One o) => $"score {100 * o.Score / o.N,4:0} win {100 * o.Win / o.N,3:0} of {o.N,4} off:def {100 * o.Off / Math.Max(o.Near, 1):0}:{100 * o.Def / Math.Max(o.Near, 1):0} {o.From}";
             // Those to begin with: the donors, and strangers of which few fly on.
-            int few = Math.Max(1, 4 / foes.Count);
+            int few = Math.Max(1, 4 / per);
             for (int i = 0; i < strange; i++) pool.Add(new One { U = Wild(), From = "wild" });
             Fly(pool, few); prior = pool.Average(o => o.Score / o.N) - 0.1;
             pool = Best(pool).Take(Math.Max(keep * 3, pool.Count / 4)).ToList(); Fly(pool, 2 * few);

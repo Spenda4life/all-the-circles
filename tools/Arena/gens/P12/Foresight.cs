@@ -181,8 +181,10 @@ namespace AllTheCircles.Gens.P12
         private struct Weights
         {
             public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
+            public float Quiet; // rad off their nose inside which our own gun counts nothing (0: it counts everywhere)
             public Weights(Cfg c, in Ghost me, in Ghost foe)
             {
+                Quiet = 0f;
                 Vector3 to = foe.P - me.P;
                 float s = (SimMath.Angle(foe.Nose, -to) - SimMath.Angle(me.Nose, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
                 float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
@@ -230,7 +232,7 @@ namespace AllTheCircles.Gens.P12
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = w.Surface(me.Position);
-            _k = new Weights(c, m0, f0);
+            _k = new Weights(c, m0, f0) { Quiet = c.PlanNoHeadOn ? c.BotNoHeadOn * SimMath.Deg2Rad : 0f };
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;
@@ -352,7 +354,7 @@ namespace AllTheCircles.Gens.P12
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += _k.Gun * Gun(me, foe, mine, d, c) - _k.Threat * Gun(foe, me, theirs, d, c);
+                v += (b < _k.Quiet ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - _k.Threat * Gun(foe, me, theirs, d, c);
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             return v;
