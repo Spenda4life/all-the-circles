@@ -346,7 +346,7 @@ static class SimRun
         md.Append(detail);
         md.AppendLine("## Definitions");
         md.AppendLine();
-        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; if both die at once, the one hurt less before that wins, then the one with more energy).");
+        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; if both die at once, the one hurt less before that wins, then the one with more energy; a mid-air is a draw).");
         md.AppendLine("- **Kill type**: how the loser died. Ground: flew into the ground or sea while fighting the winner.");
         md.AppendLine("- **First clean shot**: first jet after the first pass to have a gun solution (gun lead within 2 deg, inside 1,100 m) with the other jet's nose at least 60 deg off it.");
         md.AppendLine("- **First gun hit**: first jet to land a round after the first pass, head-on or not.");

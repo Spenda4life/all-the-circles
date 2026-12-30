@@ -2670,6 +2670,34 @@ Protocol 63, replay version 46.
 
 **Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
 
+## 2026-12-30: A mid-air between the last jets is a draw, and flares weigh nothing
+
+**Owner.** Asked whether it is fair that ramming can win a match: "So mid-air collision should result in a draw. ... No, ramming should not win." And on weight: "Just remove flares as weight as well."
+
+- **A draw when both teams' last jets go down in a mid-air.** Since 2026-12-29 the one hurt less won, so a jet that was ahead gained by ramming. This replaces that part of "No draws"; time still never makes one.
+- **A mid-air that leaves one team flying is still that team's win** (agent). A draw there would hand a lone jet facing two a way out by ramming.
+- **The last jets lost on one tick any other way** (both into the ground) still go to the one hurt less, then the one with more energy (agent).
+- **Free-for-all: most kills still win** (agent). Only the last ones flying, level on the most kills, make a draw by flying into each other.
+- **Attack and defend keeps its own ending** (agent): with every attacker down, the base has held.
+- **Flares weigh nothing on the jet**, 60 kg less with all 120 aboard. Only bombs weigh anything now.
+
+**Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
+
+Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
+
+## 2026-12-30: The goals say what the owner wants now, and the required check flies the real jets
+
+**Owner,** answering questions about why the game is as it is:
+- On energy: "We should not want to spend it all. ... maybe the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities and want to fly their own style."
+- On the rate jet: "I don't think they want to accept a slow fight. ... they accidentally get slow and then they're in a bad spot."
+- On loadouts: "All that loadout code and all that milestones and all that should be removed. We're not doing loadouts right now."
+- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out." He then picked 2v2 as the main balance benchmark, with 1v1 as the check; that change to the goals comes with the benchmark itself.
+- "We can update goals and the README with the current what the game does."
+
+**GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
+
+**`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
+
 ## 2026-12-30: The balance benchmark is 2v2, and scores position and energy, not only wins
 
 **Owner.** 2v2 is the main balance benchmark, 1v1 the check: the game is about a squad, not an ace. All fights unrestricted, then score "where they were able to gain advantage by flying their circle". And energy: "the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities".
@@ -2678,6 +2706,6 @@ Protocol 63, replay version 46.
 
 **Why not restricted circles.** Setting the circle changed the result it was meant to measure. With generation 15 of the bot campaign (measured on branch `bots-balance`, `docs/sims/balance-new-bots/README.md`) the rate jet won 63 ±3% of the one-circle fights it was held to, and 35 ±3% of those the bots chose themselves.
 
-**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300). Hard in 2v2: the rate jets win 49%, and make 62% of the gains in two-circle turning and 35% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 78%, and 96% of the gun kills there are head-on. The styles are not there yet: the rate jet spends 38% of its energy in the first 10 s of a 1v1 and does no better in long fights. With Medium in 1v1 it does: 48% of the fights that end 30 to 60 s after the pass, 69% of the later ones.
+**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300). Hard in 2v2: the rate jets win 47%, and make 63% of the gains in two-circle turning and 34% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 82%, and 97% of the gun kills there are head-on. The styles are not there yet: the rate jet spends 38% of its energy in the first 10 s of a 1v1 and does no better in long fights. With Medium in 1v1 it does: 47% of the fights that end 30 to 60 s after the pass, 64% of the later ones, though with 300 fights those ranges nearly touch.
 
-**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, flown on this code but not on main. No jet was changed.
+**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, flown before the mid-air draw and weightless flares, and not on main. No jet was changed.

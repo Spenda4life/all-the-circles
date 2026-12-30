@@ -128,12 +128,12 @@ static class BalanceRun
         return n < 50 ? new($"too few ({n})", null) : new($"{p * 100f:0}% ±{196f * MathF.Sqrt(p * (1f - p) / n):0} ({n:N0})", p * 100f);
     }
 
-    static Cell Whole(float value, string unit = "") => new($"{value:0}{unit}", value);
+    static Cell Whole(float value, string unit = "") => float.IsNaN(value) ? new("-", null) : new($"{value:0}{unit}", value);
 
     static float Median(IEnumerable<float> of)
     {
         var v = of.OrderBy(x => x).ToArray();
-        return v.Length == 0 ? 0f : v[v.Length / 2];
+        return v.Length == 0 ? float.NaN : v[v.Length / 2];
     }
 
     /// <summary>The first <paramref name="n"/> seeds whose jet draw is rate jets against radius jets, or one of each on both teams.</summary>
