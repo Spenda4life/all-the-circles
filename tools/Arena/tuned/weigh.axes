@@ -1,0 +1,19 @@
+# what the look ahead wants, and nothing else: angle, threat, speed, and how much more when winning or losing (evolve-rx: few numbers with one job)
+WAngle 0.1 10 log
+WRange -0.6 0.6
+WGun 0.3 20 log
+WThreat 0.3 20 log
+WEnergy 0 6
+WSpeed 0 4
+SpeedWant 0.4 1.6
+OffAngle 0.3 3 log
+OffThreat 0.1 3 log
+OffEnergy 0.1 3 log
+DefGun 0.3 3 log
+DefThreat 0.3 5 log
+DefEnergy 0.1 3 log
+DefSpeed 0.1 3 log
+FoeThinks 0 4
+PlanEdge -1 0.6
+DefAngle 0.5 6 log
+OffSpeed 0.3 3 log
