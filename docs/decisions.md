@@ -407,7 +407,7 @@ Fixing those, a third crash appeared in `plans 50` (Bracket v Flank 4v4 seed 18)
 - **Each client gets its own snapshot.** Its own jet goes in full (134 bytes: prediction replays inputs from it, so every float stays). Every other jet is packed to 55 bytes for drawing and interpolation: position exact, velocity, acceleration and rates in 16-bit steps (0.05 m/s, 0.02 m/s², 0.001 rad/s), attitude in 8 bytes, the three control surfaces in a byte each (the model moves them), engine, fuel, health, heat and stores in a byte or two, and no flight-computer memory (nothing flies another jet on a client). Only the client's own team's radar blips and map orders go (the map shows nothing else). A 4v4 envelope fell from about 1,445 bytes to about 635.
 - **Gun rounds are named, not sent.** A round is ballistic, so the snapshot says which rounds were fired since the last two snapshots: shooter, serial, tick, how late in the tick, spread (5 bytes, against 27 for a round's state, which every snapshot repeated for the round's 2 s life). The client makes each from the shooter's pose at that tick, interpolated between the snapshots around it as the jet is drawn, with the host's own arithmetic (`World.NewRound`, split out of `FireGun`), and flies it with the host's step (`World.StepRound`, split out of `StepBullets`). Two snapshots carry each round, so one lost snapshot loses no tracers. The host still decides every hit: the rounds that hit (`World.SpentRounds`) ride in the snapshots too, so the client stops each at the host's tick. Rounds are flown on the clock their shooter is drawn on, as flares are: another jet's at the render time, ours at the tick our predicted jet stands for. This moved from `OnlineClient` into `NetClient`, so the dev menu's network test and `tools/NetTest` draw rounds the same way.
 - **The host's dev-menu values travel as (index, value) pairs,** 6 bytes each, so all 117 shared values changed still fit the lobby packet (1,061 bytes with eight players).
-- **A fixed order for what doesn't fit.** The header, every jet and the radar always go (about 660 bytes at 4v4). Then unconfirmed events, up to 240 bytes (the first always if it fits; the rest wait, since events are repeated until confirmed anyway); event texts are clipped to 64 bytes. Then missiles chasing or fired by this client; rounds fired since the last snapshot; the other missiles; repeats of older rounds; each nearest first. Rounds go before far missiles because they are cheap and a round left out of both snapshots it could ride in is never drawn, while a missile is back in the next snapshot that has room. A packet over the budget is never sent (counted as `Oversized`; the tests assert none).
+- **A fixed order for what doesn't fit.** The header, every jet and the radar always go (about 660 bytes at 4v4). Then unconfirmed events, up to 240 bytes (more since 2026-12-30, when missiles and rounds leave room; the first always if it fits; the rest wait, since events are repeated until confirmed anyway); event texts are clipped to 64 bytes. Then missiles chasing or fired by this client; rounds fired since the last snapshot; the other missiles; repeats of older rounds; each nearest first. Rounds go before far missiles because they are cheap and a round left out of both snapshots it could ride in is never drawn, while a missile is back in the next snapshot that has room. A packet over the budget is never sent (counted as `Oversized`; the tests assert none).
 
 **Measured** (`OnlineTests`, 4v4, eight people, 60 ms and 5% loss each way, 25 s; before = main 1ff6794 with the same scenario). Every gun firing and every flare button held: envelope mean 14,502 → 932 bytes, largest 15,255 → 1,051, nothing left out, every client draws 99% of the rounds. With 8 missiles in the air too: 14,870 → 1,140 mean, 15,623 → 1,200 largest, about one repeat or far missile left out a snapshot, 98% of rounds drawn. With 32 missiles and a standing backlog of long events: 17,442 → 1,196 mean, 18,775 → 1,200 largest, about 31 far missiles or repeats left out a snapshot, at least 93% of rounds drawn. A client's round is within 0.5 m of the host's for 99% of rounds (worst 4.6 m, a round made from a pose carried past the snapshots after losses); prediction corrections and interpolation error are unchanged. `BalanceHarness -- 20`: no differences.
 
@@ -2610,3 +2610,39 @@ Protocol 61, replay version 44.
 **Not known yet.** How it feels with people: whether 5 s and 5 kills are right, and whether three-jet matches run too long.
 
 Protocol 62, replay version 45.
+
+## 2026-12-30: One gun: a bullet is a bullet, and the auto aim draws the cone in
+
+**Owner.** "I like the idea of the spread. That way a bullet's a bullet, and the physics of a bullet is just a bullet. And it's just, if you're farther away, you're less likely to get hit. That might work out on the auto-aim thing, too." He asked for damage by distance, auto aim and spread "all together in one coherent PR".
+
+- **Every round does 10 damage.** Damage by distance is gone. The rounds leave in a cone, and a cone thins out with distance by itself, so nothing in the gun needs to know how far off the target is. That is instead of the exponential spread he named (agent): one that widened with the target's distance would again be a gun that knows it, and a plain cone already lands a quarter of the rounds at twice the distance.
+- **The lock is the one thing that makes the gun better** (agent): as the brackets close, the cone draws in from 1.6° to 0.5° and the rounds bend onto the pip. Out of position the gun sprays.
+- **Rounds to kill with the pip held as well as can be:** 10 at 500 ft and 12 at 1,000, where the lock is full; 36 at 1,250, 94 at 1,500, about 250 at 2,000. Out of position 17, 60, 94, 137 and 250. His "25 hits at 2,000" was for damage by distance; a perfectly held pip that far out now needs ten times that, and nobody holds one. What is kept is how often a hand-flown gun kills from there (below).
+- **1.6° loose** (agent) keeps far shots hard. One 0.5° cone for everything catches a shaky aim's misses: 85 to 87% kills from 1,900 ft behind the weaving jet below, for 51 to 59% today.
+- **The pip is green only where the cone is no wider than a jet** (agent), so green means most rounds land: about 700 ft without the lock, 1,000 to 1,200 with it.
+- **Rounds are still spent at 2,000 ft**: his "no damage beyond that" stands.
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kills with the gun before → now, by the distance it tries to hold:
+
+| | 500 ft | 1,000 ft | 1,500 ft | 1,900 ft | 2,500 ft |
+|---|---|---|---|---|---|
+| Behind a weaving jet | 86, 97 → 84, 96% | 99, 100 → 99, 100% | 99, 100 → 93, 99% | 51, 59 → 46, 49% | 2, 0 → 0, 0% |
+| Behind a Hard bot | 40, 39 → 37, 38% | 60, 51 → 57, 53% | 78, 47 → 67, 39% | 47, 16 → 52, 23% | 22, 3 → 8, 4% |
+
+**The price.** Guns-only bot fights last longer: with the bots' turning test at eight hits a kill, 23 of 80 pass 400 s, where the test allows 16. It now pins the old cone too, since it checks their turning. Without the lock (head-on, or a snapshot across the nose) the gun is weaker than before, more so the farther off, however well it is aimed. That suits the owner's wish to discourage head-on gun kills. In 400 head-on passes a kind at 400 kt (1.3 s inside 2,000 ft, and the lock never starts), a Hard bot's hits a pass go from 0.8 to 0.9 down to 0.2, and the scripted pilot's kills on a jet flying straight at it from 5% to 1%.
+
+**Attack and defend.** 60 bot matches a size: attackers win 43 / 27 / 33% before, 35 / 25 / 25% after (1v1 / 2v2 / 4v4). Inside the noise of so few, but all three go the defenders' way.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
+
+Protocol 63, replay version 46.
+
+## 2026-12-30: Events use the room a snapshot has left
+
+**Problem.** The online flare test broke its time bound with the new Hard bots, and with 14 of 32 seeds on main too. Neither the bots nor the bound were wrong. An envelope carried at most 240 bytes of events, two flare pairs, and repeated those until the client confirmed them, so a third pair waited on the host for a round trip. With several jets dropping bursts, flares came up on a friend's screen as much as 53 ticks (0.9 s) after the drop at 60 ms each way, and every event behind them (kills, launches, hits) waited too.
+
+**Decision.** Events may also take the bytes that the snapshot's missiles and rounds don't need, up to the same 1,200. Those still have everything but 240 bytes when the room is short, so nothing more is left out. Nothing changes on the wire, so the protocol stays.
+
+**Measured.** 3v3, 60 ms each way, 5% loss, 32 seeds each with main's bots and with the coming Hard bots: the last flare drawn 19 to 53 ticks (main) and 19 to 84 ticks (new bots) after the drop before, 11 to 14 now, against a bound of 20. No pair waits on the host any more.
+
+**Instead of** another seed, as each rule change had done, or a higher bound: both would have hidden the wait.

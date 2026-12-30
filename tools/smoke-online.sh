@@ -160,7 +160,7 @@ debrief() {
     say "run 4: the debrief online"
     printf 'General.Team start distance (m) = 4000\n' >"$tune"
     # The friend's own dev settings differ: an online match flies the host's only, and so does its debrief.
-    printf 'General.Team start distance (m) = 20000\nGun.Damage per hit up close = 50\nGun.Spread (x0.001 rad, 0 = none) = 10\nRate computer.Max g = 5\n' >"$own"
+    printf 'General.Team start distance (m) = 20000\nGun.Damage per hit = 50\nGun.Spread (x0.001 rad, 0 = none) = 10\nRate computer.Max g = 5\n' >"$own"
     command -v cygpath >/dev/null && { tune="$(cygpath -m "$tune")"; own="$(cygpath -m "$own")"; } # Git Bash: Godot wants a Windows path
     # 640 s: a match can last until the SAM sites end it, about 8 minutes, and both copies must outlast the debrief after it.
     RECORD=1 start "$h" 700 --host --autostart=2 --quit=640 --hostdebrief --tuning="$tune" --token=5A0A0A0A0A0A0005; hp=$STARTED
@@ -169,7 +169,7 @@ debrief() {
     finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
     host_ok "$run" "$h"; client_ok "$run" "$j" join
     clean "$run" "$h" host; clean "$run" "$j" join
-    grep -q '^\[tuning\] .*Damage per hit up close = 50' "$j" || fail "$run" "the join copy never took its own different settings"
+    grep -q '^\[tuning\] .*Damage per hit = 50' "$j" || fail "$run" "the join copy never took its own different settings"
     grep -q '^\[debrief\] fetched the host.s replay: .*hash ok' "$j" || fail "$run" "join never printed '[debrief] fetched the host's replay ... hash ok'"
     grep -q '^\[debrief\] reached the end: ' "$j" || fail "$run" "join's debrief never printed '[debrief] reached the end'"
     grep -q '^\[debrief\] reached the end: .*held yes' "$j" || fail "$run" "the host's replay did not hold on the join copy"
