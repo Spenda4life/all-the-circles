@@ -52,6 +52,7 @@ namespace AllTheCircles.Gens.P12
         public static Aircraft Exact(Aircraft a) => a.Pilot is Picture p ? p.Exact : a;
 
         public Aircraft Of(Aircraft real) => _all.TryGetValue(real.Id, out var t) ? t.Shown : real;
+        public Aircraft Fought(Aircraft real, Cfg c) => c.EyesFight > 0f ? Of(real) : Exact(Of(real));
 
         /// <summary>Once a tick, before anything looks at an enemy.</summary>
         public void Update(World w, Aircraft me, float dark, Cfg c)
@@ -128,7 +129,7 @@ namespace AllTheCircles.Gens.P12
         private static Aircraft New(Aircraft a)
         {
             var p = new Aircraft(a.Id, a.Team, a.Def) { MissileKind = a.MissileKind };
-            var k = new Picture(); p.Pilot = k; k.Exact = p;
+            p.Pilot = new Picture { Exact = p };
             return p;
         }
 
@@ -215,6 +216,8 @@ namespace AllTheCircles.Gens.P12
         public float EyesCarry = 1f;    // 0: and not carried on to now by the turn it was in
         public float EyesNoise = 0f;    // x the errors of judging it by eye (range and speed 5%, course 4 deg, nose 3 deg, pull 20% and 10 deg)
         public float BlurRange = 1f, BlurCourse = 1f, BlurPull = 1f, BlurNose = 1f; // x each kind of error, to find which matters
+        public float EyesDodge = 1f;    // 0: a collision is dodged by the exact motion all the same; to find what an error does where
+        public float EyesFight = 1f;    // 0: and all but the dodge goes by the exact motion
         public float EyesPip = 1f;      // the lead stays exact where a player's HUD draws it (the gun pip: 1,800 m, 40 deg off the nose); 0: judged too
         public float StoresSecret = 0f; // 1: the enemy's missiles and flares are not counted: it is taken to have them all
         public float DarkPays = 0f;     // 1: in an over-pull the enemy is lost outside the ring the blackout leaves, and past DarkStop the limiter goes back on, whatever for

@@ -152,11 +152,13 @@ namespace AllTheCircles.Gens.P12
         private readonly Eyes _eyes;
         private readonly Hand _hand = new Hand();
         private bool _looks;
+        /// <summary>Getting out of another jet's way this tick (for the arena).</summary>
+        public bool Dodging { get; private set; }
         /// <summary>A jet as this pilot has it: an enemy may be a picture of it.</summary>
         private Aircraft See(World w, int id)
         {
             var a = w.Get(id);
-            return _looks && a != null ? _eyes.Of(a) : a;
+            return _looks && a != null ? _eyes.Fought(a, Cfg) : a;
         }
 
         /// <summary>The lead on it. A player's HUD draws the exact one near the nose; anywhere else it is judged.</summary>
@@ -232,7 +234,7 @@ namespace AllTheCircles.Gens.P12
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
                 maxG = 9f;
             }
-            if (AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (Cfg.Now.DodgeOver) _over = !me.Body.InStall; }
+            if (Dodging = AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (Cfg.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
             if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = Cfg.Now.GroundOver; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
@@ -308,7 +310,7 @@ namespace AllTheCircles.Gens.P12
             foreach (var jet in w.Aircraft)
             {
                 if (jet == me || !jet.Alive) continue;
-                var o = _looks ? _eyes.Of(jet) : jet;
+                var o = !_looks ? jet : Cfg.EyesDodge > 0f ? _eyes.Of(jet) : Eyes.Exact(_eyes.Of(jet));
                 if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
