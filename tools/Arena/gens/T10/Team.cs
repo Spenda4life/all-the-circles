@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.T10
 {
     /// <summary>
     /// Team play. It reads only what the game's bots and players have: where teammates are and where they point, and the
@@ -44,7 +44,7 @@ namespace AllTheCircles.Gens.TP8
                 Role = _own = new Role
                 {
                     Altitude = rate ? c.OwnHighRate : c.OwnHighRadius, Lateral = c.OwnSide + (rank - mine * 0.5f) * c.OwnSpacing,
-                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = c.OwnBurner, CommitRange = c.OwnCommit,
+                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
                     Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
             }
@@ -315,7 +315,9 @@ namespace AllTheCircles.Gens.TP8
         public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
         public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
-        public bool OwnBurner = false, OwnRear = false; // on the burner; no fight until behind their wing line
+        public float OwnCommitRate = 0f, OwnCommitRadius = 0f; // m: OwnCommit for one kind of jet; 0, the common one
+        public float BankAbove = 600f;       // m above the other: from here a jet flies level toward it, nose off it, until near. 9999: never, it points at it
+        public bool OwnBurner = false, OwnBurnerRadius = false, OwnRear = false; // on the burner; no fight until behind their wing line
         public float TeamAngle = 0f;         // more for one ahead of us than behind
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
         public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)

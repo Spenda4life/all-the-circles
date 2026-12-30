@@ -19,6 +19,7 @@ using AllTheCircles.Sim.Flight;
 //   Arena factors FILE [--size 2] [--seeds 500]                             what many ideas are worth, all tried at once (Factors.cs)
 //   Arena record A B ... [--seeds 100] [--jets R] --csv FILE                  every second of 1v1s among them, for learn.py (Recorder.cs)
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
+//   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
 // --csv FILE appends one line for each result.
@@ -81,6 +82,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }
