@@ -65,6 +65,8 @@ namespace AllTheCircles.Sim
         {
             get
             {
+                if (_samPlan != null && _samCheckedAt == Ticks) return _samPlan; // the bots ask many times a tick
+                _samCheckedAt = Ticks;
                 float[] first = SimConfig.SamFirst, every = SimConfig.SamEvery;
                 int rule = System.HashCode.Combine(System.HashCode.Combine(SimConfig.SamReach, SimConfig.SamOverlap), first[0], first[1], first[2], every[0], every[1], every[2], every[3]);
                 if (_samPlan == null || rule != _samRule)
@@ -78,6 +80,7 @@ namespace AllTheCircles.Sim
         }
         private (Vector3, float)[] _samPlan;
         private int _samRule; // what it was drawn with
+        private int _samCheckedAt = -1; // the tick the rule was last compared
         /// <summary>The trucks that came up near a jet the ground hid, and when. Unlike the others' these depend on the fight, so a snapshot has them.</summary>
         public readonly List<(Vector3 At, float Since)> SamHunters = new List<(Vector3, float)>();
         /// <summary>What <see cref="SamSites.Haven"/> found, by how many sites are up.</summary>

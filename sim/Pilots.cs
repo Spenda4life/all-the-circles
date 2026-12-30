@@ -25,7 +25,12 @@ namespace AllTheCircles.Sim
         public static Vector3 HoldAltitude(World w, Aircraft a, Vector3 heading, float altitude)
         {
             Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
-            altitude = Math.Max(altitude, GroundTo(w, a.Position, flat, HoldLookAhead) + SimConfig.MinClearance + 150f);
+            return HoldOver(a, flat, altitude, GroundTo(w, a.Position, flat, HoldLookAhead));
+        }
+
+        private static Vector3 HoldOver(Aircraft a, Vector3 flat, float altitude, float ground)
+        {
+            altitude = Math.Max(altitude, ground + SimConfig.MinClearance + 150f);
             float climb = SimMath.Clamp((altitude - a.Altitude) / 2500f, -0.3f, 0.3f);
             return Vector3.Normalize(new Vector3(flat.X, climb, flat.Z));
         }
@@ -37,7 +42,8 @@ namespace AllTheCircles.Sim
         public static Vector3 HoldHeight(World w, Aircraft a, Vector3 heading, float height)
         {
             Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(heading), SimMath.Forward);
-            return HoldAltitude(w, a, heading, Math.Min(GroundTo(w, a.Position, flat, HoldLookAhead) + height, SimConfig.ServiceCeiling));
+            float ground = GroundTo(w, a.Position, flat, HoldLookAhead);
+            return HoldOver(a, flat, Math.Min(ground + height, SimConfig.ServiceCeiling), ground);
         }
 
         /// <summary>
@@ -261,6 +267,19 @@ namespace AllTheCircles.Sim
         /// </summary>
         public static float SamPush(World w, Aircraft me, out Vector3 home)
         {
+            // Asked twice or more a tick with nothing moved in between: the answer is kept.
+            ref var kept = ref me.SamPushKept;
+            if (kept.Tick == w.Ticks && kept.World == w && kept.At == me.Position && kept.Velocity == me.Velocity) { home = kept.Home; return kept.Push; }
+            float push = FindSamPush(w, me, out home);
+            kept = new SamPushAnswer { World = w, Tick = w.Ticks, At = me.Position, Velocity = me.Velocity, Push = push, Home = home };
+            return push;
+        }
+
+        /// <summary>What <see cref="SamPush"/> last answered for a jet, and where that jet was.</summary>
+        internal struct SamPushAnswer { public World World; public int Tick; public Vector3 At, Velocity, Home; public float Push; }
+
+        private static float FindSamPush(World w, Aircraft me, out Vector3 home)
+        {
             Vector3 flat = SimMath.Flat(me.Position);
             float r = flat.Length(), time = w.Time + SamLookAhead;
             home = SimMath.Forward;
@@ -270,9 +289,12 @@ namespace AllTheCircles.Sim
             float turn = me.Speed * me.Speed / (SimMath.G * Math.Max(me.Body.Fbw.MaxG * 0.7f, 1f));
             float carry = SamLead + turn / Math.Max(me.Speed, 1f); // s of the present speed toward them it takes to turn away
             float push = SimMath.InverseLerp(SamSites.Arena * 0.85f, SamSites.Arena * 0.97f, r + Math.Max(0f, Vector3.Dot(vel, flat / r)) * carry);
+            float far = SimConfig.SamReach * 1.1f + vel.Length() * carry * 1.001f + 1f; // past this a site adds nothing whichever way we fly
+            var plan = w.SamPlan;
             for (int i = SamSites.Up(w, time) - 1; i >= 0; i--)
             {
-                Vector3 to = w.SamPlan[i].At - flat;
+                Vector3 to = plan[i].At - flat;
+                if (to.LengthSquared() > far * far) continue;
                 float d = to.Length(), closest = d - Math.Max(0f, Vector3.Dot(vel, to / Math.Max(d, 1f))) * carry;
                 push = Math.Max(push, SimMath.InverseLerp(SimConfig.SamReach * 1.1f, SimConfig.SamReach * 1.02f, closest));
             }

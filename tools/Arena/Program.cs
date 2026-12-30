@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using AllTheCircles.Arena;
+using AllTheCircles.Sim;
+using AllTheCircles.Sim.Flight;
+
+// Any generation of bot against any other, in the game's own matches.
+//   Arena vs A B [--size 1] [--seeds 100] [--from 1000] [--jets RR|XX|RX]   A's win share, by jet, and how the kills came
+//   Arena matrix A B C ... [--size 1] [--seeds 50] [--from 1000]            everyone against everyone, and a rating
+//   Arena balance A [--seeds 500]                                           one bot in both seats: the rate jet's share
+//   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
+//   Arena speed A [--seeds 40]                                              fights a second
+//   Arena tune SPEC                                                         evolve numbers (Tune.cs)
+// An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
+// --csv FILE appends one line for each result.
+
+var a = args.ToList();
+string Opt(string name, string or) { int i = a.IndexOf("--" + name); if (i < 0) return or; var v = a[i + 1]; a.RemoveRange(i, 2); return v; }
+int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), from = int.Parse(Opt("from", "1000")), threads = int.Parse(Opt("threads", "0"));
+string jets = Opt("jets", null), csv = Opt("csv", null);
+var terrain = Terrain.Shared;
+var clock = Stopwatch.StartNew();
+if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }
+switch (a[0])
+{
+    case "vs": Versus.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv, terrain, threads); break;
+    case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads); break;
+    case "balance":
+    {
+        var e = Entrant.Parse(a[1]);
+        var bouts = new List<Bout>();
+        for (int i = 0; i < (seeds > 0 ? seeds : 500); i++)
+        {
+            bouts.Add(new Bout { Seed = from + i, Size = 1, T0 = e, T1 = e, J0 = 0, J1 = 1 });
+            bouts.Add(new Bout { Seed = from + i, Size = 1, T0 = e, T1 = e, J0 = 1, J1 = 0 });
+        }
+        var r = Flier.FlyAll(bouts, terrain, threads);
+        var s = Share.Of(Enumerable.Range(0, bouts.Count / 2).Select(i => (r[2 * i].Score(0) + r[2 * i + 1].Score(1)) / 2.0));
+        Console.WriteLine($"{e.Name}: the rate jet wins {s}% of {s.Fights} against the radius jet; median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s; by SAM {r.Count(x => x.Sams.Sum() > 0)}, ground {r.Sum(x => x.Crashes.Sum())}");
+        break;
+    }
+    case "same":
+    {
+        var x = Entrant.Parse(a[1]); var y = Entrant.Parse(a[2]);
+        var one = new List<Bout>(); var two = new List<Bout>();
+        for (int i = 0; i < (seeds > 0 ? seeds : 20); i++) { Card.Add(one, x, x, from + i, size); Card.Add(two, y, y, from + i, size); }
+        var r = Flier.FlyAll(one, terrain, threads, true); var q = Flier.FlyAll(two, terrain, threads, true);
+        int differ = Enumerable.Range(0, r.Length).Count(i => r[i].Hash != q[i].Hash || r[i].Time != q[i].Time);
+        Console.WriteLine(differ == 0 ? $"the same in all {r.Length} fights" : $"{differ} of {r.Length} fights differ");
+        return differ == 0 ? 0 : 1;
+    }
+    case "speed":
+    {
+        var e = Entrant.Parse(a[1]); var bouts = new List<Bout>();
+        for (int i = 0; i < (seeds > 0 ? seeds : 40); i++) Card.Add(bouts, e, e, from + i, size);
+        clock.Restart();
+        var r = Flier.FlyAll(bouts, terrain, threads);
+        double s = clock.Elapsed.TotalSeconds;
+        Console.WriteLine($"{bouts.Count} fights in {s:0.0} s: {bouts.Count / s:0.0} a second; median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s, {r.Sum(x => (double)x.Time) / s:0} s flown a second");
+        break;
+    }
+    case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
+    default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
+}
+Console.Error.WriteLine($"{clock.Elapsed.TotalSeconds:0} s");
+return 0;

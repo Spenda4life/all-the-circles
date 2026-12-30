@@ -29,8 +29,9 @@ namespace AllTheCircles.Sim
         public static int Up(World w, float time)
         {
             if (!Used(w)) return 0;
+            var plan = w.SamPlan;
             int n = 0;
-            while (n < w.SamPlan.Length && w.SamPlan[n].Since <= time) n++;
+            while (n < plan.Length && plan[n].Since <= time) n++;
             return n;
         }
 
@@ -166,7 +167,8 @@ namespace AllTheCircles.Sim
         {
             Vector3 flat = SimMath.Flat(position);
             float near = float.PositiveInfinity;
-            for (int i = Up(w, time) - 1; i >= 0; i--) near = Math.Min(near, Vector3.Distance(flat, w.SamPlan[i].At));
+            var plan = w.SamPlan;
+            for (int i = Up(w, time) - 1; i >= 0; i--) near = Math.Min(near, Vector3.Distance(flat, plan[i].At));
             return near - SimConfig.SamReach;
         }
 

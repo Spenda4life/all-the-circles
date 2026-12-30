@@ -97,6 +97,7 @@ namespace AllTheCircles.Sim
         /// <summary>The pair being fired at it: s until the second (0: none due), which site, and how many pairs went before.</summary>
         public float SamSecond;
         public int SamSite, SamPairs;
+        internal Autopilot.SamPushAnswer SamPushKept;
         /// <summary>Seconds since one last fired at it, while it is hunted (<see cref="SamSites.Hunted"/>).</summary>
         public float SamQuiet;
 
