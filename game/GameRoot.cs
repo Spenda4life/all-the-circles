@@ -1073,6 +1073,7 @@ namespace AllTheCircles.Game
                 _flightHud.Body = hud.Me.Body;
                 _flightHud.Ground = hud.World.Terrain;
                 _flightHud.UnderTsd = hud.TsdLarge;
+                _flightHud.HoldInView(_debrief.HudCamera, hud.Padlock && hud.DesignatedPoint.HasValue, dt);
                 _flightHud.Frame = _debrief.HudFrame;
                 _flightHud.Dark = _debrief.HudDark;
                 _flightHud.MarkRange = hud.AimRange;
@@ -1716,6 +1717,7 @@ namespace AllTheCircles.Game
             _flightHud.Body = follow.Body;
             _flightHud.Ground = World.Terrain;
             _flightHud.UnderTsd = TsdLarge;
+            _flightHud.HoldInView(_chase, held.HasValue, dt);
             _flightHud.Frame = null;
             _flightHud.Dark = World.State == MatchState.Over || !Player.Alive ? 0f : _chase.Dark; // over: the last tick's g would hold on for good; spectating: nobody here pulled it
             _flightHud.Visible = Player.Alive && Phase != Phase.Menu;
