@@ -184,11 +184,15 @@ namespace AllTheCircles.Sim
             Flares = def.Flares;
         }
 
-        /// <summary>The weight and drag of what's still on board. Call once the jet is made, and after anything changes the missile, bomb or flare count.</summary>
+        /// <summary>
+        /// The weight and drag of the bombs and flares still on board. Missiles have neither (owner, 2026-12-30): with them, a jet
+        /// that threw its missiles away flew better than one that kept them. Call once the jet is made, and after anything
+        /// changes the bomb or flare count.
+        /// </summary>
         public void UpdateStores()
         {
-            Body.StoresMass = Missiles * MissileKind.LaunchMass + Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
-            Body.StoresDrag = Missiles * MissileKind.RailDrag + Bombs * WeaponDefs.Bomb.RailDrag;
+            Body.StoresMass = Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresDrag = Bombs * WeaponDefs.Bomb.RailDrag;
         }
 
         /// <summary>

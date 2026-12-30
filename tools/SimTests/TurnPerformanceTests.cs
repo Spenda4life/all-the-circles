@@ -63,9 +63,9 @@ namespace AllTheCircles.Tests
         [Test]
         public void NothingElseMovesMuch()
         {
-            Assert.That(_perf.TopSpeed, Is.EqualTo(405f).Within(405f * 0.03f), "top speed on the burner");
+            Assert.That(_perf.TopSpeed, Is.EqualTo(418f).Within(418f * 0.03f), "top speed on the burner (405 with the drag of four missiles)");
             Assert.That(_perf.DryTopSpeed, Is.EqualTo(313f).Within(313f * 0.03f), "top speed on dry power");
-            Assert.That(_turns.CruiseSpeed, Is.EqualTo(195f).Within(195f * 0.05f), "cruise, triggers released");
+            Assert.That(_turns.CruiseSpeed, Is.EqualTo(206f).Within(206f * 0.05f), "cruise, triggers released (195 with the missiles' drag)");
         }
 
         /// <summary>The shake starts where the drag rise does: shaking means paying.</summary>
