@@ -1,0 +1,12 @@
+S11.txt v S11.txt:   59.8 ±4.8 % of 400     gun 209:151  missile 23:6 | lost to ground 0:1  SAM 4:4  mid-air 2:2 (with a teammate 0:0) | missiles fired 59:411  gun hits 7764:7317 | median 121 s 
+bots-evolve-rx.txt v S11.txt:   78.5 ±3.9 % of 400     gun 271:81  missile 42:5 | lost to ground 0:0  SAM 0:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 121:331  gun hits 8581:5486 | median 84 s 
+S11.txt v S12-xr4.txt:   47.0 ±4.7 % of 400     gun 166:208  missile 21:4 | lost to ground 0:2  SAM 0:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 38:244  gun hits 7025:8058 | median 81 s 
+bots-evolve-rx.txt v S12-xr4.txt:   72.0 ±4.3 % of 400     gun 244:107  missile 44:5 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 105:281  gun hits 8159:6282 | median 89 s 
+S11.txt v S8.txt:   88.8 ±3.1 % of 400     gun 299:43  missile 56:2 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 132:85  gun hits 9123:4423 | median 124 s 
+bots-evolve-rx.txt v S8.txt:   93.8 ±2.3 % of 400     gun 340:25  missile 34:0 | lost to ground 0:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 156:164  gun hits 9326:3831 | median 76 s 
+S11.txt v P3.txt:   89.0 ±3.1 % of 400     gun 214:21  missile 142:22 | lost to ground 0:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 332:331  gun hits 7761:2277 | median 132 s 
+bots-evolve-rx.txt v P3.txt:   99.0 ±1.0 % of 400     gun 180:1  missile 216:2 | lost to ground 1:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 359:415  gun hits 7845:752 | median 61 s 
+S11.txt v Gen1:   98.5 ±1.2 % of 400     gun 353:0  missile 40:5 | lost to ground 1:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 96:119  gun hits 9400:1674 | median 143 s 
+bots-evolve-rx.txt v Gen1:   98.5 ±1.2 % of 400     gun 338:2  missile 53:4 | lost to ground 0:0  SAM 0:0  mid-air 3:3 (with a teammate 0:0) | missiles fired 136:434  gun hits 9316:1466 | median 128 s 
+P12@bots-evolve-rx v P12@bots-evolve-rx, 1v1:  81.7 ±4.7 % of 300
+   kills by gun 212:50  missile 30:4 | lost to ground 0:2  SAM 1:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 93:243  gun hits 6681:4113 | median 105 s
