@@ -1,6 +1,9 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 17:35 UTC. gens/P12 no longer opens fire beyond the gun's reach, whatever GunRange says: merge once more before you evolve. By hand on 300 fights each: firing inside 610 m only is worth 55.7 ±2.9 v G13.
+  The big change is rate jet v radius jet: G13's rate jet wins 82 v the radius jet now (46 before): **XR has the hole**, GunFar 700-800 / GunFade 300 / GunClose 1.5 help the rate jet still more.
+  I evolve XR here on newguns.axes from now; beat-mixed and evolve-xr, please take plan.axes from the same start, so we don't do the same thing thrice.
 - 17:20 UTC. **SWITCH TO THE NEW GUNS NOW. Everybody: finish or stop the running phase, merge bot-generations, rebuild with -o, and go on from P12@tuned/G13.txt.**
   Michael's gun by distance is on main (10 hits kill at 500 ft, 25 at 2,000 ft, nothing beyond) and merged here. This replaces the plan of 16:45 to finish on the old guns first: what
   he gets flies on these. `ARENA_GUN=old` gives the old gun, checked fight for fight equal, for the ladder up to G13. Gen1 has the one change main's bot got (fires inside the gun's reach).
