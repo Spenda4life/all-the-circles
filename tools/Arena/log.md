@@ -225,3 +225,9 @@ G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX,
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
 With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
 Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
+### The same RX pass numbers on G17 (helper bots-evolve-rx): tuned/G17-rxpass.txt
+G17 + the 16 pass.axes numbers above, except ShotRoll 2.47 (G16's; the evolved 1.75 gave 87.2 but 35 collisions in 600). DodgeEarly, flares and missile defence are G17's, untouched. V G17's radius jet, 600 each:
+- 5,285,000 (picked here, best of 5): G17 79.3 ±3.3, this 85.8 ±2.7; collisions 6 and 9. New seeds 5,290,000: **77.5 ±3.3 and 81.3 ±3.1**, collisions 16 and 11. Both together (1,200): 78.4 and 83.6.
+- 300 each, G17 then this: Gen1 96.0 / 99.3, G16 80.7 / 85.3, S9 94.7 / 96.3, S6 96.0 / 96.3, P3 95.3 / 94.7. No ground losses.
+- Not flown: teams (their T layers don't see RX), the game's own two-missile flare test (no flare or missile defence number changed).
+- The floor of 0.08 on DodgeEarly, for the record: on G17's rate jet it costs 79.3 to 75.0 and gives more collisions (6 to 15). G16-rxpass.txt, which has it, is overtaken.
