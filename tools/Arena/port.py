@@ -138,6 +138,9 @@ rows = [l.strip() for l in open(tuned) if '=' in l and l[0] != '#']
 # Off for Easy and Medium above; Hard keeps the generation's own unless its file says otherwise.
 for n in ('PlanRange', 'ManRange'):
     if not any(r.startswith(n + '=') for r in rows): rows.append(n + '=' + re.search(rf'public float {n} = ([\d.]+)f', (src / 'Cfg.cs').read_text()).group(1))
+# The modes the arena doesn't fly.
+for l in open(root / 'tools/Arena/tuned/modes.txt'):
+    if '=' in l and l[0] != '#' and not any(r.startswith(l.split('=')[0] + '=') for r in rows): rows.append(l.strip())
 rows.sort()
 write(bots / 'HardNumbers.cs', '''namespace AllTheCircles.Sim
 {

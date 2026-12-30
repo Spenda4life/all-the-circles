@@ -282,10 +282,11 @@ namespace AllTheCircles.Gens.P12
             float soonest = Cfg.Now.BotAvoidTime;
             Vector3 push = Vector3.Zero;
             bool late = Cfg.Now.DodgeMiss > 0f;
+            float room = w.FreeForAll ? Math.Max(Cfg.Now.DodgeMiss, Cfg.Now.AloneDodgeMiss) : Cfg.Now.DodgeMiss;
             foreach (var o in w.Aircraft)
             {
                 if (o == me || !o.Alive) continue;
-                if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
+                if (late && o.Team != me.Team) { if (Dodge(me, o, room, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
@@ -308,16 +309,16 @@ namespace AllTheCircles.Gens.P12
 
         /// <summary>
         /// Whether to dodge an enemy now, and which way: both paths flown on with the turn each is in, and only if they really meet,
-        /// at the last moment that still makes <see cref="Cfg.DodgeMiss"/> of room. Of pulling harder, letting go and rolling to
+        /// at the last moment that still makes <paramref name="want"/> metres of room. Of pulling harder, letting go and rolling to
         /// pull away from it, the one that makes the most room.
         /// </summary>
-        private static bool Dodge(Aircraft me, Aircraft o, ref float soonest, out Vector3 to)
+        private static bool Dodge(Aircraft me, Aircraft o, float want, ref float soonest, out Vector3 to)
         {
             to = default;
             Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
             if (p.LengthSquared() > 1500f * 1500f) return false;
             Vector3 mine = me.Acceleration, theirs = o.Acceleration;
-            float room = Room(p, v, theirs - mine, 0f, default, out float when), want = Cfg.Now.DodgeMiss;
+            float room = Room(p, v, theirs - mine, 0f, default, out float when);
             if (room >= want || when >= soonest && soonest < Cfg.Now.BotAvoidTime) return false;
             const float RollLag = 0.35f, PullLag = 0.12f;
             float pull = Math.Min(Autopilot.LiftG(me, Cfg.Now.DodgeOver ? me.Body.Fbw.MaxAlpha * JetSense.OverShare : me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
