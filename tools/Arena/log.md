@@ -180,3 +180,8 @@ Script: tools/Arena/measure.sh. Offensive:defensive % of the time within 3 km in
 Official on the old game (bots-missiles): G12 v G11 56.0 ±1.7 of 3,000, 9:6, 2v2 52.0 ±5.5, 4v4 52.5 ±4.7, v Gen1 98.5; G13 v G12 57.3 ±1.7, 8:4, 2v2 58.0 ±4.9, 4v4 50.3 ±4.8, v Gen1 98.8.
 P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newguns-rx and shot hands, xr-n2, H0-4v4's team rules, and missiles on the growl in every pairing. V G13n 71.0 ±3.6 of 600 (57/78/88/68), 4:5;
 2v2 71.0 ±9.3 of 100, 8:9; 4v4 65.0 ±9.4 of 100, 14:14; v Gen1 99.2 ±1.2 of 240, 11:1; itself: 6 collisions in 360.
+- XR with only the head-on pass evolved (tuned/pass.axes: 16 numbers of aim, trigger and what makes it aim; 20 min from G14g, step 0.15, ARENA_POS 0.3, foes G14g twice and S9): league [26, 24, 74] to [50, 49, 84].
+  Its 16 numbers on G14 = tuned/G14-xrpass.txt. 600 fresh fights each, block 5,240,000, G14's radius jet then this one: v G14's rate jet 41.3 ±4.2 to 65.0 ±3.7 (offensive:defensive 2:1 both), v S9's
+  87.7 to 93.0. 200 each: v S11 77.0 to 86.5, v Gen1 99.0 to 99.5. Against itself (400): 5 collisions, 1 lost to the ground. So few numbers with one job found what 30 to 60 at a time did not.
+- A hole in G14's XR, not from this change: 200 fights each v S6's rate jet 39.0 ±7.6 (this one 38.5) and v P3's 41.5 ±7.0 (36.5). About 190 of 200 of them end by the SAM sites, not by a gun: neither side gets a kill.
+- The same 16 numbers in the other pairings, 300 each: RX 38.7 (36.0 without), RR 60.0 ±5.9 but 15 collisions, XX 40.0. They don't carry over as they are.
