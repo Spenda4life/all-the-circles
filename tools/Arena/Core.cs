@@ -125,6 +125,10 @@ namespace AllTheCircles.Arena
         public float Time;
         public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], OwnMidAirs = new int[2], Left = new int[2], Shots = new int[2], Hits = new int[2];
         public ulong Hash;
+        /// <summary>Jet-seconds near an enemy, and those of them offensive and defensive (Advantage.Of), by team.</summary>
+        public float[] Near = new float[2], Off = new float[2], Def = new float[2];
+        /// <summary>Offensive less defensive share of the time near an enemy, -1 to 1.</summary>
+        public float Edge(int team) => Near[team] > 0f ? (Off[team] - Def[team]) / Near[team] : 0f;
         // For evolving only (never set for a result that counts): what a win the SAM sites hand over is worth, 1 as much as any other
         // and 0.5 a draw, what flying into the ground costs on top of the loss, and what a collision with an enemy costs each of the two
         // (without it a bot learns not to dodge, because the one that dodges gives up the shot). So it learns to win with its own weapons.
@@ -132,14 +136,17 @@ namespace AllTheCircles.Arena
             // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
             // question with less noise in it, so fewer matches tell two bots apart.
             LeftShare = Env("ARENA_LEFT", 0f);
+        // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
+        private static readonly float PosWorth = Env("ARENA_POS", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
         public float Score(int team)
         {
-            if (Winner < 0) return 0.5f;
+            float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
+            if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
             if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);
             if (Sams[0] + Sams[1] > 0) s = 0.5f + (s - 0.5f) * (2f * SamWorth - 1f);
-            return s - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
+            return s + edge - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
         }
     }
 
@@ -170,6 +177,30 @@ namespace AllTheCircles.Arena
             return w;
         }
 
+        private const int Look = 6;
+
+        /// <summary>Each jet against every enemy near it: offensive if it is on somebody's tail, defensive if somebody is on its own; both at once is neither.</summary>
+        private static void Position(World w, Result r)
+        {
+            const float dt = Look * SimConfig.Dt;
+            foreach (var a in w.Aircraft)
+            {
+                if (!a.Alive) continue;
+                bool near = false, off = false, def = false;
+                foreach (var b in w.Aircraft)
+                {
+                    if (b.Team == a.Team || !b.Alive || System.Numerics.Vector3.DistanceSquared(a.Position, b.Position) > Advantage.Near * Advantage.Near) continue;
+                    near = true;
+                    int at = Advantage.Of(a, b);
+                    off |= at > 0; def |= at < 0;
+                }
+                if (!near) continue;
+                r.Near[a.Team] += dt;
+                if (off && !def) r.Off[a.Team] += dt;
+                if (def && !off) r.Def[a.Team] += dt;
+            }
+        }
+
         public static Result Fly(Bout b, Terrain terrain, bool hash = false, Action<World> each = null)
         {
             var w = Build(b, terrain);
@@ -178,6 +209,7 @@ namespace AllTheCircles.Arena
             {
                 w.Tick(SimConfig.Dt);
                 each?.Invoke(w);
+                if (w.Ticks % Look == 0) Position(w, r);
                 foreach (var e in w.Events)
                 {
                     if (e.Type == SimEventType.MissileLaunched && e.ActorId >= 0) r.Shots[w.Get(e.ActorId).Team]++;
