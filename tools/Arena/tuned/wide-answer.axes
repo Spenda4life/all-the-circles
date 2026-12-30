@@ -1,0 +1,23 @@
+# going wide only against one that goes wide itself (PassMin), and what follows
+PassMin 10 40
+PassAngle 15 80
+PassFrom 2000 7000 log
+PassTo 300 1800 log
+PassUp -0.8 0.8
+PassSpeed 0 2
+PassClose 0 250
+FoeThinks 0 4
+PlanRange 1000 9000 log
+PlanAhead 2 8
+PlanFade 1 10 log
+WThreat 0.2 20 log
+WAngle 0.5 12 log
+WEnergy 0.1 4 log
+WSpeed 0.3 8 log
+SpeedWant 0.6 1.7
+BurnBelow 0.7 2.5
+DefAngle 0.5 6 log
+DefThreat 0.5 6 log
+DefSpeed 0.3 4 log
+OffAngle 0.2 4 log
+LagTime 0.1 2.5
