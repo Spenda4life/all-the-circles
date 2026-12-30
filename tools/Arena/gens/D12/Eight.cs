@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 using AllTheCircles.Sim;
 using V = System.Runtime.Intrinsics.Vector256<float>;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.D12
 {
     /// <summary>Eight vectors at once.</summary>
     struct V3
@@ -275,7 +275,7 @@ namespace AllTheCircles.Gens.T10
             V value = sum * E.C(1f / weight);
             V energy = (me.P.Y - foe.P.Y + (me.Speed * me.Speed - foe.Speed * foe.Speed) * E.C(1f / (2f * SimMath.G))) * E.C(1f / 1500f);
             value += E.C(_k.Speed) * Vector256.Min(zero, me.Speed * E.C(1f / m0.Best) - E.C(c.SpeedWant));
-            value -= E.C(0.01f) * Vector256.Max(zero, E.C(300f) - worst);
+            value -= E.C(3f / c.PlanFloor) * Vector256.Max(zero, E.C(c.PlanFloor) - worst);
             for (int k = 0; k < 8; k++) v[k] = value.GetElement(k) + _k.Energy * MathF.Tanh(energy.GetElement(k));
         }
 

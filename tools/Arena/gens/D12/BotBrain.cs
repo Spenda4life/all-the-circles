@@ -3,7 +3,7 @@ using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.D12
 {
     /// <summary>
     /// Which weapons, defences and fight tactics a bot may use. The narrow styles exist for the balance harness; Classic is
@@ -96,6 +96,7 @@ namespace AllTheCircles.Gens.T10
         private float _gunOn; // s the lead has been on the nose: a slow pilot fires only after BotLevel.GunDelay of it
         private bool _seesFlares = true; // whether this missile's flare cue gets an answer (BotLevel.FlareChance)
         private int _flaringAt = -1; // the missile the flare button is held for
+        private readonly GroundWatch _ground = new GroundWatch();
         private float _aimYaw, _aimPitch, _nextWobble;
         private readonly float _tacticAlt, _tacticOffset;
         // Breaking a stalemate: a turning fight that gives no shot for a while is left, at full power, to come back with room.
@@ -210,8 +211,9 @@ namespace AllTheCircles.Gens.T10
                 desired = SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), SetTurn * MathF.PI * 0.5f);
                 maxG = 9f;
             }
-            if (AvoidCollision(w, me, ref desired)) maxG = 9f;
+            if (AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (Cfg.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = _deep = _limiterOff = _brake = false; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
@@ -278,9 +280,11 @@ namespace AllTheCircles.Gens.T10
             if (SimConfig.CollisionScale <= 0f) return false;
             float soonest = Cfg.Now.BotAvoidTime;
             Vector3 push = Vector3.Zero;
+            bool late = Cfg.Now.DodgeMiss > 0f;
             foreach (var o in w.Aircraft)
             {
                 if (o == me || !o.Alive) continue;
+                if (late && o.Team != me.Team) { if (Dodge(me, o, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
@@ -299,6 +303,53 @@ namespace AllTheCircles.Gens.T10
             if (push == Vector3.Zero) return false;
             desired = SimMath.SafeNormalize(me.Forward + push * 2f, me.Forward);
             return true;
+        }
+
+        /// <summary>
+        /// Whether to dodge an enemy now, and which way: both paths flown on with the turn each is in, and only if they really meet,
+        /// at the last moment that still makes <see cref="Cfg.DodgeMiss"/> of room. Of pulling harder, letting go and rolling to
+        /// pull away from it, the one that makes the most room.
+        /// </summary>
+        private static bool Dodge(Aircraft me, Aircraft o, ref float soonest, out Vector3 to)
+        {
+            to = default;
+            Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
+            if (p.LengthSquared() > 1500f * 1500f) return false;
+            Vector3 mine = me.Acceleration, theirs = o.Acceleration;
+            float room = Room(p, v, theirs - mine, 0f, default, out float when), want = Cfg.Now.DodgeMiss;
+            if (room >= want || when >= soonest && soonest < Cfg.Now.BotAvoidTime) return false;
+            const float RollLag = 0.35f, PullLag = 0.12f;
+            float pull = Math.Min(Autopilot.LiftG(me, Cfg.Now.DodgeOver ? me.Body.Fbw.MaxAlpha * JetSense.OverShare : me.Body.WorkAlpha), me.Body.Fbw.MaxG) * SimMath.G;
+            Vector3 lift = mine + new Vector3(0, SimMath.G, 0), away = -(p + v * when + (theirs - mine) * (0.5f * when * when));
+            away -= Vector3.Dot(away, me.Forward) * me.Forward;
+            away = away.LengthSquared() > 4f ? Vector3.Normalize(away) : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
+            // What each way out does to our acceleration, and how long it takes to start.
+            Vector3 harder = me.Up * pull - lift, letGo = -lift + new Vector3(0, SimMath.G, 0), roll = away * pull - lift;
+            float early = Cfg.Now.DodgeEarly; // could it still wait this long?
+            // Only ways out on our side of it: theirs is the other one, and two jets that dodge the same way still meet.
+            float Gets(Vector3 extra, float lag) => Vector3.Dot(extra, away) > 0f ? Room(p, v, theirs - mine, lag + early, extra, out _) : 0f;
+            float a = Gets(harder, PullLag), b = Gets(letGo, PullLag), c = Gets(roll, RollLag);
+            float best = Math.Max(a, Math.Max(b, c));
+            if (best >= want) return false; // time yet
+            soonest = when;
+            if (best < room + 1f) best = c; // nothing helps by much: at least roll for it
+            to = best == a ? me.Up : best == b ? new Vector3(0, 0.001f, 0) : away;
+            return true;
+        }
+
+        /// <summary>The closest two jets come in the next seconds, theirs from ours, with an extra acceleration of ours from <paramref name="lag"/> on.</summary>
+        private static float Room(Vector3 p, Vector3 v, Vector3 a, float lag, Vector3 extra, out float when)
+        {
+            float least = float.MaxValue; when = 0f;
+            float close = -Vector3.Dot(p, v), end = close > 0f ? Math.Min(2f, close / Math.Max(v.LengthSquared(), 1f) * 1.5f + 0.1f) : 0.6f;
+            const int Steps = 24;
+            for (int i = 0; i <= Steps; i++)
+            {
+                float t = end * i / Steps, u = Math.Max(0f, t - lag);
+                float d = (p + v * t + a * (0.5f * t * t) - extra * (0.5f * u * u)).LengthSquared();
+                if (d < least) { least = d; when = t; }
+            }
+            return MathF.Sqrt(least);
         }
 
         /// <summary>
@@ -442,6 +493,7 @@ namespace AllTheCircles.Gens.T10
             float d = Vector3.Distance(me.Position, t.Position);
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
+            if (w.Time > my.LateAfter && me.Lock >= my.LateLock) return true;
             if (me.Lock < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
@@ -520,7 +572,7 @@ namespace AllTheCircles.Gens.T10
             // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
             // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
-            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f && Worth(w, me, locked))
+            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && (me.LockProgress >= 1f || w.Time > My(me).LateAfter && me.Lock >= My(me).LateLock) && Worth(w, me, locked))
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + (edge.Ripple ? 0f : think); }
                 if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }
@@ -707,7 +759,7 @@ namespace AllTheCircles.Gens.T10
         {
             var c = Cfg.Now;
             SeeOthers(w, me, target);
-            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > 600f);
+            var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);
