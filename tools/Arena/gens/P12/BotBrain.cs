@@ -546,7 +546,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
-            if (d < my.PointBlank && me.Lock >= my.PointLock) return true;
+            if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
             if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
