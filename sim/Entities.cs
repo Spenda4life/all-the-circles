@@ -187,8 +187,8 @@ namespace AllTheCircles.Sim
         /// <summary>The weight and drag of what's still on board. Call once the jet is made, and after anything changes the missile, bomb or flare count.</summary>
         public void UpdateStores()
         {
-            Body.StoresMass = Missiles * MissileKind.LaunchMass + Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
-            Body.StoresDrag = Missiles * MissileKind.RailDrag + Bombs * WeaponDefs.Bomb.RailDrag;
+            Body.StoresMass = Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresDrag = Bombs * WeaponDefs.Bomb.RailDrag;
         }
 
         /// <summary>
