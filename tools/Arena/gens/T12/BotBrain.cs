@@ -162,7 +162,7 @@ namespace AllTheCircles.Gens.T12
             TeamStart(w, me);
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
-            if (Cfg.For != null && target != null) _against = Cfg.For[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
             Level = Cfg.Now.Level;
             bool strikes = false;
