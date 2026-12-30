@@ -10,13 +10,14 @@ namespace AllTheCircles.Arena
     /// <summary>
     /// Which numbers matter at all: flies many random settings a few fights each and writes one CSV line a fight, to fit a model to
     /// (every fight says something about every number, where trying them one at a time spends a run on each). SPEC as for "tune".
+    /// "jets X" flies one pairing only.
     /// "spread 0.3" draws each number that far to either side of where it starts, as a share of its range; without it, anywhere.
     /// </summary>
     static class Screen
     {
         public static void Run(string spec, double minutes, int from, string csv, Terrain terrain, int threads)
         {
-            string gen = null, start = null; var foes = new List<Entrant>(); var axes = new List<(string Name, double Lo, double Hi, bool Log)>(); double spread = 0;
+            string gen = null, start = null, jets = null; var foes = new List<Entrant>(); var axes = new List<(string Name, double Lo, double Hi, bool Log)>(); double spread = 0;
             foreach (var raw in File.ReadAllLines(spec))
             {
                 var p = raw.Split('#')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -25,10 +26,18 @@ namespace AllTheCircles.Arena
                 if (p[0] == "gen") gen = p[1];
                 else if (p[0] == "start") start = p[1];
                 else if (p[0] == "spread") spread = D(1);
+                else if (p[0] == "jets") jets = p[1];
                 else if (p[0] == "against") foes.AddRange(p.Skip(1).Select(Entrant.Parse));
                 else if (p[0] == "x") axes.Add((p[1], D(2), D(3), p.Length > 4 && p[4] == "log"));
             }
             var fixedSet = start == null ? new Settings() : Entrant.Parse($"{gen}@{start}").Set;
+            // A pairing's own number that isn't set starts from the common one, or the generation's own.
+            var defaults = Tune.Defaults(gen);
+            foreach (var x in axes)
+            {
+                string common = x.Name.Length > 3 && x.Name[2] == '.' ? x.Name[3..] : x.Name;
+                if (!fixedSet.Values.ContainsKey(x.Name)) fixedSet.Values[x.Name] = fixedSet.Values.TryGetValue(common, out var c) ? c : (float)defaults(common);
+            }
             var rng = new Random(from); var clock = System.Diagnostics.Stopwatch.StartNew();
             using var o = new StreamWriter(csv);
             o.WriteLine("foe,seed,jet,tjet,score,mk,md,gk,gd,ground,sam,time," + string.Join(",", axes.Select(x => x.Name)));
@@ -46,7 +55,7 @@ namespace AllTheCircles.Arena
                     }).ToArray();
                     for (int i = 0; i < v.Length; i++) set.Values[axes[i].Name] = (float)v[i];
                     int f = at % foes.Count;
-                    Card.Add(bouts, Entrant.Of(gen, set, "x"), foes[f], at, 1);
+                    Card.Add(bouts, Entrant.Of(gen, set, "x"), foes[f], at, 1, jets);
                     while (u.Count < bouts.Count) { u.Add(v); foe.Add(f); }
                 }
                 var r = Flier.FlyAll(bouts, terrain, threads);

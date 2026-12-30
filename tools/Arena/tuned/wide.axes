@@ -1,0 +1,15 @@
+# a wide way in (PassAngle) and what it is followed by; for a bot that may not shoot head on
+PassAngle 20 85
+PassFrom 1500 7000 log
+PassTo 300 1600 log
+PassUp -0.8 0.8
+PassSpeed 0.8 2
+PlanRange 1000 9000 log
+PlanAhead 2 8
+WThreat 0.2 20 log
+WAngle 1 12 log
+WEnergy 0.1 4 log
+WSpeed 0.3 8 log
+SpeedWant 0.6 1.7
+DefAngle 0.5 6 log
+OffAngle 0.2 4 log

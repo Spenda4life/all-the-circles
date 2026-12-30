@@ -199,7 +199,6 @@ namespace AllTheCircles.Gens.P12
         public float UpOff = 0f, UpEven = 0f, UpDef = 0f, UpFastOff = 0f, UpFastEven = 0f, UpFastDef = 0f;
         // Pursuit: s along their path the aim point is moved, ahead (lead) or behind (lag), while the gun isn't near.
         public float PursueOff = 0f, PursueEven = 0f, PursueDef = 0f;
-        public bool PlanNoHeadOn = false; // where BotNoHeadOn keeps the gun quiet, the look ahead counts no shot of its own and nothing is all aiming
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
@@ -209,6 +208,9 @@ namespace AllTheCircles.Gens.P12
         public float ScissorRange = 0f, ScissorSpeed = 0.7f;
         // The limiter off to bring the nose on: inside this lead angle (deg) and range, above this speed (x best turn speed).
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
+        // The way in to a head-on pass: from PassFrom to PassTo m the enemy is held this far off the nose (deg, 0: not), so its gun has to track a crossing jet; PassUp tilts it up (or down).
+        public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
+        public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
         public float GunRange = 1100f;   // m: opens fire inside this
         // Where the gun is worth having. As they stand: the gun with the same damage at any range.

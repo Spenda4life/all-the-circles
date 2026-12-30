@@ -181,10 +181,11 @@ namespace AllTheCircles.Gens.P12
         private struct Weights
         {
             public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
-            public float Quiet; // rad off their nose inside which our own gun counts nothing (0: it counts everywhere)
-            public Weights(Cfg c, in Ghost me, in Ghost foe)
+            /// <summary>Nose to nose inside this (radians) this seat's gun, or the other's, stays silent (<see cref="Cfg.BotNoHeadOn"/>): only ever ours.</summary>
+            public float Mute, FoeMute;
+            public Weights(Cfg c, in Ghost me, in Ghost foe, bool theirs = false)
             {
-                Quiet = 0f;
+                Mute = theirs ? 0f : c.BotNoHeadOn * SimMath.Deg2Rad; FoeMute = theirs ? c.BotNoHeadOn * SimMath.Deg2Rad : 0f;
                 Vector3 to = foe.P - me.P;
                 float s = (SimMath.Angle(foe.Nose, -to) - SimMath.Angle(me.Nose, to)) / MathF.PI; // 1: on their tail, -1: they are on ours
                 float off = SimMath.Clamp01(s * 2f), def = SimMath.Clamp01(-s * 2f);
@@ -232,7 +233,8 @@ namespace AllTheCircles.Gens.P12
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
-            _k = new Weights(c, m0, f0) { Quiet = c.PlanNoHeadOn ? c.BotNoHeadOn * SimMath.Deg2Rad : 0f };
+            _k = new Weights(c, m0, f0);
+            if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;
@@ -280,7 +282,7 @@ namespace AllTheCircles.Gens.P12
         {
             var kept = _k;
             Look(w, m0, f0, ours, _path, _ours, c, ground);
-            _k = new Weights(c, f0, m0);
+            _k = new Weights(c, f0, m0, true);
             Move best = Move.Lead; float top = float.MinValue;
             LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
             for (int k = 0; k < Theirs.Length; k++) if (_fought[k] > top) { top = _fought[k]; best = Theirs[k]; }
@@ -354,7 +356,7 @@ namespace AllTheCircles.Gens.P12
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += (b < _k.Quiet ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - _k.Threat * Gun(foe, me, theirs, d, c);
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             return v;
