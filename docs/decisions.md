@@ -2724,6 +2724,38 @@ A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim, kil
 
 Protocol 67, replay version 50.
 
+## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
+
+**Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
+
+**Cause.** The burst multiplier counted every pair still burning, 3 s of them, so the second missile met a burst already at full growth and each next one was cheaper than the first. Letting flares touch only the nearest missile changed nothing while that carried over.
+
+**Decision.**
+- **The burst belongs to the missile and to the hold.** It builds on the closest missile and those within 0.35 NM behind it, and runs down within half a second or so of letting go (20 pairs a second, agent), so a slip of the finger costs little. Missiles fired together can still be beaten together (owner, 2026-12-29).
+- **A pair works by how hard the jet pulls:** 0.3 flying straight, 1 in the normal full turn, 2 at the critical angle with the limiter off. By angle of attack or g, whichever says more, so a slow jet pulling all it has gets it all.
+- Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
+- **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
+- **Lock builds faster the closer you are** (owner): 40 a second inside 1 NM down to 16 at 4 NM and beyond, where it was 30 at any distance (agent). Keeping 30 as the most and only slowing the long shots cut Hard bots' missiles from 150 to 28 in 100 1v1s, since a head-on lock is built on the way in; with 40 they fire 146, and 44% of losses are by missile (42% before).
+- Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. They fly on past a weak missile only if their flares would beat it at the pull they are in: counted as in a full turn, they flew straight at weak head-on missiles and died (200 Hard 1v1s, losses by missile 40 -> 33%, a missile's kills 30 -> 19%). Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
+
+**Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):
+
+| | 1 missile | 2, spaced 3 to 4 s | 3 spaced | 4 spaced |
+|---|---|---|---|---|
+| Hard turn and flares | 0 -> 13% | 0 -> 31% | 0 -> 76% | 10 -> 92% |
+| The same, limiter off at the end | 0 -> 4% | 0 -> 22% | 0 -> 70% | 5 -> 95% |
+| Hard bot | 0 -> 19% | 0 -> 47% | 3 -> 91% | 21 -> 100% |
+
+One costs about 45 flares, where it was 34. A break about 2 s before impact beats one from 2 NM or more every time; turning from the launch arrives slow. A slow jet, hot from its burner, dies to one from 1 to 2 NM about half the time or more: that is the price of being caught there, and the owner's fight of 2026-12-28 (146 m/s, hot, two missiles from 1 NM) now kills every bot, so its test is replaced by the yardstick above.
+
+Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 53% (80 each; a shot on a Medium bot now kills 58% of the time, 36% before), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
+
+**Head-on it is deadlier than before.** From 800 m ahead there is a second or so, too little for a burst to grow. One missile, a scripted pilot who turns hard and flares, 60 runs, before -> after: at 20 lock 0 -> 26%, at 35 18 -> 60%, at 75 68 -> 100%. From 400 m it always killed, from 1,500 m a lock of 35 never does.
+
+**Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
+
+Protocol 68, replay version 51.
+
 ## 2026-12-30: The balance benchmark is 2v2, and scores position and energy, not only wins
 
 **Owner.** 2v2 is the main balance benchmark, 1v1 the check: the game is about a squad, not an ace. All fights unrestricted, then score "where they were able to gain advantage by flying their circle". And energy: "the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities".
@@ -2732,6 +2764,6 @@ Protocol 67, replay version 50.
 
 **Why not restricted circles.** Setting the circle changed the result it was meant to measure. With generation 15 of the bot campaign (measured on branch `bots-balance`, `docs/sims/balance-new-bots/README.md`) the rate jet won 63 ±3% of the one-circle fights it was held to, and 35 ±3% of those the bots chose themselves.
 
-**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300), with the 25-hit gun. Hard in 2v2: the rate jets win 70%, and make 60% of the gains in two-circle turning and 41% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 76%, and 80% of the gun kills there are head-on. On main just before that gun, the same run gave 47 / 63 / 34 in 2v2 and 82% in 1v1. The styles are not there yet: the rate jet spends 38% of its energy in the first 10 s of a 1v1 and does worse in long fights than in short ones. Medium in 2v2: 54 / 38 / 33.
+**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300), with the 25-hit gun and the new missile rules. Hard in 2v2: the rate jets win 67%, and make 62% of the gains in two-circle turning and 38% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 89%, and 74% of the gun kills there are head-on. The same run on earlier versions of main that day: 70 / 60 / 41 and 76% before those missile rules, 47 / 63 / 34 and 82% before the 25-hit gun too. The styles are not there yet: the rate jet spends 39% of its energy in the first 10 s of a 1v1 and does worse in long fights than in short ones. Medium in 2v2: 52 / 37 / 30.
 
 **Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, both flown with the 10-hit gun; generation 18 is not on main. No jet was changed.

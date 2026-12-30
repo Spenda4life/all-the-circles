@@ -415,13 +415,19 @@ namespace AllTheCircles.Sim
             if (t > my.DefendTime && !breaks) return false;
             // Flares enough for this one, and a turn already hard across it: the fight goes on.
             float fightOn = my.FightOnSam >= 0f && m.ShooterId == SamSites.ShooterId ? my.FightOnSam : my.FightOn;
-            if (fightOn > 0f && m.Lock * fightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
+            if (fightOn > 0f && m.Lock * fightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2) * Math.Min(World.FlarePull(me), 1f)) return false; // by the pull it is in now: flying on straight, flares do little
 
             speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
             Vector3 beam = SimMath.Yaw(from, _breakSide * MathF.PI * 0.5f);
             Vector3 way = t < my.LateTime ? SimMath.SafeNormalize(from * my.LateNose + beam, beam) : my.BreakNose == 0f ? beam : SimMath.SafeNormalize(from * my.BreakNose + beam, beam); // at the end, break across its nose
             desired = SimMath.SafeNormalize(way + new Vector3(0, my.BreakUp, 0), me.Forward);
+            if (input.Flares && _level.DefendsEarly)
+            {
+                // Flares do little on a jet that has rolled out on the beam: it keeps turning, and pulls all it has at the end.
+                if (SimMath.Angle(me.Forward, desired) < 1f) desired = SimMath.SafeNormalize(SimMath.Yaw(SimMath.SafeNormalize(SimMath.Flat(me.Forward), me.Forward), _breakSide * 1.4f) + new Vector3(0, my.BreakUp, 0), me.Forward);
+                if (t < fl.BotOver && me.Speed > me.BestTurnSpeed * fl.BotOverSpeed) _over = true;
+            }
             if (t < my.QuickTime)
             {
                 // No time to roll: pull now, the way the wings already lie, so far as that is across its path to us.
@@ -456,7 +462,7 @@ namespace AllTheCircles.Sim
                 if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t, d) < (m.Lock + fed) * my.FlareMargin;
+                    due = FlareDrain(t, d) < (m.Lock + fed) * my.FlareMargin * WeaponDefs.Flare.BotSooner;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
@@ -468,12 +474,11 @@ namespace AllTheCircles.Sim
         {
             var k = WeaponDefs.Lock;
             float every = WeaponDefs.Flare.Interval + SimConfig.Dt; // the button's pairs come a tick late
-            float most = MathF.Pow(k.FlareBurst, (int)(WeaponDefs.Flare.BurnTime / every));
-            float sum = 0f, stack = Math.Min(most, MathF.Pow(k.FlareBurst, burning));
+            float sum = 0f, stack = MathF.Pow(k.FlareBurst, burning);
             for (float t = time; t > 0f && pairs-- > 0; t -= every)
             {
                 sum += World.FlareChunk(distance * t / time, stack);
-                stack = Math.Min(most, stack * k.FlareBurst);
+                stack *= k.FlareBurst;
             }
             return sum;
         }
