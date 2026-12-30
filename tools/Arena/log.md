@@ -184,3 +184,7 @@ G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G
 On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
 My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
 ARENA_GUN=old now also sets the old tight cone and no auto aim.
+- One-bullet gun, G15: **newguns-rx7** (next.axes 15 min from newguns-rx5, G15's own RX kept in teams under TRX) v G15's radius jet 83.5 ±2.5 of 800 (block 4,040,000), G15's own 35.3 ±3.3. But mid-airs 43 in 800
+  (5 for G15), 19 in 600 against itself, 100% of its gun kills head on, and v G13n 73.7 where G15 has 82.3 (300 each): not a clean step. Much of it is not giving way: with RX.DodgeMiss 18 and DodgeEarly 0.1 it falls
+  from 79.7 to 61.3 of 300, with 20 / 0.15 to 33.3 (G15's own from 33.0 to 19.7 with 18 / 0.1). A second run at ARENA_POS=0.3 was the weaker one (60 to 68 v G15).
+  newguns-rx8 (15 min more with G13n in the pool): wins the G13n side back at the price of the G15 side (league check, 75 fights each, 86 -> 72 v G15, 77 -> 87 v G13n).
