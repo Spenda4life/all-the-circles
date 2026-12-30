@@ -1,0 +1,27 @@
+S11.txt v S11.txt:   59.8 ±4.8 % of 400     gun 209:151  missile 23:6 | lost to ground 0:1  SAM 4:4  mid-air 2:2 (with a teammate 0:0) | missiles fired 59:411  gun hits 7764:7317 | median 121 s 
+bots-evolve-rx.txt v S11.txt:   78.5 ±3.9 % of 400     gun 271:81  missile 42:5 | lost to ground 0:0  SAM 0:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 121:331  gun hits 8581:5486 | median 84 s 
+S11.txt v S12-xr4.txt:   47.0 ±4.7 % of 400     gun 166:208  missile 21:4 | lost to ground 0:2  SAM 0:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 38:244  gun hits 7025:8058 | median 81 s 
+bots-evolve-rx.txt v S12-xr4.txt:   72.0 ±4.3 % of 400     gun 244:107  missile 44:5 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 105:281  gun hits 8159:6282 | median 89 s 
+S11.txt v S8.txt:   88.8 ±3.1 % of 400     gun 299:43  missile 56:2 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 132:85  gun hits 9123:4423 | median 124 s 
+bots-evolve-rx.txt v S8.txt:   93.8 ±2.3 % of 400     gun 340:25  missile 34:0 | lost to ground 0:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 156:164  gun hits 9326:3831 | median 76 s 
+S11.txt v P3.txt:   89.0 ±3.1 % of 400     gun 214:21  missile 142:22 | lost to ground 0:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 332:331  gun hits 7761:2277 | median 132 s 
+bots-evolve-rx.txt v P3.txt:   99.0 ±1.0 % of 400     gun 180:1  missile 216:2 | lost to ground 1:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 359:415  gun hits 7845:752 | median 61 s 
+S11.txt v Gen1:   98.5 ±1.2 % of 400     gun 353:0  missile 40:5 | lost to ground 1:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 96:119  gun hits 9400:1674 | median 143 s 
+bots-evolve-rx.txt v Gen1:   98.5 ±1.2 % of 400     gun 338:2  missile 53:4 | lost to ground 0:0  SAM 0:0  mid-air 3:3 (with a teammate 0:0) | missiles fired 136:434  gun hits 9316:1466 | median 128 s 
+P12@bots-evolve-rx v P12@bots-evolve-rx, 1v1:  81.7 ±4.7 % of 300
+   kills by gun 212:50  missile 30:4 | lost to ground 0:2  SAM 1:1  mid-air 0:0 (with a teammate 0:0) | missiles fired 93:243  gun hits 6681:4113 | median 105 s
+Phase 2, final game, block 220000
+G11-mixed.txt v G11-mixed.txt:   77.0 ±3.9 % of 400    rate v radius     77.0 ±4.1      gun 271:84  missile 36:6 | lost to ground 0:0  SAM 2:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 111:303  gun hits 8400:5763 | median 78 s    % of the time within 3 km offensive:defensive 14:12  RX 14:12 
+rx-p2.txt v G11-mixed.txt:   75.5 ±4.2 % of 400    rate v radius     75.5 ±4.2      gun 268:93  missile 34:5 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 101:331  gun hits 8463:5968 | median 92 s    % of the time within 3 km offensive:defensive 12:12  RX 12:12 
+G11-mixed.txt v S10.txt:   84.5 ±3.5 % of 400    rate v radius     84.5 ±3.6      gun 278:60  missile 58:1 | lost to ground 1:2  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 147:229  gun hits 8655:5475 | median 99 s    % of the time within 3 km offensive:defensive 15:9  RX 15:9 
+rx-p2.txt v S10.txt:   82.3 ±3.7 % of 400    rate v radius     82.3 ±3.7      gun 277:62  missile 49:6 | lost to ground 1:2  SAM 1:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 144:277  gun hits 8667:5639 | median 92 s    % of the time within 3 km offensive:defensive 16:10  RX 16:10 
+G11-mixed.txt v S8.txt:   94.5 ±2.3 % of 400    rate v radius     94.5 ±2.2      gun 342:21  missile 36:1 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 147:176  gun hits 9445:4038 | median 72 s    % of the time within 3 km offensive:defensive 16:9  RX 16:9 
+rx-p2.txt v S8.txt:   93.0 ±2.5 % of 400    rate v radius     93.0 ±2.5      gun 327:26  missile 44:2 | lost to ground 0:1  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 140:193  gun hits 9399:4085 | median 74 s    % of the time within 3 km offensive:defensive 15:9  RX 15:9 
+G11-mixed.txt v P3.txt:   98.5 ±1.2 % of 400    rate v radius     98.5 ±1.2      gun 194:6  missile 200:0 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 329:490  gun hits 7766:894 | median 63 s    % of the time within 3 km offensive:defensive 10:15  RX 10:15 
+rx-p2.txt v P3.txt:   98.8 ±1.1 % of 400    rate v radius     98.8 ±1.1      gun 194:3  missile 198:2 | lost to ground 0:0  SAM 0:0  mid-air 3:3 (with a teammate 0:0) | missiles fired 345:418  gun hits 7839:866 | median 62 s    % of the time within 3 km offensive:defensive 10:15  RX 10:15 
+G11-mixed.txt v Gen1:   99.0 ±1.0 % of 400    rate v radius     99.0 ±1.0      gun 332:2  missile 63:2 | lost to ground 0:0  SAM 0:0  mid-air 1:1 (with a teammate 0:0) | missiles fired 145:355  gun hits 9354:1439 | median 123 s    % of the time within 3 km offensive:defensive 3:3  RX 3:3 
+rx-p2.txt v Gen1:   98.8 ±1.1 % of 400    rate v radius     98.8 ±1.1      gun 327:1  missile 68:4 | lost to ground 0:0  SAM 0:0  mid-air 0:0 (with a teammate 0:0) | missiles fired 141:279  gun hits 9297:1343 | median 111 s    % of the time within 3 km offensive:defensive 2:3  RX 2:3 
+P12@rx-p2 v P12@rx-p2, 1v1:  83.3 ±4.1 % of 300
+   rate v radius     83.3 ±4.2 
+   kills by gun 216:49  missile 33:0 | lost to ground 0:0  SAM 0:0  mid-air 2:2 (with a teammate 0:0) | missiles fired 85:224  gun hits 6637:4123 | median 89 s
+   % of the time within 3 km offensive:defensive 14:11  RX 14:11
