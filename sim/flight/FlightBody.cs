@@ -136,8 +136,11 @@ namespace AllTheCircles.Sim.Flight
         public float BestTurnSpeed => MathF.Sqrt(2f * Mass * SimMath.G * Fbw.MaxG /
             Math.Max(Atmosphere.Density(Position.Y) * Frame.WingArea * LiftCoefficient(WorkAlpha), 0.01f));
 
-        /// <summary>rad: the deepest pull worth holding, never past the alpha limit.</summary>
-        public float WorkAlpha => Math.Min(Fbw.WorkAlpha, Fbw.MaxAlpha);
+        /// <summary>rad: as deep as a pull goes with the limiter on: this jet's share (<see cref="FlyByWire.PullShare"/>) of its own critical angle.</summary>
+        public float PullLimit => Fbw.PullShare * Frame.Lift.CriticalAngle;
+
+        /// <summary>rad: the deepest pull worth holding, never past the normal pull's limit.</summary>
+        public float WorkAlpha => Math.Min(Fbw.WorkAlpha, PullLimit);
 
         public float Speed => Velocity.Length();
         /// <summary>m/s²: what the speed brake alone takes off the speed right now.</summary>
@@ -255,7 +258,8 @@ namespace AllTheCircles.Sim.Flight
             float At(float alpha) => 1f - f.Lift.SteadyAttached(alpha);
             float Toward(float from) => SimMath.Clamp01((Separated - from) / Math.Max(At(f.BreakAngle) - from, 0.01f));
             // From just past the limit: the flight computer overshoots it by up to about 1° on its own, which is no stall.
-            PastLimit = Toward(At(Fbw.MaxAlpha + LimitMargin));
+            // A normal pull set deeper than that edge (F1) is no stall either.
+            PastLimit = Toward(At((Input.OverPull ? Fbw.MaxAlpha : Math.Max(Fbw.MaxAlpha, PullLimit)) + LimitMargin));
             StallWarning = !Input.OverPull ? 0f : InStall ? 1f : 0.85f * Toward(At(Fbw.StallWarnAlpha));
         }
 
@@ -428,7 +432,7 @@ namespace AllTheCircles.Sim.Flight
             float bank = MathF.Atan2(-rightDot, upDot); // right wing down is positive
             // Limiter off: the alpha limit opens up past the stall (a pilot's override, as the F-16's MPO switch), which only
             // matters below the speed where the wing runs out of lift before the g limit. Above it the extra g comes in below.
-            float maxAlpha = Input.OverPull ? Math.Max(c.OverAlpha, c.MaxAlpha) : c.MaxAlpha;
+            float maxAlpha = Input.OverPull ? Math.Max(c.OverAlpha, c.MaxAlpha) : PullLimit;
             float highAlpha = SimMath.Clamp01(a.Alpha / Math.Max(c.MaxAlpha, 0.05f));
 
             // --- Pitch: g request. Stick centred holds the flight path, including in an ordinary banked turn.
@@ -471,7 +475,7 @@ namespace AllTheCircles.Sim.Flight
                 brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
             // Past the alpha limit (limiter off) the nose is heavy: it gets to the limit as ever, then only creeps on toward the
             // stall, so there is time to feel it and let go.
-            if (alphaWant > c.MaxAlpha)
+            if (Input.OverPull && alphaWant > c.MaxAlpha)
                 alphaRate = Math.Min(alphaRate, c.PastLimitRate + c.PitchSharpness * Math.Max(c.MaxAlpha - a.Alpha, 0f));
             float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
@@ -558,22 +562,6 @@ namespace AllTheCircles.Sim.Flight
             float bank = MathF.Atan2(-rightDot, upDot), cosBank = MathF.Cos(bank);
             float turnHelp = SimMath.Clamp01((1.2f - Math.Abs(bank)) / 0.4f); // fades from 46° to 69° of bank
             return level * SimMath.Lerp(cosBank, 1f / Math.Max(cosBank, 0.35f), turnHelp);
-        }
-
-        /// <summary>
-        /// The pull (stick 0 to 1) that takes the wing to where it starts losing its suction, here and now, and no harder than
-        /// the g limit: as hard as it turns before over-pulling starts to cost speed. The keyboard's eased pull (Ctrl, issue #116).
-        /// </summary>
-        public float BuffetStick()
-        {
-            var c = Fbw;
-            var f = Frame;
-            float q = Math.Max(0.5f * Atmosphere.Density(Position.Y) * Velocity.LengthSquared(), 60f);
-            // The flight computer's own sum: the g whose alpha it would ask for is the onset.
-            float g = Math.Min(f.LeadingEdgeStart, c.MaxAlpha) * (f.Lift.Slope + f.CD0) * q * f.WingArea / (Mass * SimMath.G);
-            float hold = HoldG(), top = Math.Max(c.MaxG, hold);
-            float shaped = top > hold ? SimMath.Clamp01((g - hold) / (top - hold)) : 1f;
-            return MathF.Pow(shaped, 1f / Math.Max(c.StickExpo, 0.1f));
         }
 
         private float Move(float now, float want, float dt)

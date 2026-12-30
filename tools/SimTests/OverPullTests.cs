@@ -93,6 +93,46 @@ namespace AllTheCircles.Tests
             Assert.That(off.PastLimit, Is.Zero, "the extra g alone doesn't take the wing past its limit");
         }
 
+        /// <summary>
+        /// The one normal pull (owner, 2026-12-30) goes to each jet's share of its own critical angle, and follows it when the lift
+        /// plot moves. "Keep limiter off as it is": that pull is the same to the last bit wherever the normal one stops.
+        /// </summary>
+        [Test]
+        public void TheNormalPullIsAShareOfTheCriticalAngleAndLimiterOffDoesNotKnowIt(
+            [Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(90f, 130f, 200f, 300f)] float speed)
+        {
+            FlightBody Start(float share)
+            {
+                var b = new FlightBody { StoresMass = 300f, Frame = AircraftDefs.Get(type).Frame.Clone(), Fbw = AircraftDefs.Get(type).Fbw.Clone() };
+                b.Fbw.PullShare = share;
+                b.Reset(new Vector3(0, 3000f, 0), SimMath.Forward, speed);
+                b.Rotation = SimMath.RotateLocal(b.Rotation, Quaternion.CreateFromAxisAngle(SimMath.Forward, -80f / Deg));
+                return b;
+            }
+            foreach (float share in new[] { 0.4f, 0.75f, 1f })
+            {
+                var a = Start(share);
+                var b = Start(0.86f);
+                for (int i = 0; i < 6 * FlightBody.StepRate; i++)
+                {
+                    a.Input = b.Input = new PilotInput { Pitch = 1f, Roll = i % 400 < 60 ? 0.5f : 0f, Throttle = 1f, OverPull = true };
+                    a.Step(); b.Step();
+                    Assert.That((a.Position, a.Velocity, a.Rotation, a.Buffet, a.PastLimit, a.StallWarning),
+                        Is.EqualTo((b.Position, b.Velocity, b.Rotation, b.Buffet, b.PastLimit, b.StallWarning)), $"limiter off, share {share}, step {i}");
+                }
+            }
+            if (speed > 150f) return; // the g limit comes first
+            var n = Start(0.5f);
+            for (int k = 0; k < 2; k++)
+            {
+                float peak = Fly(n, 2f, false).Alpha;
+                Assert.That(peak, Is.EqualTo(0.5f * n.Frame.Lift.CriticalAngle).Within(1f / Deg));
+                n = Start(0.5f);
+                for (int i = 5; i < 12; i++) n.Frame.Lift[i] = 0.8f; // a wing that stalls at 22 degrees
+                Assert.That(n.Frame.Lift.CriticalAngle * Deg, Is.LessThan(23f));
+            }
+        }
+
         /// <summary>The owner's ask (2026-12-22): over-g slowly blacks out the screen. The limiter's own pull never does.</summary>
         [Test]
         public void OverGSlowlyBlacksOutAndClearsMoreSlowlyStill([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)

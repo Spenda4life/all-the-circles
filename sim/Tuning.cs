@@ -18,6 +18,9 @@ namespace AllTheCircles.Sim
         /// <summary>Owned by this machine's game layer (the camera): never sent to other players online.</summary>
         public bool Local;
 
+        /// <summary>How the dev menu writes the value, when the bare number doesn't say enough.</summary>
+        public Func<float, string> Reads = Tuning.Format;
+
         public bool Changed => Math.Abs(Get() - Default) > Step * 0.01f;
 
         /// <summary>Snaps to whole steps, counted from the default so the default is always reachable.</summary>
@@ -321,11 +324,13 @@ namespace AllTheCircles.Sim
             On(stall, "Wing drop dies away over (s)", 0.05f, 3, 0.05f, () => f.WingDropTime, v => f.WingDropTime = v);
             On(stall, "Stall horn from alpha, limiter off (deg)", 5, 60, 0.5f, () => c.StallWarnAlpha * d, v => c.StallWarnAlpha = v / d);
 
-            const string computer = "computer";
+            const string computer = ComputerPage;
+            // In place of "Max angle of attack (deg)", so a value saved for that is left out: it would move the limiter-off pull instead.
+            On(computer, PullLabel, 30, 100, 1, () => c.PullShare * 100f, v => c.PullShare = v / 100f);
+            All[All.Count - 1].Reads = v => $"{Format(v)} = {v / 100f * f.Lift.CriticalAngle * d:0.#}°";
             On(computer, "Max g", 3, 20, 0.5f, () => c.MaxG, v => c.MaxG = v);
             On(computer, "Limiter-off g (x max g)", 1, 2, 0.05f, () => c.OverG, v => c.OverG = v);
             On(computer, "Max push g (negative)", 0, 8, 0.5f, () => -c.MinG, v => c.MinG = -v);
-            On(computer, "Max angle of attack (deg)", 8, 60, 0.5f, () => c.MaxAlpha * d, v => c.MaxAlpha = v / d);
             On(computer, "Limiter-off angle of attack (deg)", 25, 90, 1f, () => c.OverAlpha * d, v => c.OverAlpha = v / d);
             On(computer, "Nose speed past the limit (deg/s)", 2, 60, 0.5f, () => c.PastLimitRate * d, v => c.PastLimitRate = v / d);
             On(computer, "Roll rate (deg/s)", 40, 500, 5, () => c.RollRate * d, v => c.RollRate = v / d);
@@ -343,6 +348,9 @@ namespace AllTheCircles.Sim
 
         /// <summary>The name, after the jet's, of the page that sets its lift plot (the dev menu draws the plot there).</summary>
         public const string LiftPage = "lift";
+        public const string ComputerPage = "computer";
+        /// <summary>The one normal pull's slider, on each jet's computer page.</summary>
+        public const string PullLabel = "Full pull (% of critical angle)";
         /// <summary>The page that sets each stability and control curve past its first point, and draws them.</summary>
         public const string CurvesPage = "curves";
         private const string MomentsPage = "moments";

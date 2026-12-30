@@ -48,7 +48,7 @@ namespace AllTheCircles.Tests
             Assert.That(radius.Lift.CriticalAngle * SimMath.Rad2Deg, Is.EqualTo(35f).Within(1f));
             Assert.That(radius.Lift.CriticalAngle, Is.GreaterThan(rate.Lift.CriticalAngle + 0.15f));
             var c = AircraftDefs.RadiusJet.Fbw;
-            Assert.That(c.MaxAlpha, Is.InRange(c.WorkAlpha + 0.05f, radius.Lift.CriticalAngle), "the limiter stops short of the stall, past the pull worth holding");
+            Assert.That(c.MaxAlpha, Is.InRange(c.WorkAlpha + 0.05f, radius.Lift.CriticalAngle), "limiter off, the quick part of the pull ends short of the stall");
         }
 
         /// <summary>At the alpha limit near 80 kt the radius jet's drag takes all its thrust. A bot's steering holds a shallower angle there, so the speed comes back.</summary>

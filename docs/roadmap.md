@@ -177,6 +177,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
 - [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
 - [x] The radius jet's wing 10% smaller, tried and put back to 5% (owner's ask, 2026-12-29)
+- [x] One normal turn in place of the soft and the full one, a share of each jet's critical angle on F1 (owner's ask, 2026-12-30)
+- [ ] Settle that share for each jet by flying it (owner), then rebalance
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

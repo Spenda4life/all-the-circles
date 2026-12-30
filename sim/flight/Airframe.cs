@@ -121,7 +121,13 @@ namespace AllTheCircles.Sim.Flight
     public sealed class FlyByWire
     {
         public float MaxG = 9f, MinG = -3f;
-        public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>The one normal pull (owner, 2026-12-30): how deep a full stick or the pull key goes, as a share of this jet's own
+        /// critical angle (<see cref="LiftCurve.CriticalAngle"/>), so it follows the lift plot. See <see cref="FlightBody.PullLimit"/>.</summary>
+        public float PullShare = 1f;
+        /// <summary>rad: the edge of the wing's useful lift, short of the stall. With the limiter off the pull gets here as quickly as
+        /// ever and only creeps on past it; the buffet, the horn and the vapour are set by it. The normal pull stops at <see cref="PullShare"/>.</summary>
+        public float MaxAlpha = 0.42f;
+        public float MinAlpha = -0.17f; // rad
         /// <summary>rad: the deepest pull that is worth holding. A jet whose limit lies deeper has the rest for a shot or a dodge:
         /// it swings the nose but costs far more speed than it turns the path. The best turn speed and the bots go by this one.</summary>
         public float WorkAlpha = 0.42f;
