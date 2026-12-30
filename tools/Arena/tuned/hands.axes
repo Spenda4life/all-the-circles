@@ -2,7 +2,7 @@ TurnGain 1 6 log
 RollGain 2 10 log
 PullRolling 0 1
 GunRange 700 1500
-Level.GunCone 1 6
+Level.GunCone 1 12
 Level.PressOn 0 40
 PlanEvery 0.15 0.4
 PlanDeep 4 24.9
@@ -15,7 +15,7 @@ BotShotSlow 0.2 0.55
 BotShotSlowCone 5 60
 RoomTime 3 9
 DodgeMiss 16 26
-DodgeEarly 0 0.3
+DodgeEarly 0.08 0.3
 GroundLead 0.3 1.6
 GroundMiss 40 160
 PlanFloor 60 400
