@@ -12,7 +12,7 @@ namespace AllTheCircles.Sim
         public BotNumbers[] ForDuel;
         /// <summary>The same in a match of teams: <see cref="ForDuel"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
         public BotNumbers[] ForTeam;
-        public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
+        public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = Level.Copy(); return c; }
         /// <summary>How good a pilot; the evolved numbers may set parts of it for one pairing.</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
         /// <summary>The level these were made for.</summary>
@@ -219,15 +219,19 @@ namespace AllTheCircles.Sim
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
         public static BotNumbers For(BotLevel level)
         {
-            var all = new BotNumbers { Level = level, Of = level };
-            if (level != BotLevels.Hard) return all;
-            all.Set(null);
+            var all = new BotNumbers { Level = level.Copy(), Of = level };
+            var own = Read(level.Numbers.Replace(',', '\n'));
+            if (!level.LooksAhead) { all.Set(null, own); return all; }
+            all.Set(null, Evolved);
             all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
             for (int i = 0; i < 4; i++)
             {
-                (all.ForDuel[i] = all.Copy()).Set(Pairings[i]);
-                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + Pairings[i]);
+                (all.ForDuel[i] = all.Copy()).Set(Pairings[i], Evolved);
+                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + Pairings[i], Evolved);
             }
+            foreach (var n in all.ForDuel) n.Set(null, own);
+            foreach (var n in all.ForTeam) n.Set(null, own);
+            all.Set(null, own);
             return all;
         }
 
@@ -242,10 +246,10 @@ namespace AllTheCircles.Sim
             return rows.ToArray();
         }
 
-        /// <summary>Sets the evolved numbers under this prefix; null: those with none.</summary>
-        private void Set(string prefix)
+        /// <summary>Sets those of the numbers under this prefix; null: those with none.</summary>
+        private void Set(string prefix, (string Name, float Value)[] numbers)
         {
-            foreach (var (name, value) in Evolved)
+            foreach (var (name, value) in numbers)
             {
                 int dot = name.IndexOf('.');
                 string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;

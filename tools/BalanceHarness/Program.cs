@@ -77,7 +77,12 @@ using AllTheCircles.Sim.Flight;
 //   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
 //   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
 
+//   dotnet run -c Release --project tools/BalanceHarness -- ladder A B [C D ...] [--size 1] [--seeds 100] [--from 1000] [--threads 3] [--csv FILE]
+//       bot levels, changed levels ("Hard:PlanEvery=0.5,Level.Wobble=2") and stand-in pilots (Chase, Rookie) against each other,
+//       a pairing for each two names: 1v1 in every pairing of jets from both sides, or 2v2 and 4v4 (LadderRun.cs).
+
 var argList = args.ToList();
+if (argList.Count > 0 && argList[0] == "ladder") return LadderRun.Run(argList.Skip(1).ToList(), Terrain.Shared);
 int compareAt = argList.IndexOf("--compare");
 if (compareAt >= 0)
 {

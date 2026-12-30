@@ -260,6 +260,9 @@ namespace AllTheCircles.Sim
         public float LooksAway = 1f;    // x the chance it notices a missile late
         public float FlareChance = 1f;  // chance it answers a missile with flares at all
         public bool DefendsEarly;       // turns across a missile from SimConfig.BotBreakTime and flares for the lock it has (owner, 2026-12-28: Hard only)
+        public bool LooksAhead;         // flies by the evolved numbers (sim/bots/HardNumbers.cs) and looks ahead
+        public string Numbers = "";     // bot numbers of its own on top, for every pairing of jets: "PlanEvery=0.5,Level.Wobble=2" (the harness tries levels with it)
+        public BotLevel Copy() => (BotLevel)MemberwiseClone();
     }
 
     public static class BotLevels
@@ -268,10 +271,16 @@ namespace AllTheCircles.Sim
         {
             Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
-        /// <summary>The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy).</summary>
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        /// <summary>
+        /// The Hard bot with a person's limits: an unsteady aim, 6 g at most, slow over a missile shot, late to see one coming (docs/decisions.md, 2026-12-30, bot levels).
+        /// The gun's numbers are the evolved ones, as Hard's.
+        /// </summary>
+        public static readonly BotLevel Medium = new BotLevel
+        {
+            Name = "Medium", Skill = 1f, AimAhead = 0.6f, Wobble = 5f, MaxG = 6f, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.7f, LooksAhead = true,
+        };
         /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
-        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true, LooksAhead = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
