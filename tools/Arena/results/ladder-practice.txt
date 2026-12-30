@@ -1,0 +1,54 @@
+P3@P3 v Gen1, 1v1:  86.8 ±1.2 % of 3000
+   rate v rate       98.0 ±0.9 
+   radius v radius   86.9 ±2.1 
+   rate v radius     62.0 ±4.3 
+   radius v rate     88.8 ±2.8 
+   kills by gun 1841:158  missile 601:141 | lost to ground 1:7  SAM 97:127  mid-air 27:27 (with a teammate 0:0) | missiles fired 5477:2838  gun hits 56642:14013 | median 156 s
+P3@P3 v Gen1, 1v1:  86.2 ±2.0 % of 1200
+   rate v rate       97.0 ±1.7 
+   radius v radius   86.0 ±3.4 
+   rate v radius     65.0 ±6.6 
+   radius v rate     86.0 ±4.8 
+   kills by gun 718:58  missile 238:71 | lost to ground 2:1  SAM 33:57  mid-air 22:22 (with a teammate 0:0) | missiles fired 2141:1168  gun hits 22305:5372 | median 162 s
+P3@P3 v Gen1, 2v2:  86.0 ±4.1 % of 300
+   kills by gun 340:37  missile 170:68 | lost to ground 0:0  SAM 21:21  mid-air 7:5 (with a teammate 2:0) | missiles fired 1525:913  gun hits 10623:3195 | median 189 s
+P3@P3 v Gen1, 2v2:  86.0 ±4.1 % of 300
+   kills by gun 340:37  missile 170:68 | lost to ground 0:0  SAM 21:21  mid-air 7:5 (with a teammate 2:0) | missiles fired 1525:913  gun hits 10623:3195 | median 189 s
+P10@S3 v P3@P3, 1v1:  71.8 ±1.6 % of 3000
+   rate v rate       68.9 ±2.9 
+   radius v radius   67.7 ±2.9 
+   rate v radius     60.8 ±4.3 
+   radius v rate     96.8 ±1.5 
+   kills by gun 935:467  missile 872:158 | lost to ground 14:16  SAM 182:275  mid-air 81:81 (with a teammate 0:0) | missiles fired 4723:2501  gun hits 43644:25961 | median 274 s
+P10@S3 v Gen1, 1v1:  91.7 ±1.6 % of 1200
+   rate v rate       98.5 ±1.2 
+   radius v radius   92.8 ±2.5 
+   rate v radius     76.5 ±5.9 
+   radius v rate     91.0 ±4.0 
+   kills by gun 821:47  missile 272:46 | lost to ground 3:0  SAM 2:3  mid-air 6:6 (with a teammate 0:0) | missiles fired 1642:782  gun hits 24507:4807 | median 135 s
+P10@S3 v P3@P3, 2v2:  66.3 ±5.3 % of 300
+   kills by gun 146:120  missile 261:104 | lost to ground 1:1  SAM 10:8  mid-air 9:5 (with a teammate 4:0) | missiles fired 1007:1205  gun hits 7379:5951 | median 186 s
+P10@S3 v Gen1, 2v2:  90.3 ±3.2 % of 300
+   kills by gun 352:46  missile 193:67 | lost to ground 0:1  SAM 2:3  mid-air 3:3 (with a teammate 0:0) | missiles fired 954:884  gun hits 11342:3942 | median 155 s
+P10@S4 v P10@S3, 1v1:  61.1 ±1.7 % of 3000
+   rate v rate       50.5 ±3.1 
+   radius v radius   56.7 ±3.1 
+   rate v radius     83.2 ±3.3 
+   radius v rate     69.0 ±4.1 
+   kills by gun 944:444  missile 540:376 | lost to ground 10:11  SAM 321:319  mid-air 47:47 (with a teammate 0:0) | missiles fired 3777:2310  gun hits 41918:29838 | median 359 s
+P10@S4 v Gen1, 1v1:  89.6 ±1.7 % of 1200
+   rate v rate       99.0 ±1.0 
+   radius v radius   95.5 ±2.0 
+   rate v radius     57.0 ±6.9 
+   radius v rate     91.5 ±3.9 
+   kills by gun 787:44  missile 279:68 | lost to ground 3:2  SAM 7:2  mid-air 8:8 (with a teammate 0:0) | missiles fired 2424:806  gun hits 23019:4153 | median 128 s
+P10@S4 v P10@S3, 2v2:  58.0 ±4.8 % of 300
+   kills by gun 182:97  missile 165:160 | lost to ground 0:1  SAM 11:14  mid-air 10:6 (with a teammate 6:2) | missiles fired 954:676  gun hits 8204:5441 | median 187 s
+P10@S4 v Gen1, 2v2:  81.7 ±4.2 % of 300
+   kills by gun 320:52  missile 176:103 | lost to ground 0:1  SAM 1:0  mid-air 4:6 (with a teammate 0:2) | missiles fired 1063:907  gun hits 10681:3809 | median 154 s
+P10@S5 v P10@S4, 1v1:  95.0 ±0.8 % of 3000
+   rate v rate       98.8 ±0.7 
+   radius v radius   91.7 ±1.7 
+   rate v radius     90.8 ±2.5 
+   radius v rate     98.0 ±1.2 
+   kills by gun 2295:66  missile 446:63 | lost to ground 4:11  SAM 10:22  mid-air 83:83 (with a teammate 0:0) | missiles fired 4188:1138  gun hits 65991:11988 | median 137 s
