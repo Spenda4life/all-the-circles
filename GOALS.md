@@ -30,11 +30,11 @@ The whole point is energy management. No single tactic should win overall; the B
 Online play with friends is done (owner, 2026-12-10). "Find the game" resumes as this milestone, in this order (the debrief, the simple front menu and head-on collisions are done):
 
 1. **Fixes from online play-testing come first**, whenever they come in (feel, dropped packets, the lobby, build mismatch).
-2. **Bots that manage energy** (#125, next step #145), each jet in its own style.
-3. **Break the stalemate.** Two-circle fights must not lock up into a chase where nobody gains ground. Disengaging from a stalemate has to be a viable choice (today breaking off just gets you shot).
+2. **Break the stalemate.** Two-circle fights must not lock up into a chase where nobody gains ground. Disengaging from a stalemate has to be a viable choice (today breaking off just gets you shot).
+3. **Bots that manage energy** (#125, next step #145), each jet in its own style.
 4. **Engineering hygiene.** Zero build warnings; sim tests cover weapons, flight and the netcode; the sim-purity check passes.
 
-New ideas that serve energy-management play (for example SAM sites closing in, #113) are in scope for debate again.
+New ideas that serve energy-management play are in scope for debate.
 
 Play-testing items (feel, visuals, match, sound, menus) are the owner's; agents ship changes that can be play-tested and label them `needs-playtest`.
 
