@@ -130,17 +130,31 @@ namespace AllTheCircles.Sim
         /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
         public int Rounds = 0;
 
-        // Experiment (owner's ask, 2026-12-30): kills easy up close. Which gun is on, all with the damage by distance above, and what each one adds.
-        public static readonly string[] Versions = { "DAMAGE BY DISTANCE", "BIGGER TARGET UP CLOSE", "AUTO AIM" };
+        // Experiment (owner's asks, 2026-12-30): kills easy up close. All but the widening spread have the damage by distance above; the
+        // auto aims bend the rounds toward the lead, by up to Bend degrees after Seconds in the best position.
+        public static readonly (string Name, float Bend, float Seconds)[] Versions =
+        {
+            ("DAMAGE BY DISTANCE", 0f, 0f), ("SPREAD GROWS WITH DISTANCE", 0f, 0f),
+            ("GENTLE AUTO AIM", 1.5f, 2f), ("MEDIUM AUTO AIM", 3f, 1f), ("STRONG AUTO AIM", 5f, 0.4f),
+            ("BIGGER TARGET UP CLOSE", 0f, 0f),
+        };
         public int Version = 0;
+        // "Spread grows": full damage a hit, in a cone fitted so that a hand-flown gun kills about as often from each distance as with the
+        // damage by distance (owner's ask). A perfectly held pip needs more rounds from afar than there.
+        public float CloseSpread = 0.014f;  // rad at CloseRange, as SpreadRadians
+        public float SpreadGrowth = 2.5f;   // x that by FarRange, exponentially
         public float CloseHitScale = 3f;    // x HitScale up close, "bigger target"
-        public float AimHelp = 3f * SimMath.Deg2Rad;   // rounds bend toward the lead by up to this at a full gun lock
-        public float AimTime = 1f;          // s in the best position to a full gun lock, and to lose it once out
+        public float AimStrength = 1f;      // x Bend
+        public float AimSlow = 1f;          // x Seconds
         public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
         private const float AimNose = 15f * SimMath.Deg2Rad, AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
 
-        public bool BigTarget => Version == 1;
-        public bool AutoAim => Version == 2;
+        public bool WideSpread => Version == 1;
+        public bool AutoAim => Versions[Version].Bend > 0f;
+        public bool BigTarget => Version == 5;
+        /// <summary>The most the rounds bend, radians, and s in the best position to get there (and to lose it once out).</summary>
+        public float AimHelp => Versions[Version].Bend * AimStrength * SimMath.Deg2Rad;
+        public float AimTime => Math.Max(Versions[Version].Seconds * AimSlow, 0.05f);
 
         /// <summary>1 inside <see cref="CloseRange"/>, 0 from <see cref="FarRange"/> on.</summary>
         private float Closeness(float range) => 1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range);
@@ -155,11 +169,14 @@ namespace AllTheCircles.Sim
             Closeness(range) * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
 
         /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
-        public float WidestSpread => SpreadRadians + (AutoAim ? MathF.Tan(AimHelp) : 0f);
+        public float WidestSpread => Math.Max(SpreadAt(0f), SpreadAt(FarRange)) + (AutoAim ? MathF.Tan(AimHelp) : 0f);
+
+        /// <summary>The spread for a shot at a jet this far off.</summary>
+        public float SpreadAt(float range) => WideSpread ? CloseSpread * MathF.Pow(SpreadGrowth, 1f - Closeness(range)) : SpreadRadians;
 
         /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
         public float DamageAt(float range) =>
-            range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
+            range > FarRange ? 0f : WideSpread ? Damage : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
     }
 
     public sealed class FlareDef

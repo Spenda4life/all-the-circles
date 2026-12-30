@@ -553,10 +553,21 @@ namespace AllTheCircles.Sim
             if (a.GunLock <= 0f) a.GunLockId = -1;
         }
 
+        /// <summary>How far off the nearest enemy it sees within 15 degrees of its nose is: what it is shooting at.</summary>
+        private float GunRange(Aircraft a)
+        {
+            float near = float.MaxValue;
+            foreach (int id in a.KnownContacts)
+                if (Get(id) is { Alive: true } t && SimMath.Angle(a.Forward, t.Position - a.Position) < 15f * SimMath.Deg2Rad)
+                    near = Math.Min(near, Vector3.Distance(a.Position, t.Position));
+            return near;
+        }
+
         private void FireGun(Aircraft a, float late)
         {
             var g = WeaponDefs.Gun;
-            float right = Random.Range(-g.SpreadRadians, g.SpreadRadians), up = Random.Range(-g.SpreadRadians, g.SpreadRadians);
+            float spread = g.WideSpread ? g.SpreadAt(GunRange(a)) : g.SpreadRadians;
+            float right = Random.Range(-spread, spread), up = Random.Range(-spread, spread);
             if (g.AutoAim && a.GunLock > 0f && Get(a.GunLockId) is { Alive: true } t)
             {
                 Vector3 lead = GunLead(a, t, out _), fwd = a.Forward;

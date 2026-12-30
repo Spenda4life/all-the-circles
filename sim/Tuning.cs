@@ -107,10 +107,12 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
-            Add("Gun", "Version (0 distance only, 1 bigger target, 2 auto aim)", 0, GunDef.Versions.Length - 1, 1, () => g.Version, v => g.Version = (int)MathF.Round(v));
+            Add("Gun", "Version (1 spread, 2 to 4 auto aim, 5 bigger target)", 0, GunDef.Versions.Length - 1, 1, () => g.Version, v => g.Version = (int)MathF.Round(v));
             Add("Gun", "Bigger target: x size up close", 1, 4, 0.1f, () => g.CloseHitScale, v => g.CloseHitScale = v);
-            Add("Gun", "Auto aim: bends rounds up to (deg)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
-            Add("Gun", "Auto aim: seconds in position to lock", 0.1f, 5, 0.1f, () => g.AimTime, v => g.AimTime = v);
+            Add("Gun", "Spread grows: up close (x0.001 rad)", 0, 40, 0.5f, () => g.CloseSpread * 1e3f, v => g.CloseSpread = v * 1e-3f);
+            Add("Gun", "Spread grows: x by its reach", 1, 10, 0.1f, () => g.SpreadGrowth, v => g.SpreadGrowth = v);
+            Add("Gun", "Auto aim: strength (x)", 0.25f, 4, 0.25f, () => g.AimStrength, v => g.AimStrength = v);
+            Add("Gun", "Auto aim: time to lock (x)", 0.25f, 4, 0.25f, () => g.AimSlow, v => g.AimSlow = v);
             Add("Gun", "Auto aim: fastest within (deg of dead astern)", 5, 180, 5, () => g.AimTail * SimMath.Rad2Deg, v => g.AimTail = v * SimMath.Deg2Rad);
 
             var af = GroundDefs.Airfield;

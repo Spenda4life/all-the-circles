@@ -828,7 +828,7 @@ namespace AllTheCircles.Game
             }
             DrawLockArc(me);
             DrawStores(me);
-            if (view.Live) Text(R(20 * _scale, H - 122 * _scale, 520 * _scale, 26 * _scale), $"Gun {WeaponDefs.Gun.Version + 1}/{GunDef.Versions.Length}: {GunDef.Versions[WeaponDefs.Gun.Version]}{(Root.Online ? "" : $" · {InputReader.Prompt(Bind.GunVersion)}: next")}", _small.With(Amber));
+            if (view.Live) Text(R(20 * _scale, H - 122 * _scale, 520 * _scale, 26 * _scale), $"Gun {WeaponDefs.Gun.Version + 1}/{GunDef.Versions.Length}: {GunDef.Versions[WeaponDefs.Gun.Version].Name}{(Root.Online ? "" : $" · {InputReader.Prompt(Bind.GunVersion)}: next")}", _small.With(Amber));
             DrawTsd(w, me);
             DrawWarnings(w, me);
             // Close enough to a teammate that the ground radar shows us as one (owner's ask, 2026-12-22), or tight enough that a jet's does too. A missile warning takes its place.
@@ -942,11 +942,13 @@ namespace AllTheCircles.Game
         {
             SVec3 aim;
             var gun = WeaponDefs.Gun;
+            bool field = false;
             float good = gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
             if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
             {
                 aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);
                 good = 1800f;
+                field = true;
                 off = Mathf.Atan(0.6f * g.Radius / Mathf.Max(best, 1f));
             }
             else if (gun.AutoAim && me.GunLock > 0f && w.Get(me.GunLockId) is { Alive: true } held)
@@ -966,9 +968,57 @@ namespace AllTheCircles.Game
                 Vector3 at = mePos + aim.G() * _view.AimRange;
                 float focal = H / 2f / Mathf.Tan(Mathf.DegToRad(Root.Cam.Fov) / 2f), depth = Mathf.Max(Root.Cam.GlobalPosition.DistanceTo(at), 1f);
                 float r = Mathf.Max(10 * _scale, focal * Mathf.Tan(bend) * _view.AimRange / depth);
-                Circle(pp, r, c, 2);
-                Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
-                if (bend > 0f) DrawArc(pp, r + 4 * _scale, -Mathf.Pi / 2f, -Mathf.Pi / 2f + Mathf.Tau * me.GunLock, 48, c, 4 * _scale, true); // full circle: locked on
+                if (gun.AutoAim && !field) DrawAutoAim(pp, r, me.GunLock, me.GunLock >= 1f && on, c, AimLook > 0 ? AimLook : gun.Version - 1, me, mePos, aim);
+                else
+                {
+                    Circle(pp, 10 * _scale, c, 2);
+                    Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
+                }
+            }
+        }
+
+        /// <summary>How the auto aim is drawn: 0 as each gun has it, 1 brackets, 2 circle, 3 line (F1, Gun).</summary>
+        public static int AimLook;
+
+        /// <summary>
+        /// The auto aim at work, one look for each gun to compare. 1 (gentle): brackets close in on the pip as it locks. 2 (medium): the
+        /// circle grows to as far off as the nose may be, with an arc filling round it. 3 (strong): a line pulls from the nose to a
+        /// diamond on the pip, with a cross where the rounds really go.
+        /// </summary>
+        private void DrawAutoAim(Vector2 at, float reach, float gunLock, bool locked, Color c, int look, Aircraft me, Vector3 mePos, SVec3 aim)
+        {
+            float s = _scale;
+            if (look == 1)
+            {
+                float half = Mathf.Lerp(44f, 13f, gunLock) * s, arm = half * 0.45f, w = (locked ? 4f : 2.5f) * s;
+                if (gunLock > 0f)
+                    foreach (var k in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) })
+                    {
+                        var corner = at + k * half;
+                        DrawLine(corner, corner - new Vector2(k.X * arm, 0), c, w, true);
+                        DrawLine(corner, corner - new Vector2(0, k.Y * arm), c, w, true);
+                    }
+                Circle(at, 6 * s, c, 2);
+                if (locked) DrawCircle(at, 4 * s, c);
+            }
+            else if (look == 2)
+            {
+                Circle(at, reach, c, 2);
+                Fill(R(at.X - 1, at.Y - 1, 3, 3), c);
+                if (gunLock > 0f) DrawArc(at, reach + 4 * s, -Mathf.Pi / 2f, -Mathf.Pi / 2f + Mathf.Tau * gunLock, 48, c, 4 * s, true); // full circle: locked on
+            }
+            else
+            {
+                float d = Mathf.Lerp(9f, 15f, gunLock) * s;
+                var diamond = new[] { at + new Vector2(0, -d), at + new Vector2(d, 0), at + new Vector2(0, d), at + new Vector2(-d, 0) };
+                if (gunLock > 0f) DrawColoredPolygon(diamond, new Color(c, 0.55f * gunLock));
+                DrawPolyline(new[] { diamond[0], diamond[1], diamond[2], diamond[3], diamond[0] }, c, 2.5f * s, true);
+                float off = SimMath.Angle(me.Forward, aim), share = off > 1e-4f ? Mathf.Min(1f, gunLock * WeaponDefs.Gun.AimHelp / off) : 1f;
+                var shot = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Lerp(me.Forward, aim, share));
+                if (gunLock <= 0f || !Project(mePos + me.Forward.G() * _view.AimRange, out var nose) || !Project(mePos + shot.G() * _view.AimRange, out var goes)) return;
+                DrawLine(nose, goes, c, (1.5f + 3f * gunLock) * s, true);
+                DrawLine(goes - new Vector2(7 * s, 0), goes + new Vector2(7 * s, 0), Colors.White, 2 * s, true);
+                DrawLine(goes - new Vector2(0, 7 * s), goes + new Vector2(0, 7 * s), Colors.White, 2 * s, true);
             }
         }
 

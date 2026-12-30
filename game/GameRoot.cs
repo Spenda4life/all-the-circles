@@ -1443,7 +1443,7 @@ namespace AllTheCircles.Game
             var g = WeaponDefs.Gun;
             g.Version = (g.Version + 1) % GunDef.Versions.Length;
             _dev.Save();
-            ShowToast(GunDef.Versions[g.Version], Hud.HudGreen);
+            ShowToast(GunDef.Versions[g.Version].Name, Hud.HudGreen);
         }
 
         /// <summary>What the airfield has left, 0 to 1.</summary>
