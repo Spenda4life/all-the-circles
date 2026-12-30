@@ -25,6 +25,7 @@ using AllTheCircles.Sim.Flight;
 //   Arena story A B --jets RR [--seeds 100]                                how fights are decided: the first pass, where hits come from (FightStory.cs)
 //   Arena aim A B --jets RR [--seeds 100]                                  how near the aim point A holds its nose, by distance (AimLook.cs)
 //   Arena think A [--seeds 10]                                             the computing time a bot takes (ThinkTime.cs)
+//   Arena crashes A B [--jets XX] [--seeds 200] [--last 9]                  how A flies into the ground (Crashes.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
 // --csv FILE appends one line for each result.
@@ -44,6 +45,7 @@ switch (a[0])
     case "aim": AimLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 100, from, terrain); break;
     case "think": ThinkTime.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 10, from, terrain); break;
     case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads, jets); break;
+    case "crashes": Crashes.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 200, from, jets, terrain, int.Parse(Opt("last", "9"))); break;
     case "balance":
     {
         var e = Entrant.Parse(a[1]);
