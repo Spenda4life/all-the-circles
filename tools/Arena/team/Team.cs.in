@@ -89,6 +89,9 @@ namespace AllTheCircles.Gens.TEAM
             k *= SimMath.Lerp(1f, c.TeamRear, off / MathF.PI);
             if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= c.TeamThreat;
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
+//AHEAD
+            if (c.TeamChoose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-c.TeamChoose * Prospect(w, me, t));
+//END
             return k;
         }
 
@@ -144,7 +147,54 @@ namespace AllTheCircles.Gens.TEAM
             foreach (var m in w.Missiles) if (m.Alive && m.Team == me.Team && m.Homing(t.Id)) n++;
             return n;
         }
+
+        /// <summary>
+        /// Shots of opportunity, whoever the fight is with: the gun on any enemy that crosses its lead, and the seeker on the one it
+        /// can build lock on fastest when that is much faster than on the one being fought. Nothing a teammate is in the way of
+        /// matters: our rounds pass our own.
+        /// </summary>
+        private void TeamShoot(World w, Aircraft me, Aircraft target, ref ControlInput input)
+        {
+            var c = Cfg.Now;
+            if (!_team || !c.TeamSnap && c.TeamLockAny <= 0f || w.Airfield != null) return;
+            Aircraft best = target;
+            float most = target != null ? Seeker(me, target) + c.TeamLockAny : 0f;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = w.Get(id);
+                if (e == null || !e.Alive || e == target) continue;
+                float d = Vector3.Distance(e.Position, me.Position);
+                if (c.TeamSnap && Style.Guns && d < Cfg.Now.GunRange && SimMath.Angle(me.Forward, Gunnery.Aim(me, e, out _)) < Level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
+                if (c.TeamLockAny <= 0f || me.Missiles <= 0 || d > 6000f) continue;
+                float s = Seeker(me, e) + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f);
+                if (s > most) { most = s; best = e; }
+            }
+            if (best != null && best != target && !input.FireMissile) input.Designated = best.Id + 1;
+        }
+
+        /// <summary>How fast our seeker would lock it, 0 to 1.</summary>
+        private static float Seeker(Aircraft me, Aircraft t)
+        {
+            Vector3 to = t.Position - me.Position;
+            float x = 1f - SimMath.Angle(me.Forward, to) * SimMath.Rad2Deg / 20f;
+            if (x <= 0f) return 0f;
+            float r = 1f - SimMath.Angle(t.Forward, to) / MathF.PI;
+            return x * x * (0.05f + 0.95f * r * r * r);
+        }
+
 //AHEAD
+        private readonly Foresight _scout = new Foresight();
+        private readonly Dictionary<int, (float At, float Value)> _prospects = new Dictionary<int, (float, float)>();
+
+        /// <summary>How the next few seconds against this one look, about -1 to 1: thought over twice a second.</summary>
+        private float Prospect(World w, Aircraft me, Aircraft t)
+        {
+            if (_prospects.TryGetValue(t.Id, out var p) && w.Time - p.At < 0.5f) return p.Value;
+            float v = _scout.Prospect(w, me, t, Cfg.Now);
+            _prospects[t.Id] = (w.Time, v);
+            return v;
+        }
+
         /// <summary>Tells the look ahead of the other enemies near: their noses count too.</summary>
         private void SeeOthers(World w, Aircraft me, Aircraft target)
         {
@@ -178,6 +228,21 @@ namespace AllTheCircles.Gens.TEAM
 //AHEAD
     public sealed partial class Foresight
     {
+        private static readonly Move[] Quickly = { Move.Lead, Move.Lag, Move.Pull0, Move.Pull90, Move.Pull270 };
+
+        /// <summary>The best of a few moves against an enemy that goes on as it is, in units of WAngle.</summary>
+        public float Prospect(World w, Aircraft me, Aircraft foe, Cfg c)
+        {
+            var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
+            float ground = w.Surface(me.Position), top = float.MinValue;
+            _k = new Weights(c, m0, f0);
+            int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
+            var ghost = f0;
+            for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
+            foreach (var mv in Quickly) top = Math.Max(top, Look(w, m0, f0, mv, _path, null, c, ground));
+            return SimMath.Clamp(top / Math.Max(c.WAngle, 0.1f), -2f, 2f);
+        }
+
         private const int MostOthers = 3;
         public int Others;
         private readonly Ghost[] _others = new Ghost[MostOthers];
@@ -265,6 +330,8 @@ namespace AllTheCircles.Gens.TEAM
         public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
         public float TeamHurt = 1f;          // of one shot nearly to pieces
         public bool TeamCool = false;        // the burner off for anyone lining up on us
+        public bool TeamSnap = false;        // the gun at anyone who crosses its lead
+        public float TeamLockAny = 0f;       // the seeker on someone else when it would lock that much faster (0 to 1); 0: never
         public int TeamShots = 9;            // the most missiles the team has on one jet
         public float TeamLeave = 0f, TeamLeaveMin = 2500f, TeamLeaveNose = 60f; // m: outnumbered inside this, go to a teammate; not with a nose this near on us
         // In the look ahead: the other enemies inside TeamSee, 0 for none
@@ -273,6 +340,7 @@ namespace AllTheCircles.Gens.TEAM
         public float TeamGunned = 1f, TeamLocked = 1f; // x WThreat: their guns on us; x a fifth of it: their seekers
         public float TeamPrey = 0f;          // x WGun, WLock: ours on them
         public float TeamHelp = 0f;          // x WGun, WLock: a teammate's gun and seeker on the one we both fight, as our move turns it
+        public float TeamChoose = 0f;        // go for the one the next seconds look best against
         public float TeamBusy = 0f;          // 0 to 1: how far to take an enemy with its nose on a teammate as not minding us
     }
 }

@@ -25,6 +25,7 @@ patch('BotBrain.cs', [
  ('                if (score < bestScore) { bestScore = score; best = t; }', '                if (_team) score *= TeamWorth(w, me, t);\n                if (score < bestScore) { bestScore = score; best = t; }'),
  ('target != null && LiningUp(target, me))', '(target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me)))'),
  ('            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit', '            else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }\n            else if (target != null && Vector3.Distance(me.Position, target.Position) < commit'),
+ ('            maxG = Math.Min(maxG, Level.MaxG); // before', '            TeamShoot(w, me, target, ref input);\n            maxG = Math.Min(maxG, Level.MaxG); // before'),
  ('if (w.Time >= _fireAt && ', 'if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots) && '),
 ])
 if ahead:

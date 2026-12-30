@@ -203,6 +203,7 @@ namespace AllTheCircles.Gens.TP5
                 if (me.LeaderId >= 0) burner = true;
             }
 
+            TeamShoot(w, me, target, ref input);
             maxG = Math.Min(maxG, Level.MaxG); // before the safety below: near the ground every bot pulls all it has
             if (SetTurn != 0 && me.Incoming == null)
             {
