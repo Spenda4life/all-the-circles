@@ -43,7 +43,7 @@ namespace AllTheCircles.Sim
                 Role = _own = new Role
                 {
                     Altitude = rate ? c.OwnHighRate : c.OwnHighRadius, Lateral = c.OwnSide + (rank - mine * 0.5f) * c.OwnSpacing,
-                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = c.OwnBurner, CommitRange = c.OwnCommit,
+                    Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
                     Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
             }
@@ -68,12 +68,54 @@ namespace AllTheCircles.Sim
             return best;
         }
 
+        private float _sharedAt = -1f;
+        private int _shared = -1;
+        private readonly List<Aircraft> _us = new List<Aircraft>(), _them = new List<Aircraft>();
+        private readonly int[] _load = new int[8], _try = new int[8];
+
+        /// <summary>
+        /// Who is ours when the enemies are shared out over the whole team at once, for the least flying in all and none taken twice
+        /// while another goes free. Every teammate sees the same picture, so all come to the same answer. Thought over twice a second.
+        /// </summary>
+        private int Shared(World w, Aircraft me)
+        {
+            if (_sharedAt >= 0f && w.Time - _sharedAt < 0.5f && w.Get(_shared) is { Alive: true }) return _shared;
+            _sharedAt = w.Time; _shared = -1;
+            _us.Clear(); _them.Clear();
+            foreach (var a in w.Aircraft)
+            {
+                if (!a.Alive) continue;
+                if (a.Team == me.Team) { if (_us.Count < 4) _us.Add(a); }
+                else if (me.KnownContacts.Contains(a.Id) && _them.Count < 4) _them.Add(a);
+            }
+            if (_them.Count == 0) return -1;
+            int cap = (_us.Count + _them.Count - 1) / _them.Count, mine = _us.IndexOf(me);
+            float best = float.MaxValue;
+            Array.Clear(_load);
+            void Next(int i, float cost)
+            {
+                if (cost >= best) return;
+                if (i == _us.Count) { best = cost; _shared = mine >= 0 ? _them[_try[mine]].Id : -1; return; }
+                for (int k = 0; k < _them.Count; k++)
+                {
+                    if (_load[k] >= cap) continue;
+                    _load[k]++; _try[i] = k;
+                    Next(i + 1, cost + Claim(_us[i], _them[k]) * (LooksOn(w, _us[i]) == _them[k] ? 0.8f : 1f));
+                    _load[k]--;
+                }
+            }
+            Next(0, 0f);
+            return _shared;
+        }
+
         /// <summary>How much this enemy is worth going for to a team: below 1, more. Multiplies the score of the pick.</summary>
         private float TeamWorth(World w, Aircraft me, Aircraft t)
         {
             var c = BotNumbers.Now;
             float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
+            if (c.TeamAssign > 1f && Shared(w, me) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
+            if (t.Type != me.Type) k *= me.Type == AircraftType.RateJet ? c.TeamOtherRate : c.TeamOtherRadius;
             foreach (var m in w.Aircraft)
             {
                 if (!m.Alive || m.Team != me.Team || m == me) continue;
@@ -314,7 +356,10 @@ namespace AllTheCircles.Sim
         public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
         public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
-        public bool OwnBurner = false, OwnRear = false; // on the burner; no fight until behind their wing line
+        public float OwnCommitRate = 0f, OwnCommitRadius = 0f; // m: OwnCommit for one kind of jet; 0, the common one
+        public bool OwnBurner = false, OwnBurnerRadius = false, OwnRear = false; // on the burner; no fight until behind their wing line
+        public float TeamAssign = 1f;        // of one that is not ours when the enemies are shared out over the team at once (above 1: keep to it)
+        public float TeamOtherRate = 1f, TeamOtherRadius = 1f; // a rate jet's, a radius jet's eye for the other kind of jet
         public float TeamAngle = 0f;         // more for one ahead of us than behind
         public float TeamStick = 1f;         // x the score of who we were on already (below 1: stay)
         public float TeamSort = 1f;          // of one a teammate has the better claim to (above 1: spread out)
