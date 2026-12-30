@@ -1,0 +1,20 @@
+TurnGain 1 6 log
+RollGain 2 10 log
+PullRolling 0 1
+GunRange 700 1500
+Level.GunCone 1 6
+Level.PressOn 0 40
+PlanEvery 0.08 0.4
+PlanDeep 4 24.9
+SlowLevelShare 0.25 0.7
+SlowUnloadShare 0.3 0.8
+SlowUnloadAlpha 0.2 0.9
+SlowEscapeShare 0.3 0.8
+SlowClimbShare 0.2 0.6
+SlowSink 0.05 0.6
+BotShotSlow 0.2 0.55
+BotShotSlowCone 5 60
+BotAvoidTime 0.6 2.5
+BotAvoidMiss 15 70
+MinClearance 200 600
+RoomTime 3 9
