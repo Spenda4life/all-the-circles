@@ -2,3 +2,5 @@
 09:59 restart from tuned/P8.txt with phase 1's plan numbers; 200 fights on seeds 40000 against P8@P8's rate jet: tuned/P8 59.5, phase 1 alone 72.0, phase 1 + P8's rules 73.5 (chosen)
 10:28 phase 2, fresh seeds 30800, 400 fights each, radius jet share, tuned/P8 -> ours: P8: 58.5 -> 76.8; Gen1: 87.5 -> 87.3
 10:58 phase 3, fresh seeds 31200, 400 fights each, radius jet share, tuned/P8 -> ours: P8: 57.0 -> 87.8; Gen1: 88.3 -> 90.5
+11:05 moved to P10 on S4 with phase 3's XR lines. 200 fights on seeds 41000 against the rate jets of S4 / S3 / P8 / Gen1: S4's own XR 49 / 69.5 / 91.5 / 90; phase 3's 42 / 79 / 95.5 / 94.5; halfway between them 40 / 70.5 / 93 / 93.5
+11:34 phase 4, fresh seeds 31600, 400 fights each, radius jet share, tuned/S4 -> ours: S4: 45.8 -> 69.5; S3: 69.5 -> 83.0; P8: 92.3 -> 96.0; Gen1: 89.8 -> 96.8
