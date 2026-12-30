@@ -747,7 +747,7 @@ namespace AllTheCircles.Tests
             them.Frozen = true;
             them.Rotation = SimMath.LookRotation(SimMath.Forward, jetUp ?? SimMath.Up);
             Vector3 start = them.Position + offset - dir * 200f;
-            w.Bullets.Add(new Bullet { Position = start, PrevPosition = start, Velocity = dir * 1000f, OwnerId = 0, Team = 0 });
+            w.Bullets.Add(new Bullet { Position = start, PrevPosition = start, Fired = start, Velocity = dir * 1000f, OwnerId = 0, Team = 0 });
             return T.Record(w, 0.4f).Any(e => e.Type == SimEventType.GunHit && e.TargetId == them.Id);
         }
 
