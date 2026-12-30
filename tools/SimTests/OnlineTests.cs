@@ -761,6 +761,43 @@ namespace AllTheCircles.Tests
             Assert.That(s.Server.Faults + s.Clients.Sum(c => c.Faults), Is.Zero);
         }
 
+        /// <summary>Shot down in a free-for-all, a friend is back in a fresh jet and flies it: twice, over a bad link.</summary>
+        [Test]
+        public void AFriendShotDownInAFreeForAllFliesAgain()
+        {
+            using var s = new Session(2, lag: 0.05f, loss: 0.05f);
+            s.Run(1.5f);
+            s.Launch(seed: 5, freeForAll: 4);
+            s.Run(5f);
+            var c = s.Clients[0];
+            var other = s.Clients[1];
+            var host = s.World.Get(c.Jet.Id);
+            for (int life = 1; life <= 2; life++)
+            {
+                host.Missiles = 0;
+                host.Health = 0.01f;
+                var from = host.Position - host.Forward * 20f;
+                s.World.Bullets.Add(new Bullet { OwnerId = 3, Team = 3, Position = from, PrevPosition = from, Fired = from, Velocity = host.Forward * 1500f });
+                s.Run(1f);
+                Assert.That((host.Alive, c.Jet.Alive), Is.EqualTo((false, false)));
+                Assert.That(c.World.ComesBack(c.Jet), Is.True, "its HUD can say when it is back");
+                Assert.That(c.Jet.RespawnAt, Is.EqualTo(host.RespawnAt).Within(0.05f));
+                var fell = c.Jet.Position;
+                s.Run(SimConfig.RespawnDelay + 0.5f);
+                Assert.That((host.Alive, c.Jet.Alive), Is.EqualTo((true, true)));
+                Assert.That(c.Jet.Missiles, Is.EqualTo(c.Jet.Def.Missiles));
+                Assert.That(c.Jet.DeathCause, Is.Null);
+                var seen = other.World.Get(host.Id);
+                Assert.That(seen.Alive, Is.True);
+                Assert.That(Vector3.Distance(seen.Position, seen.PrevPosition), Is.LessThan(20f), "drawn at its new place, not swept across the map");
+                s.Run(3f);
+                Assert.That(Vector3.Distance(host.Position, c.Jet.Position), Is.LessThan(c.Jet.Speed * 0.35f + 10f), "it flies its own jet again");
+                Assert.That(s.World.Get(3).Kills, Is.GreaterThanOrEqualTo(life));
+                Assert.That(other.World.Get(3).Kills, Is.EqualTo(s.World.Get(3).Kills));
+            }
+            Assert.That(s.Server.Faults + s.Clients.Sum(x => x.Faults), Is.Zero);
+        }
+
         /// <summary>Flies as its pilot would, with the gun and the flare button held.</summary>
         private sealed class HoldEverything : IPilot
         {
@@ -1812,6 +1849,36 @@ namespace AllTheCircles.Tests
             TestContext.WriteLine($"after the rejoin: max correction {c.MaxCorrection:0.000} m, {c.Snapshots} snapshots, {s.ClientEvents[0].Count} events");
             Assert.That(c.MaxCorrection, Is.LessThan(0.5f), "the clean-link tolerance");
             foreach (var e in s.ClientEvents[0]) Assert.That(e.Time, Is.GreaterThanOrEqualTo(back - 1e-3f), $"no event from before the rejoin ({e.Type})");
+            Assert.That(s.Server.Faults + c.Faults, Is.Zero);
+        }
+
+        /// <summary>A friend drops out of a free-for-all, the bot in the seat is shot down, and they are back before the jet is: they fly the fresh one.</summary>
+        [Test]
+        public void AFriendWhoRejoinsWhileTheirJetIsDownFliesTheFreshOne()
+        {
+            using var s = new Session(1);
+            s.Run(0.5f);
+            s.Launch(seed: 5, freeForAll: 4);
+            s.Run(3f);
+            int jet = s.Clients[0].Jet.Id;
+            s.Wires[0].Closed = true;
+            s.Run((float)NetConfig.Timeout + 1f);
+            var host = s.World.Get(jet);
+            Assert.That(host.Pilot, Is.InstanceOf<BotBrain>(), "the bot took the seat");
+            host.Health = 0.01f;
+            var from = host.Position - host.Forward * 20f;
+            s.World.Bullets.Add(new Bullet { OwnerId = 3, Team = 3, Position = from, PrevPosition = from, Fired = from, Velocity = host.Forward * 1500f });
+            s.Run(0.5f);
+            Assert.That(host.Alive, Is.False);
+
+            var c = s.Restart(0, Session.TokenOf(0));
+            Assert.That(RunUntil(s, 3f, () => c.Running && c.Net.Snapshots > 0), Is.True, "back in the match");
+            Assert.That((host.Alive, c.Jet.Alive), Is.EqualTo((false, false)), "before the jet is");
+            Assert.That(c.World.ComesBack(c.Jet), Is.True, "and told that it will be");
+            s.Run(SimConfig.RespawnDelay + 2f);
+            Assert.That((host.Alive, c.Jet.Alive), Is.EqualTo((true, true)));
+            Seated(s, c, jet, "in the fresh jet");
+            Assert.That(Vector3.Distance(host.Position, c.Jet.Position), Is.LessThan(c.Jet.Speed * 0.2f + 5f));
             Assert.That(s.Server.Faults + c.Faults, Is.Zero);
         }
 
