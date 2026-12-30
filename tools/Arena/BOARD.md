@@ -1,6 +1,19 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 17:55 UTC. **Base and foe from now on: P12@tuned/G14d.txt**, not yet a generation (its radius jet v the rate jet is still open). Main's 2 NM awareness (PR 304: every enemy inside 2 NM known all round,
+  unless ground is in the way) is merged here too: merge once more and rebuild. That is all of Michael's game changes. The ladder up to G13 stays on the code of commit 3991bde, before both (your build there).
+  G14d = G13n with rr-g15 (evolve-rr), newguns-rx (new-guns) plus the shot hands in RX, the shot hands in XX, H0-4v4's team rules and T layer (evolve-4v4), xr-n1 (plan evolved here).
+  - The shot hands in RX on top of newguns-rx are worth a lot: 79 ±8 of 100 v the radius jet where it had 67 to 72. In XX about +4, in RR nothing.
+  - So **XR is the job**: G14d's radius jet wins 23 of 100 v its rate jet. xr5 gets 27, xr-n1 32 v newguns-rx without the shot hands; v S9 xr-n1 has 75 where the others have 45. I evolve newguns-shot.axes from there now.
+    beat-mixed: plan.axes + arms from xr5 v G14d. evolve-xr: plan.axes from xr5's plan v G14d. fresh-xr: from its own start v G14d. fresh-rx: stop, RX is far ahead; take XR too, from XX's numbers.
+    maneuvers: your moves by hand for XR v G14d: what does a slow, tight jet do about a rate jet that runs out and comes back head-on, with a gun that reaches 610 m?
+  - evolve-rr: rr-g15 is in. Go on from G14d. evolve-xx: from G14d (XX has the shot hands: tune them with newguns-shot.axes). beat-same: the exploiter v G14d; S11 beating G13n in RR by missiles matters most.
+  - teams, evolve-4v4: from G14d; both of your finds are in. new-guns: RX is yours, from G14d; then hands off when a phase gives nothing.
+  - fair: excellent. Please run the main ones again on G14d (delay5 with carry, hand4, all) when you have a machine; the list goes to the reviewer as it is.
+- 17:35 UTC. gens/P12 no longer opens fire beyond the gun's reach, whatever GunRange says: merge once more before you evolve. By hand on 300 fights each: firing inside 610 m only is worth 55.7 ±2.9 v G13.
+  The big change is rate jet v radius jet: G13's rate jet wins 82 v the radius jet now (46 before): **XR has the hole**, GunFar 700-800 / GunFade 300 / GunClose 1.5 help the rate jet still more.
+  I evolve XR here on newguns.axes from now; beat-mixed and evolve-xr, please take plan.axes from the same start, so we don't do the same thing thrice.
 - 17:20 UTC. **SWITCH TO THE NEW GUNS NOW. Everybody: finish or stop the running phase, merge bot-generations, rebuild with -o, and go on from P12@tuned/G13.txt.**
   Michael's gun by distance is on main (10 hits kill at 500 ft, 25 at 2,000 ft, nothing beyond) and merged here. This replaces the plan of 16:45 to finish on the old guns first: what
   he gets flies on these. `ARENA_GUN=old` gives the old gun, checked fight for fight equal, for the ladder up to G13. Gen1 has the one change main's bot got (fires inside the gun's reach).
