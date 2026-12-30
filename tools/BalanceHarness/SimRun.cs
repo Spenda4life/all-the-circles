@@ -803,7 +803,7 @@ static class SimRun
             + (c.GunDamage.HasValue ? $", gun damage {c.GunDamage.Value:0.##}" : "")
             + (c.NoHeadOnGunDeg.HasValue ? $", head-on gun shots {(c.NoHeadOnGunDeg.Value > 0f ? $"not taken inside {c.NoHeadOnGunDeg.Value:0} deg" : "allowed")}" : "");
         md.AppendLine($"- Rows: {string.Join("; ", spec.Conditions.Select(c => IsMatch(c) ? $"{c.Label} (match start{(c.FirstTurn != null ? $", {(c.EveryTurn ? "every" : "first")} turn set to {c.FirstTurn}" : "")}{Own(c)}{Rules(c)})" : $"{c.Label} ({c.Circle}{Own(c)}, {(c.Weapons == "guns" ? "guns only" : "guns and missiles")}{Rules(c)})"))}");
-        md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit up close ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill up close, more the further off); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
+        md.AppendLine($"- Gun damage {rs.GunDamage:0.##} a hit ({MathF.Ceiling(100f / rs.GunDamage):0} hits kill); head-on gun shots {(rs.NoHeadOnGunDeg > 0f ? $"not taken while the target's nose is within {rs.NoHeadOnGunDeg:0} deg" : "allowed")}.");
         md.AppendLine($"- Start: opposite headings {rs.AbeamM[0]:0}-{rs.AbeamM[1]:0} m abeam, {rs.AltitudeM[0]:0}-{rs.AltitudeM[1]:0} m up (±{rs.AltitudeJitterM:0} m each), entry {(rs.EntryCornerFactor > 0f ? $"{rs.EntryCornerFactor:0.##} x each jet's own corner speed" : $"{rs.EntrySpeedMps[0]:0}-{rs.EntrySpeedMps[1]:0} m/s")}.");
         md.AppendLine($"- {rs.Fights:N0} fights a row, seeds from {rs.FirstSeed}; {(rs.TimeLimitS is float limit ? $"cut off undecided at {limit:0} s" : "no time limit: the SAM sites end what the jets don't")}.");
         if (spec.Conditions.Any(IsMatch))

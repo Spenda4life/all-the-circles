@@ -2608,7 +2608,9 @@ A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kil
 | Behind a weaving jet | 86, 97 → 84, 96% | 99, 100 → 99, 100% | 99, 100 → 93, 99% | 51, 59 → 46, 49% | 2, 0 → 0, 0% |
 | Behind a Hard bot | 40, 39 → 37, 38% | 60, 51 → 57, 53% | 78, 47 → 67, 39% | 47, 16 → 52, 23% | 22, 3 → 8, 4% |
 
-**The price.** Without the lock (head-on, or a snapshot across the nose) the gun is weaker than before, more so the farther off, however well it is aimed.
+**The price.** Without the lock (head-on, or a snapshot across the nose) the gun is weaker than before, more so the farther off, however well it is aimed. That suits the owner's wish to discourage head-on gun kills. In 400 head-on passes a kind at 400 kt (1.3 s inside 2,000 ft, and the lock never starts), a Hard bot's hits a pass go from 0.8 to 0.9 down to 0.2, and the scripted pilot's kills on a jet flying straight at it from 5% to 1%.
+
+**Attack and defend.** 60 bot matches a size: attackers win 43 / 27 / 33% before, 35 / 25 / 25% after (1v1 / 2v2 / 4v4). Inside the noise of so few, but all three go the defenders' way.
 
 **Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
 
