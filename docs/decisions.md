@@ -2460,34 +2460,43 @@ Protocol 54, replay version 37.
 
 Protocol 55, replay version 38.
 
-## 2026-12-30: A weaker rate jet engine, and an end to the climb
+## 2026-12-30: The nose is calm at low speed
 
-**Owner.** "the rate jet has crazy thrust right now and the radius jet can barely get out of it's own way. It's fine, but I'm curious if we need to tone it down a bit. The rate jet can also climb to over 90k ft". The missiles stay at four each.
+**Owner.** "Guns kills need to be easier up close, and I think this is tied to the "twitchiness" of the jets. It's very hard to get the reticle on target because the jets are flailing around at low speed. The jets need to be much more damped and stable". No F1 slider for it: "we don't need a slider here".
 
-**Decision (agent, a test version for the owner to fly).**
+**What it was.** The flight computer asked for the same sharpness at every speed. At 200 kt the tail can't give it: it takes about as long to swing over as the whole correction. A 0.15 s tap of the pull threw the nose up 10° (rate jet) and 13° (radius jet), back past where it started, and on for over a second.
 
-- **The rate jet's engine is 20% weaker,** dry and burner (90,400 and 201,200 N), and **it has less drag in a turn** (`InducedDrag` 0.17 to 0.135, `SuctionLost` 0.75 to 0.64). So it speeds up and climbs more slowly but holds nearly the same turn: 19.6°/s against 19.9.
-- **From 36,000 ft up, thrust fades with the square of the air left** (`FlightBody.Lapse`), not its 0.75 power. Nothing changes below that.
+**Decision (agent).** Under 20 rad/s² of pitch acceleration from a full elevator (`FlyByWire.SharpFrom`; about 460 kt in the rate jet and 350 kt in the radius jet at 3,000 m) `PitchSharpness` and `RateSharpness` fall together, to no less than 35% (`SlowSharpness`). The same tap now moves the nose 3 to 4° and it stays within 2° of there.
 
-| at 10,000 ft | rate jet before | after | radius jet |
-|---|---|---|---|
-| 200 to 400 kt | 5.1 s | 6.5 s | 7.3 s |
-| 5,000 to 30,000 ft, best climb | 21 s | 28 s | 39 s |
-| top speed | Mach 2.1 | Mach 1.8 | Mach 1.1 |
-| highest level flight | 88,600 ft | 55,100 ft | 63,300, now 48,900 ft |
+- **Measured with a stand-in pilot** (0.2 s late, an unsteady hand, stick or tapped keys) behind a weaving jet or a Hard bot at 180 to 250 kt, 300 to 550 m back: a gun kill within 30 s in 13% of runs before, 24% after. Tapped keys gain most.
+- **It is the shooter's own nose.** Calming only the target changed nothing; calming only the shooter gave nearly all of it.
+- **Not the roll.** Capping how far a slow roll coasts on gained nothing, so the rate jet keeps its faster roll (2026-12-26).
+- **Not more stick smoothing.** It made aiming worse: more delay.
+- **Price: a slower full pull when slow.** 90% of its angle comes after 1.1 s at 200 kt in the rate jet (0.6 before), 2° less turn in the first 3 s.
+- **Limiter off keeps its full sharpness.** A 25% floor aimed no better and let a jet at 90 kt sink through its alpha limit.
+- **Gun damage and spread are as they were.**
 
-A zoom from top speed at 36,000 ft still peaks near 88,000 ft (111,800 before); the jet can't stay there.
-
-Hard bots, 1v1, 333 fights a kind (±5), on the one normal turn's starting limits; the rate jet's share:
-
-| | unrestricted | two-circle | one-circle |
-|---|---|---|---|
-| goal | 50% | 70% | 30% |
-| engine as it was | 55% | 82% | 34% |
-| 10% weaker | 46% | 73% | 33% |
-| 20% weaker | 33% | 57% | 18% |
-| **20% weaker, less turn drag** | 46% | 73% | 38% |
-
-**Why not the plain 10% cut:** it balances as well, but 200 to 400 kt goes only from 5.1 to 5.7 s, which is hard to feel. **Why not more thrust for the radius jet:** 10% more took the rate jet from 42% to 32% before the one normal turn. Remeasure once the owner has picked the pull limits.
+Bots, 333 1v1s of each kind, before and after: rate jet's share unrestricted 55 / 56%, two circles 82 / 81%, one circle 33 / 33% (±6).
 
 Protocol 56, replay version 39.
+
+## 2026-12-30: The rate jet's engine 10% weaker, the radius jet's 10% stronger, and an end to the climb
+
+**Owner.** "the rate jet has crazy thrust right now and the radius jet can barely get out of it's own way. [...] The rate jet can also climb to over 90k ft". After a test version with 20% less: "yes cut thrust by 10% for the rate jet", "and the radius jet needs 10% more thrust". The missiles stay at four each.
+
+- **Both changes are to dry thrust and burner:** rate jet 101,700 and 226,350 N, radius jet 67,650 and 150,600 N. Drag is as it was.
+- **From 36,000 ft up, thrust fades with the square of the air left** (`FlightBody.Lapse`), not its 0.75 power (agent). Nothing changes below that.
+
+| at 10,000 ft | rate jet before | after | radius jet before | after |
+|---|---|---|---|---|
+| 200 to 400 kt | 5.1 s | 5.9 s | 7.3 s | 6.6 s |
+| 5,000 to 30,000 ft, best climb | 21 s | 24 s | 39 s | 35 s |
+| top speed | Mach 2.1 | Mach 2.0 | Mach 1.10 | Mach 1.13 |
+| turn it can hold | 19.9°/s | 19.0°/s | 16.1°/s | 16.8°/s |
+| highest level flight | 88,600 ft | 54,800 ft | 63,300 ft | 49,500 ft |
+
+A zoom from top speed at 36,000 ft still peaks near 95,000 ft in the rate jet; it can't stay there.
+
+**Balance cost.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 56 / 81 / 33% before, 30 / 53 / 28% after (goals 50 / 70 / 30). Bots turn on the thrust they have, so both changes help the radius jet. The owner was told.
+
+Protocol 57, replay version 40.

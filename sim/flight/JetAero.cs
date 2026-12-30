@@ -26,7 +26,7 @@ namespace AllTheCircles.Sim.Flight
             EmptyMass = 11375f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.135f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            CD0 = 0.016f, InducedDrag = 0.17f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // The main derivatives, at 0, 20, 40 and 60 degrees of angle of attack, a cubic through them: fitted to the F-16's
             // (NASA TP-1538), scaled to the number this jet had at every angle before, now its value at 0 (docs/decisions.md)
             // Side force, CY
@@ -42,19 +42,19 @@ namespace AllTheCircles.Sim.Flight
             // Control surfaces (rad, rad/s)
             SurfaceLimit = 0.45f, SurfaceRate = 2.1f,
             // Flow separation and the stall
-            LeadingEdgeStart = 0.21f, LeadingEdgeFull = 0.349f, SuctionLost = 0.64f, BreakAngle = 0.61f, ReattachAngle = 0.21f,
+            LeadingEdgeStart = 0.21f, LeadingEdgeFull = 0.349f, SuctionLost = 0.75f, BreakAngle = 0.61f, ReattachAngle = 0.21f,
             BreakTime = 0.2f, RecoverSpeed = 1.3f, StallMinTime = 1.2f, LongestHang = 3f, SeparationLag = 0f, SeparationDelay = 0f,
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.085f, WingDropTime = 0.5f, StallPitchBreak = 0.42f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 90400f, BurnerThrust = 201200f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 101700f, BurnerThrust = 226350f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 
         public static FlyByWire RateJetComputer() => new FlyByWire
         {
             MaxG = 10.5f, MinG = -3f, PullShare = 0.75f, MaxAlpha = 0.42f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.367f, OverAlpha = 1.22f, OverG = 1.5f,
-            RollRate = 6.37f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f,
+            RollRate = 6.37f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f, SharpFrom = 20f, SlowSharpness = 0.35f,
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
             CouplingShare = 0.5f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,
@@ -98,14 +98,14 @@ namespace AllTheCircles.Sim.Flight
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.44f,
             StallDive = 0.8f,
             // Engine (N at sea level)
-            DryThrust = 61500f, BurnerThrust = 136900f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            DryThrust = 67650f, BurnerThrust = 150600f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 1.75f, BoostFadeAlpha = 0.105f,
         };
 
         public static FlyByWire RadiusJetComputer() => new FlyByWire
         {
             MaxG = 6.5f, MinG = -3f, PullShare = 0.57f, MaxAlpha = 0.524f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.471f, OverAlpha = 1.22f, OverG = 1.5f,
-            RollRate = 4.9f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f,
+            RollRate = 4.9f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f, SharpFrom = 20f, SlowSharpness = 0.35f,
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
             CouplingShare = 0.65f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,

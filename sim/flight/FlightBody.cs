@@ -478,12 +478,16 @@ namespace AllTheCircles.Sim.Flight
             float alphaError = alphaWant - a.Alpha;
             float brake = c.PitchBrakeShare * qs * f.Chord * f.Cmde.At(a.Alpha) * f.SurfaceLimit / f.PitchInertia;
             float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
-            float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * Math.Abs(alphaError),
+            // Slow, the tail is weak and takes as long to swing over as the whole correction does, so an answer as sharp as at
+            // speed throws the nose past and back: a tap of the pull bounced it by 10° or more. There the nose answers more
+            // gently instead and stops where it is put (owner, 2026-12-30). Limiter off keeps its full sharpness.
+            float steady = c.SharpFrom <= 0f || Input.OverPull ? 1f : SimMath.Clamp(brake / c.PitchBrakeShare / c.SharpFrom, c.SlowSharpness, 1f);
+            float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * steady * Math.Abs(alphaError),
                 brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
             // Past the alpha limit (limiter off) the nose is heavy: it gets to the limit as ever, then only creeps on toward the
             // stall, so there is time to feel it and let go.
             if (Input.OverPull && alphaWant > c.MaxAlpha)
-                alphaRate = Math.Min(alphaRate, c.PastLimitRate + c.PitchSharpness * Math.Max(c.MaxAlpha - a.Alpha, 0f));
+                alphaRate = Math.Min(alphaRate, c.PastLimitRate + c.PitchSharpness * steady * Math.Max(c.MaxAlpha - a.Alpha, 0f));
             float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
             // --- Roll: rate request about the flight path, so rolling doesn't swap alpha for sideslip.
@@ -514,13 +518,13 @@ namespace AllTheCircles.Sim.Flight
                 float rollEased = Math.Sign(rollWant) * Math.Min(Math.Abs(rollWant), Math.Max(rollFit, c.MinCoupledRoll));
                 rollWant = rollEased;
             }
-            float steady = Math.Min((coupling * pitching + damping) * Math.Abs(rollWant), rudderMax);
+            float load = Math.Min((coupling * pitching + damping) * Math.Abs(rollWant), rudderMax);
 
             // Start and stop rolls no faster than the rudder can swing the nose with them, or sideslip builds and the jet
             // rocks (Dutch roll). Speeding a roll up adds to the steady load, so only what is left of the rudder is free for
             // it; slowing one down sheds that load, so the whole share is.
             bool slowing = Math.Abs(rollWant) < Math.Abs(_rollCmd) || rollWant * _rollCmd < 0f;
-            float yawAvailable = (slowing ? rudderMax * c.RudderShare : Math.Max(rudderMax * c.RudderShare - steady, rudderMax * 0.1f)) / f.YawInertia;
+            float yawAvailable = (slowing ? rudderMax * c.RudderShare : Math.Max(rudderMax * c.RudderShare - load, rudderMax * 0.1f)) / f.YawInertia;
             float rollAccelMax = Math.Max(yawAvailable / Math.Max(Math.Abs(sinA), 0.02f), c.MinRollAccel);
             _rollCmd += SimMath.Clamp(rollWant - _rollCmd, -rollAccelMax * dt, rollAccelMax * dt);
             rollWant = _rollCmd;
@@ -543,7 +547,7 @@ namespace AllTheCircles.Sim.Flight
             // --- Inner loop: the deflections that give the wanted angular accelerations.
             float qc = qs * f.Chord, qb = qs * f.Span;
             Vector3 gyro = Vector3.Cross(Rates, new Vector3(f.PitchInertia, f.YawInertia, f.RollInertia) * Rates);
-            float pitchMoment = f.PitchInertia * c.RateSharpness * (pitchRateWant - PitchRate) - gyro.X;
+            float pitchMoment = f.PitchInertia * c.RateSharpness * steady * (pitchRateWant - PitchRate) - gyro.X;
             float yawMoment = f.YawInertia * c.RateSharpness * 0.6f * (yawRateWant - YawRate) + gyro.Y;
             float rollMoment = f.RollInertia * c.RollSharpness * (rollRateWant - RollRate) - gyro.Z;
             // What the jet's own coefficients leave for each surface to make, the other surfaces where they are now.
