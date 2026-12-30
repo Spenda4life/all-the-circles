@@ -2682,7 +2682,7 @@ Protocol 63, replay version 46.
 - Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
 - **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
 - **Lock builds faster the closer you are** (owner): 40 a second inside 1 NM down to 16 at 4 NM and beyond, where it was 30 at any distance (agent). Keeping 30 as the most and only slowing the long shots cut Hard bots' missiles from 150 to 28 in 100 1v1s, since a head-on lock is built on the way in; with 40 they fire 146, and 44% of losses are by missile (42% before).
-- Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
+- Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. They fly on past a weak missile only if their flares would beat it at the pull they are in: counted as in a full turn, they flew straight at weak head-on missiles and died (200 Hard 1v1s, losses by missile 40 -> 33%, a missile's kills 30 -> 19%). Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
 
 **Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):
 
@@ -2695,6 +2695,8 @@ Protocol 63, replay version 46.
 One costs about 45 flares, where it was 34. A break about 2 s before impact beats one from 2 NM or more every time; turning from the launch arrives slow. A slow jet, hot from its burner, dies to one from 1 to 2 NM about half the time or more: that is the price of being caught there, and the owner's fight of 2026-12-28 (146 m/s, hot, two missiles from 1 NM) now kills every bot, so its test is replaced by the yardstick above.
 
 Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 53% (80 each; a shot on a Medium bot now kills 58% of the time, 36% before), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
+
+**Head-on it is deadlier than before.** From 800 m ahead there is a second or so, too little for a burst to grow. One missile, a scripted pilot who turns hard and flares, 60 runs, before -> after: at 20 lock 0 -> 26%, at 35 18 -> 60%, at 75 68 -> 100%. From 400 m it always killed, from 1,500 m a lock of 35 never does.
 
 **Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
 
