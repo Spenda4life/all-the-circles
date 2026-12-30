@@ -942,7 +942,7 @@ namespace AllTheCircles.Game
         {
             SVec3 aim;
             var gun = WeaponDefs.Gun;
-            float good = gun.Version == 0 ? 1200f : gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
+            float good = gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
             if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
             {
                 aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);

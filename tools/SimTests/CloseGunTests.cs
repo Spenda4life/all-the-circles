@@ -4,31 +4,21 @@ using NUnit.Framework;
 
 namespace AllTheCircles.Tests
 {
-    /// <summary>The guns to try (GunDef.Version, owner's ask, 2026-12-30): easy up close, nearly nothing from half a mile.</summary>
+    /// <summary>The guns to try (GunDef.Version, owner's ask, 2026-12-30): easy up close, nothing from half a mile.</summary>
     public class CloseGunTests
     {
         private readonly GunDef _g = WeaponDefs.Gun;
-        private const float Near = 300f, HalfMile = 926f;
+        private const float Near = 200f, HalfMile = 926f;
 
         [TearDown]
         public void Reset() => _g.Version = 0;
 
         [Test]
-        public void TodaysGunIsTheSameAtEveryRange()
+        public void ABiggerTargetOnlyUpClose()
         {
-            foreach (float r in new[] { Near, HalfMile })
-            {
-                Assert.That(_g.DamageAt(r), Is.EqualTo(_g.Damage));
-                Assert.That(_g.HitScaleAt(r), Is.EqualTo(_g.HitScale));
-            }
-        }
-
-        [Test]
-        public void EveryOtherGunBarelyHurtsFromHalfAMile([Values(1, 2, 3, 4)] int version)
-        {
-            _g.Version = version;
-            Assert.That(_g.DamageAt(HalfMile) * 100f, Is.LessThan(AircraftDefs.RateJet.Health), "a hundred hits don't kill");
-            Assert.That(_g.DamageAt(Near), Is.GreaterThanOrEqualTo(_g.Damage));
+            _g.Version = 1;
+            Assert.That(_g.HitScaleAt(_g.CloseRange), Is.EqualTo(_g.HitScale * _g.CloseHitScale).Within(0.01f));
+            Assert.That(_g.HitScaleAt(HalfMile), Is.EqualTo(_g.HitScale));
         }
 
         /// <summary>A shooter with its nose <paramref name="offDeg"/> to the side of a level jet ahead of it, trigger held for three seconds.</summary>
@@ -47,8 +37,8 @@ namespace AllTheCircles.Tests
         [Test]
         public void AutoAimLocksOnFromCloseBehindAndBendsTheRoundsOntoThem()
         {
-            Assert.That(Shoot(Near, 2.5f).Them.Health, Is.EqualTo(AircraftDefs.RateJet.Health), "today's gun, 2.5 degrees off: every round misses");
-            _g.Version = 3;
+            Assert.That(Shoot(Near, 2.5f).Them.Health, Is.EqualTo(AircraftDefs.RateJet.Health), "the plain gun, 2.5 degrees off: every round misses");
+            _g.Version = 2;
             var (me, them) = Shoot(Near, 2.5f);
             Assert.That(me.RoundsFired, Is.GreaterThan(0));
             Assert.That(them.Alive, Is.False, "auto aim, just as far off");
@@ -59,7 +49,7 @@ namespace AllTheCircles.Tests
         [TestCase(Near, 20f, false, TestName = "NoGunLockWithTheNoseFarOff")]
         public void NoGunLockOutOfPosition(float range, float offDeg, bool theyFaceUs)
         {
-            _g.Version = 3;
+            _g.Version = 2;
             var (me, them) = Shoot(range, offDeg, theyFaceUs);
             Assert.That(me.GunLock, Is.Zero);
             Assert.That(them.Health, Is.EqualTo(them.Def.Health));

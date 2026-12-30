@@ -894,10 +894,13 @@ namespace AllTheCircles.Sim
                             (p0, p1, q0, q1) = (r0, r1, s0, s1);
                         if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScaleAt(g.RangeOf(b.Age))))
                         {
+                            // How far off it was when the round left: by how the two have closed since, so a head-on shot counts from as far as it was fired.
+                            float damage = g.DamageAt(b.Age * Vector3.Distance(b.Velocity, a.Velocity));
+                            if (damage <= 0f) continue; // out of the gun's reach
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.DamageAt(g.RangeOf(b.Age)), Get(b.OwnerId), "guns");
+                            Damage(a, damage, Get(b.OwnerId), "guns");
                             break;
                         }
                     }

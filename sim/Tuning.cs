@@ -93,7 +93,10 @@ namespace AllTheCircles.Sim
             Add("Flares", "Hard bots: never early from beyond (NM)", 0, 5, 0.1f, () => fl.BotFarthest / 1852f, v => fl.BotFarthest = v * 1852f);
 
             var g = WeaponDefs.Gun;
-            Add("Gun", "Damage per hit", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit up close", 1, 100, 0.25f, () => g.Damage, v => g.Damage = v);
+            Add("Gun", "Damage per hit at its reach", 0, 100, 0.25f, () => g.DamageFar, v => g.DamageFar = v);
+            Add("Gun", "Close is inside (ft)", 100, 3000, 50, () => g.CloseRange / 0.3048f, v => g.CloseRange = v * 0.3048f);
+            Add("Gun", "Reach: no damage beyond (ft)", 200, 6000, 50, () => g.FarRange / 0.3048f, v => g.FarRange = v * 0.3048f);
             Add("Gun", "Hit shape scale (1 = the jet's size)", 0.25f, 4, 0.05f, () => g.HitScale, v => g.HitScale = v);
             Add("Gun", "Spread (x0.001 rad, 0 = none)", 0, 20, 0.1f, () => g.SpreadRadians * 1e3f, v => g.SpreadRadians = v * 1e-3f);
             Add("Gun", "Rounds per second", 2, 100, 1, () => g.RoundsPerSecond, v => g.RoundsPerSecond = v);
@@ -104,11 +107,7 @@ namespace AllTheCircles.Sim
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
 
-            Add("Gun", "Version (0 today, 1 hard, 2 big, 3 aim, 4 aim + hard)", 0, GunDef.Versions.Length - 1, 1, () => g.Version, v => g.Version = (int)MathF.Round(v));
-            Add("Gun", "Close: full effect inside (NM)", 0.05f, 1, 0.05f, () => g.CloseRange / 1852f, v => g.CloseRange = v * 1852f);
-            Add("Gun", "Close: none from (NM)", 0.1f, 2, 0.05f, () => g.FarRange / 1852f, v => g.FarRange = v * 1852f);
-            Add("Gun", "Harder hits: x damage up close", 1, 10, 0.25f, () => g.CloseDamage, v => g.CloseDamage = v);
-            Add("Gun", "All but today's: x damage far off", 0, 1, 0.05f, () => g.FarDamage, v => g.FarDamage = v);
+            Add("Gun", "Version (0 distance only, 1 bigger target, 2 auto aim)", 0, GunDef.Versions.Length - 1, 1, () => g.Version, v => g.Version = (int)MathF.Round(v));
             Add("Gun", "Bigger target: x size up close", 1, 4, 0.1f, () => g.CloseHitScale, v => g.CloseHitScale = v);
             Add("Gun", "Auto aim: bends rounds up to (deg)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
             Add("Gun", "Auto aim: seconds in position to lock", 0.1f, 5, 0.1f, () => g.AimTime, v => g.AimTime = v);
