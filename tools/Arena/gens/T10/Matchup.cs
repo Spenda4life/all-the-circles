@@ -1,7 +1,7 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.T10
 {
     /// <summary>
     /// How a bot means to fight one enemy, read from the two airframes as built (issue #52): which jet turns better, which

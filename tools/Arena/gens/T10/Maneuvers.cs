@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.T10
 {
     /// <summary>
     /// Basic fighter maneuvers: who is behind whom, and what a pilot does about it. Behind (Off): pursuit ahead of or behind the
@@ -17,6 +17,32 @@ namespace AllTheCircles.Gens.TP8
         private Vector3 _dodge;      // guns defence: the way pulled
         private float _dodgeUntil = -1f, _dodgeSide = 1f;
         private bool _unloading;
+
+        private float _chasedFor, _backUntil = -1f;
+
+        /// <summary>
+        /// Chased round and round with the range not changing is a slow loss, and the energy we have over them does nothing. A pilot
+        /// with room behind spends it in one hard turn back into them: a fresh pass, nose to nose.
+        /// </summary>
+        private bool TurnBack(World w, Aircraft me, Aircraft target, float d, Vector3 dir, float closing, float offNose, ref float speed, ref bool burner, ref float maxG, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (c.BackAfter <= 0f) return false;
+            if (w.Time >= _backUntil)
+            {
+                bool chased = SimMath.Angle(target.Forward, -dir) < 0.7f && offNose > 1.4f && Math.Abs(closing) < 120f && d < c.BackFar;
+                _chasedFor = chased ? _chasedFor + SimConfig.Dt : Math.Max(0f, _chasedFor - 2f * SimConfig.Dt);
+                if (_chasedFor < c.BackAfter || d < c.BackNear || me.EnergyHeight - target.EnergyHeight < c.BackEnergy
+                    || me.Speed < me.BestTurnSpeed * c.BackSpeed || Autopilot.Room(w, me) < 1000f) return false;
+                _backUntil = w.Time + 15f; _chasedFor = 0f;
+            }
+            if (offNose < c.BackNose * SimMath.Deg2Rad || d < 600f) { _backUntil = -1f; return false; }
+            speed = me.BestTurnSpeed; burner = me.Speed < speed * 0.8f; maxG = me.Body.Fbw.MaxG;
+            _over = c.BackOver > 0.5f && _dark < c.DarkMost;
+            way = SimMath.SafeNormalize(dir + new Vector3(0f, c.BackUp, 0f), dir);
+            return true;
+        }
 
         private bool _planning;
 
