@@ -1,7 +1,7 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.D10
 {
     /// <summary>This generation's numbers: one set for each bot. <see cref="Now"/> is the set of the bot that is thinking.</summary>
     public sealed partial class Cfg
@@ -143,6 +143,9 @@ namespace AllTheCircles.Gens.TP8
         public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
         public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
         public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
+        // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
+        // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
+        public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
@@ -197,6 +200,7 @@ namespace AllTheCircles.Gens.TP8
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept
+        public float LateAfter = 100000f, LateLock = 35f; // s into the match: from then this much lock is enough, tone or no tone, to cost them flares before the SAM sites come
         public float FireLock = 35f;       // lock a kept missile needs before it is worth firing
         public float FireFar = 20000f;     // m
         public float FireAspect = 180f;    // deg off their tail at most
@@ -214,10 +218,20 @@ namespace AllTheCircles.Gens.TP8
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
+        public float HotLock = 0f;         // a missile with less lock than this, not turned for, doesn't take us off the burner either
         public float BreakSpeed = 0.9f;    // x the best turn speed
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
+        // The last seconds: a full pull square to the missile's path (0: never)
+        public float Weave = 0f, WeaveRange = 0f; // s to impact, and m for one just launched
+        public float WeaveAny = 0.3f;      // sine of the angle between its path and ours under which any way across will do
+        public float WeaveDown = -0.3f, WeaveRoom = 1200f, WeaveSlow = 0.3f; // lean to a pull down; up with less height than this (m); how slow it may get (x best turn speed)
+        public float WeaveHome = 0.1f;     // share of the push out of the SAM sites' reach that is left meanwhile
+        public float WeaveClear = 0f, SamWeaveClear = 0f; // only with no enemy this near (m)
+        public float SamWeave = 0f;
+        // Against a SAM site's missile
+        public float SamBreakTime = 8f, SamBreakRange = 4000f, SamBreakSpeed = 0.9f, SamFlareFirst = 2f, SamFlareMargin = 2.5f;
         // Heat
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
     }

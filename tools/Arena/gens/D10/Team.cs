@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.D10
 {
     /// <summary>
     /// Team play. It reads only what the game's bots and players have: where teammates are and where they point, and the
