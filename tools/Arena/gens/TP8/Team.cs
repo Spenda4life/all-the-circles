@@ -20,7 +20,7 @@ namespace AllTheCircles.Gens.TP8
         private void TeamStart(World w, Aircraft me)
         {
             _team = !w.FreeForAll && w.Aircraft.Count > 2;
-            if (!_team || w.Airfield != null || Role == null || Role == _own) return;
+            if (!_team && !Cfg.Now.WaySolo || w.Airfield != null || Role == null || Role == _own) return;
             var c = Cfg.Now;
             int slot = 0, n = 0, mine = 0, rank = 0;
             foreach (var a in w.Aircraft)
@@ -310,6 +310,7 @@ namespace AllTheCircles.Gens.TP8
     {
         // Team play (Team.cs). As written here each does nothing.
         public int TeamPlan = -1;            // fly this plan of Plans.All whatever the match drew
+        public bool WaySolo = false;         // the way in below in a 1v1 too
         public bool TeamOwnPlan = false;     // or our own way in, below
         public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
