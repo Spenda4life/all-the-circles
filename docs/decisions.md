@@ -2647,6 +2647,29 @@ Protocol 63, replay version 46.
 
 **Instead of** another seed, as each rule change had done, or a higher bound: both would have hidden the wait.
 
+## 2026-12-30: Hard bots that look ahead, Medium the old Hard, a softer Easy
+
+**Owner.** A long campaign of bot fights, each generation measured against the one before; "Hard" is the best generation, Medium a lesser one, Easy easy. On the levels: "I think easy, medium, hard is simple. ... We'll just decide what generation bot should go in each", and "I think we just want easy bots to be the easiest to kill, for kids and stuff, and then hard bots to be the best we have." And, 19:39 UTC: "can you get the latest gen of bots on main please".
+
+**What came in.**
+- **Hard is generation 17.** Every fraction of a second it flies a set of moves a few seconds ahead in its head against a guess of the enemy's, and takes the best (`sim/bots/Foresight.cs`, `Eight.cs`, `Maneuvers.cs`). Its numbers were evolved, a set for each pairing of jets and for teams (`HardNumbers.cs`, written by `tools/Arena/port.py` on branch `bot-generations`, not by hand). Same stick, same flight computer, same physics as a player.
+- **Medium is generation 1**, the Hard bot up to 0.8.1, without the early missile defense, which stays Hard's alone (owner, 2026-12-28).
+- **Easy is softer** for children: 3 g, a looser aim, seldom a missile or flares.
+- The sim runs faster with the same fights: matches recorded on main play back on this build with every checkpoint held, so protocol and replay version stay.
+
+**Measured** (one-bullet gun). Generation 17 against generation 1 with its early defense, which is main's Hard bot: 97.9 ±1.4 of 100 in 480 1v1s (campaign). Hard v Medium 98 / 100 / 100% at 1v1 / 2v2 / 4v4 ([sims/bot-levels.md](sims/bot-levels.md)). Eight Hard bots cost about 0.06 to 0.14 ms a tick of the 16.7, 99 of 100 ticks under 0.9 ms.
+
+**Known faults, taken as they are because he asked for the newest now.**
+- With the same bot in both seats the rate jet beats the radius jet 86 to 14 (campaign), mostly by gun in the head-on pass. That is Hard bots, not a measure of the jets for people.
+- Hard bots don't keep to a circle they are told to fly, so the balance goals for two-circle and one-circle fights (70 and 30) can't be read from them.
+- They make their own team plan. The result screen names no plan for them, and the `plans` matrix flies Medium.
+- Attack and defend, 60 matches a size, Hard on both sides, main then now: attackers win 35 / 25 / 25% then 37 / 47 / 57% (1v1 / 2v2 / 4v4), but the base goes down in 28 / 25 / 25% then never: the two sides settle it in the air.
+- More fights end in a collision in 1v1 (5 of 40, none before in the same 40).
+
+**Also.** The final kill's replay took a round from ahead or the side for network lag and drew the victim up to about 20 m off; it now goes by the way the round flew. The smoke tests fly Hard bots (`--bots=hard`, for one run, never saved).
+
+**Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
+
 ## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
 
 **Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
@@ -2658,7 +2681,7 @@ Protocol 63, replay version 46.
 - **A pair works by how hard the jet pulls:** 0.3 flying straight, 1 in the normal full turn, 2 at the critical angle with the limiter off. By angle of attack or g, whichever says more, so a slow jet pulling all it has gets it all.
 - Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
 - **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
-- Medium and Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little.
+- Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
 
 **Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):
 
@@ -2670,7 +2693,7 @@ Protocol 63, replay version 46.
 
 One costs about 45 flares, where it was 34. A break about 2 s before impact beats one from 2 NM or more every time; turning from the launch arrives slow. A slow jet, hot from its burner, dies to one from 1 to 2 NM about half the time or more: that is the price of being caught there, and the owner's fight of 2026-12-28 (146 m/s, hot, two missiles from 1 NM) now kills every bot, so its test is replaced by the yardstick above.
 
-Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 28 -> 48% (100 and 150), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
+Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 53% (80 each; a shot on a Medium bot now kills 58% of the time, 36% before), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
 
 **Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
 

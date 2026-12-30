@@ -75,14 +75,11 @@ namespace AllTheCircles.Tests
         [Test]
         public void OneFullLockMissileIsBeatenAndFourSpacedOnesKill()
         {
-            foreach (var level in new[] { BotLevels.Hard, BotLevels.Medium })
-            {
-                int one = Killed(level, 1), four = Killed(level, 4);
-                TestContext.WriteLine($"{level.Name}: {one} and {four} of 20");
-                Assert.That(one, Is.LessThanOrEqualTo(3), level.Name + ", one");
-                Assert.That(four, Is.GreaterThanOrEqualTo(16), level.Name + ", four");
-            }
-            Assert.That(Killed(BotLevels.Easy, 1), Is.GreaterThanOrEqualTo(10), "Easy, one");
+            int one = Killed(BotLevels.Hard, 1), four = Killed(BotLevels.Hard, 4), medium = Killed(BotLevels.Medium, 1), easy = Killed(BotLevels.Easy, 1);
+            TestContext.WriteLine($"Hard: {one} and {four} of 20; one on Medium {medium}, on Easy {easy}");
+            Assert.That(one, Is.LessThanOrEqualTo(3), "Hard, one");
+            Assert.That(four, Is.GreaterThanOrEqualTo(16), "Hard, four");
+            Assert.That(easy, Is.GreaterThanOrEqualTo(10), "Easy, one");
         }
 
         /// <summary>Flares ten bots drop in 3 s with a full-lock missile held this many seconds from impact, and where their noses end up.</summary>
@@ -107,11 +104,11 @@ namespace AllTheCircles.Tests
             return (flares, noses);
         }
 
-        /// <summary>The early defense is Medium's and Hard's (Medium is the Hard bot of 0.8.1). Easy turns from 3 s and flares from 2 s to 0.3 s, whatever the lock.</summary>
+        /// <summary>Owner, 2026-12-28: the early defense is Hard's alone. The others turn from 3 s and flare from 2 s to 0.3 s, whatever the lock.</summary>
         [Test]
-        public void EasyNeverDefendsEarly()
+        public void OnlyHardDefendsEarly()
         {
-            foreach (var level in new[] { BotLevels.Easy })
+            foreach (var level in new[] { BotLevels.Easy, BotLevels.Medium })
             {
                 var far = Answer(level, 10f);
                 Assert.That(far.Flares, Is.Zero, level.Name + ": no flares 10 s out");

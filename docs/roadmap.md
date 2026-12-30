@@ -170,6 +170,9 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
+- [x] Hard bots from the bot campaign (generation 17), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [ ] Hard bots: the rate jet beats the radius jet 86 to 14 with the same bot in both, and most of those fights are decided in the head-on gun pass
+- [ ] Hard attackers bomb the base again: in attack and defend they win or lose in the air and leave it 95 to 98% whole
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)

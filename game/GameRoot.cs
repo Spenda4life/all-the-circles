@@ -673,7 +673,8 @@ namespace AllTheCircles.Game
             BeginMatchViews(s);
         }
 
-        private static TeamPlan PlanOf(MatchStart s, int team) => s.Plan[team] >= 0 && s.Plan[team] < Plans.All.Count ? Plans.All[s.Plan[team]] : null;
+        /// <summary>The plan a bot team flew, if it flew one: Hard bots make their own way in (sim/bots/Team.cs) whatever the draw says.</summary>
+        private static TeamPlan PlanOf(MatchStart s, int team) => BotLevels.All[s.Level] != BotLevels.Hard && s.Plan[team] >= 0 && s.Plan[team] < Plans.All.Count ? Plans.All[s.Plan[team]] : null;
 
         /// <summary>Client: the host launched and our mirror of the match is ready.</summary>
         private void StartClientMatch()
