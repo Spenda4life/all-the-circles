@@ -72,24 +72,13 @@ namespace AllTheCircles.Game
         /// </summary>
         public static Node3D BuildMissile(int id)
         {
-            const float r = 0.11f, half = 1.5f;
-            var white = new Color(0.9f, 0.91f, 0.92f);
-            var dark = new Color(0.1f, 0.11f, 0.13f);
+            const float r = MissileRadius, half = 1.5f;
             var root = new Node3D { Name = $"Missile {id}" };
-            Tube(root, r, r, 2f * half - 0.3f, 0.15f, Material(white, false));
-            Tube(root, r * 0.98f, r * 0.55f, 0.3f, -half + 0.15f, Material(dark, false));       // seeker head
-            Part(Shape.Sphere, root, new Vector3(0, 0, -half), Vector3.One * r * 1.1f, new Color(0.35f, 0.2f, 0.12f)); // its glass
-            Tube(root, r * 1.03f, r * 1.03f, 0.12f, -0.55f, Material(new Color(0.8f, 0.55f, 0.1f), false)); // the warhead's band
-            Tube(root, r * 0.85f, r * 0.6f, 0.1f, half + 0.05f, Material(dark, false));          // nozzle
-            for (int i = 0; i < 4; i++)
-            {
-                Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, -0.95f, 0.32f, 0.26f, dark);
-                Fin(root, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, half - 0.3f, 0.55f, 0.36f, white);
-            }
+            root.AddChild(CarriedMissile());
             var flame = new Node3D { Name = "Flame", Position = new Vector3(0, 0, half + 0.1f) };
             root.AddChild(flame);
-            Tube(flame, 0.03f, r * 1.5f, 3.2f, 1.6f, Glow(new Color(1f, 0.5f, 0.15f, 0.55f)));
-            Tube(flame, 0.01f, r * 0.8f, 1.5f, 0.75f, Glow(new Color(1f, 0.95f, 0.8f)));
+            Tube(flame, 0.05f, r * 2.2f, 3.6f, 1.8f, _fire ??= new ShaderMaterial { Shader = new Shader { Code = FireShader } });
+            Tube(flame, 0.01f, r * 1.1f, 1.8f, 0.9f, Glow(new Color(2f, 1.8f, 1.5f)));
             flame.AddChild(new MeshInstance3D
             {
                 Name = "Halo", Mesh = HaloMesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
@@ -100,7 +89,54 @@ namespace AllTheCircles.Game
                     BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BillboardKeepScale = true,
                 },
             });
+            flame.AddChild(new MeshInstance3D
+            {
+                Name = "Core", Mesh = HaloMesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                MaterialOverride = _core ??= new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = FlareFx.GlowTexture(), AlbedoColor = new Color(1.7f, 1.45f, 1.1f),
+                    BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BillboardKeepScale = true, RenderPriority = 2, // over its own smoke
+                },
+            });
+            flame.AddChild(new OmniLight3D { Name = "Light", LightColor = new Color(1f, 0.68f, 0.38f), OmniRange = 28f, Position = new Vector3(0, 0, 0.6f), Visible = false });
             return root;
+        }
+
+        public const float MissileRadius = 0.11f; // m
+        private static ArrayMesh _missileMesh;
+
+        /// <summary>The missile without its fire, as it hangs on a jet: one mesh, shared by all of them.</summary>
+        public static MeshInstance3D CarriedMissile() => new MeshInstance3D { Mesh = _missileMesh ??= MissileMesh(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+
+        private static ArrayMesh MissileMesh()
+        {
+            const float r = MissileRadius, half = 1.5f;
+            var white = new Color(0.9f, 0.91f, 0.92f);
+            var dark = new Color(0.1f, 0.11f, 0.13f);
+            var parts = new Node3D();
+            Tube(parts, r, r, 2f * half - 0.3f, 0.15f, Material(white, false));
+            Tube(parts, r * 0.98f, r * 0.55f, 0.3f, -half + 0.15f, Material(dark, false));       // seeker head
+            Part(Shape.Sphere, parts, new Vector3(0, 0, -half), Vector3.One * r * 1.1f, new Color(0.35f, 0.2f, 0.12f)); // its glass
+            Tube(parts, r * 1.03f, r * 1.03f, 0.12f, -0.55f, Material(new Color(0.8f, 0.55f, 0.1f), false)); // the warhead's band
+            Tube(parts, r * 0.85f, r * 0.6f, 0.1f, half + 0.05f, Material(dark, false));          // nozzle
+            for (int i = 0; i < 4; i++)
+            {
+                Fin(parts, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, -0.95f, 0.32f, 0.26f, dark);
+                Fin(parts, i * Mathf.Pi / 2f + Mathf.Pi / 4f, r, half - 0.3f, 0.55f, 0.36f, white);
+            }
+            // One surface a colour.
+            var byColour = new Dictionary<Material, SurfaceTool>();
+            foreach (var n in parts.GetChildren())
+            {
+                var part = (MeshInstance3D)n;
+                if (!byColour.TryGetValue(part.MaterialOverride, out var st)) (byColour[part.MaterialOverride] = st = new SurfaceTool()).Begin(Mesh.PrimitiveType.Triangles);
+                st.AppendFrom(part.Mesh, 0, part.Transform);
+            }
+            parts.Free();
+            var mesh = new ArrayMesh();
+            foreach (var (mat, st) in byColour) { st.SetMaterial(mat); st.Commit(mesh); }
+            return mesh;
         }
 
         /// <summary>A 1,000 lb bomb, a touch thicker than life like the missile: olive, a yellow band at the nose, a boxed tail.</summary>
@@ -123,18 +159,41 @@ namespace AllTheCircles.Game
         /// <summary>The bomb's tail, open once it brakes.</summary>
         public static void ShowBrake(Node3D bomb, float age) => bomb.GetNode<Node3D>("Brake").Visible = age >= WeaponDefs.Bomb.RetardTime;
 
-        /// <summary>The flame each frame: on with the motor, flickering, its glow never too small to see from <paramref name="eye"/>.</summary>
-        public static void ShowFlame(Node3D missile, bool burning, Vector3 eye)
+        /// <summary>
+        /// The flame each frame: on with the motor, flickering, its glow never too small to see from <paramref name="eye"/>. As
+        /// it lights (<paramref name="lit"/> s ago) it flashes, burns longer and fatter, and lights up the jet beside it.
+        /// </summary>
+        public static void ShowFlame(Node3D missile, bool burning, Vector3 eye, float lit)
         {
             var flame = missile.GetNode<Node3D>("Flame");
             flame.Visible = burning;
             if (!burning) return;
-            flame.Scale = new Vector3(1f, 1f, (float)GD.RandRange(0.8, 1.15));
-            flame.GetNode<Node3D>("Halo").Scale = Vector3.One * 3f * Mathf.Max(1f, eye.DistanceTo(missile.Position) / 150f);
+            float flash = Mathf.Exp(-lit / 0.09f), boost = Mathf.Exp(-lit / 0.35f);
+            flame.Scale = new Vector3(1f + 1.5f * boost, 1f + 1.5f * boost, (float)GD.RandRange(0.8, 1.15) * (1f + 1.2f * boost));
+            flame.GetNode<Node3D>("Halo").Scale = Vector3.One * (3f + 3f * boost + 11f * flash) * Mathf.Max(1f, eye.DistanceTo(missile.Position) / 150f);
+            var core = flame.GetNode<Node3D>("Core"); // the white heart of the flash
+            core.Visible = lit < 0.6f;
+            core.Scale = Vector3.One * (1.2f * boost + 5f * flash);
+            var light = flame.GetNode<OmniLight3D>("Light");
+            light.Visible = lit < 1f;
+            light.LightEnergy = (3f * boost + 14f * flash) * (float)GD.RandRange(0.8, 1.1);
         }
 
         private static readonly QuadMesh HaloMesh = new QuadMesh();
-        private static StandardMaterial3D _halo;
+        private static StandardMaterial3D _halo, _core;
+        private static ShaderMaterial _fire;
+
+        // White-hot at the nozzle, orange toward the tip, soft at its edges.
+        private const string FireShader = @"
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment() {
+    float t = UV.y * 2.0;                 // 0 at the nozzle, 1 at the tip
+    float rim = pow(abs(dot(NORMAL, VIEW)), 1.6);
+    vec3 col = mix(vec3(3.0, 2.3, 1.5), vec3(2.0, 0.6, 0.12), smoothstep(0.0, 0.6, t));
+    ALBEDO = col * rim * (1.0 - smoothstep(0.35, 1.0, t));
+}
+";
 
         private static StandardMaterial3D Glow(Color c) => new StandardMaterial3D
         {

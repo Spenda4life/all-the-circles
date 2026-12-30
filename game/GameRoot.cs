@@ -1676,6 +1676,7 @@ namespace AllTheCircles.Game
                 view.Quaternion = InterpRotation(a);
                 _fx.Smoke.Lay(a, view.Position, view.Quaternion, frozen ? 0f : dt);
                 _jets[a.Id].Show(a.Body, dt, frozen);
+                _jets[a.Id].Missiles = a.Missiles;
             }
 
             var seen = new HashSet<int>();
@@ -1688,11 +1689,17 @@ namespace AllTheCircles.Game
                     _worldRoot.AddChild(mv);
                     _missileViews[m.Id] = mv;
                 }
-                mv.Position = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
-                mv.Quaternion = Conv.Look(m.Velocity.G());
-                if (m.IsBomb) { Visuals.ShowBrake(mv, m.Age); continue; }
-                Visuals.ShowFlame(mv, m.MotorBurning, Cam.Position);
-                _fx.Smoke.LayRocket(m.Id, m.MotorBurning, mv.Position + mv.Quaternion * Vector3.Back * 1.6f, frozen ? 0f : dt);
+                Vector3 at = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
+                if (m.IsBomb)
+                {
+                    mv.Position = at;
+                    mv.Quaternion = Conv.Look(m.Velocity.G());
+                    Visuals.ShowBrake(mv, m.Age);
+                    continue;
+                }
+                var from = w.Get(m.ShooterId);
+                MissileLaunch.Show(mv, m, at, Mathf.Max(0f, m.Age + (_alpha - 1f) * SimConfig.Dt), from, from is { Alive: true } && _jets.TryGetValue(from.Id, out var rack) ? rack : null,
+                    Cam.Position, _fx.Smoke, frozen ? 0f : dt);
             }
             var dead = new List<int>();
             foreach (var kv in _missileViews) if (!seen.Contains(kv.Key)) dead.Add(kv.Key);

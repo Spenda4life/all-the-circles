@@ -195,6 +195,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The gentle auto aim: the gun locks on from close behind and bends its rounds up to 1.5° (owner's pick, 2026-12-30); not yet flown by him
 - [x] One gun: a round does the same damage at any distance, and the cone it leaves in does the rest; the auto aim draws the cone in (owner's ask, 2026-12-30); not yet flown by him
 - [x] 25 gun hits to kill again, with an auto aim that locks on twice as fast into a tighter cone (owner's pick, 2026-12-30); not yet flown by him
+- [x] Missiles seen on the wings, and a launch with a drop, a flash and a burst of smoke (owner's ask, 2026-12-30); not yet flown by him
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

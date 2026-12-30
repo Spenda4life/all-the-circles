@@ -2755,3 +2755,16 @@ Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 
 **Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
 
 Protocol 68, replay version 51.
+
+## 2026-12-30: Missiles on the wings, and a launch worth watching
+
+**Owner's ask.** "You could see missiles on the wings, maybe, and then visually they should kind of be a pretty impressive. Separation and ignition."
+
+**Calls (agent).**
+- **The jet shows what it has left:** one missile on each wingtip, one on a pylon under each wing, the under-wing ones fired first because their drop shows best. The same model on the jet and in the air (a touch thicker than life), so nothing changes size as it leaves. The bombs of attack and defend are still not drawn on the jet.
+- **Every missile drops, then lights, 0.25 s later.** Real wingtip missiles slide off a rail with the motor already burning; a drop and a flash reads better and is what he asked for.
+- **Only the picture changes.** Moving the sim's missile to the wing and holding its motor back would change its range and every kill number in this file. So the drawn one starts at the wing and is eased onto the sim's within 0.75 s, about when the fuse arms (0.6 s). Until then it is up to about 12 m behind the real one.
+- **It is worked out from the missile's age and its shooter alone,** nothing kept between frames, so replays, seeking in the debrief and online play need no extra messages.
+- **The launch sound's ignition** moved from 0.09 s to 0.25 s after the release, to match.
+
+**Not known yet.** How it feels at the stick, and the frame rate with several launches at once on a real graphics card: a launch adds about 300 more smoke puffs in its first second.
