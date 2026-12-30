@@ -940,21 +940,41 @@ namespace AllTheCircles.Game
         private void DrawGunPipper(World w, Aircraft me, Vector3 mePos)
         {
             SVec3 aim;
-            float good = 1200f, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
+            var gun = WeaponDefs.Gun;
+            bool field = false;
+            float good = gun.FarRange, off = Mathf.DegToRad(0.6f); // near enough, and close enough on, for the pip to go green
             if (HudView.GunField(w, me, _view.DesignatedId, out float best) is { } g)
             {
                 aim = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, g.AimPoint, g.Velocity, SVec3.Zero, out _);
                 good = 1800f;
+                field = true;
                 off = Mathf.Atan(0.6f * g.Radius / Mathf.Max(best, 1f));
+            }
+            else if (me.GunLock > 0f && w.Get(me.GunLockId) is { Alive: true } held)
+            {
+                aim = Gunnery.Aim(me, held, out _);
+                best = SVec3.Distance(me.Position, held.Position);
             }
             else if (HudView.GunTarget(w, me, out best) is { } t) aim = Gunnery.Aim(me, t, out _);
             else return;
+            if (!field) off = Mathf.Max(off, me.GunLock * gun.AimHelp); // the auto aim takes the rounds the rest of the way
             if (Project(mePos + aim.G() * _view.AimRange, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < off && best < good;
                 Color c = me.GunOverheated || me.Rounds == 0 ? Colors.Gray : on ? HudGreen : Amber;
                 Circle(pp, 10 * _scale, c, 2);
                 Fill(R(pp.X - 1, pp.Y - 1, 3, 3), c);
+                if (field || me.GunLock <= 0f) return;
+                // Brackets close in on the pip as the auto aim locks (owner's pick, 2026-12-30).
+                bool locked = me.GunLock >= 1f && on;
+                float half = Mathf.Lerp(44f, 15f, me.GunLock) * _scale, arm = half * 0.45f, wide = (locked ? 4f : 2.5f) * _scale;
+                foreach (var k in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) })
+                {
+                    var corner = pp + k * half;
+                    DrawLine(corner, corner - new Vector2(k.X * arm, 0), c, wide, true);
+                    DrawLine(corner, corner - new Vector2(0, k.Y * arm), c, wide, true);
+                }
+                if (locked) DrawCircle(pp, 4 * _scale, c);
             }
         }
 

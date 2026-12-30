@@ -2531,3 +2531,62 @@ Protocol 57, replay version 40.
 **Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 45 / 71 / 28% before, 42 / 69 / 21% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 58, replay version 41.
+
+## 2026-12-30: AGL shows below 5,000 ft MSL
+
+**Owner.** "If you drop below 5,000 MSL, it should start showing AGL. I think right now it's at 1,000."
+
+- The old trigger was 1,000 ft above the ground, not the sea. It stays as a second one (agent): peaks reach 10,000 ft, and over them a jet close to the ground is above 5,000 ft MSL and would have lost its AGL.
+- Still red under 300 m (984 ft) AGL. The debrief's follow view is the same HUD, so it follows.
+
+## 2026-12-30: The HUD stays up with the view locked on the target
+
+**Owner.** With the view locked on the designated target, "you look at the target, but you keep your HUD so you can see your pitch lines and speed", to be less disoriented.
+
+- **What went away before.** Speed, g, height and heading always stayed; the pitch lines, nose and flight path are drawn out in the world and left the screen with the nose.
+- **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
+- **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
+- **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
+
+## 2026-12-30: Gun damage falls with distance
+
+**Owner.** "Guns should be basically useless beyond 2000'. Maybe we make gun damage a function of distance? I want a 500' kill to be much quicker / easier than a 2000' kill", then: "The same 25 hits should kill at 2000', and no damage beyond that. Maybe 10 hits at 500'."
+
+- **Replaces 25 hits at any range** (2026-12-23). Damage is even between his two points: 10 a round at 500 ft and nearer, 4 at 2,000 ft. Still the same from any side.
+- **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
+- **Distance is measured when the round is fired** (agent) (`Bullet.Fired`). By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
+- **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
+
+## 2026-12-30: Every enemy within 2 NM is known, unless the ground is in the way
+
+**Owner.** "Jets should have full SA within 2 NM." Then: "Terrain should be the exception. No auto SA if terrain blocks LOS."
+
+- **What there was.** A jet's eyes knew every enemy within 3 km (1.6 NM), even through a mountain, except in the 45° either side of the tail past 800 m (0.4 NM), where a jet closing from behind was on nobody's display.
+- **Now it is 2 NM all round, with no blind spot** (`SimConfig.VisualRange`, F1's General page). The contact is live, its own, and can be designated, for people and bots, on and offline, and shared with the team as before. The two blind spot numbers are gone from the code and from F1.
+- **Ground hides a jet at any range now** (`World.InSight`), close in as well: within 1.6 NM a ridge used to hide nobody. One that slips behind a ridge is held 1 s (`RadarHold`), in any direction, as the radar already did (agent), so it doesn't flicker; a designation lasts 6 s as LOST. Bots lose it the same way.
+- **Locks and missiles are as they were.** What follows from being seen: the red arc under your tail now shows the lock of a jet behind you out to 2 NM, and wingmen in a tight formation are told apart from 2 NM instead of 1.6.
+- **Missiles are not part of it** (agent): one with its motor out is still first seen at 2.5 km (1.35 NM), a burning one at 10 km.
+
+**Balance.** Hard bots, 1v1, 1,000 fights a kind (±3), the rate jet's share unrestricted / two-circle / one-circle: 45 / 73 / 23% before, 47 / 75 / 24% after (goals 50 / 70 / 30). No clear change. Measured before the gun damage change above, on both sides. SAM sites catch as many jets as before (72 and 73 of 384 over 96 Cap v Cap matches); the test's 12 matches went from 11 to 12 with its limit at 12, so the limit is now 16.
+
+## 2026-12-30: A gentle auto aim for the gun
+
+**Owner.** "The longer you're in position, can it do like a little auto aim thing? Can the pip just naturally lock on?" Shown three strengths as GIFs: "I like the gentle auto-aim, so go ahead and include that".
+
+- **Gentle is 2 s to lock and 1.5° of bend**, with brackets closing on the pip. The medium (1 s, 3°) and strong (0.4 s, 5°) ones, and a spread that grows with distance, stay on `experiment/close-guns`.
+- **Damage by distance stays the way close shots hurt more** (agent). The growing spread on top would weaken far shots twice.
+- **It fades with the square of the distance left to 2,000 ft** (agent), so far shots stay hard. The first version locked as fully from afar, only slower.
+- **Bots have it too** (agent): one gun for everyone.
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kills by hand and with the auto aim, by the distance it tries to hold:
+
+| | 500 ft | 1,000 ft | 1,500 ft | 1,900 ft | 2,500 ft |
+|---|---|---|---|---|---|
+| Behind a weaving jet | 54, 63 → 86, 97% | 79, 70 → 99, 100% | 49, 63 → 99, 100% | 33, 31 → 51, 59% | 1, 0 → 2, 0% |
+| Behind a Hard bot | 30, 29 → 40, 39% | 50, 36 → 60, 51% | 57, 31 → 78, 47% | 43, 12 → 47, 16% | 22, 3 → 22, 3% |
+
+The kills in the 1,900 ft column behind the weaving jet come at about 1,550 ft on average: it drifts closer.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 25% before (with full awareness within 2 NM), 53 / 85 / 26% after (goals 50 / 70 / 30). Not rebalanced.
+
+Protocol 61, replay version 44.

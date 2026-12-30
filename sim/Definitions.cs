@@ -115,13 +115,43 @@ namespace AllTheCircles.Sim
         /// times this. A jet seen from above or the side is a big target, nose-on or from dead astern a small one.
         /// </summary>
         public float HitScale = 1f;
-        public float Damage = 4f;           // 25 hits kill (owner's ask, 2026-12-23; four, eight, then sixteen before)
+        /// <summary>
+        /// A round's damage by distance (owner's numbers, 2026-12-30): 10 hits kill at 500 ft and nearer, 25 at 2,000 ft, evenly
+        /// between, and beyond that a round is spent. Before: 25 hits at any range (2026-12-23; four, eight, then sixteen before that).
+        /// </summary>
+        public float Damage = 10f;
+        public float DamageFar = 4f;
+        public float CloseRange = 152.4f;   // m (500 ft)
+        public float FarRange = 609.6f;     // m (2,000 ft)
         public float SpreadRadians = 0.0039f; // each round is off by up to this, right or left and up or down (owner's ask, 2026-12-23: 30% more than 0.003)
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
         /// <summary>Rounds in the drum in a match: when they are gone the gun is gone. 0 is unlimited (owner's ask, 2026-12-23; 300 before).</summary>
         public int Rounds = 0;
+
+        /// <summary>
+        /// The auto aim (owner's pick of three, 2026-12-30): behind a jet the gun locks on by itself, and its rounds bend toward the
+        /// lead by up to this. 0 is off.
+        /// </summary>
+        public float AimHelp = 1.5f * SimMath.Deg2Rad;
+        public float AimTime = 2f;          // s in the best position to lock on fully, and to lose it once out
+        public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
+        public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
+        public const float AimNose = 15f * SimMath.Deg2Rad;  // this far off the lead it lets go
+        private const float AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
+
+        /// <summary>How fast the gun locks on, 0..1 of the best: near, behind, and with the nose near the lead. Angles in radians.</summary>
+        public float AimBuild(float range, float offTail, float offLead) =>
+            (1f - SimMath.InverseLerp(CloseRange, Math.Max(FarRange, CloseRange + 1f), range))
+            * (1f - SimMath.InverseLerp(AimTail, AimTail + TailFade, offTail)) * (1f - SimMath.InverseLerp(AimFullNose, AimNose, offLead));
+
+        /// <summary>The most a round can leave off the boresight each way: the scale its direction is sent in online.</summary>
+        public float WidestSpread => SpreadRadians + MathF.Tan(AimHelp);
+
+        /// <summary>A round's damage to a jet this far off when it was fired; 0 beyond <see cref="FarRange"/>.</summary>
+        public float DamageAt(float range) =>
+            range > FarRange ? 0f : SimMath.Lerp(Damage, DamageFar, SimMath.InverseLerp(Math.Min(CloseRange, FarRange - 1f), FarRange, range));
     }
 
     public sealed class FlareDef
@@ -391,8 +421,8 @@ namespace AllTheCircles.Sim
         public static float BotSlashEdge = 0.07f;   // share: a faster jet slashes only when it turns worse by more than this; the rate jet, 1% behind the radius jet, stays and turns
         public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
         public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
-        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs (the blind cone behind is 45 deg)
-        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, it may sit in the blind cone)
+        public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs
+        public static float BotSlashTally = 8f;     // s a slashing bot keeps fighting a jet it has lost sight of (running, off the radar and past 2 NM)
         public static float BotSlashRunMin = 2f;    // s: after this, a slashing run that no longer opens the range turns back in
         public static float BotSlashSpeed = 2f;     // x best turn speed a slashing bot keeps up in the fight, on the burner below it
         public static float BotSlashClimb = 0.6f;   // how steeply a slashing bot climbs as it runs (vertical share of its heading): a zoom
@@ -445,7 +475,7 @@ namespace AllTheCircles.Sim
         public static float BotFieldPostHeight = 2500f; // m over the ground there
 
         // Sensors
-        public static float VisualRange = 3000f;
+        public static float VisualRange = 3704f;   // 2 NM: every enemy this near is known, all round, unless the ground is in the way (owner, 2026-12-30)
         public static float RadarRange = 15000f;
         public static float RadarHalfAngle = 45f;  // degrees
         public static float SweepFirst = 10f;       // s into the match of the first ground sweep: time to form up, or to go high or low
@@ -454,11 +484,9 @@ namespace AllTheCircles.Sim
         public static float SweepFloor = 1524f;    // jets below this (5,000 ft) don't show up on it
         public static float SweepMemory = 60f;     // an old blip fades after this
 
-        public static float BlindHalfAngle = 45f;  // degrees behind the tail where eyes see nothing...
-        public static float BlindRange = 800f;     // ...beyond this
         public static float RadarFloor = 305f;     // m over the ground (1,000 ft): lower jets are lost in its echo...
         public static float LowRadarRange = 5000f; // ...to a jet's radar beyond this
-        public const float RadarHold = 1f;         // s a jet's radar keeps a contact that slips behind a ridge or under the floor, so one on the edge doesn't flicker
+        public const float RadarHold = 1f;         // s a jet keeps a contact that slips behind a ridge or under the radar's floor, so one on the edge doesn't flicker
         // Resolution cells: teammates this near each other (or joined by others this near) are one return to that radar.
         public static float GroundRadarCell = 150f; // m, about 500 ft, close enough to hold by hand: one blip on the ground sweep
         public static float JetRadarCell = 50f;     // m, about 165 ft: one contact to a jet's radar, until an enemy is near enough to see them

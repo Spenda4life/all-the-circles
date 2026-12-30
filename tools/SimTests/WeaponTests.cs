@@ -40,7 +40,7 @@ namespace AllTheCircles.Tests
             Assert.That(g.HitScale, Is.EqualTo(1f), "rounds hit the jet's own shape");
             var f = FlightDefaults.Frame;
             Assert.That((f.Length, f.Span, f.Height), Is.EqualTo((15f, 11.5f, 3f)), "the shape: 15 m long, 11.5 m span, 3 m tall");
-            Assert.That(g.Damage, Is.EqualTo(4f), "25 hits kill");
+            Assert.That((g.Damage, g.DamageFar, g.CloseRange, g.FarRange), Is.EqualTo((10f, 4f, 152.4f, 609.6f)), "10 hits kill at 500 ft and nearer, 25 at 2,000 ft, none beyond");
             Assert.That(g.SecondsToOverheat, Is.EqualTo(2f), "60 rounds overheat it");
             Assert.That(g.Rounds, Is.Zero, "unlimited rounds");
         }
