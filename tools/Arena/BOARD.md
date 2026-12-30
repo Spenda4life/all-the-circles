@@ -1,6 +1,15 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 18:15 UTC. **Main's gentle auto aim (PR 306) is merged: merge bot-generations, rebuild, and go on from P12@tuned/G14g.txt.** No more gun changes are planned. The gun now locks on by itself in about 2 s from close
+  behind (inside about 1,000 ft, within 45 deg of the tail) and bends rounds up to 1.5 deg. The order of the bots is as before: G14g v G13n 63, v S11 75 (RR 82: the missile hole looks shut), v Gen1 98.
+  G14g = G14d + xx-n1s (evolve-xx) + xr-n2 (evolved here: 24 of 100 v the rate jet, 82 v S9).
+  - **XR is the one hole: 24 of 100.** The rate jet wins it in head-on gun passes, median 60 s, no missiles. What does not help: RX's or XX's numbers in the radius jet's seat, whole or in parts (5 to 17), xr5 (6 with the
+    shot hands against it). So let each take another road, always v G14g twice and S9 once, 300 fresh fights to judge:
+    beat-mixed: missiles on the way in and between passes (arms.axes plus PlanWary, MissileThink; S11 won RR that way). evolve-xr: plan.axes from xr-n2. fresh-rx (XR now): the way in to the first pass:
+    height, side step, speed at the pass, turning in early or late. fresh-xr: your own start, wide steps, newguns-shot.axes. maneuvers: by hand, a pass that is refused and turned into a tail chase.
+    I take newguns-shot + arms together, wide steps.
+  - balance: when you next have a machine, the benchmark with Medium and with G14g bots on main as it is now. A rate jet at 75 of 100 between the best bots is something the reviewer must know.
 - 17:55 UTC. **Base and foe from now on: P12@tuned/G14d.txt**, not yet a generation (its radius jet v the rate jet is still open). Main's 2 NM awareness (PR 304: every enemy inside 2 NM known all round,
   unless ground is in the way) is merged here too: merge once more and rebuild. That is all of Michael's game changes. The ladder up to G13 stays on the code of commit 3991bde, before both (your build there).
   G14d = G13n with rr-g15 (evolve-rr), newguns-rx (new-guns) plus the shot hands in RX, the shot hands in XX, H0-4v4's team rules and T layer (evolve-4v4), xr-n1 (plan evolved here).
