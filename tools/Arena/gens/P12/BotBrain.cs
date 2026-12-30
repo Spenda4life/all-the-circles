@@ -417,7 +417,8 @@ namespace AllTheCircles.Gens.P12
             bool breaks = Level.DefendsEarly && (t <= my.BreakTime || toMissile.Length() <= my.BreakRange);
             if (t > my.DefendTime && !breaks) return false;
             // Flares enough for this one, and a turn already hard across it: the fight goes on.
-            if (my.FightOn > 0f && m.Lock * my.FightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
+            float fightOn = my.FightOnSam >= 0f && m.ShooterId == SamSites.ShooterId ? my.FightOnSam : my.FightOn;
+            if (fightOn > 0f && m.Lock * fightOn < FlareDrain(t, toMissile.Length(), me.Flares / 2)) return false;
 
             speed = me.BestTurnSpeed * my.BreakSpeed; // the best turn, on dry power
             Vector3 from = SimMath.SafeNormalize(SimMath.Flat(toMissile), me.Forward);
