@@ -169,6 +169,9 @@ namespace AllTheCircles.Gens.P10
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
 
         // The autopilot's hands
+        public float FineCone = 0f;       // deg: nearer the nose than this it works out the lift that turns the nose there, gravity and all, and rolls to that lift (0: the rule of before)
+        public float FineTurn = 2.5f;     // 1/s: the turn rate it asks for there, per radian off
+        public float FineRoll = 5f;       // 1/s: the roll rate, per radian the lift is off
         public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
         public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
         public float PullRolling = 0.25f; // share of the pull kept while the wings are still rolling the wrong way

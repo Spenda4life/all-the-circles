@@ -1,0 +1,11 @@
+# pointing the gun (P10's Autopilot.Steer and AimAhead)
+FineCone 5 60 log
+FineTurn 1.2 6 log
+FineRoll 2 12 log
+TurnGain 1 6 log
+RollGain 2 10 log
+PullRolling 0 1
+BotAimAhead 0.1 2 log
+PlanShot 2 25 log
+Level.GunCone 1 6
+GunRange 700 1500
