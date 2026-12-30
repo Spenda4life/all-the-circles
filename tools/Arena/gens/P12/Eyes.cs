@@ -111,8 +111,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>A bar on the HUD read at a glance: off by up to <see cref="Cfg.BarBlur"/> of itself, the same for one missile all its way.</summary>
-        public static float Read(float bar, int id, int which, Cfg c) =>
-            c.BarBlur <= 0f ? bar : bar * (1f + c.BarBlur * new SimRandom(id * 7919 + which * 104729 + 17).Range(-1f, 1f));
+        public static float Read(float bar, int id, int which, Cfg c) => Read(bar, id, which, c.BarBlur);
+        public static float Read(float bar, int id, int which, float blur) =>
+            blur <= 0f ? bar : bar * (1f + blur * new SimRandom(id * 7919 + which * 104729 + 17).Range(-1f, 1f));
 
         private static int Late(Cfg c) => Math.Min((int)MathF.Round(c.EyesDelay * SimConfig.TickRate), Kept - 2);
 
@@ -216,6 +217,9 @@ namespace AllTheCircles.Gens.P12
         public float HandHold = 0f;     // s: the trigger and the limiter switch stay as they are at least this long
         public float GroundHidden = 0f; // 1: ground behind a ridge is not known but guessed (Eyes.Ground)
         public float AimHelpOff = 0f;   // 1: this bot's own auto aim never locks on, to find what it is worth
+        public float ShotHidden = 0f;   // 1: whether a missile can get there (Aircraft.LockInRange) is not known: no player's HUD shows it
+        public float ShotLate = 0f;     // s: every missile is thought about at least this long, the quick second one too
+        public float ShotBlur = 0f;     // share its own lock bar is misread by at most when it judges a shot
         public float BarBlur = 0f;      // share a missile's lock and its time to impact are misread by at most, when the flares are timed
     }
 }
