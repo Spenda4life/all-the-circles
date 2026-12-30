@@ -124,7 +124,8 @@ namespace AllTheCircles.Sim
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
         /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
-        /// it locks on, and that one gives the owner's numbers with the pip held: 10 rounds kill at 500 ft, 12 at 1,000, 17 at 1,500, 25 at 2,000.
+        /// it locks on. With the pip held as well as can be, 10 rounds kill at 500 ft and 12 at 1,000, where it locks fully; then about
+        /// 95 at 1,500 and 250 at 2,000. Out of position: 17, 60, 140 and 250.
         /// </summary>
         public float SpreadRadians = 0.028f;
         public float TightSpread = 0.009f;

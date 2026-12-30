@@ -957,7 +957,11 @@ namespace AllTheCircles.Game
             }
             else if (HudView.GunTarget(w, me, out best) is { } t) aim = Gunnery.Aim(me, t, out _);
             else return;
-            if (!field) off = Mathf.Max(off, me.GunLock * gun.AimHelp); // the auto aim takes the rounds the rest of the way
+            if (!field)
+            {
+                off = Mathf.Max(off, me.GunLock * gun.AimHelp); // the auto aim takes the rounds the rest of the way
+                good = Mathf.Min(good, 6f / Mathf.Max(gun.SpreadAt(me.GunLock), 1e-4f)); // green only where the cone is no wider than a jet, half a span each way
+            }
             if (Project(mePos + aim.G() * _view.AimRange, out var pp))
             {
                 bool on = SimMath.Angle(me.Forward, aim) < off && best < good;

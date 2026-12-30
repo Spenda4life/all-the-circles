@@ -17,26 +17,27 @@ namespace AllTheCircles.Tests
         [TestCase(-1f, TestName = "ARoundFromBeyondItsReachIsNoHitHeadOnEither")]
         public void ARoundBeyondItsReach(float way) => Assert.That(OneRound(2060f * Ft, way).Hit, Is.False);
 
-        /// <summary>The owner's numbers, with the pip held and the auto aim locked on: 10 rounds at 500 ft, 25 at 2,000.</summary>
-        [TestCase(500f, 10f), TestCase(1000f, 12f), TestCase(1500f, 17f), TestCase(1990f, 25f)]
+        /// <summary>With the pip held dead astern, in the cone the auto aim's lock allows at that distance.</summary>
+        [TestCase(500f, 10f), TestCase(1000f, 12f), TestCase(1500f, 94f), TestCase(1990f, 247f)]
         public void RoundsToKillWithThePipHeld(float feet, float rounds)
         {
             var g = WeaponDefs.Gun;
             var rng = new System.Random(5);
             float r = feet * Ft;
             float Off() => (float)(rng.NextDouble() * 2 - 1);
-            const int n = 20000;
+            float best = g.AimBuild(r, 0f, 0f), cone = g.SpreadAt(System.MathF.Min(1f, best * best * GunDef.FullLock)); // as World.UpdateGunLock
+            const int n = 40000;
             int hits = 0;
             for (int i = 0; i < n; i++)
             {
                 var frame = (i % 2 == 0 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet).Frame;
                 var turned = Quaternion.CreateFromYawPitchRoll(0.6f * Off(), 0.6f * Off(), System.MathF.PI * Off()); // the views a chase gives
-                var way = Vector3.Normalize(new Vector3(g.TightSpread * Off(), g.TightSpread * Off(), 1f));
+                var way = Vector3.Normalize(new Vector3(cone * Off(), cone * Off(), 1f));
                 var b = new Bullet { PrevPosition = way * (r - 30f), Position = way * (r + 30f) };
                 var at = new Vector3(0, 0, r);
                 if (World.RoundHits(b, at, at, turned, turned, frame, g.HitScale)) hits++;
             }
-            Assert.That(AircraftDefs.RateJet.Health / g.Damage * n / hits, Is.EqualTo(rounds).Within(1.5f));
+            Assert.That(AircraftDefs.RateJet.Health / g.Damage * n / hits, Is.EqualTo(rounds).Within(10).Percent);
         }
 
         private static (bool Hit, float Damage) OneRound(float range, float way)
