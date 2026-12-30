@@ -2531,3 +2531,12 @@ Protocol 57, replay version 40.
 **Balance.** Hard bots, 1v1, 333 fights a kind (±5), the rate jet's share unrestricted / two-circle / one-circle: 45 / 71 / 28% before, 42 / 69 / 21% after (goals 50 / 70 / 30). Not rebalanced.
 
 Protocol 58, replay version 41.
+
+## 2026-12-30: The HUD stays up with the view locked on the target
+
+**Owner.** With the view locked on the designated target, "you look at the target, but you keep your HUD so you can see your pitch lines and speed", to be less disoriented.
+
+- **What went away before.** Speed, g, height and heading always stayed; the pitch lines, nose and flight path are drawn out in the world and left the screen with the nose.
+- **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
+- **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
+- **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
