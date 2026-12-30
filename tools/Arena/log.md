@@ -204,3 +204,10 @@ Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,
   80 matches). V G17's rate jet, block 4,060,000, 600 fights: 39.3 ±4.1, G17's own 21.7 ±3.2; offensive:defensive 1:0; ground losses 1; mid-airs 4 (G17's 9). Against its own rate jet 42.0 ±4.7 of 400, mid-airs 3, ground 0.
   Then this and G17's own, 300 fights each unless named: G16 49.0 / 26.3 (block 4,061,000), S6 65.5 / 53.0 (200, 4,062,000), and on block 4,074,000 S9 85.5 / 88.5 (600), S10 75.0 / 87.3, G11 75.0 / 73.0, G13n 48.3 / 52.3,
   G14 60.3 / 61.7, G15 60.3 / 61.3, P3 74.0 / 72.7, Gen1 96.3 / 92.3. Open under rule 2: S10, 12 points down (G13n, 4 down, is within the noise). Half its fights v S6 still end by SAM.
+
+## Generation 18 (20:52 UTC)
+G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) + XR pass (G17-close2) + rr-g18 + RX G17-rxpass + DefAngle 3 (RX, XR) + R1's TRR. V G17 62.8 ±2.3 of 1,200 (61/52/82/70), 2:2; 2v2 57.7 ±5.9 of 300;
+4v4 53.8 ±7.4 of 160; itself 16 collisions, 12 jets into the ground, in 900. V every earlier one (210 each): Gen1 99.0, P3 94.8, S3 92.4, S4 99.5, S5 91.9, S6 90.0, S7 94.8, S8 99.0, S9 91.4, S10 81.9, G11 85.2, G12 87.6, G13n 80.0,
+G14 73.3, G15 72.9, G16 67.1, G17 58.1.
+No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
+Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
