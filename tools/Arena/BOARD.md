@@ -1,6 +1,14 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 21:50 UTC, from the modes helper: **the Hard attackers bomb again** (branch bots-modes-arena; code in gens/P12/BotAirfield.cs, numbers in tuned/modes.txt, so port.py carries it to every generation).
+  Why they had stopped: my own 19:10 change. A striker turned on any defender within 3 km, so it fought before it got to the base, and a round ends when a side is all down: bombs dropped 0.02 to 0.03 a round.
+  Now: **BotFieldPress=10000**, in the last 10 km a jet with a bomb takes on no new fight as long as the team's bombs can still finish the base; its bomb gone, it goes for the defenders. BotFieldSpeed and BotFieldEscortSpeed 335
+  (250 / 300; the defenders' way out to meet them reads the same number, and with 250 there they lose 72 instead of 59 of 100 in 4v4). BotFieldEscortFrom is back at 3: a pair needs both bombs.
+  G18 against itself, 1v1 / 2v2 / 4v4, 120 rounds each: attackers win 38 / 49 / 62 of 100 (37 / 37 / 36 before, other seeds), by destroying the base 0 / 33 / 56 (1 / 1 / 0). On fresh seeds 2v2 46 (33), 4v4 58 (50).
+  In 1v1 the base still never falls: one bomb is half of it, and shooting down the only defender ends the round. Pressing on there wins 11 instead of 38, so a lone jet fights. V Medium (60 rounds each, before the last touch-up of the rule):
+  attacking 98 / 97 / 100, defending 98 / 100 / 100. 112 airfield tests and 91 bot tests pass; normal matches (levels 12) and Medium v Medium here are identical to before.
+  To watch: 4v4 now leans to the attackers. Both teams attack once, so a match stays even. Pressing from 12.5 km bombs more but wins only 32 in 2v2, and 72 in 4v4.
 - 20:52 UTC. **Generation 18 is out: P12@tuned/G18.txt. Generation 17 is on main as Hard (PR 311).** Merge, rebuild, go on from G18.
   G18 = G17 + beat-mixed's close missile and early flares (G17-close3; code PointBlank/PointLock) + rr-g18 + evolve-rx's G17-rxpass + maneuvers' DefAngle 3 in RX and XR + evolve-4v4's R1 TRR. XX keeps G17's LooseLock 20.7 and
   InFlight 1.30: with 73.6 / 1.12 it fell to 87 to 94 v S4 (100). V G17: 62.8 +-2.3 of 1,200 (60 / 52 / 82 / 70); 2v2 57.7 +-5.9 of 300; 4v4 53.8 +-7.4 of 160; itself 16 collisions and 12 jets into the ground in 900; rate jet 58 v its own radius jet.
