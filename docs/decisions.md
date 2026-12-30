@@ -2360,3 +2360,19 @@ Protocol 51, replay version 34.
 - **Bot defenders wait 12 km out, not 6, and chase to 18, not 12.** From 15 NM the attackers were over the base before the defenders had met them, and won 85 to 100%.
 
 Protocol 52, replay version 35 (51 and 34 are the SAM sites').
+
+## 2026-12-30: Attack and defend: a debrief between the rounds, a full second round, a hidden attack
+
+**Decision (owner).** "There should be a debrief between attack and defend switches. Also the second round shouldn't end once the first rounds winning time is surpassed, we can just wait until the end of the round. The defending team shouldn't start facing the attackers, it takes away the "where are they coming from" surprise." This replaces the "time to beat" and the start behind the base.
+
+**Decisions (agent).** What the owner left open:
+
+- **The debrief opens by itself, and a key ends it.** Offline round 2 waits for the player. Online the host starts it for everyone, and it starts by itself after 2 minutes in which the host touched nothing: any vote or "everyone ready" would let one idle friend hold the rest.
+- **Who wins the match stays as it was:** both took the base, the sooner. Only the early end is gone.
+- **The defenders' heading is a plain random draw,** also toward the attackers at times. Never facing them would itself be a hint: not in front.
+- **The carrier group comes from a side of its own.** It always came from the side opposite the attackers, so it gave them away on the TSD from the first second.
+- **The first ground sweep is at 30 s here, not 10.** At 10 s it showed every high attacker before anyone had turned. No earlier contact is possible: a jet's own radar reaches 8 NM.
+- **Bot defenders lose the attackers' start too,** which they had flown to without any radar. They circle until it shows one. Circling opposite ways round covered more but had them collide; so one way, on separate rings.
+- **The HUD's clock counts down in this mode.** Its label said "carrier group arrives in" over a clock that counted up since matches lost their time limit.
+
+Protocol 53, replay version 36.

@@ -49,7 +49,8 @@ One team defends an airfield, the other destroys it ([design.md](design.md#attac
 - [x] Bots that attack and defend it, and their numbers in design.md
 - [x] Its own island map, attackers 20 NM out in a random direction, a carrier group as the clock in place of the SAM trucks, two rounds with the sides changed over (owner, 2026-12-25)
 - [x] Bombs in place of missiles at the base, a small island chain, 15 NM starts, the carrier group at the island at 6:00 (owner, 2026-12-30)
-- [ ] Even out attacking by team size with Hard bots (34% at 1v1, 43% at 2v2, 67% at 4v4)
+- [x] A debrief between the rounds, a full second round, and a start that doesn't tell defenders where the attack comes from (owner, 2026-12-30)
+- [ ] Even out attacking by team size with Hard bots (33% at 1v1, 60% at 2v2, 81% at 4v4)
 - [ ] Play-tested
 
 ## Paused: find the game

@@ -11,6 +11,8 @@
 # results screen, the host opens its debrief at 8x a few seconds later (--hostdebrief), and the join copy watches it
 # (--fetchdebrief), its own dev settings differing from the host's: its debrief opens when the host's does, follows it to the end, and must still be in the game then.
 # 5 no match: --quit copies that get none (the port is taken, nobody is hosting, nobody joins) must close themselves, exit 1.
+# 6 attack and defend's two rounds: a short round 1, its debrief on both copies, and round 2 starting by itself with nobody
+# touching the host.
 # Exit: 0 all pass; 1 a failure (both outputs printed); 2 could not run (names what is missing); 3 only known failures.
 set -u
 
@@ -203,6 +205,22 @@ nomatch() {
     RUNLOGS+=("$w" "$p" "$j")
 }
 
+rounds() {
+    local run=6 h="$TMP/run6-host.log" j="$TMP/run6-join.log" hp jp tune="$TMP/short-rounds.txt"
+    say "run 6: attack and defend, a debrief between its rounds"
+    printf 'Airfield.Attackers start this far out (m) = 6000\nAirfield.Carrier group arrives after (s) = 60\n' >"$tune"
+    command -v cygpath >/dev/null && tune="$(cygpath -m "$tune")"
+    RECORD=1 start "$h" 300 --host --airfield --autostart=2 --quit=200 --tuning="$tune" --token=5A0A0A0A0A0A000A; hp=$STARTED
+    sleep 2
+    start "$j" 300 --join=127.0.0.1 --quit=200 --netlag=50 --netloss=5 --token=5A0A0A0A0A0A000B; jp=$STARTED
+    finish "$run" "$hp" "$h" host; finish "$run" "$jp" "$j" join
+    host_ok "$run" "$h"; client_ok "$run" "$j" join
+    clean "$run" "$h" host; clean "$run" "$j" join
+    [ "$(grep '^\[round\]' "$h" | tr '\n' '|')" = "[round] 1 begins|[round] over: its debrief opens|[round] 2 begins|" ] || fail "$run" "the host did not go round 1, debrief, round 2"
+    [ "$(grep '^\[round\]' "$j" | tr '\n' '|')" = "[round] 1 begins|[round] over: watching the host's debrief of it|[round] 2 begins|" ] || fail "$run" "the join copy did not go round 1, the host's debrief, round 2"
+    RUNLOGS+=("$h" "$j")
+}
+
 RUNLOGS=()
 RUN3_CANNOT=0
 pair 1
@@ -210,10 +228,11 @@ pair 2 --netlag=100 --netloss=5
 rejoin
 debrief
 nomatch
+rounds
 
 # --- Verdict ------------------------------------------------------------------------------------------------------
-for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|debrief|quit)\]' "$f" | tail -n 4; done
-if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 5 runs (port $PORT)"; exit 0; fi
+for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|round|debrief|quit)\]' "$f" | tail -n 4; done
+if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 6 runs (port $PORT)"; exit 0; fi
 unknown=0
 for x in "${FAILS[@]}"; do
     known=""

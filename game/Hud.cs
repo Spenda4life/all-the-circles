@@ -836,6 +836,9 @@ namespace AllTheCircles.Game
             {
                 bool defend = w.DefendingTeam != Root.Player.Team; // the sides change over
                 Text(R(0, H * 0.3f + 115 * _scale, W, 30 * _scale), $"<color=white>Round 2 is next: you {(defend ? "defend" : "attack")} now</color>", _labelCenter);
+                Text(R(0, H * 0.3f + 141 * _scale, W, 26 * _scale), $"<color=#cccccc>{RoundBreakNote()}</color>", _labelCenter);
+                if (Root.CanStartRound && Button(R(W / 2f - 180 * _scale, H * 0.3f + 180 * _scale, 360 * _scale, 40 * _scale), $"<b>Start round 2 ({InputReader.Prompt(Bind.NextRound)})</b>", _buttonCenter)) _pending = Root.NextRound;
+                if (Root.CanDebriefMatch && Button(R(W / 2f - 180 * _scale, H * 0.3f + 228 * _scale, 360 * _scale, 40 * _scale), Root.DebriefButtonLabel, _buttonCenter)) _pending = Root.OpenMatchDebrief;
                 return;
             }
             string next = (Root.IsClient ? $"Waiting for {Root.Client.HostName} to start the next match · {InputReader.Prompt(Bind.ToMenu)}: leave the game"
@@ -855,6 +858,12 @@ namespace AllTheCircles.Game
                 : Root.DebriefIsShared ? "<color=#cccccc>Everyone in the game watches the debrief with you: you drive it.</color>" : null;
             if (note != null) Text(R(0, H * 0.3f + 226 * _scale, W, 30 * _scale), note, _labelCenter);
         }
+
+        /// <summary>Between the rounds: who starts the second, and when it starts by itself.</summary>
+        private string RoundBreakNote() =>
+            Root.IsClient ? $"{Root.HostDisplayName} shows round 1's debrief, then starts round 2"
+            : Root.RoundStartsIn is { } left && left < 30.0 ? $"<color=#ffcc66>Round 2 starts in {Mathf.CeilToInt((float)left)} s: move the mouse to wait</color>"
+            : Root.DebriefIsShared ? "You start round 2 for everyone" : "Round 2 starts when you are ready";
 
         /// <summary>A free-for-all's scores on one line: everyone with a kill, the most first, in their colours.</summary>
         private static string KillTable(World w)

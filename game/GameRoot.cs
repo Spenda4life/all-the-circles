@@ -312,6 +312,7 @@ namespace AllTheCircles.Game
         public override void _Input(InputEvent e)
         {
             InputReader.Feed(e);
+            if (e is not InputEventJoypadMotion axis || Mathf.Abs(axis.AxisValue) > 0.3f) _breakTouched = Now; // a resting stick drifts
             if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured && Keybinds.MouseLook) _chase.AddMouse(m.ScreenRelative * MouseSensitivity);
         }
 
@@ -360,6 +361,8 @@ namespace AllTheCircles.Game
             _matchLevel = start.Level;
             _scenery.Show(World.Terrain, World.Airfield);
             _fieldFell = false;
+            _breakDebriefed = false;
+            if (_netStats && World.Airfield != null) GD.Print($"[round] {World.Round + 1} begins");
             if (World.Airfield != null) _field = new AirfieldView(_worldRoot, _scenery, World.Airfield);
             foreach (var a in World.Aircraft)
             {
@@ -390,12 +393,43 @@ namespace AllTheCircles.Game
 
         /// <summary>Attack and defend's first round is over, and the second is about to begin with the sides changed over.</summary>
         public bool RoundBreak => Phase == Phase.Over && World != null && World.RoundToCome;
-        /// <summary>Seconds the first round's result is up before the second begins.</summary>
+        /// <summary>Seconds the first round's result is up before its debrief opens (owner, 2026-12-30: a debrief between the rounds).</summary>
         private const double RoundBreakSeconds = 4.0;
+        /// <summary>
+        /// Online the host starts the second round. Seconds without the host touching anything after which it starts by itself, so
+        /// a host who walked off holds nobody up; a copy flown by a bot (--botseat) has nobody to wait for.
+        /// </summary>
+        private double BreakIdleSeconds => _botSeat ? 12.0 : 120.0;
+        private bool _breakDebriefed; // the debrief between the rounds has opened by itself: once is enough
+        private double _breakTouched; // when a key, button, stick or the mouse last moved
 
-        /// <summary>The second round, straight away: offline here, online the host begins it for everyone.</summary>
-        private void NextRound()
+        /// <summary>Between the rounds with the second one ours to start, whether on the first one's results or in its debrief.</summary>
+        public bool CanStartRound => !IsClient && World != null && World.RoundToCome && (RoundBreak || (Phase == Phase.Debrief && _debriefFrom == Phase.Over));
+
+        /// <summary>A friend between the rounds: the host starts the second.</summary>
+        public bool AwaitingRound => IsClient && World != null && World.RoundToCome;
+
+        /// <summary>Hosting, seconds until the second round starts by itself unless the host does something. Null offline: nobody waits there.</summary>
+        public double? RoundStartsIn => CanStartRound && Server != null && _breakDebriefed ? System.Math.Max(0.0, BreakIdleSeconds - (Now - _breakTouched)) : null;
+
+        /// <summary>Every frame between the rounds: the debrief opens once by itself; without a recording to show, the second round follows.</summary>
+        private void RoundBreakFrame()
         {
+            if (!CanStartRound || KillCamOn) return;
+            if (RoundStartsIn is 0.0) { NextRound(); return; }
+            if (_breakDebriefed || Phase != Phase.Over || (!Online && MenuOpen) || Now - _overSince <= RoundBreakSeconds) return;
+            _breakDebriefed = true;
+            _breakTouched = Now;
+            if (_netStats) GD.Print($"[round] over: {(CanDebriefMatch ? "its debrief opens" : "no recording to debrief")}");
+            if (CanDebriefMatch) OpenMatchDebrief();
+            else NextRound();
+        }
+
+        /// <summary>The second round, straight away: offline here, online the host begins it for everyone. Closes the debrief first.</summary>
+        public void NextRound()
+        {
+            if (!CanStartRound) return;
+            EndDebrief();
             if (Server != null) FlyHosted(Server.CreateRound(World));
             else if (!IsClient)
             {
@@ -755,7 +789,7 @@ namespace AllTheCircles.Game
             if (_quitAfter > 0f && World != null) _quitArmed = true;
             // --quit 5 s after the match ends, but not while a friend is fetching the replay or ours is downloading.
             bool sharing = Server != null && now - Server.LastReplayAsk < 3.0;
-            if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !sharing && !_hostDebrief && (!IsClient || !_fetchDebrief))))
+            if (_quitAfter > 0f && World != null && (World.Time >= _quitAfter || (now - _overSince > 5.0 && !RoundBreak && !sharing && !_hostDebrief && (!IsClient || !_fetchDebrief))))
             { LeaveOnline(); GetTree().Quit(); }
             // No match, so the clock above never runs (e.g. the port was taken): don't leave the copy running for good.
             else if (_quitAfter > 0f && !_quitArmed && _debriefArg == null && ((Phase == Phase.Menu && !Online && _shotDir == null) || now > QuitWait))
@@ -816,7 +850,7 @@ namespace AllTheCircles.Game
         /// The results screen can open this match's debrief: offline or hosted here and recorded, or on a client the host's
         /// (issue #139): a client fetches the host's replay as soon as the match ends, and watches the host's debrief.
         /// </summary>
-        public bool CanDebriefMatch => Phase == Phase.Over && !RoundBreak && !KillCamOn && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
+        public bool CanDebriefMatch => Phase == Phase.Over && !KillCamOn && Net == null && (IsClient ? Client.LastMatchId >= 0 : _evidence.LastBytes != null);
 
         /// <summary>On a client: the download of this match's replay from the host, once asked for (null otherwise).</summary>
         public ReplayDownload DebriefDownload => IsClient && Client.Replay != null && Client.Replay.MatchId == Client.LastMatchId ? Client.Replay : null;
@@ -902,10 +936,10 @@ namespace AllTheCircles.Game
         /// </summary>
         private void FollowHostDebrief()
         {
-            if (Server != null && _hostDebrief && Phase == Phase.Over && CanDebriefMatch && Now - _overSince > 4.0) OpenMatchDebrief();
+            if (Server != null && _hostDebrief && Phase == Phase.Over && !RoundBreak && CanDebriefMatch && Now - _overSince > 4.0) OpenMatchDebrief();
             if (!IsClient) return;
             var d = DebriefDownload;
-            if (Phase == Phase.Over && !RoundBreak && Client.LastMatchId >= 0 && d == null) { Client.FetchReplay(); d = DebriefDownload; }
+            if (Phase == Phase.Over && Client.LastMatchId >= 0 && d == null) { Client.FetchReplay(); d = DebriefDownload; }
             if (_fetchDebrief && d != null && !_fetchReported && !d.Active)
             {
                 _fetchReported = true;
@@ -921,6 +955,7 @@ namespace AllTheCircles.Game
                 BeginDebrief(d.Bytes, host.FollowJet, 0f);
                 _watching = true;
                 _mirrored = -1;
+                if (_netStats && AwaitingRound) GD.Print("[round] over: watching the host's debrief of it");
             }
             else if (Phase == Phase.Debrief && _watching && !open && !_fetchDebrief) CloseDebrief();
             if (Phase == Phase.Debrief && _watching && open && _debrief.State == DebriefScreen.Status.Ready && Client.HostDebriefCount != _mirrored)
@@ -1029,6 +1064,7 @@ namespace AllTheCircles.Game
         {
             _flightHud.Visible = false;
             if (!covered && InputReader.ActPressed(Bind.Back)) { CloseDebrief(); return; }
+            if (!covered && CanStartRound && InputReader.ActPressed(Bind.NextRound)) { NextRound(); return; }
             _debrief.Watching = _watching || covered;
             bool end = _debrief.Tick(dt);
             if (_debrief.Ears != null) foreach (var e in _debrief.Ears.Heard) _sfx.OnEvent(e);
@@ -1044,6 +1080,7 @@ namespace AllTheCircles.Game
                 _flightHud.QueueRedraw();
             }
             ShareDebrief(true);
+            if (_shotDir != null && CanStartRound && RoundBreakShot(dt)) return;
             if (_debriefArg == null && !_fetchDebrief && !_hostDebrief) return;
             // The headless runs (--debrief=FILE, and online --hostdebrief and --fetchdebrief): their lines are what the smoke tests read.
             var p = _debrief.Player;
@@ -1073,6 +1110,18 @@ namespace AllTheCircles.Game
                 GD.Print($"[debrief] did not reach the end in {_quitAfter:0} s ({_debrief.State}, {p?.Time ?? 0:0.0} of {p?.Duration ?? 0:0.0} s)");
                 GetTree().Quit(1);
             }
+        }
+
+        /// <summary>--airfield with --shot: the debrief between the rounds, then on to the second.</summary>
+        private bool RoundBreakShot(float dt)
+        {
+            RenderingServer.RenderLoopEnabled = true;
+            if (_debrief.State != DebriefScreen.Status.Ready) { _shotClock = 0; return true; }
+            _shotClock += dt;
+            if (_shotClock < 2.0) return true;
+            Save("debrief-between-rounds");
+            NextRound();
+            return true;
         }
 
         /// <summary>
@@ -1141,6 +1190,7 @@ namespace AllTheCircles.Game
             var items = new List<MenuItem> { new MenuItem($"{(flying ? "Resume" : "Back")} ({InputReader.Prompt(Bind.Pause)})", CloseMenu) };
             void Add(string label, System.Action act) => items.Add(new MenuItem(label, () => { _menuOpen = _menuHeldReplay = false; act(); }));
             if (World != null && !IsClient) Add(Server != null ? "Restart match for everyone" : "Restart match", RestartMatch);
+            if (CanStartRound) Add("Start round 2", NextRound);
             if (Phase == Phase.Debrief) Add("Leave the debrief", CloseDebrief);
             if (Phase == Phase.Menu && _hud.SettingsOpen) Add("Main menu", () => _hud.SettingsOpen = false);
             if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
@@ -1301,6 +1351,7 @@ namespace AllTheCircles.Game
             _menu.Tick(MenuOpen);
             if (covered) _hud.TickCovered();
             else _hud.Tick();
+            RoundBreakFrame();
             if (Phase == Phase.Debrief) { DebriefFrame(dt, covered); return; }
 
             if (Phase == Phase.Menu || World == null)
@@ -1315,7 +1366,6 @@ namespace AllTheCircles.Game
                 return;
             }
 
-            if (RoundBreak && !IsClient && !KillCamOn && (Online || !MenuOpen) && Now - _overSince > RoundBreakSeconds) NextRound();
             HandleGlobalKeys(covered || KillCamOn);
             if (World == null) return; // returned to menu this frame
             if (Phase == Phase.Playing || Phase == Phase.Over || (Online && Phase == Phase.Paused))
@@ -1372,7 +1422,8 @@ namespace AllTheCircles.Game
             if (Phase == Phase.Over && IsClient && InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) OpenMatchDebrief();
             if (Phase == Phase.Over && !IsClient)
             {
-                if (InputReader.ActPressed(Bind.Restart)) { if (RoundBreak) NextRound(); else Restart(); }
+                if (RoundBreak && (InputReader.ActPressed(Bind.NextRound) || InputReader.ActPressed(Bind.Restart))) NextRound();
+                else if (InputReader.ActPressed(Bind.Restart)) Restart();
                 else if (InputReader.ActPressed(Bind.ToMenu)) { ReturnToMenu(); return; }
                 else if (InputReader.ActPressed(Bind.OpenDebrief) && CanDebriefMatch) { OpenMatchDebrief(); return; }
             }
@@ -1799,8 +1850,8 @@ namespace AllTheCircles.Game
             // Without a graphics card drawing is what takes the time: only the frames up to a picture are drawn.
             RenderingServer.RenderLoopEnabled = _shot switch
             {
-                6 => _shotClock > 12.2, 7 => KillCamOfField && _killCamClock > 1f, 8 or 12 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
-                1 or 9 => _shotClock > 1.7, 4 => _shotClock > 0.5, _ => _shotClock > 0.9,
+                6 => _shotClock > 12.2, 7 => KillCamOfField && _killCamClock > 1f, 8 or 13 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
+                1 or 10 => _shotClock > 1.7, 4 => _shotClock > 0.5, _ => _shotClock > 0.9,
             };
             switch (_shot)
             {
@@ -1842,11 +1893,11 @@ namespace AllTheCircles.Game
                     else if (_shotClock > 20.0) { GD.Print($"[shot] the field did not fall: {Phase}, health {World.Airfield.Health}, our jet {(Player.Alive ? "up" : Player.DeathCause)}, {World.Winner}"); GetTree().Quit(1); }
                     break;
                 case 8: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("round-over"); break;
-                case 9:
-                    if (RoundBreak) { _shotClock = 0; break; } // the game goes on to the second round by itself
+                case 9: break; // the debrief opens by itself: RoundBreakShot
+                case 10:
                     if (_shotClock > 2.0) Save("defend-start");
                     break;
-                case 10: // the carrier group, from low over its quarter
+                case 11: // the carrier group, from low over its quarter
                     if (first)
                     {
                         Player.Pilot = new PosedPilot();
@@ -1860,7 +1911,7 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 1.0) Save("carrier-group");
                     break;
-                case 11: // the whole island chain
+                case 12: // the whole island chain
                     if (first)
                     {
                         Player.Body.Reset(new System.Numerics.Vector3(3800f, 2200f, -6200f), new System.Numerics.Vector3(-3800f, -1700f, 6200f), 200f);
@@ -1871,7 +1922,7 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 1.0) { Save("island"); World.TimeLimit = World.Time; }
                     break;
-                case 12: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
+                case 13: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
                 default: GetTree().Quit(); break;
             }
         }
