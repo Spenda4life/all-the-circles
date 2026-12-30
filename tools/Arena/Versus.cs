@@ -56,8 +56,14 @@ namespace AllTheCircles.Arena
             var r = Flier.FlyAll(bouts, terrain, threads);
             var cell = new List<double>[n, n];
             for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) cell[i, j] = new List<double>();
+            var pos = new float[n, n, 3]; // seconds near an enemy, offensive, defensive
             for (int p = 0; p < who.Count; p++)
             {
+                for (int s = 0; s < 4; s++) // two fights, both seats
+                {
+                    var x = r[2 * p + s / 2]; int team = s % 2; var (i, j) = team == s / 2 ? who[p] : (who[p].Item2, who[p].Item1);
+                    pos[i, j, 0] += x.Near[team]; pos[i, j, 1] += x.Off[team]; pos[i, j, 2] += x.Def[team];
+                }
                 double v = (r[2 * p].Score(0) + r[2 * p + 1].Score(1)) / 2.0;
                 cell[who[p].Item1, who[p].Item2].Add(v); cell[who[p].Item2, who[p].Item1].Add(1 - v);
             }
@@ -76,7 +82,7 @@ namespace AllTheCircles.Arena
             {
                 var row = Enumerable.Range(0, n).Where(j => j != i).Select(j => cell[i, j].Average()).ToList();
                 Console.WriteLine($"{i + 1,2} {all[i].Name[..Math.Min(22, all[i].Name.Length)],-23}{string.Concat(Enumerable.Range(0, n).Select(j => j == i ? "     -" : $"{100 * cell[i, j].Average(),6:0}"))}  {100 * row.Average(),5:0.0}  {1000 + elo[i] - elo[0],5:0}");
-                if (csv != null) for (int j = 0; j < n; j++) if (j != i) File.AppendAllText(csv, $"{all[i].Name.Replace(',', ' ')},{all[j].Name.Replace(',', ' ')},{size},{from},{2 * cell[i, j].Count},{100 * cell[i, j].Average():0.00}\n");
+                if (csv != null) for (int j = 0; j < n; j++) if (j != i) File.AppendAllText(csv, $"{all[i].Name.Replace(',', ' ')},{all[j].Name.Replace(',', ' ')},{size},{from},{2 * cell[i, j].Count},{100 * cell[i, j].Average():0.00},{pos[i, j, 0]:0.0},{pos[i, j, 1]:0.0},{pos[i, j, 2]:0.0}\n");
             }
         }
     }

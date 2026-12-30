@@ -19,14 +19,15 @@ namespace AllTheCircles.Arena
     public sealed class Settings
     {
         public readonly SortedDictionary<string, float> Values = new SortedDictionary<string, float>(StringComparer.Ordinal);
-        /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX), without it; null: those with none.</summary>
+        /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX; TRR and so on for matches of teams), without it; null: those with none.</summary>
         public Settings Part(string pairing)
         {
             var s = new Settings();
             foreach (var (k, v) in Values)
             {
-                bool has = k.Length > 3 && k[2] == '.' && k[0] is ('R' or 'X') && k[1] is ('R' or 'X');
-                if (pairing == null ? !has : has && k.StartsWith(pairing)) s.Values[has ? k[3..] : k] = v;
+                int t = k[0] == 'T' ? 1 : 0;
+                bool has = k.Length > 3 + t && k[2 + t] == '.' && k[t] is ('R' or 'X') && k[1 + t] is ('R' or 'X');
+                if (pairing == null ? !has : has && k.StartsWith(pairing + ".", StringComparison.Ordinal)) s.Values[has ? k[(3 + t)..] : k] = v;
             }
             return s;
         }
@@ -120,9 +121,9 @@ namespace AllTheCircles.Arena
 
     public sealed class Result
     {
-        public int Winner = -1;
+        public int Winner = -1, Size = 1;
         public float Time;
-        public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], OwnMidAirs = new int[2], Shots = new int[2], Hits = new int[2];
+        public int[] Guns = new int[2], Missiles = new int[2], Crashes = new int[2], Sams = new int[2], MidAirs = new int[2], OwnMidAirs = new int[2], Left = new int[2], Shots = new int[2], Hits = new int[2];
         public ulong Hash;
         /// <summary>Jet-seconds near an enemy, and those of them offensive and defensive (Advantage.Of), by team.</summary>
         public float[] Near = new float[2], Off = new float[2], Def = new float[2];
@@ -131,7 +132,10 @@ namespace AllTheCircles.Arena
         // For evolving only (never set for a result that counts): what a win the SAM sites hand over is worth, 1 as much as any other
         // and 0.5 a draw, what flying into the ground costs on top of the loss, and what a collision with an enemy costs each of the two
         // (without it a bot learns not to dodge, because the one that dodges gives up the shot). So it learns to win with its own weapons.
-        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f);
+        private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f),
+            // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
+            // question with less noise in it, so fewer matches tell two bots apart.
+            LeftShare = Env("ARENA_LEFT", 0f);
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
@@ -140,6 +144,7 @@ namespace AllTheCircles.Arena
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
+            if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);
             if (Sams[0] + Sams[1] > 0) s = 0.5f + (s - 0.5f) * (2f * SamWorth - 1f);
             return s + edge - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
         }
@@ -219,7 +224,8 @@ namespace AllTheCircles.Arena
                 w.Events.Clear();
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
-            r.Winner = w.Winner; r.Time = w.Time;
+            r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;
+            foreach (var a in w.Aircraft) if (a.Alive) r.Left[a.Team]++;
             return r;
         }
 

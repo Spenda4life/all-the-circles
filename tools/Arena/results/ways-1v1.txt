@@ -1,0 +1,77 @@
+# Ways to fight, 1v1, each against each (2026-12-30). Provisional until PRs 299 and 300 are on main.
+# All but Gen 1 are the same bot (D11, which is P10 plus missile numbers and WVertical, with S7's numbers) and differ only in
+# tuned/way1-*.txt. "Limiter always on" never over-pulls. "Yo-yos" turn up when fast and down when slow. "High way in" comes 5,000 m
+# up instead of 500. "Missiles thrown away" fires all four from the start at almost no lock. Seeds 1,046,000 to 1,046,099.
+# 95% margins: a pairing about 5 points of 800 fights (10 to 12 in the four tables by jet), a mean about 2 (4 by jet).
+# Saving missiles is not a row: S7 already saves them, and the two flew 30 of 48 fights exactly alike.
+
+All four jet pairings, 800 fights a pairing (row's share, %)
+                            1    2    3    4    5    6    7    8    9   10   11   mean
+ 1 Newest bot as it is      -   96   64   75   49   70   63   66   60   36   77   65.6
+ 2 Gen 1 (today's bot)      4    -    6   50    7   12    9   14    5    3    8   11.8
+ 3 By the rules only       36   94    -   74   33   61   49   54   40   37   41   52.0
+ 4 Energy first            25   50   26    -   24   30   32   34   25   20   41   30.8
+ 5 Angles first            51   93   67   76    -   74   66   67   60   29   78   66.1
+ 6 Yo-yos (up and down)    30   88   39   70   26    -   44   46   31    8   50   43.3
+ 7 One circle              37   91   51   68   34   56    -   45   49   11   68   50.9
+ 8 Two circles             34   86   46   66   33   54   55    -   39   14   56   48.3
+ 9 Limiter always on       40   95   60   75   40   69   51   61    -   29   61   58.1
+10 Missiles thrown away    64   97   63   80   71   92   89   86   71    -   61   77.2
+11 High way in             23   92   59   59   22   50   32   44   39   39    -   45.8
+
+Rate jet v rate jet, 200 fights a pairing (row's share, %)
+                            1    2    3    4    5    6    7    8    9   10   11   mean
+ 1 Newest bot as it is      -   98   86   92   46   81   72   78   76   12   60   70.0
+ 2 Gen 1 (today's bot)      2    -    4   66    2    8    4   14    4    2    2   10.8
+ 3 By the rules only       14   96    -   59   10   24   24   48   18   14    8   31.6
+ 4 Energy first             8   34   41    -    9   19   26   28   12   16   14   20.5
+ 5 Angles first            54   98   90   91    -   80   74   78   76   13   66   71.9
+ 6 Yo-yos (up and down)    19   92   76   81   20    -   42   46   24    0   12   41.1
+ 7 One circle              28   96   76   74   26   58    -   46   66    2   32   50.4
+ 8 Two circles             22   86   52   72   22   54   54    -   29    2   27   42.0
+ 9 Limiter always on       24   96   82   88   24   76   34   71    -    1   16   51.4
+10 Missiles thrown away    88   98   86   84   87  100   98   98   99    -   90   92.9
+11 High way in             40   98   92   86   34   88   68   73   84   10    -   67.4
+
+Radius jet v radius jet, 200 fights a pairing (row's share, %)
+                            1    2    3    4    5    6    7    8    9   10   11   mean
+ 1 Newest bot as it is      -  100   68   93   56   84   62   75   62   28   86   71.3
+ 2 Gen 1 (today's bot)      0    -    4   55    0   14    4   23    1    2    2   10.6
+ 3 By the rules only       32   96    -   90   38   76   44   67   39   22   46   55.0
+ 4 Energy first             7   45   10    -   16   13   18   15    7   17   16   16.3
+ 5 Angles first            44  100   62   84    -   84   64   70   58   24   82   67.0
+ 6 Yo-yos (up and down)    16   86   24   87   16    -   32   46   18    5   20   35.2
+ 7 One circle              38   96   56   82   36   68    -   52   44    8   68   54.8
+ 8 Two circles             25   77   33   85   30   54   48    -   28   12   32   42.5
+ 9 Limiter always on       38   99   61   93   42   82   56   72    -   24   55   62.1
+10 Missiles thrown away    72   98   78   83   76   95   92   88   76    -   64   82.1
+11 High way in             14   98   54   84   18   80   32   68   45   36    -   52.9
+
+Row in the rate jet v column in the radius jet, 200 fights a pairing (row's share, %)
+                            1    2    3    4    5    6    7    8    9   10   11   mean
+ 1 Newest bot as it is      -   93   21   54   31   47   46   46   42   42   97   51.8
+ 2 Gen 1 (today's bot)      7    -    6   68   14   17   16    8    6    0   12   15.5
+ 3 By the rules only       17   92    -   71   19   64   50   28   24   58   41   46.2
+ 4 Energy first            40   91   24    -   38   46   42   44   35   36   97   49.5
+ 5 Angles first            37   88   34   68    -   58   54   54   40   24   94   55.0
+ 6 Yo-yos (up and down)    33   92   20   58   27    -   36   36   32    6   98   43.6
+ 7 One circle              29   88   21   56   26   34    -   32   33    6   97   42.1
+ 8 Two circles             36   90   24   50   32   44   50    -   40   22   98   48.5
+ 9 Limiter always on       40   90   23   54   33   50   47   40    -   36   97   51.0
+10 Missiles thrown away    36   90   44   90   46   79   70   78   45    -   42   62.0
+11 High way in             34   82   30   64   29   28   24   34   24   52    -   40.1
+
+Row in the radius jet v column in the rate jet, 200 fights a pairing (row's share, %)
+                            1    2    3    4    5    6    7    8    9   10   11   mean
+ 1 Newest bot as it is      -   93   83   60   63   67   71   64   60   64   66   69.1
+ 2 Gen 1 (today's bot)      7    -    8    9   12    8   12   10   10   10   18   10.3
+ 3 By the rules only       79   94    -   76   66   80   79   76   77   56   70   75.2
+ 4 Energy first            46   32   29    -   32   42   44   50   46   10   36   36.8
+ 5 Angles first            69   86   81   62    -   73   74   68   67   54   71   70.5
+ 6 Yo-yos (up and down)    53   83   36   54   42    -   66   56   50   21   72   53.3
+ 7 One circle              54   84   50   58   46   64    -   50   53   30   76   56.5
+ 8 Two circles             54   92   72   56   46   64   68    -   60   22   66   60.1
+ 9 Limiter always on       58   94   76   65   60   68   67   60    -   55   76   68.0
+10 Missiles thrown away    58  100   42   64   76   94   94   78   64    -   48   72.0
+11 High way in              3   88   59    3    6    2    3    2    3   58    -   22.9
+
