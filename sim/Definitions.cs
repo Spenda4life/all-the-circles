@@ -118,7 +118,7 @@ namespace AllTheCircles.Sim
         /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
         /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
-        public float Damage = 4f; // 25 hits (Michael, 2026-12-30 22:10); see branch gun-25-hits
+        public float Damage = 4f;
         public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
@@ -127,7 +127,7 @@ namespace AllTheCircles.Sim
         /// 95 at 1,500 and 250 at 2,000. Out of position: 17, 60, 140 and 250.
         /// </summary>
         public float SpreadRadians = 0.028f;
-        public float TightSpread = 0.0045f;
+        public float TightSpread = 0.005f;
         public float SecondsToOverheat = 2f; // 60 rounds: heat, not a drum, is what rations the gun (owner's ask, 2026-12-23)
         public float SecondsToCool = 4f;
         public float ResumeHeat = 0.3f;     // an overheated gun fires again below this
