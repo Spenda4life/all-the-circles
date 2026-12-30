@@ -63,21 +63,22 @@ namespace AllTheCircles.Tests
         [Test]
         public void ASlowBotKeepsAShotThatIsNearlyOnWhileItHasTheHeight()
         {
-            float OffSoonAfter(float height, float share)
+            float MeanOff(float height, float share)
             {
                 var w = new World(5);
-                var bot = new BotBrain(4) { Level = BotLevels.Hard };
                 Vector3 up = Vector3.Normalize(new Vector3(0, 0.7f, 1f));
-                var me = T.Jet(w, 0, new Vector3(0, height, 0), up, 150f, bot);
+                var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, height, 0), up, 150f, new BotBrain(4) { Level = BotLevels.Hard });
                 me.Body.Reset(me.Position, up, me.BestTurnSpeed * share);
                 var them = T.Jet(w, 1, me.Position + 550f * Vector3.Normalize(new Vector3(0, 0.95f, 1f)), up, 0f, null);
                 them.Frozen = true;
-                T.Run(w, 1.5f, () => { });
-                return SimMath.Angle(me.Forward, Gunnery.Aim(me, them, out _)) * SimMath.Rad2Deg;
+                float sum = 0f;
+                int ticks = 0;
+                T.Run(w, 3f, () => { sum += SimMath.Angle(me.Forward, Gunnery.Aim(me, them, out _)) * SimMath.Rad2Deg; ticks++; });
+                return sum / ticks;
             }
-            Assert.That(OffSoonAfter(6000f, 0.5f), Is.LessThan(8f), "high: the nose goes on to the shot");
-            Assert.That(OffSoonAfter(1200f, 0.5f), Is.GreaterThan(12f), "low: it levels off");
-            Assert.That(OffSoonAfter(6000f, 0.36f), Is.GreaterThan(12f), "nearly stalled: it levels off");
+            Assert.That(MeanOff(6000f, 0.5f), Is.LessThan(8f), "high: the nose stays about the shot");
+            Assert.That(MeanOff(1200f, 0.5f), Is.GreaterThan(12f), "low: it levels off");
+            Assert.That(MeanOff(6000f, 0.36f), Is.GreaterThan(12f), "nearly stalled: it levels off");
         }
 
         [Test]

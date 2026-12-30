@@ -2488,6 +2488,6 @@ Protocol 56, replay version 39.
 
 **Decision (agent).** With the gun's lead within 15° of the nose inside 1,600 m (`BotShotSlowCone`, `BotShotSlowRange`) and 1,500 m over the ground (`BotVerticalFloor`), a bot levels off only under 40% (`BotShotSlow`). Every level, not the `Classic` yardstick. A wider cone (30°) won no more fights. In that fight, flown again with the person's stick as recorded, the gun is on 1.7 s later.
 
-It is about not looking foolish, not strength: on fresh seeds the changed bots won 203 of 400 1v1s and 97 of 200 2v2s against the old ones, and lost as many jets to the ground (8 to 7, 8 to 8).
+It is about not looking foolish, not strength: on fresh seeds the changed bots won 203 of 400 1v1s and 104 of 200 2v2s against the old ones, and lost as many jets to the ground (3 to 3, 9 to 8).
 
 No protocol or replay version: bots fly on the host and a recording holds their stick.
