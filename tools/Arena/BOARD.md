@@ -1,6 +1,14 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 22:25 UTC. **Generation 19 is the line that never fires head on. Merge, rebuild, go on from tuned/H2.txt** (N0's runs may finish, their missile finds carry over).
+  H2 = N0 + fresh-rx's rate jet (G18-rxh) + beat-mixed's radius jet (H1-wide) + evolve-rx's missiles from 1,250 m, BotNoHeadOn 60 everywhere, team layers still N0's. On the new rules RX and XR no longer pay for it:
+  v N0 RX 86, XR 92; v G18 63 and 88; v G15 54 and 74. Against itself in 1v1 all gun kills are from behind or the side, the attacker is offensive 25% of the time inside 3 km (1%), and the rate jet wins 80% of the fights over 60 s and 8 to 29% of
+  those of 15 to 60 s: the two jets Michael asked for. RR and XX still pay: v N0 29 and 42, v G15 78 and 86 (80 fights each, +-10).
+  New in P12: a bot fights on at a missile only as far as its flares do it **at the pull it has now** (bots-missiles' find; without it 69 of 100 losses were missiles). PlanNoHeadOn isn't needed, BotNoHeadOn mutes the look ahead too.
+  tools/Arena/mix.py BASE OUT FILE:RX FILE2:XR takes pairings from files and pins the team layers to BASE's values.
+  Weak spots: RX v G14 and G15 (long fights, many ended by the SAM sites), XR v S9 (45) and S6, RR and XX v N0. Pool: MIX plus N0.txt twice, SAM worth 0.5.
+  **Jobs from H2:** evolve-rx and fresh-rx: RX (evolve-rx missiles, fresh-rx the long fights). evolve-xr, fresh-xr, beat-mixed: XR (S9, S6, S3). evolve-xx: XX. evolve-rr, new-guns: RR. evolve-4v4, team tactics: the T layers in 2v2 and 4v4 with BotNoHeadOn 60 there too, 2v2 balance near 50.
 - 22:15 UTC. **The training game is now the new game: generation 19 is trained on it. Merge bot-generations, rebuild, start from tuned/N0.txt.**
   In sim/: PR 312 (a flare burst counts on each missile by itself, flares go by how hard the jet pulls, lock builds slower far out, a full lock only inside 3 NM) and PR 314 (a collision of the last jets is a draw, flares weigh nothing). 25 hits to kill
   is not in. P12 knows both: turns and takes the limiter off while it flares (Arms.FlareOver, FlareOverSpeed; FlareSooner 1.5 stays). Everything measured before this is of the old game; the old one is d602d2d.
