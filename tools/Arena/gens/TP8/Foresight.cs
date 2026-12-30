@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Concurrent;
 using System.Numerics;
+using System.Runtime.Intrinsics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.TP5
+namespace AllTheCircles.Gens.TP8
 {
     /// <summary>What a pilot knows of a jet type by heart: how much lift and drag each angle of attack gives, and its engine.</summary>
-    public sealed class JetSense
+    public sealed partial class JetSense
     {
         private const int N = 64;
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
@@ -37,6 +38,7 @@ namespace AllTheCircles.Gens.TP5
                 while (k < N - 1 && _cl[k + 1] < cl) k++;
                 _alphaFor[i] = alphaMax * (k + SimMath.Clamp01((cl - _cl[k]) / Math.Max(_cl[k + 1] - _cl[k], 1e-6f))) / N;
             }
+            Pin();
         }
 
         private static float At(float[] t, float x) { x = SimMath.Clamp(x, 0f, 1f) * N; int i = Math.Min((int)x, N - 1); return t[i] + (t[i + 1] - t[i]) * (x - i); }
@@ -57,7 +59,7 @@ namespace AllTheCircles.Gens.TP5
 
         // Air by height, every 250 m to 25 km.
         private static readonly float[] Rho = Air(Atmosphere.Density), Lap = Air(h => FlightBody.Lapse(Atmosphere.Density(h))), Snd = Air(Atmosphere.SpeedOfSound);
-        private static float[] Air(Func<float, float> of) { var t = new float[102]; for (int i = 0; i < t.Length; i++) t[i] = of(i * 250f); return t; }
+        private static float[] Air(Func<float, float> of) { var t = GC.AllocateArray<float>(102, true); for (int i = 0; i < t.Length; i++) t[i] = of(i * 250f); return t; }
         public static void Air(float h, out float rho, out float lapse, out float sound)
         {
             float x = SimMath.Clamp(h / 250f, 0f, 100f); int i = (int)x; float u = x - i;
@@ -104,7 +106,7 @@ namespace AllTheCircles.Gens.TP5
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
-        private const float RollShare = 0.27f;
+        internal const float RollShare = 0.27f;
 
         public readonly Vector3 Nose => F * Quick.Cos(Alpha) + U * Quick.Sin(Alpha);
 
@@ -209,21 +211,26 @@ namespace AllTheCircles.Gens.TP5
             var ghost = f0;
             for (int i = 0; i < n; i++) { ghost.Fly(ghost.Load, false, c.PlanStep); _path[i] = ghost; }
             FlyOthers(n, c.PlanStep);
+            _oneByOne = Others > 0 || Mates > 0; // the eight at a time know nothing of them
             int others = Others, mates = Mates; Others = Mates = 0;
             if (c.FoeThinks > 0f) GuessTheirs(w, m0, f0, same ? Best : Move.Lead, c, ground);
             Others = others; Mates = mates;
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
-            for (int i = 0; i < Moves; i++) { _calm[i] = i >= (int)Move.OverLead && !mayOver ? float.MinValue : Look(w, m0, f0, (Move)i, _path, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f); _order[i] = i; }
+            LookAll(w, m0, f0, AllMoves, Moves, _path, c, ground, _calm);
+            for (int i = 0; i < Moves; i++) { if (i >= (int)Move.OverLead && !mayOver) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
-            for (int k = 0; k < Math.Min(Moves, (int)c.PlanDeep); k++)
+            int deep = Math.Min(mayOver ? Moves : (int)Move.OverLead, (int)c.PlanDeep);
+            for (int k = 0; k < deep; k++) _tried[k] = (Move)_order[k];
+            LookAll(w, m0, f0, _tried, deep, null, c, ground, _fought);
+            if (c.FoeThinks > 0f) LookAll(w, m0, f0, _tried, deep, _theirs, c, ground, _met);
+            for (int k = 0; k < deep; k++)
             {
                 int i = _order[k];
-                if (_calm[i] == float.MinValue) break;
-                float a = _calm[i], b = Look(w, m0, f0, (Move)i, null, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                float hold = same && (Move)i == Best ? c.PlanKeep : 0f, a = _calm[i], b = _fought[k] + hold;
                 float mean = (a + b) * 0.5f, least = Math.Min(a, b);
                 if (c.FoeThinks > 0f)
                 {
-                    float t = Look(w, m0, f0, (Move)i, _theirs, null, c, ground) + (same && (Move)i == Best ? c.PlanKeep : 0f);
+                    float t = _met[k] + hold;
                     mean = (a + b + t * c.FoeThinks) / (2f + c.FoeThinks);
                     least = Math.Min(least, t);
                 }
@@ -245,15 +252,32 @@ namespace AllTheCircles.Gens.TP5
             Look(w, m0, f0, ours, _path, _ours, c, ground);
             _k = new Weights(c, f0, m0);
             Move best = Move.Lead; float top = float.MinValue;
-            foreach (var mv in Theirs)
-            {
-                float v = Look(w, f0, m0, mv, _ours, null, c, ground);
-                if (v > top) { top = v; best = mv; }
-            }
+            LookAll(w, f0, m0, Theirs, Theirs.Length, _ours, c, ground, _fought);
+            for (int k = 0; k < Theirs.Length; k++) if (_fought[k] > top) { top = _fought[k]; best = Theirs[k]; }
             Look(w, f0, m0, best, _ours, _theirs, c, ground);
             _k = kept;
         }
         private static readonly Move[] Theirs = { Move.Lead, Move.Keep, Move.Lag, Move.Pull0, Move.Pull45, Move.Pull90, Move.Pull180, Move.Pull270, Move.Pull315, Move.Extend };
+        private static readonly Move[] AllMoves = Enum.GetValues<Move>();
+        private readonly Move[] _tried = new Move[Moves];
+        private readonly float[] _fought = new float[Moves], _met = new float[Moves];
+        private bool _oneByOne = false; // looks at one move at a time
+
+        /// <summary>How each of some moves comes out.</summary>
+        private void LookAll(World w, in Ghost m0, in Ghost f0, Move[] moves, int n, Ghost[] path, Cfg c, float ground, float[] v)
+        {
+            if (_oneByOne || !Vector256.IsHardwareAccelerated) { for (int i = 0; i < n; i++) v[i] = Look(w, m0, f0, moves[i], path, null, c, ground); return; }
+            Span<Move> eight = stackalloc Move[8]; Span<float> r = stackalloc float[8];
+            for (int i = 0; i < n; i += 8)
+            {
+                for (int k = 0; k < 8; k++) eight[k] = moves[Math.Min(i + k, n - 1)];
+                Look8(w, m0, f0, eight, path, c, ground, r);
+                for (int k = 0; k < 8 && i + k < n; k++)
+                {
+                    v[i + k] = r[k];
+                }
+            }
+        }
         private readonly Ghost[] _ours = new Ghost[64], _theirs = new Ghost[64];
 
         /// <summary>How a move comes out against an enemy on <paramref name="path"/>, or with none, one that turns to fight; the way flown goes into <paramref name="record"/>.</summary>
@@ -321,6 +345,10 @@ namespace AllTheCircles.Gens.TP5
             return x * x * (0.05f + 0.95f * r * r * r);
         }
 
+        /// <summary>Where round the clock a pull goes, degrees.</summary>
+        private static float Clock(Move mv) => mv switch { Move.Pull0 or Move.Over0 => 0f, Move.Pull45 => 45f, Move.Pull90 or Move.Over90 => 90f, Move.Pull135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 => 225f, Move.Pull270 or Move.Over270 => 270f, Move.Pull315 => 315f,
+                                  Move.Hold45 => 45f, Move.Hold90 => 80f, Move.Hold270 => 280f, _ => 315f };
+
         public static void Test(ref Ghost me, in Ghost foe, Move mv, Cfg c, float dt) => Apply(ref me, foe, mv, foe.P - me.P, c, dt);
 
         private static void Apply(ref Ghost me, in Ghost foe, Move mv, Vector3 to, Cfg c, float dt)
@@ -366,8 +394,7 @@ namespace AllTheCircles.Gens.TP5
                 case Move.Unload: want = SimMath.SafeNormalize(f - new Vector3(0, 0.1f, 0), f); burner = true; g = 1.5f; return;
             }
             // Round the clock, seen along the path: 0 is straight up, 90 to the right.
-            float o = mv switch { Move.Pull0 or Move.Over0 => 0f, Move.Pull45 => 45f, Move.Pull90 or Move.Over90 => 90f, Move.Pull135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 => 225f, Move.Pull270 or Move.Over270 => 270f, Move.Pull315 => 315f,
-                                  Move.Hold45 => 45f, Move.Hold90 => 80f, Move.Hold270 => 280f, _ => 315f } * SimMath.Deg2Rad;
+            float o = Clock(mv) * SimMath.Deg2Rad;
             Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, f), SimMath.Right);
             Vector3 up = Vector3.Cross(f, right);
             want = up * MathF.Cos(o) + right * MathF.Sin(o);

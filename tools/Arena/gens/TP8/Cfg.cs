@@ -1,7 +1,7 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.TP5
+namespace AllTheCircles.Gens.TP8
 {
     /// <summary>This generation's numbers: one set for each bot. <see cref="Now"/> is the set of the bot that is thinking.</summary>
     public sealed partial class Cfg
@@ -9,7 +9,7 @@ namespace AllTheCircles.Gens.TP5
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
-        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); return c; }
+        public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
@@ -141,6 +141,8 @@ namespace AllTheCircles.Gens.TP5
         public float PlanFade = 4f;       // s: what comes later counts less
         public float PlanWary = 0.4f;     // 0 to 1: how much the worse of the enemy's two answers counts over their mean
         public float PlanDeep = 9f;       // moves thought through against an enemy that turns to fight
+        public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
+        public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
@@ -192,7 +194,10 @@ namespace AllTheCircles.Gens.TP5
     {
         public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
-        public float FireLock = 35f;       // lock a missile needs before it is worth firing
+        public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
+        public float LooseLock = 35f;
+        public float LooseAfter = 100000f; // s into the match: from then none is kept
+        public float FireLock = 35f;       // lock a kept missile needs before it is worth firing
         public float FireFar = 20000f;     // m
         public float FireAspect = 180f;    // deg off their tail at most
         public float SureShare = 0f;       // fire only with more lock than this share of what their flares could take off on the way (0: don't ask)...
@@ -203,13 +208,15 @@ namespace AllTheCircles.Gens.TP5
         public float SalvoGap = 1f;        // s between them
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
-        public float PreLock = 1000f, PreRange = 1200f, PreEvery = 0.5f; // before a launch: enemy's lock on us, its distance, s between pairs
+        public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
+        public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
         public float BreakSpeed = 0.9f;    // x the best turn speed
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
+        public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
         // Heat
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;

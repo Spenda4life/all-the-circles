@@ -29,7 +29,7 @@ namespace AllTheCircles.Arena
             int For(Func<Result, int[]> of) => r.Select((x, i) => of(x)[i % 2]).Sum();
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";
-            Console.WriteLine($"   kills by gun {Both(x => x.Guns)}  missile {Both(x => x.Missiles)} | lost to ground {Both(x => x.Crashes)}  SAM {Both(x => x.Sams)}  mid-air {Both(x => x.MidAirs)} | missiles fired {Both(x => x.Shots)}  gun hits {Both(x => x.Hits)} | median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s");
+            Console.WriteLine($"   kills by gun {Both(x => x.Guns)}  missile {Both(x => x.Missiles)} | lost to ground {Both(x => x.Crashes)}  SAM {Both(x => x.Sams)}  mid-air {Both(x => x.MidAirs)} (with a teammate {Both(x => x.OwnMidAirs)}) | missiles fired {Both(x => x.Shots)}  gun hits {Both(x => x.Hits)} | median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s");
             if (csv != null) File.AppendAllText(csv, string.Join(",", new[] { a.Name.Replace(',', ' '), b.Name.Replace(',', ' '), $"{size}", $"{from}", $"{all.Fights}", $"{all.Win:0.00}", $"{all.Error:0.00}" }.Concat(cells.Select(c => $"{c.Item2.Win:0.00}"))) + "\n");
         }
 
