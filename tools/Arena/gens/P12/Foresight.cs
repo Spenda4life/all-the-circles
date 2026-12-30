@@ -227,7 +227,7 @@ namespace AllTheCircles.Gens.P12
             bool same = _foe == foe.Id;
             _foe = foe.Id; _next = w.Time + c.PlanEvery;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
-            float ground = w.Surface(me.Position);
+            float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
@@ -323,7 +323,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 else foe = path[i];
                 if (record != null) record[i] = me;
-                if (i % 4 == 3) ground = w.Surface(me.P);
+                if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 sum += fade * (Judge(me, foe, c) + (Others > 0 ? JudgeOthers(me, i, c) : 0f) + (Mates > 0 ? JudgeHelp(foe, i, c) : 0f));
                 weight += fade;

@@ -83,7 +83,7 @@ namespace AllTheCircles.Gens.P12
                 {
                     float keep = MathF.Exp(-SimConfig.Dt / Wander), add = MathF.Sqrt(1f - keep * keep);
                     for (int i = 0; i < t.Off.Length; i++) t.Off[i] = t.Off[i] * keep + Normal() * add;
-                    Blur(ref m, t.Off, me.Position, c.EyesNoise);
+                    Blur(ref m, t.Off, me.Position, c);
                 }
                 Set(t.Shown, m, m.Alpha);
                 ((Picture)t.Shown.Pilot).Exact = t.Exact;
@@ -109,6 +109,19 @@ namespace AllTheCircles.Gens.P12
             foreach (var blip in w.Sweep[team]) if (blip.Key == a.Id && w.Time - blip.Value.Time < 1.5f * SimConfig.Dt) return true;
             return false;
         }
+
+        [ThreadStatic] public static Vector3 From; // where the pilot who is thinking is
+
+        /// <summary>The ground at a place. Out of sight behind a ridge it is guessed as high as the ground under the pilot (<see cref="Cfg.GroundHidden"/>).</summary>
+        public static float Ground(World w, Vector3 p)
+        {
+            float h = w.Surface(p);
+            return Cfg.Now.GroundHidden > 0f && !w.InSight(From, new Vector3(p.X, h + 5f, p.Z)) ? w.Surface(From) : h;
+        }
+
+        /// <summary>A bar on the HUD read at a glance: off by up to <see cref="Cfg.BarBlur"/> of itself, the same for one missile all its way.</summary>
+        public static float Read(float bar, int id, int which, Cfg c) =>
+            c.BarBlur <= 0f ? bar : bar * (1f + c.BarBlur * new SimRandom(id * 7919 + which * 104729 + 17).Range(-1f, 1f));
 
         private static int Late(Cfg c) => Math.Min((int)MathF.Round(c.EyesDelay * SimConfig.TickRate), Kept - 2);
 
@@ -147,14 +160,15 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>Which way it is, a person sees exactly; how far, how fast, along what and how hard it pulls, only about.</summary>
-        private static void Blur(ref Moment m, float[] e, Vector3 from, float k)
+        private static void Blur(ref Moment m, float[] e, Vector3 from, Cfg c)
         {
-            m.P += (m.P - from) * (Range * k * e[0]);
+            float k = c.EyesNoise;
+            m.P += (m.P - from) * (Range * k * c.BlurRange * e[0]);
             Vector3 f = SimMath.SafeNormalize(m.V, SimMath.Forward), side = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, f), SimMath.Right), up = Vector3.Cross(f, side);
             Quaternion Tilt(float yaw, float pitch) => Quaternion.CreateFromAxisAngle(up, yaw) * Quaternion.CreateFromAxisAngle(side, pitch);
-            m.V = Vector3.Transform(m.V, Tilt(Course * k * e[1], Course * k * e[2])) * (1f + Speed * k * e[3]);
-            m.A = Vector3.Transform(m.A, Quaternion.CreateFromAxisAngle(f, PullSide * k * e[4])) * Math.Max(0f, 1f + Pull * k * e[5]);
-            m.R = Quaternion.Normalize(Tilt(Nose * k * e[6], Nose * k * e[7]) * m.R);
+            m.V = Vector3.Transform(m.V, Tilt(Course * k * c.BlurCourse * e[1], Course * k * c.BlurCourse * e[2])) * (1f + Speed * k * c.BlurCourse * e[3]);
+            m.A = Vector3.Transform(m.A, Quaternion.CreateFromAxisAngle(f, PullSide * k * c.BlurPull * e[4])) * Math.Max(0f, 1f + Pull * k * c.BlurPull * e[5]);
+            m.R = Quaternion.Normalize(Tilt(Nose * k * c.BlurNose * e[6], Nose * k * c.BlurNose * e[7]) * m.R);
         }
 
         private float Normal()
@@ -200,11 +214,14 @@ namespace AllTheCircles.Gens.P12
         public float EyesDelay = 0f;    // s: how late the enemy is seen
         public float EyesCarry = 1f;    // 0: and not carried on to now by the turn it was in
         public float EyesNoise = 0f;    // x the errors of judging it by eye (range and speed 5%, course 4 deg, nose 3 deg, pull 20% and 10 deg)
+        public float BlurRange = 1f, BlurCourse = 1f, BlurPull = 1f, BlurNose = 1f; // x each kind of error, to find which matters
         public float EyesPip = 1f;      // the lead stays exact where a player's HUD draws it (the gun pip: 1,800 m, 40 deg off the nose); 0: judged too
         public float StoresSecret = 0f; // 1: the enemy's missiles and flares are not counted: it is taken to have them all
         public float DarkPays = 0f;     // 1: in an over-pull the enemy is lost outside the ring the blackout leaves, and past DarkStop the limiter goes back on, whatever for
         public float DarkStop = 0.625f; // where the middle of the screen starts to go
         public float HandSpeed = 0f;    // of the stick's half throw a second at most; 0: no limit
         public float HandHold = 0f;     // s: the trigger and the limiter switch stay as they are at least this long
+        public float GroundHidden = 0f; // 1: ground behind a ridge is not known but guessed (Eyes.Ground)
+        public float BarBlur = 0f;      // share a missile's lock and its time to impact are misread by at most, when the flares are timed
     }
 }

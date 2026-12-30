@@ -266,7 +266,7 @@ namespace AllTheCircles.Gens.P12
                     foe.Fly(Vector256.Min(fs * E.C(1f / SimMath.G), E.C(f0.Jet.MaxG)) * foe.Share(fl), fb, dt);
                 }
                 else foe = new Ghosts(path[i]);
-                if (i % 4 == 3) { for (int k = 0; k < 8; k++) gr[k] = w.Surface(me.P.X.GetElement(k), me.P.Z.GetElement(k)); ground = Vector256.Create<float>(gr); }
+                if (i % 4 == 3) { for (int k = 0; k < 8; k++) gr[k] = Eyes.Ground(w, new Vector3(me.P.X.GetElement(k), 0f, me.P.Z.GetElement(k))); ground = Vector256.Create<float>(gr); }
                 worst = Vector256.Min(worst, me.P.Y + me.V.Y * E.C(1.5f) - ground);
                 sum += E.C(fade) * Judge8(me, foe, c);
                 weight += fade;

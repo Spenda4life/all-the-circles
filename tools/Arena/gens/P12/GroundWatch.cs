@@ -23,7 +23,7 @@ namespace AllTheCircles.Gens.P12
             if (w.Time >= _next)
             {
                 _next = w.Time + 0.1f;
-                float sink = Math.Max(0f, -me.Velocity.Y), height = me.Position.Y - w.Surface(me.Position);
+                float sink = Math.Max(0f, -me.Velocity.Y), height = me.Position.Y - Eyes.Ground(w, me.Position);
                 if (height > 1200f + sink * 12f) Pulling = false;
                 else
                 {
@@ -64,7 +64,7 @@ namespace AllTheCircles.Gens.P12
                 // Climbing well enough it eases to a straight climb: a loop is not a way out.
                 else if (g.F.Y > 0.45f) { g.Over = false; g.Toward(SimMath.SafeNormalize(SimMath.SafeNormalize(SimMath.Flat(g.F), g.F) + new Vector3(0f, 0.45f, 0f), g.F), g.Jet.MaxG, true, dt); }
                 else { g.Over = c.GroundOver; g.Pull(Lift(g.F, lean), c.GroundOver ? g.Jet.OverG : g.Jet.MaxG, true, dt); }
-                least = Math.Min(least, g.P.Y - w.Surface(g.P));
+                least = Math.Min(least, g.P.Y - Eyes.Ground(w, g.P));
                 if (least < c.GroundMiss * 0.2f && i > on + 12) break;
             }
             return least;

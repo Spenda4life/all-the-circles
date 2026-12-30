@@ -271,7 +271,7 @@ namespace AllTheCircles.Gens.P12
         public float Prospect(World w, Aircraft me, Aircraft foe, Cfg c)
         {
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
-            float ground = w.Surface(me.Position), top = float.MinValue;
+            float ground = Eyes.Ground(w, me.Position), top = float.MinValue;
             _k = new Weights(c, m0, f0);
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;

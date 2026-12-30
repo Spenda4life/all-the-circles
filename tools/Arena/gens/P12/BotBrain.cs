@@ -172,7 +172,7 @@ namespace AllTheCircles.Gens.P12
 
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
-            Cfg.Now = Cfg;
+            Cfg.Now = Cfg; Eyes.From = me.Position;
             input = new ControlInput(); // start clean: held buttons must not stick
             Extending = Jinking = _diving = false;
             Vector3 desired;
@@ -454,12 +454,12 @@ namespace AllTheCircles.Gens.P12
             var my = My(me);
             foreach (var m in me.AllIncoming)
             {
-                float t = m.TimeToImpact(me), d = Vector3.Distance(m.Position, me.Position);
+                float t = Eyes.Read(m.TimeToImpact(me), m.Id, 0, Cfg.Now), d = Vector3.Distance(m.Position, me.Position), bar = Eyes.Read(m.Lock, m.Id, 1, Cfg.Now);
                 bool due = t < my.FlareFirst;
                 if (!due && d < my.FlareFar)
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t, d) < (m.Lock + fed) * my.FlareMargin;
+                    due = FlareDrain(t, d) < (bar + fed) * my.FlareMargin;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
