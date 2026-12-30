@@ -12,8 +12,8 @@ namespace AllTheCircles.Sim
         RateJet = 0,
         RadiusJet = 1,
         /// <summary>
-        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's general modes
-        /// and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
+        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's plans,
+        /// duel, jets and situations modes and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
         /// </summary>
         Base = 2,
     }

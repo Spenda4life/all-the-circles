@@ -2684,3 +2684,16 @@ Protocol 63, replay version 46.
 **Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
 
 Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
+
+## 2026-12-30: The goals say what the owner wants now, and the required check flies the real jets
+
+**Owner,** answering questions about why the game is as it is:
+- On energy: "We should not want to spend it all. ... maybe the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities and want to fly their own style."
+- On the rate jet: "I don't think they want to accept a slow fight. ... they accidentally get slow and then they're in a bad spot."
+- On loadouts: "All that loadout code and all that milestones and all that should be removed. We're not doing loadouts right now."
+- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out." He then picked 2v2 as the main balance benchmark, with 1v1 as the check; that change to the goals comes with the benchmark itself.
+- "We can update goals and the README with the current what the game does."
+
+**GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
+
+**`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.

@@ -9,6 +9,7 @@ using AllTheCircles.Sim.Flight;
 // Bot-vs-bot matches on the real flight model. Matches run in parallel; each is deterministic from its seed.
 //
 //   dotnet run -c Release --project tools/BalanceHarness [-- matches [tuning.txt]]
+//       The two jets people fly, as many of each on both sides (a 1v1 is rate v radius, each side flying both in turn).
 //       1. Team sizes 1v1 to 4v4: length, share decided at the first merge, how kills happen, missile hit rate, crashes.
 //       2. Style matrix: bots allowed only some weapons or no defence, or flying without turning-fight tactics
 //          (Classic), 1v1. Shows what each tool is worth.
@@ -172,16 +173,21 @@ void RunMode()
 
 // ------------------------------------------------------------------ one match
 
+// The standard run flies the two jets people fly (owner, 2026-12-30), turn about along each team, the other way round on the
+// other team, so a 1v1 is rate v radius. The other modes that come here stay on the base jet: their results are kept against it.
+// Which team starts with the rate jet changes every two seeds, and the row's side every seed, so over four seeds each row flies both.
+AircraftType[] JetsFor(int size, int team, int seed) =>
+    Enumerable.Range(0, size).Select(i => plansMode || jetsMode || duelMode || situationsMode ? AircraftType.Base : (i + team + (seed - 1) / 2) % 2 == 0 ? AircraftType.RateJet : AircraftType.RadiusJet).ToArray();
+
 Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create = null)
 {
     var results = new Tally[n];
-    var types = Enumerable.Repeat(AircraftType.Base, size).ToArray();
     Parallel.For(0, n, i =>
     {
         int seed = i + 1;
         if (onlySeed > 0 && seed != onlySeed) { results[i] = new Tally(); return; }
         bool swap = seed % 2 == 0; // alternate which side is "row" so spawn order cancels out
-        var w = create != null ? create(seed) : World.CreateMatch(types, types, seed * 7919, terrain);
+        var w = create != null ? create(seed) : World.CreateMatch(JetsFor(size, 0, seed), JetsFor(size, 1, seed), seed * 7919, terrain);
         setup(w, swap);
         results[i] = RunMatch(w, swap, seed);
     });
@@ -354,7 +360,7 @@ World NeutralPass(int seed)
     for (int team = 0; team < 2; team++)
     {
         float side = team == 0 ? -1f : 1f;
-        w.Spawn(AircraftType.Base, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+        w.Spawn(JetsFor(1, team, seed)[0], team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
             new System.Numerics.Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
     }
     Sensors.Update(w);
