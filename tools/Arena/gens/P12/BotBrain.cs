@@ -640,7 +640,7 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
-            if (Cfg.Now.PassAngle > 0f && closing > 200f && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && SimMath.Angle(target.Forward, -dir) < 0.6f)
+            if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > 200f && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && SimMath.Angle(target.Forward, -dir) < 0.6f)
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
                 maxG = me.Body.Fbw.MaxG;
