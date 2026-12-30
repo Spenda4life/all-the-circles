@@ -2538,3 +2538,12 @@ Protocol 58, replay version 41.
 
 - The old trigger was 1,000 ft above the ground, not the sea. It stays as a second one (agent): peaks reach 10,000 ft, and over them a jet close to the ground is above 5,000 ft MSL and would have lost its AGL.
 - Still red under 300 m (984 ft) AGL. The debrief's follow view is the same HUD, so it follows.
+
+## 2026-12-30: The HUD stays up with the view locked on the target
+
+**Owner.** With the view locked on the designated target, "you look at the target, but you keep your HUD so you can see your pitch lines and speed", to be less disoriented.
+
+- **What went away before.** Speed, g, height and heading always stayed; the pitch lines, nose and flight path are drawn out in the world and left the screen with the nose.
+- **Now they stay in the middle, as they look straight ahead** (agent). They tell the jet's own pitch and bank, so they do not line up with the horizon seen behind the target.
+- **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
+- **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.

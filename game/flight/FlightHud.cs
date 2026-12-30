@@ -76,6 +76,34 @@ void fragment() {
         /// </summary>
         public float MarkRange = HudView.FarMark;
 
+        // The view locked on the target turns away from the nose, and the marks out in the world leave the screen with it.
+        // Then the pitch lines, a nose mark and the flight path stay up in the middle, drawn as they look straight ahead
+        // (owner's ask, 2026-12-30). Near the nose the real ones do, and those are the ones to aim with: the two sets fade
+        // into each other between these angles of the view off the nose.
+        private const float HeldFrom = 12f, HeldFull = 25f; // degrees
+        private float _held;
+        private Quaternion _ahead = Quaternion.Identity;
+
+        /// <summary>Tell it, each frame, how the view stands: on the target or not.</summary>
+        public void HoldInView(ChaseCamera view, bool onTarget, float dt)
+        {
+            _ahead = view.Ahead;
+            float yaw = Mathf.DegToRad(view.View.X), pitch = Mathf.DegToRad(view.View.Y);
+            float off = Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(Mathf.Cos(yaw) * Mathf.Cos(pitch), -1f, 1f)));
+            float want = onTarget ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp((off - HeldFrom) / (HeldFull - HeldFrom), 0f, 1f)) : 0f;
+            _held = Mathf.Lerp(_held, want, 1f - Mathf.Exp(-12f * dt));
+            if (Mathf.Abs(_held - want) < 0.01f) _held = want;
+        }
+
+        /// <summary>Where a direction would be on the screen with the view straight ahead.</summary>
+        private bool ProjectAhead(Vector3 dir, out Vector2 p)
+        {
+            Vector3 d = _ahead.Inverse() * dir;
+            float f = H * 0.5f / Mathf.Tan(Mathf.DegToRad(Cam.Fov) * 0.5f) / Mathf.Max(-d.Z, 1e-3f);
+            p = new Vector2(W * 0.5f + d.X * f, H * 0.5f - d.Y * f);
+            return d.Z < -0.1f;
+        }
+
         private bool Project(Vector3 world, out Vector2 p)
         {
             p = FromScreen(Cam.UnprojectPosition(world));
@@ -85,30 +113,39 @@ void fragment() {
         private static Vector3 Dir(float azimuth, float elevation) => new Vector3(
             Mathf.Sin(azimuth) * Mathf.Cos(elevation), Mathf.Sin(elevation), Mathf.Cos(azimuth) * Mathf.Cos(elevation));
 
-        private void WorldLine(Vector3 from, Vector3 a, Vector3 b, Color c, float width)
-        {
-            if (Project(from + a * 3000f, out var p0) && Project(from + b * 3000f, out var p1)) DrawLine(p0, p1, c, width, true);
-        }
+        /// <summary>A direction from the jet on the screen: out in the world, or held in the middle.</summary>
+        private bool ProjectDir(Vector3 from, Vector3 dir, bool held, out Vector2 p) =>
+            held ? ProjectAhead(dir, out p) : Project(from + dir * 3000f, out p);
 
         /// <summary>
         /// Elevation lines every 10° near the nose, up to ±80°. Near vertical they are drawn the same, so they turn as you roll.
         /// </summary>
-        private void PitchLadder(Vector3 from, Vector3 nose, float elevation, float s, TextStyle label)
+        private void PitchLadder(Vector3 from, Vector3 nose, float elevation, float s, TextStyle label, bool held, float strength)
         {
             float azimuth = Mathf.Atan2(nose.X, nose.Z);
             for (int deg = -80; deg <= 80; deg += 10)
             {
                 float e = Mathf.DegToRad(deg), away = Mathf.Abs(elevation - e);
                 if (deg != 0 && away > Mathf.DegToRad(24f)) continue;
-                var ink = new Color(Faint, deg == 0 ? 0.45f : 0.35f * Mathf.Clamp(2f - away / Mathf.DegToRad(12f), 0f, 1f));
+                var ink = new Color(Faint, strength * (deg == 0 ? 0.45f : 0.35f * Mathf.Clamp(2f - away / Mathf.DegToRad(12f), 0f, 1f)));
                 float inner = Mathf.DegToRad(6f) / Mathf.Cos(e), outer = Mathf.DegToRad(deg == 0 ? 16f : 9f) / Mathf.Cos(e);
                 foreach (float d in new[] { -1f, 1f })
                 {
-                    WorldLine(from, Dir(azimuth + d * inner, e), Dir(azimuth + d * outer, e), ink, 1.5f);
-                    if (deg != 0 && Project(from + Dir(azimuth + d * (outer + Mathf.DegToRad(1.4f) / Mathf.Cos(e)), e) * 3000f, out var t))
+                    if (ProjectDir(from, Dir(azimuth + d * inner, e), held, out var p0) && ProjectDir(from, Dir(azimuth + d * outer, e), held, out var p1))
+                        DrawLine(p0, p1, ink, 1.5f, true);
+                    if (deg != 0 && ProjectDir(from, Dir(azimuth + d * (outer + Mathf.DegToRad(1.4f) / Mathf.Cos(e)), e), held, out var t))
                         Text(R(t.X - 30 * s, t.Y - 10 * s, 60 * s, 20 * s), $"{deg:+0;-0}", label.With(ink));
                 }
             }
+        }
+
+        private void PathMark(Vector2 at, float s, float strength)
+        {
+            var ink = new Color(Ink, Ink.A * strength);
+            DrawArc(at, 8 * s, 0, Mathf.Tau, 24, ink, 1.6f, true);
+            DrawLine(at + new Vector2(8, 0) * s, at + new Vector2(16, 0) * s, ink, 1.6f, true);
+            DrawLine(at + new Vector2(-8, 0) * s, at + new Vector2(-16, 0) * s, ink, 1.6f, true);
+            DrawLine(at + new Vector2(0, -8) * s, at + new Vector2(0, -14) * s, ink, 1.6f, true);
         }
 
         private static string Compass(int deg) => deg switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{deg:000}" };
@@ -156,16 +193,20 @@ void fragment() {
                 DrawLine(nose + new Vector2(5, 0) * s, nose + new Vector2(12, 0) * s, Ink, 2f, true);
                 DrawLine(nose + new Vector2(0, -8) * s, nose + new Vector2(0, -3) * s, Ink, 2f, true);
             }
-            if (!UnderTsd && b.Speed > 10f && Project(pos + b.Velocity.G().Normalized() * MarkRange, out var path))
-            {
-                DrawArc(path, 8 * s, 0, Mathf.Tau, 24, Ink, 1.6f, true);
-                DrawLine(path + new Vector2(8, 0) * s, path + new Vector2(16, 0) * s, Ink, 1.6f, true);
-                DrawLine(path + new Vector2(-8, 0) * s, path + new Vector2(-16, 0) * s, Ink, 1.6f, true);
-                DrawLine(path + new Vector2(0, -8) * s, path + new Vector2(0, -14) * s, Ink, 1.6f, true);
-            }
+            Vector3 going = b.Speed > 10f ? b.Velocity.G().Normalized() : Vector3.Zero;
+            if (!UnderTsd && _held < 1f && b.Speed > 10f && Project(pos + going * MarkRange, out var path)) PathMark(path, s, 1f - _held);
 
             float elevation = Mathf.Asin(Mathf.Clamp(b.Forward.Y, -1f, 1f));
-            if (!UnderTsd) PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered());
+            if (!UnderTsd && _held < 1f) PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered(), false, 1f - _held);
+            if (!UnderTsd && _held > 0f)
+            {
+                PitchLadder(pos, b.Forward.G(), elevation, s, small.Centered(), true, _held);
+                if (b.Speed > 10f && ProjectAhead(going, out var heldPath)) PathMark(heldPath, s, _held);
+                // The nose, as a little winged W: not the aiming mark, which stays where the nose really points.
+                if (ProjectAhead(b.Forward.G(), out var n))
+                    DrawPolyline(new[] { n + new Vector2(-26, 0) * s, n + new Vector2(-12, 0) * s, n + new Vector2(-6, 8) * s, n, n + new Vector2(6, 8) * s,
+                        n + new Vector2(12, 0) * s, n + new Vector2(26, 0) * s }, new Color(Ink, Ink.A * _held), 2f, true);
+            }
             bool helpUp = Lab != null && Lab.ShowHelp && !Lab.Paused; // the flight test's help line has the top
             HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered());
 
