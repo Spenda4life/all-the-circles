@@ -102,7 +102,7 @@ bool ffaMode = argList.Count > 0 && argList[0] == "ffa";
 bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
-BotLevels.Default = 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
+BotLevels.Default = int.Parse(Environment.GetEnvironmentVariable("TRIAL_LEVEL") ?? "2"); // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
