@@ -164,13 +164,14 @@ namespace AllTheCircles.Arena
             return w;
         }
 
-        public static Result Fly(Bout b, Terrain terrain, bool hash = false)
+        public static Result Fly(Bout b, Terrain terrain, bool hash = false, Action<World> each = null)
         {
             var w = Build(b, terrain);
             var r = new Result();
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
+                each?.Invoke(w);
                 foreach (var e in w.Events)
                 {
                     if (e.Type == SimEventType.MissileLaunched && e.ActorId >= 0) r.Shots[w.Get(e.ActorId).Team]++;
