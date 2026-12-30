@@ -103,3 +103,12 @@ P12@G11 = S10 with: RR PlanKeep 0.0043, PlanWary 0.256, PlanLeaves 0.067 (holds 
 RX from the RX and mixed helpers; XR plan evolved against that rate jet (xr-plan-q); in team fights S9's RX numbers (TRX).
 V S10 65.8 ±2.9 of 900 (59.0 / 59.3 / 84.7 / 73.3), offensive:defensive 8:6; 2v2 60.5 ±6.6 of 200; 4v4 63.3 ±6.9 of 120. Against itself: collisions 6 of 240, rate jet's share 40 ±12.
 XR candidates v G11-mixed's rate jet, S6 and Gen1 (200 each): xr-plan-q 58.5, 87.5, 99.0; beat-mixed-xr2 48.5, 56.5, 95.5; xr-from-rx 52.0, 39.0, 89.0.
+
+## Rate v rate from fresh starts (17:00 UTC, bots-fresh-rr; stopped after one phase of 22 minutes to free a machine)
+- 37 starts: G11 with its RR plan numbers (plan.axes) swapped for older bots', its own other pairings', or 24 random draws (starts.py). 50 fights each v G11: S3/S4's 48, S6's 40, P3/P8's 40,
+  S5's 36, RX's 36, S7 to S9's 32, best random draw 32, most random draws under 10. A random start is a poor one: it never gets behind the enemy.
+- Four evolved at once, one core each (fresh.sh: plan.axes, step 0.12, foes G11 and rr phase 13, ARENA_POS 0.3), cut at round 23 to 40. Looks of 100 fights v G12: from S6's lines 62, from the RX
+  lines 54, S4's 41, random draw 41 (from 32 v G11, defensive 73% of the time: it still flies badly).
+- The best, tuned/fresh-rr1.txt, on fresh seeds, wins only: v G12 58.7 ±3.9 of 600, offensive:defensive 8:4, ground losses 2 in 600; against itself 0 collisions in 200; S4 100, S6 87, S9 71,
+  Gen1 99 (100 fights each). But v rr phase 13 (fresh-foe-rr13.txt) 43.0 ±6.9 of 200, so it is NOT the best rate v rate bot, only another good one: use it as a foe in the pool, or a start.
+- Not done: hands.axes from here, longer runs, 2v2 and 4v4, a second seed. So no answer yet to the stopping rule's question; one phase from an older bot's lines gets past G12 but not past phase 13.
