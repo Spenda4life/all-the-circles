@@ -191,7 +191,7 @@ namespace AllTheCircles.Sim
                 maxG = 9f;
             }
             if (AvoidCollision(w, me, ref desired)) maxG = 9f;
-            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG);
+            if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? SimConfig.BotShotSlow : SimConfig.SlowLevelShare);
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * SimConfig.BotDeepFloor);
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
@@ -216,6 +216,15 @@ namespace AllTheCircles.Sim
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>
+        /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which
+        /// else rolls the nose off a shot a second or two away (owner, 2026-12-30).
+        /// </summary>
+        private bool KeepsShot(World w, Aircraft me, Aircraft target) =>
+            Style.Tactics && target != null && Vector3.Distance(me.Position, target.Position) < SimConfig.BotShotSlowRange
+            && SimMath.Angle(me.Forward, Gunnery.Aim(me, target, out _)) < SimConfig.BotShotSlowCone * SimMath.Deg2Rad
+            && Autopilot.Room(w, me) > SimConfig.BotVerticalFloor;
 
         /// <summary>
         /// An enemy with a missile left is behind us with its nose nearly on us: the burner now is heat, and heat is a faster lock for it

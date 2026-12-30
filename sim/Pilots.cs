@@ -146,9 +146,10 @@ namespace AllTheCircles.Sim
         /// few seconds and pulls up early when it would pass too close to the ground; in a dive it also works out how much
         /// height a full pull-out costs at this speed and starts it in time. Near the ground <paramref name="maxG"/> is raised
         /// to the airframe's limit: a cruise or extend cap on the pull must never fly a jet into a hill. Close to needing a
-        /// pull-out a dive may get no steeper, and a slow jet low down unloads to get its speed back.
+        /// pull-out a dive may get no steeper, and a slow jet low down unloads to get its speed back. Under
+        /// <paramref name="slowest"/> (share of the best turn speed) a jet stops climbing, however high it is.
         /// </summary>
-        public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired, ref float maxG)
+        public static Vector3 ApplySafety(World w, Aircraft me, Vector3 desired, ref float maxG, float slowest = SimConfig.SlowLevelShare)
         {
             desired = SimMath.SafeNormalize(desired, me.Forward);
             float fullG = me.Body.Fbw.MaxG;
@@ -234,7 +235,7 @@ namespace AllTheCircles.Sim
             }
             if (me.Altitude > SimConfig.ServiceCeiling && desired.Y > 0) desired = Vector3.Normalize(SimMath.Flat(desired) + new Vector3(0, -0.1f, 0));
             // Too slow to climb: level off and let the speed come back.
-            if (me.Speed < me.BestTurnSpeed * 0.55f && desired.Y > -0.1f && worst > floor)
+            if (me.Speed < me.BestTurnSpeed * slowest && desired.Y > -0.1f && worst > floor)
                 desired = SimMath.SafeNormalize(SimMath.Flat(desired), me.Forward) + new Vector3(0, -0.2f, 0);
             // Slow and low: unload. At the alpha limit far under the best turn speed the drag is more than dry thrust, the
             // speed only bleeds, and a jet that hung there in a slow fight ended up mushing into a slope it couldn't out-climb

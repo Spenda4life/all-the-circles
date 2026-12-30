@@ -2479,3 +2479,15 @@ Protocol 55, replay version 38.
 Bots, 333 1v1s of each kind, before and after: rate jet's share unrestricted 55 / 56%, two circles 82 / 81%, one circle 33 / 33% (±6).
 
 Protocol 56, replay version 39.
+
+## 2026-12-30: A slow bot keeps a shot that is nearly on
+
+**Owner.** Asked why Bandit 1 left a clear shot at 2:53 of a 1v1, and whether the logic is sound; then yes to the fix.
+
+**What it was.** Not a tactic. The last rule of `Autopilot.ApplySafety` levels off any jet under 55% of its best turn speed. That speed grows with height (569 kt at 19,400 ft), so it came on at 313 kt, with 13,000 ft under the jet and no stall. The bot rolled off for a second and ended 50° off a shot that was 9° away. In 200 Hard 1v1s, one broke off an attack like it (the gun within 15° inside 1,100 m) in 24% of fights.
+
+**Decision (agent).** With the gun's lead within 15° of the nose inside 1,600 m (`BotShotSlowCone`, `BotShotSlowRange`) and 1,500 m over the ground (`BotVerticalFloor`), a bot levels off only under 40% (`BotShotSlow`). Every level, not the `Classic` yardstick. A wider cone (30°) won no more fights. In that fight, flown again with the person's stick as recorded, the gun is on 1.7 s later.
+
+It is about not looking foolish, not strength: on fresh seeds the changed bots won 203 of 400 1v1s and 104 of 200 2v2s against the old ones, and lost as many jets to the ground (3 to 3, 9 to 8).
+
+No protocol or replay version: bots fly on the host and a recording holds their stick.
