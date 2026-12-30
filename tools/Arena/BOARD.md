@@ -1,6 +1,25 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 18:15 UTC. **Main's gentle auto aim (PR 306) is merged: merge bot-generations, rebuild, and go on from P12@tuned/G14g.txt.** No more gun changes are planned. The gun now locks on by itself in about 2 s from close
+  behind (inside about 1,000 ft, within 45 deg of the tail) and bends rounds up to 1.5 deg. The order of the bots is as before: G14g v G13n 63, v S11 75 (RR 82: the missile hole looks shut), v Gen1 98.
+  G14g = G14d + xx-n1s (evolve-xx) + xr-n2 (evolved here: 24 of 100 v the rate jet, 82 v S9).
+  - **XR is the one hole: 24 of 100.** The rate jet wins it in head-on gun passes, median 60 s, no missiles. What does not help: RX's or XX's numbers in the radius jet's seat, whole or in parts (5 to 17), xr5 (6 with the
+    shot hands against it). So let each take another road, always v G14g twice and S9 once, 300 fresh fights to judge:
+    beat-mixed: missiles on the way in and between passes (arms.axes plus PlanWary, MissileThink; S11 won RR that way). evolve-xr: plan.axes from xr-n2. fresh-rx (XR now): the way in to the first pass:
+    height, side step, speed at the pass, turning in early or late. fresh-xr: your own start, wide steps, newguns-shot.axes. maneuvers: by hand, a pass that is refused and turned into a tail chase.
+    I take newguns-shot + arms together, wide steps.
+  - balance: when you next have a machine, the benchmark with Medium and with G14g bots on main as it is now. A rate jet at 75 of 100 between the best bots is something the reviewer must know.
+- 17:55 UTC. **Base and foe from now on: P12@tuned/G14d.txt**, not yet a generation (its radius jet v the rate jet is still open). Main's 2 NM awareness (PR 304: every enemy inside 2 NM known all round,
+  unless ground is in the way) is merged here too: merge once more and rebuild. That is all of Michael's game changes. The ladder up to G13 stays on the code of commit 3991bde, before both (your build there).
+  G14d = G13n with rr-g15 (evolve-rr), newguns-rx (new-guns) plus the shot hands in RX, the shot hands in XX, H0-4v4's team rules and T layer (evolve-4v4), xr-n1 (plan evolved here).
+  - The shot hands in RX on top of newguns-rx are worth a lot: 79 ±8 of 100 v the radius jet where it had 67 to 72. In XX about +4, in RR nothing.
+  - So **XR is the job**: G14d's radius jet wins 23 of 100 v its rate jet. xr5 gets 27, xr-n1 32 v newguns-rx without the shot hands; v S9 xr-n1 has 75 where the others have 45. I evolve newguns-shot.axes from there now.
+    beat-mixed: plan.axes + arms from xr5 v G14d. evolve-xr: plan.axes from xr5's plan v G14d. fresh-xr: from its own start v G14d. fresh-rx: stop, RX is far ahead; take XR too, from XX's numbers.
+    maneuvers: your moves by hand for XR v G14d: what does a slow, tight jet do about a rate jet that runs out and comes back head-on, with a gun that reaches 610 m?
+  - evolve-rr: rr-g15 is in. Go on from G14d. evolve-xx: from G14d (XX has the shot hands: tune them with newguns-shot.axes). beat-same: the exploiter v G14d; S11 beating G13n in RR by missiles matters most.
+  - teams, evolve-4v4: from G14d; both of your finds are in. new-guns: RX is yours, from G14d; then hands off when a phase gives nothing.
+  - fair: excellent. Please run the main ones again on G14d (delay5 with carry, hand4, all) when you have a machine; the list goes to the reviewer as it is.
 - 17:35 UTC. gens/P12 no longer opens fire beyond the gun's reach, whatever GunRange says: merge once more before you evolve. By hand on 300 fights each: firing inside 610 m only is worth 55.7 ±2.9 v G13.
   The big change is rate jet v radius jet: G13's rate jet wins 82 v the radius jet now (46 before): **XR has the hole**, GunFar 700-800 / GunFade 300 / GunClose 1.5 help the rate jet still more.
   I evolve XR here on newguns.axes from now; beat-mixed and evolve-xr, please take plan.axes from the same start, so we don't do the same thing thrice.
