@@ -1,0 +1,7 @@
+09:47 XX dropped: [85, 54, 50, 50] -> [77, 46, 48, 48] against Gen1 P3@tools/Arena/tuned/P3.txt P7@tools/Arena/tuned/P7.txt SELF (arms.axes)
+10:14 XX kept: [85, 46, 50, 50] -> [87, 48, 45, 54] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (arms.axes)
+10:17 XX note: round 2's numbers scored 48.3 +-2.7 of 600 fresh fights (from 30000) against tuned/P7.txt, so back to tuned/P7.txt
+10:41 XX kept: [83, 50, 47, 49] -> [88, 54, 47, 49] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (plan.axes)
+10:42 XX note: round 3's numbers scored 51.4 +-3.3 of 800 fresh fights (from 32000, both in P10) against S3's: not a gain. Next: P10 from S3, step 0.3, 24 people, 45 minutes
+11:30 XX kept: [94, 63, 58, 50, 50] -> [93, 60, 64, 56, 66] against Gen1 P3@tools/Arena/tuned/P3.txt P10@tools/Arena/tuned/P8.txt P10@tools/Arena/tuned/S3.txt SELF (plan.axes)
+11:33 XX note: now on S5 (P10). S5 with RR's plan numbers in XX scores 56.5 +-3.3 of 800 fresh fights against S5 (from 35000); with round 4's plan 51.0 +-4.1; with RX's 14. Going on from the first; pool S5, S5 with round 4's plan, S4, SELF; kept only if a point better over 1,800 fights
