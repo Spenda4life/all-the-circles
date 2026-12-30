@@ -842,3 +842,16 @@ RX.WSpeed=2.5180488
 RX.WStay=0.021742383
 RX.WThreat=3.0563352
 RX.YoYo=0.8536703
+# team fights stay as in G18
+TRX.BotNoHeadOn=0
+TRX.DefRange=0
+TRX.DodgeEarly=0.02637369
+TRX.DodgeMiss=16
+TRX.DodgeOver=1
+TRX.GroundLead=0.9646531
+TRX.GroundMiss=53.23259
+TRX.OverRoom=100
+TRX.PlanNoHeadOn=0
+TRX.Rate.PointBlank=750
+TRX.ShotRollFrom=1.4416075
+TRX.ShotRollFull=4.2309318

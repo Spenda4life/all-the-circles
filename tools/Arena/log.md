@@ -199,3 +199,15 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+
+### H line, rate jet v radius jet: no head-on gun, and it wins more (helper bots-fresh-rx, 22:10 UTC)
+**tuned/G18-rxh.txt = G18 with new RX lines (tuned/H-rx1.txt: the same on H0).** RX.BotNoHeadOn=60, DodgeMiss 21, DodgeEarly 0.09 (H-rx1's), so it is no chicken. The TRX lines hold G18's values: 2v2 is G18 fight for fight.
+- V G18's radius jet, 600 fresh fights (block 5,600,000): **89.2, G18's own rate jet 55.2.** Ground losses 2, collisions 0; 12 lost to SAMs, 48 won by them (counted as wins). Median fight about 210 s.
+- How it kills (300 other fights v G18, `advantage`): 85 from behind, 132 from the side, 0 head on; G18's own: 0, 1 and 136. Time offensive:defensive 2:6 %, G18's 0:0; inside 3 km 215 s a fight against 27. So it does not sit on
+  the tail: it is chased more than it chases, and shoots as the other one crosses.
+- New code, off by default (30 fights each pairing the same as before): PlanNoHeadOn. H0's look ahead still flew for head-on shots the gun would not take; now it counts none of its own there, and doesn't aim there.
+  Alone, untuned, it wins no more (9 v G18) but between two H0 it takes the rate jet's gun kills from 3 to 37 of 120.
+- Evolved 26 min on the mix of all generations (`breed` with "draw 6"), ARENA_POS 0.3. The board's missile defence numbers for RX were not touched.
+- V every earlier generation, this then G18, 120 each (±4 to 8): Gen1 100 100, P3 100 99, S3 98 100, S4 98 97, S5 92 88, S6 95 91, S7 93 95, S8 95 97, S9 93 97, S10 94 96, G11 94 95, G12 94 93, G13n 94 93, G16 92 89, G17 91 89.
+  **It fails rule 2 on G14: 76.3 ±4.9 against 93.3 ±2.7 (300 each).** G15 80.7 against 81.7. Those fights drag on: SAMs end 124 of 300 v G14 and 117 v G15.
+  S9 is 4 under, inside the noise of 120. Not flown: 4v4, everyone.py's full table, the new missile rule (PR 312).
