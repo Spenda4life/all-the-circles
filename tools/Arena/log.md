@@ -116,3 +116,13 @@ P12@G11 passes all three rules. Offensive:defensive % of the time within 3 km in
 - V every earlier generation, 402 fights each on the same seeds, G11 then S10: P3 96.8, 93.8; S3 93.8, 86.6; S4 96.3, 93.8; S5 82.6, 84.3; S6 89.1, 81.1; S7 83.3, 75.4;
   S8 84.3, 77.9; S9 77.1, 66.4 (±2 to 4).
 - In XX it looked weaker than S10 v S5 (71 v 81) and S3 (87 v 93), on 134 fights each. 600 fresh fights each: v S5 84.2 and 82.5, v S3 90.7 and 93.3 (±2 to 3). No hole.
+
+## Radius v radius from fresh starts (17:00 UTC, helper bots-fresh-xx; stopped early to free the machine)
+No gain, and no verdict either: the question "does another start end somewhere better?" is still open. One evolution of five was flown, for one phase of three.
+- fresh.py flew 103 starts v G11 (80 fights each): other pairings' numbers, older XX lines, 40 random sets, 40 far from G11 (sigma 0.3 of each range). All kept G11's dodge and ground numbers.
+  No purely random set was among the best 25 (36 or more of 100). Best of 80 fights flatters: 53.8 (S6's RR lines) became 41.3 on 160 fresh fights.
+- The best starts again v G12, 160 fights each (from 4000; ±6 to 8): g11-rr (G11's RR lines flown in XX) 48.8, S12-xr4's RR lines 46.9, far33 44.4, far20 41.9, P12's defaults with S3's plan 41.9,
+  S6-rr 41.3, S7's XX 39.4, G12's RR lines 34.4, far6 31.9.
+- far33, plan.axes, step 0.2, 18 min against G12 twice and S6, SAM, CRASH and MIDAIR 0.5, no POS: 46.8 ±5.1 of 400 fresh v G12 (from 70000), from 44.4 ±7.6: no clear change. Offensive:defensive
+  went from 10:1 to 4:2, ground losses 6:5, 6 mid-airs in 400. Not flown against itself or older generations.
+- To go on: islands.sh, from tuned/xx-fresh-g11-rr.txt (hardly begun), xx-fresh-S12-xr4-rr.txt, xx-fresh-far33-a.txt. The confirming block 3,100,000 is unused.

@@ -8,6 +8,6 @@ for s in "$@"; do
   { echo "gen P12"; echo "start $s"; echo "against $FOE $FOE $OLD"; echo "jets $JETS"; echo "people 16"; echo "seeds 5"; echo "seed0 $seed"; echo "minutes $min"; echo "step $step"; echo "out $o"
     grep -v '^#' tools/Arena/tuned/$axes.axes | grep . | sed "s/^/x $JETS./"; } > ${o%.txt}.spec
   ARENA_SAM=0.5 ARENA_CRASH=0.5 ARENA_MIDAIR=0.5 dotnet $D tune ${o%.txt}.spec > ${o%.txt}.out 2>&1
-  echo "$(date +%H:%M) $(basename $o) $(grep round ${o%.txt}.out | awk 'NR%8==1{printf "%s ",$5}')"
+  echo "$(date +%H:%M) $(basename $o) $(grep round ${o%.txt}.out | awk 'NR%8==1{printf "%s ",$6}')"
   dotnet $D vs P12@$o $FOE --jets $JETS --seeds 200 --from ${CHECK:-70000} | sed -n '1p;3,4p'
 done
