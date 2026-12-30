@@ -210,6 +210,12 @@ namespace AllTheCircles.Arena
                 if (jets is null or "RR") Pair(0, 0);
                 if (jets is null or "XX") Pair(1, 1);
                 if (jets is null or "RX") Pair(0, 1); // A flies the rate jet in the first, the radius jet in the second
+                if (jets is "R>X" or "X>R") // A only in the one jet, from both seats
+                {
+                    int mine = jets == "R>X" ? 0 : 1;
+                    to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
+                    to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
+                }
             }
             else
             {
