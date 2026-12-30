@@ -70,8 +70,8 @@ namespace AllTheCircles.Sim
     public sealed class MissileDef
     {
         public string Name = "missile";
-        public float LaunchMass = 86f;     // kg
-        public float RailDrag = 0.0004f;   // drag coefficient each one adds to the jet while it hangs on its rail
+        public float LaunchMass = 86f;     // kg, for its own flight: on the jet a missile weighs nothing (Aircraft.UpdateStores)
+        public float RailDrag = 0f;        // drag coefficient each bomb adds to the jet; missiles add none
         public float Propellant = 27f;     // kg, burnt evenly over BurnTime
         public float BurnTime = 5.5f;      // s
         public float Thrust = 9000f;       // N
