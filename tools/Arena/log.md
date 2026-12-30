@@ -243,3 +243,13 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
+### Round 2 on G18 (helper bots-evolve-rx): the close missile and its counter, four numbers by hand
+- weigh.axes in RX (18 numbers: what the look ahead weighs, and how much more when winning or losing; 20 min, step 0.12, MIX): dropped, mean of the 23 foes 87.6 to 85.8. A clear no.
+- G18's rate jet v its own radius jet loses mostly to missiles (600, 5,310,000: 126 by gun, 146 by missile), from beat-mixed's missile at 750 m. The counter and the better shot, in <pairing>.<jet>:
+  PreKeep 10 to 20 (pairs kept burning before a launch; 25 and up the same as each other), PreRange 1,500 to 2,000, PreLock 20 to 8 (start on the lock an enemy can shoot from), PointLock 20 to 10 (the shot inside 750 m goes at a lock of 10).
+  One at a time in RX, 300 each: base 58.7, PreKeep 20 71.3, PointLock 10 65.3, PreRange 2,500 alone 43.3, 1,000 44.7, PreKeep 4 37.0, FightOn 0 57.7, PointBlank 500 58.7, 1,000 59.7. Without PreLock 8 the enemy's lock-10 shot gets through (60.7 to 77.7 with it).
+- **tuned/G18-close10.txt** (RX and XR), 600 fresh fights each v G18: RX 54.0 ±4.1 to **86.2 ±2.7**, XR 44.2 ±4.2 to **64.7 ±3.9**; collisions 10 to 3 and 9 to 4. Itself v itself: rate jet 72.5 ±3.5 of 600 (54 for G18), 5 collisions, 0 ground.
+- **tuned/G18-close10rr.txt** = that + the same in RR (with PointBlank 750, which RR hadn't): RR v G18 **59.0 ±3.6** of 600; v itself 26 collisions and 10 jets in the ground in 600 (G18 20 and 16). 200 each, G18 then this: S10 79.0 / 78.5, G17 50.0 / 63.5, S9 94.5 / 93.0.
+- XX, the same four: 52.0 ±3.6 of 400, not proven, not in the file.
+- everyone.py, 35 seeds from 5,330,000, G18-close10 (RX and XR only): worst v P3 to S6 -0.5, -2.9 (S3), 0, -0.9, -0.5; +2 to +4 v G14 to G17; Gen1 100. S3 and S5 in XR looked bad on 35 seeds (43 v 63, 66 v 77), but on 200 fights each 58.0 v 57.0 and 88.5 v 87.0.
+- Not flown: teams (T layers), the game's two-missile flare test (nothing about flaring at a missile in the air changed), and the new missile rule of PR 312, where these four numbers must be found again.
