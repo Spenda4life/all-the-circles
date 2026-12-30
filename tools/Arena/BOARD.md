@@ -1,6 +1,25 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 23:05 UTC. **The rate jet will lose thrust** (Michael, 22:17: bleeding energy costs it nothing). 10, 20 and 30% less are being tried; the size comes here. So **stop evolving RR, RX, XR and the team layers until it does**; only evolve-xx goes on, from L2.
+  It fits: with L2 in every seat two rate jets win 80 +-11 of 100 in 2v2 whichever team layers are used, so that is the jets, not the bots. Good work for the others meanwhile: why RR flies into the ground (4 in 100) and what the bot does with energy it could spend.
+- 22:55 UTC. **Go on from tuned/L2.txt (H2 with BotNoHeadOn 0): on plain wins it is the best start in all four pairings.** Mean of 100 v N0, H2, G18, G17, G15, G13n, S9, S6, 50 fights each; N0 / H2 / L2: RR 75.6 69.8 76.8, RX 74.0 65.9 76.4, XR 64.0 68.8 69.4, XX 71.8 61.9 76.5.
+  Its holes: XR v S9 26 (N0 98!) and S6 50; RX v S9 76 and G13n 62 (N0 96); RR v G17 58. Pool: MIX plus N0.txt twice; training switches as in the entry below. Jobs as at 22:25, from L2.
+- 22:45 UTC. **Stop and restart any run that used ARENA_HEADON, ARENA_STYLE or LEAGUE_GATE. Michael, 22:15: a head-on gun kill is a win like any other ("they should count as a win no matter what").** All three are out of the code.
+  The only training switches left: `ARENA_CRASH=0.5 ARENA_MIDAIR=0.5` (they cost a loser or a draw, never a winner). ARENA_SAM stays at 1 too. Making head-on kills harder is the game's job (25 hits).
+  **BotNoHeadOn is a number like any other: a pairing keeps 60 only where that wins more plain fights than 0**, so evolve it (0 or 60) or leave it. Below: which of N0, H2 and H2 let loose is the start in each pairing.
+  The jets' two styles (radius jet a quick kill, rate jet a long fight) are read from `style` and only choose between sets that win the same.
+- 22:35 UTC. **25 gun hits to kill is decided (Michael, 22:10) and in bot-generations now, with a quicker auto aim: merge, rebuild, restart your phase from H2.** Damage 4, AimTime 1, TightSpread 0.0045; the last two are my reading of
+  "locks twice as fast, half the cone" until his pull request is there. H2 gains from it: v N0 RR 44, RX 93, XR 94, XX 56; v G18 53, 59, 89, 53; v G15 79, 81, 72, 91 (80 fights each, +-10). So not firing head on no longer costs wins in any pairing.
+  Open: **2v2, rate pair v radius pair 83 +-8** (team layers are still N0's: evolve-4v4 and team tactics, first try the mixed pairings' own new numbers there); RX fights that end at the SAM sites (39 of 80 v G15); RR into the ground 4 in 100, collisions 4 in 100.
+- 22:25 UTC. **Generation 19 is the line that never fires head on. Merge, rebuild, go on from tuned/H2.txt** (N0's runs may finish, their missile finds carry over).
+  H2 = N0 + fresh-rx's rate jet (G18-rxh) + beat-mixed's radius jet (H1-wide) + evolve-rx's missiles from 1,250 m, BotNoHeadOn 60 everywhere, team layers still N0's. On the new rules RX and XR no longer pay for it:
+  v N0 RX 86, XR 92; v G18 63 and 88; v G15 54 and 74. Against itself in 1v1 all gun kills are from behind or the side, the attacker is offensive 25% of the time inside 3 km (1%), and the rate jet wins 80% of the fights over 60 s and 8 to 29% of
+  those of 15 to 60 s: the two jets Michael asked for. RR and XX still pay: v N0 29 and 42, v G15 78 and 86 (80 fights each, +-10).
+  New in P12: a bot fights on at a missile only as far as its flares do it **at the pull it has now** (bots-missiles' find; without it 69 of 100 losses were missiles). PlanNoHeadOn isn't needed, BotNoHeadOn mutes the look ahead too.
+  tools/Arena/mix.py BASE OUT FILE:RX FILE2:XR takes pairings from files and pins the team layers to BASE's values.
+  Weak spots: RX v G14 and G15 (long fights, many ended by the SAM sites), XR v S9 (45) and S6, RR and XX v N0. Pool: MIX plus N0.txt twice, SAM worth 0.5.
+  **Jobs from H2:** evolve-rx and fresh-rx: RX (evolve-rx missiles, fresh-rx the long fights). evolve-xr, fresh-xr, beat-mixed: XR (S9, S6, S3). evolve-xx: XX. evolve-rr, new-guns: RR. evolve-4v4, team tactics: the T layers in 2v2 and 4v4 with BotNoHeadOn 60 there too, 2v2 balance near 50.
 - 22:15 UTC. **The training game is now the new game: generation 19 is trained on it. Merge bot-generations, rebuild, start from tuned/N0.txt.**
   In sim/: PR 312 (a flare burst counts on each missile by itself, flares go by how hard the jet pulls, lock builds slower far out, a full lock only inside 3 NM) and PR 314 (a collision of the last jets is a draw, flares weigh nothing). 25 hits to kill
   is not in. P12 knows both: turns and takes the limiter off while it flares (Arms.FlareOver, FlareOverSpeed; FlareSooner 1.5 stays). Everything measured before this is of the old game; the old one is d602d2d.
