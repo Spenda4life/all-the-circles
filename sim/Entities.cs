@@ -271,6 +271,8 @@ namespace AllTheCircles.Sim
         /// missile made any other way (tests, the harness) starts at this.
         /// </summary>
         public float Lock = 100f;
+        /// <summary>The flare burst on this missile (<see cref="World.FlareChunks"/>): its pairs so far, and the world's time at the last.</summary>
+        public float Burst, BurstAt;
         public bool Detected;      // the target's team knows it is there
 
         public bool Tracking => Track != TrackKind.None;
