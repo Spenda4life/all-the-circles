@@ -23,3 +23,4 @@
 15:09 XX kept: [54, 52, 54, 47] -> [61, 55, 66, 54] against P12@tools/Arena/tuned/xx-s11-dodge20.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/S9.txt SELF (plan.axes)
 15:15 XX counted from here (Gen1 final). Plan phase of 15:09 = xx-p1: v S10 61.5 +-3.7 of 600 (from 62000), v xx-h3 57.7 +-3.9 of 600; ground losses 8 of 600 (S10 14), offensive:defensive 5:3, mid-airs against itself 6 of 400; S10 with its XX in 4v4 v S10 47.5 +-5.8 of 200
 15:15 XX PlanReserve (P12, new): 450 and 700 are level with xx-p1 (50.3 +-2.1, 49.5 +-2.3 of 600), ground losses 12 and 8 of 1,200. On with 600: arms, hands, plan; pool S10, xx-h3, xx-p1, SELF; ARENA_SAM, CRASH, MIDAIR 0.5, POS 0.3
+15:42 XX kept: [55, 56, 53, 50] -> [61, 54, 53, 52] against P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/xx-h3.txt P12@tools/Arena/tuned/xx-p1.txt SELF (arms.axes)
