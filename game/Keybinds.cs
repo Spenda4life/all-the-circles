@@ -103,7 +103,7 @@ namespace AllTheCircles.Game
             Def(Bind.ZoomIn, look, "Zoom in (wheel too)", Screen.Fly | Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadUp);
             Def(Bind.ZoomOut, look, "Zoom out (wheel too)", Screen.Fly | Screen.Tsd | Screen.Dead | Screen.Debrief, no, no, PadButton.DpadDown);
             Def(Bind.Gun, fight, "Gun (designates on the large TSD)", Screen.Fly | Screen.Tsd, M(MouseButton.Left), no, PadButton.A);
-            Def(Bind.Missile, fight, "Missile", Screen.Fly | Screen.Tsd, M(MouseButton.Right), no, PadButton.B);
+            Def(Bind.Missile, fight, "Missile / bomb", Screen.Fly | Screen.Tsd, M(MouseButton.Right), no, PadButton.B);
             Def(Bind.Flares, fight, "Flares (hold for a stream)", Screen.Fly | Screen.Tsd, K(Key.E), no, PadButton.LT);
             Def(Bind.NextTarget, fight, "Designate the next target", Screen.Fly | Screen.Tsd, K(Key.Tab), no, PadButton.RB);
             Def(Bind.LookAtTarget, fight, "Lock the view on the target", Screen.Fly, K(Key.V), no, PadButton.R3);

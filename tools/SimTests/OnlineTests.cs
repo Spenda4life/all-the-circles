@@ -512,13 +512,13 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
-        /// Friends attack the airfield over a bad link, one of them from a second address after a crash, to its destruction by missiles
+        /// Friends attack the airfield over a bad link, one of them from a second address after a crash, to its destruction by bombs
         /// and guns. Every end agrees all along who defends, where the field is and how it does, and on how it ended.
         /// </summary>
         [Test]
         public void AnAirfieldMatchOverABadLinkEndsTheSameOnEveryEnd()
         {
-            Tuning.Import("Airfield.Health per attacker = 110"); // the host's value: missiles alone don't do it
+            Tuning.Import("Airfield.Health = 130"); // the host's value: their two bombs alone don't do it
             try
             {
                 using var s = new Session(3, lag: 0.08f, loss: 0.05f, duplicate: 0.05f, reorder: 0.05f);
@@ -552,7 +552,7 @@ namespace AllTheCircles.Tests
                         var g = c.World.Airfield;
                         Assert.That((g.Team, g.Position, g.MaxHealth), Is.EqualTo((0, s.World.Airfield.Position, s.World.Airfield.MaxHealth)));
                         if (truth.TryGetValue(c.Net.SnapshotTick, out float then)) worst = Math.Max(worst, Math.Abs(g.Health - then));
-                        shots = Math.Max(shots, c.World.Missiles.Count(m => m.Homing(World.FirstGroundId)));
+                        shots = Math.Max(shots, c.World.Missiles.Count(m => m.IsBomb && m.TargetId == World.FirstGroundId));
                         foreach (var b in c.World.Bullets) { clientRounds++; Assert.That(b.Position.Y, Is.GreaterThanOrEqualTo(0f)); }
                     }
                 }
@@ -566,10 +566,11 @@ namespace AllTheCircles.Tests
                     for (int i = 0; i < told.Length; i++) if (told[i] == 0 && s.ClientEvents[i].Any(e => e.Type == SimEventType.MatchOver)) told[i] = s.Now - over;
                 }
                 var events = s.HostEvents.Where(e => World.IsGround(e.TargetId)).ToList();
-                TestContext.WriteLine($"REPORT airfield over a bad link: {s.World.Time:0} s, {events.Count(e => e.Type == SimEventType.MissileHit)} missiles and {events.Count(e => e.Type == SimEventType.GunHit)} rounds hit it; " +
-                    $"clients' health off by at most {worst:0.000}, saw {shots} missiles after it at once, told of the end after {string.Join(", ", told.Select(t => $"{t:0.00}"))} s; at most {s.MaxDown} B a packet");
+                TestContext.WriteLine($"REPORT airfield over a bad link: {s.World.Time:0} s, {events.Count(e => e.Type == SimEventType.BombBurst)} bombs and {events.Count(e => e.Type == SimEventType.GunHit)} rounds hit it; " +
+                    $"clients' health off by at most {worst:0.000}, saw {shots} bombs falling at once, told of the end after {string.Join(", ", told.Select(t => $"{t:0.00}"))} s; at most {s.MaxDown} B a packet");
                 Assert.That(back, Is.True, "the friend who crashed is back in it");
                 Assert.That(events.Count(e => e.Type == SimEventType.GunHit), Is.GreaterThan(10), "guns too");
+                Assert.That(events.Count(e => e.Type == SimEventType.BombBurst), Is.GreaterThan(0), "bombs");
                 Assert.That(shots, Is.GreaterThan(0));
                 Assert.That(clientRounds, Is.GreaterThan(100));
                 Assert.That(worst, Is.LessThan(0.01f));

@@ -1490,7 +1490,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>
-        /// Stick and throttle go straight to the flight computer. Weapons (rebindable, see Keybinds): A or left mouse guns, B or right mouse missile,
+        /// Stick and throttle go straight to the flight computer. Weapons (rebindable, see Keybinds): A or left mouse guns, B or right mouse missile (a bomb with the enemy base designated),
         /// LT or E (held) flares. On the large TSD the gun is off, as its button picks bandits there; the rest works.
         /// </summary>
         private void ReadPlayerInput()
@@ -1547,7 +1547,7 @@ namespace AllTheCircles.Game
                 var pos = e.Position.G();
                 var target = World.Get(e.TargetId);
                 var ground = World.GetGround(e.TargetId);
-                if (ground != null && _field != null && e.Type != SimEventType.GroundKill) pos = _field.Struck(pos, World.Get(e.ActorId)?.Position.G());
+                if (ground != null && _field != null && e.Type == SimEventType.GunHit) pos = _field.Struck(pos, World.Get(e.ActorId)?.Position.G());
                 // What it says on the player's HUD: the same rule the debrief replays it by.
                 var news = HudNews.Of(e, Player.Id, target != null ? target.Alive : ground != null && ground.Alive);
                 AddFeed(news.Feed);
@@ -1562,8 +1562,8 @@ namespace AllTheCircles.Game
                     case SimEventType.GroundKill:
                         _fieldFell = true;
                         break;
-                    case SimEventType.MissileHit when ground != null:
-                        _field?.MissileHit(pos);
+                    case SimEventType.BombBurst:
+                        _field?.BombBurst(pos);
                         break;
                     case SimEventType.GunHit when ground != null:
                         _field?.RoundHit(pos);
@@ -1627,12 +1627,13 @@ namespace AllTheCircles.Game
                 seen.Add(m.Id);
                 if (!_missileViews.TryGetValue(m.Id, out var mv))
                 {
-                    mv = Visuals.BuildMissile(m.Id);
+                    mv = m.IsBomb ? Visuals.BuildBomb(m.Id) : Visuals.BuildMissile(m.Id);
                     _worldRoot.AddChild(mv);
                     _missileViews[m.Id] = mv;
                 }
                 mv.Position = m.PrevPosition.G().Lerp(m.Position.G(), _alpha);
                 mv.Quaternion = Conv.Look(m.Velocity.G());
+                if (m.IsBomb) continue;
                 Visuals.ShowFlame(mv, m.MotorBurning, Cam.Position);
                 _fx.Smoke.LayRocket(m.Id, m.MotorBurning, mv.Position + mv.Quaternion * Vector3.Back * 1.6f, frozen ? 0f : dt);
             }
@@ -1756,10 +1757,10 @@ namespace AllTheCircles.Game
         /// <summary>The screenshot run's pilot over the airfield: hands off, the gun if asked.</summary>
         private sealed class PosedPilot : IPilot
         {
-            public bool Fire;
+            public bool Fire, Bomb;
             public int Pick = -1;
             public void Think(World world, Aircraft self, float dt, ref ControlInput input) =>
-                input = new ControlInput { Throttle = 0.5f, FireGun = Fire, Designated = Pick + 1 };
+                input = new ControlInput { Throttle = 0.5f, FireGun = Fire, FireMissile = Bomb, Designated = Pick + 1 };
         }
 
         /// <summary>Puts our jet <paramref name="off"/> (m: along the runway, to its right; turned about the field if a hill is in the way) from the airfield and this high over it, nose on it.</summary>
@@ -1787,8 +1788,9 @@ namespace AllTheCircles.Game
         }
 
         private int _posed = -1;
+        private double _bombBurst;
 
-        /// <summary>--shot with --airfield: the menu, the field from 2.5 km and in a gun run, the TSD, the damage, its end and the results, then a defender's start.</summary>
+        /// <summary>--shot with --airfield: the menu, the field from 2.5 km and in a gun run, a bomb going off, the TSD, the damage, its end and the results, then a defender's start.</summary>
         private void RunFieldShots(float dt)
         {
             _shotClock += dt;
@@ -1797,8 +1799,8 @@ namespace AllTheCircles.Game
             // Without a graphics card drawing is what takes the time: only the frames up to a picture are drawn.
             RenderingServer.RenderLoopEnabled = _shot switch
             {
-                5 => _shotClock > 12.2, 6 => KillCamOfField && _killCamClock > 1f, 7 or 11 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
-                1 or 8 => _shotClock > 1.7, _ => _shotClock > 0.9,
+                6 => _shotClock > 12.2, 7 => KillCamOfField && _killCamClock > 1f, 8 or 12 => Phase == Phase.Over && !KillCamOn && _shotClock > 0.7,
+                1 or 9 => _shotClock > 1.7, 4 => _shotClock > 0.5, _ => _shotClock > 0.9,
             };
             switch (_shot)
             {
@@ -1812,7 +1814,7 @@ namespace AllTheCircles.Game
                     break;
                 case 1: if (_shotClock > 2.0) Save("attack-start"); break;
                 case 2:
-                    if (first) PoseOverField(-1500f, -2000f, 700f, false);
+                    if (first) PoseOverField(-1500f, -2000f, 700f, false, 470f);
                     if (_shotClock > 1.2) Save("field-designated");
                     break;
                 case 3:
@@ -1820,25 +1822,31 @@ namespace AllTheCircles.Game
                     if (_shotClock > 1.4) Save("gun-run");
                     break;
                 case 4:
+                    if (first) { PoseOverField(-900f, -1000f, 450f, false, 250f); ((PosedPilot)Player.Pilot).Bomb = true; _bombBurst = -1.0; }
+                    if (_bombBurst == -1.0 && World.Missiles.Count > 0 && World.Missiles[0].Position.Y < World.Airfield.Position.Y + 220f) { PoseOverField(-900f, -1000f, 450f, false, 0f, 550f); _bombBurst = -2.0; } // it goes off behind a jet that flies on: look back at it
+                    if (_bombBurst == -2.0 && World.Missiles.Count == 0) _bombBurst = _shotClock;
+                    if (_bombBurst > 0.0 && _shotClock > _bombBurst + 0.35) Save("bomb"); else if (_shotClock > 30.0) { GD.Print("[shot] no bomb went off"); GetTree().Quit(1); }
+                    break;
+                case 5:
                     if (first) { PoseOverField(-6000f, -7000f, 1500f, false); SetTsdLarge(true); }
                     if (_shotClock > 1.0) { Save("tsd-large"); SetTsdLarge(false); }
                     break;
-                case 5:
+                case 6:
                     if (first) { PoseOverField(-3500f, -4500f, 1300f, false); World.Airfield.Health = 0.42f * World.Airfield.MaxHealth; }
                     if (_shotClock > 12.0 && _shotClock < 12.0 + 1.01 * dt) { double t = _shotClock; PoseOverField(-250f, -650f, 130f, false, 130f, -150f); _shotClock = t; }
                     if (_shotClock > 12.5) Save("damaged");
                     break;
-                case 6:
+                case 7:
                     if (first) { PoseOverField(-200f, -700f, 200f, true); World.Airfield.Health = 0.3f; }
                     if (KillCamOfField && _killCamClock > 1.3f) Save("destroyed");
                     else if (_shotClock > 20.0) { GD.Print($"[shot] the field did not fall: {Phase}, health {World.Airfield.Health}, our jet {(Player.Alive ? "up" : Player.DeathCause)}, {World.Winner}"); GetTree().Quit(1); }
                     break;
-                case 7: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("round-over"); break;
-                case 8:
+                case 8: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("round-over"); break;
+                case 9:
                     if (RoundBreak) { _shotClock = 0; break; } // the game goes on to the second round by itself
                     if (_shotClock > 2.0) Save("defend-start");
                     break;
-                case 9: // the carrier group, from low over its quarter
+                case 10: // the carrier group, from low over its quarter
                     if (first)
                     {
                         Player.Pilot = new PosedPilot();
@@ -1852,10 +1860,10 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 1.0) Save("carrier-group");
                     break;
-                case 10: // the whole island
+                case 11: // the whole island chain
                     if (first)
                     {
-                        Player.Body.Reset(new System.Numerics.Vector3(-6500f, 3000f, -8500f), new System.Numerics.Vector3(6500f, -2300f, 8500f), 200f);
+                        Player.Body.Reset(new System.Numerics.Vector3(3800f, 2200f, -6200f), new System.Numerics.Vector3(-3800f, -1700f, 6200f), 200f);
                         Player.PrevPosition = Player.Position;
                         Player.PrevRotation = Player.Rotation;
                         _chase.Reset(Player.Rotation.G());
@@ -1863,7 +1871,7 @@ namespace AllTheCircles.Game
                     }
                     if (_shotClock > 1.0) { Save("island"); World.TimeLimit = World.Time; }
                     break;
-                case 11: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
+                case 12: if (KillCamOn) _shotClock = 0; else if (Phase == Phase.Over && _shotClock > 1.0) Save("results"); break;
                 default: GetTree().Quit(); break;
             }
         }

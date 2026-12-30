@@ -77,7 +77,7 @@ namespace AllTheCircles.Sim.Net
         public Flight.FlightBody.ControlState Controls;
         public float Power, Health, GunHeat;
         public bool GunOverheated;
-        public int Missiles, Flares, Kills, Rounds;
+        public int Missiles, Bombs, Flares, Kills, Rounds;
         public int LockTargetId;
         public float Lock, Heat;
         public bool LockInRange;
@@ -93,7 +93,7 @@ namespace AllTheCircles.Sim.Net
                 Rotation = a.Rotation, Controls = a.Body.Controls,
                 Power = a.Body.Power, Health = a.Health, GunHeat = a.GunHeat,
                 GunOverheated = a.GunOverheated,
-                Missiles = a.Missiles, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
+                Missiles = a.Missiles, Bombs = a.Bombs, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
                 LockTargetId = a.LockTargetId, Lock = a.Lock, Heat = a.Heat, LockInRange = a.LockInRange,
                 AckInputTick = ack,
             };
@@ -112,6 +112,7 @@ namespace AllTheCircles.Sim.Net
             a.GunHeat = GunHeat;
             a.GunOverheated = GunOverheated;
             a.Missiles = Missiles;
+            a.Bombs = Bombs;
             a.Rounds = Rounds;
             a.Flares = Flares;
             a.UpdateStores();
@@ -250,7 +251,7 @@ namespace AllTheCircles.Sim.Net
             {
                 w.Missiles.Add(new Missile
                 {
-                    Id = s.Id, Def = WeaponDefs.MissileOf(s.ShooterId), ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
+                    Id = s.Id, Def = WeaponDefs.MissileOf(s.ShooterId, s.Track == TrackKind.Bomb), ShooterId = s.ShooterId, Team = s.Team, TargetId = s.TargetId,
                     TrackId = s.TrackId, Track = s.Track, Position = s.Position, PrevPosition = s.Position, Velocity = s.Velocity,
                     Age = s.Age, Detected = s.Detected, Lock = s.Lock,
                 });
@@ -320,7 +321,7 @@ namespace AllTheCircles.Sim.Net
             {
                 bool full = forId < 0 || a.Id == forId;
                 w.U8(a.Id);
-                w.U8((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0) | (full ? 8 : 0));
+                w.U8((a.Alive ? 1 : 0) | (a.GunOverheated ? 2 : 0) | (a.LockInRange ? 4 : 0) | (full ? 8 : 0) | Math.Clamp(a.Bombs, 0, 15) << 4);
                 if (full) WriteFull(w, a);
                 else WritePacked(w, a);
             }
@@ -493,7 +494,7 @@ namespace AllTheCircles.Sim.Net
             {
                 var a = new AircraftState { Id = r.U8() };
                 int bits = r.U8();
-                a.Alive = (bits & 1) != 0; a.GunOverheated = (bits & 2) != 0; a.LockInRange = (bits & 4) != 0;
+                a.Alive = (bits & 1) != 0; a.GunOverheated = (bits & 2) != 0; a.LockInRange = (bits & 4) != 0; a.Bombs = bits >> 4;
                 if ((bits & 8) != 0) ReadFull(ref r, ref a);
                 else ReadPacked(ref r, ref a);
                 s.Aircraft.Add(a);

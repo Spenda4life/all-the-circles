@@ -33,7 +33,14 @@ namespace AllTheCircles.Sim
                     if (did && !done) n.Toast = "KILL";
                     break;
                 case SimEventType.MissileHit:
-                    n.Hit = did && (targetAlive || World.IsGround(e.TargetId)); // the hit circle, no HIT text (owner's ask, 2026-12-21)
+                    n.Hit = did && targetAlive; // the hit circle, no HIT text (owner's ask, 2026-12-21)
+                    break;
+                case SimEventType.BombDropped:
+                    if (did) n.Feed = e.Text;
+                    break;
+                case SimEventType.BombBurst:
+                    if (did) n.Feed = $"Your {e.Text}";
+                    n.Hit = did && e.TargetId >= 0;
                     break;
                 case SimEventType.GroundKill:
                     n.Feed = e.Text;

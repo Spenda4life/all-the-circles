@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AllTheCircles.Sim
 {
     /// <summary>How an event's mark looks on the debrief's timeline: one shape per kind (issue #138).</summary>
-    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow, Block }
+    public enum MarkShape { Tick, Triangle, Diamond, Ring, Dot, Square, Cross, Star, Flag, Break, HollowDiamond, Plus, Arrow, Block, DownTriangle, Burst }
 
     /// <summary>One line of the event log: time, who, what.</summary>
     public readonly struct DebriefLogLine
@@ -50,6 +50,8 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => MarkShape.Square,
             DebriefEventKind.Kill => MarkShape.Cross,
             DebriefEventKind.Collision => MarkShape.Star,
+            DebriefEventKind.BombDrop => MarkShape.DownTriangle,
+            DebriefEventKind.BombBurst => MarkShape.Burst,
             DebriefEventKind.GroundKill => MarkShape.Block,
             DebriefEventKind.Dropped => MarkShape.Break,
             DebriefEventKind.BotTakeover => MarkShape.HollowDiamond,
@@ -69,6 +71,8 @@ namespace AllTheCircles.Sim
             DebriefEventKind.FlaresEmpty => "out of flares",
             DebriefEventKind.Kill => "kill",
             DebriefEventKind.Collision => "mid-air",
+            DebriefEventKind.BombDrop => "bomb",
+            DebriefEventKind.BombBurst => "bomb burst",
             DebriefEventKind.GroundKill => "target destroyed",
             DebriefEventKind.Dropped => "dropped out",
             DebriefEventKind.BotTakeover => "bot flies",
@@ -182,6 +186,7 @@ namespace AllTheCircles.Sim
         {
             DebriefEventKind.GunBurst => 0.3f,
             DebriefEventKind.MissileHit => 1.5f,
+            DebriefEventKind.BombBurst => 1.5f,
             DebriefEventKind.MissileDefeated => 1.5f,
             DebriefEventKind.Flares => 3f,
             DebriefEventKind.Kill => float.PositiveInfinity,

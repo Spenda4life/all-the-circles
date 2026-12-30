@@ -62,7 +62,7 @@ namespace AllTheCircles.Game
             if (GodotObject.IsInstanceValid(_root)) _root.QueueFree();
         }
 
-        /// <summary>A round or a missile that hit the field: where on the ground or the buildings it struck, from the point the sim counted it at.</summary>
+        /// <summary>A round that hit the field: where on the ground or the buildings it struck, from the point the sim counted it at.</summary>
         public Vector3 Struck(Vector3 at, Vector3? from)
         {
             float ground = _field.Position.Y + 1f;
@@ -75,7 +75,8 @@ namespace AllTheCircles.Game
             return new Vector3(at.X, Mathf.Max(at.Y, ground), at.Z);
         }
 
-        public void MissileHit(Vector3 at) => _blast.Burst(at, Vector3.Zero, 1.5f);
+        /// <summary>A bomb going off, on the field or anywhere round it.</summary>
+        public void BombBurst(Vector3 at) { _blast.Burst(at, Vector3.Zero, 3f); for (int i = 0; i < 6; i++) _blast.Dust(at); }
 
         public void RoundHit(Vector3 at) { _blast.Sparks(at, Vector3.Zero); _blast.Dust(at); }
 

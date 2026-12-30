@@ -45,7 +45,7 @@ namespace AllTheCircles.Sim
                 h.Add(b.Position); h.Add(b.Velocity); h.Add(b.Rotation); h.Add(b.Rates);
                 h.Add(b.Elevator); h.Add(b.Aileron); h.Add(b.Rudder); h.Add(b.Power); h.Add(b.Separated); h.Add(b.Controls.StallTime); h.Add(b.Controls.StallSide);
                 h.Add(b.Alpha); h.Add(b.Beta); h.Add(b.G); h.Add(b.StoresMass); h.Add(b.StoresDrag);
-                h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Flares);
+                h.Add(a.Health); h.Add(a.Kills); h.Add(a.Missiles); h.Add(a.Bombs); h.Add(a.Flares);
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);
                 h.Add(a.LockTargetId); h.Add(a.LockProgress); h.Add(a.Lock); h.Add(a.Heat); h.Add(a.LockInRange); h.Add(a.SamTime); h.Add(a.SamSecond); h.Add(a.SamQuiet); h.Add(a.Clearance);
                 h.Add(a.Input.Pitch); h.Add(a.Input.Roll); h.Add(a.Input.Throttle);

@@ -2318,6 +2318,8 @@ Protocol 49, replay version 32.
 
 So 3 s apart mostly costs the target its flares, not its life; the end of the curve is not what decides it, because bots hold their flares until a missile is well inside it. In whole matches (100 a row) the missiles that kill stay within a point: 1v1 14.4 → 13.6%, 2v2 12.9 → 13.0%, 4v4 13.8 → 14.7%, free-for-all 13.3 → 13.4%.
 
+Protocol 50, replay version 33.
+
 ## 2026-12-30: SAM sites come up ring by ring, each ring on its own clock
 
 **Owner's ask.** First, on a call, no "perfect ring" of sites. Then, 2026-12-29: "SAM sites should randomly spawn (outside the range of any existing site) based on distance from the center of the map." After a simulation of that, 2026-12-30: the outermost ring "should spawn a random SAM site every 30 seconds, weighted toward areas that don't have a site. Each ring should be independent and spawn randomly at different intervals. That will be how the whole map gets covered." After a simulation of that: "Nothing should spawn within 15 NM from the center before 4 min", beyond 25 NM every 15 seconds, 15 to 25 NM every 60 seconds, then 5 to 15 NM the first at minute 5 and then every 2 minutes, center at 11 minutes. And after that one: "remove the center one all together", "There should be a max overlap possible with site locations. Sites should stop spawning once there is no longer a valid spawn location (based on that max overlap, say 15% area)", "The 5 NM ring should be a 10 NM ring, and SAM sites should have a 7 NM range. Their missiles should have a longer burn time and sites should always fire 2 missiles ( 3 sec apart)", and sites "weighted toward not covered space". Last: "Once there are no more valid sites then the center can be used. let's try slightly more allowable overlap too and see how that plays." This replaces the ten trucks that drove in from 1:00 and the ones that came up inside their circle from 6:00.
@@ -2340,3 +2342,21 @@ So 3 s apart mostly costs the target its flares, not its life; the end of the cu
 **Measured.** Hard bots, 200 matches a size, main (756b9b7) to this: 1v1 median 233 to 238 s, longest 458 to 802 s, ended by SAMs 41 to 27, rate jet's wins 37 to 42%; 2v2 median 228 to 228 s, longest 476 to 814 s, ended by SAMs 45 to 25, rate jet's wins 45 to 44%. Half are over by 4:00, 81% by 8:00, 90% by 10:00 and all by 14:00 (all by 8:00 before). Two bots that only defend: 40 of 40 over, the last at 14:38. Two teams that wait at home (Cap): 40 of 40 over, the last at 13:34.
 
 Protocol 51, replay version 34.
+
+## 2026-12-30: Attack and defend: bombs, a small island chain, 15 NM
+
+**Decision (owner).** "Make it so jet's carry a air to ground bomb that can be dropped on the airbase. Missiles can no longer be used against the airbase. The base should take two bombs or a bomb and some gun runs to destroy. Remove all the islands and make the base just a small island chain. We probably don't need to start as far away. (make it 75% the distance it is now)." And: "Carrier group should arrive at base island at 6 minutes". This replaces the island, the 20 NM, the lock on the base and the health per attacker of "Attack and defend on an island, in two rounds".
+
+**Decisions (agent).** What the owner left open:
+
+- **One bomb per attacker, none for the defenders.** Two jets that both hit take the base at once; a lone attacker needs its gun as well. F1 has the number.
+- **The missile button drops it, with the base designated.** Nothing else can be fired at the base, so no new key, and nothing new in an input.
+- **A mark on the HUD shows where it would land,** green with DROP when that counts. A free-falling bomb with no mark would be a guess, a guided one no flying at all.
+- **A hit is anything within 120 m of the base's middle,** all or nothing: "two bombs" should mean two.
+- **The base's health no longer grows with the team,** since two bombs is a fixed number. It makes attacking easier the more there are (table in design.md); per-size health would even it out but break the rule.
+- **A gun round takes 0.75 (was 1.5):** at 1.5 one run finished what a bomb left, and "some gun runs" is more than one.
+- **A bomb is a missile that only falls** in the code (`TrackKind.Bomb`), so snapshots, replays and the debrief carry it as they are.
+- **The carrier group stops where its ships run out of water,** and comes in at least 45° off the line of the chain. Straight along it the outer islands held it 5 km short.
+- **Bot defenders wait 12 km out, not 6, and chase to 18, not 12.** From 15 NM the attackers were over the base before the defenders had met them, and won 85 to 100%.
+
+Protocol 52, replay version 35 (51 and 34 are the SAM sites').

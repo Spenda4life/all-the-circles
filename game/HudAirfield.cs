@@ -37,6 +37,7 @@ namespace AllTheCircles.Game
                 Text(R(0, H * 0.25f + 40 * _scale, W, 28 * _scale), w.TimeToBeat
                     ? defend ? $"You took it in {Clock(w.TimeLimit)}. Hold it longer than that." : $"They took it in {Clock(w.TimeLimit)}. Be faster."
                     : defend ? $"A carrier group comes to help in {Clock(w.TimeLimit)}. Hold until then." : $"Destroy it before the carrier group arrives in {Clock(w.TimeLimit)}.", _labelCenter);
+                if (!defend) Text(R(0, H * 0.25f + 66 * _scale, W, 28 * _scale), $"Pick the base ({InputReader.Prompt(Bind.NextTarget)}), fly the bomb mark onto it, drop ({InputReader.Prompt(Bind.Missile)}).", _labelCenter);
             }
         }
 
@@ -95,6 +96,25 @@ namespace AllTheCircles.Game
             if (_view.DesignatedId == g.Id) TsdBrackets(p, off, Designator);
         }
 
+        /// <summary>
+        /// Where a bomb dropped now would land, while the base is what we have designated and there is one to drop: a cross in a
+        /// ring on the ground, on a line down from where the jet is going. Green with DROP by it when it would hurt the base.
+        /// </summary>
+        private void DrawBombMark(World w, Aircraft me, Vector3 mePos)
+        {
+            var g = w.GetGround(_view.DesignatedId);
+            if (me.Bombs <= 0 || !World.Hostile(g, me.Team) || !Bombing.Impact(w, me, out var land, out _)) return;
+            if (!Project(land.G(), out var p)) return;
+            bool on = SimMath.Flat(land - g.Position).Length() <= AirfieldDef.BombReach;
+            Color c = on ? HudGreen : Amber;
+            float r = 13 * _scale;
+            if (Project(mePos + me.Velocity.G().Normalized() * _view.AimRange, out var from) && from.DistanceTo(p) > r) DrawLine(from, p + (from - p).Normalized() * r, new Color(c, 0.6f), 2f * _scale, true);
+            Circle(p, r, c, 2.5f * _scale);
+            DrawLine(p - new Vector2(r * 0.6f, 0f), p + new Vector2(r * 0.6f, 0f), c, 2f * _scale, true);
+            DrawLine(p - new Vector2(0f, r * 0.6f), p + new Vector2(0f, r * 0.6f), c, 2f * _scale, true);
+            if (on) Text(R(p.X + r + 8 * _scale, p.Y - 14 * _scale, 120 * _scale, 28 * _scale), "DROP", _label.With(c));
+        }
+
         /// <summary>The chart maker's airfield: a ring with its runway through it.</summary>
         private void AirfieldMark(Vector2 at, float r, float lie, Color c, float width)
         {
@@ -150,7 +170,7 @@ namespace AllTheCircles.Game
             float hit = Step(3.1f, 3.3f, t), guns = Step(4.6f, 5.6f, t);
             for (int i = 0; i < 3; i++) DrawRect(new Rect2(c.X - 34 + i * 25, c.Y - 30, 18, 22), i == 1 && hit > 0f ? new Color(0.14f, 0.12f, 0.11f) : BlueJet.Darkened(0.15f));
             var aim = c + new Vector2(0, -19);
-            // A red jet lobs a missile and turns away; another comes in on the guns; blue meets a third.
+            // A red jet drops a bomb and turns away; another comes in on the guns; blue meets a third.
             var a = new Vector2(400f - 62f * Mathf.Min(t, 2f), 40f);
             if (t > 2f) a += new Vector2(-20f, -34f) * (t - 2f) * 1.4f;
             if (a.Y > -6f) Dart(a, t > 2f ? -2.1f : 2.9f, RedJet, 11f);
@@ -158,9 +178,7 @@ namespace AllTheCircles.Game
             if (fly is > 0f and < 1f)
             {
                 var from = new Vector2(300f, 42f);
-                var m = from.Lerp(aim, fly);
-                DrawLine(from.Lerp(aim, Mathf.Max(0f, fly - 0.35f)), m, new Color(1, 1, 1, 0.45f), 4f, true);
-                DrawCircle(m, 4f, Colors.White);
+                DrawCircle(from.Lerp(aim, fly), Mathf.Lerp(7f, 4f, fly), new Color(0.75f, 0.78f, 0.6f)); // smaller as it falls away
             }
             if (t is > 3.1f and < 4f) DrawCircle(aim, 10f + 22f * (t - 3.1f), new Color(1f, 0.6f, 0.2f, 0.9f * (4f - t)));
             else if (t >= 4f) for (int i = 0; i < 5; i++) { float s = (Loop(2f) / 2f + i / 5f) % 1f; DrawCircle(aim + new Vector2(16f * s, -44f * s), 5f + 9f * s, new Color(0.1f, 0.1f, 0.1f, 0.6f * (1f - s))); }

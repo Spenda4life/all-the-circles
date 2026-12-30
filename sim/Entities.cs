@@ -7,7 +7,7 @@ namespace AllTheCircles.Sim
 {
     /// <summary>
     /// One tick of pilot intent: the same stick and throttle the flight test reads, plus the weapons.
-    /// FireMissile is one-shot and consumed on the tick it is set; the gun and flares are held.
+    /// FireMissile is one-shot and consumed on the tick it is set; the gun and flares are held. With an enemy base designated it drops a bomb.
     /// </summary>
     public struct ControlInput
     {
@@ -18,7 +18,7 @@ namespace AllTheCircles.Sim
         public bool FireMissile;
         public bool Flares;
         public bool OverPull;   // limiter off, held: pull past the g limit when fast, past the alpha limit into the stall when slow
-        /// <summary>The enemy jet or ground target the pilot has designated, as its id + 1 (0: none). Missiles lock that one only.</summary>
+        /// <summary>The enemy jet or ground target the pilot has designated, as its id + 1 (0: none). Missiles lock that jet only; bombs are for ground targets.</summary>
         public int Designated;
 
         public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
@@ -102,6 +102,8 @@ namespace AllTheCircles.Sim
 
         // Stores
         public int Missiles;
+        /// <summary>Attack and defend's attackers have them (<see cref="AirfieldDef.Bombs"/>).</summary>
+        public int Bombs;
         public int Flares;
         /// <summary>Gun rounds left; -1 is unlimited (the game's own rule).</summary>
         public int Rounds = -1;
@@ -179,11 +181,11 @@ namespace AllTheCircles.Sim
             Flares = def.Flares;
         }
 
-        /// <summary>The weight and drag of what's still on board. Call once the jet is made, and after anything changes the missile or flare count.</summary>
+        /// <summary>The weight and drag of what's still on board. Call once the jet is made, and after anything changes the missile, bomb or flare count.</summary>
         public void UpdateStores()
         {
-            Body.StoresMass = Missiles * MissileKind.LaunchMass + Flares * WeaponDefs.Flare.Mass;
-            Body.StoresDrag = Missiles * MissileKind.RailDrag;
+            Body.StoresMass = Missiles * MissileKind.LaunchMass + Bombs * WeaponDefs.Bomb.LaunchMass + Flares * WeaponDefs.Flare.Mass;
+            Body.StoresDrag = Missiles * MissileKind.RailDrag + Bombs * WeaponDefs.Bomb.RailDrag;
         }
 
         /// <summary>
@@ -202,7 +204,8 @@ namespace AllTheCircles.Sim
         }
     }
 
-    public enum TrackKind { None, Aircraft, Flare, Ground }
+    /// <summary>What a missile follows. Bomb: nothing, ever; it is a bomb, and falls.</summary>
+    public enum TrackKind { None, Aircraft, Flare, Bomb }
 
     public sealed class Missile
     {
@@ -221,7 +224,8 @@ namespace AllTheCircles.Sim
 
         // Seeker
         public TrackKind Track = TrackKind.Aircraft;
-        public int TrackId;        // aircraft, flare or ground target id
+        public int TrackId;        // aircraft or flare id; a bomb's ground target
+        public bool IsBomb => Track == TrackKind.Bomb;
         /// <summary>
         /// The missile's lock: at 0 it stops tracking; any left at impact is a kill (WeaponDefs.Lock). A launch sets it; a
         /// missile made any other way (tests, the harness) starts at this.
@@ -235,8 +239,8 @@ namespace AllTheCircles.Sim
         public bool MotorBurning => Age < Def.BurnTime;
         /// <summary>Its target took its lock to zero. It can't hurt that jet any more; any other enemy it passes, it can.</summary>
         public bool Beaten => Lock <= 0f;
-        /// <summary>Following this target: a jet, or a ground target by its id.</summary>
-        public bool Homing(int targetId) => (Track == TrackKind.Aircraft || Track == TrackKind.Ground) && TrackId == targetId;
+        /// <summary>Following this jet.</summary>
+        public bool Homing(int targetId) => Track == TrackKind.Aircraft && TrackId == targetId;
 
         /// <summary>Estimated seconds until it reaches the target.</summary>
         public float TimeToImpact(Aircraft target)
@@ -316,6 +320,8 @@ namespace AllTheCircles.Sim
         MissileBurst,     // went off at the flare that beat it: hurts nobody
         Sweep,
         GroundKill,       // a ground target destroyed
+        BombDropped,
+        BombBurst,        // on the ground; its target is the ground target it hurt, or -1
         MatchOver,
     }
 

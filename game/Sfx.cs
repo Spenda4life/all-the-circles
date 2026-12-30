@@ -325,6 +325,13 @@ namespace AllTheCircles.Game
                     if (_bank != null) WorldSample(Pick(_bank.Hit), pos, 0.8f, 900f, mine ? 0.15f : 0f);
                     else WorldNoise(pos, 0.5f, 0.25f, 6000f, 900f, 900f, mine ? 0.3f : 0f);
                     break;
+                case SimEventType.BombDropped:
+                    if (mine) Play(2, 0.45f, 0.16f, tone: 1f, noise: 0.4f, f0: 130f, f1: 55f, c0: 900f, c1: 200f); // the rack letting go
+                    break;
+                case SimEventType.BombBurst:
+                    if (_bank != null) WorldSample(Pick(_bank.Boom), pos, 1f, 2500f, mine ? 0.35f : 0.1f);
+                    else WorldNoise(pos, 0.8f, 1.8f, 1200f, 70f, 2500f, mine ? 0.35f : 0.1f);
+                    break;
                 case SimEventType.GroundKill:
                     // The airfield going up: heard wherever you are.
                     _cueDuck = Mathf.Max(_cueDuck, 1f);

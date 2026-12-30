@@ -28,8 +28,8 @@ namespace AllTheCircles.Sim.Flight
 
         private static readonly Lazy<Terrain> _island = new Lazy<Terrain>(() => new Terrain(IslandSeed, -1, true));
         /// <summary>
-        /// Attack and defend's own map (owner, 2026-12-25): one island with the airbase on its plain at the map's middle, open
-        /// sea round it for ships, and small islands farther out so nobody crosses 20 miles of bare water.
+        /// Attack and defend's own map (owner, 2026-12-25 and 29): a small island chain with the airbase on the middle one, at
+        /// the map's middle, and nothing but sea round it.
         /// </summary>
         public static Terrain Island => _island.Value;
         private const int IslandSeed = 11;
@@ -128,30 +128,37 @@ namespace AllTheCircles.Sim.Flight
             return h;
         }
 
-        public const float PlainHeight = 22f, PlainRadius = 1000f; // m: the airbase's level ground, round the map's middle
-        /// <summary>The island ends inside this and the small ones begin outside <see cref="OpenSea"/>: between them ships have deep water (m from the middle).</summary>
-        public const float IslandReach = 7500f, OpenSea = 17500f;
+        public const float PlainHeight = 22f; // m: the airbase's level ground
+        /// <summary>All of the island chain is inside this (m from the middle): beyond it ships have deep water.</summary>
+        public const float IslandReach = 5500f;
+        private const float SeaDepth = 200f;
 
-        /// <summary>The island map's height at a point of the tile, its middle at (0, 0).</summary>
+        /// <summary>One of the chain: its middle along the chain and to the right of it, its half-axes the same way, and its hills (m). The base's is first, and flat.</summary>
+        private static readonly (float Along, float Right, float Long, float Wide, float Hills)[] Isles =
+        {
+            (0f, 0f, 1500f, 1000f, 0f), (2900f, 350f, 750f, 500f, 110f), (4500f, 900f, 420f, 300f, 55f), (-2750f, -450f, 650f, 450f, 90f), (-4200f, -1150f, 380f, 280f, 45f),
+        };
+
+        /// <summary>The island map's height at a point of the tile, its middle at (0, 0). The chain lies the way the runway does.</summary>
         private float GenerateIsland(float x, float y)
         {
-            float east = (x < 0.5f ? x : x - 1f) * Tile, north = (y < 0.5f ? y : y - 1f) * Tile;
-            float fromBase = MathF.Sqrt(east * east + north * north);
-            if (fromBase > IslandReach)
+            float east = (x < 0.5f ? x : x - 1f) * Tile, north = (y < 0.5f ? y : y - 1f) * Tile, high = -SeaDepth;
+            if (east * east + north * north > IslandReach * IslandReach) return high;
+            float sin = MathF.Sin(AirfieldDef.RunwayLies), cos = MathF.Cos(AirfieldDef.RunwayLies);
+            float along = east * sin + north * cos, right = east * cos - north * sin;
+            float shore = 0.25f * Fbm(x, y, 110, 4, 0.5f, 11);
+            foreach (var isle in Isles)
             {
-                float isle = SmoothStep(0.22f, 0.5f, Fbm(x, y, 11, 3, 0.45f, 71)) * SmoothStep(OpenSea, OpenSea + 2500f, fromBase);
-                return -SeaDepth + (isle > 0f ? isle * (SeaDepth + 90f + Ridged(x, y, 14, 6, 51) * 900f) : 0f);
+                float a = (along - isle.Along) / isle.Long, r = (right - isle.Right) / isle.Wide;
+                float inland = 1f - MathF.Sqrt(a * a + r * r); // 1 at its middle, 0 at its half-axes
+                if (inland < -0.6f) continue;
+                float h = -SeaDepth + SmoothStep(-0.4f, 0.12f, inland + shore) * (SeaDepth + 8f);
+                if (isle.Hills > 0f) h += SmoothStep(0.05f, 0.7f, inland + shore) * isle.Hills * (0.4f + Ridged(x, y, 90, 5, 51));
+                else h = SimMath.Lerp(h, PlainHeight, SmoothStep(0.08f, 0.35f, inland));
+                high = Math.Max(high, h);
             }
-            // The plain lies to one side: the land's own middle, and its mountain, are north-east of it.
-            float de = east - 1400f, dn = north - 1700f;
-            float inland = 1f - MathF.Sqrt(de * de + dn * dn) / 5000f + 0.3f * Fbm(x, y, 28, 4, 0.5f, 11);
-            inland = SimMath.Lerp(-1f, inland, SmoothStep(IslandReach, IslandReach - 1500f, fromBase)); // no shore of the noise's reaches the ships
-            float land = SmoothStep(-0.08f, 0.16f, inland);
-            float h = -SeaDepth + land * (SeaDepth + 18f + 60f * SmoothStep(0.1f, 0.6f, inland) * (1f + Fbm(x, y, 40, 4, 0.5f, 23)));
-            h += SmoothStep(0.2f, 0.75f, inland) * (100f + Ridged(x, y, 22, 6, 51) * 1100f) * SmoothStep(1500f, 4200f, fromBase);
-            return PlainHeight + (h - PlainHeight) * SmoothStep(PlainRadius, 2200f, fromBase);
+            return high;
         }
-        private const float SeaDepth = 200f;
 
         private float Fbm(float x, float y, int cells, int octaves, float gain, int salt)
         {
