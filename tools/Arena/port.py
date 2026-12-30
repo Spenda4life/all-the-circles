@@ -30,7 +30,7 @@ e = re.sub(r'^.*(private void Pin\(|private float\[\] _clP|private float\[\] _cd
 e = re.sub(r'E\.Table\(At\((\w+)\)', r'E.Table(\1', e).replace('_cdP', '_cd').replace('_alphaP', '_alphaFor')
 write(bots / 'Eight.cs', e)
 write(bots / 'Foresight.cs', (bots / 'Foresight.cs').read_text().replace('            Pin();\n', ''))
-write(bots / 'Team.cs', convert((src / 'Team.cs').read_text()))
+write(bots / 'Team.cs', re.sub(r'(?<![.\w])Level\.', '_level.', convert((src / 'Team.cs').read_text())))
 b = convert((src / 'BotBrain.cs').read_text()).replace('public Role Role { get; set; }', 'public Role Role;')
 def swap(t, old, new):
     assert t.count(old) == 1, (t.count(old), old)

@@ -573,7 +573,7 @@ namespace AllTheCircles.Gens.P12
             // Missile: a tone, a shot that can get there, and a moment's thought. With missiles to spare and the worse
             // turn, no thought and a second shot with the first still flying: spend them before the turning fight.
             var locked = w.Get(me.LockTargetId);
-            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= 1f && Worth(w, me, locked))
+            if (Style.Missiles && locked != null && w.ShotBlocker(me) == null && me.LockInRange && me.LockProgress >= Cfg.Now.FireTone && Worth(w, me, locked))
             {
                 if (_fireAt <= 0f) { float think = _rng.Range(0.2f, 1f) * Level.MissileThink; _fireAt = w.Time + (edge.Ripple ? 0f : think); }
                 if (w.Time >= _fireAt && !(_team && TeamMissilesOn(w, me, locked) >= Cfg.Now.TeamShots) && RoomFor(w, me, locked, edge.Ripple)) { input.FireMissile = true; _fireAt = 0f; _lastShot = w.Time; }

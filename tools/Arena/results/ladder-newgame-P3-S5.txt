@@ -1,0 +1,78 @@
+# The ladder on the game of main 62c654e, P3 to S5: seeds 1,401,000 to 1,404,849, balance 1,409,000 to 1,409,299.
+# v the one before (3,000 1v1s, 300 2v2s) and v Gen1 (1,200 and 300); then the rate jet's share with one bot in both seats.
+
+P3@P3 v Gen1, 1v1:  87.3 ±1.2 % of 3000
+   rate v rate       97.3 ±1.0 
+   radius v radius   86.7 ±2.1 
+   rate v radius     74.6 ±3.8 
+   radius v rate     81.2 ±3.4 
+   kills by gun 1943:159  missile 525:114 | lost to ground 4:4  SAM 95:125  mid-air 32:32 (with a teammate 0:0) | missiles fired 5610:2748  gun hits 57922:13744 | median 169 s
+   % of the time within 3 km offensive:defensive 18:7  RR 42:0  XX 12:1  RX 6:20  XR 24:1
+P3@P3 v Gen1, 2v2:  83.3 ±4.2 % of 300
+   kills by gun 360:63  missile 129:65 | lost to ground 0:1  SAM 16:20  mid-air 6:4 (with a teammate 0:0) | missiles fired 1519:949  gun hits 11208:3840 | median 191 s
+   % of the time within 3 km offensive:defensive 19:11
+P10@S3 v P3@P3, 1v1:  71.0 ±1.7 % of 3000
+   rate v rate       63.6 ±3.0 
+   radius v radius   61.7 ±3.0 
+   rate v radius     78.6 ±3.6 
+   radius v rate     96.8 ±1.5 
+   kills by gun 984:434  missile 784:168 | lost to ground 9:8  SAM 230:315  mid-air 69:69 (with a teammate 0:0) | missiles fired 4576:2813  gun hits 44737:26913 | median 308 s
+   % of the time within 3 km offensive:defensive 10:6  RR 3:3  XX 3:3  RX 8:43  XR 88:0
+P10@S3 v Gen1, 1v1:  93.9 ±1.4 % of 1200
+   rate v rate       98.8 ±1.1 
+   radius v radius   92.0 ±2.7 
+   rate v radius     94.0 ±3.3 
+   radius v rate     88.0 ±4.5 
+   kills by gun 865:43  missile 246:24 | lost to ground 1:2  SAM 3:8  mid-air 8:8 (with a teammate 0:0) | missiles fired 1619:713  gun hits 25318:4177 | median 138 s
+   % of the time within 3 km offensive:defensive 19:5  RR 37:0  XX 12:1  RX 6:22  XR 23:1
+P10@S3 v P3@P3, 2v2:  64.3 ±5.5 % of 300
+   kills by gun 173:127  missile 217:101 | lost to ground 1:1  SAM 17:15  mid-air 14:6 (with a teammate 6:0) | missiles fired 973:1262  gun hits 7674:5869 | median 196 s
+   % of the time within 3 km offensive:defensive 26:12
+P10@S3 v Gen1, 2v2:  89.0 ±3.8 % of 300
+   kills by gun 330:55  missile 208:41 | lost to ground 0:0  SAM 1:1  mid-air 4:2 (with a teammate 4:2) | missiles fired 950:775  gun hits 10962:3590 | median 148 s
+   % of the time within 3 km offensive:defensive 22:11
+P10@S4 v P10@S3, 1v1:  63.1 ±1.7 % of 3000
+   rate v rate       52.1 ±3.1 
+   radius v radius   61.3 ±3.0 
+   rate v radius     92.4 ±2.3 
+   radius v rate     59.2 ±4.3 
+   kills by gun 946:436  missile 524:316 | lost to ground 8:4  SAM 338:393  mid-air 35:35 (with a teammate 0:0) | missiles fired 3755:2557  gun hits 43121:30482 | median 374 s
+   % of the time within 3 km offensive:defensive 15:4  RR 3:3  XX 4:3  RX 26:14  XR 75:4
+P10@S4 v Gen1, 1v1:  90.6 ±1.7 % of 1200
+   rate v rate       99.5 ±0.7 
+   radius v radius   93.8 ±2.4 
+   rate v radius     69.5 ±6.4 
+   radius v rate     87.5 ±4.6 
+   kills by gun 798:49  missile 270:54 | lost to ground 1:4  SAM 9:8  mid-air 7:7 (with a teammate 0:0) | missiles fired 2263:785  gun hits 23663:4710 | median 132 s
+   % of the time within 3 km offensive:defensive 20:6  RR 39:0  XX 12:1  RX 6:20  XR 24:1
+P10@S4 v P10@S3, 2v2:  49.7 ±5.4 % of 300
+   kills by gun 135:117  missile 176:170 | lost to ground 0:0  SAM 9:10  mid-air 27:3 (with a teammate 24:0) | missiles fired 990:806  gun hits 7289:5925 | median 197 s
+   % of the time within 3 km offensive:defensive 28:9
+P10@S4 v Gen1, 2v2:  87.3 ±3.7 % of 300
+   kills by gun 370:37  missile 156:70 | lost to ground 0:0  SAM 2:0  mid-air 8:4 (with a teammate 4:0) | missiles fired 1101:838  gun hits 11537:3312 | median 155 s
+   % of the time within 3 km offensive:defensive 22:10
+P10@S5 v P10@S4, 1v1:  91.0 ±1.1 % of 3000
+   rate v rate       97.7 ±0.9 
+   radius v radius   81.3 ±2.4 
+   rate v radius     94.4 ±2.0 
+   radius v rate     93.6 ±2.1 
+   kills by gun 2254:67  missile 369:190 | lost to ground 5:6  SAM 7:40  mid-air 69:69 (with a teammate 0:0) | missiles fired 4069:1210  gun hits 65367:13343 | median 130 s
+   % of the time within 3 km offensive:defensive 13:4  RR 7:1  XX 7:1  RX 25:20  XR 43:6
+P10@S5 v Gen1, 1v1:  97.8 ±0.8 % of 1200
+   rate v rate       99.0 ±1.0 
+   radius v radius   99.8 ±0.5 
+   rate v radius     96.5 ±2.6 
+   radius v rate     93.0 ±3.5 
+   kills by gun 997:6  missile 167:18 | lost to ground 1:1  SAM 1:1  mid-air 8:8 (with a teammate 0:0) | missiles fired 1967:475  gun hits 26882:2210 | median 108 s
+   % of the time within 3 km offensive:defensive 21:3  RR 31:0  XX 23:0  RX 9:7  XR 24:4
+P10@S5 v P10@S4, 2v2:  83.3 ±4.0 % of 300
+   kills by gun 367:49  missile 131:81 | lost to ground 0:0  SAM 0:1  mid-air 10:12 (with a teammate 2:4) | missiles fired 845:490  gun hits 11926:4154 | median 125 s
+   % of the time within 3 km offensive:defensive 22:12
+P10@S5 v Gen1, 2v2:  95.7 ±2.3 % of 300
+   kills by gun 466:27  missile 104:39 | lost to ground 0:0  SAM 0:1  mid-air 5:5 (with a teammate 0:0) | missiles fired 986:611  gun hits 13260:2798 | median 125 s
+   % of the time within 3 km offensive:defensive 22:7
+Gen1 Gen1: the rate jet wins  47.2 ±4.0 % of 600 against the radius jet; median 215 s; by SAM 64, ground 4
+P3@P3.txt P3@P3: the rate jet wins  29.2 ±3.4 % of 600 against the radius jet; median 256 s; by SAM 167, ground 5
+P10@S3.txt P10@S3: the rate jet wins  55.0 ±3.9 % of 600 against the radius jet; median 351 s; by SAM 95, ground 2
+P10@S4.txt P10@S4: the rate jet wins  74.2 ±3.7 % of 600 against the radius jet; median 160 s; by SAM 10, ground 1
+P10@S5.txt P10@S5: the rate jet wins  19.8 ±3.2 % of 600 against the radius jet; median 216 s; by SAM 13, ground 0

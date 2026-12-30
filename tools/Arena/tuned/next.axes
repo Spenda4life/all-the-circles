@@ -1,0 +1,71 @@
+# the gun by distance (2026-12-30), and what leans on it
+GunRange 350 900
+SnapRange 300 1300
+ShotRange 500 1500
+GunFar 500 1500
+GunFade 100 800
+GunClose 0 3
+GunWide 2 20 log
+Level.GunCone 1 6
+WGun 0.3 20 log
+WThreat 0.3 20 log
+OffThreat 0.1 3 log
+DefGun 0.3 3 log
+DefThreat 0.3 5 log
+PlanShot 2 25 log
+WAngle 0.1 10 log
+WRange -0.6 0.6
+WSpeed 0 4
+SpeedWant 0.4 1.6
+PlanAhead 2 8
+PlanFirst 0.4 4
+PlanFade 1 10 log
+PlanWary 0 1
+PlanKeep 0.001 0.2 log
+PlanNear 300 8000 log
+DarkMost 0.05 0.7
+LagTime 0.1 2
+OffAngle 0.3 3 log
+TurnGain 1 6 log
+RollGain 2 10 log
+ShotGain 1 6 log
+ShotRoll 1 8 log
+ShotAhead 0 1.5
+ShotBank 0.1 1.5
+ShotBankTime 0.2 1.5
+DodgeMiss 16 26
+DodgeEarly 0 0.3
+FireTone 0.05 1
+Level.MissileThink 0.4 4 log
+@.FireFar 800 8000 log
+@.FireLock 25 95
+@.FireAspect 40 180
+@.SureShare 0 1.5
+@.SureReact 0 2
+@.DrawNose 0 60
+@.InFlight 1 3.9
+@.SalvoGap 0.3 4
+@.FlareFirst 0.5 4
+@.FlareMargin 0.8 5
+@.PreLock 30 200
+@.PreRange 400 2700
+@.AlertLock 20 150
+@.BreakTime 2 12
+@.BreakRange 1000 8000
+@.DefendTime 1 6
+@.FightOn 0 3
+@.BreakSpeed 0.6 1.6
+@.BreakNose -0.5 1
+@.LateTime 0.3 3
+@.LateNose -1 1.5
+@.BreakUp -0.6 0.6
+@.SnapCone 1 8
+@.ColdRange 1 14000
+@.ColdCone 5 90
+@.ColdLock 20 150
+@.Reserve 0 4.4
+@.LooseLock 20 80
+@.LooseAfter 100 900
+@.FlareHold 1000 12000 log
+@.PreKeep 0 6
+@.QuickTime 0 1.5
