@@ -17,7 +17,7 @@ sealed class Chase : IPilot
     public float Hand = 0.08f;        // s the stick takes to follow the hand
     public float Shake = 0.06f;       // share of full stick its hand wanders by
     public float Wander = 1f;         // deg its aim wanders
-    public float MaxG = 9f, Cone = 4f, Range = 900f; // g; deg off the lead and m at which it fires
+    public float MaxG = 9f, Cone = 4f, Range = 600f; // g; deg off the lead and m at which it fires
     public float Ponder = 0.8f;        // s from a good tone to the shot, half to one and a half times
     public float Sees = 0.7f, Misses = 0.1f; // s to see a missile (half to one and a half times), and the chance it never does
     public float FlareAt = 3f, BreakAt = 5f; // s before impact
@@ -28,7 +28,7 @@ sealed class Chase : IPilot
 
     public static Chase Player() => new Chase();
     /// <summary>A new player: slower, shakier, softer on the stick, sprays from too far, and forgets the flares.</summary>
-    public static Chase NewPlayer() => new Chase { Delay = 0.3f, Hand = 0.12f, Shake = 0.1f, Wander = 3f, MaxG = 6f, Cone = 6f, Range = 1100f, Ponder = 2f, Sees = 1.2f, Misses = 0.35f, FlareAt = 2f, BreakAt = 3f, Ahead = 0.3f, Clear = 600f, Burns = false };
+    public static Chase NewPlayer() => new Chase { Delay = 0.3f, Hand = 0.12f, Shake = 0.1f, Wander = 3f, MaxG = 6f, Cone = 6f, Range = 700f, Ponder = 2f, Sees = 1.2f, Misses = 0.35f, FlareAt = 2f, BreakAt = 3f, Ahead = 0.3f, Clear = 600f, Burns = false };
 
     private SimRandom _rng;
     private readonly Queue<ControlInput> _late = new Queue<ControlInput>();

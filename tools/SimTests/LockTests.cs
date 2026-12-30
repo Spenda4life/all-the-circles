@@ -158,7 +158,7 @@ namespace AllTheCircles.Tests
         public void ABotDesignatesTheEnemyItFights()
         {
             var w = new World(1);
-            var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, new BotBrain(1));
+            var me = T.Jet(w, 0, new Vector3(0, 5000, 0), SimMath.Forward, 230f, new BotBrain(1) { Level = T.Rules });
             var them = T.Jet(w, 1, new Vector3(0, 5000, 2500), SimMath.Forward, 230f, new FixedPilot());
             T.Run(w, 0.5f);
             Assert.That(me.Input.Designated, Is.EqualTo(them.Id + 1));

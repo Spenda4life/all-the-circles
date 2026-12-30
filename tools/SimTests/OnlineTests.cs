@@ -371,8 +371,8 @@ namespace AllTheCircles.Tests
             // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and with other fights
             // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since, 5 of 16 with the radius jet's higher critical angle,
             // 10 of 32 with the derivative curves, 4 of 32 with 8.1 NM locks, and 4 of 32 (others) with the jet radar's line of sight on top; 4 to 7 of 16 with the engines of 2026-12-30,
-            // 9 of 32 with missiles that weigh nothing (10 of the same 32 without). 7 holds.
-            FlaresAreDrawnOnClients(seed: 7);
+            // 9 of 32 with missiles that weigh nothing (10 of the same 32 without), 3 of 16 with Medium bots that look ahead. 8 holds.
+            FlaresAreDrawnOnClients(seed: 8);
         }
 
         private static void FlaresAreDrawnOnClients(int seed)

@@ -112,7 +112,7 @@ namespace AllTheCircles.Tests
         /// <summary>One tick of a bot's thinking, with the enemy known only by the bearing of its radar.</summary>
         private static ControlInput ThinkWithOnlyABearing(float dist, float alt, TeamPlan plan)
         {
-            var bot = new BotBrain(7);
+            var bot = new BotBrain(7) { Level = T.Rules };
             var (w, me, _) = Painted(dist, alt, pilot: bot);
             if (plan != null) plan.Assign(w, 0);
             Assert.That(me.KnownContacts, Is.Empty);
@@ -138,7 +138,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void ABotTurnsToFaceARadarItHears()
         {
-            var bot = new BotBrain(7);
+            var bot = new BotBrain(7) { Level = T.Rules };
             var (w, me, them) = Painted(20000f, pilot: bot);
             them.Frozen = true; // hangs there, radar on us
             T.Park(w, 0); T.Park(w, 1);
@@ -151,7 +151,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void ASilentRoleKeepsItsRadarOffUntilNear()
         {
-            var bot = new BotBrain(7);
+            var bot = new BotBrain(7) { Level = T.Rules };
             var w = new World(1);
             var me = T.Jet(w, 0, new Vector3(0, 600, 0), SimMath.Forward, 220f, bot);
             var enemy = T.Jet(w, 1, T.At(0, 25000, 6000), -SimMath.Forward);

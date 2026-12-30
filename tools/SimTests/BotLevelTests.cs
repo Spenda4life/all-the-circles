@@ -27,6 +27,16 @@ namespace AllTheCircles.Tests
             }
         }
 
+        /// <summary>The player's autopilot asks for the same numbers a bot does: a bot that has thought must not leave its own behind.</summary>
+        [Test]
+        public void ABotLeavesItsNumbersToNobody()
+        {
+            var w = MatchSetup.Create(new MatchStart { Seed = 3, TeamSize = 1, Level = 2 }, null);
+            w.Tick(SimConfig.Dt);
+            Assert.That(BotNumbers.Now.GroundLead, Is.EqualTo(new BotNumbers().GroundLead));
+            Assert.That(BotNumbers.Now.ForDuel, Is.Null);
+        }
+
         [Test]
         public void EveryBotInTheMatchFliesTheLevelPicked([Values(0, 1, 2)] int level, [Values(0, 5)] int freeForAll)
         {

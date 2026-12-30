@@ -68,7 +68,7 @@ namespace AllTheCircles.Tests
         static bool RunsAfterThePass(string me, string them)
         {
             var w = new World(5);
-            var bot = new BotBrain(4);
+            var bot = new BotBrain(4) { Level = T.Rules };
             Jet(w, 0, me, new Vector3(0, 6000, 0), SimMath.Forward, 250f, bot);
             var enemy = Jet(w, 1, them, new Vector3(300, 6000, 600), -SimMath.Forward, 0f);
             enemy.Frozen = true;
@@ -108,7 +108,7 @@ namespace AllTheCircles.Tests
             enemy.Frozen = true;
             enemy.Missiles = missiles;
             me.KnownContacts.Add(enemy.Id);
-            me.Pilot = new BotBrain(1);
+            me.Pilot = new BotBrain(1) { Level = T.Rules };
             var input = new ControlInput();
             me.Pilot.Think(w, me, SimConfig.Dt, ref input);
             return input.Throttle > 0.6f;
@@ -132,7 +132,7 @@ namespace AllTheCircles.Tests
                 var types = MatchSetup.Jets(start);
                 if (types[0] == types[1]) continue;
                 flown++;
-                var w = MatchSetup.Create(start, Terrain.Shared);
+                var w = T.ByRules(MatchSetup.Create(start, Terrain.Shared));
                 foreach (var a in w.Aircraft)
                     ((BotBrain)a.Pilot).Style = new BotStyle { Name = "Test", Missiles = true, Guns = true, Defend = true, Burner = true, Tactics = true, OwnCircle = ownCircle };
                 float passed = -1f, closingWas = 0f, same = 0f;

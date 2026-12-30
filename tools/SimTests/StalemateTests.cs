@@ -68,7 +68,7 @@ namespace AllTheCircles.Tests
             try
             {
                 var w = new World(5);
-                var bot = new BotBrain(seed) { Style = style };
+                var bot = new BotBrain(seed) { Style = style, Level = T.Rules };
                 T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
                 var them = T.Jet(w, 1, new Vector3(1500, 6000, 0), new Vector3(1f, 0, 0), 0f, null);
                 them.Frozen = true;
@@ -89,8 +89,8 @@ namespace AllTheCircles.Tests
         {
             for (int seed = 1; seed <= 20; seed++)
             {
-                var plain = new BotBrain(seed);
-                var unset = new BotBrain(seed) { Style = Guns(null) };
+                var plain = new BotBrain(seed) { Level = T.Rules };
+                var unset = new BotBrain(seed) { Style = Guns(null), Level = T.Rules };
                 Assert.That(unset.Patience, Is.EqualTo(plain.Patience));
                 Assert.That(plain.Patience, Is.InRange(SimConfig.BotPatience * 0.7f, SimConfig.BotPatience * 1.3f));
             }
@@ -101,7 +101,7 @@ namespace AllTheCircles.Tests
         public void AFiniteOverrideIsTheExactPatience()
         {
             for (int seed = 1; seed <= 20; seed++)
-                Assert.That(new BotBrain(seed) { Style = Guns(3f) }.Patience, Is.EqualTo(3f), "no spread");
+                Assert.That(new BotBrain(seed) { Style = Guns(3f), Level = T.Rules }.Patience, Is.EqualTo(3f), "no spread");
             // The fight starts once the enemy is seen; from then on 1 s more patience is a run 1 s later, whatever the bot drew.
             foreach (int seed in new[] { 4, 11 })
             {

@@ -20,7 +20,7 @@ namespace AllTheCircles.Tests
             {
                 float side = team == 0 ? -1f : 1f;
                 var a = w.Spawn(AircraftType.Base, team, new Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
-                    new Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
+                    new Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()) { Level = T.Rules });
                 ((BotBrain)a.Pilot).Style = team == 0 ? team0 : team1;
             }
             Sensors.Update(w);
@@ -45,7 +45,7 @@ namespace AllTheCircles.Tests
             try
             {
                 var w = new World(5);
-                var bot = new BotBrain(4) { Style = style };
+                var bot = new BotBrain(4) { Style = style, Level = T.Rules };
                 T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
                 var them = T.Jet(w, 1, new Vector3(1500, 6000, 0), new Vector3(theirNoseOnUs ? -1f : 1f, 0, 0), 0f, null);
                 them.Frozen = true;
@@ -67,7 +67,7 @@ namespace AllTheCircles.Tests
             {
                 var w = new World(5);
                 Vector3 up = Vector3.Normalize(new Vector3(0, 0.7f, 1f));
-                var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, height, 0), up, 150f, new BotBrain(4) { Level = BotLevels.Medium });
+                var me = w.Spawn(AircraftType.RateJet, 0, new Vector3(0, height, 0), up, 150f, new BotBrain(4) { Level = T.Rules });
                 me.Body.Reset(me.Position, up, me.BestTurnSpeed * share);
                 var them = T.Jet(w, 1, me.Position + 550f * Vector3.Normalize(new Vector3(0, 0.95f, 1f)), up, 0f, null);
                 them.Frozen = true;
@@ -125,7 +125,7 @@ namespace AllTheCircles.Tests
             try
             {
                 var w = new World(5);
-                var bot = new BotBrain(4) { Style = BotStyle.Full };
+                var bot = new BotBrain(4) { Style = BotStyle.Full, Level = T.Rules };
                 var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
                 me.Frozen = true;
                 var them = T.Jet(w, 1, new Vector3(800, 6000, 0), -SimMath.Right, 0f, null);
@@ -144,7 +144,7 @@ namespace AllTheCircles.Tests
         public void TheHarnessCanSetWhichWayABotTurns(int turn)
         {
             var w = new World(5);
-            var bot = new BotBrain(4) { SetTurn = turn };
+            var bot = new BotBrain(4) { SetTurn = turn, Level = T.Rules };
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
             var them = T.Jet(w, 1, new Vector3(0, 6000, 1500), SimMath.Forward, 0f, null); // dead ahead: left to itself the bot flies straight
             them.Frozen = true;
@@ -169,7 +169,7 @@ namespace AllTheCircles.Tests
                 var types = MatchSetup.Jets(start);
                 if (types[0] == types[1]) continue;
                 flown++;
-                var w = MatchSetup.Create(start, Terrain.Shared);
+                var w = T.ByRules(MatchSetup.Create(start, Terrain.Shared));
                 Aircraft a = w.Aircraft[0], b = w.Aircraft[1];
                 float passed = -1f, closingWas = 0f;
                 while (w.State == MatchState.Running && (passed < 0f || w.Time < passed + 90f))
@@ -238,7 +238,7 @@ namespace AllTheCircles.Tests
             {
                 float side = team == 0 ? -1f : 1f;
                 var a = w.Spawn(AircraftType.Base, team, new Vector3(r.Range(-30f, 30f), alt, side * 1500f),
-                    new Vector3(0f, 0f, -side), r.Range(190f, 230f), new BotBrain(r.NextUInt().GetHashCode()));
+                    new Vector3(0f, 0f, -side), r.Range(190f, 230f), new BotBrain(r.NextUInt().GetHashCode()) { Level = T.Rules });
                 ((BotBrain)a.Pilot).Style = style;
             }
             Sensors.Update(w);
@@ -297,7 +297,7 @@ namespace AllTheCircles.Tests
                 var w = new World(5);
                 int seed = 1;
                 while (new SimRandom(seed).Value() < 0.9f) seed++; // a steady pilot: the bot's skill is its first draw
-                var bot = new BotBrain(seed) { Style = BotStyle.GunsOnly };
+                var bot = new BotBrain(seed) { Style = BotStyle.GunsOnly, Level = T.Rules };
                 var me = T.Jet(w, 0, new Vector3(0, 6000, -600), SimMath.Forward, 200f, bot);
                 var them = T.Jet(w, 1, new Vector3(0, 6000, 0), SimMath.Forward, 200f, new Circler());
                 float on = 0f;
@@ -350,7 +350,7 @@ namespace AllTheCircles.Tests
             try
             {
                 var w = new World(5);
-                var bot = new BotBrain(4) { Style = style };
+                var bot = new BotBrain(4) { Style = style, Level = T.Rules };
                 var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
                 me.Body.Velocity = SimMath.Forward * me.BestTurnSpeed * 0.78f;
                 var them = T.Jet(w, 1, new Vector3(2000, 6000, 0), new Vector3(theirNoseOnUs ? -1f : 1f, 0, 0), 0f, null);
@@ -428,7 +428,7 @@ namespace AllTheCircles.Tests
             {
                 int seed = i + 1;
                 bool swap = seed % 2 == 0;
-                var w = World.CreateMatch(fighter, fighter, seed * 7919, Terrain.Shared);
+                var w = T.ByRules(World.CreateMatch(fighter, fighter, seed * 7919, Terrain.Shared));
                 foreach (var a in w.Aircraft) ((BotBrain)a.Pilot).Style = (a.Team == 0) != swap ? BotStyle.Full : BotStyle.Classic;
                 Run(w);
                 int tactics = swap ? 1 : 0;

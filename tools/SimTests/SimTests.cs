@@ -58,6 +58,15 @@ namespace AllTheCircles.Tests
 
     internal static class T
     {
+        /// <summary>The Hard bot up to 0.8.1: it flies by SimConfig's rules and never looks ahead, which the tests of those rules need. No level in the game is it any more.</summary>
+        public static readonly BotLevel Rules = new BotLevel { Name = "Rules", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        /// <summary>A match whose bots all fly by <see cref="Rules"/>.</summary>
+        public static World ByRules(World w)
+        {
+            foreach (var a in w.Aircraft) if (a.Pilot is BotBrain b) b.Level = Rules;
+            return w;
+        }
+
         /// <summary>A tick in which the ground radar's beam goes all the way round.</summary>
         public static void Sweep(World w)
         {
@@ -253,7 +262,7 @@ namespace AllTheCircles.Tests
             var w = new World(5, Terrain.Shared);
             T.Park(w, 1);
             // Low and pointed down: safety must win over what it is asked.
-            var a = T.Jet(w, 0, new Vector3(3000, Terrain.Shared.Surface(3000, 3000) + 900f, 3000), Vector3.Normalize(new Vector3(0, -0.5f, 1)), 260f, new BotBrain(3));
+            var a = T.Jet(w, 0, new Vector3(3000, Terrain.Shared.Surface(3000, 3000) + 900f, 3000), Vector3.Normalize(new Vector3(0, -0.5f, 1)), 260f, new BotBrain(3) { Level = T.Rules });
             T.Run(w, 60);
             Assert.That(a.Alive, Is.True, a.DeathCause);
         }
@@ -270,7 +279,7 @@ namespace AllTheCircles.Tests
             var park = T.Park(w, 1);
             var start = new Vector3(0, Terrain.Shared.Surface(0, 12800) + 800f, 12800 - 6000);
             var fwd = Vector3.Normalize(new Vector3(0, -0.8f, 1));
-            var me = T.Jet(w, 0, start, fwd, 320f, new BotBrain(3));
+            var me = T.Jet(w, 0, start, fwd, 320f, new BotBrain(3) { Level = T.Rules });
             if (missile)
                 w.Missiles.Add(new Missile
                 {
@@ -1154,7 +1163,7 @@ namespace AllTheCircles.Tests
         private static (World w, Aircraft me, BotBrain bot, Aircraft them) Scene(BotStyle style)
         {
             var w = new World(5);
-            var bot = new BotBrain(4) { Style = style };
+            var bot = new BotBrain(4) { Style = style, Level = T.Rules };
             var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, bot);
             var them = T.Jet(w, 1, new Vector3(1500, 6000, 0), SimMath.Forward, 0f, null);
             them.Frozen = true;

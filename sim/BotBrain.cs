@@ -244,6 +244,7 @@ namespace AllTheCircles.Sim
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
+            BotNumbers.Now = null; // the player's own autopilot flies by the plain numbers, not the last bot's
         }
 
         // ---------------------------------------------------------------- survival

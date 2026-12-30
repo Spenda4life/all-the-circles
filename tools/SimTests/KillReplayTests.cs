@@ -83,7 +83,14 @@ namespace AllTheCircles.Tests
                     int tick = (int)Math.Round(r.Tick);
                     var truth = m.Truth[tick];
                     foreach (var a in truth.Aircraft)
-                        Assert.That(Vector3.Distance(r.Stage.Get(a.Id).Position, a.Position), Is.LessThan(0.5f), $"jet {a.Id} at {tick}");
+                    {
+                        // The victim is shown as its shooter saw it, VictimLag ticks late, but never from before the tape.
+                        double late = a.Id == r.VictimId ? Math.Min(r.VictimLag, tick - r.FirstTick) : 0.0;
+                        Vector3 At(int k) => m.Truth[k].Aircraft.First(x => x.Id == a.Id).Position;
+                        int before = (int)Math.Floor(tick - late);
+                        Vector3 was = late == 0.0 ? a.Position : Vector3.Lerp(At(before), At(before + 1), (float)(tick - late - before));
+                        Assert.That(Vector3.Distance(r.Stage.Get(a.Id).Position, was), Is.LessThan(0.5f), $"jet {a.Id} at {tick}");
+                    }
                     Assert.That(r.Stage.Missiles.Select(x => x.Id), Is.EquivalentTo(truth.Missiles.Select(x => x.Id)), $"missiles at {tick}");
                 }
             }

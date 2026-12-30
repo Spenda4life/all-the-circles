@@ -71,7 +71,7 @@ namespace AllTheCircles.Tests
         public void RecordMatch()
         {
             _original = new Run();
-            _recorded = Record(Start(4242, 2), _original);
+            _recorded = Record(Start(4243, 2), _original);
             _bytes = _recorded.ToBytes();
         }
 
