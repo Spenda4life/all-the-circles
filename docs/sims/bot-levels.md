@@ -1,10 +1,10 @@
 # Bot levels: which bot goes in Easy, Medium and Hard
 
-2026-12-30, on generation 15 of the bots and the one-tenth gun. **No person or child has flown these levels.** The people below are stand-ins: simple programs (`tools/BalanceHarness/Chase.cs`) with a late, shaky hand, not fitted to anyone, and the autopilot keeps them off the ground better than a person.
+2026-12-30, measured with **generation 15** as Hard, on the one-tenth gun; the game has generation 17 since the same day (its own check is at the end). **No person or child has flown these levels.** The people below are stand-ins: simple programs (`tools/BalanceHarness/Chase.cs` on branch `bots-levels`) with a late, shaky hand, not fitted to anyone, and the autopilot keeps them off the ground better than a person.
 
 | Level | Bot |
 |---|---|
-| Hard | The newest generation (15): looks ahead, flies by the evolved numbers. The same as `P12@tuned/G15.txt` in 128 of 128 fights (72 1v1, 40 2v2, 16 4v4). |
+| Hard | Generation 15 here: looks ahead, flies by the evolved numbers. The same as `P12@tuned/G15.txt` in 128 of 128 fights (72 1v1, 40 2v2, 16 4v4). |
 | Medium | Generation 1, the Hard bot up to 0.8.1, without the early missile defense that is Hard's alone (owner, 2026-12-28). Settings only, no old code. |
 | Easy | The old Easy, softer: 3 g (was 4.5), a looser aim, slow to shoot, seldom a missile, flares 1 time in 10. |
 
@@ -63,12 +63,16 @@ First looks on the same build, seeds 3,915,000 to 3,915,014, 90 fights a pair (m
 
 **The price: Medium hardly ever beats Hard.** A person who beats Medium half the time meets a wall at Hard.
 
+## Generation 17 as Hard
+
+`BalanceHarness -- levels 100`, 100 matches a cell, half with the sides swapped, share of wins (95% margins up to ±5):
+
+| | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Hard v Medium | 98 | 100 | 100 |
+| Medium v Easy | 92 | 99 | 98 |
+| Hard v Easy | 100 | 99 | 100 |
+
 ## Again after a change
 
-Everything above but the comparison of generations, in one command (an estimated half hour on 3 threads; `--seeds 25` for a look; use seeds nobody has flown):
-
-```bash
-dotnet run -c Release --project tools/BalanceHarness -- ladder Hard Medium Medium Easy Rookie Easy Rookie Medium Chase Easy Chase Medium Chase Hard --size 1,2,4 --seeds 100 --from 3930000 --threads 3
-```
-
-The child stand-in is `Rookie:Delay=0.45,Hand=0.18,Shake=0.18,Wander=5,MaxG=5,Ponder=3,Sees=2,Misses=0.7`. The older generations fly in `tools/Arena`, which also knows `Easy`, `Medium`, `Hard`, `Rookie` and `Chase`.
+`BalanceHarness -- levels 200` flies the levels against each other. The stand-in pilots and the older generations are on branch `bots-levels` (`BalanceHarness -- ladder` and `tools/Arena` there), not in the game's tools.
