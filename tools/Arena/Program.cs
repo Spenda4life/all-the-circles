@@ -33,6 +33,8 @@ int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), fr
 string jets = Opt("jets", null), csv = Opt("csv", null);
 if (a.Remove("--uneven")) Card.Uneven = true; // vs, factors, tune, same with --size 2 and up: one side loses a jet as the fight starts (Core.cs, Bout.Down)
 var terrain = Terrain.Shared;
+// ARENA_GUN=old: 25 hits kill at any range, as before 2026-12-30, instead of damage by distance.
+if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = gun.DamageFar = 4f; gun.FarRange = 1e6f; }
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }
 switch (a[0])

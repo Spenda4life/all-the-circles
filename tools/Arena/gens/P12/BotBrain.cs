@@ -217,7 +217,8 @@ namespace AllTheCircles.Gens.P12
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
             if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = Cfg.Now.GroundOver; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
-            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor);
+            Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor, _fine && Cfg.Now.ShotGain > 0f);
+            _fine = false;
             // A radius fighter's first one-circle turn: full stick with the limiter off, while there is speed to spend.
             if (_limiterOff && !me.Body.InStall && input.Pitch > 0.7f && me.Speed > me.BestTurnSpeed * Cfg.Now.BotLimiterFloor)
             {
@@ -412,7 +413,7 @@ namespace AllTheCircles.Gens.P12
             if (Style.Guns) // a snap shot if the break swings the nose across someone
             {
                 var tg = PickTarget(w, me);
-                if (tg != null && Vector3.Distance(tg.Position, me.Position) < 1100f
+                if (tg != null && Vector3.Distance(tg.Position, me.Position) < Math.Min(Cfg.Now.SnapRange, WeaponDefs.Gun.FarRange)
                     && SimMath.Angle(me.Forward, Gunnery.Aim(me, tg, out _)) < my.SnapCone * SimMath.Deg2Rad) input.FireGun = true;
             }
             return true;
@@ -582,7 +583,7 @@ namespace AllTheCircles.Gens.P12
 
             // Guns: point the nose at the lead and fire when it's there.
             Vector3 lead = Gunnery.Aim(me, target, out float tof);
-            if (Style.Guns && d < Cfg.Now.GunRange && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
+            if (Style.Guns && d < Math.Min(Cfg.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, lead) < Level.GunCone * SimMath.Lerp(1.6f, 0.9f, Skill) * SimMath.Deg2Rad
                 && !(Cfg.Now.BotNoHeadOn > 0f && SimMath.Angle(target.Forward, -dir) < Cfg.Now.BotNoHeadOn * SimMath.Deg2Rad))
                 input.FireGun = true;
 
@@ -592,7 +593,7 @@ namespace AllTheCircles.Gens.P12
             // close in), but not while the enemy's nose is anywhere near it: running then hands them a shot up the tailpipe.
             // Only if the stalemate drags on well past its patience does it go anyway.
             // With tactics, a fight where either jet nearly has its gun on the other is still going somewhere.
-            bool nearShot = Style.Tactics && d < 1100f && (SimMath.Angle(me.Forward, lead) < Cfg.Now.BotNearShot * SimMath.Deg2Rad
+            bool nearShot = Style.Tactics && d < Cfg.Now.SnapRange && (SimMath.Angle(me.Forward, lead) < Cfg.Now.BotNearShot * SimMath.Deg2Rad
                 || SimMath.Angle(target.Forward, Gunnery.Aim(target, me, out _)) < Cfg.Now.BotNearShot * SimMath.Deg2Rad);
             if (_lastChance < 0f || nearShot || input.FireGun || input.FireMissile || (me.LockProgress >= 1f && me.LockInRange)) _lastChance = w.Time;
             bool slashOut = edge.Slash && SlashDone(me, target, d, closing, nearShot || input.FireGun || input.FireMissile);
@@ -732,7 +733,7 @@ namespace AllTheCircles.Gens.P12
                 aim = SimMath.SafeNormalize(aim + new Vector3(0f, Cfg.Now.BotRateZoom, 0f), aim);
             if (Style.RateFight)
             {
-                bool shotNow = d < 1100f && SimMath.Angle(me.Forward, lead) < Cfg.Now.BotShotCone * SimMath.Deg2Rad;
+                bool shotNow = d < Cfg.Now.SnapRange && SimMath.Angle(me.Forward, lead) < Cfg.Now.BotShotCone * SimMath.Deg2Rad;
                 if (me.Speed < best * Cfg.Now.BotRateFloor) _rebuild = true;
                 else if (me.Speed > best * Cfg.Now.BotRateResume) _rebuild = false;
                 if (_rebuild && !shotNow)
@@ -767,12 +768,12 @@ namespace AllTheCircles.Gens.P12
             speed = burner ? 1000f : me.BestTurnSpeed * 1.05f;
             maxG = g < 0f ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : g;
             _over = Foresight.IsOver(mv); _brake = Foresight.Brakes(mv);
-            bool shot = d < 1300f && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
+            bool shot = d < c.ShotRange && SimMath.Angle(me.Forward, lead) < c.PlanShot * SimMath.Deg2Rad;
             if (mv is Foresight.Move.Lead or Foresight.Move.OverLead or Foresight.Move.BrakeLead || shot)
             {
                 Wobble(w);
-                _deep = shot;
-                Vector3 aim = d < 1600f ? AimAhead(w, lead) : want;
+                _deep = _fine = shot;
+                Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
@@ -939,7 +940,8 @@ namespace AllTheCircles.Gens.P12
         /// gun never comes on: in a turning fight between equal jets that was the whole stalemate. A pilot pulls the pipper
         /// through to where the target will be. A jump (the aim changing mode, or the first tick of a fight) is not motion.
         /// </summary>
-        private Vector3 AimAhead(World w, Vector3 aim)
+        private bool _fine; // the gun is nearly on: the hands fly by the Shot numbers
+        private Vector3 AimAhead(World w, Vector3 aim, float s = -1f)
         {
             Vector3 was = _lastAim;
             float since = w.Time - _lastAimTime;
@@ -948,7 +950,7 @@ namespace AllTheCircles.Gens.P12
             float step = tracking ? SimMath.Angle(was, aim) : 0f;
             if (step < 1e-5f || step > 0.2f) return aim;
             Vector3 axis = Vector3.Normalize(Vector3.Cross(was, aim));
-            float ahead = MathF.Atan(step / since * Cfg.Now.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
+            float ahead = MathF.Atan(s >= 0f ? step / since * s : step / since * Cfg.Now.BotAimAhead * Level.AimAhead); // never past a right angle, however fast it sweeps
             return Vector3.Transform(aim, Quaternion.CreateFromAxisAngle(axis, ahead));
         }
 
@@ -995,7 +997,7 @@ namespace AllTheCircles.Gens.P12
 
             // A gun solution already on the nose is tracked at whatever g it takes, whatever the rule: that is shooting, not a
             // choice of how to spend the energy.
-            bool tracking = leadOff < Cfg.Now.BotNearShot * SimMath.Deg2Rad && d < 1100f;
+            bool tracking = leadOff < Cfg.Now.BotNearShot * SimMath.Deg2Rad && d < Cfg.Now.SnapRange;
             bool sellOut = rule == PullRule.Limit || tracking || rule == PullRule.Situational && SellOut(me, target, lead, d);
             if (!sellOut) Managed(me, ref speed, ref burner, ref maxG);
             // Pointing first matters more than speed with a gun nearly on or their nose coming round, whatever the rule.
