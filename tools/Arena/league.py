@@ -38,7 +38,7 @@ while time.time() < end:
         spec = base + '.spec'; open(spec, 'w').write('\n'.join(lines))
         t = subprocess.run(['dotnet', dll, 'tune', spec], capture_output=True, text=True)
         if t.returncode: log.write(t.stderr); sys.exit(1)
-        n = 180 // len(foes) if size > 1 else 300 // len(foes) // (2 if pair == 'ALL' else 1)
+        n = 300 // len(foes) if size > 1 else 300 // len(foes) // (2 if pair == 'ALL' else 1)
         a = [share(f'{gen}@{new}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
         b = [share(f'{gen}@{old}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
         better = sum(a) / len(a) > sum(b) / len(b)
