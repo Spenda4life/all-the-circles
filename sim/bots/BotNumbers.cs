@@ -21,6 +21,7 @@ namespace AllTheCircles.Sim
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = SimConfig.MergeRange;
+        public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 on the growl, as a player can
         public float BotAvoidTime = SimConfig.BotAvoidTime;
         public float BotAvoidMiss = SimConfig.BotAvoidMiss;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
