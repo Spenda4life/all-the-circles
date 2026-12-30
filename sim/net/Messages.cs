@@ -81,6 +81,9 @@ namespace AllTheCircles.Sim.Net
         public int LockTargetId;
         public float Lock, Heat;
         public bool LockInRange;
+        /// <summary>The gun's lock (<see cref="Aircraft.GunLock"/>), sent to the jet's own pilot only.</summary>
+        public int GunLockId;
+        public float GunLock;
         /// <summary>The newest input tick from this jet's remote pilot the server has applied (-1: none).</summary>
         public int AckInputTick;
 
@@ -95,6 +98,7 @@ namespace AllTheCircles.Sim.Net
                 GunOverheated = a.GunOverheated,
                 Missiles = a.Missiles, Bombs = a.Bombs, Flares = a.Flares, Kills = a.Kills, Rounds = a.Rounds,
                 LockTargetId = a.LockTargetId, Lock = a.Lock, Heat = a.Heat, LockInRange = a.LockInRange,
+                GunLockId = a.GunLockId, GunLock = a.GunLock,
                 AckInputTick = ack,
             };
         }
@@ -117,6 +121,8 @@ namespace AllTheCircles.Sim.Net
             a.Flares = Flares;
             a.UpdateStores();
             a.Kills = Kills;
+            a.GunLockId = GunLockId;
+            a.GunLock = GunLock;
             a.LockTargetId = LockTargetId;
             a.Lock = Lock;
             a.LockProgress = SimMath.Clamp01(Lock / Math.Max(WeaponDefs.Lock.Tone, 1f));
@@ -195,7 +201,7 @@ namespace AllTheCircles.Sim.Net
 
         // Sizes on the wire, for the budget.
         private const int HeaderBytes = 4 + 4 + 1 + 1 + 1;   // tick, time, state, winner, jet count
-        private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 4; // 9 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat
+        private const int FullJetBytes = 2 + 12 * 4 + 16 + 9 * 4 + 3 * 4 + 4 * 2 + 1 + 4 + 4 + 1 + 4 + 4; // 9 floats of flight-computer memory (with the stall latch); missiles, flares, kills, rounds, lock and heat, gun lock
         private const int PackedJetBytes = 2 + 12 + 6 * 3 + 8 + 3 + 1 + 2 + 1 + 3 + 2 + 1 + 1 + 1; // ... stores, rounds, lock, heat
         private const int GroundBytes = 1 + 2 + 12;
         private const int HunterBytes = 8 + 4;
@@ -418,7 +424,7 @@ namespace AllTheCircles.Sim.Net
             }
             // A group: the shooter, its first serial, the count; then per round the step from the previous serial, how many
             // ticks before this snapshot it was fired, how late in that tick, and its spread.
-            float spread = MathF.Max(WeaponDefs.Gun.SpreadRadians, 1e-6f);
+            float spread = MathF.Max(WeaponDefs.Gun.WidestSpread, 1e-6f);
             w.U8(groups.Count);
             foreach (var (owner, _, list) in groups)
             {
@@ -456,7 +462,7 @@ namespace AllTheCircles.Sim.Net
             w.F32(c.Separated); w.F32(c.StallTime); w.F32(c.StallSide);
             w.F32(a.Power); w.F32(a.Health); w.F32(a.GunHeat);
             w.I16(a.Missiles); w.I16(a.Flares); w.I16(a.Kills); w.I16(a.Rounds);
-            w.I8(a.LockTargetId); w.F32(a.Lock); w.F32(a.Heat);
+            w.I8(a.LockTargetId); w.F32(a.Lock); w.F32(a.Heat); w.I8(a.GunLockId); w.F32(a.GunLock);
             w.I32(a.AckInputTick);
         }
 
@@ -531,7 +537,7 @@ namespace AllTheCircles.Sim.Net
                 s.Missiles.Add(m);
             }
             int groups = r.U8();
-            float spread = MathF.Max(WeaponDefs.Gun.SpreadRadians, 1e-6f);
+            float spread = MathF.Max(WeaponDefs.Gun.WidestSpread, 1e-6f);
             for (int g = 0; g < groups && r.Ok; g++)
             {
                 int owner = r.U8(), serial = r.U16();
@@ -560,7 +566,7 @@ namespace AllTheCircles.Sim.Net
             };
             a.Power = r.F32(); a.Health = r.F32(); a.GunHeat = r.F32();
             a.Missiles = r.I16(); a.Flares = r.I16(); a.Kills = r.I16(); a.Rounds = r.I16();
-            a.LockTargetId = r.I8(); a.Lock = r.F32(); a.Heat = r.F32();
+            a.LockTargetId = r.I8(); a.Lock = r.F32(); a.Heat = r.F32(); a.GunLockId = r.I8(); a.GunLock = r.F32();
             a.AckInputTick = r.I32();
         }
 
@@ -577,6 +583,7 @@ namespace AllTheCircles.Sim.Net
             a.Rounds = r.I16();
             a.LockTargetId = r.I8();
             a.Lock = r.U8(); a.Heat = r.U8() / HeatUnit;
+            a.GunLockId = -1;
             a.AckInputTick = -1;
         }
     }

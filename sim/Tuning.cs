@@ -106,6 +106,8 @@ namespace AllTheCircles.Sim
             Add("Gun", "Rounds in a match (0 = unlimited)", 0, 2000, 10, () => g.Rounds, v => g.Rounds = (int)MathF.Round(v));
             Add("Gun", "Seconds to overheat", 0.25f, 15, 0.25f, () => g.SecondsToOverheat, v => g.SecondsToOverheat = v);
             Add("Gun", "Seconds to cool", 0.5f, 15, 0.5f, () => g.SecondsToCool, v => g.SecondsToCool = v);
+            Add("Gun", "Auto aim: bends rounds up to (deg, 0 = off)", 0, 10, 0.25f, () => g.AimHelp * SimMath.Rad2Deg, v => g.AimHelp = v * SimMath.Deg2Rad);
+            Add("Gun", "Auto aim: seconds to lock on", 0.25f, 10, 0.25f, () => g.AimTime, v => g.AimTime = v);
 
             var af = GroundDefs.Airfield;
             Add("Airfield", "Health", 10, 1000, 10, () => af.Health, v => af.Health = v);
@@ -124,9 +126,7 @@ namespace AllTheCircles.Sim
             Add("Bots", "Collision: look ahead (s)", 0, 5, 0.1f, () => SimConfig.BotAvoidTime, v => SimConfig.BotAvoidTime = v);
             Add("Bots", "Collision: pull if passing closer than (m)", 0, 200, 5, () => SimConfig.BotAvoidMiss, v => SimConfig.BotAvoidMiss = v);
             Add("General", "Merge range (m)", 1000, 15000, 500, () => SimConfig.MergeRange, v => SimConfig.MergeRange = v);
-            Add("General", "Visual range (m)", 500, 15000, 250, () => SimConfig.VisualRange, v => SimConfig.VisualRange = v);
-            Add("General", "Blind spot half-angle (deg)", 0, 90, 5, () => SimConfig.BlindHalfAngle, v => SimConfig.BlindHalfAngle = v);
-            Add("General", "Blind spot starts at (m)", 0, 5000, 100, () => SimConfig.BlindRange, v => SimConfig.BlindRange = v);
+            Add("General", "Every enemy in sight known within (NM)", 0.25f, 8, 0.25f, () => SimConfig.VisualRange / 1852f, v => SimConfig.VisualRange = v * 1852f);
             Add("General", "Radar range vs low jets (m)", 500, 40000, 500, () => SimConfig.LowRadarRange, v => SimConfig.LowRadarRange = v);
             Add("General", "Radar: low is under, over the ground (m)", 0, 3000, 5, () => SimConfig.RadarFloor, v => SimConfig.RadarFloor = v);
             Add("General", "Slow: unload below best turn speed x", 0, 1, 0.05f, () => SimConfig.SlowUnloadShare, v => SimConfig.SlowUnloadShare = v);
