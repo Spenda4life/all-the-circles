@@ -62,6 +62,7 @@ switch (a[0])
         Console.WriteLine($"{bouts.Count} fights in {s:0.0} s: {bouts.Count / s:0.0} a second; median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s, {r.Sum(x => (double)x.Time) / s:0} s flown a second");
         break;
     }
+    case "ghost": GhostCheck.Run(seeds > 0 ? seeds : 60); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }

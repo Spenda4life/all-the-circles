@@ -1,0 +1,23 @@
+# round   6    4.4 min  mean  45.7%  best half  56.9%  step 0.187  (480 fights)
+BurnBelow=1.0009917
+GunWide=4.446997
+LagTime=0.75484866
+PlanAhead=3.3430984
+PlanFade=2.3122525
+PlanFirst=1.5039451
+PlanKeep=0.024575884
+PlanLeaves=0.98192364
+PlanNear=3083.1194
+PlanRange=2663.6218
+PlanShot=10.073503
+PlanWary=0.49225345
+SpeedWant=0.7393228
+WAngle=5
+WEnergy=0
+WGun=6.3819776
+WLock=0.23910637
+WLocked=0
+WRange=0.059381876
+WSpeed=0.34044915
+WThreat=1.8754606
+YoYo=0.7587818

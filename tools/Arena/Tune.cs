@@ -53,7 +53,9 @@ namespace AllTheCircles.Arena
             }
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
-            double Start(Axis x) => fixedSet.Values.TryGetValue(x.Name, out var v) ? v : defaults(x.Name);
+            // A pairing's own number starts from the common one.
+            string Common(string x) => x.Length > 3 && x[2] == '.' ? x[3..] : x;
+            double Start(Axis x) => fixedSet.Values.TryGetValue(x.Name, out var v) || fixedSet.Values.TryGetValue(Common(x.Name), out v) ? v : defaults(Common(x.Name));
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();
             double ws = w.Sum(); for (int i = 0; i < mu; i++) w[i] /= ws;
