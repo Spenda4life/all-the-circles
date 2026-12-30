@@ -17,15 +17,16 @@ namespace AllTheCircles.Arena
             var rows = new List<(int side, bool gun, int state, int us, int them, float range, bool unseen, bool first)>[bouts.Count];
             var firsts = new (int side, bool won, float t)[bouts.Count];
             var open = new float[bouts.Count, 2]; // s with an enemy inside 5 km, outnumbering or outnumbered there, for A
+            var sight = new float[bouts.Count, 2]; // s before the first kill with an enemy on the picture, for A and for B
             System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
             {
                 var w = Flier.Build(bouts[i], terrain); int mine = i % 2;
                 var l = rows[i] = new List<(int, bool, int, int, int, float, bool, bool)>();
                 firsts[i] = (-1, false, 0);
-                var told = new Dictionary<int, int>();
+                var told = new Dictionary<int, int>(); var knew = new Dictionary<int, HashSet<int>>();
                 while (w.State == MatchState.Running && w.Time < Flier.Longest)
                 {
-                    foreach (var j in w.Aircraft) if (j.Alive) told[j.Id] = j.Input.Designated - 1;
+                    foreach (var j in w.Aircraft) if (j.Alive) { told[j.Id] = j.Input.Designated - 1; knew[j.Id] = new HashSet<int>(j.KnownContacts); }
                     w.Tick(SimConfig.Dt);
                     foreach (var e in w.Events)
                     {
@@ -37,9 +38,14 @@ namespace AllTheCircles.Arena
                         int st = told[v.Id] == k.Id ? 0 : told[v.Id] < 0 ? 2 : 1;
                         bool first = firsts[i].side < 0;
                         if (first) firsts[i] = (k.Team == mine ? 0 : 1, false, w.Time);
-                        l.Add((k.Team == mine ? 0 : 1, e.Text.EndsWith("guns"), st, us, them, Vector3.Distance(k.Position, v.Position), !v.KnownContacts.Contains(k.Id), first));
+                        l.Add((k.Team == mine ? 0 : 1, e.Text.EndsWith("guns"), st, us, them, Vector3.Distance(k.Position, v.Position), !knew[v.Id].Contains(k.Id), first));
                     }
                     w.Events.Clear();
+                    if (w.Ticks % 30 == 0 && firsts[i].side < 0)
+                    {
+                        // Before the first kill: how long each side holds the other on its picture.
+                        foreach (var j in w.Aircraft) if (j.Alive && j.KnownContacts.Count > 0) sight[i, j.Team == mine ? 0 : 1] += 0.5f / size;
+                    }
                     if (w.Ticks % 30 == 0) foreach (var j in w.Aircraft)
                     {
                         if (!j.Alive || j.Team != mine) continue;
@@ -61,6 +67,8 @@ namespace AllTheCircles.Arena
                 foreach (bool gun in new[] { true, false }) { var g = k.Where(x => x.gun == gun).ToList(); if (g.Count > 0) Console.WriteLine($"     by {(gun ? "gun" : "missile")}: on its killer {100.0 * g.Count(x => x.state == 0) / g.Count:0}%, on another {100.0 * g.Count(x => x.state == 1) / g.Count:0}%, first kills {g.Count(x => x.first)}, median range {g.Select(x => x.range).OrderBy(x => x).ElementAt(g.Count / 2):0} m"); }
             }
             double more = 0, fewer = 0; for (int i = 0; i < bouts.Count; i++) { more += open[i, 0]; fewer += open[i, 1]; }
+            double sa = 0, sb = 0; for (int i = 0; i < bouts.Count; i++) { sa += sight[i, 0]; sb += sight[i, 1]; }
+            Console.WriteLine($"before the first kill {a.Name} has an enemy on its picture {sa / bouts.Count:0} s, {b.Name} {sb / bouts.Count:0} s");
             Console.WriteLine($"{a.Name}: jet-seconds a match with more of us near {more / bouts.Count:0}, with fewer {fewer / bouts.Count:0}");
         }
     }
