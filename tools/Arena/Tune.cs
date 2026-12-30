@@ -12,7 +12,7 @@ namespace AllTheCircles.Arena
     /// Evolves a generation's numbers. A spec file:
     ///   gen Gen2              the generation; "start FILE" for numbers to begin from
     ///   against Gen1 Gen2     the opponents, shared evenly
-    ///   size 1                jets a side;  "jets RR|XX|RX" for one pairing;  "seat rate|radius" counts only fights where it flies that jet
+    ///   size 1                jets a side;  "jets RR|XX|R|X" for one pairing: both rate, both radius, it in the rate jet or in the radius jet against the other
     ///   people 14             candidates a round;  "seeds 12" new seeds a round for each opponent;  "minutes 10"
     ///   out best.txt          the mean, written after every round
     ///   x BotPatience 5 40 [log]   a number to move, between bounds
@@ -26,7 +26,7 @@ namespace AllTheCircles.Arena
 
         public static int Run(List<string> args, Terrain terrain, int threads)
         {
-            string gen = null, outFile = "best.txt", jets = null; int seat = -1, size = 1, people = 14, seeds = 12, seed0 = 10_000_000; double minutes = 10, step = 0.18;
+            string gen = null, outFile = "best.txt", jets = null; int size = 1, people = 14, seeds = 12, seed0 = 10_000_000; double minutes = 10, step = 0.18;
             var foes = new List<Entrant>(); var axes = new List<Axis>(); var fixedSet = new Settings();
             foreach (var raw in File.ReadAllLines(args[0]))
             {
@@ -40,7 +40,6 @@ namespace AllTheCircles.Arena
                     case "against": foes.AddRange(p.Skip(1).Select(Entrant.Parse)); break;
                     case "size": size = (int)D(1); break;
                     case "jets": jets = p[1]; break;
-                    case "seat": seat = p[1] == "rate" ? 0 : 1; break;
                     case "people": people = (int)D(1); break;
                     case "seeds": seeds = (int)D(1); break;
                     case "seed0": seed0 = (int)D(1); break;
@@ -53,7 +52,9 @@ namespace AllTheCircles.Arena
             }
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
-            double Start(Axis x) => fixedSet.Values.TryGetValue(x.Name, out var v) ? v : defaults(x.Name);
+            // A pairing's own number starts from the common one.
+            string Common(string x) => x.Length > 3 && x[2] == '.' ? x[3..] : x;
+            double Start(Axis x) => fixedSet.Values.TryGetValue(x.Name, out var v) || fixedSet.Values.TryGetValue(Common(x.Name), out v) ? v : defaults(Common(x.Name));
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();
             double ws = w.Sum(); for (int i = 0; i < mu; i++) w[i] /= ws;
@@ -82,7 +83,7 @@ namespace AllTheCircles.Arena
                             Card.Add(bouts, k < 0 ? null : Entrant.Of(gen, SetOf(u[k]), $"#{k}"), foe, seed0 + round * seeds + s, size, jets);
                             while (of.Count < bouts.Count) of.Add(k);
                         }
-                if (seat >= 0) { var keep = Enumerable.Range(0, bouts.Count).Where(i => (i % 2 == 0 ? bouts[i].J0 : bouts[i].J1) == seat).ToList(); var marks = keep.Select(i => i % 2).ToList(); bouts = keep.Select(i => bouts[i]).ToList(); of = keep.Select(i => of[i]).ToList(); Score(marks); } else Score(null);
+                Score(null);
                 void Score(List<int> side)
                 {
                     var r = Flier.FlyAll(bouts, terrain, threads);

@@ -19,6 +19,18 @@ namespace AllTheCircles.Arena
     public sealed class Settings
     {
         public readonly SortedDictionary<string, float> Values = new SortedDictionary<string, float>(StringComparer.Ordinal);
+        /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX), without it; null: those with none.</summary>
+        public Settings Part(string pairing)
+        {
+            var s = new Settings();
+            foreach (var (k, v) in Values)
+            {
+                bool has = k.Length > 3 && k[2] == '.' && k[0] is ('R' or 'X') && k[1] is ('R' or 'X');
+                if (pairing == null ? !has : has && k.StartsWith(pairing)) s.Values[has ? k[3..] : k] = v;
+            }
+            return s;
+        }
+
         public T Fill<T>(T cfg) where T : class
         {
             foreach (var (k, v) in Values)
@@ -210,11 +222,18 @@ namespace AllTheCircles.Arena
                 if (jets is null or "RR") Pair(0, 0);
                 if (jets is null or "XX") Pair(1, 1);
                 if (jets is null or "RX") Pair(0, 1); // A flies the rate jet in the first, the radius jet in the second
+                if (jets == "R") Seat(0); // A in the rate jet, B in the radius jet, from both sides
+                if (jets == "X") Seat(1); // and the other way about
             }
             else
             {
                 to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = -1, J1 = -1 });
                 to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = -1, J1 = -1 });
+            }
+            void Seat(int mine)
+            {
+                to.Add(new Bout { Seed = seed, Size = 1, T0 = a, T1 = b, J0 = mine, J1 = 1 - mine });
+                to.Add(new Bout { Seed = seed, Size = 1, T0 = b, T1 = a, J0 = 1 - mine, J1 = mine });
             }
             void Pair(int j0, int j1)
             {
