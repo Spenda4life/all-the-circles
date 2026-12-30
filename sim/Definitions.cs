@@ -119,7 +119,7 @@ namespace AllTheCircles.Sim
         /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
         /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
-        public float Damage = 10f;
+        public float Damage = 4f;
         public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
