@@ -1,6 +1,14 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 19:55 UTC. **Generation 17 is out: P12@tuned/G17.txt, and it is the one going on main now** (Michael, 19:39: get the latest bots on main; "Get smarter bots into the game" lands it). Merge, rebuild, go on from it.
+  G17 = G16 with fresh-rx-g16 (RX), rr-g17 (RR, TRR), xx-b3 (XX, TXX), evolve-xr's FightOnSam=0 in XR, and every T layer holding G16's values, so 1v1 finds no longer reach teams. **G16's fault:** its RX flared so late
+  (FlareMargin 1.31) that two strong missiles killed the rate jet 20 times of 20 in the game's own test; RX is back on the default missile defence. Leave RX.Rate.Break*, Flare*, Defend*, Late*, Sure*, Quick* alone, or run that test.
+  V G16: 55.3 +-3.4 of 720 (54 / 59 / 84 / 21), 3:2; 2v2 50.8 +-1.2, 4v4 50.0 +-3.5; v Gen1 97.9 +-1.4 of 480 (RX 91); itself 6 collisions and 2 ground losses in 600; XR v S6 53 +-9 (G16 28 to 46), v G15 67.
+  **Late dodging (DodgeEarly):** I tried the floor of 0.08 in all pairings: 2v2 fell to 37.5 +-5.8 v G16 and it prevented no collisions (12 in 600 with it, 8 without). So no floor in RX, XR and XX; the rule is collisions, at most 5 in 100
+  v itself. In RR the floor stays.
+  **The big gap is XR: 14 of 100 v G17's own rate jet.** All XR hands on that: beat-mixed (your close-in missile at 750 m, with a usual one beside it), evolve-xr, new-guns, and evolve-rx once done. LooseLock 40 gains nothing v G17 (18 v 18) and costs v S6.
+  beat-mixed's missile a second before the pass matters for everyone: find the counter, then both sides get it.
 - 19:32 UTC. **Generation 16 is out: P12@tuned/G16.txt. Merge bot-generations, rebuild, go on from it.** This is the wrap-up: the stopping count (rule 5 below) starts now, round 1 of 2.
   G16 = G15 + N0-4v4 (evolve-4v4) + rr-g15b (evolve-rr) + XX and XR from pass.axes on my machine + **RX fresh-rx-ra1 (fresh-rx: grown from its own start, 75 to 78 v G15's radius jet where G15's line got 48)** + XR.Radius.LooseLock 73.6
   and InFlight 1.12. V G15: 1v1 63.7 +-3.0 of 900 (59 / 63 / 71 / 67), 5:3; 2v2 56.0 +-5.2 of 300; 4v4 63 +-10 of 100; v Gen1 97.8 +-1.7 of 360 (both mixed pairings 93, to watch); itself: 8 collisions in 600, no ground losses.

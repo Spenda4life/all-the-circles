@@ -219,3 +219,9 @@ tuned/G16-rxpass.txt = G16 + RX pass.axes (20 min, step 0.11, foes G16 twice, S9
 - XR with the floor, 300 each, G16 then this: Gen1 92.7 / 92.7, S9 85.0 / 87.0, S6 40.7 / 41.0, but v bots under the floor G15 60.7 / 54.7, G16 23.0 / 16.0. XX v G16 50.5 ±4.1 of 400.
 - Against itself, rate v radius: 86.5 ±2.7 of 600 to the rate jet, 5 collisions, 1 ground loss (0.08 on RX and XR). XR has still more to find.
 - V Gen1 G16 has 92 to 93 in both mixed pairings on fresh fights: rule 1 asks 98 over all four.
+
+## Generation 17 (19:55 UTC)
+G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX, TXX) + XR.Radius.FightOnSam 0, T layers keep G16's numbers. V G16 55.3 ±3.4 of 720 (54/59/84/21), 3:2; 2v2 50.8 ±1.2 of 240; 4v4 50.0 ±3.5 of 80;
+v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
+With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
+Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
