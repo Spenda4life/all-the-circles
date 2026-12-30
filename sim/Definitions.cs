@@ -146,7 +146,7 @@ namespace AllTheCircles.Sim
         public float CloseHitScale = 3f;    // x HitScale up close, "bigger target"
         public float AimStrength = 1f;      // x Bend
         public float AimSlow = 1f;          // x Seconds
-        public const float FullLock = 1.5f; // x how good the position is (AimBuild): how far the lock can go there
+        public const float FullLock = 2.25f; // x how good the position is (AimBuild), squared: how far the lock can go there
         public float AimTail = 45f * SimMath.Deg2Rad;  // this near dead astern builds it fastest; nothing from 30 deg more
         private const float AimNose = 15f * SimMath.Deg2Rad, AimFullNose = 5f * SimMath.Deg2Rad, TailFade = 30f * SimMath.Deg2Rad;
 

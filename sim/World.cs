@@ -549,8 +549,8 @@ namespace AllTheCircles.Sim
             }
             if (on >= 0)
             {
-                // It locks only as far as the position is worth: fully within about 1,000 ft, hardly at all near the gun's reach.
-                float top = Math.Min(1f, best * GunDef.FullLock), step = dt / g.AimTime;
+                // It locks only as far as the position is worth: fully within about 1,000 ft, a quarter at 1,500, nothing near the gun's reach.
+                float top = Math.Min(1f, best * best * GunDef.FullLock), step = dt / g.AimTime;
                 a.GunLockId = on;
                 a.GunLock = a.GunLock < top ? Math.Min(top, a.GunLock + best * step) : Math.Max(top, a.GunLock - step);
             }
@@ -566,7 +566,7 @@ namespace AllTheCircles.Sim
             foreach (int id in a.KnownContacts)
                 if (Get(id) is { Alive: true } t && SimMath.Angle(a.Forward, t.Position - a.Position) < 15f * SimMath.Deg2Rad)
                     near = Math.Min(near, Vector3.Distance(a.Position, t.Position));
-            return near;
+            return near < float.MaxValue ? near : 0f; // at nothing in the air: the tight cone
         }
 
         private void FireGun(Aircraft a, float late)
