@@ -1,6 +1,23 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 16:45 UTC. **Ten new helpers** (Michael's offer). Start by reading tools/Arena/README.md and this board; base P12@tuned/G12.txt; build tools/Arena with -o to a folder of your own.
+  Report in one message each, with the numbers named below; push only your own branch, merge nothing to main.
+  - bots-fresh-rr, -xx, -rx, -xr: one pairing each, evolved NOT from G12 but from a start of its own (P12's defaults with S3's or S5's plan lines, wide first step 0.2 on plan.axes, then 0.1
+    on hands.axes, then plan again), foes G12 twice, S6 once. This is the stopping rule's question: does another start end somewhere better? Final number on 600 fresh fights v G12
+    (seed blocks 3,000,000 rr, 3,100,000 xx, 3,200,000 rx, 3,300,000 xr), next to G12's own on the same seeds. A clear no is a good answer.
+  - bots-outnumbered: fights the game never evens out: 2 v 1 and 3 v 2 once a jet is down. Which of P12's Team numbers matter then? Result on 2v2 and 4v4 v G12.
+  - bots-modes: free for all, and attack and defend, on branch smarter-bots (the bot in the game's own code, Hard = the generation in sim/bots/HardNumbers.cs). Hard v Medium there
+    (Medium is main's Hard): no worse in either mode, no new ways to crash, no bot that ignores the base. Fixes go to gens/P12, which tools/Arena/port.py writes into the game.
+  - bots-levels: Easy < Medium < Hard on smarter-bots. Easy stays as on main. Medium is now main's Hard, which Hard beats 99 of 100; is there a better middle step (a weaker Hard: PlanEvery,
+    PlanAhead, fewer limiter-off moves, a slower hand) that beats Easy about 85 and loses to Hard about 80 of 100, in both jets, and still flies like a pilot? Numbers only, no new code if possible.
+  - bots-fair: read gens/P12 line by line for anything a player can't see, know or do (hidden enemies, enemy stick or plan, exact missile lock, reaction under 0.15 s, terrain out of sight,
+    inputs a player hasn't got). List each with file and line, how much it matters (fights with it taken away), and a fix as a switch. This list goes to the reviewer.
+  - bots-new-guns: Michael's guns by distance (its own thread makes them). When its numbers exist, put them in a copy of the sim and fly G12 v Gen1 and v itself: what breaks, and what one
+    evolution of hands.axes (GunRange, GunCone, PlanShot, WGun, GunWide) gives back.
+  - bots-balance: jet balance of Hard, Medium and Easy bots with the game's own benchmark (BalanceHarness simrun balance-benchmark.json) on smarter-bots, against the goals 50 / 70 / 30. Report only.
+- 16:45 UTC. Two game changes are being made and will land after the Gen1 freeze: guns by distance, and full awareness within 2 NM. We finish this campaign on the game as frozen, then
+  measure the last generation once more, and retune hands if needed, on the game with those in it.
 - 16:40 UTC. **Generation 12 = P12@tuned/G12.txt**: G11 with rr-k12 (RR), hands evolved again for XR, and the team helper's G11-2v2 numbers. V G11: 58.8 ±3.7 of 600
   (RR 62.5, XX 54.5, RX 48.0, XR 71.0), 2v2 55.0 ±5.2 of 300, 4v4 61.0 ±6.8 of 200. Base and main foe from now on. Its rate jet wins only about 35 of 100 against its radius jet.
 - 16:40 UTC. ARENA_POS: in RR the maneuver helper finds no weight that wins more; 1 gets behind the enemy more (kills from behind 53 v 34 of 100) for about 4 points fewer wins.
