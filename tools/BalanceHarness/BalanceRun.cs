@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using AllTheCircles.Sim.Net;
+using AllTheCircles.Harness;
 
 /// <summary>
 /// The balance benchmark (owner, 2026-12-30: 2v2 is the main score, 1v1 the check; the jets should have "two distinct personalities"): who wins, who gains position in its own circle
@@ -30,8 +31,11 @@ static class BalanceRun
         public bool Won(int jet) => Seats.Any(s => s.Jet == jet && s.Team == Winner);
     }
 
-    /// <summary>The report for bots of <paramref name="level"/>, with its picture beside it.</summary>
-    public static int Run(int fights, int level, string outPath)
+    /// <summary>One number of the report: as printed, and as it goes in --json (null: too few to score).</summary>
+    readonly record struct Cell(string Text, double? Value) { public override string ToString() => Text; }
+
+    /// <summary>The report for bots of <paramref name="level"/>; with <paramref name="outPath"/> as a file, with its picture beside it.</summary>
+    public static void Run(int fights, int level, string outPath, Report report)
     {
         BotLevels.Default = level;
         var md = new StringBuilder();
@@ -43,7 +47,14 @@ static class BalanceRun
         var one = Fly(1, false, fights); var two = Fly(2, false, fights); var mixed = Fly(2, true, fights);
         md.AppendLine("| Rate jet's share | Goal | Rate pair v radius pair | 1v1 | Mixed pairs |");
         md.AppendLine("|---|---|---|---|---|");
-        void Line(string name, string goal, Func<Match[], string> f, bool inMixed = true) => md.AppendLine($"| {name} | {goal} | {f(two)} | {f(one)} | {(inMixed ? f(mixed) : "")} |");
+        void Put(string name, params (string Column, Cell Cell)[] cells) => report.Add($"{BotLevels.All[level].Name} bots", name, $"from {FirstSeed}",
+            cells.Where(c => c.Cell.Value.HasValue).Select(c => KeyValuePair.Create(c.Column, c.Cell.Value.Value)));
+        void Line(string name, string goal, Func<Match[], Cell> f, bool inMixed = true)
+        {
+            var c = new[] { ("2v2", f(two)), ("1v1", f(one)) }.Concat(inMixed ? new[] { ("mixed", f(mixed)) } : Array.Empty<(string, Cell)>()).ToArray();
+            md.AppendLine($"| {name} | {goal} | {c[0].Item2} | {c[1].Item2} | {(inMixed ? c[2].Item2.Text : "")} |");
+            Put(name, c);
+        }
         Line("Fights won", "50%", m => Share(m.Where(x => x.Winner >= 0).Select(x => x.Won(0))), false);
         Line("Position gained in two-circle turning", "70%", m => Gained(m, 1, false));
         Line("Position gained in one-circle turning", "30%", m => Gained(m, -1, false));
@@ -53,21 +64,27 @@ static class BalanceRun
         foreach (var (from, to, name) in Ends)
             Line($"Fights won, of those that end {name}", "", m => Share(m.Where(x => x.Winner >= 0 && x.Pass >= 0f && x.Length - x.Pass >= from && x.Length - x.Pass < to).Select(x => x.Won(0))), false);
         md.AppendLine();
-        md.AppendLine("A rate jet that plays the long game wins more of the late fights than of the early ones.");
+        md.AppendLine("How to read the last three rows: if the rate jet played the long game, its share would climb from the early fights to the late ones.");
         md.AppendLine();
+        int noTurn = two.Sum(x => x.Gains.Count(g => g.By != g.On && g.Gain.Kind == 0));
         md.AppendLine("| Each jet: rate / radius | Rate pair v radius pair | 1v1 | Mixed pairs |");
         md.AppendLine("|---|---|---|---|");
-        void Both(string name, Func<Match[], int, string> f, bool inMixed = true) => md.AppendLine($"| {name} | {f(two, 0)} / {f(two, 1)} | {f(one, 0)} / {f(one, 1)} | {(inMixed ? $"{f(mixed, 0)} / {f(mixed, 1)}" : "")} |");
-        Both("Energy height at the first pass, m", (m, j) => $"{Median(Of(m, j).Select(s => s.AtPass)):0}");
-        Both($"Spent {SpentBy:0} s after it", (m, j) => $"{Median(Of(m, j).Where(s => !float.IsNaN(s.Spent)).Select(s => s.Spent / s.AtPass)) * 100f:0}%");
-        Both($"Spent {SpentLater:0} s after it", (m, j) => $"{Median(Of(m, j).Where(s => !float.IsNaN(s.Later)).Select(s => s.Later / s.AtPass)) * 100f:0}%");
+        void Both(string name, Func<Match[], int, Cell> f, bool inMixed = true)
+        {
+            var c = new[] { ("2v2", two), ("1v1", one), ("mixed", mixed) }.Take(inMixed ? 3 : 2).SelectMany(m => new[] { (m.Item1 + " rate", f(m.Item2, 0)), (m.Item1 + " radius", f(m.Item2, 1)) }).ToArray();
+            md.AppendLine($"| {name} | {c[0].Item2} / {c[1].Item2} | {c[2].Item2} / {c[3].Item2} | {(inMixed ? $"{c[4].Item2} / {c[5].Item2}" : "")} |");
+            Put(name, c);
+        }
+        Both("Energy height at the first pass, m", (m, j) => Whole(Median(Of(m, j).Select(s => s.AtPass))));
+        Both($"Spent {SpentBy:0} s after it", (m, j) => Whole(Median(Of(m, j).Where(s => !float.IsNaN(s.Spent)).Select(s => s.Spent / s.AtPass)) * 100f, "%"));
+        Both($"Spent {SpentLater:0} s after it", (m, j) => Whole(Median(Of(m, j).Where(s => !float.IsNaN(s.Later)).Select(s => s.Later / s.AtPass)) * 100f, "%"));
         Both($"Won, by the third that had spent least at {SpentBy:0} s", (m, j) => Spending(m, j, false), false);
         Both($"Won, by the third that had spent most at {SpentBy:0} s", (m, j) => Spending(m, j, true), false);
-        Both("Time from the first pass to its wins, median s", (m, j) => $"{Median(m.Where(x => x.Winner >= 0 && x.Pass >= 0f && x.Won(j)).Select(x => x.Length - x.Pass)):0}", false);
+        Both("Time from the first pass to its wins, median s", (m, j) => Whole(Median(m.Where(x => x.Winner >= 0 && x.Pass >= 0f && x.Won(j)).Select(x => x.Length - x.Pass))), false);
         md.AppendLine();
-        md.AppendLine($"Gun kills head-on: rate pair v radius pair {HeadOn(two)}, 1v1 {HeadOn(one)}, mixed pairs {HeadOn(mixed)}. Over before a first pass: 1v1 {one.Count(x => x.Pass < 0f) * 100f / fights:0}%, pairs {two.Count(x => x.Pass < 0f) * 100f / fights:0}%.");
+        md.AppendLine($"Gun kills head-on, by either jet: rate pair v radius pair {HeadOn(two)}, 1v1 {HeadOn(one)}, mixed pairs {HeadOn(mixed)}. Over before a first pass: 1v1 {one.Count(x => x.Pass < 0f) * 100f / fights:0}%, pairs {two.Count(x => x.Pass < 0f) * 100f / fights:0}%. Position gained in the pairs' fights with the two not both turning level, in neither row above: {noTurn:N0}.");
         Console.Write(md);
-        if (outPath == null) return 0;
+        if (outPath == null) return;
         File.WriteAllText(outPath, md.ToString());
         string svg = Path.ChangeExtension(outPath, ".svg");
         var goals = new SimRun.BalanceGoals();
@@ -86,31 +103,32 @@ static class BalanceRun
             }),
         }));
         Console.Error.WriteLine($"balance picture: {BalancePicture.Png(svg) ?? svg}");
-        return 0;
     }
 
     static IEnumerable<Seat> Of(Match[] m, int jet) => m.Where(x => x.Pass >= 0f).SelectMany(x => x.Seats).Where(s => s.Jet == jet && s.AtPass > 0f);
 
-    static string Gained(Match[] m, int kind, bool overturns) =>
+    static Cell Gained(Match[] m, int kind, bool overturns) =>
         Share(m.SelectMany(x => x.Gains).Where(g => g.By != g.On && g.Gain.Kind == kind && (!overturns || g.Gain.Overturn)).Select(g => g.By == 0));
 
-    static string HeadOn(Match[] m) => Share(m.SelectMany(x => x.Kills).Where(k => k.Gun).Select(k => k.HeadOn));
+    static Cell HeadOn(Match[] m) => Share(m.SelectMany(x => x.Kills).Where(k => k.Gun).Select(k => k.HeadOn));
 
     /// <summary>Fights still whole at <see cref="SpentBy"/>, cut in thirds by what the jet's side had spent: how often the third that spent most (or least) won.</summary>
-    static string Spending(Match[] m, int jet, bool most)
+    static Cell Spending(Match[] m, int jet, bool most)
     {
         var v = m.Where(x => x.Winner >= 0 && x.Pass >= 0f && x.Seats.All(s => !float.IsNaN(s.Spent)))
                  .Select(x => (Spent: x.Seats.Where(s => s.Jet == jet).Average(s => s.Spent), Won: x.Won(jet))).OrderBy(x => x.Spent).ToArray();
         return Share((most ? v.TakeLast(v.Length / 3) : v.Take(v.Length / 3)).Select(x => x.Won));
     }
 
-    static string Share(IEnumerable<bool> of)
+    static Cell Share(IEnumerable<bool> of)
     {
         int n = 0, yes = 0;
         foreach (bool b in of) { n++; if (b) yes++; }
         float p = (float)yes / Math.Max(n, 1);
-        return n < 50 ? $"too few ({n})" : $"{p * 100f:0}% ±{196f * MathF.Sqrt(p * (1f - p) / n):0} ({n:N0})";
+        return n < 50 ? new($"too few ({n})", null) : new($"{p * 100f:0}% ±{196f * MathF.Sqrt(p * (1f - p) / n):0} ({n:N0})", p * 100f);
     }
+
+    static Cell Whole(float value, string unit = "") => new($"{value:0}{unit}", value);
 
     static float Median(IEnumerable<float> of)
     {

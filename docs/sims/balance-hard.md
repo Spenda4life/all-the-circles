@@ -16,7 +16,7 @@ Rate pair against radius pair is the score; the rest is there to check it. The g
 | Fights won, of those that end 30 to 60 s after it |  | 50% ±5 (474) | 69% ±4 (429) |  |
 | Fights won, of those that end later |  | 45% ±8 (143) | too few (37) |  |
 
-A rate jet that plays the long game wins more of the late fights than of the early ones.
+How to read the last three rows: if the rate jet played the long game, its share would climb from the early fights to the late ones.
 
 | Each jet: rate / radius | Rate pair v radius pair | 1v1 | Mixed pairs |
 |---|---|---|---|
@@ -27,4 +27,4 @@ A rate jet that plays the long game wins more of the late fights than of the ear
 | Won, by the third that had spent most at 10 s | 46% ±6 (240) / 49% ±6 (240) | 76% ±5 (279) / 27% ±5 (279) |  |
 | Time from the first pass to its wins, median s | 33 / 34 | 30 / 35 |  |
 
-Gun kills head-on: rate pair v radius pair 63% ±2 (2,321), 1v1 96% ±1 (819), mixed pairs 70% ±2 (1,781). Over before a first pass: 1v1 16%, pairs 0%.
+Gun kills head-on, by either jet: rate pair v radius pair 63% ±2 (2,321), 1v1 96% ±1 (819), mixed pairs 70% ±2 (1,781). Over before a first pass: 1v1 16%, pairs 0%. Position gained in the pairs' fights with the two not both turning level, in neither row above: 322.

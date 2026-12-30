@@ -6,7 +6,7 @@ using AllTheCircles.Sim;
 /// <summary>
 /// Who gains position, and in which kind of fight (owner's ask, 2026-12-30: "see where did a jet go from defensive to offensive ... by
 /// flying its circle"). A jet is ahead by how much nearer its nose is to the enemy than the enemy's nose is to it; it is offensive when
-/// that is 60 deg or more, inside 3 km, for a second. Read four times a second from the first pass on.
+/// that is 60 deg or more, inside 3 km, at four readings in a row. Read four times a second from the first pass on.
 /// </summary>
 sealed class PositionGains
 {
