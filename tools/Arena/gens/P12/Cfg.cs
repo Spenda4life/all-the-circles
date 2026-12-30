@@ -183,7 +183,6 @@ namespace AllTheCircles.Gens.P12
         public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
         public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
         public float SamLast = 1f;        // ...and once it is about to be in their reach
-        public float SamFight = 1f;       // 0: it breaks from every SAM; FightOn is for the enemy's missiles only
         public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
         public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
         public float PullRolling = 0.25f; // share of the pull kept while the wings are still rolling the wrong way
@@ -245,6 +244,7 @@ namespace AllTheCircles.Gens.P12
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
+        public float FightOnSam = -1f;     // the same for a missile from a SAM site, whose lock grows with each one it sends (below 0: as FightOn)
         public float BreakSpeed = 0.9f;    // x the best turn speed
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
