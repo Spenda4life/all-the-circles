@@ -27,3 +27,4 @@
 17:02 on G12, wins only, seeds 83000: rr-g13 against G12 and S11, 600 each, see the message. Phase 14 (arms) dropped. On with ARENA_POS 0, plan then hands, S11 in the pool
 17:26 RR kept: [67, 55, 62, 99, 50] -> [75, 68, 65, 100, 57] against P12@tools/Arena/tuned/G12.txt P12@tools/Arena/tuned/S11.txt P12@tools/Arena/tuned/beat10-rr.txt P10@tools/Arena/tuned/S4.txt SELF (plan.axes)
 17:44 on G13: phase 15 (plan, rr-g15.txt) against G13, 600 fresh fights from 8100000: new gun 56.5 +-4.0, 22 mid-airs; old gun 57.7 +-3.9. By hand GunRange 610 SnapRange 610 GunFar 750 GunFade 300 GunClose 1.5 on it: 54.0 +-4.6 of 400 against it. On from there on the new gun, rr-newguns.axes
+17:56 RR kept: [60, 64, 83, 72, 50] -> [76, 74, 90, 78, 52] against P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/G13.txt P12@tools/Arena/tuned/newguns.txt P12@tools/Arena/tuned/S9.txt SELF (rr-newguns.axes)
