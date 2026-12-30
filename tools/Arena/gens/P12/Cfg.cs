@@ -171,6 +171,10 @@ namespace AllTheCircles.Gens.P12
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
 
         // The autopilot's hands
+        public bool DodgeOver = false;    // a dodge pulls with the limiter off
+        public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
+        public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
+        public float SamLast = 1f;        // ...and once it is about to be in their reach
         public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
         public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
         public float PullRolling = 0.25f; // share of the pull kept while the wings are still rolling the wrong way

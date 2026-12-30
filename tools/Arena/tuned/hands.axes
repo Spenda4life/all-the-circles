@@ -14,7 +14,7 @@ SlowSink 0.05 0.6
 BotShotSlow 0.2 0.55
 BotShotSlowCone 5 60
 RoomTime 3 9
-DodgeMiss 14 26
+DodgeMiss 16 26
 DodgeEarly 0 0.3
 GroundLead 0.3 1.6
 GroundMiss 40 160
