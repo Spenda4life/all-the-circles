@@ -31,13 +31,13 @@ namespace AllTheCircles.Sim
 
         public static Matchup Of(Aircraft me, Aircraft them)
         {
-            float turn = SimConfig.BotMatchupRate ? BestRate(me) / BestRate(them) : MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
+            float turn = BotNumbers.Now.BotMatchupRate ? BestRate(me) / BestRate(them) : MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
             float speed = MathF.Sqrt(SpeedFactor(me) / SpeedFactor(them));
-            float edge = SimConfig.BotEdge;
+            float edge = BotNumbers.Now.BotEdge;
             bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
             float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs: corner speed over best rate
             // The rate jet turns a little worse than the radius jet at the merge and better for good: only a clearly worse turn is one to leave.
-            bool slash = turn < 1f - SimConfig.BotSlashEdge && speed > 1f + edge;
+            bool slash = turn < 1f - BotNumbers.Now.BotSlashEdge && speed > 1f + edge;
             return new Matchup(turn, speed, slash, ripple, speed > 1f + edge && wide > 1f + edge && !slash, speed < 1f - edge && wide < 1f - edge);
         }
 

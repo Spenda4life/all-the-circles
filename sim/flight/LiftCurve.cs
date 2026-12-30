@@ -56,6 +56,7 @@ namespace AllTheCircles.Sim.Flight
         public float Lift(float alpha, float attached)
         {
             float k = AttachedLift(attached);
+            if (k == 1f) return _slope * alpha; // the usual case: the rest is times 0
             return k * _slope * alpha + (1f - k) * _separated * MathF.Sin(2f * alpha);
         }
 

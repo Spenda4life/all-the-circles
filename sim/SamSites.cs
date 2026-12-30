@@ -29,9 +29,12 @@ namespace AllTheCircles.Sim
         public static int Up(World w, float time)
         {
             if (!Used(w)) return 0;
-            int n = 0;
-            while (n < w.SamPlan.Length && w.SamPlan[n].Since <= time) n++;
-            return n;
+            var plan = w.SamPlan;
+            // They are in the order they come up, so the count is looked for from the last answer: this is asked dozens of times a tick.
+            int n = Math.Min(w.SamUp, plan.Length);
+            while (n > 0 && plan[n - 1].Since > time) n--;
+            while (n < plan.Length && plan[n].Since <= time) n++;
+            return w.SamUp = n;
         }
 
         /// <summary>The sites by number: those of the rings from 0 in the order they come up, then those that hunt a jet.</summary>
@@ -168,7 +171,8 @@ namespace AllTheCircles.Sim
         {
             Vector3 flat = SimMath.Flat(position);
             float near = float.PositiveInfinity;
-            for (int i = Up(w, time) - 1; i >= 0; i--) near = Math.Min(near, Vector3.Distance(flat, w.SamPlan[i].At));
+            var plan = w.SamPlan;
+            for (int i = Up(w, time) - 1; i >= 0; i--) near = Math.Min(near, Vector3.Distance(flat, plan[i].At));
             return near - SimConfig.SamReach;
         }
 
@@ -196,6 +200,8 @@ namespace AllTheCircles.Sim
             if (Room(w, flat, time) > 0f) return null;
             Vector3 ahead = SimMath.SafeNormalize(velocity, SimMath.Forward);
             Vector3? way = null;
+            var plan = w.SamPlan;
+            int up = Up(w, time);
             float best = 2f * SimConfig.SamReach;
             for (int k = 0; k < 16; k++)
             {
@@ -204,12 +210,17 @@ namespace AllTheCircles.Sim
                 for (float d = step; d + cost < best; d += step)
                 {
                     Vector3 p = flat + to * d;
-                    if (p.Length() > Arena || Room(w, p, time) <= 0f) continue;
+                    if (p.Length() > Arena || Reached(p)) continue;
                     best = d + cost;
                     way = to;
                 }
             }
             return way;
+            bool Reached(Vector3 p)
+            {
+                for (int i = up - 1; i >= 0; i--) if (Vector3.Distance(p, plan[i].At) - SimConfig.SamReach <= 0f) return true;
+                return false;
+            }
         }
 
         /// <summary>

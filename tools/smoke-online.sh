@@ -3,6 +3,7 @@
 # game/ side (GameRoot's host, join, lobby and reconnect code) has run before the owner's play-test with friends.
 #
 #   tools/smoke-online.sh          # Linux; downloads the matching Godot .NET build once into the user cache
+#   tools/smoke-online.sh 4 6      # only these runs; BOTS=medium (default hard) picks the bots, PORT= the port
 #   GODOT=/path/to/godot tools/smoke-online.sh   # any OS, e.g. Git Bash on Windows with the owner's editor
 #
 # Runs (the join copy flies the radius jet in 1 and 2, the host the rate jet): 1 clean link; 2 --netlag=100 --netloss=5 on the join copy; 3 rejoin (kill -9 the join copy in the match, start it
@@ -57,7 +58,8 @@ if [ ! -d .godot ]; then
 fi
 
 # --- Runs ---------------------------------------------------------------------------------------------------------
-PORT=$((47810 + RANDOM % 150)) # not 47800, the game's default, so a running copy is never joined
+BOTS="${BOTS:-hard}" # the level that thinks the most
+PORT="${PORT:-$((47810 + RANDOM % 150))}" # not 47800, the game's default, so a running copy is never joined
 FAILS=()   # "run|text"
 fail() { FAILS+=("$1|$2"); say "FAIL run $1: $2"; }
 
@@ -66,7 +68,7 @@ fail() { FAILS+=("$1|$2"); say "FAIL run $1: $2"; }
 start() {
     local log="$1" limit="$2" rec=--norecord; shift 2
     [ "${RECORD:-0}" = 1 ] && rec=--noupdatecheck
-    timeout -s KILL "$limit" "$GODOT" --headless --path "$ROOT" -- "$rec" --botseat --netstats --port="$PORT" "$@" >"$log" 2>&1 &
+    timeout -s KILL "$limit" "$GODOT" --headless --path "$ROOT" -- "$rec" --botseat "--bots=$BOTS" --netstats --port="$PORT" "$@" >"$log" 2>&1 &
     STARTED=$!
     PIDS+=("$STARTED")
 }
@@ -223,16 +225,18 @@ rounds() {
 
 RUNLOGS=()
 RUN3_CANNOT=0
-pair 1
-pair 2 --netlag=100 --netloss=5
-rejoin
-debrief
-nomatch
-rounds
+RUNS=" ${*:-1 2 3 4 5 6} "
+want() { [[ "$RUNS" == *" $1 "* ]]; }
+want 1 && pair 1
+want 2 && pair 2 --netlag=100 --netloss=5
+want 3 && rejoin
+want 4 && debrief
+want 5 && nomatch
+want 6 && rounds
 
 # --- Verdict ------------------------------------------------------------------------------------------------------
 for f in "${RUNLOGS[@]}"; do echo "----- last lines of $(basename "$f")"; grep -E '^\[(net|round|debrief|quit)\]' "$f" | tail -n 4; done
-if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: all 6 runs (port $PORT)"; exit 0; fi
+if [ "${#FAILS[@]}" -eq 0 ]; then say "PASS: runs$RUNS(port $PORT, $BOTS bots)"; exit 0; fi
 unknown=0
 for x in "${FAILS[@]}"; do
     known=""

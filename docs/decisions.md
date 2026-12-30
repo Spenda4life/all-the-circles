@@ -2646,3 +2646,26 @@ Protocol 63, replay version 46.
 **Measured.** 3v3, 60 ms each way, 5% loss, 32 seeds each with main's bots and with the coming Hard bots: the last flare drawn 19 to 53 ticks (main) and 19 to 84 ticks (new bots) after the drop before, 11 to 14 now, against a bound of 20. No pair waits on the host any more.
 
 **Instead of** another seed, as each rule change had done, or a higher bound: both would have hidden the wait.
+
+## 2026-12-30: Hard bots that look ahead, Medium the old Hard, a softer Easy
+
+**Owner.** A long campaign of bot fights, each generation measured against the one before; "Hard" is the best generation, Medium a lesser one, Easy easy. On the levels: "I think easy, medium, hard is simple. ... We'll just decide what generation bot should go in each", and "I think we just want easy bots to be the easiest to kill, for kids and stuff, and then hard bots to be the best we have." And, 19:39 UTC: "can you get the latest gen of bots on main please".
+
+**What came in.**
+- **Hard is generation 17.** Every fraction of a second it flies a set of moves a few seconds ahead in its head against a guess of the enemy's, and takes the best (`sim/bots/Foresight.cs`, `Eight.cs`, `Maneuvers.cs`). Its numbers were evolved, a set for each pairing of jets and for teams (`HardNumbers.cs`, written by `tools/Arena/port.py` on branch `bot-generations`, not by hand). Same stick, same flight computer, same physics as a player.
+- **Medium is generation 1**, the Hard bot up to 0.8.1, without the early missile defense, which stays Hard's alone (owner, 2026-12-28).
+- **Easy is softer** for children: 3 g, a looser aim, seldom a missile or flares.
+- The sim runs faster with the same fights: matches recorded on main play back on this build with every checkpoint held, so protocol and replay version stay.
+
+**Measured** (one-bullet gun). Generation 17 against generation 1 with its early defense, which is main's Hard bot: 97.9 ±1.4 of 100 in 480 1v1s (campaign). Hard v Medium 98 / 100 / 100% at 1v1 / 2v2 / 4v4 ([sims/bot-levels.md](sims/bot-levels.md)). Eight Hard bots cost about 0.06 to 0.14 ms a tick of the 16.7, 99 of 100 ticks under 0.9 ms.
+
+**Known faults, taken as they are because he asked for the newest now.**
+- With the same bot in both seats the rate jet beats the radius jet 86 to 14 (campaign), mostly by gun in the head-on pass. That is Hard bots, not a measure of the jets for people.
+- Hard bots don't keep to a circle they are told to fly, so the balance goals for two-circle and one-circle fights (70 and 30) can't be read from them.
+- They make their own team plan. The result screen names no plan for them, and the `plans` matrix flies Medium.
+- Attack and defend, 60 matches a size, Hard on both sides, main then now: attackers win 35 / 25 / 25% then 37 / 47 / 57% (1v1 / 2v2 / 4v4), but the base goes down in 28 / 25 / 25% then never: the two sides settle it in the air.
+- More fights end in a collision in 1v1 (5 of 40, none before in the same 40).
+
+**Also.** The final kill's replay took a round from ahead or the side for network lag and drew the victim up to about 20 m off; it now goes by the way the round flew. The smoke tests fly Hard bots (`--bots=hard`, for one run, never saved).
+
+**Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
