@@ -5,7 +5,7 @@ using System.Runtime.Intrinsics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.T12
 {
     /// <summary>What a pilot knows of a jet type by heart: how much lift and drag each angle of attack gives, and its engine.</summary>
     public sealed partial class JetSense
@@ -333,7 +333,7 @@ namespace AllTheCircles.Gens.T10
             float energy = me.P.Y - foe.P.Y + (me.Speed * me.Speed - foe.Speed * foe.Speed) / (2f * SimMath.G);
             v += _k.Energy * MathF.Tanh(energy / 1500f);
             v += _k.Speed * Math.Min(0f, me.Speed / me.Best - c.SpeedWant);
-            if (worst < 300f) v -= 3f * (300f - worst) / 300f;
+            if (worst < c.PlanFloor) v -= 3f * (c.PlanFloor - worst) / c.PlanFloor;
             return v;
         }
 

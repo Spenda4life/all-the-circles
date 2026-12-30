@@ -1,7 +1,7 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.T12
 {
     /// <summary>This generation's numbers: one set for each bot. <see cref="Now"/> is the set of the bot that is thinking.</summary>
     public sealed partial class Cfg
@@ -9,6 +9,8 @@ namespace AllTheCircles.Gens.T10
         [ThreadStatic] public static Cfg Now;
         /// <summary>The numbers for each pairing of jets (<see cref="Entry.Pairings"/>), ours first.</summary>
         public Cfg[] For;
+        /// <summary>The same in a match of teams: <see cref="For"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
+        public Cfg[] ForTeam;
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
@@ -18,6 +20,8 @@ namespace AllTheCircles.Gens.T10
         public float MergeRange = 8000f;
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
+        public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
+        public float DodgeEarly = 0.15f;  // s before that last moment
         public float MinClearance = 350f;
         public float SlowUnloadShare = 0.6f;
         public float SlowUnloadHeight = 1500f;
@@ -150,6 +154,8 @@ namespace AllTheCircles.Gens.T10
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
+        public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
+        public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
@@ -167,6 +173,11 @@ namespace AllTheCircles.Gens.T10
         public bool PlanLeaves = true;    // the old run out of a stalemate stays
 
         // The autopilot's hands
+        public bool GroundOver = false;   // the ground watch pulls with the limiter off, and counts on it
+        public bool DodgeOver = false;    // a dodge pulls with the limiter off
+        public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
+        public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
+        public float SamLast = 1f;        // ...and once it is about to be in their reach
         public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
         public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
         public float PullRolling = 0.25f; // share of the pull kept while the wings are still rolling the wrong way
@@ -239,6 +250,8 @@ namespace AllTheCircles.Gens.T10
             var all = s.Part(null).Fill(new Cfg());
             all.For = new Cfg[4];
             for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
+            all.ForTeam = new Cfg[4];
+            for (int i = 0; i < 4; i++) all.ForTeam[i] = s.Part("T" + Pairings[i]).Fill(all.For[i].Copy());
             return new BotBrain(seed, all);
         }
     }
