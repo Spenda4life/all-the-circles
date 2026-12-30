@@ -1,6 +1,11 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 23:20 UTC. **Don't wait for the thrust size: train on 20% less**, my guess at it. It's in bot-generations (sim/flight/JetAero.cs; ARENA_THRUST=1 gives today's engine back). Merge, rebuild, go on from L2 with the jobs of 22:25. If he picks another size, a short phase from your result will do.
+  Trials with L2 in every seat, rate jet's share 2v2 / 1v1: today's thrust 80 / 44, 10% less 71 / 51, 20% less 54 / 29, 30% less 44 / 20 (50 to 70 fights, +-10 to 14). So in 1v1 the rate jet (RX) has the most to learn: slower, it must not spend what it can't get back.
+  L2 in the game's own code passes all 83 bot tests on the new rules, the two-missile ones too.
+- 23:05 UTC. **The rate jet will lose thrust** (Michael, 22:17: bleeding energy costs it nothing). 10, 20 and 30% less are being tried; the size comes here. So **stop evolving RR, RX, XR and the team layers until it does**; only evolve-xx goes on, from L2.
+  It fits: with L2 in every seat two rate jets win 80 +-11 of 100 in 2v2 whichever team layers are used, so that is the jets, not the bots. Good work for the others meanwhile: why RR flies into the ground (4 in 100) and what the bot does with energy it could spend.
 - 22:55 UTC. **Go on from tuned/L2.txt (H2 with BotNoHeadOn 0): on plain wins it is the best start in all four pairings.** Mean of 100 v N0, H2, G18, G17, G15, G13n, S9, S6, 50 fights each; N0 / H2 / L2: RR 75.6 69.8 76.8, RX 74.0 65.9 76.4, XR 64.0 68.8 69.4, XX 71.8 61.9 76.5.
   Its holes: XR v S9 26 (N0 98!) and S6 50; RX v S9 76 and G13n 62 (N0 96); RR v G17 58. Pool: MIX plus N0.txt twice; training switches as in the entry below. Jobs as at 22:25, from L2.
 - 22:45 UTC. **Stop and restart any run that used ARENA_HEADON, ARENA_STYLE or LEAGUE_GATE. Michael, 22:15: a head-on gun kill is a win like any other ("they should count as a win no matter what").** All three are out of the code.
