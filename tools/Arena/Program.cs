@@ -31,6 +31,7 @@ var a = args.ToList();
 string Opt(string name, string or) { int i = a.IndexOf("--" + name); if (i < 0) return or; var v = a[i + 1]; a.RemoveRange(i, 2); return v; }
 int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), from = int.Parse(Opt("from", "1000")), threads = int.Parse(Opt("threads", "0"));
 string jets = Opt("jets", null), csv = Opt("csv", null);
+if (a.Remove("--uneven")) Card.Uneven = true; // vs, factors, tune, same with --size 2 and up: one side loses a jet as the fight starts (Core.cs, Bout.Down)
 var terrain = Terrain.Shared;
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }

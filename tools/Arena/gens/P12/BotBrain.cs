@@ -159,11 +159,13 @@ namespace AllTheCircles.Gens.P12
             Vector3 desired;
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
+            var (own, pairs) = Numbers(w, me);
+            Cfg.Now = own;
             TeamStart(w, me);
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
-            if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
-            Cfg.Now = _against ?? Cfg;
+            if (Cfg.For != null && target != null) _against = pairs[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            Cfg.Now = _against ?? own;
             Level = Cfg.Now.Level;
             bool strikes = false;
             if (w.Airfield != null)

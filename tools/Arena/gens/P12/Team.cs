@@ -50,6 +50,26 @@ namespace AllTheCircles.Gens.P12
             }
         }
 
+        /// <summary>The numbers to fly by now: a team match's by who has more jets left (kills are announced to everybody), a 1v1's once only two are left.</summary>
+        private (Cfg, Cfg[]) Numbers(World w, Aircraft me)
+        {
+            if (w.FreeForAll || w.Aircraft.Count <= 2) return (Cfg, Cfg.For);
+            int us = 0, them = 0;
+            foreach (var a in w.Aircraft) if (a.Alive) { if (a.Team == me.Team) us++; else them++; }
+            if (us == 1 && them == 1 && Cfg.TeamDuel) return (Cfg, Cfg.For);
+            if (us < them && Cfg.Few != null) return (Cfg.Few, Cfg.ForFew);
+            if (us > them && Cfg.Many != null) return (Cfg.Many, Cfg.ForMany);
+            return (Cfg, Cfg.ForTeam);
+        }
+
+        /// <summary>How far from help an enemy is, 0 to 1 from 4 km.</summary>
+        private static float Apart(World w, Aircraft me, Aircraft t)
+        {
+            float near = 4000f;
+            foreach (var o in w.Aircraft) if (o.Alive && o.Team == t.Team && o != t && me.KnownContacts.Contains(o.Id)) near = Math.Min(near, Vector3.Distance(o.Position, t.Position));
+            return near / 4000f;
+        }
+
         private static float Claim(Aircraft a, Aircraft t) =>
             Vector3.Distance(a.Position, t.Position) * (1f + 0.5f * SimMath.Angle(a.Forward, t.Position - a.Position) / MathF.PI);
 
@@ -88,6 +108,7 @@ namespace AllTheCircles.Gens.P12
             float off = SimMath.Angle(t.Forward, toMe);
             k *= SimMath.Lerp(1f, c.TeamRear, off / MathF.PI);
             if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= c.TeamThreat;
+            if (c.TeamApart != 1f) k *= SimMath.Lerp(1f, c.TeamApart, Apart(w, me, t));
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
             if (c.TeamChoose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-c.TeamChoose * Prospect(w, me, t));
             return k;
@@ -323,6 +344,8 @@ namespace AllTheCircles.Gens.P12
         public float TeamSave = 1f, TeamSaveRange = 4000f; // of one with its nose on a teammate
         public float TeamRear = 1f;          // of one facing dead away from us, less the more it faces us
         public float TeamThreat = 1f, TeamThreatRange = 3000f; // of one with its nose on us
+        public bool TeamDuel = false;        // the last two fly by the 1v1's numbers
+        public float TeamApart = 1f;         // of one 4 km or more from its nearest teammate (below 1: pick off the stragglers)
         public float TeamHurt = 1f;          // of one shot nearly to pieces
         public bool TeamCool = false;        // the burner off for anyone lining up on us
         public float TeamAvoidTime = 1.5f, TeamAvoidMiss = 40f; // s, m: a collision with a teammate, seen this far ahead and given this much room

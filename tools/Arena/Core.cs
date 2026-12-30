@@ -19,17 +19,25 @@ namespace AllTheCircles.Arena
     public sealed class Settings
     {
         public readonly SortedDictionary<string, float> Values = new SortedDictionary<string, float>(StringComparer.Ordinal);
-        /// <summary>The numbers under this pairing's prefix (RR, RX, XR, XX; TRR and so on for matches of teams), without it; null: those with none.</summary>
-        public Settings Part(string pairing)
+        /// <summary>The numbers under this layer, without its name; null: those of none. A layer is a pairing (RR, RX, XR, XX), the same in a
+        /// match of teams (TRR...), when we are fewer (F, FRR...) or more (M, MRR...).</summary>
+        public Settings Part(string layer)
         {
             var s = new Settings();
             foreach (var (k, v) in Values)
             {
-                int t = k[0] == 'T' ? 1 : 0;
-                bool has = k.Length > 3 + t && k[2 + t] == '.' && k[t] is ('R' or 'X') && k[1 + t] is ('R' or 'X');
-                if (pairing == null ? !has : has && k.StartsWith(pairing + ".", StringComparison.Ordinal)) s.Values[has ? k[(3 + t)..] : k] = v;
+                string its = LayerOf(k);
+                if (its == layer) s.Values[its == null ? k : k[(its.Length + 1)..]] = v;
             }
             return s;
+        }
+
+        public static string LayerOf(string k)
+        {
+            int dot = k.IndexOf('.');
+            if (dot < 1 || dot > 3) return null;
+            string p = k[..dot], pair = dot == 3 && p[0] is ('T' or 'F' or 'M') ? p[1..] : p;
+            return p is "F" or "M" || pair.Length == 2 && pair[0] is ('R' or 'X') && pair[1] is ('R' or 'X') ? p : null;
         }
 
         public T Fill<T>(T cfg) where T : class
@@ -117,6 +125,8 @@ namespace AllTheCircles.Arena
         public Entrant T0, T1;
         /// <summary>1v1 only: the jets of team 0 and team 1; -1 draws them from the seed as the game does.</summary>
         public int J0, J1;
+        /// <summary>The side (1: team 0, 2: team 1) that loses a jet when the fight starts, so the rest is flown uneven; 0: none. Which jet and how near is drawn from the seed.</summary>
+        public int Down;
     }
 
     public sealed class Result
@@ -205,9 +215,18 @@ namespace AllTheCircles.Arena
         {
             var w = Build(b, terrain);
             var r = new Result();
+            int loses = b.Down; float downAt = 0f, downNear = 0f;
+            if (loses > 0) { var draw = new SimRandom(b.Seed ^ 0x3c6ef372); downAt = draw.Value(); downNear = 1500f + 6500f * draw.Value(); }
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
+                if (loses > 0 && w.Aircraft.Any(x => x.Alive && x.Team == 0 && w.Aircraft.Any(y => y.Alive && y.Team == 1 && System.Numerics.Vector3.Distance(x.Position, y.Position) < downNear)))
+                {
+                    // Taken out of the fight as a kill does it, by nobody: it counts for neither side.
+                    var side = w.Aircraft.Where(x => x.Team == loses - 1 && x.Alive).ToList();
+                    if (side.Count > 1) { var gone = side[Math.Min((int)(downAt * side.Count), side.Count - 1)]; gone.Alive = false; gone.Health = 0f; }
+                    loses = 0;
+                }
                 each?.Invoke(w);
                 if (w.Ticks % Look == 0) Position(w, r);
                 foreach (var e in w.Events)
@@ -265,6 +284,9 @@ namespace AllTheCircles.Arena
         public static readonly string[] Cells1 = { "rate v rate", "radius v radius", "rate v radius", "radius v rate" };
 
         /// <summary>The bouts in pairs; of each the first has A on team 0, the second on team 1.</summary>
+        /// <summary>Teams: every seed flown four times, each entrant a jet short on each side ("--uneven", or "uneven" in a spec).</summary>
+        public static bool Uneven;
+
         public static void Add(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets = null)
         {
             if (size == 1)
@@ -275,6 +297,12 @@ namespace AllTheCircles.Arena
                 if (jets == "R") Seat(0); // A in the rate jet, B in the radius jet, from both sides
                 if (jets == "X") Seat(1); // and the other way about
             }
+            else if (Uneven)
+                foreach (int down in new[] { 1, 2 })
+                {
+                    to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = -1, J1 = -1, Down = down });
+                    to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = -1, J1 = -1, Down = down });
+                }
             else
             {
                 to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = -1, J1 = -1 });

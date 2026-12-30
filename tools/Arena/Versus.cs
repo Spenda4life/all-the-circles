@@ -26,6 +26,12 @@ namespace AllTheCircles.Arena
                     if (c.Count > 0) { var s = Share.Of(c, 1); cells.Add((name, s)); Console.WriteLine($"   {name,-16} {s}"); }
                 }
             }
+            if (size > 1 && Card.Uneven)
+            {
+                // A sits on team i % 2; it is the short side when that is the team that lost a jet.
+                foreach (bool shorter in new[] { true, false })
+                    Console.WriteLine($"   {(shorter ? $"a jet short, {size - 1}v{size}" : $"a jet up, {size}v{size - 1}"),-20} {Share.Of(r.Select((x, i) => (x, i)).Where(t => (bouts[t.i].Down - 1 == t.i % 2) == shorter).Select(t => (double)t.x.Score(t.i % 2)), 1)}; takes down {r.Select((x, i) => (x, i)).Where(t => (bouts[t.i].Down - 1 == t.i % 2) == shorter).Average(t => size - (shorter ? 0 : 1) - t.x.Left[1 - t.i % 2]):0.00} a match, loses {r.Select((x, i) => (x, i)).Where(t => (bouts[t.i].Down - 1 == t.i % 2) == shorter).Average(t => size - (shorter ? 1 : 0) - t.x.Left[t.i % 2]):0.00}");
+            }
             int For(Func<Result, int[]> of) => r.Select((x, i) => of(x)[i % 2]).Sum();
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";
