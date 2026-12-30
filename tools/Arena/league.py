@@ -34,8 +34,8 @@ while time.time() < end:
         t = subprocess.run(['dotnet', dll, 'tune', spec], capture_output=True, text=True)
         if t.returncode: log.write(t.stderr); sys.exit(1)
         n = 300 // len(foes)
-        a = [share(f'{gen}@{new}', f, pair, n, seed + 5000) for f in foes]
-        b = [share(f'{gen}@{old}', f, pair, n, seed + 5000) for f in foes]
+        a = [share(f'{gen}@{new}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
+        b = [share(f'{gen}@{old}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
         better = sum(a) / len(a) > sum(b) / len(b)
         if better: shutil.copy(new, cur)
         log.write(f'{time.strftime("%H:%M")} {pair} {"kept" if better else "dropped"}: {[round(x) for x in b]} -> {[round(x) for x in a]} against {pool} ({os.path.basename(ax)})\n')
