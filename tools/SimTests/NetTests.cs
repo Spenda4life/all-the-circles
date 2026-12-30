@@ -281,7 +281,6 @@ namespace AllTheCircles.Tests
                     Assert.That(v.Body.StoresMass, Is.EqualTo(s.Body.StoresMass));
                     Assert.That(v.Body.StoresDrag, Is.EqualTo(s.Body.StoresDrag));
                 }
-            Assert.That(spent.Body.StoresMass, Is.LessThan(nm.Server.Aircraft[1].Body.StoresMass));
         }
 
         // Lag compensation, with the geometry under control: a frozen shooter fires one round straight ahead, and a frozen

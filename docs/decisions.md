@@ -2669,3 +2669,18 @@ Protocol 63, replay version 46.
 **Also.** The final kill's replay took a round from ahead or the side for network lag and drew the victim up to about 20 m off; it now goes by the way the round flew. The smoke tests fly Hard bots (`--bots=hard`, for one run, never saved).
 
 **Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
+
+## 2026-12-30: A mid-air between the last jets is a draw, and flares weigh nothing
+
+**Owner.** Asked whether it is fair that ramming can win a match: "So mid-air collision should result in a draw. ... No, ramming should not win." And on weight: "Just remove flares as weight as well."
+
+- **A draw when both teams' last jets go down in a mid-air.** Since 2026-12-29 the one hurt less won, so a jet that was ahead gained by ramming. This replaces that part of "No draws"; time still never makes one.
+- **A mid-air that leaves one team flying is still that team's win** (agent). A draw there would hand a lone jet facing two a way out by ramming.
+- **The last jets lost on one tick any other way** (both into the ground) still go to the one hurt less, then the one with more energy (agent).
+- **Free-for-all: most kills still win** (agent). Only the last ones flying, level on the most kills, make a draw by flying into each other.
+- **Attack and defend keeps its own ending** (agent): with every attacker down, the base has held.
+- **Flares weigh nothing on the jet**, 60 kg less with all 120 aboard. Only bombs weigh anything now.
+
+**Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
+
+Protocol 64, replay version 47.
