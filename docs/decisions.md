@@ -2683,4 +2683,4 @@ Protocol 63, replay version 46.
 
 **Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
 
-Protocol 64, replay version 47.
+Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
