@@ -142,11 +142,13 @@ namespace AllTheCircles.Gens.M1
         public float SureShare = 0f;       // fire only with more lock than this share of what their flares could take off on the way (0: don't ask)...
         public float SureReact = 0.5f;     // ...from this long after the launch (s)
         public float DrawLock = 200f;      // or with this much lock anyway, to make them defend
+        public float DrawNose = 0f;        // or with their nose this near to us (deg): defending, it can't shoot
         public int InFlight = 1;           // missiles in the air at one jet
         public float SalvoGap = 1f;        // s between them
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
         public float PreLock = 1000f, PreRange = 1200f, PreEvery = 0.5f; // before a launch: enemy's lock on us, its distance, s between pairs
+        public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)

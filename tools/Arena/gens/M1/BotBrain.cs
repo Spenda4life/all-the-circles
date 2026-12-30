@@ -297,7 +297,7 @@ namespace AllTheCircles.Gens.M1
                 _reactingTo = m.Id;
                 _seesFlares = Level.FlareChance >= 1f || _rng.Chance(Level.FlareChance);
                 float reaction = _rng.Range(0.2f, 0.8f);
-                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway)) reaction = _rng.Range(1.5f, 4f); // looking the other way
+                if (_rng.Chance(SimMath.Lerp(0.35f, 0.1f, Skill) * Level.LooksAway) && me.LockOnMe < my.AlertLock) reaction = _rng.Range(1.5f, 4f); // looking the other way
                 if (!alert) _noticeAt = w.Time + reaction;
                 Vector3 bearing = SimMath.SafeNormalize(SimMath.Flat(m.Position - me.Position), me.Forward);
                 _breakSide = Vector3.Dot(SimMath.Yaw(bearing, MathF.PI * 0.5f), me.Forward) > 0f ? 1f : -1f; // the beam nearer the nose
@@ -418,7 +418,7 @@ namespace AllTheCircles.Gens.M1
             float time = (-vc + MathF.Sqrt(Math.Max(vc * vc + 2f * MotorPush * d, 0f))) / MotorPush;
             int left = Math.Max(0, t.Def.Flares - _flaresUsed);
             float off = FlareDrain(Math.Max(time - my.SureReact, 0f), d, left / 2, _flaresBurning / 2);
-            return me.Lock > off * my.SureShare || me.Lock >= my.DrawLock;
+            return me.Lock > off * my.SureShare || me.Lock >= my.DrawLock || SimMath.Angle(t.Forward, -dir) < my.DrawNose * SimMath.Deg2Rad;
         }
 
         /// <summary>Not too many in the air at it already, nor too soon after the last.</summary>
