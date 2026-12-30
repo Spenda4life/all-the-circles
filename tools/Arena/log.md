@@ -185,6 +185,8 @@ G17 in brackets, same fights: RX v G17 82.0 (80.0) of 150, so all of the gain is
 XR v G17-close's rate jet, fresh (6,350,000): **46.8 ±4.0 of 600** (29.0 ±3.8 before), so the mixed pairing is nearly even. In brackets G17-close on the same fights: v G17 82.7 (70.7), v G15 83.3 (83.3), v S9 94.0 (94.0), v Gen1 96.7 (92.7),
 150 each, about ±6. **Cost: v S6 38.8 (51.3) of 80 and 45.6 ±8.4 (52.5 ±7.8) of 160**, about 9 lower over both. Itself in XR (200): 44.5 ±6.8, 3 collisions, no ground losses.
 All four pairings v G17 61.0 ±3.1 of 600.
+From G17-close2: plan.axes on XR, 8 minutes, step 0.1: **no** ([48, 48, 92] to [51, 47, 86], dropped). maneuvers' DefAngle 3 in XR on top (6,360,000): v Gen1 99.0 ±1.4 (96.5 ±2.5) of 200, v G17-close2 41.7 ±5.3 (45.7 ±5.3) of 300, v S6 42.5 (42.5) of 80:
+helps v Gen1, the rest within the noise.
 
 ## Generation 16: a missile a second before the pass, and the flares that answer it (beat-mixed)
 
