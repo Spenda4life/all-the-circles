@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The flying controls, shared by the flight test and the match. Controller (owner's ask, 2026-12-15): right stick pitch and roll,
     /// left stick look, RT power and then burner; both swappable on the Keybinds page, as is every button. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
-    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull goes to the limit; Ctrl eases it to the buffet), Space burner, C (D-pad left) slow down.
+    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull goes to the limit; Ctrl eases it to the buffet), Space burner, C (X) slow down.
     /// Limiter off (pull past the g limit; slow, into the stall): Shift or LB, held.
     /// </summary>
     public sealed class FlightControls
@@ -30,7 +30,7 @@ namespace AllTheCircles.Game
 
         public float Axis(JoyAxis a) => Pad >= 0 ? Input.GetJoyAxis(Pad, a) : 0f;
         /// <summary>The action's keys, or its controller button.</summary>
-        public bool On(Bind b) => Keybinds.Held(b) || Keybinds.PadHeld(b, Pad);
+        public bool On(Bind b) => Keybinds.Held(b) || (Keybinds.PadHeld(b, Pad) && !InputReader.Stale(Keybinds.PadOf(b)));
         private float Pair(Bind plus, Bind minus) => (On(plus) ? 1f : 0f) - (On(minus) ? 1f : 0f);
 
         /// <summary>Round dead zone, rescaled so movement starts from zero at its edge.</summary>

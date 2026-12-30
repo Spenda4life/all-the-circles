@@ -23,6 +23,10 @@ namespace AllTheCircles.Game
         /// <summary>"Send feedback", open over the menu.</summary>
         public FeedbackBox Feedback { get; } = new FeedbackBox { Name = "Feedback", Visible = false };
 
+        /// <summary>"Keybinds", open over the menu.</summary>
+        public KeybindsPage Binds { get; } = new KeybindsPage { Name = "Keybinds", Visible = false };
+        private bool _bindsAlone; // opened from Settings, not from the menu: closing it closes the menu under it too
+
         private string _title, _note;
         private List<MenuItem> _items = new List<MenuItem>();
         private int _selected;
@@ -35,6 +39,7 @@ namespace AllTheCircles.Game
         {
             base._Ready();
             AddChild(Feedback);
+            AddChild(Binds);
         }
 
         private float S => Mathf.Max(1f, H / 1080f);
@@ -55,14 +60,23 @@ namespace AllTheCircles.Game
         /// <summary>Once a frame after <see cref="InputReader.Poll"/>.</summary>
         public void Tick(bool open)
         {
-            if (!open) { Feedback.Close(); Visible = false; return; }
+            if (!open) { Feedback.Close(); Binds.Close(); Visible = false; return; }
             if (Feedback.IsOpen)
             {
                 Feedback.Tick();
                 if (Feedback.IsOpen) return;
                 Visible = false; // back on the menu as if just opened: what closed the box must not also pick a line
             }
+            if (Binds.IsOpen)
+            {
+                Visible = true;
+                Binds.Tick();
+                if (Binds.IsOpen) return;
+                if (_bindsAlone) { Leave(); return; }
+                Visible = false;
+            }
             (_title, _note, _items) = Content();
+            _items.Insert(1, new MenuItem("Keybinds", () => OpenKeybinds())); // on every screen
             if (Sim.Feedback.Available) _items.Insert(_items.Count - 1, new MenuItem("Send feedback", OpenFeedback)); // above Quit game
             QueueRedraw();
             if (!Visible) // just opened: what opened it must not also pick a line
@@ -88,6 +102,31 @@ namespace AllTheCircles.Game
             _items[pick].Do();
         }
 
+        /// <param name="alone">Closing the page closes the menu too.</param>
+        public void OpenKeybinds(bool alone = false)
+        {
+            Visible = true;
+            _bindsAlone = alone;
+            Binds.Open();
+            QueueRedraw();
+        }
+
+        /// <summary>Esc: closes the page open over the menu, if there is one.</summary>
+        public bool ClosePage()
+        {
+            if (Feedback.IsOpen) { Feedback.Close(); return true; }
+            if (!Binds.IsOpen) return false;
+            Binds.Close();
+            if (_bindsAlone) Leave();
+            return true;
+        }
+
+        private void Leave()
+        {
+            Visible = false;
+            Content().Items[0].Do();
+        }
+
         private void OpenFeedback()
         {
             Visible = true;
@@ -97,7 +136,7 @@ namespace AllTheCircles.Game
 
         protected override void DrawUi()
         {
-            if (_items.Count == 0) return;
+            if (_items.Count == 0 || Binds.IsOpen) return;
             float s = S;
             int px(float v) => Mathf.RoundToInt(v * s);
             var title = new TextStyle { Size = px(40), Color = Colors.White, Bold = true }.Centered();

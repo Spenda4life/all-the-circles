@@ -53,21 +53,21 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 | LB | Shift | Limiter off, held: fast, pull past the G limit and trade speed for turn; slow, through about a second of heavy buffet into the stall (stall horn; a wing drops and the nose falls, flying again in about 2 s) |
 | Left stick | Mouse | Look around (eases back) |
 | RT | Space | Power, then burner (the key is full burner) |
-| D-pad left | C | Slow down, held: engine to idle and speed brake out |
+| X (Square) | C | Slow down, held: engine to idle and speed brake out |
 | Back, Start | R, Esc | Restart, menu (pauses) |
 | L3 (left stick click) | F1 | Sliders |
 | D-pad up / right / down | H / I / F3 | Hide help / invert pitch / flight data |
 | | V | Centre the view |
 
 ### Controls (match)
-The flying is the flight test's, plus weapons. These are the defaults. **Settings → Keybinds** rebinds every one of them, grouped by screen (flying, looking, the fight, spectating, menus, match over, debrief, flight test): two keyboard/mouse slots and one controller slot per action. Click a slot and press the input; Esc cancels, Delete clears the slot, and a capture gives up after 6 s (so a controller alone can always get out). An input moves off any other action read on the same screen, so Space can still be burner in flight and play/pause in the debrief. The same page swaps which stick flies (right by default, look on the other), puts power and burner on RT or LT (that trigger then stops counting as a button: put flares on another button if you move the throttle to LT), turns mouse look off, and has keys for looking (unbound by default). All of it is saved to `keybinds.cfg` in the user folder.
+The flying is the flight test's, plus weapons. These are the defaults. **Keybinds**, on the Esc menu of every screen (also in the middle of an online match) and in Settings, rebinds every one of them, grouped by screen (flying, looking, the fight, spectating, menus, match over, debrief, flight test): two keyboard/mouse slots and one controller slot per action. Click a slot and press the input; Esc cancels, Delete clears the slot, and a capture gives up after 6 s (so a controller alone can always get out). An input moves off any other action read on the same screen, so Space can still be burner in flight and play/pause in the debrief. The same page swaps which stick flies (right by default, look on the other), puts power and burner on RT or LT (that trigger then stops counting as a button: put flares on another button if you move the throttle to LT), turns mouse look off, and has keys for looking (unbound by default). All of it is saved to `keybinds.cfg` in the user folder, on each player's own PC: online, everyone sets their own.
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
 | WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull goes to the limit, like a full stick, and trades speed for turn; hold Ctrl to ease off to where the buffet starts, the hardest turn that doesn't bleed speed |
 | Shift | LB | Limiter off, held: fast, the pull goes half as far again past the G limit, a harder turn paid for in speed, which strains a missile close behind you more; held, it slowly blacks out the screen, which takes up to 10 s to clear. Below the corner speed the pull goes past the alpha limit: about a second and a half of heavy buffet, then the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
 | Space | RT | Power, then burner (the key is full burner) |
-| C | D-pad left | Slow down, held: the engine goes to idle and the speed brake opens (BRAKE shows by the speed), about 110 to 140 kt off in 5 s. Let go for cruise power |
+| C | X (Square) | Slow down, held: the engine goes to idle and the speed brake opens (BRAKE shows by the speed), about 110 to 140 kt off in 5 s. Let go for cruise power |
 | Mouse (or look keys) | Left stick | Look around (inverted on both axes by default: mouse up looks down, mouse right looks left; **Settings** sets each axis) |
 | Mouse wheel | D-pad up, down | Zoom: move the camera closer or farther (16 to 90 m, 36 to start with; also while spectating). **Settings → Camera distance** is the same number, and it is remembered |
 | Left mouse | A | Gun (put the nose on the lead pip) |
@@ -78,7 +78,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Setting
 | M | Y | Enlarge the TSD over most of the screen, or shrink it back |
 | F1 | L3 | Dev mode: sliders for missiles, flares, guns and more, and the network test (not during an online match, which flies the host's settings) |
 | H | Back | Tips |
-| Esc | Start | Menu, on every screen: restart, leave, quit (pauses; online the match goes on and your jet holds its course) |
+| Esc | Start | Menu, on every screen: keybinds, restart, leave, quit (pauses; online the match goes on and your jet flies on as it was: same bank, pull and power). Nothing pressed in the menu reaches the jet |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
 Flares are yours to fire: hold the flare button once the missile is inside about 1 NM, keep holding until its bar is empty, and turn hard across its path. Flares are at full strength inside 0.5 NM, half at 1 NM and nothing from 1.5 NM, and every pair in a held burst is stronger than the last, so 2 to 3 seconds beats almost anything and a tap does little. As for the turn: the more g it needs to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares.
