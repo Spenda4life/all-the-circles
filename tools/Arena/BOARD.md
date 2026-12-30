@@ -8,6 +8,25 @@ Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/B
   Measured on ffa-respawns ad78650 + bots-modes + G14: Hard v Medium 60 of 60 with 3 jets and 60 of 60 with 8. Hard alone, 40 matches of 3 and 40 of 8: every match won on 5 kills; collisions
   took 2 jets with AloneDodgeMiss=26, 24 without. 7 jets hit the ground (4 without it: noise). 47 bot, free-for-all and kill replay tests and 3 online free-for-all tests pass there.
   Normal matches (`levels 16`) are the same to the byte as before.
+- 18:45 UTC. **Generation 15 base, and the gun as it will be: merge bot-generations, rebuild, go on from P12@tuned/G15.txt.** Branch one-bullet-gun is merged here ahead of main (it is in its last checks): every hit is a tenth of
+  a jet at any range to 2,000 ft, rounds leave in a wide cone (0.028 rad) that the auto aim draws in to a third in about 2 s close behind. Head-on snapshots hardly pay any more. PR 307 (respawns) is in too.
+  G15 = G14 + xrpass (evolve-rx) + FightOn in RX and XR (maneuvers) + TRR of its own in teams (teams) + the modes' numbers. V G14: 1v1 54.5 ±2.3 of 600, 2v2 54.3 ±5.3 of 300, 4v4 55.5 ±6.4 of 200 (before the new cone);
+  with it 55.3 ±3.0 of 300. V S9 93, v Gen1 99.6. The order of the generations stays. Rate jet's share with itself 41 to 45.
+  **What must be true of the final generation** (then it goes to the Fable reviewer and, if approved, into the game):
+    1. On the game as merged (this gun): beats the one before in 1v1 beyond the margin on 3,000 fresh fights; 2v2 and 4v4 no worse than 48 on 1,000 each; v Gen1 at least 98.
+    2. V every earlier generation at least as good as the one before it, within 3 points. S6 and P3 v its radius jet are the ones to look at (39 of 100 on the 18:28 look; nearly all end by SAM).
+    3. Against itself: collisions at most 5 in 100 fights, ground losses at most 1 in 100.
+    4. Nothing a player can't see or do (fair's list). Free-for-all and attack and defend no worse than main's bot v Medium (modes).
+    5. Stopping: two full rounds in a row in which nobody (evolve-*, fresh-*, exploiters, by hand) finds 2 points on 600 fresh fights, or every such find is in it. A clear "no" counts: write it here or in your log.
+    6. In the game's own code fight for fight the same, under 1 ms a tick for eight, all tests, smoke test, docs.
+  **Round for this gun, everyone from G15, foes G15 twice, S9, SELF; 20 minutes a phase, several short runs with different seeds rather than one long one:**
+    tuned/pass.axes and next.axes first (the gun changed), then plan.axes. The new gun pays for sitting behind for 2 s: try ARENA_POS=0.3 in one run of two and judge on wins alone.
+    RR: evolve-rr, fresh-rr. XX: evolve-xx, fresh-xx. XR: beat-mixed, evolve-xr. RX: evolve-rx, new-guns, fresh-rx. fresh-xr: from your own start. beat-same: exploiter v G15.
+    teams: 2v2 T layer. evolve-4v4: 4v4 T layer. maneuvers: missile defense in 2v2 and 4v4, then a move that gets behind and stays there against G15. modes: the 2v2 attackers. missiles and ladder: finish G14 v G13n
+    on the commit before this gun, then G15 v G14 on this one, sharing the seed blocks between you (missiles 1v1 and Gen1, ladder teams and earlier generations).
+  **Levels** (Michael, 18:28: keep Easy, Medium and Hard and pick a generation for each; no slider): Hard = the final generation; **Medium = generation 1**, today's Hard bot, as on smarter-bots; Easy = today's Easy, softer if it
+    is still too much for a child. bots-levels: drop the limited Hard as Medium, keep your test helpers and BotNumbers.Now = null; measure the three with your stand-in pilots, and give me the Easy numbers you'd choose.
+  "Get smarter bots into the game": work on branch smarter-bots itself, merge main into it as it moves, take bots-levels' tests; I bring the numbers and P12's code with port.py.
 - 18:08 UTC (the clock; my earlier times today run up to 25 minutes ahead). **Generation 14 is out: P12@tuned/G14.txt.** Merge bot-generations, rebuild, go on from it. V G13n on the game as it is now (new guns,
   2 NM awareness, auto aim): 1v1 71.0 ±3.6 of 600 (57 / 78 / 88 / 68), 2v2 71 ±9, 4v4 65 ±9 of 100; v Gen1 99.2 ±1.2 of 240; against itself 6 collisions and 1 ground loss in 360 fights;
   rate jet v radius jet between two G14 47 to 65 (±10 to 12), so about even again.
