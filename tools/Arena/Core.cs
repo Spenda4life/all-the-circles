@@ -139,11 +139,14 @@ namespace AllTheCircles.Arena
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
+        // Owner, 2026-12-30: discourage head-on gun kills. What a win by one is worth to the winner in training (0.5: a draw); the loser has still lost.
+        private static readonly float HeadOnWorth = Env("ARENA_HEADON", 1f);
+        public int[] HeadOn = new int[2];
         public float Score(int team)
         {
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
             if (Winner < 0) return 0.5f + edge;
-            float s = Winner == team ? 1f : 0f;
+            float s = Winner == team ? Guns[team] > 0 ? 1f - (1f - HeadOnWorth) * HeadOn[team] / Guns[team] : 1f : 0f;
             if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);
             if (Sams[0] + Sams[1] > 0) s = 0.5f + (s - 0.5f) * (2f * SamWorth - 1f);
             return s + edge - (Crashes[team] > 0 ? CrashCost : 0f) - (MidAirs[0] > 0 && MidAirs[1] > 0 ? MidAirCost : 0f);
@@ -216,7 +219,11 @@ namespace AllTheCircles.Arena
                     else if (e.Type == SimEventType.GunHit && e.ActorId >= 0) r.Hits[w.Get(e.ActorId).Team]++;
                     if (e.Type != SimEventType.Kill) continue;
                     int down = w.Get(e.TargetId).Team;
-                    if (e.ActorId >= 0) (e.Text.EndsWith("guns") ? r.Guns : r.Missiles)[w.Get(e.ActorId).Team]++;
+                    if (e.ActorId >= 0)
+                    {
+                        (e.Text.EndsWith("guns") ? r.Guns : r.Missiles)[w.Get(e.ActorId).Team]++;
+                        if (e.Text.EndsWith("guns") && SimMath.Angle(w.Get(e.ActorId).Forward, w.Get(e.TargetId).Forward) > 2.1f) r.HeadOn[w.Get(e.ActorId).Team]++; // 120 deg, as in Advantage
+                    }
                     else if (e.Text.Contains("collided with")) { r.MidAirs[down]++; foreach (var o in w.Aircraft) if (o != w.Get(e.TargetId) && o.Team == down && System.Numerics.Vector3.Distance(o.Position, w.Get(e.TargetId).Position) < 60f && !w.Aircraft.Any(x => x.Team != down && System.Numerics.Vector3.Distance(x.Position, w.Get(e.TargetId).Position) < 40f)) { r.OwnMidAirs[down]++; break; } }
                     else if (w.Get(e.TargetId).DeathCause == World.SamKill) r.Sams[down]++;
                     else r.Crashes[down]++;
