@@ -1,0 +1,19 @@
+# a rate jet with less thrust: what speed is worth, when it burns, how far it looks ahead, and how much it minds a lock (evolve-rx)
+WSpeed 0.5 6 log
+WEnergy 0 4
+SpeedWant 0.7 1.6
+OffSpeed 0.3 3 log
+DefSpeed 0.3 4 log
+WAngle 0.5 10 log
+OffAngle 0.5 4 log
+DefAngle 0.5 6 log
+WThreat 0.5 12 log
+DefThreat 0.5 6 log
+WLock 0 4
+WLocked 0 6
+BurnBelow 0.7 2.5
+LagTime 0.1 2.5
+PlanAhead 2 8
+PlanFade 1 10 log
+@.PointBlank 700 1800 log
+@.FightOn 0 1.2
