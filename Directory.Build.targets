@@ -12,14 +12,16 @@
           Condition="'$(AtcCommitExit)' == '0'">
       <Output TaskParameter="ConsoleOutput" PropertyName="AtcDirty" />
     </Exec>
-    <!-- When the commit was made (Unix seconds): online play tells which of two builds is behind by it (issue #128). -->
-    <Exec Command="git log -1 --format=%25ct" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+    <!-- When the commit was made (Unix seconds): online play tells which of two builds is behind by it (issue #128).
+         "<time> <commit>" on every system. No percent sign in the command (git log's format): on Windows Exec runs it from
+         a .cmd file, where cmd drops the sign, and git's error was stamped instead of the time (up to 0.9.0). -->
+    <Exec Command="git rev-list --timestamp --max-count=1 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
           IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"
           Condition="'$(AtcCommitExit)' == '0'">
       <Output TaskParameter="ConsoleOutput" PropertyName="AtcCommitTime" />
     </Exec>
     <ItemGroup Condition="'$(AtcCommitExit)' == '0' And '$(AtcCommitTime)' != ''">
-      <AssemblyMetadata Include="AtcCommitTime" Value="$(AtcCommitTime)" />
+      <AssemblyMetadata Include="AtcCommitTime" Value="$(AtcCommitTime.Split(' ')[0])" />
     </ItemGroup>
     <!-- A release (tools/Release.ps1) tags the commit vX.Y.Z before exporting: that becomes the version players see
          (BuildInfo.Version). Any other build is "dev". -->
