@@ -13,12 +13,14 @@ using AllTheCircles.Sim.Flight;
 //   Arena balance A [--seeds 500]                                           one bot in both seats: the rate jet's share
 //   Arena same A B [--seeds 20]                                             whether two fly exactly alike (a frozen copy against sim)
 //   Arena shots A B [--seeds 50] --csv FILE                                 every missile: how it was fired and how it ended (Shots.cs)
+//   Arena samends A B [--jets RR] --csv FILE                                fights the SAM sites join: both jets as they start, and who they kill (SamEnds.cs)
 //   Arena speed A [--seeds 40]                                              fights a second
 //   Arena screen SPEC [--minutes 9] --csv FILE                             which numbers matter: random settings, a line a fight (Screen.cs)
 //   Arena anatomy A B [--size 2] [--seeds 50]                               how team fights are won (Anatomy.cs)
 //   Arena factors FILE [--size 2] [--seeds 500]                             what many ideas are worth, all tried at once (Factors.cs)
 //   Arena record A B ... [--seeds 100] [--jets R] --csv FILE                  every second of 1v1s among them, for learn.py (Recorder.cs)
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
+//   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
 // --csv FILE appends one line for each result.
@@ -70,6 +72,7 @@ switch (a[0])
     }
     case "ghost": GhostCheck.Run(seeds > 0 ? seeds : 60); break;
     case "shots": Shots.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, csv ?? "shots.csv", terrain); break;
+    case "samends": SamEnds.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv ?? "samends.csv", terrain); break;
     case "screen": { double min = double.Parse(Opt("minutes", "9")); Screen.Run(a[1], min, from, csv ?? "screen.csv", terrain, threads); break; }
     case "anatomy": Anatomy.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, terrain); break;
     case "record": Recorder.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 100, from, jets, csv ?? "fights.bin", terrain, threads); break;
@@ -81,6 +84,7 @@ switch (a[0])
         for (int i = 0; i < list.Count; i += 2) AllTheCircles.Arena.Trace.Fly(list[i], terrain, every);
         break;
     }
+    case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;
 }

@@ -3,7 +3,7 @@ using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.T10
 {
     /// <summary>
     /// Which weapons, defences and fight tactics a bot may use. The narrow styles exist for the balance harness; Classic is
@@ -584,6 +584,7 @@ namespace AllTheCircles.Gens.TP8
                 _slashIn = false;
             }
 
+            if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
@@ -625,7 +626,7 @@ namespace AllTheCircles.Gens.TP8
             Vector3 aim = Style.Guns && d < 1600f ? lead : SimMath.SafeNormalize(to + target.Velocity * Math.Min(d / 600f, 4f), dir);
             // Keep height in the bank until it's time to spend it.
             float above = -to.Y, ground = SimMath.Flat(to).Length();
-            if (above > 600f && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
+            if (above > Cfg.Now.BankAbove && ground > Math.Max(1800f, above)) aim = SimMath.SafeNormalize(SimMath.Flat(to), dir);
             else if (ownCircle && edge.Tight && _firstPass >= 0f && _same < 0f && d < 2500f && me.Speed > best * 0.4f && Vector3.Dot(target.Forward, dir) < 0.2f)
             {
                 // One circle: spend the speed on angle. All the pull there is, and no nose low to win the speed back.

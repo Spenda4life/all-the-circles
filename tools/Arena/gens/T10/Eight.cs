@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 using AllTheCircles.Sim;
 using V = System.Runtime.Intrinsics.Vector256<float>;
 
-namespace AllTheCircles.Gens.TP8
+namespace AllTheCircles.Gens.T10
 {
     /// <summary>Eight vectors at once.</summary>
     struct V3
