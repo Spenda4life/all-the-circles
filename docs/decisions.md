@@ -2636,3 +2636,17 @@ A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kil
 **Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
 
 Protocol 63, replay version 46.
+
+## 2026-12-30: Bot levels: the newest generation, generation 1, and an Easy for children
+
+**Owner.** "I think easy, medium, hard is simple. If we can just keep it easy, medium, hard, that's fine. ... We'll just decide what generation bot should go in each." And: "I think we just want easy bots to be the easiest to kill, for kids and stuff, and then hard bots to be the best we have."
+
+**Calls (agent).**
+- **Hard is the newest generation**, 15 now.
+- **Medium is generation 1**, the Hard bot up to 0.8.1, set by numbers alone. No generation is a middle step between bots: those that sometimes beat Hard always beat Easy, and the stand-ins for people as good as always. Generation 1 is the one that gives people even steps: an average stand-in wins 100 against Easy, 48 against Medium and 1 against Hard.
+- **It leaves the early missile defense to Hard**, as the owner decided on 2026-12-28 ("This should be reserved for hard bots"). Generation 1 had it, being the Hard bot then.
+- **Easy is softer.** The old one still shot the beginner stand-in down in 1 fight of 4. Now 3 g, a looser aim, seldom a missile or flares: the beginner wins 96, a child stand-in 70, and Easy itself shoots that child down in 29 fights of 400.
+
+**The price.** Hard beats Medium 99 of 100. A person who has outgrown Medium has no step before Hard.
+
+**Not known yet.** No person or child has flown the new Easy or Hard; the stand-ins are simple programs. Numbers, seeds and the command to measure again: [sims/bot-levels.md](sims/bot-levels.md).
