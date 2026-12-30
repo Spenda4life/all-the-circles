@@ -302,12 +302,13 @@ namespace AllTheCircles.Sim
             Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
         /// <summary>
-        /// The Hard bot with a person's limits: an unsteady aim, 7 g at most, slow over a missile shot, and no early
-        /// defense against one (docs/decisions.md, 2026-12-30, bot levels). When to fire the gun is evolved, as Hard's.
+        /// The Hard bot with a person's limits: an unsteady aim, 6 g at most, slow over a missile shot, now and then late to
+        /// see one or without flares for it, and no early defense (docs/decisions.md, 2026-12-30, bot levels). When to fire
+        /// the gun is evolved, as Hard's.
         /// </summary>
         public static readonly BotLevel Medium = new BotLevel
         {
-            Name = "Medium", Skill = 1f, AimAhead = 0.6f, Wobble = 3f, MaxG = 7f, MissileThink = 4f, LooksAhead = true,
+            Name = "Medium", Skill = 1f, AimAhead = 0.6f, Wobble = 5f, MaxG = 6f, MissileThink = 4f, LooksAway = 1.5f, FlareChance = 0.7f, LooksAhead = true,
         };
         /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true, LooksAhead = true };
