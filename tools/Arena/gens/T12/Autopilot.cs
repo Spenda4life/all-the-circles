@@ -3,7 +3,7 @@ using System.Numerics;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.T12
 {
     /// <summary>
     /// Turns "I want to fly that way, at this speed" into the same stick and throttle a player uses. The fly-by-wire
@@ -170,7 +170,9 @@ namespace AllTheCircles.Gens.T10
             float fullG = me.Body.Fbw.MaxG;
             // A dive is safe only while there is room to pull out of it at the g this speed allows.
             float pullout = PulloutMargin(w, me);
-            if (pullout < Cfg.Now.MinClearance)
+            bool watch = Cfg.Now.GroundLead > 0f;
+            if (watch) { }
+            else if (pullout < Cfg.Now.MinClearance)
             {
                 Vector3 level = PulloutHeading(me, desired);
                 Vector3 climb = Vector3.Normalize(level * 0.6f + new Vector3(0, 0.8f, 0));
@@ -200,14 +202,14 @@ namespace AllTheCircles.Gens.T10
                 float c = Math.Min(straight.Y - w.Surface(straight), curved.Y - w.Surface(curved));
                 if (c < worst) { worst = c; when = t; }
             }
-            float floor = Cfg.Now.MinClearance;
+            float floor = watch ? Cfg.Now.GroundMiss : Cfg.Now.MinClearance;
             float slow = me.Speed / Math.Max(me.BestTurnSpeed, 1f);
             // Slow among hills: a pull-up at the alpha limit only bleeds the speed, and on dry power a jet that zoomed up a
             // slope like that, time and again, ran out of speed and mushed into it (#71). With the ground close ahead, or the
             // way it wants to go leading into ground its speed can't zoom over, it flies level toward lower ground instead
             // and lets the speed come back; it climbs only if no way is lower. Not in a dive: that is the pull-out's.
             Vector3 away = default;
-            bool escaping = (slow < Cfg.Now.SlowEscapeShare || me.Speed < Cfg.Now.SlowEscapeSpeed) && me.Velocity.Y > -EscapeDive * me.Speed
+            bool escaping = !watch && (slow < Cfg.Now.SlowEscapeShare || me.Speed < Cfg.Now.SlowEscapeSpeed) && me.Velocity.Y > -EscapeDive * me.Speed
                 && EscapeHeading(w, me, desired, floor, worst < floor, out away);
             if (escaping)
             {
@@ -221,7 +223,7 @@ namespace AllTheCircles.Gens.T10
                 desired = SimMath.SafeNormalize(away + new Vector3(0, MathF.Sin(Math.Min(off, MathF.PI * 0.5f)) / MathF.Tan(bank), 0), away);
                 maxG = Math.Max(maxG, fullG);
             }
-            else if (worst < floor)
+            else if (worst < floor && !watch)
             {
                 float urgency = SimMath.Clamp01((floor - worst) / floor + (9f - when) / 18f);
                 Vector3 up = (me.Forward.Y < -0.5f ? PulloutHeading(me, desired) : SimMath.SafeNormalize(SimMath.Flat(desired), SimMath.Flat(me.Forward))) * 0.6f + new Vector3(0, 0.8f, 0);
@@ -233,7 +235,7 @@ namespace AllTheCircles.Gens.T10
             // tail at the alpha limit, bled to half its flying speed and sank into the mountain it was climbing away from.
             // Slower still it trades some of its height for speed, while there is height to trade.
             float height = Room(w, me);
-            if (slow < Cfg.Now.SlowClimbShare && height < Cfg.Now.SlowUnloadHeight && pullout >= Cfg.Now.MinClearance * 0.5f)
+            if (slow < Cfg.Now.SlowClimbShare && height < Cfg.Now.SlowUnloadHeight && pullout >= floor * 0.5f)
             {
                 float paid = SimMath.Lerp(-Cfg.Now.SlowSink, Cfg.Now.SlowClimb, SimMath.InverseLerp(Cfg.Now.SlowClimbShare * 0.5f, Cfg.Now.SlowClimbShare, slow));
                 if (paid < 0f) paid *= SimMath.InverseLerp(50f, 200f, Math.Min(height, worst));
@@ -258,7 +260,7 @@ namespace AllTheCircles.Gens.T10
             // turn speed to SlowUnloadAlpha of it at three quarters of that, never under 1 g; not while a pull-out is due or the
             // ground is close ahead, where only the most lift will do.
             if (slow < Cfg.Now.SlowUnloadShare && Room(w, me) < Cfg.Now.SlowUnloadHeight
-                && pullout >= Cfg.Now.MinClearance && worst >= floor)
+                && pullout >= floor && worst >= floor)
             {
                 float share = SimMath.Lerp(Cfg.Now.SlowUnloadAlpha, 1f, SimMath.InverseLerp(Cfg.Now.SlowUnloadShare * 0.75f, Cfg.Now.SlowUnloadShare, slow));
                 maxG = Math.Min(maxG, Math.Max(1f, LiftG(me, me.Body.WorkAlpha * share)));

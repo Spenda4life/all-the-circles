@@ -1,7 +1,7 @@
 using System;
 using AllTheCircles.Sim;
 
-namespace AllTheCircles.Gens.T10
+namespace AllTheCircles.Gens.T12
 {
     /// <summary>This generation's numbers: one set for each bot. <see cref="Now"/> is the set of the bot that is thinking.</summary>
     public sealed partial class Cfg
@@ -18,6 +18,8 @@ namespace AllTheCircles.Gens.T10
         public float MergeRange = 8000f;
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
+        public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
+        public float DodgeEarly = 0.15f;  // s before that last moment
         public float MinClearance = 350f;
         public float SlowUnloadShare = 0.6f;
         public float SlowUnloadHeight = 1500f;
@@ -150,6 +152,8 @@ namespace AllTheCircles.Gens.T10
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
+        public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
+        public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth
         public float PlanNear = 1500f;    // m: angles count half this far away
