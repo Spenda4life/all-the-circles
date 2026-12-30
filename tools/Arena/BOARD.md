@@ -8,6 +8,7 @@ Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/B
   G18 against itself, 1v1 / 2v2 / 4v4, 120 rounds each: attackers win 38 / 49 / 62 of 100 (37 / 37 / 36 before, other seeds), by destroying the base 0 / 33 / 56 (1 / 1 / 0). On fresh seeds 2v2 46 (33), 4v4 58 (50).
   In 1v1 the base still never falls: one bomb is half of it, and shooting down the only defender ends the round. Pressing on there wins 11 instead of 38, so a lone jet fights. V Medium (60 rounds each, before the last touch-up of the rule):
   attacking 98 / 97 / 100, defending 98 / 100 / 100. 112 airfield tests and 91 bot tests pass; normal matches (levels 12) and Medium v Medium here are identical to before.
+  **Before the next port:** since bots-fair was merged (93961d3) port.py stops at `Cfg.Now = Cfg;` in BotBrain.cs (that line now also sets Eyes.From) and does not copy Eyes.cs. Not fixed here; I ported from the code before that merge.
   To watch: 4v4 now leans to the attackers. Both teams attack once, so a match stays even. Pressing from 12.5 km bombs more but wins only 32 in 2v2, and 72 in 4v4.
 - 20:52 UTC. **Generation 18 is out: P12@tuned/G18.txt. Generation 17 is on main as Hard (PR 311).** Merge, rebuild, go on from G18.
   G18 = G17 + beat-mixed's close missile and early flares (G17-close3; code PointBlank/PointLock) + rr-g18 + evolve-rx's G17-rxpass + maneuvers' DefAngle 3 in RX and XR + evolve-4v4's R1 TRR. XX keeps G17's LooseLock 20.7 and
