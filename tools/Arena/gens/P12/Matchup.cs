@@ -35,7 +35,7 @@ namespace AllTheCircles.Gens.P12
             float turn = Cfg.Now.BotMatchupRate ? BestRate(me) / BestRate(them) : MathF.Sqrt(TurnLoading(them) / TurnLoading(me));
             float speed = MathF.Sqrt(SpeedFactor(me) / SpeedFactor(them));
             float edge = Cfg.Now.BotEdge;
-            bool ripple = turn < 1f - edge && me.Missiles > them.Missiles;
+            bool ripple = turn < 1f - edge && me.Missiles > them.Missiles && Cfg.Now.StoresSecret <= 0f;
             float wide = MathF.Sqrt(TurnLoading(me) / TurnLoading(them)) / turn; // our tightest circle over theirs: corner speed over best rate
             // The rate jet turns a little worse than the radius jet at the merge and better for good: only a clearly worse turn is one to leave.
             bool slash = turn < 1f - Cfg.Now.BotSlashEdge && speed > 1f + edge;

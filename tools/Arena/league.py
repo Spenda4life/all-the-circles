@@ -23,7 +23,7 @@ log = open(base + '.log', 'a', buffering=1)
 end = time.time() + 60 * float(total)
 seed = int(time.time()) % 80000 * 100 + 20_000_000
 rnd = 0
-PLAIN = {k: v for k, v in os.environ.items() if not k.startswith('ARENA_')}  # kept or dropped goes by plain wins
+PLAIN = {k: v for k, v in os.environ.items() if not k.startswith('ARENA_') or os.environ.get('LEAGUE_GATE')}  # kept or dropped goes by plain wins, or with LEAGUE_GATE=1 by the training score
 def share(me, foe, pair, seeds, at):
     out = subprocess.run(['dotnet', dll, 'vs', me, foe, *(['--jets', jets[pair]] if jets[pair] else []), '--seeds', str(seeds), '--from', str(at)], capture_output=True, text=True, env=PLAIN).stdout
     return float(re.search(r'1v1:\s+([\d.]+)', out).group(1))
