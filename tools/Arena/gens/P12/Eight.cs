@@ -290,11 +290,20 @@ namespace AllTheCircles.Gens.P12
             V a = E.Acos(V3.Dot(mine, dir)), b = E.Acos(-V3.Dot(theirs, dir));
             V near = one / (one + d * E.C(1f / c.PlanNear));
             V v = E.C(_k.Angle / MathF.PI) * (b - a) * near - E.C(_k.Range / 3000f) * d;
-            v += E.C(_k.Gun) * Gun8(me, foe, to, mine, d, c) - E.C(_k.Threat) * Gun8(foe, me, default(V3) - to, theirs, d, c);
+            V gun = E.C(_k.Gun), threat = E.C(_k.Threat);
+            if (_k.Tail)
+            {
+                gun = E.If(Vector256.LessThan(b, E.C(_k.Cone)), gun * E.C(_k.HeadGun), gun);
+                threat = E.If(Vector256.LessThan(a, E.C(_k.Cone)), threat * E.C(_k.HeadThreat), threat);
+                v += (E.C(_k.Behind) * Tail8(a, b) - E.C(_k.Chased) * Tail8(b, a)) * near;
+            }
+            v += gun * Gun8(me, foe, to, mine, d, c) - threat * Gun8(foe, me, default(V3) - to, theirs, d, c);
             v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
             return v;
         }
 
+
+        private static V Tail8(V off, V aspect) => E.Clamp01(aspect * E.C(SimMath.Rad2Deg / 60f) - E.C(1.5f)) * E.Clamp01(Vector256<float>.One - off * E.C(SimMath.Rad2Deg / 90f));
 
         private static V Gun8(in Ghosts s, in Ghosts t, in V3 to, in V3 nose, V d, Cfg c)
         {

@@ -180,7 +180,8 @@ namespace AllTheCircles.Gens.P12
         /// <summary>What counts, by whether it is winning or losing the fight: each weight times its Off or Def share as the noses say so.</summary>
         private struct Weights
         {
-            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
+            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed, HeadGun = 1f, HeadThreat = 1f, Behind = 0f, Chased = 0f, Cone = 1f;
+            public bool Tail = false; // any of the last five in use
             public Weights(Cfg c, in Ghost me, in Ghost foe)
             {
                 Vector3 to = foe.P - me.P;
@@ -231,6 +232,11 @@ namespace AllTheCircles.Gens.P12
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = w.Surface(me.Position);
             _k = new Weights(c, m0, f0);
+            if (c.HeadOnGun != 1f || c.HeadOnThreat != 1f || c.WBehind != 0f || c.WChased != 0f)
+            {
+                _k.Tail = true; _k.HeadGun = c.HeadOnGun; _k.HeadThreat = c.HeadOnThreat; _k.Behind = c.WBehind; _k.Chased = c.WChased;
+                _k.Cone = (c.BotNoHeadOn > 0f ? c.BotNoHeadOn : 60f) * SimMath.Deg2Rad;
+            }
             if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
@@ -353,11 +359,17 @@ namespace AllTheCircles.Gens.P12
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += _k.Gun * Gun(me, foe, mine, d, c) - _k.Threat * Gun(foe, me, theirs, d, c);
+                float gun = _k.Gun, threat = _k.Threat;
+                if (_k.Tail) { if (b < _k.Cone) gun *= _k.HeadGun; if (a < _k.Cone) threat *= _k.HeadThreat; }
+                v += gun * Gun(me, foe, mine, d, c) - threat * Gun(foe, me, theirs, d, c);
             }
+            if (_k.Tail) v += (_k.Behind * Tail(a, b) - _k.Chased * Tail(b, a)) * near;
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             return v;
         }
+
+        /// <summary>How well behind, 0 to 1: the other's nose <paramref name="aspect"/> away from here, and the own <paramref name="off"/> it.</summary>
+        private static float Tail(float off, float aspect) => SimMath.Clamp01((aspect * SimMath.Rad2Deg - 90f) / 60f) * SimMath.Clamp01(1f - off * SimMath.Rad2Deg / 90f);
 
         private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, Cfg c)
         {

@@ -67,6 +67,11 @@ namespace AllTheCircles.Gens.P12
         public float BotPunishCone = 30f;
         public float BotPunishClimb = 0.3f;
         public float BotNoHeadOn = 0f;
+        // The look ahead of a bot that wins from behind, all as today at these values. Head on: their nose within BotNoHeadOn (60 deg at 0) of us.
+        public float HeadOnGun = 1f;      // share of what its own gun is worth to it head on, where BotNoHeadOn keeps it from firing
+        public float HeadOnThreat = 1f;   // x WThreat head on: stay out of their gun in the pass, and no more afraid than before in the rest of the fight
+        public float WBehind = 0f;        // for being behind them: all of it from 150 deg off their nose with ours on them, none from their side
+        public float WChased = 0f;        // against their being behind us, the same way about
         public float BotCircleRelease = 90f;
         public float BotCircleRange = 3000f;
         public float BotManageSpeed = 1.07f;
@@ -210,6 +215,7 @@ namespace AllTheCircles.Gens.P12
         public float DeepCone = 0f, DeepRange = 1200f, DeepFloor = 0.5f;
         // The way in to a head-on pass: from PassFrom to PassTo m the enemy is held this far off the nose (deg, 0: not), so its gun has to track a crossing jet; PassUp tilts it up (or down).
         public float PassAngle = 0f, PassFrom = 2500f, PassTo = 500f, PassUp = 0f, PassSpeed = 0f, PassFast = 0f; // PassFast: only when faster than this x best turn speed (1.4: the first pass alone); PassSpeed: x best turn speed on the way (0: as it was)
+        public float PassShot = 0f;       // 1: only once it has no missile to fire on the way in (none left, or one on its way), so the offset doesn't cost the shot
         public float Careful = 1f, CarefulTime = 120f; // the look ahead: x WThreat early in the match, back to WThreat from CarefulTime to twice that (s): careful for ever ends among the SAM sites
         public float HoldWay = 1f;       // 0: never keeps turning the way it goes round against the aim
         public float GunRange = 1100f;   // m: opens fire inside this

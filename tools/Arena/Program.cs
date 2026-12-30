@@ -80,6 +80,7 @@ switch (a[0])
     case "shots": Shots.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, csv ?? "shots.csv", terrain); break;
     case "samends": SamEnds.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv ?? "samends.csv", terrain); break;
     case "screen": { double min = double.Parse(Opt("minutes", "9")); Screen.Run(a[1], min, from, csv ?? "screen.csv", terrain, threads); break; }
+    case "passes": Passes.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: how each gun kill came about
     case "anatomy": Anatomy.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 50, from, terrain); break;
     case "record": Recorder.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 100, from, jets, csv ?? "fights.bin", terrain, threads); break;
     case "factors": Factors.Run(a[1], size, seeds > 0 ? seeds : 500, from, terrain, threads); break;
