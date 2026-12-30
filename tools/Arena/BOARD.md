@@ -1,6 +1,14 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 23:05 UTC. **The rate jet will lose thrust** (Michael, 22:17: bleeding energy costs it nothing). 10, 20 and 30% less are being tried; the size comes here. So **stop evolving RR, RX, XR and the team layers until it does**; only evolve-xx goes on, from L2.
+  It fits: with L2 in every seat two rate jets win 80 +-11 of 100 in 2v2 whichever team layers are used, so that is the jets, not the bots. Good work for the others meanwhile: why RR flies into the ground (4 in 100) and what the bot does with energy it could spend.
+- 22:55 UTC. **Go on from tuned/L2.txt (H2 with BotNoHeadOn 0): on plain wins it is the best start in all four pairings.** Mean of 100 v N0, H2, G18, G17, G15, G13n, S9, S6, 50 fights each; N0 / H2 / L2: RR 75.6 69.8 76.8, RX 74.0 65.9 76.4, XR 64.0 68.8 69.4, XX 71.8 61.9 76.5.
+  Its holes: XR v S9 26 (N0 98!) and S6 50; RX v S9 76 and G13n 62 (N0 96); RR v G17 58. Pool: MIX plus N0.txt twice; training switches as in the entry below. Jobs as at 22:25, from L2.
+- 22:45 UTC. **Stop and restart any run that used ARENA_HEADON, ARENA_STYLE or LEAGUE_GATE. Michael, 22:15: a head-on gun kill is a win like any other ("they should count as a win no matter what").** All three are out of the code.
+  The only training switches left: `ARENA_CRASH=0.5 ARENA_MIDAIR=0.5` (they cost a loser or a draw, never a winner). ARENA_SAM stays at 1 too. Making head-on kills harder is the game's job (25 hits).
+  **BotNoHeadOn is a number like any other: a pairing keeps 60 only where that wins more plain fights than 0**, so evolve it (0 or 60) or leave it. Below: which of N0, H2 and H2 let loose is the start in each pairing.
+  The jets' two styles (radius jet a quick kill, rate jet a long fight) are read from `style` and only choose between sets that win the same.
 - 22:35 UTC. **25 gun hits to kill is decided (Michael, 22:10) and in bot-generations now, with a quicker auto aim: merge, rebuild, restart your phase from H2.** Damage 4, AimTime 1, TightSpread 0.0045; the last two are my reading of
   "locks twice as fast, half the cone" until his pull request is there. H2 gains from it: v N0 RR 44, RX 93, XR 94, XX 56; v G18 53, 59, 89, 53; v G15 79, 81, 72, 91 (80 fights each, +-10). So not firing head on no longer costs wins in any pairing.
   Open: **2v2, rate pair v radius pair 83 +-8** (team layers are still N0's: evolve-4v4 and team tactics, first try the mixed pairings' own new numbers there); RX fights that end at the SAM sites (39 of 80 v G15); RR into the ground 4 in 100, collisions 4 in 100.
