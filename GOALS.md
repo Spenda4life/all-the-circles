@@ -19,9 +19,9 @@ Each layer should matter and feed the next: the pre-game choice shapes which pla
 - **The rate jet stays fast.** It conserves energy and stretches the fight out. It never wants a slow fight; getting slow is a mistake that puts it in a bad spot.
 - **The radius jet cashes in early.** It is the one more prone to spend its energy at once and go for a quick kill.
 
-Spending all your energy should not be the best plan for everyone. That is to be a benchmark, jet against jet.
+Spending all your energy should not be the best plan for everyone. The balance benchmark measures it, jet against jet.
 
-**Balance goals** (owner, 2026-12-22), between the two jets in Hard-bot 1v1s (Hard only since 2026-12-24): 50/50 over all fights, the rate jet wins 70% of two-circle fights, and the radius jet wins 70% of one-circle fights. The benchmark that measures it is `tools/BalanceHarness/sims/balance-benchmark.json` ([docs/sim-report.md](docs/sim-report.md)); every sim report comes with a picture against these goals.
+**Balance goals** (owner, 2026-12-22), between the two jets with Hard bots, judged first in 2v2, two rate jets against two radius jets, with 1v1 as the check (owner, 2026-12-30): 50/50 over all fights, the rate jet wins 70% of two-circle fights, and the radius jet wins 70% of one-circle fights. The benchmark that measures it is the harness's `balance` mode ([docs/sim-report.md](docs/sim-report.md)); every sim report comes with a picture against these goals.
 
 The whole point is energy management. No single tactic should win overall; the BFM-correct move for the situation should win (sell out energy for a reachable shot, a managed sustained turn when the payoff is longer term). Real BFM options are exaggerated enough that it is clear what each player is trying to do.
 

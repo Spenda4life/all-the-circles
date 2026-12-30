@@ -11,6 +11,7 @@ dotnet build AllTheCircles.csproj                              # the game (sim/ 
 dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
 tools/check-sim-purity.sh                                      # fails if sim/, game/Audio/ or tools/ reference Godot (Git Bash on Windows)
 dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size with the two jets, then the style matrix
+dotnet run -c Release --project tools/BalanceHarness -- balance 1000 --out docs/sims/balance-hard.md  # the balance benchmark: 2v2 first, 1v1 beside it (BalanceRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1   # harness-only airframe variants against each other (Jets.cs)
 dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 style pairing (Full v Classic): kills by phase of the match (Duel.cs)
