@@ -202,6 +202,8 @@ namespace AllTheCircles.Gens.P12
         private readonly int[] _order = new int[Moves];
         private float _next;
         private int _foe = -1;
+        /// <summary>The next look starts from nothing.</summary>
+        public void Forget() { _foe = -1; _next = 0f; }
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="Cfg.PlanEvery"/> s.</summary>

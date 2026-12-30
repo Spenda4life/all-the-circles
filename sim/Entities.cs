@@ -28,6 +28,8 @@ namespace AllTheCircles.Sim
     public interface IPilot
     {
         void Think(World world, Aircraft self, float dt, ref ControlInput input);
+        /// <summary><paramref name="who"/>, the pilot's own jet or another, went down and is back in a fresh one: what the pilot knew about it no longer holds.</summary>
+        void Respawned(Aircraft self, Aircraft who) { }
     }
 
     /// <summary>Where the jets were: lets the server hit-test a round against the past its shooter saw (lag compensation).</summary>
@@ -92,6 +94,8 @@ namespace AllTheCircles.Sim
         /// <summary>Gun rounds fired this match (for accuracy in the test tools).</summary>
         public int RoundsFired;
         public string DeathCause;
+        /// <summary>When it last went down (match time, s), and when it is back in a free-for-all: 0 for never.</summary>
+        public float DownAt, RespawnAt;
         /// <summary>Seconds within the SAM sites' reach and sight, without a break; counted once for each truck firing at it.</summary>
         public float SamTime;
         /// <summary>The pair being fired at it: s until the second (0: none due), which site, and how many pairs went before.</summary>
@@ -185,6 +189,32 @@ namespace AllTheCircles.Sim
             Health = def.Health;
             Missiles = def.Missiles;
             Flares = def.Flares;
+        }
+
+        /// <summary>A fresh jet for the same pilot: whole, cold and full, at a new place. The score and the count of rounds fired (it names rounds online) go on.</summary>
+        public void Renew(Vector3 position, Vector3 forward, float speed)
+        {
+            Alive = true;
+            DeathCause = null;
+            RespawnAt = 0f;
+            Health = Def.Health;
+            Missiles = Def.Missiles;
+            Flares = Def.Flares;
+            Rounds = WeaponDefs.Gun.Rounds > 0 ? WeaponDefs.Gun.Rounds : -1;
+            GunHeat = GunCooldown = MissileCooldown = FlareCooldown = 0f;
+            GunOverheated = false;
+            SamTime = SamSecond = SamQuiet = 0f;
+            Heat = 1f;
+            Built.Clear();
+            RadarSaw.Clear();
+            LockTargetId = -1;
+            Lock = LockProgress = 0f;
+            Input = default;
+            Body.Reset(position, forward, speed);
+            UpdateStores(); // after Reset, as World.Spawn does
+            Acceleration = Vector3.Zero;
+            PrevPosition = Position;
+            PrevRotation = Rotation;
         }
 
         /// <summary>

@@ -14,6 +14,7 @@ namespace AllTheCircles.Gens.P12
         private static readonly float[] Lean = { 0f, -40f, 40f, -68f, 68f }; // deg from straight up the lift is held
         private float _next; private int _way; private float _until = -1f;
         public bool Pulling { get; private set; }
+        public void Reset() { _next = 0f; _way = 0; _until = -1f; Pulling = false; }
 
         /// <summary>True: fly <paramref name="desired"/> as changed, on the burner, at full pull.</summary>
         public bool Check(World w, Aircraft me, ref Vector3 desired, float maxG)
