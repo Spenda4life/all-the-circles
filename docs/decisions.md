@@ -2554,5 +2554,5 @@ Protocol 58, replay version 41.
 
 - **Replaces 25 hits at any range** (2026-12-23). Damage is even between his two points: 10 a round at 500 ft and nearer, 4 at 2,000 ft. Still the same from any side.
 - **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
-- **Distance is measured when the round is fired** (agent), from the round's age and how fast the two close. By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
+- **Distance is measured when the round is fired** (agent) (`Bullet.Fired`). By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
 - **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
