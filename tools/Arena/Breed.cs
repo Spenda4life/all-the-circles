@@ -54,7 +54,7 @@ namespace AllTheCircles.Arena
             double[] Lines(string file, string pair)
             {
                 var v = File.ReadAllLines(file).Select(l => l.Split('#')[0].Split('=')).Where(l => l.Length == 2).ToDictionary(l => l[0].Trim(), l => double.Parse(l[1], CultureInfo.InvariantCulture)); // numbers other generations have are passed over
-                return axes.Select(x => { var name = x.Name[3..]; return x.To(v.TryGetValue(pair + "." + name, out var a) ? a : v.TryGetValue(name, out a) ? a : defaults(name)); }).ToArray();
+                return axes.Select(x => { var name = x.Name[2] == '.' ? x.Name[3..] : x.Name; return x.To(v.TryGetValue(pair + "." + name, out var a) ? a : v.TryGetValue(name, out a) ? a : defaults(name)); }).ToArray();
             }
             double[] Wild() => axes.Select(_ => rng.NextDouble()).ToArray();
             var pool = donors.Select(d => new One { U = Lines(d.File, d.Pair), From = $"{Path.GetFileNameWithoutExtension(d.File)}.{d.Pair}" }).ToList();
