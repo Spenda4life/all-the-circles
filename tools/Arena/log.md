@@ -282,3 +282,25 @@ v G18 **88.0 ±6.6** (8.0), v G17 68.0 (41.0), v G16 71.0 (37.0), v G15 51.0 (54
 - A fault in H0: BotNoHeadOn silenced the trigger only. The look ahead still paid for its own head-on gun, and the last aiming still flew down the enemy's. Fixed (nothing changes with BotNoHeadOn 0). That alone: 21.7 ±4.1 to 19.0 ±4.4 v G18
   of 300, and XR 24 to 4: it was living on missiles flown straight in.
 - No gain v G18 on H0, 240 fights each (24.2 without): WThreat x3, x8, x20 (19.6, 22.5, 11.3); a full pull off the line from 300 to 1,400 m (14.6 to 19.2, dropped); 2 to 4 missiles close in (17.5 to 21.3); offsets of 15 to 40 deg (10.4 to 20.4).
+
+## Maneuvers by hand, round 2: the pass without a shot (H line)
+
+About 95 settings by hand on H0 and then H1, 100 to 300 fights each. **One find, with a catch; nothing for RX and XX.**
+**RR: pass 35 deg to one side and a little low**, late (`PassAngle` 35, `PassFrom` 1,500, `PassTo` 300, `PassUp` -0.7), file `tuned/H1-rrpass.txt` (TRR.PassAngle 0, so teams fly as H1). Fresh seeds, 100 fights a foe, same seeds for both:
+
+| RR v | G18 | G17 | G16 | G15 | G13n | S9 | all 600 |
+|---|---|---|---|---|---|---|---|
+| H1 | 24 | 26 | 37 | 64 | 49 | 89 | 48.2 |
+| H1-rrpass | 32 | 32 | 48 | 61 | 59 | 94 | 54.3 |
+| 25 deg, level | 38 | 29 | 42 | 59 | 56 | 96 | 53.3 |
+
+About +-4 on each total, so +6 is likely but not beyond doubt. The two shapes are the best of some ten tried on other seeds. **The catch: head to head it loses to H1, 40.0 +-5.3 of 300.** Against one that doesn't shoot head on either, giving the side away is just giving it away.
+So it answers head-on shooters (G line, players), and belongs in the H line only if the mix is the judge. Against itself: 6% offensive, no head-on kills, 57 behind and 26 from the side a seat in 200. V H1 mid-air 18 of 300, 6 in 100: over the limit of 5 as it stands
+(H1 has the same weakness: not measured v itself here). Not run: everyone.py, bigger team samples (2v2 v G18 25 and 25 of 16 says nothing).
+
+**What the fights look like** (new mode `passes A B --jets RR`: each gun kill by number of passes, and range, noses and speeds in the 6 s before). H0 v G18 in RX and XR lost most often with its own nose within 4 deg of the enemy for the last 3 s, silent: flying down the barrel.
+Making it fear the gun there (threat x4 head on) moved those deaths, it didn't prevent them: RR 81 of 120 lost to guns from the side or behind instead of 56 head on and 21 others, the victim 25 to 30 m/s slower than the killer. Dodging the pass costs the speed that the turning fight then needs.
+**No gain** (against several foes, not only the newest): threat x2 to x15 head on (RX 34 v 23 on G18, G16, S9, but 40.2 v 38.7 of 600 on five foes); a bonus for being behind or against being chased; wanting more speed; more look-ahead time; going one-circle or two-circle on purpose
+(WCircle: XX 27 to 35 v 43; RX 11 one-circle, 27 two-circle, v 32); the offset only when no missile is left to fire (RX 38.5 of 600, XR level, XX worse).
+**RX, the rate jet, is the open hole**: H1 20 to 23 of 100 v G18, G17, G15, S9. The wide pass that rescues XR gives it 22 to 26 and drops G15 from 20 to 2.
+XR: H1's wide pass 59 of 200; PassTo 1,300, PassFrom 3,000 or 75 deg cost 9 to 11. XR.SpeedWant 1.2 keeps the total (58.5) and lifts S9 from 40 to 66 while G18 falls 78 to 64: 50 fights a foe, worth a proper look, not confirmed.
