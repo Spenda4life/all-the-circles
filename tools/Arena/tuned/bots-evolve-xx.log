@@ -26,3 +26,4 @@
 15:42 XX kept: [55, 56, 53, 50] -> [61, 54, 53, 52] against P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/xx-h3.txt P12@tools/Arena/tuned/xx-p1.txt SELF (arms.axes)
 16:09 XX dropped: [55, 54, 49, 50] -> [58, 53, 51, 48] against P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/xx-h3.txt P12@tools/Arena/tuned/xx-p1.txt SELF (hands.axes)
 16:11 XX note: on from G11 with the arms of 15:42 (xx-a1); pool G11, S10, xx-h3, SELF: plan, hands, arms, plan
+16:38 XX kept: [50, 61, 54, 50] -> [55, 63, 55, 51] against P12@tools/Arena/tuned/G11.txt P12@tools/Arena/tuned/S10.txt P12@tools/Arena/tuned/xx-h3.txt SELF (plan.axes)
