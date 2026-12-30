@@ -183,6 +183,7 @@ namespace AllTheCircles.Gens.P12
             TeamStart(w, me);
             _looks = Eyes.On(Cfg) && w.Airfield == null;
             if (_looks) _eyes.Update(w, me, _dark, Cfg);
+            if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];

@@ -34,7 +34,6 @@ namespace AllTheCircles.Gens.P12
         }
 
         private const int Kept = 64;         // ticks: about a second
-        public const float Aware = 3704f;    // m, 2 NM: inside it everybody in the open knows where everybody is
         private const float Wander = 0.7f;   // s an error lasts: a misjudged angle stays misjudged a moment, it doesn't flicker
         // Standard deviations, for EyesNoise 1
         private const float Range = 0.05f, Speed = 0.05f, Course = 4f * SimMath.Deg2Rad, Pull = 0.2f, PullSide = 10f * SimMath.Deg2Rad, Nose = 3f * SimMath.Deg2Rad;
@@ -92,21 +91,12 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>
-        /// Whether a player on this team would have it now: inside 2 NM of one of us with no ground in between (owner, 2026-12-30), on a
-        /// jet's radar, or passed by the ground radar's beam this tick. The game's own eyes (Sensors) look through mountains, so
-        /// <see cref="Aircraft.KnownContacts"/> alone is not enough.
+        /// Whether a player on this team would have it now: known by the game's own rule (Sensors: inside 2 NM of one of us or on a
+        /// jet's radar, with no ground in between, and a second longer), or passed by the ground radar's beam this tick.
         /// </summary>
         public static bool Shown(World w, int team, Aircraft a)
         {
-            foreach (var m in w.Aircraft)
-            {
-                if (!m.Alive || m.Team != team) continue;
-                Vector3 to = a.Position - m.Position;
-                float d = to.Length();
-                if (d < Aware && w.InSight(m.Position, a.Position)) return true;
-                if (d > SimConfig.RadarRange || SimMath.Angle(m.Forward, to) > SimConfig.RadarHalfAngle * SimMath.Deg2Rad) continue;
-                if (Sensors.Open(w, m, a) || m.RadarSaw.TryGetValue(a.Id, out float saw) && w.Time >= saw && w.Time - saw < SimConfig.RadarHold) return true;
-            }
+            foreach (var m in w.Aircraft) if (m.Alive && m.Team == team && m.KnownContacts.Contains(a.Id)) return true;
             foreach (var blip in w.Sweep[team]) if (blip.Key == a.Id && w.Time - blip.Value.Time < 1.5f * SimConfig.Dt) return true;
             return false;
         }
@@ -211,7 +201,7 @@ namespace AllTheCircles.Gens.P12
     {
         // Fair play (Eyes.cs): what a person at the stick could see, know and do. Everything 0: none of it.
         public float EyesOn = 0f;       // 1: the bot fights the picture even with nothing taken from it (to check that alone changes nothing)
-        public float EyesContact = 0f;  // 1: an enemy that no player on the team would have (Eyes.Shown: 2 NM in the open, radar) is remembered, not known
+        public float EyesContact = 0f;  // 1: an enemy that no player on the team would have (Eyes.Shown: the game's own contacts) is remembered, not known
         public float EyesDelay = 0f;    // s: how late the enemy is seen
         public float EyesCarry = 1f;    // 0: and not carried on to now by the turn it was in
         public float EyesNoise = 0f;    // x the errors of judging it by eye (range and speed 5%, course 4 deg, nose 3 deg, pull 20% and 10 deg)
@@ -225,6 +215,7 @@ namespace AllTheCircles.Gens.P12
         public float HandSpeed = 0f;    // of the stick's half throw a second at most; 0: no limit
         public float HandHold = 0f;     // s: the trigger and the limiter switch stay as they are at least this long
         public float GroundHidden = 0f; // 1: ground behind a ridge is not known but guessed (Eyes.Ground)
+        public float AimHelpOff = 0f;   // 1: this bot's own auto aim never locks on, to find what it is worth
         public float BarBlur = 0f;      // share a missile's lock and its time to impact are misread by at most, when the flares are timed
     }
 }
