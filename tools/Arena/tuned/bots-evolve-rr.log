@@ -1,3 +1,4 @@
 09:52 RR kept: [98, 46, 50, 50] -> [99, 59, 61, 61] against Gen1 P3@tools/Arena/tuned/P3.txt P7@tools/Arena/tuned/P7.txt SELF (plan.axes)
 10:24 RR kept: [97, 54, 64, 49] -> [99, 66, 59, 49] against Gen1 P3@tools/Arena/tuned/P3.txt P8@tools/Arena/tuned/P7.txt SELF (plan.axes)
 10:31 phase 2 checked on 400 fresh fights: 49.8 +-4.0 against phase 1's numbers, 61.6 +-3.9 against P7: no gain. On to P10 from S3
+10:59 RR kept: [99, 68, 64, 50, 50] -> [100, 73, 64, 54, 56] against Gen1 P3@tools/Arena/tuned/P3.txt P10@tools/Arena/tuned/P8.txt P10@tools/Arena/tuned/S3.txt SELF (plan.axes)
