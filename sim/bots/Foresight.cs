@@ -199,6 +199,9 @@ namespace AllTheCircles.Sim
         private readonly float[] _calm = new float[Moves];
         private readonly int[] _order = new int[Moves];
         private float _next;
+        /// <summary>Measuring only: turn no other way than this (1 right, -1 left, seen from above; 0: as it likes).</summary>
+        public int Only;
+        public static readonly bool Holds = Environment.GetEnvironmentVariable("TRIAL_HOLD") != null;
         private int _foe = -1;
         public float Value { get; private set; }
 
@@ -241,6 +244,16 @@ namespace AllTheCircles.Sim
             LookAll(w, m0, f0, AllMoves, brake ? Moves : Plain, _path, c, ground, _calm);
             bool ways = c.WStay != 0f || c.WCircle != 0f;
             if (ways) Ways(me, foe, c);
+            if (Only != 0)
+            {
+                if (!ways) { Ways(me, foe, c); ways = true; }
+                Vector3 to = foe.Position - me.Position, fw = SimMath.SafeNormalize(me.Velocity, me.Forward);
+                for (int i = 0; i < Moves; i++)
+                {
+                    Direct((Move)i, me.Position, me.Velocity, fw, me.Speed, me.BestTurnSpeed, me.LoadFactor, foe.Position, foe.Velocity, foe.Acceleration, to, c, me.Body.Fbw.MaxG, out Vector3 want, out _, out _, out _);
+                    if (Vector3.Cross(fw, want).Y * Only < -0.1f) _way[i] = -1e6f;
+                }
+            }
             for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (IsOver((Move)i) && !mayOver || i >= Plain && !brake) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             int deep = Math.Min((mayOver ? Plain : (int)Move.OverLead) + (brake ? Moves - Plain : 0), (int)c.PlanDeep);

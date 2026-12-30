@@ -160,7 +160,7 @@ namespace AllTheCircles.Arena
             if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
-                w = World.CreateMatch(new[] { (AircraftType)b.J0 }, new[] { (AircraftType)b.J1 }, b.Seed, terrain.At(spot), spot.Heading);
+                w = World.CreateMatch(Enumerable.Repeat((AircraftType)b.J0, b.Size).ToArray(), Enumerable.Repeat((AircraftType)b.J1, b.Size).ToArray(), b.Seed, terrain.At(spot), spot.Heading);
             }
             else w = MatchSetup.Create(new MatchStart { Seed = b.Seed, TeamSize = b.Size }, terrain);
             var pick = new SimRandom(b.Seed ^ 0x5bd1e995);

@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Arena/Trial.cs" Link="Trial.cs" />
   </ItemGroup>
 </Project>

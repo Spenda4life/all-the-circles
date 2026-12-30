@@ -219,7 +219,7 @@ namespace AllTheCircles.Sim
     public sealed partial class BotNumbers
     {
         private static readonly string[] Pairings = { "RR", "RX", "XR", "XX" };
-        private static readonly (string Name, float Value)[] Evolved = Read(HardNumbers.Text);
+        private static readonly (string Name, float Value)[] Evolved = Read(Environment.GetEnvironmentVariable("TRIAL_HARD") is { } file ? System.IO.File.ReadAllText(file) : HardNumbers.Text);
 
         /// <summary>The numbers a bot of this level flies by. Made anew for each bot, so the dev menu's changes count from the next one made.</summary>
         public static BotNumbers For(BotLevel level)

@@ -756,6 +756,7 @@ namespace AllTheCircles.Sim
         {
             var c = BotNumbers.Now;
             SeeOthers(w, me, target);
+            _ahead.Only = Foresight.Holds && SetWay != 0 && d < BotNumbers.Now.BotCircleRange && SimMath.Angle(me.Forward, dir) > BotNumbers.Now.BotCircleHold * SimMath.Deg2Rad ? SetWay : 0;
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,

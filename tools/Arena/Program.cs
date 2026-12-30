@@ -48,12 +48,28 @@ switch (a[0])
         var bouts = new List<Bout>();
         for (int i = 0; i < (seeds > 0 ? seeds : 500); i++)
         {
-            bouts.Add(new Bout { Seed = from + i, Size = 1, T0 = e, T1 = e, J0 = 0, J1 = 1 });
-            bouts.Add(new Bout { Seed = from + i, Size = 1, T0 = e, T1 = e, J0 = 1, J1 = 0 });
+            bouts.Add(new Bout { Seed = from + i, Size = size, T0 = e, T1 = e, J0 = 0, J1 = 1 });
+            bouts.Add(new Bout { Seed = from + i, Size = size, T0 = e, T1 = e, J0 = 1, J1 = 0 });
         }
         var r = Flier.FlyAll(bouts, terrain, threads);
         var s = Share.Of(Enumerable.Range(0, bouts.Count / 2).Select(i => (r[2 * i].Score(0) + r[2 * i + 1].Score(1)) / 2.0));
+        int[] Of(Func<Result, int[]> f) { var n = new int[2]; for (int i = 0; i < r.Length; i++) for (int t = 0; t < 2; t++) n[t == i % 2 ? 0 : 1] += f(r[i])[t]; return n; }
+        string By(Func<Result, int[]> f) => string.Join(":", Of(f));
+        Console.WriteLine($"   {size}v{size}, rate:radius, kills by gun {By(x => x.Guns)} missile {By(x => x.Missiles)}, lost to ground {By(x => x.Crashes)}, mid-air {By(x => x.MidAirs)}");
         Console.WriteLine($"{e.Name}: the rate jet wins {s}% of {s.Fights} against the radius jet; median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s; by SAM {r.Count(x => x.Sams.Sum() > 0)}, ground {r.Sum(x => x.Crashes.Sum())}");
+        break;
+    }
+    case "cross": // R1 R2 .. / X1 X2 .. [--seeds 100]: every rate jet pilot against every radius jet pilot, the rate jet's share
+    {
+        int cut = a.IndexOf("/");
+        var rs = a.Skip(1).Take(cut - 1).Select(Entrant.Parse).ToList(); var xs = a.Skip(cut + 1).Select(Entrant.Parse).ToList();
+        int n = seeds > 0 ? seeds : 100;
+        var bouts = new List<Bout>();
+        foreach (var x in rs) foreach (var y in xs) for (int i = 0; i < n; i++) Card.Add(bouts, x, y, from + i, 1, "R");
+        var r = Flier.FlyAll(bouts, terrain, threads);
+        Console.WriteLine($"{2 * n} fights a cell, the rate jet's share\n,{string.Join(",", xs.Select(y => y.Name))}");
+        for (int i = 0; i < rs.Count; i++)
+            Console.WriteLine($"{rs[i].Name},{string.Join(",", Enumerable.Range(0, xs.Count).Select(j => { int at = 2 * n * (i * xs.Count + j); return Share.Of(Enumerable.Range(0, n).Select(k => (r[at + 2 * k].Score(0) + r[at + 2 * k + 1].Score(1)) / 2.0)).ToString(); }))}");
         break;
     }
     case "same":

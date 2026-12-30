@@ -318,6 +318,8 @@ static class SimRun
             try { res = IsMatch(c) ? FlyMatch(c, new[] { a, b }, matchSeeds, spec.Restrictions.SixHoldS) : Fly(spec, c, jets, spec.Strategy.Jets[a], spec.Strategy.Jets[b]); }
             finally { SimConfig.DepartSpeed = depart; SimConfig.DepartTime = departTime; SimConfig.BotNoHeadOn = noHeadOn; (WeaponDefs.Gun.Damage, WeaponDefs.Gun.DamageFar) = (gun, gunFar); }
             var s = Summarise(res, a, b);
+            if (Environment.GetEnvironmentVariable("TRIAL_CSV") is { } csv)
+                foreach (var x in res) File.AppendAllText(csv, FormattableString.Invariant($"{c.Label},{x.Winner},{x.KillType},{x.Length:0.0},{x.Pass:0.0},{x.FirstTurn},{(x.HeadOnGunKill ? 1 : 0)},{x.SameWay:0.0},{x.OppositeWay:0.0}\n"));
             if (IsMatch(c)) s.Team0Wins = res.Count(f => f.WinnerTeam == 0);
             rows.Add(new RowOut { Condition = c.Label, Circle = c.Circle, Weapons = c.Weapons, Control = false, FirstTurn = c.FirstTurn, EveryTurn = c.EveryTurn, Free = IsMatch(c) && c.FirstTurn == null, Summary = s });
             md.AppendLine(Row(c.Label, s, a, b));
