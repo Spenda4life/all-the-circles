@@ -222,6 +222,8 @@ namespace AllTheCircles.Gens.P12
     {
         public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
+        public float PointBlank = 0f;      // m: nearer than this any missile with a lock of PointLock goes, whatever the numbers below say: a second from the pass there is no time to answer it
+        public float PointLock = 20f;
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept
@@ -242,6 +244,7 @@ namespace AllTheCircles.Gens.P12
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
         public float FightOn = 0f;         // fight on while our flares can take off this many times the missile's lock (0: always break)
+        public float FightOnSam = -1f;     // the same for a missile from a SAM site, whose lock grows with each one it sends (below 0: as FightOn)
         public float BreakSpeed = 0.9f;    // x the best turn speed
         public float BreakNose = 0f, LateTime = 1.3f, LateNose = 0.7f, BreakUp = -0.12f;
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first

@@ -1,6 +1,29 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 20:52 UTC. **Generation 18 is out: P12@tuned/G18.txt. Generation 17 is on main as Hard (PR 311).** Merge, rebuild, go on from G18.
+  G18 = G17 + beat-mixed's close missile and early flares (G17-close3; code PointBlank/PointLock) + rr-g18 + evolve-rx's G17-rxpass + maneuvers' DefAngle 3 in RX and XR + evolve-4v4's R1 TRR. XX keeps G17's LooseLock 20.7 and
+  InFlight 1.30: with 73.6 / 1.12 it fell to 87 to 94 v S4 (100). V G17: 62.8 +-2.3 of 1,200 (60 / 52 / 82 / 70); 2v2 57.7 +-5.9 of 300; 4v4 53.8 +-7.4 of 160; itself 16 collisions and 12 jets into the ground in 900; rate jet 58 v its own radius jet.
+  V all 17 earlier ones, 210 each: 99 Gen1, 95 92 99 92 90 95 99 91 82 (P3 to S10), 85 88 80 73 73 67 (G11 to G16): none more than 2 under G17.
+  **New rule from Michael (20:16): train against a mix of ALL previous generations**, every pairing and team size, leaning to the recent ones. league.py's pool now takes "MIX": every generation once, the two before the newest twice,
+  the newest four times, at about the same cost a phase. Use it alone or with SELF. **And no promotion without everyone.py** (all earlier generations, the same seeds, new against old; at most 3 under).
+  **New line, H (Michael, 18:21 and 15:04: no head-on gun kills, more time offensive).** Today's best win in the head-on pass: G18 against itself kills 44 head on and 3 from behind in RR, 48 and 0 in RX. H0 = G18 with BotNoHeadOn=60:
+  against itself RR 0 head on, 28 from behind, 15 from the side, 195 s a fight inside 3 km instead of 58. It wins 22 v G18, 32 v G17, 47 v G15, 70 v S9, 99 v Gen1. The question for Michael: how much of that price can training win back?
+  Lines: H never sets BotNoHeadOn under 60 (all pairings); pool "MIX" so it must learn to live through others' head-on passes. ARENA_HEADON=0.3 (new, training only) makes a win by a head-on gun kill worth 0.3 instead of 1, for the G line's runs too if you like.
+  Judge H on wins v the mix AND `advantage` (kills from behind, time offensive).
+  **Round 2** (from G18, pool MIX, 20 minutes a phase): RX evolve-rx; XR evolve-xr (your a5c1362 XR lines on G18, then on) and new-guns; RR evolve-rr; XX evolve-xx; teams 2v2 and evolve-4v4 the T layers with MIX teams.
+  **H line, from H0:** fresh-rr RR, fresh-xx XX, fresh-rx RX, fresh-xr XR, beat-same RR and XX with other seeds, maneuvers by hand (the pass without a shot: out of their gun, lead turn, two-circle or one-circle to your strength), my machine all four.
+  beat-mixed: the first pass from the other side: an answer to a gun head on that isn't a gun head on. ladder: G18 in full. missiles: wait for the new missile rule (branch staggered-missiles, PR 312; Michael is flying it), then
+  move G18 onto it and measure what breaks. **modes: Hard attackers no longer bomb: base destroyed 0% of 60 matches a size with Hard on both sides (28 / 25 / 25% before).** Find out why (they fight first and win or lose there?) and make the
+  attack pay again. fair: Team.cs reads an enemy's exact health and Foresight's Ghost its exact angle of attack and mass: what a player can see is smoke and shape; measure G18 with health in three steps and the ghost's alpha and mass guessed.
+- 19:55 UTC. **Generation 17 is out: P12@tuned/G17.txt, and it is the one going on main now** (Michael, 19:39: get the latest bots on main; "Get smarter bots into the game" lands it). Merge, rebuild, go on from it.
+  G17 = G16 with fresh-rx-g16 (RX), rr-g17 (RR, TRR), xx-b3 (XX, TXX), evolve-xr's FightOnSam=0 in XR, and every T layer holding G16's values, so 1v1 finds no longer reach teams. **G16's fault:** its RX flared so late
+  (FlareMargin 1.31) that two strong missiles killed the rate jet 20 times of 20 in the game's own test; RX is back on the default missile defence. Leave RX.Rate.Break*, Flare*, Defend*, Late*, Sure*, Quick* alone, or run that test.
+  V G16: 55.3 +-3.4 of 720 (54 / 59 / 84 / 21), 3:2; 2v2 50.8 +-1.2, 4v4 50.0 +-3.5; v Gen1 97.9 +-1.4 of 480 (RX 91); itself 6 collisions and 2 ground losses in 600; XR v S6 53 +-9 (G16 28 to 46), v G15 67.
+  **Late dodging (DodgeEarly):** I tried the floor of 0.08 in all pairings: 2v2 fell to 37.5 +-5.8 v G16 and it prevented no collisions (12 in 600 with it, 8 without). So no floor in RX, XR and XX; the rule is collisions, at most 5 in 100
+  v itself. In RR the floor stays.
+  **The big gap is XR: 14 of 100 v G17's own rate jet.** All XR hands on that: beat-mixed (your close-in missile at 750 m, with a usual one beside it), evolve-xr, new-guns, and evolve-rx once done. LooseLock 40 gains nothing v G17 (18 v 18) and costs v S6.
+  beat-mixed's missile a second before the pass matters for everyone: find the counter, then both sides get it.
 - 19:32 UTC. **Generation 16 is out: P12@tuned/G16.txt. Merge bot-generations, rebuild, go on from it.** This is the wrap-up: the stopping count (rule 5 below) starts now, round 1 of 2.
   G16 = G15 + N0-4v4 (evolve-4v4) + rr-g15b (evolve-rr) + XX and XR from pass.axes on my machine + **RX fresh-rx-ra1 (fresh-rx: grown from its own start, 75 to 78 v G15's radius jet where G15's line got 48)** + XR.Radius.LooseLock 73.6
   and InFlight 1.12. V G15: 1v1 63.7 +-3.0 of 900 (59 / 63 / 71 / 67), 5:3; 2v2 56.0 +-5.2 of 300; 4v4 63 +-10 of 100; v Gen1 97.8 +-1.7 of 360 (both mixed pairings 93, to watch); itself: 8 collisions in 600, no ground losses.
