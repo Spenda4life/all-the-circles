@@ -82,17 +82,17 @@ A team match over an island airbase, 1v1 to 4v4, offline or online (owner's asks
 - **Damage:** the base has 100 health at every team size. A bomb that lands within 120 m of its middle takes 50, one outside that nothing. A gun round takes 0.75, inside a cylinder 70 m in radius and 16 m tall. So two bombs destroy it, or one and 67 gun hits, which is more than one run before the gun overheats (60 rounds).
 - **End of a round:** the attackers win when the base is destroyed or every defender is down. The defenders win when every attacker is down, or when the clock runs out with the base standing. On one tick the base comes first (destroyed with the last attacker: the attackers win), then the attackers (the last of both sides down together: the defenders win).
 - **Afterwards:** each round is its own replay; the debrief opens the second. It has the base's health at every moment and a mark where it was destroyed. A round that ends with the base has no final kill replay: it films one jet going for another.
-- **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they drop their bomb flying level over the base, keep all their missiles for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders don't know the attackers' side either: they circle the base, each on a ring of its own from 3 km out, until radar shows an attacker, then fly to and fro up to 12 km out on that side, go for the one nearest the base, turn back when it is hit, and leave alone any more than 18 km from it. A person's wingmen attack the base once their leader is within 6 km.
+- **Bots** (`sim/BotAirfield.cs`): attackers fan out over 12 km, every other one low; they drop their bomb flying level over the base, keep all their missiles for the defenders, dive on it with the gun, fly 4 km past and come again. They turn on a defender only when it is inside 1,250 m with its nose near them. Of three or more, one in three goes ahead for the defenders first. Defenders don't know the attackers' side either: they fly a figure of eight over the base, spread evenly along it, until radar shows an attacker. Then each takes one of its own, the nearest pairs first, goes out to meet it, and leaves alone any more than 18 km from the base. One that flies on past at the base gets no dogfight: the defender pulls round after it as hard as it can, then full power, its nose right on it for the missile. For 30 s after losing sight of one it looks where it should be by now, and it follows the ground radar's marks; if the base is hit with nobody in sight it comes back to it. A person's wingmen attack the base once their leader is within 6 km.
 
-`BalanceHarness -- airfield 200`, Hard bots (2026-12-30, with bombs, the island chain, 15 NM and defenders who don't know the way; ±3.5 points; round 1 unless it says otherwise):
+`BalanceHarness -- airfield 200`, Hard bots (2026-12-30, with the defenders above; ±3.5 points; round 1 unless it says otherwise):
 
 | size | attackers win | base destroyed | defenders all down | attackers all down | carrier group arrives | bombs on the base | mean length | jets crashed | match won by the first attackers |
 |---|---|---|---|---|---|---|---|---|---|
-| 1v1 | 33% | 30% | 4% | 67% | 0% | 0.7 of 0.7 | 182 s | 0 | 49% |
-| 2v2 | 60% | 60% | 0% | 40% | 1% | 0.9 of 1.1 | 177 s | 0 | 57% |
-| 4v4 | 81% | 80% | 1% | 20% | 0% | 1.0 of 1.3 | 160 s | 0 | 55% |
+| 1v1 | 37% | 34% | 3% | 62% | 2% | 0.5 of 0.5 | 185 s | 0 | 50% |
+| 2v2 | 27% | 27% | 0% | 74% | 0% | 0.5 of 0.5 | 184 s | 0 | 51% |
+| 4v4 | 30% | 30% | 0% | 70% | 1% | 0.4 of 0.5 | 195 s | 0 | 52% |
 
-Attacking gets easier with more jets, since two bombs are enough at every size, and defenders who have to find them first make it easier still at 2v2 and 4v4 (34, 43 and 67% when they knew the way). Both teams attack once, so the match is even at every size. No match was a draw.
+The defenders before these let 33, 60 and 81% through. Over 600 other 1v1 matches old and new are level (29 and 31%), so the gain is all in the team sizes. Both teams attack once, so the match is even at every size. No match was a draw.
 
 ## Measured (bot vs bot)
 

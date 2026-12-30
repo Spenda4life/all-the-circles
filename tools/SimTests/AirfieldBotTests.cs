@@ -92,5 +92,41 @@ namespace AllTheCircles.Tests
             }
             Assert.That(first, Is.EqualTo(SimConfig.BotFieldJoin).Within(100f), "the leader's distance when the wingman turned on the field");
         }
+
+        [Test]
+        public void DefendersDoNotKnowWhereTheAttackComesFrom([Values(1, 2)] int size)
+        {
+            // The same match with the attackers moved round to the other side: until something shows them the defenders fly the same.
+            World a = Match(3, size), b = Match(3, size);
+            foreach (var j in b.Aircraft)
+                if (j.Team != b.DefendingTeam) { j.Position = new Vector3(-j.Position.X, j.Position.Y, -j.Position.Z); j.Body.Velocity = new Vector3(-j.Velocity.X, j.Velocity.Y, -j.Velocity.Z); }
+            while (a.Time < AirfieldDef.FirstSweep - 0.1f)
+            {
+                a.Tick(SimConfig.Dt);
+                b.Tick(SimConfig.Dt);
+                if (a.Aircraft.Concat(b.Aircraft).Any(j => j.KnownContacts.Count > 0)) break;
+            }
+            Assert.That(a.Time, Is.GreaterThan(15f), "nobody in sight for a while");
+            foreach (var j in a.Aircraft)
+                if (j.Team == a.DefendingTeam) Assert.That(Vector3.Distance(j.Position, b.Get(j.Id).Position), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void TwoDefendersTakeAnAttackerEach([Values(1, 2, 3, 4)] int seed)
+        {
+            var w = Match(seed, 2);
+            int both = 0, apart = 0;
+            while (w.State == MatchState.Running && w.AliveCount(0) == 2 && w.AliveCount(1) == 2)
+            {
+                w.Tick(SimConfig.Dt);
+                w.Events.Clear();
+                var d = w.Aircraft.Where(a => a.Team == w.DefendingTeam).ToArray();
+                if (d.Any(a => a.KnownContacts.Count < 2 || a.Incoming != null)) continue;
+                both++;
+                if (d[0].Input.Designated != d[1].Input.Designated) apart++;
+            }
+            Assert.That(both, Is.GreaterThan(0));
+            Assert.That((float)apart / both, Is.GreaterThan(0.8f));
+        }
     }
 }

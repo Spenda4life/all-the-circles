@@ -168,6 +168,7 @@ namespace AllTheCircles.Sim
             else if (target != null && Vector3.Distance(me.Position, target.Position) < commit && (!planned || !Role.CommitFromBehind || InTheirRear(me, target)))
             {
                 desired = Fight(w, me, target, ref input, ref speed, ref burner, ref maxG);
+                if (w.Airfield != null && !Attacking(w, me)) RunDown(w, me, target, ref desired, ref speed, ref burner, ref maxG);
                 _gunOn = input.FireGun ? _gunOn + dt : 0f;
                 if (_gunOn < Level.GunDelay) input.FireGun = false;
             }
