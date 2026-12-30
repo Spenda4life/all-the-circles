@@ -7,3 +7,4 @@
 11:33 XX note: now on S5 (P10). S5 with RR's plan numbers in XX scores 56.5 +-3.3 of 800 fresh fights against S5 (from 35000); with round 4's plan 51.0 +-4.1; with RX's 14. Going on from the first; pool S5, S5 with round 4's plan, S4, SELF; kept only if a point better over 1,800 fights
 12:40 XX exploiter of S6, hands evolved 22 min against S6 only: 58.8 +-3.4 of 600 fresh (from 40000), but 92 of 600 ended mid-air: it won't dodge (BotAvoidMiss 15.7, BotAvoidTime 0.62). With 30 and 1.2 it scores 45.7 +-3.3. From S6 with XR's plan: 15 after 10 min, stopped
 12:40 XX note: on from S7 with XX.BotAvoidMiss 30 and BotAvoidTime 1.2 as floors; pool S7 S6 S5 SELF, ARENA_MIDAIR 0.5
+13:10 XX kept: [39, 41, 48, 42] -> [43, 39, 46, 47] against P10@tools/Arena/tuned/S7.txt P10@tools/Arena/tuned/S6.txt P10@tools/Arena/tuned/S5.txt SELF (hands.axes)
