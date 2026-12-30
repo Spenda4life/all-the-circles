@@ -336,49 +336,62 @@ namespace AllTheCircles.Game
             return false;
         }
 
+        private const float SamTurn = 0.7f;               // s a site's radar takes to go round
+        private const float SamFade = 2.2f;               // s what it lit takes to fade
+        private const float SamPause = 5f;                // s from one sweep to the next
+        private readonly Vector2[] _tsdWedge = new Vector2[3];
+
         /// <summary>
-        /// The SAM sites: a square with a cross in it for each truck, and the line their missiles reach to. Before they spawn, the
-        /// line fades in where it will be, so nobody is caught beyond it.
+        /// The SAM sites: a square with a cross in it for each, and now and then one quick, faint turn of its radar, as far as its
+        /// missiles reach, that fades (owner, 2026-12-29: the range at a glance, subtle, no circle). Fainter just before one comes up.
         /// </summary>
         private void DrawTsdSams(World w, Aircraft me, float z)
         {
             if (!SamSites.Used(w)) return;
-            float time = Mathf.Max(w.Time, SimConfig.SamSpawnTime), soon = SimConfig.SamSpawnTime - w.Time;
-            if (soon > SamWarnTime) return;
-            var ring = new Color(Amber, soon > 0f ? 0.25f : 0.6f);
-            _tsdLine.Clear();
-            const int n = 240;
-            for (int i = 0; i <= n; i++)
+            float time = w.Time, reach = SimConfig.SamReach;
+            var e = _tsdPlot.End;
+            var plot = new[] { _tsdPlot.Position, new Vector2(e.X, _tsdPlot.Position.Y), e, new Vector2(_tsdPlot.Position.X, e.Y) };
+            var none = new[] { Vector2.Zero, Vector2.Zero, Vector2.Zero };
+            for (int i = 0; i < SamSites.Most; i++)
             {
-                var dir = SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n);
-                var edge = dir * SamSites.Edge(w, dir, time);
-                if (SamSites.InnerRoom(w, edge, time) < 0f) { TsdPolyline(ring, 2f); _tsdLine.Clear(); continue; } // no way out to it any more
-                Relative(me, SimMath.Flat(edge - me.Position), out var fwd, out var right);
-                _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
-            }
-            TsdPolyline(ring, 2f);
-            if (soon > 0f) return;
-            // The ones inside the circle: the part of each one's reach that no other truck covers already, faint just before it comes up.
-            int up = SamSites.Inner(w, time), known = SamSites.Inner(w, time + SimConfig.SamInnerWarn);
-            for (int k = 0; k < known; k++)
-            {
-                var at = SimMath.Flat(SamSites.Position(w, SimConfig.SamCount + k, time));
-                var line = new Color(Amber, k < up ? 0.6f : 0.25f);
-                _tsdLine.Clear();
-                for (int i = 0; i <= n; i++)
+                float since = SamSites.Since(w, i);
+                if (time + SimConfig.SamWarn < since) continue;
+                var at = SimMath.Flat(SamSites.Position(w, i) - me.Position);
+                Vector2 On(float bearing, float r)
                 {
-                    var on = at + SimMath.Yaw(SimMath.Forward, Mathf.Tau * i / n) * (SimConfig.SamReach + 20f); // just outside its own reach
-                    if (SamSites.Room(w, on, time) < 0f) { TsdPolyline(line, 2f); _tsdLine.Clear(); continue; }
-                    Relative(me, on - me.Position, out var fwd, out var right);
-                    _tsdLine.Add(_tsdOwn + new Vector2(right, -fwd) * _tsdPpm);
+                    Relative(me, at + new SVec3(Mathf.Sin(bearing) * r, 0f, Mathf.Cos(bearing) * r), out var fwd, out var right);
+                    return _tsdOwn + new Vector2(right, -fwd) * _tsdPpm;
                 }
-                TsdPolyline(line, 2f);
+                var middle = On(0f, 0f);
+                if (!_tsdPlot.Grow(reach * _tsdPpm).HasPoint(middle)) continue;
+                bool inside = _tsdPlot.Grow(-reach * _tsdPpm).HasPoint(middle);
+                float strength = time < since ? 0.5f : 1f, age = (time + i * 0.382f * SamPause) % SamPause; // s since its turn began; each site at its own moment
+                if (age > SamTurn + SamFade) continue;
+                const int slices = 32;
+                _tsdWedge[0] = middle;
+                for (int k = 0; k < slices; k++)
+                {
+                    float lit = age - SamTurn * (k + 1) / slices; // s since the beam passed this slice
+                    if (lit < 0f || lit > SamFade) continue;
+                    _tsdWedge[1] = On(Mathf.Tau * k / slices, reach);
+                    _tsdWedge[2] = On(Mathf.Tau * (k + 1) / slices, reach);
+                    float left = (1f - lit / SamFade) * (1f - lit / SamFade) * strength;
+                    var c = new Color(Amber, 0.07f * left);
+                    if (inside) DrawPrimitive(_tsdWedge, new[] { c, c, c }, none);
+                    else
+                        foreach (var part in Geometry2D.IntersectPolygons(_tsdWedge, plot)) // triangles, not DrawColoredPolygon: that logs an error for a sliver
+                            for (int j = 2; j < part.Length; j++) DrawPrimitive(new[] { part[0], part[j - 1], part[j] }, new[] { c, c, c }, none);
+                    // The rim, only while it is lit: how far it reaches.
+                    foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { _tsdWedge[1], _tsdWedge[2] }, plot)) DrawPolyline(part, new Color(Amber, 0.35f * left), _scale, true);
+                }
+                if (age < SamTurn)
+                    foreach (var part in Geometry2D.IntersectPolylineWithPolygon(new[] { middle, On(Mathf.Tau * age / SamTurn, reach) }, plot)) DrawPolyline(part, new Color(Amber, 0.35f * strength), _scale, true);
             }
             var text = (_view.TsdLarge ? _label : _small).With(Amber);
             for (int i = 0; i < SamSites.Most; i++)
             {
                 if (time < SamSites.Since(w, i)) continue;
-                if (!TsdPoint(me, SamSites.Position(w, i, time), out var p)) continue; // the line says where they are
+                if (!TsdPoint(me, SamSites.Position(w, i), out var p)) continue;
                 float s = 5f * z * _scale;
                 Box(R(p.X - s, p.Y - s, 2 * s, 2 * s), Amber, 1.5f);
                 DrawLine(p + new Vector2(-s, -s), p + new Vector2(s, s), Amber, 1.5f, true);
@@ -388,9 +401,6 @@ namespace AllTheCircles.Game
                 Text(R(left, p.Y - 8 * z * _scale, wide, 16 * z * _scale), "SAM", text);
             }
         }
-
-        /// <summary>Seconds before the first SAM trucks spawn that the line of their reach is on the TSD.</summary>
-        private const float SamWarnTime = 30f;
 
         /// <summary>A circle on the ground (world centre and radius), drawn only where it is on the display.</summary>
         private void TsdCircle(Aircraft me, SVec3 centre, float radius, Color c, float width = 1f)

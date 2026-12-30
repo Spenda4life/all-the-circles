@@ -5,30 +5,34 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The mobile SAM sites as seen from the air (<see cref="SamSites"/>): an eight-wheeled truck with its launch tubes
-    /// raised, on a landing craft where its way is over water. Posed from the match clock alone, so the match, the final
+    /// raised, on a landing craft where its way is over water. Placed from the match clock alone, so the match, the final
     /// kill's replay and the debrief show them alike. Drawn at twice life size: a true truck is a speck from a jet.
     /// </summary>
     public partial class SamTrucks : Node3D
     {
         private const float Size = 2f;
+        private const float Seen = 15000f; // m
         private readonly Node3D[] _trucks = new Node3D[SamSites.Most];
         private readonly Node3D[] _craft = new Node3D[SamSites.Most];
 
         public override void _Ready()
         {
             Name = "SamTrucks";
-            for (int i = 0; i < _trucks.Length; i++) AddChild(_trucks[i] = Build(out _craft[i]));
         }
 
         public void Show(World w, float time)
         {
             Visible = SamSites.Out(w, time);
             if (!Visible) return;
+            var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
             for (int i = 0; i < _trucks.Length; i++)
             {
-                _trucks[i].Visible = time >= SamSites.Since(w, i);
-                if (!_trucks[i].Visible) continue;
-                var at = SamSites.Position(w, i, time);
+                // The map fills with them: only those near enough to be more than a speck are built and drawn.
+                bool shown = time >= SamSites.Since(w, i) && SamSites.Position(w, i).G().DistanceTo(eye) < Seen;
+                if (_trucks[i] != null) _trucks[i].Visible = shown;
+                if (!shown) continue;
+                if (_trucks[i] == null) AddChild(_trucks[i] = Build(out _craft[i]));
+                var at = SamSites.Position(w, i);
                 var inward = SimMath.SafeNormalize(-SimMath.Flat(at), SimMath.Forward);
                 float ground = w.Terrain?.Height(at.X, at.Z) ?? 0f;
                 bool afloat = ground < 0f;

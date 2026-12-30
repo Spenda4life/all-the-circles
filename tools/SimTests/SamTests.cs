@@ -8,91 +8,135 @@ using NUnit.Framework;
 namespace AllTheCircles.Tests
 {
     /// <summary>
-    /// The mobile SAM sites: trucks drive in on a schedule, so two teams that both wait at home are pushed into each other's
-    /// commit range with time left to fight. A jet in their reach, or past them, is fired at with real missiles.
+    /// The SAM sites: they come up one at a time in five rings, each on its own clock, until the map is full. A jet in the reach and
+    /// sight of one is fired at with real missiles.
     /// </summary>
     public class SamTests
     {
-        private static readonly Vector3 AtATruck = SamSites.Bearing(new World(1), 0);
+        private static float Out(Vector3 at) => at.Length() / 1852f; // NM
 
-        [Test]
-        public void TrucksSpawnThenDriveInToTheirLastStand()
+        private static int Ring(Vector3 at)
         {
-            var w = new World(1);
-            Assert.That(SamSites.Edge(w, AtATruck, SimConfig.SamSpawnTime - 1f), Is.EqualTo(float.PositiveInfinity));
-            Assert.That(SamSites.Distance(SimConfig.SamSpawnTime), Is.EqualTo(SimConfig.SamSpawnRadius).Within(1f));
-            Assert.That(SamSites.Distance(SimConfig.SamStopTime + 150f), Is.EqualTo(SimConfig.SamStopRadius).Within(1f));
-            Assert.That(SamSites.Edge(w, AtATruck, SimConfig.SamSpawnTime), Is.EqualTo(SimConfig.SamSpawnRadius - SimConfig.SamReach).Within(1f));
-            for (int i = 0; i < SimConfig.SamCount; i++)
-                Assert.That(SimMath.Flat(SamSites.Position(w, i, 200f)).Length(), Is.EqualTo(SamSites.Distance(200f)).Within(1f));
+            int k = 0;
+            while (at.LengthSquared() < SimConfig.SamFrom[k] * SimConfig.SamFrom[k]) k++;
+            return k;
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-30: past 25 NM one every 15 s, 15 to 25 NM every minute, 10 to 15 NM the first at 5:00 and then every 2 minutes. In a
+        /// ring where no more fit it stops, and "once there are no more valid sites then the center can be used".
+        /// </summary>
+        [Test]
+        public void EachRingFillsOnItsOwnClockAndTheMiddleLast()
+        {
+            float[] first = { 15f, 60f, 300f }, every = { 15f, 60f, 120f };
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var up = new int[4];
+                foreach (var (at, since) in new World(seed).SamPlan)
+                {
+                    int ring = Ring(at);
+                    if (ring < 3)
+                    {
+                        Assert.That(since, Is.EqualTo(first[ring] + every[ring] * up[ring]), $"seed {seed}: ring {ring}");
+                        Assert.That(up[3], Is.Zero, $"seed {seed}: the middle's come last");
+                    }
+                    up[ring]++;
+                    Assert.That(Math.Max(Math.Abs(at.X), Math.Abs(at.Z)), Is.LessThanOrEqualTo(SamSites.Edge));
+                }
+                Assert.That(up[0], Is.InRange(10, 22), $"seed {seed}");
+                Assert.That(up[1], Is.InRange(4, 11), $"seed {seed}");
+                Assert.That(up[2], Is.InRange(1, 5), $"seed {seed}");
+                Assert.That(up[3], Is.InRange(1, 3), $"seed {seed}");
+            }
+        }
+
+        /// <summary>Owner, 2026-12-30: two sites share at most a set part of what each reaches, and they come up until there is nowhere left for one.</summary>
+        [Test]
+        public void TheyOverlapLittleAndFillWhatIsLeft()
+        {
+            float apart = SamSites.Apart(SimConfig.SamOverlap);
+            int both = 0, one = 0;
+            for (float x = -1f; x <= 1f; x += 0.01f)
+                for (float z = -1f; z <= 1f; z += 0.01f)
+                    if (x * x + z * z <= 1f) { one++; if ((x - apart) * (x - apart) + z * z <= 1f) both++; }
+            Assert.That((float)both / one, Is.EqualTo(SimConfig.SamOverlap).Within(0.005f));
+            Assert.That(SamSites.Apart(0f), Is.EqualTo(2f).Within(0.01f));
+            Assert.That(SamSites.Apart(1f), Is.Zero.Within(0.01f));
+
+            apart *= SimConfig.SamReach;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var plan = new World(seed).SamPlan;
+                for (int i = 0; i < plan.Length; i++)
+                    for (int j = 0; j < i; j++) Assert.That(Vector3.Distance(plan[i].At, plan[j].At), Is.GreaterThanOrEqualTo(apart - 1f), $"seed {seed}: {i} and {j}");
+                for (float x = -51000f; x <= 51000f; x += 1000f)
+                    for (float z = -51000f; z <= 51000f; z += 1000f)
+                    {
+                        var p = new Vector3(x, 0f, z);
+                        Assert.That(Array.Exists(plan, s => Vector3.Distance(s.At, p) < apart + 1f), $"seed {seed}: one more fits at {p}");
+                    }
+            }
+        }
+
+        /// <summary>A new one tends to go where there is none: farther from the others than a blind draw on the same ring's free ground.</summary>
+        [Test]
+        public void TheyPreferTheEmptyParts()
+        {
+            float theirs = 0f, blind = 0f;
+            var draw = new SimRandom(1);
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var w = new World(seed);
+                for (int i = 1; i < 15; i++)
+                {
+                    if (Ring(w.SamPlan[i].At) != 1) continue;
+                    Vector3 q;
+                    do q = new Vector3(draw.Range(-1f, 1f), 0f, draw.Range(-1f, 1f)) * SamSites.Edge; while (Ring(q) != 1 || Near(q) < SamSites.Apart(SimConfig.SamOverlap) * SimConfig.SamReach);
+                    theirs += Near(w.SamPlan[i].At);
+                    blind += Near(q);
+                    float Near(Vector3 p) { float d = float.MaxValue; for (int j = 0; j < i; j++) d = Math.Min(d, Vector3.Distance(p, w.SamPlan[j].At)); return d; }
+                }
+            }
+            Assert.That(theirs, Is.GreaterThan(blind * 1.05f));
         }
 
         [Test]
-        public void ASpawnTimeOfInfinityMeansNoTrucks()
+        public void TheSeedAloneSaysWhere()
         {
-            float was = SimConfig.SamSpawnTime;
+            Assert.That(new World(1).SamPlan, Is.EqualTo(new World(1).SamPlan));
+            Assert.That(new World(2).SamPlan, Is.Not.EqualTo(new World(1).SamPlan));
+        }
+
+        [Test]
+        public void FirstTimesOfInfinityMeanNone()
+        {
+            var was = (float[])SimConfig.SamFirst.Clone();
             try
             {
-                SimConfig.SamSpawnTime = float.PositiveInfinity;
-                Assert.That(SamSites.Room(new World(1), AtATruck * 50000f, 3600f), Is.EqualTo(float.PositiveInfinity));
+                Array.Fill(SimConfig.SamFirst, float.PositiveInfinity);
+                Assert.That(SamSites.Room(new World(1), new Vector3(50000f, 0f, 0f), 3600f), Is.EqualTo(float.PositiveInfinity));
+                Assert.That(SamSites.Out(new World(1), 3600f), Is.False);
             }
-            finally { SimConfig.SamSpawnTime = was; }
+            finally { was.CopyTo(SimConfig.SamFirst, 0); }
         }
 
         /// <summary>Bounds on the defaults, so a retune that breaks one fails here.</summary>
         [Test]
         public void DefaultsStayInsideTheBounds()
         {
-            var w = new World(1);
-            float speed = (SimConfig.SamSpawnRadius - SimConfig.SamStopRadius) / (SimConfig.SamStopTime - SimConfig.SamSpawnTime);
-            Assert.That(speed, Is.LessThanOrEqualTo(60f), "a truck, not a jet");
-            Assert.That(SimConfig.SamStopTime, Is.LessThanOrEqualTo(SimConfig.SamInnerTime), "the circle stands before trucks come up inside it");
-            float near = float.MaxValue, far = 0f, waiting = 0f;
-            for (int deg = 0; deg < 360; deg++)
-            {
-                var dir = SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad);
-                near = Math.Min(near, SamSites.Edge(w, dir, SimConfig.SamStopTime));
-                far = Math.Max(far, SamSites.Edge(w, dir, SimConfig.SamStopTime));
-                waiting = Math.Max(waiting, SamSites.Edge(w, dir, SimConfig.SamInnerTime - 60f));
-                Assert.That(SamSites.Edge(w, dir, SimConfig.SamSpawnTime), Is.GreaterThan(SimConfig.SpawnDepth + 2000f), "nobody still at the start is in reach as they spawn");
-            }
-            Assert.That(near, Is.GreaterThanOrEqualTo(SimConfig.MergeRange / 2f), "room to fight at the end");
-            Assert.That(far, Is.LessThan(near + 1000f), "no gap between two trucks to hide in");
-            Assert.That(waiting, Is.LessThanOrEqualTo(Plans.Cap.RoleFor(0, 2).CommitRange / 2f), "two teams that wait are inside each other's commit range before trucks come up in the middle");
-        }
-
-        /// <summary>
-        /// Owner, 2026-12-29: no match ends on time, so more trucks come up at random, closer and closer to the middle, until
-        /// nowhere is safe.
-        /// </summary>
-        [Test]
-        public void TrucksComeUpNearerAndNearerUntilNowhereIsSafe()
-        {
-            float covered = SimConfig.SamInnerTime + (SimConfig.SamInnerSteps - 1) * SimConfig.SamInnerEvery;
-            Assert.That(covered, Is.LessThanOrEqualTo(480f), "nowhere left by 8 minutes, the most a match should take");
             for (int seed = 1; seed <= 40; seed++)
             {
                 var w = new World(seed);
-                Assert.That(SamSites.Inner(w, SimConfig.SamInnerTime - 0.1f), Is.Zero);
-                Assert.That(SamSites.Haven(w, SimConfig.SamInnerTime - 0.1f, out var middle) && middle == Vector3.Zero, "until then the middle is home");
-                float last = SimConfig.SamStopRadius;
-                for (int k = 0; k < SimConfig.SamInnerSteps; k++)
-                {
-                    float at = SimConfig.SamInnerTime + k * SimConfig.SamInnerEvery;
-                    Assert.That(SamSites.Inner(w, at + 0.1f), Is.EqualTo(k + 1));
-                    float d = SimMath.Flat(SamSites.Position(w, SimConfig.SamCount + k, at)).Length();
-                    Assert.That(d, Is.LessThan(last));
-                    last = d;
-                }
-                Assert.That(last, Is.Zero.Within(1f));
-                Assert.That(SamSites.Haven(w, covered, out _), Is.False);
-                for (int deg = 0; deg < 360; deg += 10)
-                    for (float r = 0f; r <= 40000f; r += 500f)
-                        Assert.That(SamSites.Room(w, SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad) * r, covered), Is.LessThan(0f), $"seed {seed}: {r} m out");
+                Assert.That(SamSites.HuntTime(w), Is.LessThanOrEqualTo(960f), "nowhere is safe from 16 minutes on");
+                Assert.That(SamSites.Room(w, Vector3.Zero, 420f), Is.GreaterThan(0f), "the middle is free at first");
+                Assert.That(SamSites.Haven(w, SamSites.HuntTime(w) - 1f, out _), "there is room somewhere until then");
+                Assert.That(SamSites.Haven(w, SamSites.HuntTime(w), out _), Is.False);
+                foreach (float r in new[] { 0f, 10000f, 40000f })
+                    Assert.That(SamSites.Hunted(w, new Vector3(r, 0f, 0f), SamSites.HuntTime(w)), "wherever a jet is, one comes for it");
+                Assert.That(SamSites.Hunted(w, new Vector3(40000f, 0f, 0f), 200f), Is.False);
+                Assert.That(SamSites.Hunted(w, new Vector3(0f, 0f, SamSites.Edge + 1f), 200f), "nobody leaves the map");
             }
-            var a = SamSites.Position(new World(1), SimConfig.SamCount, 0f);
-            Assert.That(SamSites.Position(new World(1), SimConfig.SamCount, 500f), Is.EqualTo(a), "the seed alone says where, on every machine");
-            Assert.That(SamSites.Position(new World(2), SimConfig.SamCount, 0f), Is.Not.EqualTo(a), "and another match has them elsewhere");
         }
 
         /// <summary>Two pilots who never shoot and only save themselves: the trucks still end it.</summary>
@@ -104,8 +148,8 @@ namespace AllTheCircles.Tests
             {
                 var w = MatchSetup.Create(new MatchStart { Seed = seed * 7919, TeamSize = 1, Level = 2 }, Terrain.Shared);
                 foreach (var a in w.Aircraft) { ((BotBrain)a.Pilot).Style = careful; a.Missiles = 0; }
-                while (w.State == MatchState.Running && w.Time < 600f) { w.Tick(SimConfig.Dt); w.Events.Clear(); }
-                Assert.That(w.State, Is.EqualTo(MatchState.Over), $"seed {seed} still going after ten minutes");
+                while (w.State == MatchState.Running && w.Time < 900f) { w.Tick(SimConfig.Dt); w.Events.Clear(); }
+                Assert.That(w.State, Is.EqualTo(MatchState.Over), $"seed {seed} still going after fifteen minutes");
                 Assert.That(w.Winner, Is.Not.EqualTo(-1));
             }
         }
@@ -133,9 +177,10 @@ namespace AllTheCircles.Tests
 
         private static Aircraft Fly(float out_, bool dodge, float seconds, out int fired, out int beaten)
         {
-            var w = new World(1) { Time = SimConfig.SamStopTime };
-            var a = w.Spawn(AircraftType.RateJet, 0, AtATruck * out_ + new Vector3(0, 4000f, 0), AtATruck, 250f, new Runner { Way = AtATruck, Dodge = dodge });
-            T.Park(w, 1).Position = new Vector3(0, 3000f, 0); // inside, so none are fired at it
+            var w = new World(1);
+            w.Time = SamSites.HuntTime(w);
+            var a = w.Spawn(AircraftType.RateJet, 0, SimMath.Forward * out_ + new Vector3(0, 4000f, 0), SimMath.Forward, 250f, new Runner { Way = SimMath.Forward, Dodge = dodge });
+            T.Park(w, 1).Position = new Vector3(0, 60000f, 0); // out of it all
             fired = beaten = 0;
             for (int i = 0; i < seconds * 60 && a.Alive; i++)
             {
@@ -148,13 +193,13 @@ namespace AllTheCircles.Tests
                 }
                 w.Events.Clear();
             }
-            TestContext.Out.WriteLine($"from {out_} m, dodge {dodge}: alive {a.Alive} at {w.Time - SimConfig.SamStopTime:0.0} s, fired {fired}, beaten {beaten}, flares {a.Flares}, {SimMath.Flat(a.Position).Length()} m out, {a.DeathCause}");
+            TestContext.Out.WriteLine($"from {out_} m, dodge {dodge}: alive {a.Alive} at {w.Time - SamSites.HuntTime(w):0.0} s, fired {fired}, beaten {beaten}, flares {a.Flares}, {SimMath.Flat(a.Position).Length()} m out, {a.DeathCause}");
             return a;
         }
 
-        [TestCase(6000f, TestName = "AJetThatFliesIntoTheirReachIsShotDown")]
-        [TestCase(20000f, TestName = "AJetThatRunsOutPastTheTrucksIsShotDown")]
-        [TestCase(35000f, TestName = "AJetAlreadyFarOutsideIsShotDown")]
+        [TestCase(3000f, TestName = "AJetInTheirReachIsShotDown")]
+        [TestCase(20000f, TestName = "AJetThatRunsOutThroughTheRingsIsShotDown")]
+        [TestCase(52000f, TestName = "AJetThatLeavesTheMapIsShotDown")]
         public void Runs(float from)
         {
             var a = Fly(from, false, 80f, out _, out _);
@@ -165,15 +210,15 @@ namespace AllTheCircles.Tests
         [Test]
         public void HardTurnsAndFlaresBeatTheFirstMissile()
         {
-            Fly(6000f, true, 60f, out _, out int beaten);
+            Fly(3000f, true, 60f, out _, out int beaten);
             Assert.That(beaten, Is.GreaterThan(0));
         }
 
         [Test]
-        public void AJetInsideIsLeftAlone()
+        public void AJetOutOfReachIsLeftAlone()
         {
-            var w = new World(1) { Time = SimConfig.SamStopTime };
-            var a = T.Jet(w, 0, AtATruck * (SimConfig.SamStopRadius - SimConfig.SamReach - 100f) + new Vector3(0, 3000f, 0), SimMath.Forward, 0f);
+            var w = new World(1) { Time = SimConfig.SamFirst[2] - 30f };
+            var a = T.Jet(w, 0, new Vector3(0, 3000f, 0), SimMath.Forward, 0f);
             a.Frozen = true;
             T.Park(w, 1).Position = new Vector3(0, 3000f, 0);
             T.Run(w, 20f);
@@ -185,7 +230,7 @@ namespace AllTheCircles.Tests
         private static Vector3 BehindAMountain(World w, float time)
         {
             var firing = new System.Collections.Generic.List<int>();
-            for (float r = 3000f; r < 12000f; r += 250f)
+            for (float r = 3000f; r < 24000f; r += 250f)
                 for (int deg = 0; deg < 360; deg += 5)
                 {
                     var p = SimMath.Yaw(SimMath.Forward, deg * SimMath.Deg2Rad) * r;
@@ -203,7 +248,8 @@ namespace AllTheCircles.Tests
         {
             int Fired(bool above)
             {
-                var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+                var w = new World(1, Terrain.Shared);
+            w.Time = SamSites.HuntTime(w);
                 Vector3 at = BehindAMountain(w, w.Time);
                 if (above) at.Y += 5000f;
                 var a = T.Jet(w, 0, at, SimMath.Forward, 0f);
@@ -216,17 +262,47 @@ namespace AllTheCircles.Tests
             Assert.That(Fired(true), Is.GreaterThan(0), "over it");
         }
 
+        /// <summary>Owner, 2026-12-30: a site always fires two, 3 s apart; the second only at a jet it still sees.</summary>
+        [Test]
+        public void ASiteFiresTwoAtATime()
+        {
+            var w = new World(1);
+            var a = T.Jet(w, 0, w.SamPlan[0].At + new Vector3(12000f, 6000f, 0), SimMath.Forward, 0f);
+            a.Frozen = true;
+            T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
+            w.Time = w.SamPlan[0].Since;
+            var fired = new System.Collections.Generic.List<float>();
+            float start = w.Time;
+            while (w.Time < start + SimConfig.SamFirstShot + SimConfig.SamInterval - 0.5f)
+            {
+                w.Tick(SimConfig.Dt);
+                if (w.Events.Exists(e => e.Type == SimEventType.MissileLaunched)) fired.Add(w.Time - start);
+                w.Events.Clear();
+                w.Missiles.Clear();
+            }
+            Assert.That(fired, Has.Count.EqualTo(2));
+            Assert.That(fired[0], Is.EqualTo(SimConfig.SamFirstShot).Within(0.05f));
+            Assert.That(fired[1] - fired[0], Is.EqualTo(3f).Within(0.05f));
+
+            while (w.Missiles.Count == 0) w.Tick(SimConfig.Dt); // the next pair's first
+            w.Missiles.Clear();
+            a.Position = new Vector3(0, 60000f, 0);
+            T.Run(w, 4f);
+            Assert.That(w.Missiles, Is.Empty, "gone before the second");
+        }
+
         /// <summary>No match may stand still because a jet sits behind a mountain: once nowhere is out of reach, a truck comes up that sees it.</summary>
         [Test]
         public void AJetTheGroundHidesGetsATruckOfItsOwn()
         {
-            var w = new World(1, Terrain.Shared) { Time = SamSites.HuntTime };
+            var w = new World(1, Terrain.Shared);
+            w.Time = SamSites.HuntTime(w);
             var a = T.Jet(w, 0, BehindAMountain(w, w.Time), SimMath.Forward, 0f);
             a.Frozen = true;
             T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
             T.Run(w, SimConfig.SamHuntAfter + 0.5f);
             Assert.That(w.SamHunters, Has.Count.GreaterThanOrEqualTo(1));
-            Assert.That(SamSites.JustUp(w, 2.5f), Is.True, "the HUD says so");
+            Assert.That(SamSites.JustUp(w, a.Position, 2.5f), Is.True, "the HUD says so");
             Assert.That(w.SamHunters.Exists(t => SimMath.Flat(t.At - a.Position).Length() < 6000f));
 
             var copy = new World(1, Terrain.Shared);
@@ -244,10 +320,11 @@ namespace AllTheCircles.Tests
         [Test]
         public void ATrucksMissileSurvivesTheSnapshot()
         {
-            var w = new World(1) { Time = SimConfig.SamStopTime };
-            var a = T.Jet(w, 0, AtATruck * 8000f + new Vector3(0, 3000f, 0), SimMath.Forward, 0f);
+            var w = new World(1);
+            var a = T.Jet(w, 0, w.SamPlan[0].At + new Vector3(3000f, 3000f, 0), SimMath.Forward, 0f);
             a.Frozen = true;
-            T.Park(w, 1).Position = new Vector3(0, 3000f, 0);
+            T.Park(w, 1).Position = new Vector3(0, 60000f, 0);
+            w.Time = w.SamPlan[0].Since;
             T.Run(w, SimConfig.SamFirstShot + 0.5f);
             Assert.That(w.Missiles, Has.Count.EqualTo(1));
             var copy = new World(1);
@@ -260,13 +337,14 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>
-        /// Two Cap teams orbit at home 30 km apart and, with no SAM sites, would circle for ever. The trucks push them into each
-        /// other's commit range: every match has a winner, no bot is shot down by a truck before they come up in the
-        /// middle, and the same seed repeats bit for bit.
+        /// Two Cap teams orbit at home 30 km apart and, with no SAM sites, would circle for ever. The sites push them into each
+        /// other's commit range: every match has a winner, most bots get out of the way of one until every jet is hunted,
+        /// and the same seed repeats bit for bit.
         /// </summary>
         [Test]
-        public void CapVersusCapIsAlwaysDecidedAndNoBotDiesToTheSamsWhileThereIsRoom()
+        public void CapVersusCapIsAlwaysDecidedAndMostBotsGetOutOfTheSamsWayWhileThereIsRoom()
         {
+            int caught = 0;
             ulong Play(int seed, out World w)
             {
                 var types = new[] { AircraftType.Base, AircraftType.Base };
@@ -277,8 +355,7 @@ namespace AllTheCircles.Tests
                 {
                     w.Tick(SimConfig.Dt);
                     foreach (var e in w.Events)
-                        if (e.Type == SimEventType.Kill && w.Time < SimConfig.SamInnerTime)
-                            Assert.That(w.Get(e.TargetId).DeathCause, Is.Not.EqualTo(World.SamKill), $"seed {seed}: jet {e.TargetId} was shot down by a SAM site at {w.Time:0} s");
+                        if (e.Type == SimEventType.Kill && w.Time < SamSites.HuntTime(w) && w.Get(e.TargetId).DeathCause == World.SamKill) caught++;
                     w.Events.Clear();
                 }
                 return StateHash.Fold(w).Value;
@@ -291,6 +368,7 @@ namespace AllTheCircles.Tests
                 if (seed == 1) first = end;
                 Assert.That((w1.State, w1.Winner), Is.Not.EqualTo((MatchState.Running, -1)).And.Not.EqualTo((MatchState.Over, -1)), $"seed {seed} has a winner");
             }
+            Assert.That(caught, Is.LessThan(12), "one can come up right by a jet, but most of the 48 get out while there is room");
             Assert.That(Play(1, out _), Is.EqualTo(first), "the same seed gives the same final state");
         }
     }
