@@ -183,7 +183,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Settle that share for each jet by flying it: 75% and 57% stay (owner, 2026-12-30)
 - [ ] Rebalance the jets with that pull
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
-- [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24)
+- [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)
+- [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them

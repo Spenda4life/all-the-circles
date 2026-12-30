@@ -185,7 +185,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AnotherVersionIsRefused()
         {
-            Assert.That(Replay.Version, Is.EqualTo(42));
+            Assert.That(Replay.Version, Is.EqualTo(43));
             foreach (int v in new[] { Replay.Version - 1, Replay.Version + 1 }) // 18: one airframe between the jets
             {
                 var bytes = (byte[])_bytes.Clone();
@@ -314,7 +314,7 @@ namespace AllTheCircles.Tests
         [Test]
         public void AMidMatchTuningChangeEndsTheRecordingOnTheTickBefore()
         {
-            var t = Tuning.All.First(x => x.Key == "Gun.Damage per hit");
+            var t = Tuning.All.First(x => x.Key == "Gun.Damage per hit up close");
             float old = t.Get();
             var start = Start(31337, 1);
             var w = MatchSetup.Create(start, Terrain.Shared);

@@ -2548,6 +2548,15 @@ Protocol 58, replay version 41.
 - **Near the nose nothing changes** (agent). Within 12° the real marks are the ones to aim with; from there to 25° the two sets fade into each other. The held nose is a winged W, never the aiming mark, and the gun pip stays out in the world.
 - **Only with the view lock** (agent), not when looking round by hand. The debrief's follow view shows the same.
 
+## 2026-12-30: Gun damage falls with distance
+
+**Owner.** "Guns should be basically useless beyond 2000'. Maybe we make gun damage a function of distance? I want a 500' kill to be much quicker / easier than a 2000' kill", then: "The same 25 hits should kill at 2000', and no damage beyond that. Maybe 10 hits at 500'."
+
+- **Replaces 25 hits at any range** (2026-12-23). Damage is even between his two points: 10 a round at 500 ft and nearer, 4 at 2,000 ft. Still the same from any side.
+- **A round beyond 2,000 ft goes through** (agent) instead of showing a hit that does nothing.
+- **Distance is measured when the round is fired** (agent) (`Bullet.Fired`). By where they met, a head-on shot from 2,500 ft would have counted as one from inside 2,000.
+- **Bots hold their fire beyond it, and the pip goes green only inside it** (agent). They shot from 3,600 ft before. The attack and defend base takes the same gun damage at any distance.
+
 ## 2026-12-30: Every enemy within 2 NM is known, unless the ground is in the way
 
 **Owner.** "Jets should have full SA within 2 NM." Then: "Terrain should be the exception. No auto SA if terrain blocks LOS."
@@ -2558,6 +2567,6 @@ Protocol 58, replay version 41.
 - **Locks and missiles are as they were.** What follows from being seen: the red arc under your tail now shows the lock of a jet behind you out to 2 NM, and wingmen in a tight formation are told apart from 2 NM instead of 1.6.
 - **Missiles are not part of it** (agent): one with its motor out is still first seen at 2.5 km (1.35 NM), a burning one at 10 km.
 
-**Balance.** Hard bots, 1v1, 1,000 fights a kind (±3), the rate jet's share unrestricted / two-circle / one-circle: 45 / 73 / 23% before, 47 / 76 / 24% after (goals 50 / 70 / 30). No clear change. SAM sites catch as many jets as before (72 and 73 of 384 over 96 Cap v Cap matches); the test's 12 matches went from 11 to 12 with its limit at 12, so the limit is now 16.
+**Balance.** Hard bots, 1v1, 1,000 fights a kind (±3), the rate jet's share unrestricted / two-circle / one-circle: 45 / 73 / 23% before, 47 / 75 / 24% after (goals 50 / 70 / 30). No clear change. Measured before the gun damage change above, on both sides. SAM sites catch as many jets as before (72 and 73 of 384 over 96 Cap v Cap matches); the test's 12 matches went from 11 to 12 with its limit at 12, so the limit is now 16.
 
-Protocol 59, replay version 42.
+Protocol 60, replay version 43.
