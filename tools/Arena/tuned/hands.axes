@@ -4,7 +4,7 @@ PullRolling 0 1
 GunRange 700 1500
 Level.GunCone 1 6
 Level.PressOn 0 40
-PlanEvery 0.08 0.4
+PlanEvery 0.15 0.4
 PlanDeep 4 24.9
 SlowLevelShare 0.25 0.7
 SlowUnloadShare 0.3 0.8
@@ -16,3 +16,5 @@ BotShotSlow 0.2 0.55
 BotShotSlowCone 5 60
 MinClearance 200 600
 RoomTime 3 9
+DodgeMiss 14 26
+DodgeEarly 0 0.3
