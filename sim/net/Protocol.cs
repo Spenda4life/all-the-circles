@@ -43,7 +43,7 @@ namespace AllTheCircles.Sim.Net
         /// in a fixed order and leaves out the rest (<see cref="Snapshot.Write"/>).
         /// </summary>
         public const int MaxDatagram = 1200;
-        /// <summary>Bytes of a snapshot envelope the events may take; the first unconfirmed event always goes if it fits at all.</summary>
+        /// <summary>Bytes of a snapshot envelope the events may take from missiles and rounds (room those don't need is theirs too); the first unconfirmed event always goes if it fits at all.</summary>
         public const int EventBytes = 240;
         /// <summary>
         /// Ticks between two gun hits by one jet on a ground target that are sent as events: ten a second, enough to keep its hit

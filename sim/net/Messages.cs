@@ -293,6 +293,15 @@ namespace AllTheCircles.Sim.Net
             return n + 3; // the missile, spent and round-group counts
         }
 
+        /// <summary>The bytes <see cref="Write"/> takes at most for this client when nothing has to be left out.</summary>
+        public int FullBytes(int forId, int team)
+        {
+            int n = MandatoryBytes(forId, team) + Spent.Count * SpentBytes + Missiles.Count * MissileBytes + Rounds.Count * RoundBytes;
+            // Rounds are sorted by shooter; each shooter's go in two groups at most, the new ones and the repeats.
+            for (int i = 0; i < Rounds.Count; i++) if (i == 0 || Rounds[i].OwnerId != Rounds[i - 1].OwnerId) n += 2 * RoundGroupBytes;
+            return n;
+        }
+
         public byte[] ToBytes(int forId = -1, int team = -1, int budget = NetConfig.MaxDatagram)
         {
             var w = new ByteWriter();
