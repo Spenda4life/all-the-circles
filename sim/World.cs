@@ -564,7 +564,8 @@ namespace AllTheCircles.Sim
         private void FireGun(Aircraft a, float late)
         {
             var g = WeaponDefs.Gun;
-            float right = Random.Range(-g.SpreadRadians, g.SpreadRadians), up = Random.Range(-g.SpreadRadians, g.SpreadRadians);
+            float spread = g.SpreadAt(a.GunLock);
+            float right = Random.Range(-spread, spread), up = Random.Range(-spread, spread);
             if (a.GunLock > 0f && Get(a.GunLockId) is { Alive: true } t)
             {
                 Vector3 lead = GunLead(a, t, out _), fwd = a.Forward;
@@ -902,13 +903,12 @@ namespace AllTheCircles.Sim
                             (p0, p1, q0, q1) = (r0, r1, s0, s1);
                         if (RoundHits(b, p0, p1, q0, q1, a.Body.Frame, g.HitScale))
                         {
-                            // By how far off it was when the round left, not by where they met: a head-on shot counts from as far as it was fired.
-                            float damage = g.DamageAt(Vector3.Distance(b.Fired, p1 - a.Velocity * b.Age));
-                            if (damage <= 0f) continue; // out of the gun's reach
+                            // Spent beyond its reach, counted from where it was fired: not from where they met, which head-on is much nearer.
+                            if (Vector3.Distance(b.Fired, p1 - a.Velocity * b.Age) > g.FarRange) continue;
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, damage, Get(b.OwnerId), "guns");
+                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
                             break;
                         }
                     }
