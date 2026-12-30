@@ -1,6 +1,6 @@
 import subprocess,sys,re
 T='/home/user/all-the-circles/tools/Arena/tuned/'
-P={'G14':'P12@'+T+'G14g.txt','G13':'P12@'+T+'G13.txt','S9':'P12@'+T+'S9.txt','new':'P12@'+T+'newguns.txt','G11':'P12@'+T+'G11.txt','S10':'P12@'+T+'S10.txt','S8':'P10@'+T+'S8.txt','S6':'P10@'+T+'S6.txt','Gen1':'Gen1'}
+P={'G14':'P12@'+T+'G14.txt','G13':'P12@'+T+'G13.txt','S9':'P12@'+T+'S9.txt','new':'P12@'+T+'newguns.txt','G11':'P12@'+T+'G11.txt','S10':'P12@'+T+'S10.txt','S8':'P10@'+T+'S8.txt','S6':'P10@'+T+'S6.txt','Gen1':'Gen1'}
 import os
 TH=os.environ.get('TH','4')
 n,at,foes=sys.argv[1],int(sys.argv[2]),sys.argv[3].split(',')
