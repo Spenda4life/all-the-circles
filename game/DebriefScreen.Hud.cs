@@ -110,6 +110,8 @@ namespace AllTheCircles.Game
 
         /// <summary>How far over-g had blacked out the followed player's view.</summary>
         public float HudDark => _chase.Dark;
+        /// <summary>The camera that shows its view.</summary>
+        public ChaseCamera HudCamera => _chase;
 
         /// <summary>The match's own chase camera, with the look the player had.</summary>
         private void Chase(int jet, FlightBody body, float time, float dt)

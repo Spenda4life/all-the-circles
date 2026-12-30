@@ -1,0 +1,21 @@
+# is G11 weaker than S10 v S5 and S3 in XX? fresh seeds, 600 fights each
+# vs P12@tools/Arena/tuned/G11.txt P10@tools/Arena/tuned/S5.txt --jets XX --seeds 300 --from 1402500
+P12@G11 v P10@S5, 1v1:  84.2 ±2.9 % of 600
+   radius v radius   84.2 ±2.9 
+   kills by gun 371:39  missile 98:32 | lost to ground 8:1  SAM 4:18  mid-air 30:30 (with a teammate 0:0) | missiles fired 654:267  gun hits 12118:3465 | median 89 s
+   % of the time within 3 km offensive:defensive 14:1  XX 14:1
+# vs P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S5.txt --jets XX --seeds 300 --from 1402500
+P12@S10 v P10@S5, 1v1:  82.5 ±2.9 % of 600
+   radius v radius   82.5 ±3.0 
+   kills by gun 384:65  missile 81:30 | lost to ground 3:2  SAM 2:8  mid-air 28:28 (with a teammate 0:0) | missiles fired 646:278  gun hits 12397:4395 | median 85 s
+   % of the time within 3 km offensive:defensive 15:1  XX 15:1
+# vs P12@tools/Arena/tuned/G11.txt P10@tools/Arena/tuned/S3.txt --jets XX --seeds 300 --from 1402500
+P12@G11 v P10@S3, 1v1:  90.7 ±3.0 % of 600
+   radius v radius   90.7 ±2.3 
+   kills by gun 433:4  missile 97:51 | lost to ground 1:1  SAM 0:5  mid-air 8:8 (with a teammate 0:0) | missiles fired 803:101  gun hits 12988:1248 | median 96 s
+   % of the time within 3 km offensive:defensive 26:1  XX 26:1
+# vs P12@tools/Arena/tuned/S10.txt P10@tools/Arena/tuned/S3.txt --jets XX --seeds 300 --from 1402500
+P12@S10 v P10@S3, 1v1:  93.3 ±2.2 % of 600
+   radius v radius   93.3 ±2.0 
+   kills by gun 426:1  missile 116:36 | lost to ground 3:1  SAM 0:9  mid-air 8:8 (with a teammate 0:0) | missiles fired 846:87  gun hits 12921:1306 | median 94 s
+   % of the time within 3 km offensive:defensive 23:1  XX 23:1
