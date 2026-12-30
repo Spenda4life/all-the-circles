@@ -183,7 +183,6 @@ namespace AllTheCircles.Gens.P12
         public float OverRoom = 600f;     // m of height it wants under it for the moves with the limiter off
         public float SamShy = 1f;         // how much of the push away from the SAM sites it heeds while they are still some way off...
         public float SamLast = 1f;        // ...and once it is about to be in their reach
-        public float SamFast = 0f;        // m/s it keeps at least once the SAM sites leave no room anywhere: a slow jet is theirs first (0: whatever the fight wants)
         public float SamFight = 1f;       // 0: it breaks from every SAM; FightOn is for the enemy's missiles only
         public float TurnGain = 2.2f;    // 1/s: turn rate asked per radian of nose error
         public float RollGain = 4.5f;    // 1/s: roll rate asked per radian of bank error
@@ -224,6 +223,8 @@ namespace AllTheCircles.Gens.P12
     {
         public Arms Copy() => (Arms)MemberwiseClone();
         // Shooting
+        public float PointBlank = 0f;      // m: nearer than this any missile with a lock of PointLock goes, whatever the numbers below say: a second from the pass there is no time to answer it
+        public float PointLock = 20f;
         public float Reserve = 4f;         // the last this many missiles are kept for the shots below; those before them go at LooseLock
         public float LooseLock = 35f;
         public float LooseAfter = 100000f; // s into the match: from then none is kept

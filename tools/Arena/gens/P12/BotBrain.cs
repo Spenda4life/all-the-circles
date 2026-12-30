@@ -261,7 +261,6 @@ namespace AllTheCircles.Gens.P12
             else
             {
                 bool power = Autopilot.NeedsPower(w, me);
-                if (Cfg.Now.SamFast > 0f && SamSites.Out(w, w.Time) && !SamSites.Haven(w, w.Time, out _)) { speed = Math.Max(speed, Cfg.Now.SamFast); burner = true; }
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
@@ -515,6 +514,7 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
+            if (d < my.PointBlank && me.Lock >= my.PointLock) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
             if (me.Lock < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
