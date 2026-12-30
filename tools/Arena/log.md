@@ -209,3 +209,13 @@ XR v S6's rate jet (80): FireAspect 143: 21; FireFar 5,800: 9; LooseLock 73.6 + 
 - Cut the corner (my own version: extrapolate the circle of an enemy we can't close on, fly for the first point we reach as soon as it does, after 3 s of stalemate): in G15's line v S6's rate jet 15.8 ±6.8 to 30.0 ±8.8 of 120,
   v P3's 29.2 ±8.5 to 42.5 ±8.3. On G16, whose missile habit is mended, nothing: v S6 37.5 ±6.4 without, 36.5 ±7.4 with (200 each, 5,256,000). Code dropped; it is in commit history of this branch. A clear no.
 - G16's XR v S6's rate jet is 37.5 ±6.4 of 200 on fresh seeds (the 46 was of 80).
+### Round 1 on G16, RX pass.axes (helper bots-evolve-rx): a find, and a floor G16 breaks
+tuned/G16-rxpass.txt = G16 + RX pass.axes (20 min, step 0.11, foes G16 twice, S9, S6, SELF) + DodgeEarly 0.08 in RX, XR and XX. Seeds 5,261,000 to 5,284,000, all fresh.
+- **G16 is under the board's floor of 0.08 for DodgeEarly in three pairings: RX 0.026, XR 0.012, XX 0.** Who dodges later wins the pass: G16's rate jet v G16's radius jet, 600 fights each: 75.5 as it is, 64.7 with RX at 0.08 alone,
+  44.3 at 0.15. With both sides at 0.08 it is 76.0 ±3.5 and 0 collisions in 600 (13 before), so nothing is lost if everyone keeps the floor.
+- The evolved RX as it came out: 84.0 ±3.0 of 600, but 43 collisions in 600 (over rule 3's 5 in 100). With both sides at 0.08: G16 76.0 ±3.5, evolved 83.7 ±2.9 (same 600), 5 collisions. Gun kills 453:145 to 499:97.
+  V G16 as it is (its radius jet at 0.012) the evolved one at 0.08 gets 73.0 ±3.6, 40 collisions. RX.DodgeMiss 20 instead: 63, 24: 33 of 300.
+- RX v older bots, G16 then this one: Gen1 92.3 ±2.1 and 93.7 ±2.1 (600 each; a first 200 said 96.0 and 90.5); 200 each: G15 74.0 / 81.5, S9 93.5 / 93.5, S6 85.0 / 85.5, P3 82.0 / 77.0 (±5 to 6, open).
+- XR with the floor, 300 each, G16 then this: Gen1 92.7 / 92.7, S9 85.0 / 87.0, S6 40.7 / 41.0, but v bots under the floor G15 60.7 / 54.7, G16 23.0 / 16.0. XX v G16 50.5 ±4.1 of 400.
+- Against itself, rate v radius: 86.5 ±2.7 of 600 to the rate jet, 5 collisions, 1 ground loss (0.08 on RX and XR). XR has still more to find.
+- V Gen1 G16 has 92 to 93 in both mixed pairings on fresh fights: rule 1 asks 98 over all four.
