@@ -294,7 +294,8 @@ namespace AllTheCircles.Sim
             V one = Vector256<float>.One, time = d * E.C(1f / 1050f);
             V3 lead = to + (t.V - s.V) * time + t.U * (t.Load * E.C(0.5f * SimMath.G) * time * time);
             V off = E.Acos(V3.Dot(nose, lead) / Vector256.Max(lead.Length(), one)) * E.C(1f / (c.GunWide * SimMath.Deg2Rad));
-            return E.Clamp01((E.C(1300f) - d) * E.C(1f / 500f)) / (one + off * off);
+            V inside = E.C(c.GunFar) - d;
+            return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (c.GunFar - 152f)))) / (one + off * off);
         }
 
 
