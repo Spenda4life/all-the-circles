@@ -83,10 +83,10 @@ namespace AllTheCircles.Sim.Flight
             d._body = b;
             d._weight = weight;
 
-            float clLimit = b.LiftCoefficient(fbw.MaxAlpha);
+            float pull = b.PullLimit, clLimit = b.LiftCoefficient(pull);
             float clOver = clLimit;
-            float overTop = Math.Max(fbw.OverAlpha, fbw.MaxAlpha);
-            for (int i = 0; i <= 200; i++) clOver = Math.Max(clOver, b.LiftCoefficient(fbw.MaxAlpha + (overTop - fbw.MaxAlpha) * i / 200f));
+            float overTop = Math.Max(fbw.OverAlpha, pull);
+            for (int i = 0; i <= 200; i++) clOver = Math.Max(clOver, b.LiftCoefficient(pull + (overTop - pull) * i / 200f));
 
             d.StallSpeed = MathF.Sqrt(2f * weight / (rho * frame.WingArea * Math.Max(clLimit, 0.01f)));
             d.CornerSpeed = MathF.Sqrt(2f * weight * fbw.MaxG / (rho * frame.WingArea * Math.Max(clLimit, 0.01f)));
@@ -151,7 +151,7 @@ namespace AllTheCircles.Sim.Flight
         {
             float rho = Atmosphere.Density(b.Position.Y);
             float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach);
-            float lo = 0f, hi = b.Fbw.MaxAlpha;
+            float lo = 0f, hi = b.PullLimit;
             if (Excess(lo) < 0f) return 0f;
             if (Excess(hi) < 0f)
                 for (int i = 0; i < 30; i++)

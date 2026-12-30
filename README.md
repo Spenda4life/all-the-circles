@@ -49,7 +49,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
-| Right stick | WASD or arrows | Pitch and roll (the pull key pulls to the limit, like a full stick; hold Ctrl to ease off to where the buffet starts) |
+| Right stick | WASD or arrows | Pitch and roll (the pull key pulls to the limit, like a full stick) |
 | LB | Shift | Limiter off, held: fast, pull past the G limit and trade speed for turn; slow, through about a second of heavy buffet into the stall (stall horn; a wing drops and the nose falls, flying again in about 2 s) |
 | Left stick | Mouse | Look around (eases back) |
 | RT | Space | Power, then burner (the key is full burner) |
@@ -64,7 +64,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Keybind
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). On the keyboard the pull goes to the limit, like a full stick, and trades speed for turn; hold Ctrl to ease off to where the buffet starts, the hardest turn that doesn't bleed speed |
+| WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). The pull key and a full stick are the same turn: to a set share of the jet's own critical angle of attack (F1, the jet's "Computer" page), or its g limit |
 | Shift | LB | Limiter off, held: fast, the pull goes half as far again past the G limit, a harder turn paid for in speed, which strains a missile close behind you more; held, it slowly blacks out the screen, which takes up to 10 s to clear. Below the corner speed the pull goes past the alpha limit: about a second and a half of heavy buffet, then the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
 | Space | RT | Power, then burner (the key is full burner) |
 | C | X (Square) | Slow down, held: the engine goes to idle and the speed brake opens (BRAKE shows by the speed), about 110 to 140 kt off in 5 s. Let go for cruise power |

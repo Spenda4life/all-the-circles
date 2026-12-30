@@ -12,10 +12,11 @@ namespace AllTheCircles.Tests
         private static readonly PilotInput Limit = new PilotInput { Pitch = 1f, Throttle = 1f };
         private static readonly PilotInput Over = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true };
 
-        private static FlightBody AtTheLimit(AircraftType type, float speed, float bank)
+        private static FlightBody AtTheLimit(AircraftType type, float speed, float bank, bool atTheEdge = false)
         {
             var def = AircraftDefs.Get(type);
-            var b = new FlightBody { StoresMass = 300f, Frame = def.Frame, Fbw = def.Fbw };
+            var b = new FlightBody { StoresMass = 300f, Frame = def.Frame, Fbw = def.Fbw.Clone() };
+            if (atTheEdge) b.Fbw.PullShare = b.Fbw.MaxAlpha / b.Frame.Lift.CriticalAngle;
             b.Reset(new Vector3(0, 4000f, 0), SimMath.Forward, speed);
             b.Rotation = SimMath.RotateLocal(b.Rotation, Quaternion.CreateFromAxisAngle(SimMath.Forward, -bank * SimMath.Deg2Rad));
             b.Input = Limit;
@@ -70,13 +71,14 @@ namespace AllTheCircles.Tests
             Assert.That(most * SimMath.Rad2Deg, Is.LessThan(3f), "deg/s of roll nobody asked for");
         }
 
-        /// <summary>The band past the limit points the nose but must not be a better turn than the limiter's.</summary>
+        /// <summary>The band past the edge of the wing's lift (<see cref="FlyByWire.MaxAlpha"/>) points the nose but must not be a better
+        /// turn than holding that edge. The normal pull stops short of it (owner, 2026-12-30), so it is set to the edge here.</summary>
         [Test]
         public void TheDeepBuffetIsNoFreeTurn([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
             (float path, float speed) Turn(PilotInput input)
             {
-                var b = AtTheLimit(type, 130f, 70f);
+                var b = AtTheLimit(type, 130f, 70f, atTheEdge: true);
                 Vector3 v0 = Vector3.Normalize(b.Velocity);
                 b.Input = input;
                 Fly(b, 1.2f);

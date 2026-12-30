@@ -121,7 +121,13 @@ namespace AllTheCircles.Sim.Flight
     public sealed class FlyByWire
     {
         public float MaxG = 9f, MinG = -3f;
-        public float MaxAlpha = 0.42f, MinAlpha = -0.17f; // rad: short of the stall
+        /// <summary>The one normal pull (owner, 2026-12-30): how deep a full stick or the pull key goes, as a share of this jet's own
+        /// critical angle (<see cref="LiftCurve.CriticalAngle"/>), so it follows the lift plot. See <see cref="FlightBody.PullLimit"/>.</summary>
+        public float PullShare = 1f;
+        /// <summary>rad: the edge of the wing's useful lift, short of the stall. With the limiter off the pull gets here as quickly as
+        /// ever and only creeps on past it; the buffet, the horn and the vapour are set by it. The normal pull stops at <see cref="PullShare"/>.</summary>
+        public float MaxAlpha = 0.42f;
+        public float MinAlpha = -0.17f; // rad
         /// <summary>rad: the deepest pull that is worth holding. A jet whose limit lies deeper has the rest for a shot or a dodge:
         /// it swings the nose but costs far more speed than it turns the path. The best turn speed and the bots go by this one.</summary>
         public float WorkAlpha = 0.42f;
@@ -138,6 +144,12 @@ namespace AllTheCircles.Sim.Flight
         public float PitchSharpness = 5.5f; // 1/s: how eagerly alpha follows the stick
         public float RateSharpness = 14f;   // 1/s: inner loop
         public float PitchBrakeShare = 0.5f; // of the elevator's full pitch acceleration that a change of alpha plans to stop with
+        /// <summary>
+        /// rad/s²: the pitch acceleration a full elevator must be able to make for the nose to answer at its full sharpness
+        /// (<see cref="PitchSharpness"/>, <see cref="RateSharpness"/>). Slower than that both fall with it, down to
+        /// <see cref="SlowSharpness"/> of themselves, so the nose doesn't bounce when the tail is weak. 0: as sharp at any speed.
+        /// </summary>
+        public float SharpFrom = 0f, SlowSharpness = 0.35f;
         public float RollSharpness = 9f;
         public float SlipSharpness = 3.2f;  // 1/s: how hard stray sideslip is steered out (times 1.5, up to SlipCorrectionRate)
         /// <summary>1: the flight computer goes on flying a stalled jet, with whatever power the tail and ailerons have left. 0: the stick moves them directly.</summary>

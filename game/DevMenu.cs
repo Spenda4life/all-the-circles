@@ -129,7 +129,8 @@ namespace AllTheCircles.Game
             var curves = AircraftDefs.All.FirstOrDefault(j => page == Tuning.JetPage(j, Tuning.CurvesPage)); // the jet whose curves these are
             if (curves != null) y = DrawCurves(new Vector2(x, y), w, curves, s, text, btn);
             var shown = curves != null ? Tuning.CurvePoints(curves, _curve) : Tuning.All.FindAll(t => t.Page == page);
-            int rows = shown.Count;
+            var pulled = AircraftDefs.All.FirstOrDefault(j => page == Tuning.JetPage(j, Tuning.ComputerPage)); // the jet whose full pull is set here
+            int rows = shown.Count + (pulled != null ? 1 : 0);
             bool plotted = curves != null || page.EndsWith(" " + Tuning.LiftPage);
             float rowH = Mathf.Min((plotted ? 26 : 34) * s, (H - 140 * s - y) / rows); // long pages squeeze to fit, and a lift page leaves room for its plot
             foreach (var t in shown)
@@ -143,9 +144,14 @@ namespace AllTheCircles.Game
                 float bx = bar.End.X + 14 * s;
                 if (Button(R(bx, y, 34 * s, 26 * s), "-", btn)) t.Set(v - t.Step);
                 if (Button(R(bx + 40 * s, y, 34 * s, 26 * s), "+", btn)) t.Set(v + t.Step);
-                Text(R(bx + 86 * s, y + 2 * s, 80 * s, 24 * s), Tuning.Format(t.Get()), text.With(t.Changed ? amber : Colors.White));
+                Text(R(bx + 86 * s, y + 2 * s, 80 * s, 24 * s), t.Reads(t.Get()), text.With(t.Changed ? amber : Colors.White));
                 if (t.Changed && Button(R(bx + 166 * s, y, 190 * s, 26 * s), $"reset to {Tuning.Format(t.Default)}", btn)) t.Apply(t.Default);
                 y += rowH;
+                if (pulled != null && t.Label == Tuning.PullLabel)
+                {
+                    Text(R(x, y + 2 * s, w, 24 * s), TurnSays(pulled), text.With(new Color(0.45f, 0.85f, 1f)));
+                    y += rowH;
+                }
             }
             foreach (var jet in AircraftDefs.All)
                 if (page == Tuning.JetPage(jet, Tuning.LiftPage)) DrawLiftPlot(R(x, y + 12 * s, w, H - 104 * s - (y + 12 * s)), jet, s, text);
@@ -166,6 +172,21 @@ namespace AllTheCircles.Game
             }
             if (Button(R(x + w - bw, by, bw, 40 * s), $"<b>Close ({InputReader.Prompt(Bind.Back)})</b>", btn)) OnClose?.Invoke();
             Text(R(x, by - 30 * s, w, 24 * s), "<color=#cccccc>Most changes apply at once, the jets' own too. Missiles, flares, health, start distance and the simulated network on or off apply from the next match.</color>", text);
+        }
+
+        private AircraftDef _turnJet;
+        private string _turnFor, _turnSays;
+
+        /// <summary>What a full pull costs this jet as its sliders are now (<see cref="LevelTurn"/>), flown again only when one has moved.</summary>
+        private string TurnSays(AircraftDef jet)
+        {
+            string now = Tuning.ExportShared();
+            if (jet == _turnJet && now == _turnFor) return _turnSays;
+            _turnJet = jet;
+            _turnFor = now;
+            var t = LevelTurn.Fly(jet.Frame, jet.Fbw);
+            return _turnSays = $"Level 180 at {LevelTurn.Height * Conv.Feet:#,0} ft, full pull and burner, in at {LevelTurn.EntryShare * 100f:0}% of corner speed ({t.Corner * LevelTurn.EntryShare * Conv.Knots:0} kt): " +
+                (t.Seconds > 0f ? $"<b>out at {t.ExitShare * 100f:0}%</b> ({t.Exit * Conv.Knots:0} kt), {t.Seconds:0.0} s" : "it doesn't get round");
         }
 
         private static readonly Dictionary<string, string> CurveSays = new Dictionary<string, string>
@@ -233,7 +254,7 @@ namespace AllTheCircles.Game
                     DrawLine(At(0f, k * step), At(top, k * step), grid, 1f);
                     Text(R(r.Position.X - 54 * s, At(0f, k * step).Y - 10 * s, 52 * s, 20 * s), Tuning.Format(k * step), style);
                 }
-                float limit = Mathf.RadToDeg(jet.Fbw.MaxAlpha);
+                float limit = Mathf.RadToDeg(jet.Fbw.PullShare * jet.Frame.Lift.CriticalAngle);
                 if (limit < top)
                 {
                     var amber = new Color(1f, 0.8f, 0.3f);
@@ -289,6 +310,8 @@ namespace AllTheCircles.Game
             }
             Mark(f.ReattachAngle, $"flow comes back {Mathf.RadToDeg(f.ReattachAngle):0}°", new Color(0.5f, 0.9f, 0.55f), 0);
             Mark(f.Lift.CriticalAngle, $"critical angle {Mathf.RadToDeg(f.Lift.CriticalAngle):0.0}°, CL {f.Lift.MaxLift:0.00}", new Color(1f, 0.8f, 0.3f), plot.Size.Y / (20 * s) - 1.2f);
+            float full = jet.Fbw.PullShare * f.Lift.CriticalAngle;
+            Mark(full, $"full pull {Mathf.RadToDeg(full):0.0}°", new Color(0.9f, 0.9f, 0.9f), plot.Size.Y / (20 * s) - 2.4f);
             Mark(f.BreakAngle, $"the wing lets go {Mathf.RadToDeg(f.BreakAngle):0}°", new Color(1f, 0.45f, 0.4f), 0);
             Text(R(plot.Position.X, r.Position.Y + 3 * s, plot.Size.X, 20 * s), $"CL against angle of attack: {jet.Name.ToLowerInvariant()} (blue), the other jet (grey), flow all attached (dashed)", small);
         }

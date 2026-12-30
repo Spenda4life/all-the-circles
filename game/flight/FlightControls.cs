@@ -6,7 +6,7 @@ namespace AllTheCircles.Game
     /// <summary>
     /// The flying controls, shared by the flight test and the match. Controller (owner's ask, 2026-12-15): right stick pitch and roll,
     /// left stick look, RT power and then burner; both swappable on the Keybinds page, as is every button. No yaw: the flight computer coordinates every turn. Keyboard (defaults,
-    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull goes to the limit; Ctrl eases it to the buffet), Space burner, C (X) slow down.
+    /// rebindable in <see cref="Keybinds"/>): WASD or arrows (the pull goes to the limit, as a full stick does), Space burner, C (X) slow down.
     /// Limiter off (pull past the g limit; slow, into the stall): Shift or LB, held.
     /// </summary>
     public sealed class FlightControls
@@ -43,18 +43,15 @@ namespace AllTheCircles.Game
         private static float Trigger(float v) => Mathf.Clamp((v - 0.06f) / 0.9f, 0f, 1f);
 
         /// <summary>
-        /// The pilot's stick. The pull key goes to the limit, as a full gamepad stick does (owner, 2026-12-28). A key is all or
-        /// nothing, so with Ctrl held it goes only as far as the buffet onset (<see cref="FlightBody.BuffetStick"/> of
-        /// <paramref name="body"/>): the hardest turn that doesn't bleed the speed (issue #116).
+        /// The pilot's stick. There is one normal pull, the same from the pull key and from a full gamepad stick: to the jet's own
+        /// limit (<see cref="FlightBody.PullLimit"/>; owner, 2026-12-30).
         /// Limiter off (Shift) or LB held turns the limiter off: fast, the pull goes past the g limit and bleeds speed; slow, into the stall.
         /// </summary>
-        public PilotInput Read(FlightBody body = null)
+        public PilotInput Read()
         {
             Vector2 stick = DeadZone(new Vector2(Axis(Keybinds.FlyX), Axis(Keybinds.FlyY)), 0.08f);
             float keys = Pair(Bind.PitchUp, Bind.PitchDown);
-            bool pulling = InvertPitch ? keys < 0f : keys > 0f;
             bool over = On(Bind.LimiterOff);
-            if (pulling && body != null && On(Bind.EasePull) && !over) keys = Mathf.Sign(keys) * body.BuffetStick();
             float pitch = stick.Y + keys;
             float roll = stick.X + Pair(Bind.RollRight, Bind.RollLeft);
             return new PilotInput

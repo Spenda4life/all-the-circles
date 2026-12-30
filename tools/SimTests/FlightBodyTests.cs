@@ -64,6 +64,28 @@ namespace AllTheCircles.Tests
             Assert.That(high - low, Is.LessThan(1f));
         }
 
+        /// <summary>
+        /// A tap of the pull at gun-fight speed moves the nose a little and leaves it there. It used to throw it up by 10° or
+        /// more and swing it back past where it started (2026-12-30: "the jets are flailing around at low speed").
+        /// </summary>
+        [Test]
+        public void SlowATapOfThePullDoesNotBounceTheNose([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type,
+            [Values(82f, 103f)] float speed)
+        {
+            var def = AircraftDefs.Get(type);
+            var b = new FlightBody { StoresMass = 200f, Frame = def.Frame, Fbw = def.Fbw };
+            b.Reset(new Vector3(0, 3000f, 0), SimMath.Forward, speed);
+            void Hold() => b.Velocity *= speed / b.Speed;
+            float Nose() => MathF.Asin(b.Forward.Y) * Deg;
+            Fly(b, 3f, default, Hold);
+            float start = Nose(), top = float.MinValue;
+            Fly(b, 0.15f, new PilotInput { Pitch = 1f }, Hold);
+            Fly(b, 1.5f, default, () => { Hold(); top = MathF.Max(top, Nose()); });
+            TestContext.WriteLine($"REPORT tap {type} {speed} m/s: nose up {top - start:0.0} deg, back {top - Nose():0.0}");
+            Assert.That(top - start, Is.InRange(0.5f, 6f), "a small move");
+            Assert.That(top - Nose(), Is.LessThan(2f), "that stays");
+        }
+
         [Test]
         public void AGlideNeverGainsEnergy()
         {

@@ -76,32 +76,13 @@ namespace AllTheCircles.Tests
             float onset = b.Frame.LeadingEdgeStart;
             Assert.That(b.BuffetAt(onset - 0.01f), Is.EqualTo(0f));
             Assert.That(b.BuffetAt(onset + 0.02f), Is.GreaterThan(0f));
-            Assert.That(b.BuffetAt(b.Fbw.MaxAlpha), Is.EqualTo(1f).Within(1e-4f), "full shake at the alpha limit");
+            Assert.That(b.BuffetAt(b.Fbw.MaxAlpha), Is.EqualTo(1f).Within(1e-4f), "full shake at the edge of the stall");
             float cl = b.LiftCoefficient(onset - 0.01f);
             Assert.That(b.Frame.LiftDrag(onset - 0.01f, 1f), Is.EqualTo(b.Frame.InducedDrag * cl * cl).Within(1e-6f), "below the onset: the parabola");
             float a = b.Frame.LeadingEdgeFull;
             b.Frame.SuctionLost = 1f;
             cl = b.Frame.Lift.Slope * a;
             Assert.That(b.Frame.LiftDrag(a, 1f), Is.EqualTo(cl * MathF.Tan(a)).Within(1e-4f), "suction all gone: CL tan(alpha)");
-        }
-
-        /// <summary>The keyboard's eased pull, with Ctrl (<see cref="FlightBody.BuffetStick"/>) holds the wing at the buffet onset, under the g limit.</summary>
-        [Test]
-        public void TheEasedKeyboardPullStopsAtTheBuffet([Values(150f, 200f, 300f)] float speed)
-        {
-            var b = new FlightBody();
-            b.Reset(new Vector3(0, 4000f, 0), SimMath.Forward, speed);
-            b.Power = 2f;
-            float peakAlpha = 0f, peakG = 0f;
-            for (int i = 0; i < 2 * FlightBody.StepRate; i++)
-            {
-                b.Input = new PilotInput { Pitch = b.BuffetStick(), Throttle = 1f };
-                b.Step();
-                if (i > FlightBody.StepRate / 2) { peakAlpha = Math.Max(peakAlpha, b.Alpha); peakG = Math.Max(peakG, b.G); }
-            }
-            Assert.That(peakAlpha, Is.LessThan(b.Frame.LeadingEdgeStart + 1f * SimMath.Deg2Rad), "no deeper than the onset");
-            Assert.That(peakG, Is.LessThan(b.Fbw.MaxG + 0.3f));
-            if (speed < 220f) Assert.That(peakAlpha, Is.GreaterThan(b.Frame.LeadingEdgeStart - 2f * SimMath.Deg2Rad), "slow, it pulls right up to the onset");
         }
     }
 }

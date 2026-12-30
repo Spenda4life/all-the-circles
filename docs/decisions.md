@@ -2441,6 +2441,45 @@ Protocol 53, replay version 36.
 
 Protocol 54, replay version 37.
 
+## 2026-12-30: One normal turn, a share of each jet's critical angle
+
+**Decision (owner).** "I want to get rid of the 3 types of turns (soft turn, full turn, and limited off turn) and replace it with a unified normal turn vs limiter off turn." "I want to keep limiter off as it is." "... tuned per jet (because a single 12 or 16 degrees doesn't take into account the different jet's critical AoA). Can we add a slider to see what % of critical AoA feels right for each jet?"
+
+**Details (agent).**
+
+- **The Ctrl pull is gone,** with its keybind and `BuffetStick`. The pull key and a full stick stop at the same angle; part of the stick is still part of the pull.
+- **`PullShare` times `LiftCurve.CriticalAngle`,** so the limit moves with the lift plot. The g limits stay.
+- **Starting values, for the owner to tune by feel: 75% in the rate jet (18°) and 57% in the radius jet (20°).** Before, the pull went to 100% (24°) and 86% (30°), and he found it bled too much speed.
+- **`MaxAlpha` stays, and is no longer the normal limit.** The limiter-off pull goes fast up to it and creeps on, and the buffet, horn and vapour are scaled by it. Lowering it would have changed all of that. A test holds the limiter-off flight equal to the last bit whatever the share.
+- **The slider takes the place of "Max angle of attack (deg)",** so the lobby packet has as much room as before. A value saved for the old slider is ignored: it would have moved the limiter-off pull.
+- **The HUD's LIMIT goes by the angle.** It went by the buffet, which is weak at a low share.
+- **Limiter off is now also a harder turn when slow.** The normal pull leaves lift unused: from 130 m/s the radius jet's path turns about 15% further in 1.2 s with the limiter off, where it was level before, and pays in speed. It follows from the ask.
+- **Bots pull to the same limit,** so they change with the slider. A bot's deeper pull for a gun shot in the radius jet has nothing left to use below 69%.
+
+**Tuned by what it costs (owner, same day).** "Can we tune what a "normal" turn is based on what % of corner speed we should exit a 180 turn with if we enter at 120% corner speed?" F1 flies that turn on the sliders as they are and shows the exit speed under the full pull slider. The slider still sets the angle: a target exit speed as the setting itself would shift with every other flight slider, and at low height the rate jet can't meet one.
+
+Protocol 55, replay version 38.
+
+## 2026-12-30: The nose is calm at low speed
+
+**Owner.** "Guns kills need to be easier up close, and I think this is tied to the "twitchiness" of the jets. It's very hard to get the reticle on target because the jets are flailing around at low speed. The jets need to be much more damped and stable". No F1 slider for it: "we don't need a slider here".
+
+**What it was.** The flight computer asked for the same sharpness at every speed. At 200 kt the tail can't give it: it takes about as long to swing over as the whole correction. A 0.15 s tap of the pull threw the nose up 10° (rate jet) and 13° (radius jet), back past where it started, and on for over a second.
+
+**Decision (agent).** Under 20 rad/s² of pitch acceleration from a full elevator (`FlyByWire.SharpFrom`; about 460 kt in the rate jet and 350 kt in the radius jet at 3,000 m) `PitchSharpness` and `RateSharpness` fall together, to no less than 35% (`SlowSharpness`). The same tap now moves the nose 3 to 4° and it stays within 2° of there.
+
+- **Measured with a stand-in pilot** (0.2 s late, an unsteady hand, stick or tapped keys) behind a weaving jet or a Hard bot at 180 to 250 kt, 300 to 550 m back: a gun kill within 30 s in 13% of runs before, 24% after. Tapped keys gain most.
+- **It is the shooter's own nose.** Calming only the target changed nothing; calming only the shooter gave nearly all of it.
+- **Not the roll.** Capping how far a slow roll coasts on gained nothing, so the rate jet keeps its faster roll (2026-12-26).
+- **Not more stick smoothing.** It made aiming worse: more delay.
+- **Price: a slower full pull when slow.** 90% of its angle comes after 1.1 s at 200 kt in the rate jet (0.6 before), 2° less turn in the first 3 s.
+- **Limiter off keeps its full sharpness.** A 25% floor aimed no better and let a jet at 90 kt sink through its alpha limit.
+- **Gun damage and spread are as they were.**
+
+Bots, 333 1v1s of each kind, before and after: rate jet's share unrestricted 55 / 56%, two circles 82 / 81%, one circle 33 / 33% (±6).
+
+Protocol 56, replay version 39.
+
 ## 2026-12-30: A slow bot keeps a shot that is nearly on
 
 **Owner.** Asked why Bandit 1 left a clear shot at 2:53 of a 1v1, and whether the logic is sound; then yes to the fix.
