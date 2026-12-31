@@ -64,7 +64,7 @@ namespace AllTheCircles.Sim.Net
             }
             if (mine != null && ip.Equals(mine.Address))
             {
-                why = port == mine.Port ? "That's your own address. Type your friend's." : "Your friend is on the same internet connection as you: use Join online game and pick the game from the list.";
+                why = port == mine.Port ? "That's your own address. Type your friend's." : "Your friend is on the same internet connection as you: pick Join and take the game from the list.";
                 return null;
             }
             return new IPEndPoint(ip, port);

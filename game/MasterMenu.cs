@@ -76,7 +76,7 @@ namespace AllTheCircles.Game
                 Visible = false;
             }
             (_title, _note, _items) = Content();
-            _items.Insert(1, new MenuItem("Keybinds", () => OpenKeybinds())); // on every screen
+            _items.Insert(Mathf.Max(0, _items.FindIndex(i => i.Label == "Settings")) + 1, new MenuItem("Keybinds", () => OpenKeybinds())); // on every screen
             if (Sim.Feedback.Available) _items.Insert(_items.Count - 1, new MenuItem("Send feedback", OpenFeedback)); // above Quit game
             QueueRedraw();
             if (!Visible) // just opened: what opened it must not also pick a line
@@ -145,6 +145,10 @@ namespace AllTheCircles.Game
             Fill(new Rect2(0, 0, W, H), new Color(0, 0, 0, 0.72f));
             if (Feedback.IsOpen) return;
             float top = Row(0).Position.Y;
+            // A solid panel, so what is under it doesn't run through the words.
+            var panel = new Rect2((W - 520 * s) / 2f, top - 134 * s, 520 * s, Row(_items.Count - 1).End.Y - top + 200 * s);
+            Fill(panel, new Color(0.06f, 0.09f, 0.12f));
+            Box(panel, new Color(1f, 1f, 1f, 0.33f), 1f);
             Text(new Rect2(0, top - 110 * s, W, 50 * s), _title, title);
             if (_note != null) Text(new Rect2(0, top - 52 * s, W, 30 * s), _note, small);
             for (int i = 0; i < _items.Count; i++)

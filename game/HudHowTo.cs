@@ -21,12 +21,15 @@ namespace AllTheCircles.Game
         private static Color BlueJet => Visuals.TeamColor(0);
         private static Color RedJet => Visuals.TeamColor(1);
 
-        private void DrawHowTo(Rect2 area)
+        /// <param name="pictures">False on the online pages, which take the pictures' place: the controls alone.</param>
+        private void DrawHowTo(Rect2 area, bool pictures = true)
         {
             float gap = 14 * _scale, stripH = 92 * _scale;
             float cw = (area.Size.X - gap) / 2f, ch = (area.Size.Y - stripH - 2 * gap) / 2f;
             if (cw < 150 * _scale || ch < 150 * _scale) return; // a sliver of a window: the menu alone
             _howScale = Mathf.Min(cw / 440f, ch / 372f);
+            DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
+            if (!pictures) return;
             string flares = Prompt(Bind.Flares), pick = Prompt(Bind.NextTarget);
 
             Card(0, "READ THE DONUTS", $"Every enemy wears one. <b>Fuller is faster. Bigger is closer.</b> White: your pick ({pick}).", PicDonuts);
@@ -34,7 +37,6 @@ namespace AllTheCircles.Game
             else Card(1, "FIGHT YOUR FIGHT", "After the pass, the radius jet wants to meet nose to nose. The rate jet wants to chase tails.", PicCircles);
             Card(2, "GET A LOCK, FIRE!", "Missiles build lock on your designated target. A stronger lock will build faster from a rear aspect.", PicMissile);
             Card(3, "SHAKE OFF MISSILES", $"Turn hard, burner off, hold flares ({flares}) inside 1 NM. Empty the red bar before the missile arrives.", PicDefend);
-            DrawControlStrip(R(area.Position.X, area.End.Y - stripH, area.Size.X, stripH));
 
             void Card(int i, string head, string text, System.Action picture)
             {

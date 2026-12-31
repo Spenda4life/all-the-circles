@@ -3023,3 +3023,17 @@ In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 
 **Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
 
 **Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
+
+## 2026-12-31: One main menu for local and online play
+
+**Decision (owner), from drawn layouts.** Settings, Quit and Debrief last match leave the main screen for the Esc menu, beside Keybinds and Send feedback. The left side is one box with **Local | Host | Join** over **Dogfight | Attack and Defend | Free for All**, a row that follows the mode (teams, or 3 to 8 jets) and the bots, then the jets, the EM diagram and the button. It stays the same on all three; only the right side changes, from the how-to-play pictures to the online parts. The button says FLY everywhere and sits under the EM diagram. No tile for friends on the network on the Host page: they appear under the teams.
+
+**Agent's calls.**
+
+- **Picking Host opens the game at once,** so friends can come in while the host still picks. Leaving it with friends in asks once more ("Stop hosting?").
+- **After joining, mode, teams and bots show the host's picks, greyed out.** FLY says what it waits for.
+- **On Join, clicking a game goes in,** and FLY takes the typed address, or else the game lit green.
+- **The PC's own network address is no longer shown:** games on the same network list themselves.
+- **A Menu (Esc) button** top right, or nobody would find Settings and Quit with the mouse.
+
+`game/HudMenu.cs` draws all of it.
