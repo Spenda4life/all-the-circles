@@ -174,14 +174,33 @@ namespace AllTheCircles.Gens.P12
     {
         /// <summary>The moves: three pursuits, eight full pulls round the clock, four at the pull the engine holds, leaving, chasing no harder than the engine holds, and five with the limiter off.</summary>
         public enum Move { Lead, Pure, Lag, HighYoYo, LowYoYo, Pull0, Pull45, Pull90, Pull135, Pull180, Pull225, Pull270, Pull315, Hold45, Hold90, Hold270, Hold315, Extend, Unload, Keep, OverLead, Over0, Over90, Over180, Over270,
-            BrakeLead, BrakeLag, Brake0, Brake45, Brake90, Brake270, Brake315 }
-        public static bool IsOver(Move mv) => mv is >= Move.OverLead and <= Move.Over270;
+            BrakeLead, BrakeLag, Brake0, Brake45, Brake90, Brake270, Brake315,
+            // Defence, with an enemy behind (Cfg.TailMoves): barrel rolls to either side at a full pull, with the limiter off and at idle with the brake out, and a spiral down at idle.
+            RollRight, RollLeft, OverRollRight, OverRollLeft, BrakeRollRight, BrakeRollLeft, Brake135, Brake225,
+            // Attack, with Cfg.PlanTrail
+            Trail, TrailOn, TrailFar, TrailHigh, TrailLow, Wait, TrailOver, TrailBrake }
+        /// <summary>A barrel roll: the pull goes a little further round than the wings are, so the jet keeps rolling; 1 right, -1 left, 0 none.</summary>
+        public static int Spin(Move mv) => mv is Move.RollRight or Move.OverRollRight or Move.BrakeRollRight ? 1 : mv is Move.RollLeft or Move.OverRollLeft or Move.BrakeRollLeft ? -1 : 0;
+        /// <summary>The way a barrel roll pulls now, from the lift direction and the path (units).</summary>
+        public static Vector3 Rolled(Vector3 up, Vector3 f, int spin, Cfg c)
+        {
+            up = SimMath.SafeNormalize(up - f * Vector3.Dot(up, f), SimMath.Up);
+            float o = c.TailSpin * SimMath.Deg2Rad;
+            return up * MathF.Cos(o) + Vector3.Cross(up, f) * (spin * MathF.Sin(o));
+        }
+        public static bool IsOver(Move mv) => mv is >= Move.OverLead and <= Move.Over270 or Move.OverRollRight or Move.OverRollLeft or Move.TrailOver;
         /// <summary>Slowing down: idle and the speed brake, for an overshoot or a scissors (<see cref="Cfg.PlanBrake"/>).</summary>
-        public static bool Brakes(Move mv) => mv >= Move.BrakeLead;
+        public static bool Brakes(Move mv) => mv is >= Move.BrakeLead and <= Move.Brake315 or >= Move.BrakeRollRight and <= Move.Brake225 or Move.TrailBrake;
+        /// <summary>
+        /// The attacker's own moves (<see cref="Cfg.PlanTrail"/>): not at the enemy but at the control point, a place behind it on the circle it is flying,
+        /// then round with it. Then chases (Trail), all the way (TrailOn), farther back (TrailFar: to where it began its turn, the entry window), over
+        /// or under it (a high yo-yo and a lag roll, a low yo-yo), straight on for now (Wait), with the limiter off, and slowing down.
+        /// </summary>
+        public static bool Trails(Move mv) => mv is >= Move.Trail and not Move.Wait;
         /// <summary>What counts, by whether it is winning or losing the fight: each weight times its Off or Def share as the noses say so.</summary>
         private struct Weights
         {
-            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed;
+            public float Angle, Range, Gun, Threat, Lock, Locked, Energy, Speed, Zone, Past;
             /// <summary>Nose to nose inside this (radians) this seat's gun, or the other's, stays silent (<see cref="Cfg.BotNoHeadOn"/>): only ever ours.</summary>
             public float Mute, FoeMute;
             public Weights(Cfg c, in Ghost me, in Ghost foe, bool theirs = false)
@@ -194,11 +213,11 @@ namespace AllTheCircles.Gens.P12
                 Angle = c.WAngle * By(c.OffAngle, c.DefAngle); Range = c.WRange * By(c.OffRange, c.DefRange);
                 Gun = c.WGun * By(c.OffGun, c.DefGun); Threat = c.WThreat * By(c.OffThreat, c.DefThreat);
                 Energy = c.WEnergy * By(c.OffEnergy, c.DefEnergy); Speed = c.WSpeed * By(c.OffSpeed, c.DefSpeed);
-                Lock = c.WLock; Locked = c.WLocked;
+                Lock = c.WLock; Locked = c.WLocked; Zone = c.WZone; Past = c.WPast;
             }
         }
         private Weights _k;
-        private const int Moves = 32, Plain = 25; // Plain: without the ones that brake
+        private const int Moves = 48, Plain = 25, Usual = 32, Defence = 40; // Plain: without the ones that brake, Usual: without those of defence, which end at Defence; then the attacker's
 
         public Move Best { get; private set; } = Move.Lead;
         private readonly Ghost[] _path = new Ghost[64]; // the enemy, going on as it is
@@ -247,12 +266,20 @@ namespace AllTheCircles.Gens.P12
             Others = others; Mates = mates;
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
             bool brake = c.PlanBrake > 0f && m0.Speed > m0.Best * c.PlanBrake;
-            LookAll(w, m0, f0, AllMoves, brake ? Moves : Plain, _path, c, ground, _calm);
+            float edge = (SimMath.Angle(f0.Nose, m0.P - f0.P) - SimMath.Angle(m0.Nose, f0.P - m0.P)) / MathF.PI; // -1: they are on our tail
+            bool tail = c.TailMoves > 0f && edge < c.TailMoves - 1f, trail = c.PlanTrail > 0f;
+            LookAll(w, m0, f0, AllMoves, trail ? Moves : tail ? Defence : brake ? Usual : Plain, _path, c, ground, _calm);
             bool ways = c.WStay != 0f || c.WCircle != 0f;
             if (ways) Ways(me, foe, c);
-            for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (IsOver((Move)i) && !mayOver || i >= Plain && !brake) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
+            for (int i = 0; i < Moves; i++)
+            {
+                if (ways) _calm[i] += _way[i];
+                if (IsOver((Move)i) && !mayOver || Brakes((Move)i) && !brake || i >= Usual && i < Defence && !tail || i >= Defence && !trail || Banned((Move)i, (int)c.PlanNoYoYo)) _calm[i] = float.MinValue;
+                else if (same && (Move)i == Best) _calm[i] += c.PlanKeep;
+                _order[i] = i;
+            }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
-            int deep = Math.Min((mayOver ? Plain : (int)Move.OverLead) + (brake ? Moves - Plain : 0), (int)c.PlanDeep);
+            int deep = Math.Min((mayOver ? Plain : (int)Move.OverLead) + (brake ? Usual - Plain : 0) + (tail ? 2 + (mayOver ? 2 : 0) + (brake ? 4 : 0) : 0) + (trail ? 6 : 0), (int)c.PlanDeep);
             for (int k = 0; k < deep; k++) _tried[k] = (Move)_order[k];
             LookAll(w, m0, f0, _tried, deep, null, c, ground, _fought);
             if (c.FoeThinks > 0f) LookAll(w, m0, f0, _tried, deep, _theirs, c, ground, _met);
@@ -274,6 +301,8 @@ namespace AllTheCircles.Gens.P12
             Value = top;
             return Best = best;
         }
+
+        private static bool Banned(Move mv, int which) => (which & 1) != 0 && (mv == Move.HighYoYo || mv == Move.TrailHigh) || (which & 2) != 0 && (mv == Move.LowYoYo || mv == Move.TrailLow);
 
         /// <summary>
         /// What a good pilot over there would do now: the best of its own moves, by what we would weigh in its seat, against us
@@ -322,7 +351,7 @@ namespace AllTheCircles.Gens.P12
             for (int i = 0; i < steps; i++)
             {
                 Vector3 to = foe.P - me.P;
-                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
+                Apply(ref me, foe, i < first ? mv : mv is Move.Extend or Move.Unload or Move.TrailOn ? mv : c.ThenKeep ? Move.Keep : Move.Lead, to, c, dt);
                 if (path == null)
                 {
                     float dd = to.Length();
@@ -360,6 +389,13 @@ namespace AllTheCircles.Gens.P12
                 v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
+            if (_k.Zone != 0f || _k.Past != 0f)
+            {
+                float behind = SimMath.Clamp01(b * (2f / MathF.PI) - 1f), away = (d - c.ZoneAt) / c.ZoneWide;
+                v += _k.Zone * behind * (1f - a / MathF.PI) / (1f + away * away);
+                float over = Vector3.Dot(me.V - foe.V, dir) - Math.Max(0f, d - c.ZoneAt) / c.PastTime;
+                v -= _k.Past * SimMath.Clamp01(behind * 4f) * SimMath.Clamp01(over * 0.005f) * SimMath.Clamp01(2f - d * 0.001f);
+            }
             return v;
         }
 
@@ -381,7 +417,7 @@ namespace AllTheCircles.Gens.P12
         }
 
         /// <summary>Where round the clock a pull goes, degrees.</summary>
-        private static float Clock(Move mv) => mv switch { Move.Pull0 or Move.Over0 or Move.Brake0 => 0f, Move.Pull45 or Move.Brake45 => 45f, Move.Pull90 or Move.Over90 or Move.Brake90 => 90f, Move.Pull135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 => 225f, Move.Pull270 or Move.Over270 or Move.Brake270 => 270f, Move.Pull315 => 315f,
+        private static float Clock(Move mv) => mv switch { Move.Pull0 or Move.Over0 or Move.Brake0 => 0f, Move.Pull45 or Move.Brake45 => 45f, Move.Pull90 or Move.Over90 or Move.Brake90 => 90f, Move.Pull135 or Move.Brake135 => 135f, Move.Pull180 or Move.Over180 => 180f, Move.Pull225 or Move.Brake225 => 225f, Move.Pull270 or Move.Over270 or Move.Brake270 => 270f, Move.Pull315 => 315f,
                                   Move.Hold45 => 45f, Move.Hold90 => 80f, Move.Hold270 => 280f, _ => 315f };
 
         public static void Test(ref Ghost me, in Ghost foe, Move mv, Cfg c, float dt) => Apply(ref me, foe, mv, foe.P - me.P, c, dt);
@@ -391,8 +427,20 @@ namespace AllTheCircles.Gens.P12
             Direct(mv, me.P, me.V, me.F, me.Speed, me.Best, me.Load, foe.P, foe.V, foe.U * (foe.Load * SimMath.G), to, c, me.Jet.MaxG, out Vector3 want, out bool pull, out float g, out bool burner);
             if (g < 0f) g = Held(me);
             me.Over = IsOver(mv); me.Brake = Brakes(mv);
+            if (Spin(mv) != 0) want = Rolled(me.U, me.F, Spin(mv), c);
             if (pull) me.Pull(want, g, burner, dt); else me.Toward(want, g, burner, dt);
         }
+
+        /// <summary>From us to the point <paramref name="back"/> m behind them on the circle they fly, and a little on along it, so we come out on their path and not across it.</summary>
+        private static Vector3 Trail(Vector3 to, Vector3 fv, Vector3 fa, float back)
+        {
+            float v2 = Math.Max(fv.LengthSquared(), 1f);
+            Vector3 f = fv / MathF.Sqrt(v2), n = fa - f * Vector3.Dot(fa, f);
+            float a = Math.Max(n.Length(), 1f), r = v2 / a, turn = Math.Min(back / r, 1.2f), si = Quick.Sin(turn), co = Quick.Cos(turn);
+            n /= a;
+            return to - f * (r * si) + n * (r * (1f - co)) + (f * co - n * si) * (TrailOnward - (back - turn * r));
+        }
+        private const float TrailOnward = 200f; // m
 
         /// <summary>The load factor at the edge of the buffet: about what the engine can hold.</summary>
         private static float Held(in Ghost j)
@@ -421,6 +469,12 @@ namespace AllTheCircles.Gens.P12
                     if (mv == Move.OverLead) g = maxG * 1.5f;
                     return;
                 }
+                case Move.Trail: case Move.TrailOn: case Move.TrailFar: case Move.TrailHigh: case Move.TrailLow: case Move.TrailOver: case Move.TrailBrake:
+                    want = SimMath.SafeNormalize(Trail(to, fv, fa, mv == Move.TrailFar ? c.TrailBack * 2.5f : c.TrailBack)
+                        + new Vector3(0f, mv == Move.TrailHigh ? c.TrailUp : mv == Move.TrailLow ? -c.TrailUp : 0f, 0f), dir);
+                    if (mv == Move.TrailOver) g = maxG * 1.5f;
+                    return;
+                case Move.Wait: want = SimMath.SafeNormalize(f + new Vector3(0f, 0.02f, 0f), f); g = 1.2f; return;
                 case Move.Pure: want = dir; return;
                 case Move.Lag: case Move.BrakeLag: want = SimMath.SafeNormalize(to - fv * c.LagTime, dir); return;
                 case Move.HighYoYo: want = SimMath.SafeNormalize(dir + new Vector3(0, c.YoYo, 0), dir); return;
