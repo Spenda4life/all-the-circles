@@ -574,9 +574,9 @@ Second round of the rate line, 1v1: nothing (offense thread: RX v G14, G15; RR 4
 T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
 
 - T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
-- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe).
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe). Again on fresh seeds: Y22 72.0, T22 74.8.
 - The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
-- **Price: the rate pair beats the radius pair 70 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- **Price: the rate pair beats the radius pair 67 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
 - It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
 
 `style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
@@ -608,3 +608,19 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
   Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
   All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
   Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
+
+
+## The radius pair v T22's rate pair, by hand (bots-teams, 2026-12-31): no set taken
+
+Base Z0, new map, 2v2, the radius pair's wins of 100. About 45 changes, 200 fights each; the best ones again on fresh fights. All rows: results/Z0-radius-pair.txt.
+
+- Z0's radius pair wins about 32. **Its radius jet alone wins 34 ±6 in 1v1, so the hole is not in the teamwork.**
+- **It has position and can't finish.** `arena deaths`: a radius jet is behind a rate jet 32% of the time, the other way round 6 to 8%; the rate jet then lives 19 to 41 s with it behind, the radius jet 9 s. The chaser sits 550 to 1,100 m back while the gun works to about 600 m, as the offense thread found in `perch`. Gun kills 52 : 171, hits 2,518 : 6,120, though it fires more missiles (827 : 602) for as many kills (99 : 109).
+- **It is mostly killed by one it isn't fighting** (71 to 78% of the dead), about half while behind another.
+- Clearly worse: both on one enemy 22 to 25, with a teammate's shots in the look ahead 23, with the cut as well 15; two missiles in the air 16; in at 400 m/s 21; keeping more speed 14 to 24, wanting less 22 to 25.
+- No difference: the cut across the circle, each its own (TeamSort 10), 8 or 14 km apart, sticking or switching sooner, dragging a chaser home, firing at another lock or range.
+- Looked 4 to 8 better, gone on fresh fights: second jet low (40, then 34 with the base at 36), both in slow (39, then 34), second jet 2 km behind (36.5, then 31 with the base at 34), save the teammate and turn on a chaser first (36 v 31 over 500, then 31.6 v 31.4 of 500).
+- Seeing the second enemy in the look ahead (TXR.TeamSee 2500): 33.5 v 26, 36 v 34. Not proven; not flown alone on a third set.
+- No older set's radius pair does better against T22: G13n 35, Y23-c2 35, G20 31, G17 29, G19 27, G15 23, S9 22, G14 13, S6 2 (120 each).
+
+New: `arena deaths A B` (how each side dies, two rate jets v two radius jets) and OwnStepVRate, OwnTrailVRate (each next radius jet higher or behind; off).

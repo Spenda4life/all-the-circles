@@ -1,0 +1,212 @@
+Radius pair v T22's rate pair, 2v2, base Z0, --jets X (the radius pair's wins of 100; own:enemy for the rest). Same seeds within a block.
+
+== arena deaths, Z0 in every seat, 300 fights, seed 1350000
+radius pair: offensive 32.1, defensive 5.7, both 4.9 % of the time; rate pair 8.3, 31.1, 1.7. Radius deaths: gun 246, missile 194; rate deaths: gun 82, missile 154
+Radius jet killed with its mate alive: the killer had been behind it 9 s, 1,000 to 1,300 m off 5 s before; it was on that one in 22 to 29 %, itself behind another in 45 to 57 %. Rate jet killed: someone behind it for 19 to 41 s first.
+
+== seed 1360000
+base 26.0 ±5.5 % of 200 SAM 12:1 kills from behind 103:202  side 44:83  nose to nose 3:15 offensive:defensive 23:5 
+threat1 28.5 ±6.0 % of 200 SAM 10:3 kills from behind 100:195  side 49:89  nose to nose 2:16 offensive:defensive 23:5 
+threat2 29.5 ±6.1 % of 200 SAM 7:1 kills from behind 99:174  side 49:107  nose to nose 3:15 offensive:defensive 23:5 
+save1 29.5 ±6.5 % of 200 SAM 10:2 kills from behind 107:195  side 48:86  nose to nose 4:14 offensive:defensive 24:5 
+save2 34.0 ±6.5 % of 200 SAM 11:3 kills from behind 106:190  side 52:75  nose to nose 3:8 offensive:defensive 25:5 
+save3 34.3 ±6.6 % of 200 SAM 6:1 kills from behind 110:193  side 49:79  nose to nose 3:9 offensive:defensive 24:5 
+see1 33.5 ±6.8 % of 200 SAM 9:3 kills from behind 122:198  side 44:78  nose to nose 3:7 offensive:defensive 23:5 
+see2 31.0 ±6.8 % of 200 SAM 8:2 kills from behind 99:186  side 56:86  nose to nose 4:17 offensive:defensive 25:5 
+see3 32.5 ±6.6 % of 200 SAM 3:3 kills from behind 121:192  side 46:79  nose to nose 2:14 offensive:defensive 24:5 
+choose8 31.3 ±6.6 % of 200 SAM 7:2 kills from behind 98:211  side 56:75  nose to nose 3:10 offensive:defensive 23:5 
+choose30 32.0 ±6.3 % of 200 SAM 7:4 kills from behind 109:185  side 48:96  nose to nose 3:13 offensive:defensive 25:5 
+missfly2 15.5 ±4.8 % of 200 SAM 8:0 kills from behind 61:241  side 26:85  nose to nose 3:12 offensive:defensive 26:6 
+missfree 26.0 ±5.3 % of 200 SAM 9:1 kills from behind 97:210  side 46:81  nose to nose 2:15 offensive:defensive 23:5 
+fire30 34.0 ±6.5 % of 200 SAM 7:1 kills from behind 91:202  side 60:82  nose to nose 8:6 offensive:defensive 22:5 
+firefar 29.0 ±6.1 % of 200 SAM 10:1 kills from behind 114:198  side 45:80  nose to nose 3:13 offensive:defensive 22:5 
+lockw 29.5 ±6.5 % of 200 SAM 12:0 kills from behind 103:208  side 54:70  nose to nose 5:16 offensive:defensive 25:5 
+gunw 34.0 ±6.4 % of 200 SAM 8:4 kills from behind 104:202  side 48:70  nose to nose 14:15 offensive:defensive 24:5 
+gunrange 26.0 ±5.5 % of 200 SAM 12:1 kills from behind 103:202  side 44:83  nose to nose 3:15 offensive:defensive 23:5 
+anylock 31.5 ±6.3 % of 200 SAM 7:3 kills from behind 108:202  side 46:77  nose to nose 4:10 offensive:defensive 23:5 
+fast2 21.5 ±5.8 % of 200 SAM 14:0 kills from behind 104:223  side 30:81  nose to nose 3:6 offensive:defensive 27:6 
+always 30.0 ±5.7 % of 200 SAM 12:3 kills from behind 105:199  side 52:80  nose to nose 3:16 offensive:defensive 24:5 
+what each changes:
+threat1 TeamThreat=0.0001
+threat2 TeamThreat=0.0000001
+save1 TeamSave=0.05
+save2 TeamSave=0.001
+save3 TeamSave=0.01 TeamThreat=0.0001
+see1 TXR.TeamSee=2500
+see2 TXR.TeamSee=2500 TXR.TeamWary=1
+see3 TXR.TeamSee=4000 TXR.TeamGunned=3
+choose8 TeamChoose=8
+choose30 TeamChoose=30
+missfly2 TXR.Radius.InFlight=2 TeamShots=2
+missfree TeamShots=9 TeamMissile=1
+fire30 TXR.Radius.FireLock=25 TXR.Radius.LooseLock=40
+firefar TXR.Radius.FireFar=5000
+lockw TXR.WLock=1.5 TXR.Fast.WLock=4
+gunw TXR.Fast.WGun=12 TXR.WGun=16
+gunrange TXR.GunRange=900
+anylock TeamLockAny=0.2
+fast2 TXR.Fast.SpeedWant=1.35 TXR.SpeedWant=1.35
+always TXR.ReadAt=0
+
+== seed 1361000
+base 32.0 ±6.2 % of 200 SAM 8:2 kills from behind 101:198  side 47:73  nose to nose 3:9 offensive:defensive 24:5 
+all 30.0 ±6.1 % of 200 SAM 6:3 kills from behind 81:186  side 62:90  nose to nose 3:14 offensive:defensive 23:5 
+all2 30.0 ±7.0 % of 200 SAM 4:1 kills from behind 84:205  side 51:83  nose to nose 4:7 offensive:defensive 22:6 
+fly1 32.0 ±6.2 % of 200 SAM 8:2 kills from behind 101:198  side 47:73  nose to nose 3:9 offensive:defensive 24:5 
+fly1gap 32.0 ±6.2 % of 200 SAM 8:2 kills from behind 101:198  side 47:73  nose to nose 3:9 offensive:defensive 24:5 
+fire15 31.5 ±6.5 % of 200 SAM 9:2 kills from behind 86:193  side 59:74  nose to nose 2:12 offensive:defensive 26:5 
+fire80 29.3 ±5.7 % of 200 SAM 6:1 kills from behind 100:193  side 44:86  nose to nose 2:11 offensive:defensive 21:5 
+fire120 27.0 ±6.6 % of 200 SAM 4:2 kills from behind 103:188  side 30:103  nose to nose 3:12 offensive:defensive 23:6 
+sure2 32.0 ±6.2 % of 200 SAM 8:2 kills from behind 101:198  side 47:73  nose to nose 3:9 offensive:defensive 24:5 
+near 30.0 ±5.7 % of 200 SAM 6:3 kills from behind 91:204  side 46:76  nose to nose 2:10 offensive:defensive 22:5 
+what each changes:
+all TeamSave=0.001 TXR.TeamSee=2500 TXR.Radius.FireLock=25 TXR.Radius.LooseLock=40
+all2 TeamSave=0.001 TXR.TeamSee=4000 TXR.Radius.FireLock=25 TXR.Radius.LooseLock=40 TeamChoose=30
+fly1 TXR.Radius.InFlight=1
+fly1gap TXR.Radius.InFlight=1 TXR.Radius.SalvoGap=4
+fire15 TXR.Radius.FireLock=15 TXR.Radius.LooseLock=15 TXR.Radius.InFlight=1
+fire80 TXR.Radius.FireLock=80 TXR.Radius.LooseLock=100
+fire120 TXR.Radius.FireLock=120 TXR.Radius.LooseLock=150
+sure2 TXR.Radius.SureShare=2
+near TXR.Radius.FireFar=1500
+
+== seed 1361000
+cut 31.5 ±6.6 % of 200 SAM 4:1 kills from behind 98:195  side 49:83  nose to nose 6:12 offensive:defensive 17:5 
+cutside 31.0 ±6.3 % of 200 SAM 2:0 kills from behind 99:193  side 45:90  nose to nose 3:11 offensive:defensive 16:6 
+focus 24.5 ±5.7 % of 200 SAM 5:0 kills from behind 86:216  side 43:86  nose to nose 0:12 offensive:defensive 22:6 
+focusT 22.0 ±6.0 % of 200 SAM 5:0 kills from behind 73:220  side 41:88  nose to nose 3:14 offensive:defensive 19:6 
+help 23.0 ±5.5 % of 200 SAM 6:0 kills from behind 83:230  side 36:81  nose to nose 3:8 offensive:defensive 23:6 
+helpcut 14.5 ±5.1 % of 200 SAM 0:0 kills from behind 52:246  side 25:104  nose to nose 3:6 offensive:defensive 13:10 
+sort 33.0 ±6.1 % of 200 SAM 10:1 kills from behind 111:187  side 55:74  nose to nose 3:14 offensive:defensive 24:5 
+stick5 30.5 ±6.4 % of 200 SAM 7:3 kills from behind 98:206  side 46:80  nose to nose 1:9 offensive:defensive 27:5 
+nostick 30.0 ±5.9 % of 200 SAM 9:1 kills from behind 104:196  side 48:75  nose to nose 2:21 offensive:defensive 30:4 
+speed400 21.0 ±5.6 % of 200 SAM 8:1 kills from behind 76:175  side 31:61  nose to nose 0:84 offensive:defensive 24:5 
+swing 31.5 ±6.5 % of 200 SAM 8:2 kills from behind 92:204  side 57:73  nose to nose 6:13 offensive:defensive 25:5 
+home 30.0 ±6.1 % of 200 SAM 8:0 kills from behind 99:195  side 47:76  nose to nose 5:16 offensive:defensive 21:5 
+what each changes:
+cut TXR.CutFrom=650 TXR.CutBack=300
+cutside TXR.CutFrom=650 TXR.CutBack=0 TXR.CutAfter=2
+focus TeamFocus=0.2 TeamSort=1
+focusT TeamFocus=0.02 TeamSort=1 TeamThreat=0.0001
+help TeamHelp=1 TeamFocus=0.05 TeamSort=1
+helpcut TeamHelp=1 TeamFocus=0.05 TeamSort=1 TXR.CutFrom=650 TXR.CutBack=0 TXR.CutAfter=2
+sort TeamSort=10
+stick5 TeamStick=0.2
+nostick TeamStick=2
+speed400 OwnSpeedRadius=400 OwnBurnerRadius=1
+swing TeamAngle=8
+home TeamHome=1
+
+== seed 1361000
+trail2 36.5 ±6.4 % of 200 SAM 7:3 kills from behind 108:181  side 54:82  nose to nose 5:11 offensive:defensive 23:4 
+trail4 36.5 ±6.4 % of 200 SAM 7:3 kills from behind 108:181  side 54:82  nose to nose 5:11 offensive:defensive 23:4 
+step2 29.5 ±6.8 % of 200 SAM 7:1 kills from behind 93:217  side 50:58  nose to nose 2:22 offensive:defensive 24:5 
+stepdown 40.0 ±6.5 % of 200 SAM 8:7 kills from behind 121:190  side 67:66  nose to nose 1:9 offensive:defensive 27:5 
+trstep 29.0 ±7.0 % of 200 SAM 8:0 kills from behind 94:210  side 52:65  nose to nose 2:21 offensive:defensive 24:5 
+trstepd 32.0 ±6.6 % of 200 SAM 10:4 kills from behind 108:194  side 55:77  nose to nose 2:10 offensive:defensive 30:5 
+what each changes:
+trail2 OwnTrailVRate=2000
+trail4 OwnTrailVRate=4000
+step2 OwnStepVRate=2000
+stepdown OwnStepVRate=-2500
+trstep OwnTrailVRate=3000 OwnStepVRate=1500
+trstepd OwnTrailVRate=3000 OwnStepVRate=-2500
+
+== seed 1361000
+sp300 32.0 ±6.2 % of 200 SAM 7:1 kills from behind 102:199  side 47:73  nose to nose 3:9 offensive:defensive 24:5 
+sp270 33.5 ±5.9 % of 200 SAM 9:1 kills from behind 104:193  side 49:76  nose to nose 4:11 offensive:defensive 23:5 
+sp240 39.0 ±6.6 % of 200 SAM 6:2 kills from behind 106:185  side 68:62  nose to nose 3:17 offensive:defensive 23:5 
+sp270t 30.0 ±6.4 % of 200 SAM 11:1 kills from behind 110:193  side 45:70  nose to nose 0:24 offensive:defensive 22:5 
+trsort 33.8 ±6.5 % of 200 SAM 5:2 kills from behind 113:201  side 53:75  nose to nose 3:13 offensive:defensive 22:5 
+what each changes:
+sp300 OwnSpeedRadius=300
+sp270 OwnSpeedRadius=270
+sp240 OwnSpeedRadius=240
+sp270t OwnSpeedRadius=270 OwnTrailVRate=4000
+trsort OwnTrailVRate=4000 TeamSort=10 TeamSave=0.01
+
+== seed 1363000
+base 36.5 ±7.1 % of 200 SAM 8:0 kills from behind 116:198  side 52:63  nose to nose 6:10 offensive:defensive 21:5 
+stepdown 33.5 ±6.4 % of 200 SAM 7:3 kills from behind 97:188  side 60:89  nose to nose 4:11 offensive:defensive 23:5 
+sp240 34.0 ±6.1 % of 200 SAM 8:4 kills from behind 112:198  side 54:69  nose to nose 5:13 offensive:defensive 26:5 
+what each changes:
+stepdown OwnStepVRate=-2500
+sp240 OwnSpeedRadius=240
+both OwnStepVRate=-2500 OwnSpeedRadius=240
+stepup OwnHighVRate=500 OwnStepVRate=2500
+sp200 OwnSpeedRadius=200
+both200 OwnStepVRate=-2500 OwnSpeedRadius=200
+stepwide OwnStepVRate=-2500 OwnSpacingVRate=3000
+
+== seed 1363000
+apart8 31.5 ±6.2 % of 200 SAM 7:3 kills from behind 93:170  side 55:94  nose to nose 12:27 offensive:defensive 27:5 
+apart14 28.5 ±6.1 % of 200 SAM 3:1 kills from behind 84:191  side 52:90  nose to nose 6:23 offensive:defensive 22:6 
+apart8s 31.0 ±6.6 % of 200 SAM 10:2 kills from behind 103:200  side 48:83  nose to nose 6:6 offensive:defensive 26:6 
+energy3 23.5 ±6.1 % of 200 SAM 9:2 kills from behind 89:205  side 32:81  nose to nose 6:22 offensive:defensive 23:6 
+energy8 14.0 ±4.6 % of 200 SAM 8:2 kills from behind 52:219  side 17:88  nose to nose 14:38 offensive:defensive 20:8 
+wary 32.0 ±6.9 % of 200 SAM 2:0 kills from behind 106:186  side 45:84  nose to nose 5:16 offensive:defensive 23:6 
+what each changes:
+apart8 OwnSpacingVRate=8000 OwnSideVRate=0 TeamSort=20
+apart14 OwnSpacingVRate=14000 OwnSideVRate=0 TeamSort=20
+apart8s OwnSpacingVRate=8000 TeamSort=20 TeamStick=0.1
+energy3 TXR.WEnergy=3 TXR.Fast.WEnergy=5
+energy8 TXR.WEnergy=8 TXR.Fast.WEnergy=8 TXR.WThreat=8 TXR.Fast.WThreat=8
+wary TXR.Fast.WThreat=8 TXR.WThreat=4 TXR.TeamSee=3000 TXR.TeamGunned=2
+
+== seed 1363000
+energy0 33.8 ±6.9 % of 200 SAM 9:2 kills from behind 107:193  side 57:80  nose to nose 5:7 offensive:defensive 24:5 
+want100 24.5 ±5.5 % of 200 SAM 6:2 kills from behind 95:219  side 43:71  nose to nose 3:20 offensive:defensive 21:5 
+want085 22.0 ±5.5 % of 200 SAM 3:0 kills from behind 87:207  side 41:82  nose to nose 4:31 offensive:defensive 16:5 
+low 25.0 ±5.7 % of 200 SAM 4:0 kills from behind 97:199  side 38:80  nose to nose 6:25 offensive:defensive 20:6 
+wspeed 32.0 ±6.5 % of 200 SAM 8:4 kills from behind 99:215  side 51:63  nose to nose 7:16 offensive:defensive 26:4 
+wspeed0 26.0 ±6.0 % of 200 SAM 5:2 kills from behind 104:207  side 40:86  nose to nose 6:12 offensive:defensive 22:6 
+what each changes:
+energy0 TXR.WEnergy=0 TXR.Fast.WEnergy=0.4
+want100 TXR.SpeedWant=1 TXR.Fast.SpeedWant=1
+want085 TXR.SpeedWant=0.85 TXR.Fast.SpeedWant=0.85
+low TXR.WEnergy=0 TXR.Fast.WEnergy=0.4 TXR.SpeedWant=0.95 TXR.Fast.SpeedWant=0.95
+wspeed TXR.Fast.WSpeed=9
+wspeed0 TXR.WSpeed=3 TXR.Fast.WSpeed=3
+
+== seed 1366000
+base 34.0 ±5.5 % of 300 SAM 12:2 kills from behind 166:284  side 83:117  nose to nose 8:17 offensive:defensive 23:5 
+trail4 30.8 ±5.5 % of 300 SAM 9:2 kills from behind 140:308  side 86:107  nose to nose 7:22 offensive:defensive 23:5 
+save3 37.3 ±5.2 % of 300 SAM 9:3 kills from behind 164:252  side 91:123  nose to nose 8:20 offensive:defensive 24:5 
+see1 36.0 ±5.5 % of 300 SAM 9:3 kills from behind 167:276  side 93:115  nose to nose 6:16 offensive:defensive 24:5 
+gunw 30.3 ±5.2 % of 300 SAM 11:2 kills from behind 149:301  side 71:113  nose to nose 10:23 offensive:defensive 24:5 
+what each changes:
+trail4 OwnTrailVRate=4000
+save3 TeamSave=0.01 TeamThreat=0.0001
+see1 TXR.TeamSee=2500
+gunw TXR.Fast.WGun=12 TXR.WGun=16
+
+== older sets' radius pairs v T22's rate pair, 120 fights each, seed 1362000 (G16 and G12 have G17's and G13n's numbers here)
+G20 30.8 ±8.1 % of 120 SAM 3:0 kills from behind 76:122  side 26:41  nose to nose 0:6 offensive:defensive 23:5 
+G19 26.7 ±7.2 % of 120 SAM 5:1 kills from behind 55:109  side 35:63  nose to nose 1:8 offensive:defensive 19:6 
+G18 27.5 ±9.1 % of 120 SAM 0:0 kills from behind 63:81  side 34:77  nose to nose 0:19 offensive:defensive 12:6 
+G17 29.2 ±8.8 % of 120 SAM 1:0 kills from behind 58:92  side 43:66  nose to nose 1:18 offensive:defensive 12:5 
+G16 29.2 ±8.8 % of 120 SAM 1:0 kills from behind 58:92  side 43:66  nose to nose 1:18 offensive:defensive 12:5 
+G15 22.5 ±7.6 % of 120 SAM 18:15 kills from behind 28:106  side 22:59  nose to nose 1:10 offensive:defensive 13:3 
+G14 13.3 ±5.6 % of 120 SAM 19:13 kills from behind 29:110  side 4:73  nose to nose 1:8 offensive:defensive 12:4 
+G13n 35.0 ±8.5 % of 120 SAM 6:7 kills from behind 87:86  side 31:51  nose to nose 0:12 offensive:defensive 27:3 
+G12 35.0 ±8.5 % of 120 SAM 6:7 kills from behind 87:86  side 31:51  nose to nose 0:12 offensive:defensive 27:3 
+G11 17.5 ±7.7 % of 120 SAM 7:3 kills from behind 72:106  side 16:60  nose to nose 0:12 offensive:defensive 22:4 
+S9 21.7 ±6.7 % of 120 SAM 0:0 kills from behind 64:106  side 22:72  nose to nose 0:6 offensive:defensive 14:6 
+S6 1.7 ±2.3 % of 120 SAM 0:0 kills from behind 22:120  side 6:110  nose to nose 0:5 offensive:defensive 12:13 
+Y23-c2 35.0 ±8.2 % of 120 SAM 1:0 kills from behind 95:97  side 23:54  nose to nose 0:8 offensive:defensive 19:5 
+Y0-T17 22.5 ±7.9 % of 120 SAM 3:0 kills from behind 62:106  side 25:71  nose to nose 0:11 offensive:defensive 15:6 
+G20-T14 25.8 ±7.2 % of 120 SAM 3:1 kills from behind 58:110  side 29:63  nose to nose 0:12 offensive:defensive 15:6 
+
+== 1v1, Z0's radius jet v its rate jet, seed 1365000
+P12@Z0 v P12@Z0, 1v1:  34.0 ±6.2 % of 200
+   radius v rate     34.0 ±6.6 
+   kills by gun 30:78  missile 33:25 | lost to ground 3:1  SAM 26:4  mid-air 0:0 (with a teammate 0:0) | missiles fired 226:202  gun hits 2520:3513 | median 417 s
+   kills from behind 26:41  side 27:34  nose to nose 10:28
+   % of the time within 3 km offensive:defensive 5:1  XR 5:1
+57 s
+energy0 33.8 ±6.9 % of 200 SAM 9:2 kills from behind 107:193  side 57:80  nose to nose 5:7 offensive:defensive 24:5 
+
+== fresh again, seed 1367000
+base 31.4 ±3.9 % of 500 SAM 17:4 kills from behind 242:488  side 129:192  nose to nose 9:37 offensive:defensive 23:5 
+save3 31.6 ±4.1 % of 500 SAM 19:7 kills from behind 252:452  side 126:226  nose to nose 13:41 offensive:defensive 22:5 
+savesee 32.3 ±4.1 % of 500 SAM 18:4 kills from behind 253:439  side 130:240  nose to nose 13:35 offensive:defensive 24:5 
