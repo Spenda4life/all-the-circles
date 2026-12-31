@@ -242,7 +242,7 @@ namespace AllTheCircles.Gens.P12
             for (int i = 0; i < Moves; i++)
             {
                 Direct((Move)i, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, foe.Position, foe.Velocity, foe.Acceleration, to, c, me.Body.Fbw.MaxG, out Vector3 want, out _, out _, out _);
-                _way[i] = value * SimMath.Clamp(Vector3.Cross(f, want).Y * 1.5f, -1f, 1f);
+                _way[i] = value * SimMath.Clamp(Vector3.Cross(f, want).Y * 1.5f, -1f, 1f) + (Guide != Vector3.Zero ? c.MergeSoft * Vector3.Dot(SimMath.SafeNormalize(want, f), Guide) : 0f);
             }
         }
 
@@ -269,8 +269,9 @@ namespace AllTheCircles.Gens.P12
             float edge = (SimMath.Angle(f0.Nose, m0.P - f0.P) - SimMath.Angle(m0.Nose, f0.P - m0.P)) / MathF.PI; // -1: they are on our tail
             bool tail = c.TailMoves > 0f && edge < c.TailMoves - 1f, trail = c.PlanTrail > 0f;
             LookAll(w, m0, f0, AllMoves, trail ? Moves : tail ? Defence : brake ? Usual : Plain, _path, c, ground, _calm);
-            bool ways = c.WStay != 0f || c.WCircle != 0f;
+            bool ways = c.WStay != 0f || c.WCircle != 0f || Guide != Vector3.Zero;
             if (ways) Ways(me, foe, c);
+            Guide = Vector3.Zero;
             for (int i = 0; i < Moves; i++)
             {
                 if (ways) _calm[i] += _way[i];
