@@ -23,12 +23,8 @@ namespace AllTheCircles.Sim
                 {
                     string own = string.Join("\n", Array.FindAll(File.ReadAllLines(p), l => l.Contains('=') && !l.StartsWith('#')));
                     // The numbers port.py adds when a generation's own file has none.
-                    foreach (var l in HardNumbers.Text.Split('
-'))
-                        if ((l.StartsWith("BotField") || l.StartsWith("ManRange=") || l.StartsWith("PlanRange=")) && !("
-" + own).Contains("
-" + l.Split('=')[0] + "=")) own += "
-" + l;
+                    foreach (var l in HardNumbers.Text.Split('\n'))
+                        if ((l.StartsWith("BotField") || l.StartsWith("ManRange=") || l.StartsWith("PlanRange=")) && !("\n" + own).Contains("\n" + l.Split('=')[0] + "=")) own += "\n" + l;
                     return own;
                 }
             throw new ArgumentException($"no bot numbers {Bots}");
