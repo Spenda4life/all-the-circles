@@ -365,3 +365,11 @@ All 2v2 line-ups (300 each): 58.0 ±4.8 v C2, 60.2 ±5.3 v G18. 4v4 v G18, 50 fi
 So C2-trx's gain does not come from the collisions: its two rate jets win 86.0 ±6.9 of 100 v C2-apart's radius jets with no mid-air at all (median fight 9 minutes, 51 of the losses to SAMs). tuned/C2-trx-apart.txt = both.
 
 **The same two on generation 19.** G19 + TeamDodgeMiss 40 (tuned/G19-apart.txt): two radius jets v the running rate pair lose no jet to each other (G19: 50 jets in 80 fights). G19-apart + C2-trx's TRX (tuned/G19-trx.txt), v G19-apart: two rate jets v two radius jets 85.8 ±6.2 of 120 (G19's own TRX 40.8 ±9.5), **but over all 2v2 line-ups 50.0 ±5.7 of 200 and in 4v4 50.0 ±8.6 of 80.** So what it wins as a pure pair it loses in the mixed line-ups. Not a generation as it is; useful in the pool. (C2-trx was 58.0 ±4.8 over all line-ups v C2, but 24 of C2's jets there were lost to each other.)
+
+## Generation 19, fixed 01:18 UTC 2026-12-31 (tuned/G19.txt)
+Fresh blocks 12,000,000 to 12,300,000. V G18: 1v1 75.8 ±1.5 of 3,000 (RR 85.1, XX 69.7, RX 67.1, XR 78.4), 2v2 64.4 ±2.9 and 4v4 67.7 ±2.8 of 1,000 each; v Gen1 98.9 ±0.6 of 1,020. Offensive:defensive within 3 km v G18 6:3, 2v2 9:7, 4v4 16:14.
+Against itself, 300 fights a row (150 seeds): collisions RR 2, XX 6, RX 1, 2v2 4; into the ground XX 1, the rest 0. Every seat G19, 500 fights: the rate jet wins 44.0 ±4.4 in 2v2 and 53.8 ±4.4 in 1v1.
+In the game's code: 400 of 400 fights the same.
+
+## Generation 18 (tuned/G18.txt), for the ladder
+V G17: 1v1 62.3 ±1.5 of 3,000, 2v2 59.1, 4v4 53.6, v Gen1 99.5 (old rules).
