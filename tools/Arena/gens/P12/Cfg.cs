@@ -26,6 +26,7 @@ namespace AllTheCircles.Gens.P12
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = 8000f;
+        public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
         public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
         public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
