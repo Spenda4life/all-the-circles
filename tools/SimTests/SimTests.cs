@@ -102,13 +102,13 @@ namespace AllTheCircles.Tests
             return new Vector3(MathF.Sin(r) * dist, alt, MathF.Cos(r) * dist);
         }
 
-        /// <summary>Holds the shooter's nose on the target until the seeker has a tone, or all the lock there is at this distance, then fires.</summary>
+        /// <summary>Holds the shooter's nose on the target until the seeker has a tone, then fires.</summary>
         public static Missile LockAndFire(World w, Aircraft shooter, FixedPilot pilot, Aircraft target, float within = 5f)
         {
             Run(w, within, () =>
             {
                 if (shooter.Frozen) shooter.Rotation = SimMath.LookRotation(target.Position - shooter.Position, SimMath.Up);
-                if ((shooter.LockProgress >= 1f || shooter.Lock >= World.LockTop(Vector3.Distance(shooter.Position, target.Position)) - 0.5f) && w.Missiles.Count == 0) pilot.FireMissile = true;
+                if (shooter.LockProgress >= 1f && w.Missiles.Count == 0) pilot.FireMissile = true;
                 if (w.Missiles.Count > 0) throw new FiredException();
             });
             return null;
@@ -118,7 +118,12 @@ namespace AllTheCircles.Tests
 
         public static Missile Fire(World w, Aircraft shooter, FixedPilot pilot, Aircraft target)
         {
+            // Past 4 NM there is no tone in a match, so no shot (owner, 2026-12-31): the tests of how far a missile flies get theirs lower.
+            var k = WeaponDefs.Lock;
+            float tone = k.Tone;
+            k.Tone = Math.Min(tone, World.LockTop(Vector3.Distance(shooter.Position, target.Position)) - 1f);
             try { LockAndFire(w, shooter, pilot, target); } catch (FiredException) { }
+            finally { k.Tone = tone; }
             return w.Missiles.FirstOrDefault();
         }
     }

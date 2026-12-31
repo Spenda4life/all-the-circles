@@ -196,7 +196,7 @@ namespace AllTheCircles.Sim
         // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
         public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m
         public float TopLock = 30f;
-        public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
+        public float Tone = 35f;           // the growl turns to the lock tone here, and no missile leaves with less (owner, 2026-12-31)
 
         // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.
         public float MaxHeat = 3f;

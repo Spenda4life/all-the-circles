@@ -165,7 +165,7 @@ namespace AllTheCircles.Tests
             Assert.That(me.Built.Keys, Is.EqualTo(new[] { headOn.Id }), "nothing on the other, though it shows its tail");
 
             pilot.DesignatedId = astern.Id;
-            T.Run(w, 1f);
+            T.Run(w, 1.6f); // the tone: no missile leaves without it
             Assert.That(me.LockTargetId, Is.EqualTo(astern.Id));
             Assert.That(me.Built.ContainsKey(headOn.Id), Is.False, "the old pick's drained");
             pilot.FireMissilePressed = true;
@@ -188,14 +188,22 @@ namespace AllTheCircles.Tests
             Assert.That(me.LockTargetId, Is.EqualTo(them.Id));
         }
 
+        /// <summary>Owner, 2026-12-31: a missile fires only on the lock tone, so none can be thrown nose to nose with next to no lock.</summary>
         [Test]
-        public void AShotOnTheGrowlIsAllowedButBotsWaitForTheLine()
+        public void AMissileNeedsTheTone()
         {
             var (w, me, them) = Pair(0f);
             me.Frozen = them.Frozen = true;
             T.Run(w, 0.5f);
+            Assert.That(me.Lock, Is.GreaterThan(1f));
             Assert.That(me.LockProgress, Is.LessThan(1f), "growl, not tone");
+            Assert.That(w.ShotBlocker(me), Is.EqualTo("NO LOCK"));
+            Assert.That(w.TryFireMissile(me), Is.False);
+            Assert.That(me.Missiles, Is.EqualTo(me.Def.Missiles), "none wasted");
+            T.Run(w, 3f);
+            Assert.That(me.LockProgress, Is.EqualTo(1f));
             Assert.That(w.ShotBlocker(me), Is.Null);
+            Assert.That(w.TryFireMissile(me), Is.True);
         }
 
         /// <summary>A target 2 km out flying +Z with a missile closing from behind, so a flare pair's chunk can be measured.</summary>

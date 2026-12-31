@@ -186,6 +186,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] A turn beats a missile by the g it needs: small corrections nearly free, only your own turn counts, a late hard break worth the most (owner's ask, 2026-12-29)
 - [x] Staggered missiles are hard to beat: a burst of its own for each, flares that work by how hard you pull, and a build-up that ends when you let go (owner's ask, 2026-12-30); play-test it
 - [x] Lock builds faster the closer you are (owner's ask, 2026-12-30); play-test it
+- [x] Missiles need the lock tone to fire, which ends the point-blank head-on shot on the growl (owner's pick, 2026-12-31); play-test it
 - [x] Long shots only growl: full lock inside 3 NM, less than the tone from 4 NM (owner's ask, 2026-12-30); play-test it
 - [ ] A cue on the HUD that a locked target is beyond the missile's reach: only bots know it today (`Aircraft.LockInRange`)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet

@@ -6,25 +6,25 @@ Rate pair against radius pair is the score; the rest is there to check it. The g
 
 | Rate jet's share | Goal | Rate pair v radius pair | 1v1 | Mixed pairs |
 |---|---|---|---|---|
-| Fights won | 50% | 46% ±3 (1,000) | 56% ±3 (998) |  |
-| Position gained in two-circle turning | 70% | 53% ±2 (3,420) | 2% ±1 (326) | 78% ±3 (698) |
-| Position gained in one-circle turning | 30% | 36% ±1 (4,052) | too few (30) | 45% ±4 (552) |
-| Overturns, two-circle |  | 54% ±3 (1,326) | too few (3) | 34% ±8 (119) |
-| Overturns, one-circle |  | 33% ±2 (2,089) | too few (0) | 17% ±5 (252) |
-| Kills of the other type |  | 48% ±2 (2,316) | 56% ±3 (1,022) | 63% ±5 (358) |
-| Fights won, of those that end within 30 s of the first pass |  | too few (47) | 74% ±4 (479) |  |
-| Fights won, of those that end 30 to 60 s after it |  | 50% ±5 (332) | 34% ±7 (156) |  |
-| Fights won, of those that end later |  | 42% ±4 (621) | too few (46) |  |
+| Fights won | 50% | 46% ±3 (1,000) | 39% ±3 (979) |  |
+| Position gained in two-circle turning | 70% | 53% ±2 (3,554) | 1% ±0 (2,549) | 65% ±2 (1,798) |
+| Position gained in one-circle turning | 30% | 34% ±1 (4,294) | too few (45) | 42% ±2 (2,003) |
+| Overturns, two-circle |  | 54% ±3 (1,426) | 36% ±13 (50) | 34% ±4 (485) |
+| Overturns, one-circle |  | 33% ±2 (2,153) | too few (22) | 17% ±2 (944) |
+| Kills of the other type |  | 48% ±2 (2,266) | 39% ±3 (980) | 29% ±3 (1,086) |
+| Fights won, of those that end within 30 s of the first pass |  | too few (34) | too few (0) |  |
+| Fights won, of those that end 30 to 60 s after it |  | 53% ±5 (352) | too few (32) |  |
+| Fights won, of those that end later |  | 41% ±4 (614) | 40% ±3 (946) |  |
 
 How to read the last three rows: if the rate jet played the long game, its share would climb from the early fights to the late ones.
 
 | Each jet: rate / radius | Rate pair v radius pair | 1v1 | Mixed pairs |
 |---|---|---|---|
-| Energy height at the first pass, m | 7336 / 4352 | 7267 / 5105 | 7250 / 4700 |
-| Spent 10 s after it | 21% / 17% | 17% / 9% | 11% / 24% |
-| Spent 30 s after it | 32% / 28% | 42% / 29% | 38% / 39% |
-| Won, by the third that had spent least at 10 s | 48% ±6 (311) / 60% ±5 (311) | 78% ±5 (227) / 37% ±6 (227) |  |
-| Won, by the third that had spent most at 10 s | 41% ±5 (311) / 56% ±6 (311) | 49% ±7 (227) / 44% ±6 (227) |  |
-| Time from the first pass to its wins, median s | 66 / 84 | 19 / 30 |  |
+| Energy height at the first pass, m | 7336 / 4356 | 7314 / 5070 | 7970 / 4999 |
+| Spent 10 s after it | 22% / 16% | 18% / 8% | 28% / 21% |
+| Spent 30 s after it | 31% / 26% | 39% / 25% | 47% / 39% |
+| Won, by the third that had spent least at 10 s | 52% ±6 (317) / 55% ±5 (317) | 42% ±5 (326) / 61% ±5 (326) |  |
+| Won, by the third that had spent most at 10 s | 36% ±5 (317) / 56% ±5 (317) | 34% ±5 (326) / 64% ±5 (326) |  |
+| Time from the first pass to its wins, median s | 63 / 94 | 114 / 112 |  |
 
-Gun kills head-on, by either jet: rate pair v radius pair 17% ±2 (1,255), 1v1 60% ±13 (53), mixed pairs 29% ±4 (435). Over before a first pass: 1v1 32%, pairs 0%. Position gained in the pairs' fights with the two not both turning level, in neither row above: 1,632.
+Gun kills head-on, by either jet: rate pair v radius pair 20% ±2 (1,231), 1v1 96% ±1 (934), mixed pairs 24% ±2 (1,207). Over before a first pass: 1v1 0%, pairs 0%. Position gained in the pairs' fights with the two not both turning level, in neither row above: 1,558.
