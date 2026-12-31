@@ -220,6 +220,7 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
             Level = Cfg.Now.Level;
             bool strikes = false;
             if (w.Airfield != null)
@@ -854,6 +855,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
+            if (Foresight.Spin(mv) != 0) want = Foresight.Rolled(me.Up, f, Foresight.Spin(mv), c);
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 

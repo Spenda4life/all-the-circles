@@ -11,6 +11,14 @@ namespace AllTheCircles.Gens.P12
         public Cfg[] For;
         /// <summary>The same in a match of teams: <see cref="For"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
         public Cfg[] ForTeam;
+        /// <summary>
+        /// The numbers with an enemy on our tail (Tail.x): this set with those on top; null: the same as ever. So defence can be flown, and
+        /// evolved from a start with the enemy behind (ARENA_PERCH), without touching how the rest of the fight goes.
+        /// </summary>
+        public Cfg Tail;
+        public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
+        public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
+        public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>The Hard bot of the day it was frozen.</summary>
         public BotLevel Level = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
@@ -273,12 +281,38 @@ namespace AllTheCircles.Gens.P12
 
         public static AllTheCircles.Arena.IBot Make(int seed, AllTheCircles.Arena.Settings s)
         {
-            var all = s.Part(null).Fill(new Cfg());
+            var (common, tails) = Split(s.Part(null));
+            var all = common.Fill(new Cfg());
             all.For = new Cfg[4];
-            for (int i = 0; i < 4; i++) all.For[i] = s.Part(Pairings[i]).Fill(all.Copy());
+            for (int i = 0; i < 4; i++) all.For[i] = With(s.Part(Pairings[i]), all, tails);
             all.ForTeam = new Cfg[4];
-            for (int i = 0; i < 4; i++) all.ForTeam[i] = s.Part("T" + Pairings[i]).Fill(all.For[i].Copy());
+            for (int i = 0; i < 4; i++) all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.For[i], Both(tails, Split(s.Part(Pairings[i])).Item2));
             return new BotBrain(seed, all);
+        }
+
+        private const string TailKey = "Tail.";
+        /// <summary>A set's own numbers, and those for an enemy on the tail.</summary>
+        private static (AllTheCircles.Arena.Settings, AllTheCircles.Arena.Settings) Split(AllTheCircles.Arena.Settings s)
+        {
+            var a = new AllTheCircles.Arena.Settings(); var b = new AllTheCircles.Arena.Settings();
+            foreach (var (k, v) in s.Values) if (k.StartsWith(TailKey, System.StringComparison.Ordinal)) b.Values[k[TailKey.Length..]] = v; else a.Values[k] = v;
+            return (a, b);
+        }
+        private static AllTheCircles.Arena.Settings Both(AllTheCircles.Arena.Settings under, AllTheCircles.Arena.Settings over)
+        {
+            var a = new AllTheCircles.Arena.Settings();
+            foreach (var (k, v) in under.Values) a.Values[k] = v;
+            foreach (var (k, v) in over.Values) a.Values[k] = v;
+            return a;
+        }
+        private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings tails)
+        {
+            var (own, tail) = Split(s);
+            under = under.Copy(); under.Tail = null;
+            var c = own.Fill(under);
+            tail = Both(tails, tail);
+            if (tail.Values.Count > 0) c.Tail = tail.Fill(c.Copy());
+            return c;
         }
     }
 }
