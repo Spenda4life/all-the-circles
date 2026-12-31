@@ -282,7 +282,7 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 a.Clearance = a.Position.Y - Surface(a.Position);
-                if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f ? "went into the sea" : "hit the ground");
+                if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f || Terrain.RiverAt(a.Position.X, a.Position.Z) != null ? "went into the water" : "hit the ground");
                 UpdateSams(a, dt);
             }
 
