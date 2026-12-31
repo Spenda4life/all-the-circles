@@ -604,3 +604,7 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
   held to one side coming in (InWide 45 / 70) 14 / 10: shot from the side while slow. Bending toward them on the way out 12 to 16, shorter 20 to 30, OutTurn 70 41, OutSlow 0.65 37.5. OutBack, OutFar and InWide stay in the code, off.
 - In those passes (under 600 m, both noses within 35 deg) it fires 1,067 tenths of a second, the rate jet 985, for less than half the damage. From 450 to 600 m the rate jet's nose is within 4 deg 551 tenths, ours 365.
 - Aim and gun avoidance, 80 each: ShotAhead 0.15 / 0.3 (now) / 0.5: 41 / 39 / 21; ShotGain 5 (now 5.1) 41; WThreat 4 40; GunCone 4 31; OffGun 6 24; TurnGain 8 35. Nothing proven.
+- **Taken together they do work: tuned/z-aim2.txt** (Z0 plus 13 `XR.Fast.` aim, gun avoidance and re-attack numbers, 26 minutes of training, six of eight foes Y22). V Y22's rate jet, 320 fresh fights on the same seeds: Z0 35.2, z-aim2 **50.6** (+-5.5).
+  Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
+  All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
+  Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
