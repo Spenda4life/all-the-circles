@@ -14,7 +14,7 @@ pairs = (sys.argv[8] if len(sys.argv) > 8 else 'RX XR RR XX').split()
 jets = {'RR': 'RR', 'XX': 'XX', 'RX': 'R', 'XR': 'X', 'ALL': None}
 base = cur[:-4]
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned')
-GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17 G18 G19 G20'.split()  # oldest first; add each new one
+GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17 G18 G19 G20 G21'.split()  # oldest first; add each new one
 def mix():
     all_ = [f'P12@{here}/{g}.txt' for g in GENS]
     return ['Gen1', *all_[:-3], *all_[-3:-1] * 2, *all_[-1:] * 4]
@@ -35,7 +35,7 @@ while time.time() < end:
         new = base + '.new.txt'
         foes = [f if f != 'SELF' else f'{gen}@{old}' for f in pool.split()]
         few = foes  # with one fight a foe luck picks the winners (RX 69.6 -> 56.4), so train on a draw of them; the verdict is on all
-        if len(foes) > 12: few = [foes[-1]] * 2 + [f for f in dict.fromkeys(foes) if 'G20.' in f] + random.sample([f for f in dict.fromkeys(foes[:-1]) if 'G20.' not in f and f != foes[-1]], 4)
+        if len(foes) > 12: few = [foes[-1]] * 2 + [f for f in dict.fromkeys(foes) if 'G21.' in f] + random.sample([f for f in dict.fromkeys(foes[:-1]) if 'G21.' not in f and f != foes[-1]], 4)
         lines = [f'gen {gen}', f'start {old}', 'against ' + ' '.join(few), f'jets {jets[pair]}' if jets[pair] else '', 'people 16', f'seeds {max(4 if len(few) < 8 else 1, 28 // len(few) // (6 if pair == 'ALL' else 2))}', f'seed0 {seed}',
                  f'minutes {phase}', f'step {os.environ.get("LEAGUE_STEP") or random.choice([0.08, 0.11, 0.14])}', f'out {new}']
         ax = random.choice(axes.split(','))

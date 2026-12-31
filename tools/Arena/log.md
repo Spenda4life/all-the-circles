@@ -631,3 +631,7 @@ With ThreatFar 0 their gun counts from RX's own GunFar, now 542 m. **Counting it
 **RR, keeping its speed loses:** rate v rate is a slow scissors (both 0.4 to 0.7 x best). V G20's RR, 120 each, base 50.0: WEnergy 3 34.2, 8 40.4; SpeedWant 1.2 40.0, 1.3 37.1; DarkMost 0 17.5; WThreat 12 45.4. GunFar 600 with GunClose 5 looked like 55.8.
 23 RR numbers evolved 25 minutes from there (foes G20 x3, G19, G17, G15, S9, S6): 42.9 of 240 v G20, its start 46.4. So the 55.8 was luck. Nothing taken.
 **RX trained once more for the slip:** 15 numbers from Y22, 19 minutes, foes G15, G14, G17, Y21-far2, G20, G13n, S9. Worse: Y22 / it, 90 fresh fights each, SAM endings 0.15: mean of nine 74.8 / 68.8; G15 39 / 33, G14 54 / 41, G17 83 / 62, G18 82 / 80, Y21-far2 92 / 84, G20 86 / 82, G13n 84 / 77, G11 65 / 71, S9 89 / 90. Not taken: Y22 stands. (G17 at 83 here shows no slip; the 70 was 50 fights.)
+
+## 2026-12-31 19:30 UTC: G21 is on main (PR 328, 7f947af)
+Rate 21 (RX) and Radius 21 (XR), teams tuned for the goals. V G20 1v1 63.6 ±1.8 of 3,024, 2v2 56.4 ±3.1 of 1,008, 4v4 53.2 ±4.0 of 600; v all 20 earlier: 1v1 86 (G20 85), 2v2 71 (G20 72). Harness 2v2 56 / 58 / 41, 1v1 49. Faults: 1v1s take 5 minutes after the pass, the radius jet's early kill is gone (5 of 1,000 inside 30 s, 246 before), head-on gun kills in 2v2 28% (15).
+C1 on the drag trial: RX of Y22-two2, XR of d-mix2, teams of Y22-T21-drag: harness 2v2 69 / 65 / 33 of 300, 1v1 55 / 34 / 21.
