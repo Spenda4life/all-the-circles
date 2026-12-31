@@ -34,6 +34,8 @@ int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), fr
 string jets = Opt("jets", null), csv = Opt("csv", null);
 var terrain = Terrain.Shared;
 // ARENA_GUN=old: 25 hits kill at any range, a tight cone and no auto aim, as before 2026-12-30.
+// ARENA_TRICKS=1: the game as it is; otherwise no missile nose to nose inside 1 NM, for either side, so bots learn to fight for position (Michael, 2026-12-31).
+World.NoseToNose = Environment.GetEnvironmentVariable("ARENA_TRICKS") == "1" ? 0f : 1852f;
 if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = 4f; gun.FarRange = 1e6f; gun.SpreadRadians = gun.TightSpread = 0.0039f; gun.AimHelp = 0f; }
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }

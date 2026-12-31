@@ -32,6 +32,7 @@ namespace AllTheCircles.Arena
             int Against(Func<Result, int[]> of) => r.Select((x, i) => of(x)[1 - i % 2]).Sum();
             string Both(Func<Result, int[]> of) => $"{For(of)}:{Against(of)}";
             Console.WriteLine($"   kills by gun {Both(x => x.Guns)}  missile {Both(x => x.Missiles)} | lost to ground {Both(x => x.Crashes)}  SAM {Both(x => x.Sams)}  mid-air {Both(x => x.MidAirs)} (with a teammate {Both(x => x.OwnMidAirs)}) | missiles fired {Both(x => x.Shots)}  gun hits {Both(x => x.Hits)} | median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s");
+            Console.WriteLine($"   kills from behind {Both(x => x.Behind)}  side {Both(x => x.Side)}  nose to nose {Both(x => x.Front)}");
             string Pos(Func<Bout, bool, bool> of)
             {
                 float near = 0, off = 0, def = 0;
