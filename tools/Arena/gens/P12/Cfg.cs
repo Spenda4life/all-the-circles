@@ -22,6 +22,7 @@ namespace AllTheCircles.Gens.P12
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
+        public float TeamDodgeMiss = 0f;  // m: the same for a teammate, on top of the straight-line rule (TeamAvoidMiss), which misses two jets that turn onto one enemy (0: off)
         public float DodgeEarly = 0.15f;  // s before that last moment
         public float AloneDodgeMiss = 0f; // m: the same room in a free-for-all, if more: there are more jets to meet, and two that collide only help the rest
         public float MinClearance = 350f;
