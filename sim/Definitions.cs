@@ -383,6 +383,7 @@ namespace AllTheCircles.Sim
         public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
         public static float BotStickSpeed = 10f;    // half-throws a second a bot's thumb moves the stick at: a tenth of a second from the centre to the stop
         public static float BotButtonHold = 0.1f;   // s a bot's button stays as it is once pressed or let go
+        public const float BotBrakeOver = 3f;       // m/s too fast on the way to a fight or in formation when a bot taps the speed brake
         public static float BotDodgeLate = 60f;     // m of room more in a dodge of an enemy, for each second it is seen late
         public static float BotDodgeHand = 0.1f;     // s sooner that a dodge starts, for the time the stick takes to get there
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss

@@ -226,8 +226,9 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
             Level = Cfg.Now.Level;
-            bool strikes = false;
+            bool strikes = false, cruising = false;
             if (w.Airfield != null)
             {
                 target = AirfieldTarget(w, me, target);
@@ -257,7 +258,7 @@ namespace AllTheCircles.Gens.P12
             else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
             {
-                _lastChance = -1f; _extendUntil = 0f;
+                _lastChance = -1f; _extendUntil = 0f; cruising = true;
                 maxG = 4f;
                 if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
@@ -305,7 +306,7 @@ namespace AllTheCircles.Gens.P12
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
+                if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
@@ -733,7 +734,7 @@ namespace AllTheCircles.Gens.P12
                 float a = Cfg.Now.PassAngle * SimMath.Deg2Rad;
                 return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
             }
-            if (d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            if (d < Cfg.Now.PlanBehind && offNose < 1.57f && SimMath.Angle(target.Forward, -dir) > 1.57f || d < Cfg.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
@@ -847,6 +848,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         private readonly Foresight _ahead = new Foresight();
+        /// <summary>The move flown and when, for the Arena's counts (MoveCount.cs).</summary>
+        public Foresight.Move Flown { get; private set; }
+        public float FlownAt { get; private set; } = -1f;
 
         /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
@@ -854,6 +858,8 @@ namespace AllTheCircles.Gens.P12
             var c = Cfg.Now;
             SeeOthers(w, me, target);
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
+            if (c.PlanForce >= 0f && SimMath.Angle(target.Forward, -dir) > 1.57f) mv = (Foresight.Move)(int)c.PlanForce;
+            Flown = mv; FlownAt = w.Time;
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);
@@ -869,6 +875,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
+            if (Foresight.Spin(mv) != 0) want = Foresight.Rolled(me.Up, f, Foresight.Spin(mv), c);
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 

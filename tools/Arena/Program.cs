@@ -22,7 +22,9 @@ using AllTheCircles.Sim.Flight;
 //   Arena record A B ... [--seeds 100] [--jets R] --csv FILE                  every second of 1v1s among them, for learn.py (Recorder.cs)
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
 //   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
+//   Arena chased A B [--jets R] [--seeds 50]                               A starts with B already behind it: does it live, get out, turn it round (Chased.cs)
 //   Arena crashes A B [--jets XX] [--seeds 200] [--last 9]                  how A flies into the ground (Crashes.cs)
+//   Arena perch A B [--jets RR] [--seeds 50]                                A starts behind B: does it stay there and finish (Perch.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 //   Arena breed SPEC                                                        cross many bots, wild ones too (Breed.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
@@ -34,8 +36,8 @@ int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), fr
 string jets = Opt("jets", null), csv = Opt("csv", null);
 var terrain = Terrain.Shared;
 // ARENA_GUN=old: 25 hits kill at any range, a tight cone and no auto aim, as before 2026-12-30.
-// ARENA_TRICKS=1: the game as it is; otherwise no missile nose to nose inside 1 NM, for either side, so bots learn to fight for position (Michael, 2026-12-31).
-World.NoseToNose = Environment.GetEnvironmentVariable("ARENA_TRICKS") == "1" ? 0f : 1852f;
+// ARENA_NOSE=1852: no missile nose to nose inside that many metres, for either side. The game asks for the lock tone instead (PR 322, Michael 2026-12-31).
+World.NoseToNose = float.TryParse(Environment.GetEnvironmentVariable("ARENA_NOSE"), out var nose) ? nose : 0f;
 if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = 4f; gun.FarRange = 1e6f; gun.SpreadRadians = gun.TightSpread = 0.0039f; gun.AimHelp = 0f; }
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }
@@ -96,11 +98,16 @@ switch (a[0])
     case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
     case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
+    case "chasedpaths": Chased.Paths(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain); break; // the same starts: the defences flown best, as paths to draw
+    case "chased": Chased.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain, threads); break;
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
     case "path": PathOut.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "R", from, csv ?? "path.csv", terrain); break; // A B --jets X --from SEED --csv FILE: one fight's flight paths, to draw
     case "merge": Merge.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "R", seeds > 0 ? seeds : 100, from, terrain); break; // A B --jets R: the circles flown after each pass, who gains position, how it ends (Merge.cs)
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
+    case "perchtrace": Perch.Trace(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", from, a.Count > 3 ? int.Parse(a[3]) : 1, a.Count > 4 ? float.Parse(a[4]) : 1f, terrain); break; // A B kind(0-2) every(s)
+    case "moves": MoveCount.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets, seeds > 0 ? seeds : 50, from, terrain); break; // A B: which moves A flies, how often, and what each does to who is behind whom (MoveCount.cs)
+    case "perch": Perch.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets, seeds > 0 ? seeds : 50, from, terrain, threads); break; // A B: A starts behind B at 2,000, 3,000 and 4,500 ft: does it stay there and finish (Perch.cs)
     case "breed": return Breed.Run(a[1], terrain, threads);
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;

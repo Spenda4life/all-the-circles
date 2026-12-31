@@ -26,7 +26,7 @@ namespace AllTheCircles.Arena
 
         public static int Run(List<string> args, Terrain terrain, int threads)
         {
-            string gen = null, outFile = "best.txt", jets = null; int size = 1, people = 14, seeds = 12, seed0 = 10_000_000; double minutes = 10, step = 0.18;
+            string gen = null, outFile = "best.txt", jets = null; int size = 1, people = 14, seeds = 12, perch = 0, match = 1, seed0 = 10_000_000; double minutes = 10, step = 0.18;
             var foes = new List<Entrant>(); var axes = new List<Axis>(); var fixedSet = new Settings();
             foreach (var raw in File.ReadAllLines(args[0]))
             {
@@ -40,6 +40,7 @@ namespace AllTheCircles.Arena
                     case "against": foes.AddRange(p.Skip(1).Select(Entrant.Parse)); break;
                     case "size": size = (int)D(1); break;
                     case "jets": jets = p[1]; break;
+                    case "perch": perch = (int)D(1); match = p.Length > 2 ? (int)D(2) : 1; break; // starts behind (Perch.cs): this many pairs a seed and opponent, and whole matches beside them (1) or not (0); one pairing (jets) only
                     case "people": people = (int)D(1); break;
                     case "seeds": seeds = (int)D(1); break;
                     case "seed0": seed0 = (int)D(1); break;
@@ -53,7 +54,7 @@ namespace AllTheCircles.Arena
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
             // A pairing's own number starts from the common one, one for matches of teams from the pairing's.
-            string Common(string x) => x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
+            string Common(string x) => x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
             double Start(Axis x) { var name = x.Name; for (; ; name = Common(name)) { if (fixedSet.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); } }
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();
@@ -81,7 +82,10 @@ namespace AllTheCircles.Arena
                         for (int f = 0; f < foes.Count; f++)
                         {
                             // Each foe has seeds of its own: a foe named twice to weigh more would otherwise fly the very same fights twice.
-                            Card.Add(bouts, k < 0 ? null : Entrant.Of(gen, SetOf(u[k]), $"#{k}"), foes[f], seed0 + 1000 * f + round * seeds + s, size, jets);
+                            var me = Entrant.Of(gen, SetOf(u[k]), $"#{k}"); int seed = seed0 + 1000 * f + round * seeds + s;
+                            if (match > 0) Card.Add(bouts, me, foes[f], seed, size, jets);
+                            for (int q = 0; q < perch; q++)
+                                for (int seat = 0; seat < 2; seat++) bouts.Add(Perch.Of(me, foes[f], seed + 500_000 * (q + 1), (seed + q) % 3, seat, jets == "R" ? "RX" : jets == "X" ? "XR" : jets));
                             while (of.Count < bouts.Count) of.Add(k);
                         }
                 Score(null);
