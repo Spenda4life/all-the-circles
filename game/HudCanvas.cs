@@ -211,10 +211,9 @@ namespace AllTheCircles.Game
 
         private float Measure(Run r) => FontFor(r.Bold).GetStringSize(r.Text, HorizontalAlignment.Left, -1, r.Size).X;
 
-        /// <summary>Draws rich text in a rect. Unwrapped text may overflow the rect, like a HUD label.</summary>
-        protected void Text(Rect2 rect, string text, TextStyle st)
+        /// <summary>The text broken into the lines it takes in <paramref name="width"/>.</summary>
+        private List<List<Run>> Lay(string text, TextStyle st, float width)
         {
-            if (string.IsNullOrEmpty(text)) return;
             var lines = new List<List<Run>> { new List<Run>() };
             float x = 0;
             foreach (var run in Parse(text, st))
@@ -235,7 +234,7 @@ namespace AllTheCircles.Game
                         var piece = run; piece.Text = tok.Value;
                         bool space = string.IsNullOrWhiteSpace(tok.Value);
                         float w = Measure(piece);
-                        if (!space && x > 0 && x + w > rect.Size.X) { lines.Add(new List<Run>()); x = 0; }
+                        if (!space && x > 0 && x + w > width) { lines.Add(new List<Run>()); x = 0; }
                         if (space && x == 0) continue;
                         lines[lines.Count - 1].Add(piece);
                         x += w;
@@ -243,20 +242,36 @@ namespace AllTheCircles.Game
                 }
             }
 
-            float LineHeight(List<Run> line)
-            {
-                int size = st.Size;
-                foreach (var r in line) size = Math.Max(size, r.Size);
-                return _regular.GetHeight(size);
-            }
+            return lines;
+        }
 
+        private float LineHeight(List<Run> line, TextStyle st)
+        {
+            int size = st.Size;
+            foreach (var r in line) size = Math.Max(size, r.Size);
+            return _regular.GetHeight(size);
+        }
+
+        /// <summary>How tall <see cref="Text"/> draws it in a rect this wide.</summary>
+        protected float TextHeight(string text, TextStyle st, float width)
+        {
             float total = 0;
-            foreach (var line in lines) total += LineHeight(line);
+            foreach (var line in Lay(text, st, width)) total += LineHeight(line, st);
+            return total;
+        }
+
+        /// <summary>Draws rich text in a rect. Unwrapped text may overflow the rect, like a HUD label.</summary>
+        protected void Text(Rect2 rect, string text, TextStyle st)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            var lines = Lay(text, st, rect.Size.X);
+            float total = 0;
+            foreach (var line in lines) total += LineHeight(line, st);
             float y = st.VCenter ? rect.Position.Y + (rect.Size.Y - total) / 2f : rect.Position.Y;
 
             foreach (var line in lines)
             {
-                float lh = LineHeight(line);
+                float lh = LineHeight(line, st);
                 int maxSize = st.Size;
                 float lineW = 0;
                 foreach (var r in line) { lineW += Measure(r); maxSize = Math.Max(maxSize, r.Size); }

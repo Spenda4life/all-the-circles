@@ -120,15 +120,6 @@ namespace AllTheCircles.Sim.Net
 
         public void Dispose() => _socket.Dispose();
 
-        /// <summary>This PC's addresses on the local network, for the host to read out to friends.</summary>
-        public static List<string> LocalAddresses()
-        {
-            var list = new List<string>();
-            foreach (var (address, _) in Adapters())
-                if (!list.Contains(address.ToString())) list.Add(address.ToString());
-            return list;
-        }
-
         /// <summary>The broadcast address of each up, non-loopback IPv4 adapter that has a mask.</summary>
         public static List<IPAddress> AdapterBroadcasts()
         {

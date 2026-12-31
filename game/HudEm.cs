@@ -8,16 +8,16 @@ namespace AllTheCircles.Game
 {
     /// <summary>
     /// The energy-maneuverability diagram (<see cref="EmDiagram"/>): turn rate against airspeed with the lift limit, the g
-    /// limit, the lift with the limiter off, the sustained turn (Ps = 0), the corner and lines of constant radius. On the
+    /// limit, the sustained turn (Ps = 0), the corner and, in the background, lines of constant g and constant radius. On the
     /// menu for the picked jet; in the debrief for the followed jet, with a mark where it is now.
     /// </summary>
     public partial class Hud
     {
         private const float Knots = 1.94384f;
         private static readonly float[] EmRadii = { 0.15f * Conv.NauticalMile, 0.25f * Conv.NauticalMile, 0.5f * Conv.NauticalMile, Conv.NauticalMile }; // dashed radius lines
+        private static readonly float[] EmGs = { 2f, 4f, 6f, 8f }; // solid background g lines
         private static readonly Color LiftColour = new Color(0.45f, 0.75f, 1f);
         private static readonly Color GColour = new Color(1f, 0.45f, 0.35f);
-        private static readonly Color OverColour = new Color(1f, 0.75f, 0.3f);
         private readonly List<Vector2> _emLine = new List<Vector2>();
         private readonly EmDiagram _menuEm = new EmDiagram();
         private readonly EmDiagram _debriefEm = new EmDiagram();
@@ -31,7 +31,7 @@ namespace AllTheCircles.Game
             public List<Vector2> Trail; // (speed, rate) pairs, oldest first
         }
 
-        private const float JetTileHeight = 152f;
+        private const float JetTileHeight = 170f;
 
         /// <summary>The jet buttons, one per jet type: its shape from above, both to one scale, over its name.</summary>
         private void DrawJetButtons(float x, float y, float w)
@@ -44,7 +44,7 @@ namespace AllTheCircles.Game
                 bool picked = Root.PlayerJet == def.Type;
                 if (Button(r, "", _buttonCenter, picked)) Root.PlayerJet = def.Type;
                 DrawJetOutline(def.Look == JetLook.F16Model ? JetOutlines.F16 : JetOutlines.SuperHornet,
-                    new Vector2(r.GetCenter().X, r.Position.Y + 64 * _scale), 6.2f * _scale, picked ? Colors.White : new Color(0.75f, 0.8f, 0.85f));
+                    new Vector2(r.GetCenter().X, r.Position.Y + 72 * _scale), 6.6f * _scale, picked ? Colors.White : new Color(0.75f, 0.8f, 0.85f));
                 Text(R(r.Position.X, r.End.Y - 28 * _scale, tw, 24 * _scale), $"<b>{def.Name}</b>", _buttonCenter);
             }
         }
@@ -71,14 +71,6 @@ namespace AllTheCircles.Game
             jet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
             EmDiagram.For(jet.Body, _menuEm);
             DrawEmDiagram(r, _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
-        }
-
-        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them.</summary>
-        private void DrawJetChoice(float x, float y, float w, float diagramHeight)
-        {
-            DrawJetButtons(x, y, w);
-            y += (JetTileHeight + 8) * _scale;
-            DrawMenuEm(R(x, y, w, diagramHeight));
         }
 
         /// <summary>The followed jet's diagram, with where it is now and its last seconds. Returns the box drawn (empty: none).</summary>
@@ -153,12 +145,20 @@ namespace AllTheCircles.Game
                 Text(R(end.X - 56 * _scale, end.Y + (topSpeed <= endSpeed ? 0f : -14f * _scale), 56 * _scale, 14 * _scale), $"<color=#999999>{label}</color>", _small);
             }
 
+            // Constant g: solid, to tell them from the dashed radius lines, labelled where they come in at the top.
+            var gLine = new Color(1, 1, 1, 0.16f);
+            foreach (float g in EmGs)
+            {
+                EmCurve(em, p => EmDiagram.TurnRate(g, p.Speed), P, Inside, gLine, 1f, s => true);
+                float topSpeed = EmDiagram.TurnRate(g, 100f) * 100f / (maxDeg * SimMath.Deg2Rad); // rate x speed is the same all along the line
+                var top = P(topSpeed, maxDeg * SimMath.Deg2Rad);
+                Text(R(top.X - 21 * _scale, top.Y, 20 * _scale, 14 * _scale), $"<color=#999999>{g:0} g</color>", _small);
+            }
+
             // The lines. Lift and g limits are solid where they bound the envelope and faint past the corner.
             float corner = em.CornerSpeed;
             EmCurve(em, p => p.GLimit, P, Inside, new Color(GColour, 0.3f), 1f, s => s < corner);
             EmCurve(em, p => p.GLimit, P, Inside, GColour, 2f, s => s >= corner);
-            EmCurve(em, p => Math.Min(p.OverPull, p.GLimit), P, Inside, OverColour, 1.5f, s => s < corner, dashed: true);
-            EmCurve(em, p => Math.Min(p.Lift, p.OverG), P, Inside, OverColour, 1.5f, s => s >= corner, dashed: true);
             EmCurve(em, p => p.Lift, P, Inside, new Color(LiftColour, 0.3f), 1f, s => s > corner);
             EmCurve(em, p => p.Lift, P, Inside, LiftColour, 2f, s => s <= corner);
             EmCurve(em, p => p.Sustained, P, Inside, HudGreen, 2f, s => true);
@@ -197,12 +197,12 @@ namespace AllTheCircles.Game
                     $"<color=#888888>best sustained {em.SustainedRate * SimMath.Rad2Deg:0.0}°/s at {em.SustainedSpeed * Knots:0} kt · top {em.TopSpeed * Knots:0} kt · stall {em.StallSpeed * Knots:0} kt</color>", _small);
             Text(R(r.Position.X + pad, r.End.Y - 20 * _scale, r.Size.X - 2 * pad, 14 * _scale),
                 $"<color=#{LiftColour.ToHtml(false)}>lift limit</color>  <color=#{GColour.ToHtml(false)}>{em.MaxG:0.#} g limit</color>  " +
-                $"<color=#{OverColour.ToHtml(false)}>limiter off</color>  <color=#{HudGreen.ToHtml(false)}>sustained</color>  <color=#999999>radius</color>", _small);
+                $"<color=#{HudGreen.ToHtml(false)}>sustained</color>  <color=#999999>g and radius</color>", _small);
         }
 
         /// <summary>One line of the diagram over the speeds <paramref name="where"/> allows, broken where it is NaN or off the plot.</summary>
         private void EmCurve(EmDiagram em, Func<EmDiagram.Point, float> rate, Func<float, float, Vector2> at, Func<Vector2, bool> inside,
-                             Color colour, float width, Func<float, bool> where, bool dashed = false)
+                             Color colour, float width, Func<float, bool> where)
         {
             _emLine.Clear();
             void Flush()
@@ -211,7 +211,7 @@ namespace AllTheCircles.Game
                 {
                     // Segment by segment: a polyline this dense drew nothing in testing.
                     for (int i = 1; i < _emLine.Count; i++)
-                        if (!dashed || i / 3 % 2 == 0) DrawLine(_emLine[i - 1], _emLine[i], colour, width * _scale, true);
+                        DrawLine(_emLine[i - 1], _emLine[i], colour, width * _scale, true);
                 }
                 _emLine.Clear();
             }

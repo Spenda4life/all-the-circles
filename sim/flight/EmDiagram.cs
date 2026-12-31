@@ -6,8 +6,7 @@ namespace AllTheCircles.Sim.Flight
     /// <summary>
     /// A jet's energy-maneuverability diagram: level-turn rate against airspeed at one height and weight, worked out from the
     /// same airframe numbers and coefficients the flight model flies on (no flying needed, so it is cheap enough to redo every
-    /// frame). Four lines: the lift limit (the alpha limit's lift), the g limit, the lift limit with the limiter off (over-pull)
-    /// and the sustained turn on full burner (Ps = 0: thrust equals drag). Where the lift and g limits cross is the corner.
+    /// frame). Three lines: the lift limit (the alpha limit's lift), the g limit and the sustained turn on full burner (Ps = 0: thrust equals drag). Where the lift and g limits cross is the corner.
     /// Constant-radius lines are straight through the origin: rate = speed / radius. Level, coordinated turns, as the textbook
     /// chart; thrust is taken along the path and its share across it left out, as <see cref="FlightBody.BestTurnSpeed"/> does.
     /// </summary>
@@ -20,10 +19,6 @@ namespace AllTheCircles.Sim.Flight
             public float Lift;
             /// <summary>rad/s at the g limit.</summary>
             public float GLimit;
-            /// <summary>The same at the limiter-off g (<see cref="FlyByWire.OverG"/>), which the wing reaches only where it has the lift.</summary>
-            public float OverG;
-            /// <summary>rad/s at the best lift the limiter-off alpha range gives, ignoring the g limit.</summary>
-            public float OverPull;
             /// <summary>rad/s the burner can hold without losing speed or height; NaN where it can't hold level flight at all.</summary>
             public float Sustained;
 
@@ -84,9 +79,6 @@ namespace AllTheCircles.Sim.Flight
             d._weight = weight;
 
             float pull = b.PullLimit, clLimit = b.LiftCoefficient(pull);
-            float clOver = clLimit;
-            float overTop = Math.Max(fbw.OverAlpha, pull);
-            for (int i = 0; i <= 200; i++) clOver = Math.Max(clOver, b.LiftCoefficient(pull + (overTop - pull) * i / 200f));
 
             d.StallSpeed = MathF.Sqrt(2f * weight / (rho * frame.WingArea * Math.Max(clLimit, 0.01f)));
             d.CornerSpeed = MathF.Sqrt(2f * weight * fbw.MaxG / (rho * frame.WingArea * Math.Max(clLimit, 0.01f)));
@@ -96,14 +88,12 @@ namespace AllTheCircles.Sim.Flight
             for (float v = step; v <= maxSpeed + 1e-3f; v += step)
             {
                 float qs = 0.5f * rho * v * v * frame.WingArea;
-                float nLift = qs * clLimit / weight, nOver = qs * clOver / weight;
+                float nLift = qs * clLimit / weight;
                 var p = new Point
                 {
                     Speed = v,
                     Lift = nLift >= 1f ? TurnRate(nLift, v) : float.NaN,
                     GLimit = TurnRate(fbw.MaxG, v),
-                    OverG = TurnRate(fbw.MaxG * Math.Max(fbw.OverG, 1f), v),
-                    OverPull = nOver >= 1f ? TurnRate(nOver, v) : float.NaN,
                     Sustained = float.NaN,
                 };
                 float nSus = SustainedG(b, v, qs, weight, v / sound);

@@ -114,7 +114,7 @@ try {
 
 **Already have it?** Start the game and it updates itself: say Yes when Windows asks. On 0.4.0, click **Update to version $Version** on the menu.
 
-**Play together:** everyone installs the same version (the menu shows it in the corner). One player picks **Host online game**, the others **Join online game**. Over the internet the host forwards UDP port 47800 on their router.
+**Play together:** everyone installs the same version (the menu shows it under the title). One player picks **Host**, the others **Join**. Over the internet the host forwards UDP port 47800 on their router.
 
 Build ``$commit``.
 

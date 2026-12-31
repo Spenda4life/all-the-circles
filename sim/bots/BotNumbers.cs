@@ -269,8 +269,10 @@ namespace AllTheCircles.Sim
                 string own = Pairings[i];
                 (all.ForDuel[i] = all.Copy()).Set(own);
                 (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
-                all.ForDuel[i].AddTail(own);
-                all.ForTeam[i].AddTail(own, "T" + own);
+                all.ForDuel[i].Tail = all.ForDuel[i].With(OnTail, own);
+                all.ForTeam[i].Tail = all.ForTeam[i].With(OnTail, own, "T" + own);
+                all.ForDuel[i].Fast = all.ForDuel[i].With(FastFoe, own);
+                all.ForTeam[i].Fast = all.ForTeam[i].With(FastFoe, "T" + own);
             }
             return all;
         }
@@ -286,17 +288,17 @@ namespace AllTheCircles.Sim
             return rows.ToArray();
         }
 
-        private const string OnTail = "Tail.";
-        /// <summary>This set for an enemy on the tail: the same with the numbers under these prefixes and Tail. on top, if there are any.</summary>
-        private void AddTail(params string[] prefixes)
+        private const string OnTail = "Tail.", FastFoe = "Fast.";
+        /// <summary>This set with the numbers for this case (<see cref="OnTail"/>, <see cref="FastFoe"/>) under these prefixes on top; null: there are none.</summary>
+        private BotNumbers With(string which, params string[] prefixes)
         {
-            var t = Copy(); bool any = false;
-            foreach (var p in prefixes) any |= t.Set(p, true);
-            if (any) Tail = t;
+            var t = Copy(); t.Tail = null; bool any = false;
+            foreach (var p in prefixes) any |= t.Set(p, which);
+            return any ? t : null;
         }
 
-        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for an enemy on the tail; false: there are none.</summary>
-        private bool Set(string prefix, bool tail = false)
+        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for one case; false: there are none.</summary>
+        private bool Set(string prefix, string which = null)
         {
             bool any = false;
             foreach (var (name, value) in Evolved)
@@ -305,10 +307,11 @@ namespace AllTheCircles.Sim
                 string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
                 if (own != prefix) continue;
                 string rest = own == null ? name : name[(dot + 1)..];
-                if (rest.StartsWith(OnTail, StringComparison.Ordinal) != tail) continue;
+                string of = rest.StartsWith(OnTail, StringComparison.Ordinal) ? OnTail : rest.StartsWith(FastFoe, StringComparison.Ordinal) ? FastFoe : null;
+                if (of != which) continue;
                 any = true;
                 object at = this;
-                var parts = (tail ? rest[OnTail.Length..] : rest).Split('.');
+                var parts = (of == null ? rest : rest[of.Length..]).Split('.');
                 for (int i = 0; i < parts.Length; i++)
                 {
                     var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");

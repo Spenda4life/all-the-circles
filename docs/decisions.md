@@ -2918,7 +2918,7 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **What came in.** Trained on main as it stands (lock tone to fire, controller limits, 0.25 s reaction) against all 19 earlier generations. New in its code:
 - **Attack:** behind an enemy it slows down in time not to fly past (`CloseTime`), and in radius v radius weighs flying to the spot behind the turning jet, with a high and a low yo-yo (`PlanTrail`).
 - **Defense:** a second set of numbers with an enemy on the tail (`Tail.`), in rate v rate. Before, it switched its look ahead off just then.
-- **Merge:** the radius jet plans each pass after the first (`MergePlan.cs`); the rate jet plans them all.
+- **Merge:** each jet plans its passes after the first, the radius jet from 30 s and the rate jet from 14 s after it (`MergePlan.cs`, `MergeAfter`).
 - **Cutting across:** a slower jet turning at the same rate settles about 950 m behind a faster one and never gets into gun range, however long both hold it. Stuck there, the radius jet now flies straight across the circle (`CutAcross.cs`).
 - **Teams:** against rate jets only, radius jets come in 3 km high and 3 km to one side. They know the enemy's jet types from the start.
 
@@ -2974,14 +2974,66 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
 - **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
 
-## Fast, hard turns cost speed (2026-12-31, a version for the owner to fly)
+## 2026-12-31: A generation for each jet, Rate 21 and Radius 21
 
-**Owner's ask.** What do 21 generations of bots say about flaws in the flight model or the rules? They fly where a full pull is free: at 8,000 ft on the burner the rate jet gained speed at 10.5 g from 556 kt, the radius jet at 6.5 g from 381 kt.
+**Owner.** "Each bot, each generation should be specific to its jet. It should be training for its specific jet. So there shouldn't necessarily just be like one generation. There should be a rate generation and a radius generation." And the balance benchmark at all its goals: rate pairs win 50% of 2v2s, rate jets make 70% of the position gains in two-circle turns and 30% in one-circle.
+
+**What came in.** Hard flies Rate 21 in a rate jet and Radius 21 in a radius jet. Generations 1 to 20 stay common to both. The bots were trained on the map before this and finished on the new one.
+- **Radius 21 closes in.** Its look ahead counted a gun shot from 768 m, but bullets end at 610 m, so it sat behind a rate jet just out of reach. Now it values a spot about 340 m behind.
+- **Radius 21 reads the enemy** (`ReadFoe.cs`). From 3 s after the first pass it watches the enemy's speed. One still above its best turn speed kept its energy: the radius jet changes to a second set of numbers (`Fast.`), and when slow without a shot it flies out straight, gets its speed back and comes in again (`Reattack.cs`). One that slowed is pressed as before.
+- **Rate 21 keeps its speed:** energy and staying out of the enemy's gun weigh more than twice as much as before.
+- **Teams:** a jet goes for the enemy that looks easiest a few seconds ahead, but only if its nose points away; radius jets in full, rate jets about half as much. At most one missile a team is in the air at one enemy.
+- A bot that respawns forgets the pass and the cut it was planning.
 
 **Calls (agent).**
-- **Drag due to lift that grows with Mach⁴** (`Airframe.FastTurnDrag`). The air over a wing that lifts hard passes the speed of sound well before the jet does, and the shock costs drag. It leaves slow turns, acceleration and top speed alone. More `InducedDrag` would make slow turns dear too, and less thrust would undo what the owner picked for each jet.
-- **0.05 for the rate jet, 1.0 for the radius jet.** Seven pairs were flown in 2v2 with two generations of bots. 0.08 or more on the rate jet lost it most fights with today's Hard bots. The radius jet pays far more: it is meant to spend its speed early, the rate jet to stay fast.
-- **The bots' look ahead counts it** (`JetSense`), so they see what a pull costs, as before.
-- **The Hard bots here are retrained on it** (branch `bots-fast-drag`, `tuned/Y22-T21-drag.txt`). Rate pair v radius pair in 2v2, 1,000 fights, benchmark seeds, wins / two-circle / one-circle: generation 20 49 / 39 / 48, these 67 / 62 / 33 (goals 50 / 70 / 30). Most of that is the bots: with them and no extra drag it is 76 / 62 / 41 (400 fights). 0.1 on the rate jet gives 54 / 52 / 31, 0.15 gives 41 / 37 / 33 (400 each).
+- **2v2 flies for the goals, not for the most wins.** A rate pair that flies Rate 21's 1v1 way in teams wins about 70% against every radius pair the campaign could train (four trainings, about 45 changes by hand). That breaks the 50% goal, so it stays out until the jets are rebalanced.
+- **The radius jet's team flying is generation 17's.** Newer numbers had both jets fly the two circles alike. Against generations 15 to 20 the old ones cost about 2 wins in 100, and the split comes back.
+- Rate v rate and radius v radius stay generation 20's: seven trainings found nothing better against all generations.
 
-Protocol 73, replay 55: both ends must fly the same jet.
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Against generation 20 | Wins |
+|---|---|
+| Rate 21 v its radius jet, 1v1 | 92% of 756 |
+| Radius 21 v its rate jet, 1v1 | 90% of 756 |
+| All four 1v1 pairings (two are unchanged) | 63.6 ±1.8 of 3,024 |
+| 2v2 | 56.4 ±3.1 of 1,008 |
+| 4v4 | 53.2 ±4.0 of 600 |
+| Generation 1, 1v1 | 98.7 of 600 |
+
+In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 305, generation 20's 334 : 253 : 293. Against all 20 earlier generations (56 fights a foe in 1v1, 40 in 2v2) it wins 86% of 1v1s, generation 20 85%, and 71% of 2v2s, generation 20 72%: the step is against the newest bots, not the old ones. In the game's code it flies the same fights as in the campaign: 72 of 72.
+
+| In the game, Hard in every seat (goal) | Generation 20 | Rate 21, Radius 21 |
+|---|---|---|
+| `balance 1000`, rate pair v radius pair: won by the rate pair (50) | 55% | 56% |
+| the same: position gained in two-circle turns, rate jets' share (70) | 43% | 58% |
+| the same: position gained in one-circle turns, rate jets' share (30) | 46% | 41% |
+| `balance 1000`, 1v1: won by the rate jet | 63% | 49% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 (generation 20 on the old map) | 3 / 25 / 55% | 7 / 25 / 53% |
+| `airfield 60`: base destroyed (the same) | 0 / 20 / 50% | 0 / 17 / 50% |
+| `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 (the same) | 100 / 98 / 92% | 100 / 88 / 98% |
+
+**Known faults.**
+- SAM sites end about 1 in 6 1v1s with the same bots in both (generation 20: 1 in 5), and 1v1s are long: the rate jet's wins come a median of 316 s after the first pass, the radius jet's 344 s. The radius jet's quick kill is gone (5 of 1,000 1v1s end within 30 s of the pass, with generation 20 it was 246).
+- 3.5 in 100 1v1s against generation 20 end in a collision.
+- The two-circle goal is not met. Bots alone don't get there on these jets.
+
+## The EM diagram: g lines in, limiter off out (2026-12-31)
+
+**Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
+
+**Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
+
+## 2026-12-31: One main menu for local and online play
+
+**Decision (owner), from drawn layouts.** Settings, Quit and Debrief last match leave the main screen for the Esc menu, beside Keybinds and Send feedback. The left side is one box with **Local | Host | Join** over **Dogfight | Attack and Defend | Free for All**, a row that follows the mode (teams, or 3 to 8 jets) and the bots, then the jets, the EM diagram and the button. It stays the same on all three; only the right side changes, from the how-to-play pictures to the online parts. The button says FLY everywhere and sits under the EM diagram. No tile for friends on the network on the Host page: they appear under the teams.
+
+**Agent's calls.**
+
+- **Picking Host opens the game at once,** so friends can come in while the host still picks. Leaving it with friends in asks once more ("Stop hosting?").
+- **After joining, mode, teams and bots show the host's picks, greyed out.** FLY says what it waits for.
+- **On Join, clicking a game goes in,** and FLY takes the typed address, or else the game lit green.
+- **The PC's own network address is no longer shown:** games on the same network list themselves.
+- **A Menu (Esc) button** top right, or nobody would find Settings and Quit with the mouse.
+
+`game/HudMenu.cs` draws all of it.
