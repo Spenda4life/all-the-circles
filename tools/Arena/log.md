@@ -532,3 +532,15 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
 - **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
 - **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
+
+## The 1v1 rate jet in team fights (bots-teams, 2026-12-31): tuned/Y22-T21.txt and Y22-T22.txt
+
+T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
+
+- T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe).
+- The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
+- **Price: the rate pair beats the radius pair 70 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
+
+`style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
