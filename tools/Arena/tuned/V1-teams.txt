@@ -1,5 +1,4 @@
 # V0 without the close nose to nose missile (NoseToNose)
-NoseToNose=1852
 BotAvoidMiss=21
 BotAvoidTime=0.76
 BotShotSlow=0.32630718

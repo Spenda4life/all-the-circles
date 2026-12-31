@@ -13,7 +13,6 @@ LagTime=0.75484866
 Level.GunCone=2.0212278
 Level.PressOn=20.408436
 MinClearance=201.71646
-NoseToNose=1852
 OwnCommit=15546.366
 OwnHighRadius=500
 OwnHighRate=500
