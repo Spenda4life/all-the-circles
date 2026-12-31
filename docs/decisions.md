@@ -2918,7 +2918,7 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **What came in.** Trained on main as it stands (lock tone to fire, controller limits, 0.25 s reaction) against all 19 earlier generations. New in its code:
 - **Attack:** behind an enemy it slows down in time not to fly past (`CloseTime`), and in radius v radius weighs flying to the spot behind the turning jet, with a high and a low yo-yo (`PlanTrail`).
 - **Defense:** a second set of numbers with an enemy on the tail (`Tail.`), in rate v rate. Before, it switched its look ahead off just then.
-- **Merge:** the radius jet plans each pass after the first (`MergePlan.cs`); the rate jet plans them all.
+- **Merge:** each jet plans its passes after the first, the radius jet from 30 s and the rate jet from 14 s after it (`MergePlan.cs`, `MergeAfter`).
 - **Cutting across:** a slower jet turning at the same rate settles about 950 m behind a faster one and never gets into gun range, however long both hold it. Stuck there, the radius jet now flies straight across the circle (`CutAcross.cs`).
 - **Teams:** against rate jets only, radius jets come in 3 km high and 3 km to one side. They know the enemy's jet types from the start.
 
@@ -2973,6 +2973,50 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
 - **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
 - **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
+
+## 2026-12-31: A generation for each jet, Rate 21 and Radius 21
+
+**Owner.** "Each bot, each generation should be specific to its jet. It should be training for its specific jet. So there shouldn't necessarily just be like one generation. There should be a rate generation and a radius generation." And the balance benchmark at all its goals: rate pairs win 50% of 2v2s, rate jets make 70% of the position gains in two-circle turns and 30% in one-circle.
+
+**What came in.** Hard flies Rate 21 in a rate jet and Radius 21 in a radius jet. Generations 1 to 20 stay common to both. The bots were trained on the map before this and finished on the new one.
+- **Radius 21 closes in.** Its look ahead counted a gun shot from 768 m, but bullets end at 610 m, so it sat behind a rate jet just out of reach. Now it values a spot about 340 m behind.
+- **Radius 21 reads the enemy** (`ReadFoe.cs`). From 3 s after the first pass it watches the enemy's speed. One still above its best turn speed kept its energy: the radius jet changes to a second set of numbers (`Fast.`), and when slow without a shot it flies out straight, gets its speed back and comes in again (`Reattack.cs`). One that slowed is pressed as before.
+- **Rate 21 keeps its speed:** energy and staying out of the enemy's gun weigh more than twice as much as before.
+- **Teams:** a jet goes for the enemy that looks easiest a few seconds ahead, but only if its nose points away; radius jets in full, rate jets about half as much. At most one missile a team is in the air at one enemy.
+- A bot that respawns forgets the pass and the cut it was planning.
+
+**Calls (agent).**
+- **2v2 flies for the goals, not for the most wins.** A rate pair that flies Rate 21's 1v1 way in teams wins about 70% against every radius pair the campaign could train (four trainings, about 45 changes by hand). That breaks the 50% goal, so it stays out until the jets are rebalanced.
+- **The radius jet's team flying is generation 17's.** Newer numbers had both jets fly the two circles alike. Against generations 15 to 20 the old ones cost about 2 wins in 100, and the split comes back.
+- Rate v rate and radius v radius stay generation 20's: seven trainings found nothing better against all generations.
+
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Against generation 20 | Wins |
+|---|---|
+| Rate 21 v its radius jet, 1v1 | 92% of 756 |
+| Radius 21 v its rate jet, 1v1 | 90% of 756 |
+| All four 1v1 pairings (two are unchanged) | 63.6 ±1.8 of 3,024 |
+| 2v2 | 56.4 ±3.1 of 1,008 |
+| 4v4 | 53.2 ±4.0 of 600 |
+| Generation 1, 1v1 | 98.7 of 600 |
+
+In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 305, generation 20's 334 : 253 : 293. Against all 20 earlier generations (56 fights a foe in 1v1, 40 in 2v2) it wins 86% of 1v1s, generation 20 85%, and 71% of 2v2s, generation 20 72%: the step is against the newest bots, not the old ones. In the game's code it flies the same fights as in the campaign: 72 of 72.
+
+| In the game, Hard in every seat (goal) | Generation 20 | Rate 21, Radius 21 |
+|---|---|---|
+| `balance 1000`, rate pair v radius pair: won by the rate pair (50) | 55% | 56% |
+| the same: position gained in two-circle turns, rate jets' share (70) | 43% | 58% |
+| the same: position gained in one-circle turns, rate jets' share (30) | 46% | 41% |
+| `balance 1000`, 1v1: won by the rate jet | 63% | 49% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 (generation 20 on the old map) | 3 / 25 / 55% | 7 / 25 / 53% |
+| `airfield 60`: base destroyed (the same) | 0 / 20 / 50% | 0 / 17 / 50% |
+| `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 (the same) | 100 / 98 / 92% | 100 / 88 / 98% |
+
+**Known faults.**
+- SAM sites end about 1 in 6 1v1s with the same bots in both (generation 20: 1 in 5), and 1v1s are long: the rate jet's wins come a median of 316 s after the first pass, the radius jet's 344 s. The radius jet's quick kill is gone (5 of 1,000 1v1s end within 30 s of the pass, with generation 20 it was 246).
+- 3.5 in 100 1v1s against generation 20 end in a collision.
+- The two-circle goal is not met. Bots alone don't get there on these jets.
 
 ## The EM diagram: g lines in, limiter off out (2026-12-31)
 
