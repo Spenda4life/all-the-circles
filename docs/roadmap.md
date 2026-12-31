@@ -176,12 +176,13 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
-- [x] Hard bots from the bot campaign (since 2026-12-31 a generation for each jet, Rate 21 and Radius 21), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [x] Hard bots from the bot campaign (since 2026-12-31 a generation for each jet, Rate 22 and Radius 21), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
 - [x] Hard bots: the rate jet beat the radius jet 86 to 14 with the same bot in both, mostly in the head-on gun pass; with generation 19 it wins 56% of 1v1s and 46% of 2v2s
 - [x] Hard bots' 1v1s were short missile duels; with the lock tone rule and generation 20 none ends before the first pass and more kills come from behind than from ahead
 - [x] Hard bots: the rate jet beat the radius jet in 63% of 1v1s; with Rate 21 and Radius 21 it wins 49%
 - [ ] Hard bots' 1v1s are long (median about 5 minutes after the first pass), and the radius jet no longer gets its quick kill in the first turn
-- [x] Hard attackers bomb the base again: it goes down in 17% of 2v2 rounds and 50% of 4v4 rounds (Rate 21 and Radius 21)
+- [x] Hard attackers bomb the base again: it goes down in 12% of 2v2 rounds and 35% of 4v4 rounds (Rate 22 and Radius 21)
+- [ ] 2v2: Hard's rate pair wins 73% against its radius pair (goal 50%); the jets are to even it out, not the bots (owner, 2026-12-31)
 - [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 7%, with Rate 21 and Radius 21)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
