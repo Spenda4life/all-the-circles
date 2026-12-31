@@ -82,7 +82,8 @@ namespace AllTheCircles.Game
 
         public override void _Process(double delta)
         {
-            RenderingServer.RenderLoopEnabled = _time > WarmUp - 0.3f; // drawing is slow without a graphics card
+            RenderingServer.RenderLoopEnabled = _world.Painted && _time > WarmUp - 0.3f; // drawing is slow without a graphics card
+            if (!_world.Painted) { _world.Follow(_cam, GVec3.Zero); return; }
             float dt = Mathf.Min((float)delta, 0.1f);
             _time += dt;
             for (_acc += dt; _acc >= SimConfig.Dt - 1e-5f; _acc -= SimConfig.Dt) _sim.Tick(SimConfig.Dt);
