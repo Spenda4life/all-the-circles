@@ -156,7 +156,7 @@ namespace AllTheCircles.Arena
 
     public static class Flier
     {
-        public static float Longest = 1800f;
+        public static float Longest = float.TryParse(Environment.GetEnvironmentVariable("ARENA_LONGEST"), NumberStyles.Float, CultureInfo.InvariantCulture, out var most) ? most : 1800f; // set only to evolve faster: a fight cut off is a draw
 
         public static World Build(Bout b, Terrain terrain)
         {

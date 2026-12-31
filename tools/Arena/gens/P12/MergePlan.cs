@@ -9,10 +9,11 @@ namespace AllTheCircles.Gens.P12
         // The merge (MergePlan.cs): a plan for the pass and the whole turn after it, thought through to the next time the noses meet. 0: none, as before.
         public float MergeFrom = 0f;      // m: plans the pass from here on
         public float MergeAngle = 35f;    // deg off the nose it may hold them on the way in, for turning room to a side
-        public float MergeLead = 1.5f;    // s before the pass it may start the turn, or twice that
-        public float MergeAhead = 14f, MergeEvery = 0.5f; // s: how far it thinks, how often
+        public float MergeLead = 1.5f;    // s before the pass it may start the turn
+        public float MergeAhead = 14f, MergeEvery = 0.8f; // s: how far it thinks, how often
         public float MergeEdge = 50f;     // deg: one nose this much nearer than the other: the merge is over, the look ahead takes it from there
         public float MergeOnto = 45f;     // deg: the nose this near them in the turn: pull it on
+        public float MergeBehind = 60f;   // deg: with their nose up to this far off us it is still a pass to plan: more, and the turn onto a tail we have half won is planned too
         public float MergeNear = 2000f;   // m: angles count half this far away
         public float MergeGun = 1f, MergeThreat = 2f, MergeMute = 60f; // what a gun on them, and theirs on us, is worth; ours counts for nothing nose to nose inside MergeMute deg
         public float MergeEnergy = 0.2f, MergeSpeed = 0.5f, MergeWant = 0.8f; // ending with more height and speed than they; ending slower than MergeWant x best turn speed
@@ -28,7 +29,7 @@ namespace AllTheCircles.Gens.P12
     public sealed partial class Foresight
     {
         private struct Plan { public int In; public float Lead; public Vector3 N; public int Way; public float Tilt; public bool Hold; }
-        private static readonly float[] Tilts = { -0.45f, 0.1f, 0.6f, 1.1f };
+        private static readonly float[] Tilts = { -0.4f, 0.25f, 0.9f };
         private Plan _plan; private bool _turning; private float _mergeNext, _mergeSince = -100f; private int _mergeFoe = -1; private bool _merging;
         /// <summary>The merge plan's way, for the next <see cref="Pick"/>; zero: none.</summary>
         public Vector3 Guide;
@@ -41,14 +42,14 @@ namespace AllTheCircles.Gens.P12
             Vector3 to = foe.Position - me.Position; float d = Math.Max(to.Length(), 1f); Vector3 dir = to / d;
             float a = SimMath.Angle(me.Forward, dir), b = SimMath.Angle(foe.Forward, -dir), closing = Vector3.Dot(me.Velocity - foe.Velocity, dir);
             if (_mergeFoe != foe.Id) { _merging = false; _mergeFoe = foe.Id; }
-            bool nose = a < 1f && b < 1f && closing > 100f && d < c.MergeFrom;
+            bool nose = a < 1.2f && b < c.MergeBehind * SimMath.Deg2Rad && closing > 100f && d < c.MergeFrom;
             if (!_merging)
             {
                 if (!nose || d < closing * 0.8f) return false;
                 _merging = true; _turning = false; _mergeSince = w.Time; _mergeNext = 0f; _plan = default;
             }
             if (_turning ? Math.Abs(a - b) > c.MergeEdge * SimMath.Deg2Rad || a < c.MergeOnto * SimMath.Deg2Rad && closing < 0f == false && w.Time - _mergeSince > 3f || w.Time - _mergeSince > c.MergeAhead
-                         : d > c.MergeFrom * 1.2f || closing < 50f || Math.Abs(a - b) > 1.4f) { _merging = false; return false; }
+                         : d > c.MergeFrom * 1.2f || closing < 50f || a > 1.5f || b > (c.MergeBehind + 15f) * SimMath.Deg2Rad) { _merging = false; return false; }
             if (w.Time >= _mergeNext) { _mergeNext = w.Time + c.MergeEvery; Think(w, me, foe, c); }
             if (!_turning && d / Math.Max(closing, 1f) <= _plan.Lead) { _turning = true; _mergeSince = w.Time; _plan.N = Normal(SimMath.SafeNormalize(me.Velocity, me.Forward), _plan.Way, _plan.Tilt); }
             if (_turning) { want = Vector3.Cross(_plan.N, SimMath.SafeNormalize(me.Velocity, me.Forward)); pull = true; hold = _plan.Hold; }
@@ -72,7 +73,7 @@ namespace AllTheCircles.Gens.P12
 
         private void Think(World w, Aircraft me, Aircraft foe, Cfg c)
         {
-            const float dt = 0.3f;
+            const float dt = 0.4f;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             int steps = Math.Min(64, (int)(c.MergeAhead / dt));
             for (int r = 0; r < 2; r++) // the enemy turning away level to its right and its left at the pass, then back onto us: its own turn doesn't depend on ours
@@ -91,7 +92,7 @@ namespace AllTheCircles.Gens.P12
                 if (_turning)
                     for (int h = 0; h < 2; h++) Try(new Plan { N = Normal(m0.F, way, tilt), Way = way, Tilt = tilt, Hold = h == 1 }, true);
                 else
-                    for (int side = c.MergeAngle > 0f ? -1 : 0; side <= (c.MergeAngle > 0f ? 1 : 0); side++) for (int l = 0; l < 3; l++) Try(new Plan { In = side, Lead = l * c.MergeLead + 0.1f, Way = way, Tilt = tilt }, false);
+                    for (int side = c.MergeAngle > 0f ? -1 : 0; side <= (c.MergeAngle > 0f ? 1 : 0); side++) for (int l = 0; l < 2; l++) Try(new Plan { In = side, Lead = l * c.MergeLead + 0.1f, Way = way, Tilt = tilt }, false);
             }
             _plan = best;
             void Try(Plan p, bool turning) { float v = Worth(w, m0, f0, p, turning, steps, dt, c); if (v > top) { top = v; best = p; } }
@@ -113,10 +114,10 @@ namespace AllTheCircles.Gens.P12
                 float closing = Vector3.Dot(me.V - foe.V, dir);
                 if (!turning && d / Math.Max(closing, 1f) <= p.Lead + dt * 0.5f) { turning = true; p.N = Normal(me.F, p.Way, p.Tilt); }
                 if (!turning) me.Toward(Way(dir, p.In, c), me.Jet.MaxG, me.Speed < me.Best * c.BurnBelow, dt);
-                else if (onto || turned++ > 6 && Vector3.Dot(me.F, dir) > MathF.Cos(c.MergeOnto * SimMath.Deg2Rad)) { onto = true; me.Toward(SimMath.SafeNormalize(to + foe.V * Math.Min(d / 1000f, 2f) * 0.5f, dir), me.Jet.MaxG, me.Speed < me.Best * c.BurnBelow, dt); }
+                else if (onto || turned++ > 4 && Vector3.Dot(me.F, dir) > MathF.Cos(c.MergeOnto * SimMath.Deg2Rad)) { onto = true; me.Toward(SimMath.SafeNormalize(to + foe.V * Math.Min(d / 1000f, 2f) * 0.5f, dir), me.Jet.MaxG, me.Speed < me.Best * c.BurnBelow, dt); }
                 else me.Pull(Vector3.Cross(p.N, me.F), p.Hold ? Held(me) : me.Jet.MaxG, p.Hold || me.Speed < me.Best * c.BurnBelow, dt);
                 if (path != null) foe = path[i]; else foe.Toward(SimMath.SafeNormalize(-to + me.V * Math.Min(d / 1000f, 2f) * 0.5f, foe.F), foe.Jet.MaxG, foe.Speed < foe.Best, dt);
-                if (i % 5 == 4) ground = Eyes.Ground(w, me.P);
+                if (i % 4 == 3) ground = Eyes.Ground(w, me.P);
                 worst = Math.Min(worst, me.P.Y + me.V.Y * 1.5f - ground);
                 to = foe.P - me.P; d = Math.Max(to.Length(), 1f); dir = to / d;
                 Vector3 mine = me.Nose, theirs = foe.Nose;
