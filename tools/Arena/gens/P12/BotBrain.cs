@@ -198,6 +198,8 @@ namespace AllTheCircles.Gens.P12
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
             if (mine || _cutFoe == who.Id) _cutFoe = -1;
+            if (mine || _readFoe == who.Id) _readFoe = -1;
+            if (mine || _outFoe == who.Id) _outFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
@@ -227,7 +229,8 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
+            bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -297,7 +300,7 @@ namespace AllTheCircles.Gens.P12
             }
             _over = false;
             if (Cfg.DarkPays > 0f && _dark >= Cfg.DarkStop) input.OverPull = false;
-            bool brake = _brake; _brake = false;
+            bool brake = _brake || !_diving && me.Incoming == null && Arriving(me, target); _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
             if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
@@ -572,6 +575,7 @@ namespace AllTheCircles.Gens.P12
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
+            if (_pointing && Cfg.Now.PointFire > 0f && me.Lock >= Cfg.Now.PointFire) return true;
             float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
             if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
@@ -728,6 +732,12 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
+            if (Cfg.Now.PointFrom > 0f && Point(w, me, target, lead, d, dir, out Vector3 point))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = SimMath.Angle(me.Forward, point) > 0.03f; _deep = true;
+                return point;
+            }
             if (Cfg.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
