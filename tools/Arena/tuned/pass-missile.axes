@@ -1,0 +1,18 @@
+# the pass (pass.axes) and how far out the close missile goes, together: what decides rate v radius on the new rules (evolve-rx)
+GunRange 450 620
+SnapRange 300 1300
+ShotRange 500 2500
+PlanShot 2 30 log
+Level.GunCone 1 12
+GunWide 1.5 20 log
+WGun 0.5 25 log
+PlanRange 1000 9000 log
+PlanBrake 0 1.2
+TurnGain 1 6 log
+RollGain 1.5 10 log
+ShotGain 1 6 log
+ShotRoll 1 8 log
+ShotAhead 0 1.5
+ShotBank 0.1 1.5
+ShotBankTime 0.2 1.5
+@.PointBlank 700 1700 log
