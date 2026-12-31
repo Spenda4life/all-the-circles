@@ -524,3 +524,13 @@ RX over 18 foes, 50 fights each: old 68.8, Y21-rx2 72.8, **Y21-rxfast 80.2** (96
 RR: three passes, best mean 86.6 v 84.9 on 24 fights a foe but 38 v the newest; a 25 minute run 82.4. Kept Y0's.
 XX: xx-v1 and xx-w beat G20's (57 to 58) but lose 7 to 12 to G17 to G19, mean level. Kept Y0's.
 One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foes, 4 fights each.
+
+## The radius jet v the rate jet that keeps its energy (bots-merge, 2026-12-31): Reattack.cs, Arrive.cs, Point.cs
+
+- Y22's rate jet v Y22's radius jet: 95 of 100 (200 fights). The radius jet wins the first turn (position in 69% of one circle, 96% of two circle passes), then has bled from 1.8 to 0.75 of its
+  best turn speed in 10 s and hangs 750 to 850 m behind, nose 15 to 20 deg off, no lock, all four missiles aboard, until it is killed.
+- Arrive.cs (ArriveSpeed, off at 0): idle and speed brake before a nose to nose pass. More position (100% of one circle passes), no more wins by itself: 3 to 7 of 100, 80 fights each, 11 without.
+- Point.cs (PointFrom, off at 0): limiter off to bring the nose on for a lock or the gun. It gets the lock (to 110 in one traced fight), 6 to 18 of 100: nothing proven.
+- The old radius jets v this rate jet, 60 fights each: G15 33, G14 27.5, the rest 3 to 18. G15 and G14 owe much of that to the SAM sites. But G15 also leaves: stuck and slow it flies out straight,
+  is back at 1.2 x best turn speed in 6 to 10 s, and comes in again.
+- **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
