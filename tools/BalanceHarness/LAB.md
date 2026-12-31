@@ -29,3 +29,11 @@ One bot's habits hide the jets, so a change is scored over 36 pilot pairs (rate 
 
 LINES.txt: `name|trial` a line. Seeds from 500001 to screen, 600001 to confirm; 900001 is kept. ± about 5 wins, 2.5 on the circles at 360 fights; halve it with 40 a pair.
 The base to beat is KB: `radius.InducedDrag*1.15,rate.MaxG=9.5,rate.DryThrust*0.85,rate.BurnerThrust*0.85,radius.DryThrust*0.85,radius.BurnerThrust*0.85,rate.SuctionLost=0.3,rate.RollRate*0.6,rate.Cndr*0.6`
+
+## Branch balance-lab3: the gap between the jets (2026-12-31)
+
+Base: main with Rate 21 and Radius 21 (the default bots here) and today's jets; `FastTurnDrag` is there but 0. Rows go to one file with `out=`, which now also holds each jet's best held turn (deg/s) and tightest circle at a full normal pull (ft), at 13,000 ft.
+
+- `-- feel` starts with the GAP line: held turn, tightest circle, tightest held circle, rate v radius jet.
+- `-- levers`: every number up and down 20% from the shared jet, and what it does to those three. Rate only: BurnerThrust, InducedDrag (CD0 a little). Radius only: PullShare, Lift. Both: EmptyMass, WingArea. The rest: neither.
+- `TRIAL="common"`: one shared jet in both seats, halfway between the two in every number. What follows pulls it apart: `TRIAL="common,rate.BurnerThrust*1.1,radius.Lift*1.1"`.

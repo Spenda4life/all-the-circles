@@ -13,8 +13,19 @@ using AllTheCircles.Sim;
 static partial class BalanceRun
 {
     /// <summary>What the changed jets can do, without bots, at 13,000 ft: `... -- feel`.</summary>
+    /// <summary>What a jet's turn is made of at 13,000 ft: the best turn it can hold (deg/s), and the tightest circle of a full normal pull and of a held turn (ft).</summary>
+    public static (float Held, float Tight, float HeldTight) Shape(AircraftDef d)
+    {
+        var em = AllTheCircles.Sim.Flight.EmDiagram.For(d.Frame, d.Fbw, 4000f, 0f, 0f);
+        const float Ft = 3.28084f;
+        return (em.SustainedRate * SimMath.Rad2Deg, em.Points.Where(p => p.Envelope > 0f).Min(p => p.Speed / p.Envelope) * Ft,
+            em.Points.Where(p => p.Sustained > 0f).Min(p => p.Speed / p.Sustained) * Ft);
+    }
+
     public static int Feel()
     {
+        var (a, b) = (Shape(AircraftDefs.RateJet), Shape(AircraftDefs.RadiusJet));
+        Console.WriteLine(FormattableString.Invariant($"GAP held turn {a.Held:0.0} v {b.Held:0.0} deg/s = {a.Held - b.Held:0.0} | tightest circle {a.Tight:0} v {b.Tight:0} ft = {a.Tight - b.Tight:0} | tightest held circle {a.HeldTight:0} v {b.HeldTight:0} ft = {a.HeldTight - b.HeldTight:0}"));
         foreach (var d in AircraftDefs.All)
         {
             var em = AllTheCircles.Sim.Flight.EmDiagram.For(d.Frame, d.Fbw, 4000f, 0f, 0f);
@@ -23,6 +34,30 @@ static partial class BalanceRun
             float R(float rate, float v) => v / rate * Ft;
             Console.WriteLine($"{d.Name,-10} hardest turn {em.CornerRate * SimMath.Rad2Deg:0.0} deg/s at {em.CornerSpeed * Kt:0} kt ({R(em.CornerRate, em.CornerSpeed):0} ft radius) | held turn {em.SustainedRate * SimMath.Rad2Deg:0.0} deg/s at {em.SustainedSpeed * Kt:0} kt ({R(em.SustainedRate, em.SustainedSpeed):0} ft) | normal-pull 180 {turn.Seconds:0.0} s, leaves with {turn.ExitShare * 100 / 1.2f:0}% of its speed | top {em.TopSpeed * Kt:0} kt");
         }
+        return 0;
+    }
+
+    /// <summary>`-- levers`: from the one shared jet, every number of the jet up and down 20%, and what that does to the best held turn and the tightest circle, no bots.</summary>
+    public static int Levers()
+    {
+        Trial.Common();
+        var d = AircraftDefs.RateJet; var b0 = Shape(d);
+        Console.WriteLine(FormattableString.Invariant($"number\tvalue\theld -20%\theld +20%\ttight -20%\ttight +20%\theldtight -20%\theldtight +20%\t(shared jet: held {b0.Held:0.00} deg/s, tightest circle {b0.Tight:0} ft, tightest held circle {b0.HeldTight:0} ft)"));
+        foreach (var o in new object[] { d.Frame, d.Fbw })
+            foreach (var f in o.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            {
+                object old = f.GetValue(o);
+                object New(float k) => old switch
+                {
+                    float x when x != 0f => x * k,
+                    AllTheCircles.Sim.Flight.LiftCurve c => new AllTheCircles.Sim.Flight.LiftCurve { Slope = c.Slope * k, SeparatedLift = c.SeparatedLift * k, Points = c.Points.Select(p => p * k).ToArray() },
+                    _ => null,
+                };
+                if (New(1f) == null) continue;
+                f.SetValue(o, New(0.8f)); var lo = Shape(d); f.SetValue(o, New(1.2f)); var hi = Shape(d); f.SetValue(o, old);
+                string P(float v, float v0) => FormattableString.Invariant($"{100f * (v / v0 - 1f):+0.0;-0.0;0}");
+                Console.WriteLine(FormattableString.Invariant($"{f.Name}\t{(old is float y ? y : 1f):0.###}\t{P(lo.Held, b0.Held)}\t{P(hi.Held, b0.Held)}\t{P(lo.Tight, b0.Tight)}\t{P(hi.Tight, b0.Tight)}\t{P(lo.HeldTight, b0.HeldTight)}\t{P(hi.HeldTight, b0.HeldTight)}"));
+            }
         return 0;
     }
 
@@ -58,12 +93,13 @@ static partial class BalanceRun
         double length = m.Select(x => (double)x.Length).OrderBy(x => x).ElementAt(n / 2);
         float quick = m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60);
         double quickWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60 && x.Won(0)), (int)quick), longWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60 && x.Won(0)), m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60));
-        string trial = Environment.GetEnvironmentVariable("TRIAL") ?? "", bots = args.Contains("medium") ? "medium" : Trial.Bots ?? "G20", name = Opt("name", trial.Length == 0 ? "today" : trial);
+        string trial = Environment.GetEnvironmentVariable("TRIAL") ?? "", bots = args.Contains("medium") ? "medium" : Trial.Bots ?? "G21", name = Opt("name", trial.Length == 0 ? "today" : trial);
         Console.WriteLine($"{name} | {bots} {size}v{size} {n} from {seed} | wins {win.P:0} ±{win.E:0}  two {two.P:0} ±{two.E:0}  one {one.P:0} ±{one.E:0} | miss {miss:0.0}  split {two.P - one.P:0} | held 3 s: two {two3:0} one {one3:0} | pass at {Kt(0):0} v {Kt(1):0} kt | draws {Pct(n - decided.Length, n):0}%  guns {Pct(kills.Count(k => k.Gun), kills.Length):0}% (head-on {Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0}%)  length {length:0} s  rate wins under/over 60 s {quickWin:0}/{longWin:0} ({Pct((int)quick, n):0}% quick)  gains {two.N}/{one.N}");
         if (Opt("out", null) is { } o)
         {
-            if (!File.Exists(o)) File.WriteAllText(o, "name\ttrial\tbots\tsize\tn\tseed\twins\ttwo\tone\tmiss\tsplit\tdraws\tguns\theadon\tlength\tquickwin\tlongwin\tquick\ttwo3\tone3\tratekt\tradiuskt\n");
-            File.AppendAllText(o, FormattableString.Invariant($"{name}\t{trial}\t{bots}\t{size}\t{n}\t{seed}\t{win.P:0.0}\t{two.P:0.0}\t{one.P:0.0}\t{miss:0.0}\t{two.P - one.P:0.0}\t{Pct(n - decided.Length, n):0.0}\t{Pct(kills.Count(k => k.Gun), kills.Length):0.0}\t{Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0.0}\t{length:0}\t{quickWin:0.0}\t{longWin:0.0}\t{Pct((int)quick, n):0.0}\t{two3:0.0}\t{one3:0.0}\t{Kt(0):0}\t{Kt(1):0}\n"));
+            var (ja, jb) = (Shape(AircraftDefs.RateJet), Shape(AircraftDefs.RadiusJet));
+            if (!File.Exists(o)) File.WriteAllText(o, "name\ttrial\tbots\tsize\tn\tseed\twins\ttwo\tone\tmiss\tsplit\tdraws\tguns\theadon\tlength\tquickwin\tlongwin\tquick\ttwo3\tone3\tratekt\tradiuskt\trateheld\tradiusheld\tratetight\tradiustight\n");
+            File.AppendAllText(o, FormattableString.Invariant($"{name}\t{trial}\t{bots}\t{size}\t{n}\t{seed}\t{win.P:0.0}\t{two.P:0.0}\t{one.P:0.0}\t{miss:0.0}\t{two.P - one.P:0.0}\t{Pct(n - decided.Length, n):0.0}\t{Pct(kills.Count(k => k.Gun), kills.Length):0.0}\t{Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0.0}\t{length:0}\t{quickWin:0.0}\t{longWin:0.0}\t{Pct((int)quick, n):0.0}\t{two3:0.0}\t{one3:0.0}\t{Kt(0):0}\t{Kt(1):0}\t{ja.Held:0.0}\t{jb.Held:0.0}\t{ja.Tight:0}\t{jb.Tight:0}\n"));
         }
         return 0;
     }

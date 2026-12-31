@@ -12,7 +12,7 @@ namespace AllTheCircles.Sim
         private const int N = 64;
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
         public const float OverShare = 0.96f;
-        private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _cdFast = new float[N + 1], _alphaFor = new float[N + 1];
+        private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
         public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll, BrakeCd;
         private readonly Airframe _f;
 
@@ -29,7 +29,6 @@ namespace AllTheCircles.Sim
                 float al = alphaMax * i / N;
                 _cl[i] = f.Lift.Steady(al);
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
-                _cdFast[i] = f.FastTurnDrag * f.FastTurn(al, f.Lift.SteadyAttached(al));
             }
             ClMax = _cl[N];
             for (int i = 0, k = 0; i <= N; i++)
@@ -42,7 +41,7 @@ namespace AllTheCircles.Sim
 
         private static float At(float[] t, float x) { x = SimMath.Clamp(x, 0f, 1f) * N; int i = Math.Min((int)x, N - 1); return t[i] + (t[i + 1] - t[i]) * (x - i); }
         public float AlphaFor(float cl) => At(_alphaFor, cl / ClMax);
-        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + At(_cdFast, alpha / AlphaMax) * Airframe.MachFourth(mach) + _f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f);
+        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + _f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f);
         /// <summary>N, with the engine wound up.</summary>
         public float Thrust(float lapse, float mach, float alpha, bool burner)
         {

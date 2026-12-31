@@ -152,12 +152,7 @@ namespace AllTheCircles.Sim
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V AlphaFor(V cl) => Of(_alphaFor, cl * E.C(1f / ClMax));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public V Drag(V alpha, V mach)
-        {
-            V at = alpha * E.C(1f / AlphaMax), m = Vector256.Min(mach, Vector256<float>.One);
-            m *= m;
-            return Of(_cd, at) + Of(_cdFast, at) * m * m + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(0.88f)) * E.C(4f));
-        }
+        public V Drag(V alpha, V mach) => Of(_cd, alpha * E.C(1f / AlphaMax)) + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(0.88f)) * E.C(4f));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V Thrust(V lapse, V mach, V alpha, V burner)
         {
