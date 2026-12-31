@@ -1,3 +1,6 @@
 XR from G19, pool MIX + G19 4 + bots-evolve-xr-rx3 4, plan.axes then missiles.axes
 01:55 XR plan.axes from G19: quick test kept, 150 fresh fights each (58000), G19 / this: G19 40.0 / 45.7, rx3 44.0 / 36.0, M5 70.7 / 71.3, N0 71.3 / 70.7, G18 82.7 / 82.0, G15 84.0 / 77.0, S9 96.3 / 94.7, S6 88.7 / 90.7; mean 72.2 / 71.0. A clear no: dropped. Next missiles.axes from G19.
 02:18 XR missiles.axes from G19 (its XR is V0's): kept. 150 fresh fights each (59000), V0 / this: V0 44.0 / 92.3, G19 42.7 / 88.0, M5 72.0 / 84.7, N0 64.7 / 88.0, G18 80.7 / 96.7, G15 85.7 / 88.7.
+02:20 one group at a time on V0 (XR, 100 fights, v V0 / N0, base 53 / 67): AlertLock 6.73 61.5 / 73; QuickTime 1.254 59.5 / 74; PointBlank 767 + PointLock 5.9 64 / 74.5; the four together 86 / 88.5; every other group exactly nothing.
+02:26 AlertLock 6.73 + QuickTime 1.254 by hand on V0, 150 fights each (61000), before / after, v V0 G19 bots-evolve-xr3 N0 G18 G15 S3: RX 55.3 55.3 8.7 62.7 69.0 79.0 69.3 / 75.0 75.0 28.0 74.0 71.7 80.3 76.0; RR 50.0 69.3 69.3 86.7 86.0 90.7 98.0 / 66.0 70.0 70.0 84.3 88.0 95.3 98.0. XX no gain.
+02:29 V0-alert.txt = V0 + this XR + those two in RX and RR. XR v every generation (40 fights each, G19 100, seeds 63000): V0 mean 88.2, new 95.5, worse v none, v G19 40 -> 81.
