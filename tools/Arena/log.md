@@ -390,3 +390,11 @@ Whole fights: 1v1 mean over Gen1 to G19 (96 a foe) V1 80.8, D2 81.5: level. But 
 2v2, 120 each: v V1 50.0, v G18 49.2 (V1 50.0), v G15 60.0 (60.4).
 **No gain:** barrel rolls to either side, with the limiter off or at idle, and a spiral down at idle (TailMoves; RR and RX v V1 and G15, 160 each: 32 and 65 without, 36 and 61 with; left in, D2 was evolved with them). Holding the limiter-off break until they are within 800 or 1,200 m: 59 and 63 v 64 (270 each); taken out again. GunsDCone, ScissorRange (old rules): nothing.
 Watch: with G17 behind it the RX defence lost 8 of 80 to SAM sites (V1 4): it lives longer, so more fights reach them.
+
+## The overshoot (bots-offense, 2026-12-31): CloseTime
+Why they fly past: from 2,000 and 3,000 ft behind, the attacker keeps its speed (1.1 x best turn speed) while the turning enemy falls to 0.55 x, and comes in at 160 m/s and more. The moves that brake are only looked at above PlanBrake (1.13 to 1.15 in XX and RX), which it never reaches; lowering that alone does nothing.
+**CloseTime (off at 0): behind them inside CloseFar and closing faster than (d - CloseAt) / CloseTime: idle and the speed brake whatever the move, down to CloseSlow x best turn speed.** tuned/closure.txt = W0 with 8 / 0.5 in RR, XX, XR and 1.5 / 0.6 in RX; teams pinned at 0 (12 of 12 fights the same; with it on 42.5 ±9 v G19 in 2v2, W0 50).
+Sets v W0's defence, 100 each on fresh seeds, W0 / closure, kills: XX 2,000 ft 82 / 100, 3,000 59 / 89 (from behind 3 / 59), 4,500 68 / 65; RX 55 / 95, 33 / 25, 0 / 1; RR 94 / 98, 95 / 100, 79 / 88. XX and RR gain the same way on G19 and S9, less on D2. RX tried against S3: none kills there with or without.
+Whole 1v1s: 49.3 ±2.2 of 1,200 v W0, kills from behind 200:202; mean of 19 generations 78.7 (W0) and 78.5 (66 fights each, with 8 / 0.5 in RX too). So no harm and no wins: two equal bots are behind each other 3 to 5% of the time.
+Pulling up with it (CloseUp, a high yo-yo) helps XX as much, ruins RX.
+Seen on the way: W0's radius jet v radius jet is weak against G14 (14 to 23 of 44), G16, G17 and G19.
