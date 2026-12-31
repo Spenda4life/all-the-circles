@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
@@ -17,10 +18,12 @@ namespace AllTheCircles.Game
         /// <summary>Off while the debrief looks straight down: they hide the jets under them.</summary>
         public bool CloudsVisible { get => _clouds.Visible; set => _clouds.Visible = value; }
         private Node3D _clouds;
-        public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
+        public static readonly Vector3 SunDirection = new Vector3(-0.50f, 0.52f, -0.69f).Normalized(); // towards the sun
 
-        private MeshInstance3D _ground, _sea;
-        private ShaderMaterial _streakMaterial, _groundMaterial;
+        private MeshInstance3D _ground;
+        private readonly System.Collections.Generic.List<MultiMeshInstance3D> _trees = new System.Collections.Generic.List<MultiMeshInstance3D>();
+        private ShaderMaterial _streakMaterial, _groundMaterial, _cloudMaterial;
+        private readonly System.Collections.Generic.List<ShaderMaterial> _land = new System.Collections.Generic.List<ShaderMaterial>(); // the ground's and the trees'
 
         public const float CloudBase = 2300f, CloudTop = 3300f;
 
@@ -28,7 +31,6 @@ namespace AllTheCircles.Game
         {
             BuildSky();
             BuildGround();
-            BuildSea();
             BuildClouds();
             BuildStreaks();
         }
@@ -40,17 +42,59 @@ namespace AllTheCircles.Game
         public void Show(Terrain terrain, GroundTarget field = null)
         {
             Terrain = terrain;
-            _groundMaterial.SetShaderParameter("heights", Heights(terrain));
+            Set("heights", Heights(terrain));
+            Prepare(terrain);
+            _shown = null;
+            TakeMaps();
             // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
-            _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
-            _groundMaterial.SetShaderParameter("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
+            Set("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
+            Set("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
             BurnField(0f);
         }
 
-        /// <summary>Each map's heights on the graphics card, made the first time it is shown.</summary>
-        private readonly System.Collections.Generic.Dictionary<float[], ImageTexture> _heights = new System.Collections.Generic.Dictionary<float[], ImageTexture>();
+        private void Set(string name, Variant value) { foreach (var m in _land) m.SetShaderParameter(name, value); }
 
-        private ImageTexture Heights(Terrain terrain)
+        private sealed record MapTextures(ImageTexture Slopes, ImageTexture Land, ImageTexture River, ImageTexture Rapids, float RiverLength, Rect2I RiverAt);
+
+        /// <summary>Each map on the graphics card, made the first time it is shown.</summary>
+        private static readonly System.Collections.Generic.Dictionary<float[], ImageTexture> _heights = new System.Collections.Generic.Dictionary<float[], ImageTexture>();
+        private static readonly System.Collections.Generic.Dictionary<float[], Task<GroundMaps>> _baking = new System.Collections.Generic.Dictionary<float[], Task<GroundMaps>>();
+        private static readonly System.Collections.Generic.Dictionary<float[], MapTextures> _maps = new System.Collections.Generic.Dictionary<float[], MapTextures>();
+        private float[] _shown; // the heights whose maps the shaders have
+
+        /// <summary>The ground is lit and painted as it should be. For the first seconds after launch, behind the menu, it is flat and plain.</summary>
+        public bool Painted => _shown == Terrain.Heights;
+
+        /// <summary>Starts on a map's shadows, slopes and streams (<see cref="GroundMaps"/>), which take a few seconds off the main thread.</summary>
+        public static void Prepare(Terrain terrain)
+        {
+            lock (_baking) if (!_baking.ContainsKey(terrain.Heights)) _baking[terrain.Heights] = Task.Run(() => new GroundMaps(terrain, SunDirection));
+        }
+
+        /// <summary>Hands the shaders the map's textures once they are made.</summary>
+        private void TakeMaps()
+        {
+            if (Painted) return;
+            Task<GroundMaps> work;
+            lock (_baking) work = _baking[Terrain.Heights];
+            if (!_maps.TryGetValue(Terrain.Heights, out var maps) && work.IsCompletedSuccessfully)
+            {
+                var m = work.Result;
+                _maps[Terrain.Heights] = maps = new MapTextures(ImageTexture.CreateFromImage(m.Slopes), ImageTexture.CreateFromImage(m.Land), m.River == null ? null : ImageTexture.CreateFromImage(m.River), m.River == null ? null : ImageTexture.CreateFromImage(m.Rapids), m.RiverLength, m.RiverAt);
+                m.Drop();
+            }
+            if (work.IsFaulted) { GD.PushError($"[ground] {work.Exception}"); _shown = Terrain.Heights; } // plain, but there
+            if (maps == null) { Set("slopes", default); Set("land", default); Set("river_at", Vector4.Zero); return; }
+            _shown = Terrain.Heights;
+            Set("slopes", maps.Slopes);
+            Set("land", maps.Land);
+            Set("river", maps.River);
+            Set("rapids", maps.Rapids);
+            Set("river_length", Mathf.Max(maps.RiverLength, 1f));
+            Set("river_at", maps.River == null ? Vector4.Zero : new Vector4(maps.RiverAt.Position.X, maps.RiverAt.Position.Y, maps.RiverAt.Size.X, maps.RiverAt.Size.Y) * Terrain.Cell);
+        }
+
+        private static ImageTexture Heights(Terrain terrain)
         {
             if (_heights.TryGetValue(terrain.Heights, out var made)) return made;
             var bytes = new byte[Terrain.Size * Terrain.Size * 4];
@@ -66,10 +110,13 @@ namespace AllTheCircles.Game
         /// <summary>Call every frame after the camera has moved. <paramref name="air"/> is the jet's velocity (m/s).</summary>
         public void Follow(Camera3D cam, Vector3 air)
         {
+            TakeMaps();
+            foreach (var t in _trees) t.Visible = !PlayerSettings.SimpleScenery;
+            _groundMaterial.SetShaderParameter("mirror", !PlayerSettings.SimpleScenery);
             Vector3 p = cam.GlobalPosition;
-            float snap = Terrain.Cell * 2f;
-            _ground.Position = new Vector3(Mathf.Snapped(p.X, snap), 0f, Mathf.Snapped(p.Z, snap));
-            _sea.Position = new Vector3(Mathf.Snapped(p.X, 1000f), 0f, Mathf.Snapped(p.Z, 1000f));
+            Set("eye", p);
+            Set("haze", Env.FogEnabled ? 1f : 0f);
+            _cloudMaterial.SetShaderParameter("haze", Env.FogEnabled ? 1f : 0f);
             _streakMaterial.SetShaderParameter("air", air);
         }
 
@@ -77,17 +124,8 @@ namespace AllTheCircles.Game
 
         private void BuildSky()
         {
-            var sky = new ProceduralSkyMaterial
-            {
-                SkyTopColor = new Color(0.16f, 0.34f, 0.66f),
-                SkyHorizonColor = new Color(0.62f, 0.73f, 0.86f),
-                SkyCurve = 0.12f,
-                GroundBottomColor = new Color(0.24f, 0.29f, 0.33f),
-                GroundHorizonColor = new Color(0.62f, 0.73f, 0.86f),
-                GroundCurve = 0.05f,
-                SunAngleMax = 18f,
-                SunCurve = 0.08f,
-            };
+            var sky = new ShaderMaterial { Shader = new Shader { Code = GroundShader.Sky } };
+            sky.SetShaderParameter("sun_dir", SunDirection);
             var env = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Sky,
@@ -115,8 +153,8 @@ namespace AllTheCircles.Game
                 FogHeight = 1800f,
                 FogHeightDensity = 0.00012f,
                 AdjustmentEnabled = true,
-                AdjustmentSaturation = 1.08f,
-                AdjustmentContrast = 1.03f,
+                AdjustmentSaturation = 1.2f,
+                AdjustmentContrast = 1.14f,
             };
             if (JetStyle.Detail)
             {
@@ -148,60 +186,108 @@ namespace AllTheCircles.Game
 
         // ------------------------------------------------------------------ ground
 
-        private const int GridSize = 360;   // quads per side
-        private const float GridNear = 7f;  // metres between vertices under the camera
-        private const float GridReach = 45000f;
+        private const int Rings = 7;
+        private const int RingCells = 128;    // squares from the middle of a ring to its edge
+        private const float FinestCell = 12.5f; // m
+        private const float GridReach = RingCells * FinestCell * (1 << (Rings - 1)); // 102 km: past the haze
 
         /// <summary>
-        /// One square grid, fine in the middle and coarse at the edge, that slides with the camera. The vertex shader lifts
-        /// each vertex to the terrain height, reading coarser (pre-blurred) heights where the grid is coarse so the far
-        /// ground doesn't shimmer as it slides.
+        /// Seven rings of squares round the camera, each twice as coarse as the one inside it. The corners stay put over the land
+        /// (the vertex shader moves the rings by whole squares), so the ground doesn't shimmer as the camera flies over it.
         /// </summary>
         private void BuildGround()
         {
             Terrain ??= new Terrain();
-            float a = GridNear * GridSize / 2f, b = GridReach - a;
-            float Map(float u) => Mathf.Sign(u) * (a * Mathf.Abs(u) + b * Mathf.Pow(Mathf.Abs(u), 4f));
-            float Spacing(float u) => (a + 4f * b * Mathf.Pow(Mathf.Abs(u), 3f)) * 2f / GridSize;
-
-            int n = GridSize + 1;
-            var verts = new Vector3[n * n];
-            var uvs = new Vector2[n * n];
-            for (int j = 0; j < n; j++)
-            for (int i = 0; i < n; i++)
+            const int n = RingCells * 2 + 1;
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var idx = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring < Rings; ring++)
             {
-                float u = i * 2f / GridSize - 1f, v = j * 2f / GridSize - 1f;
-                verts[j * n + i] = new Vector3(Map(u), 0f, Map(v));
-                uvs[j * n + i] = new Vector2(Mathf.Max(Spacing(u), Spacing(v)), 0f);
-            }
-            var idx = new int[GridSize * GridSize * 6];
-            int k = 0;
-            for (int j = 0; j < GridSize; j++)
-            for (int i = 0; i < GridSize; i++)
-            {
-                int v0 = j * n + i, v1 = v0 + 1, v2 = v0 + n, v3 = v2 + 1;
-                // Godot's front faces wind clockwise seen from outside (here: from above).
-                idx[k++] = v0; idx[k++] = v1; idx[k++] = v2;
-                idx[k++] = v1; idx[k++] = v3; idx[k++] = v2;
+                float cell = FinestCell * (1 << ring);
+                int hole = ring == 0 ? 0 : RingCells / 2 - 4, first = verts.Count; // overlaps the ring inside by a little
+                for (int j = -RingCells; j <= RingCells; j++)
+                for (int i = -RingCells; i <= RingCells; i++) { verts.Add(new Vector3(i * cell, 0f, j * cell)); uvs.Add(new Vector2(cell, 0f)); }
+                for (int j = -RingCells; j < RingCells; j++)
+                for (int i = -RingCells; i < RingCells; i++)
+                {
+                    if (i >= -hole && i < hole && j >= -hole && j < hole) continue;
+                    int v0 = first + (j + RingCells) * n + i + RingCells, v1 = v0 + 1, v2 = v0 + n, v3 = v2 + 1;
+                    // Godot's front faces wind clockwise seen from outside (here: from above).
+                    idx.AddRange(new[] { v0, v1, v2, v1, v3, v2 });
+                }
             }
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
-            arrays[(int)Mesh.ArrayType.Vertex] = verts;
-            arrays[(int)Mesh.ArrayType.TexUV] = uvs;
-            arrays[(int)Mesh.ArrayType.Index] = idx;
+            arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
+            arrays[(int)Mesh.ArrayType.Index] = idx.ToArray();
             var mesh = new ArrayMesh();
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            mesh.CustomAabb = new Aabb(new Vector3(-GridReach, -500f, -GridReach), new Vector3(GridReach * 2f, 4000f, GridReach * 2f));
+            mesh.CustomAabb = new Aabb(new Vector3(-1e6f, -500f, -1e6f), new Vector3(2e6f, 6000f, 2e6f));
 
-            var mat = new ShaderMaterial { Shader = new Shader { Code = GroundShader } };
-            mat.SetShaderParameter("tile", Terrain.Tile);
-            mat.SetShaderParameter("cell", Terrain.Cell);
+            var mat = new ShaderMaterial { Shader = new Shader { Code = GroundShader.Ground } };
+            mat.SetShaderParameter("ring", (float)RingCells);
             mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
+            mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
+            foreach (string name in new[] { "rock", "forest", "open", "scree", "foam" }) mat.SetShaderParameter(name + "_map", GD.Load<Texture2D>($"res://game/textures/{name}.png"));
             _groundMaterial = mat;
-            Show(Terrain);
-            mat.SetShaderParameter("detail", Noise(512, 0.012f, 3, false));
+            _land.Add(mat);
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
+            Trees(9f, 0f, 650f, 6, 3);
+            Trees(17f, 640f, 2100f, 4, 1);
+
+            Set("tile", Terrain.Tile);
+            Set("cell", Terrain.Cell);
+            Set("sun_dir", SunDirection);
+            Set("cloud_tile", CloudTile);
+            Set("cloud_base", CloudBase);
+            Set("detail", Noise(512, 0.012f, 3, false));
+            Show(Terrain);
+        }
+
+        /// <summary>Firs between two distances from the camera, one to a square of <paramref name="spacing"/> m where there is forest: a few cones on top of each other.</summary>
+        private void Trees(float spacing, float from, float to, int sides, int cones)
+        {
+            var v = new System.Collections.Generic.List<Vector3>();
+            var n = new System.Collections.Generic.List<Vector3>();
+            for (int c = 0; c < cones; c++)
+            {
+                float foot = 0.06f + 0.62f * c / cones, tip = c == cones - 1 ? 1f : foot + 0.95f / cones + 0.12f, r = 0.5f * (1f - 0.72f * c / cones);
+                for (int s = 0; s < sides; s++)
+                {
+                    Vector3 Out(float at) => new Vector3(Mathf.Cos(at * Mathf.Tau / sides + c), 0f, Mathf.Sin(at * Mathf.Tau / sides + c));
+                    Vector3 a = Out(s), b = Out(s + 1), up = Vector3.Up * 0.55f;
+                    v.Add(a * r + Vector3.Up * foot); v.Add(b * r + Vector3.Up * foot); v.Add(Vector3.Up * tip);
+                    n.Add((a + up).Normalized()); n.Add((b + up).Normalized()); n.Add((a + b + Vector3.Up * 2f).Normalized());
+                }
+            }
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = v.ToArray();
+            arrays[(int)Mesh.ArrayType.Normal] = n.ToArray();
+            var mesh = new ArrayMesh();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+
+            int half = Mathf.CeilToInt(to / spacing);
+            var spots = new System.Collections.Generic.List<Vector3>();
+            for (int j = -half; j <= half; j++)
+            for (int i = -half; i <= half; i++)
+            {
+                float d = new Vector2(i, j).Length() * spacing;
+                if (d < to + spacing && d > from - 2f * spacing) spots.Add(new Vector3(i, 0f, j));
+            }
+            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = spots.Count, CustomAabb = new Aabb(new Vector3(-1e6f, -1000f, -1e6f), new Vector3(2e6f, 7000f, 2e6f)) };
+            for (int i = 0; i < spots.Count; i++) mm.SetInstanceTransform(i, new Transform3D(Basis.Identity, spots[i]));
+            var mat = new ShaderMaterial { Shader = new Shader { Code = GroundShader.Trees } };
+            mat.SetShaderParameter("spacing", spacing);
+            mat.SetShaderParameter("from", from);
+            mat.SetShaderParameter("to", to);
+            _land.Add(mat);
+            var trees = new MultiMeshInstance3D { Name = "Trees", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            _trees.Add(trees);
+            AddChild(trees);
         }
 
         private static NoiseTexture2D Noise(int size, float frequency, int octaves, bool normal, float bump = 4f) => new NoiseTexture2D
@@ -209,152 +295,6 @@ namespace AllTheCircles.Game
             Width = size, Height = size, Seamless = true, GenerateMipmaps = true, AsNormalMap = normal, BumpStrength = bump,
             Noise = new FastNoiseLite { Frequency = frequency, FractalOctaves = octaves, NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth },
         };
-
-        private const string GroundShader = @"
-shader_type spatial;
-render_mode cull_back, diffuse_burley;
-
-uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
-uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tile;
-uniform float cell;
-uniform vec2 origin;
-varying vec3 wpos;
-
-uniform vec4 field;        // the airfield: sim x, z, and the way its runway lies (0, 0: none)
-uniform vec2 runway;       // half its length and width
-uniform float burnt;
-
-// Godot z is sim -z; the height grid is in sim x, z.
-float H(vec2 xz, float lod) {
-    return textureLod(heights, (vec2(xz.x, -xz.y) + origin) / tile, lod).r;
-}
-
-// How much of a pixel (blur m wide) a rectangle covers.
-float slab(vec2 p, vec2 at, vec2 size, float blur) {
-    vec2 d = abs(p - at) - size, w = min(vec2(1.0), 2.0 * size / blur);
-    vec2 c = 1.0 - smoothstep(vec2(-0.5 * blur), vec2(0.5 * blur), d);
-    return c.x * c.y * w.x * w.y;
-}
-
-// The airfield's paving over the ground's colour. p: across it to the right, and along it (m from its middle).
-vec3 paved(vec3 col, vec2 p, float blur, float fine, float grain, float snow) {
-    const float RUN = -150.0, TAXI = -100.0;
-    float L = runway.x, W = runway.y;
-    vec3 asphalt = vec3(0.085, 0.09, 0.1) * (0.85 + 0.3 * grain), concrete = vec3(0.40, 0.395, 0.37) * (0.88 + 0.24 * fine);
-    vec3 white = vec3(0.85), yellow = vec3(0.8, 0.6, 0.08);
-    // Mown grass round it all, or snow rolled flat.
-    vec3 lawn = mix(vec3(0.27, 0.34, 0.13), vec3(0.62, 0.65, 0.70), snow);
-    col = mix(col, lawn * (0.94 + 0.12 * step(0.5, fract(p.y / 60.0))), 0.7 * slab(p, vec2(RUN + 45.0, 0.0), vec2(125.0, L + 60.0), 40.0));
-    // Taxiway, its links to the runway, and the apron the hangars stand on.
-    float taxi = slab(p, vec2(TAXI, 0.0), vec2(9.0, L - 8.0), blur);
-    vec2 q = vec2(p.x, abs(p.y)); // links at both ends and either side of the middle
-    taxi = max(taxi, max(slab(q, vec2(0.5 * (RUN + TAXI), L - 17.0), vec2(30.0, 9.0), blur), slab(q, vec2(0.5 * (RUN + TAXI), 200.0), vec2(30.0, 9.0), blur)));
-    float apron = slab(p, vec2(-14.0, 0.0), vec2(82.0, 92.0), blur);
-    col = mix(col, asphalt * 1.7, taxi);
-    col = mix(col, concrete, apron);
-    vec2 joint = abs(fract(p / 10.0) - 0.5) * 10.0;
-    col *= 1.0 - 0.25 * apron * (1.0 - smoothstep(0.1, 0.1 + 0.5 * blur, 5.0 - max(joint.x, joint.y))) * clamp(1.0 - blur / 3.0, 0.0, 1.0);
-    float lead = max(slab(p, vec2(TAXI, 0.0), vec2(0.3, L - 17.0), blur), max(slab(p, vec2(-50.0, 0.0), vec2(0.3, 70.0), blur), slab(vec2(p.x, abs(p.y)), vec2(-75.0, 70.0), vec2(25.0, 0.3), blur)));
-    for (int i = -1; i <= 1; i++) lead = max(lead, slab(p, vec2(-19.0, 34.0 * float(i)), vec2(31.0, 0.3), blur));
-    col = mix(col, yellow, lead);
-    // The runway: edge lines, centre dashes, threshold bars, aiming points, and the rubber where they touch down.
-    float strip = slab(p, vec2(RUN, 0.0), vec2(W, L), blur);
-    float x = p.x - RUN, a = abs(x), end = L - abs(p.y);
-    vec3 run = asphalt * (1.0 - 0.35 * slab(vec2(x, end), vec2(0.0, 260.0), vec2(8.0, 190.0), 30.0));
-    float marks = slab(vec2(a, p.y), vec2(W - 1.5, 0.0), vec2(0.6, L - 3.0), blur);
-    marks = max(marks, slab(vec2(x, abs(fract(p.y / 50.0) - 0.5) * 50.0), vec2(0.0), vec2(0.5, 15.0), blur) * step(60.0, end));
-    for (int i = 0; i < 5; i++) marks = max(marks, slab(vec2(a, end), vec2(3.0 + 3.6 * float(i), 22.0), vec2(1.1, 16.0), blur));
-    marks = max(marks, slab(vec2(a, end), vec2(9.0, 300.0), vec2(3.5, 24.0), blur));
-    marks = max(marks, slab(vec2(a, end), vec2(9.0, 150.0), vec2(2.5, 11.0), blur));
-    col = mix(col, mix(run, white, marks * (0.8 + 0.2 * grain)), strip);
-    // Scorched ground round the buildings.
-    float scorch = burnt * (1.0 - smoothstep(20.0, 105.0, length(p) + (fine - 0.5) * 90.0 + (grain - 0.5) * 30.0));
-    return mix(col, vec3(0.035, 0.03, 0.028), 0.9 * scorch);
-}
-
-void vertex() {
-    vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    float lod = max(0.0, log2(UV.x / cell));
-    VERTEX.y = H(w.xz, lod);
-    wpos = vec3(w.x, VERTEX.y, w.z);
-}
-
-void fragment() {
-    vec2 xz = wpos.xz;
-    float lod = max(0.0, log2(max(length(fwidth(xz)), 1e-3) / cell));
-    float e = cell * exp2(lod);
-    float hl = H(xz - vec2(e, 0.0), lod), hr = H(xz + vec2(e, 0.0), lod);
-    float hd = H(xz - vec2(0.0, e), lod), hu = H(xz + vec2(0.0, e), lod);
-    vec3 n = normalize(vec3(hl - hr, 2.0 * e, hd - hu));
-
-    float h = wpos.y;
-    float slope = 1.0 - n.y;
-    float dist = length(wpos - CAMERA_POSITION_WORLD);
-    float big = texture(detail, xz / 23000.0).r;
-    float mid = texture(detail, xz / 3100.0).r;
-    float fine = texture(detail, xz / 260.0).r;
-    float grain = texture(detail, xz / 37.0).r;
-
-    vec3 grass = mix(vec3(0.20, 0.27, 0.11), vec3(0.31, 0.35, 0.15), mid);
-    vec3 forest = mix(vec3(0.08, 0.14, 0.07), vec3(0.12, 0.18, 0.09), fine);
-    vec3 dry = vec3(0.45, 0.42, 0.27);
-    vec3 col = mix(grass, forest, smoothstep(0.48, 0.58, big * 0.7 + mid * 0.3 + (fine - 0.5) * 0.08));
-    col = mix(col, dry, smoothstep(0.62, 0.7, mid) * (1.0 - smoothstep(0.42, 0.55, big)) * (1.0 - smoothstep(0.03, 0.08, slope)));
-    vec3 rock = mix(vec3(0.33, 0.31, 0.29), vec3(0.50, 0.47, 0.42), fine);
-    col = mix(col, rock, smoothstep(0.16, 0.3, slope + max(h - 1100.0, 0.0) / 1400.0 + (fine - 0.5) * 0.2 + (grain - 0.5) * 0.08));
-    col = mix(col, vec3(0.74, 0.69, 0.53), 1.0 - smoothstep(3.0, 16.0, h + (fine - 0.5) * 10.0));
-    float snow = smoothstep(2150.0, 2400.0, h + (mid - 0.5) * 300.0 + (fine - 0.5) * 200.0) * (1.0 - smoothstep(0.18, 0.3, slope + (fine - 0.5) * 0.25));
-    snow *= smoothstep(0.45, 0.7, grain * 0.6 + fine * 0.7);
-    col = mix(col, vec3(0.78, 0.8, 0.84), snow);
-    col *= mix(1.0, 0.82 + 0.36 * grain, exp(-dist / 2500.0));
-
-    if (field.zw != vec2(0.0)) {
-        vec2 s = vec2(xz.x, -xz.y) - field.xy, p = vec2(dot(s, vec2(field.w, -field.z)), dot(s, field.zw));
-        if (max(abs(p.x), abs(p.y)) < 900.0) col = paved(col, p, max(length(fwidth(xz)) * 0.7, 0.02), fine, grain, smoothstep(2050.0, 2300.0, h));
-    }
-
-    ALBEDO = col;
-    ROUGHNESS = mix(0.95, 0.55, snow);
-    SPECULAR = 0.25;
-    NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-}
-";
-
-        // ------------------------------------------------------------------ sea
-
-        private void BuildSea()
-        {
-            var mat = new ShaderMaterial { Shader = new Shader { Code = SeaShader } };
-            mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
-            _sea = new MeshInstance3D
-            {
-                Name = "Sea",
-                Mesh = new PlaneMesh { Size = new Vector2(GridReach * 2.2f, GridReach * 2.2f) },
-                MaterialOverride = mat,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            AddChild(_sea);
-        }
-
-        private const string SeaShader = @"
-shader_type spatial;
-render_mode cull_back;
-uniform sampler2D waves : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-    vec2 uv = wpos.xz / 420.0;
-    float dist = length(wpos - CAMERA_POSITION_WORLD);
-    vec3 a = texture(waves, uv + TIME * vec2(0.006, 0.004)).rgb;
-    vec3 b = texture(waves, uv * 0.31 - TIME * vec2(0.002, 0.003)).rgb;
-    NORMAL_MAP = normalize(mix(a, b, 0.5) * 2.0 - 1.0) * 0.5 + 0.5;
-    NORMAL_MAP_DEPTH = mix(0.7, 0.15, smoothstep(2000.0, 20000.0, dist));
-    ALBEDO = vec3(0.015, 0.06, 0.09);
-    ROUGHNESS = mix(0.06, 0.2, smoothstep(2000.0, 25000.0, dist));
-    SPECULAR = 0.6;
-}
-";
 
         // ------------------------------------------------------------------ clouds
 
@@ -386,6 +326,8 @@ void fragment() {
                 }
             }
 
+            Set("cloud_shade", CloudShadows(puffs));
+
             var mm = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -406,19 +348,44 @@ void fragment() {
             mat.SetShaderParameter("sun_dir", SunDirection);
             mat.SetShaderParameter("base", CloudBase);
             mat.SetShaderParameter("top", CloudTop);
+            _cloudMaterial = mat;
             var inst = _clouds = new MultiMeshInstance3D { Name = "Clouds", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(inst);
         }
 
+        /// <summary>Where the clouds stop the sun, seen along its rays: one <see cref="CloudTile"/> square at the height of their bases.</summary>
+        private static ImageTexture CloudShadows(System.Collections.Generic.List<(Vector3 pos, float r, float seed)> puffs)
+        {
+            const int n = 512;
+            const float cell = CloudTile / n;
+            var clear = new float[n * n];
+            System.Array.Fill(clear, 1f);
+            foreach (var (pos, r, _) in puffs)
+            {
+                Vector3 at = (pos - SunDirection * ((pos.Y - CloudBase) / SunDirection.Y)) / cell;
+                float wide = r / cell * 1.1f;
+                for (int j = Mathf.FloorToInt(at.Z - wide); j <= at.Z + wide; j++)
+                for (int i = Mathf.FloorToInt(at.X - wide); i <= at.X + wide; i++)
+                {
+                    float d = ((i - at.X) * (i - at.X) + (j - at.Z) * (j - at.Z)) / (wide * wide);
+                    if (d < 1f) clear[(j & (n - 1)) * n + (i & (n - 1))] *= 1f - 0.75f * (1f - d);
+                }
+            }
+            var img = Image.CreateFromData(n, n, false, Image.Format.L8, System.Array.ConvertAll(clear, c => (byte)(255f * (1f - c))));
+            img.GenerateMipmaps();
+            return ImageTexture.CreateFromImage(img);
+        }
+
         private const string CloudShader = @"
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+" + GroundShader.Air + @"
 uniform sampler2D shape : filter_linear_mipmap, repeat_enable;
 uniform float tile;
 uniform vec3 sun_dir;
 uniform float base;
 uniform float top;
+uniform float haze;
 varying vec3 centre;
 varying vec3 wpos;
 varying float radius;
@@ -442,26 +409,29 @@ void vertex() {
 void fragment() {
     vec2 p = UV * 2.0 - 1.0;
     float r2 = dot(p, p);
-    float n = texture(shape, UV * 0.6 + seed * 7.3).r;
-    float n2 = texture(shape, UV * 1.7 - seed * 3.1).r;
+    float n = texture(shape, UV * 0.55 + seed * 7.3).r;
+    float n2 = texture(shape, UV * 1.5 - seed * 3.1).r;
+    float n3 = texture(shape, UV * 4.1 + seed * 5.7).r;
     float body = clamp(1.0 - r2, 0.0, 1.0);
-    float a = smoothstep(0.0, 0.6, body - (n - 0.5) * 0.8 - (n2 - 0.5) * 0.3) * smoothstep(1.0, 0.75, r2);
+    // Cauliflower lumps eat into the puff from its edge, so no puff reads as a ball.
+    float a = smoothstep(0.0, 0.55, body - (n - 0.38) * 1.15 - (n2 - 0.5) * 0.5 - (n3 - 0.5) * 0.14) * smoothstep(1.0, 0.6, r2);
     // Flat bases: everything below the cloud base is cut away softly.
     a *= smoothstep(base - 10.0, base + 70.0, wpos.y) * fade;
     if (a < 0.004) discard;
 
     // Light: a sphere-ish normal, darker towards the cloud base, brighter rims towards the sun.
     vec3 vr = INV_VIEW_MATRIX[0].xyz, vu = INV_VIEW_MATRIX[1].xyz, vb = INV_VIEW_MATRIX[2].xyz;
-    vec3 nrm = normalize(vr * p.x + vu * -p.y + vb * sqrt(max(1.0 - r2, 0.0)));
+    vec3 nrm = normalize(vr * p.x + vu * -p.y + vb * sqrt(max(1.0 - r2, 0.0)) + (vr * (n - 0.5) - vu * (n2 - 0.5)) * 1.3);
     float lit = clamp(dot(nrm, sun_dir) * 0.5 + 0.55, 0.0, 1.0);
     float y = clamp((wpos.y - base) / (top - base), 0.0, 1.0);
-    vec3 shade = vec3(0.6, 0.65, 0.74);
-    vec3 sun = vec3(1.05, 1.02, 0.97);
-    vec3 col = mix(shade, sun, mix(0.35, 1.0, lit) * mix(0.45, 1.0, smoothstep(0.0, 0.6, y)));
+    vec3 shade = vec3(0.50, 0.57, 0.68);
+    vec3 sun = vec3(1.22, 1.17, 1.10);
+    vec3 col = mix(shade, sun, smoothstep(0.15, 0.95, lit) * mix(0.35, 1.0, smoothstep(0.0, 0.55, y)));
     vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
-    col += vec3(0.5, 0.45, 0.35) * pow(max(dot(view, sun_dir), 0.0), 10.0) * (1.0 - body) * 1.5;
-    ALBEDO = col;
-    ALPHA = a * 0.85;
+    col += vec3(0.7, 0.62, 0.48) * pow(max(dot(view, sun_dir), 0.0), 10.0) * (1.0 - body) * 1.5;
+    vec4 air = haze_between(CAMERA_POSITION_WORLD, wpos, sun_dir);
+    ALBEDO = mix(col, air.rgb, air.a * haze);
+    ALPHA = a * 0.88;
 }
 ";
 

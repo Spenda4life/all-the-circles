@@ -148,7 +148,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Free for all: getting killed respawns you, and the first to 5 kills wins (owner's ask, 2026-12-30)
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
 - [x] Bots limited to what a controller can do, with a reaction delay at every level (owner's ask, 2026-12-31; [decisions.md](decisions.md))
-- [ ] Bots trained under those limits (generation 20), then jet balance measured again: with generation 19's numbers the rate jet wins 33% of 1v1s, 53% before
+- [x] Bots trained under those limits (generation 20) and jet balance measured again: 47% of 2v2s and 72% of 1v1s for the rate jet
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
@@ -168,6 +168,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
 - [x] More terrain and seven random start spots (owner's ask, 2026-12-22)
+- [x] A new map: a large lake, two high peaks, one river that cuts a gorge a jet can fly, rolling hills round them, and seven new start spots (owner's ask, 2026-12-31); not yet flown by him
 - [x] A burner that climbs and speeds up harder, with threat that builds for as long as it is held (owner's ask, 2026-12-22)
 - [x] A stronger burner boost for the radius jet, so it gets its speed back (owner's ask, 2026-12-23)
 - [ ] A reason for bots to come off the burner: they hold it through every close turning fight and carry a deadly threat there. Telling them to burn in bursts makes them lose (2026-12-22, [decisions.md](decisions.md)); it needs the burner to give less when slow, heat to cost more in a turning fight, or bots that keep their speed
@@ -175,11 +176,12 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
-- [x] Hard bots from the bot campaign (generation 19 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [x] Hard bots from the bot campaign (generation 20 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
 - [x] Hard bots: the rate jet beat the radius jet 86 to 14 with the same bot in both, mostly in the head-on gun pass; with generation 19 it wins 56% of 1v1s and 46% of 2v2s
-- [ ] Hard bots' 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it, few by gun
-- [x] Hard attackers bomb the base again: it goes down in 28% of 2v2 rounds and 52% of 4v4 rounds
-- [ ] A lone Hard attacker hardly ever destroys the base (2% of 1v1 rounds; it wins 27%, mostly by shooting the defender down)
+- [x] Hard bots' 1v1s were short missile duels; with the lock tone rule and generation 20 none ends before the first pass and more kills come from behind than from ahead
+- [ ] Hard bots: the rate jet beats the radius jet in 63% of 1v1s on the new map (72% on the old one) with the same bot in both; the radius jet gets behind it but can't close
+- [x] Hard attackers bomb the base again: it goes down in 20% of 2v2 rounds and 50% of 4v4 rounds (generation 20)
+- [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 3%, with generation 20)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)
