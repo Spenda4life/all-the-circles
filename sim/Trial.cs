@@ -44,7 +44,7 @@ namespace AllTheCircles.Sim
                     "rate" => new object[] { AircraftDefs.RateJet.Frame, AircraftDefs.RateJet.Fbw, AircraftDefs.RateJet },
                     "radius" => new object[] { AircraftDefs.RadiusJet.Frame, AircraftDefs.RadiusJet.Fbw, AircraftDefs.RadiusJet },
                     "Missile" => new object[] { WeaponDefs.Missile }, "Sam" => new object[] { WeaponDefs.Sam }, "Gun" => new object[] { WeaponDefs.Gun },
-                    "Flare" => new object[] { WeaponDefs.Flare }, "Lock" => new object[] { WeaponDefs.Lock }, "SimConfig" => new object[] { typeof(SimConfig) },
+                    "Flare" => new object[] { WeaponDefs.Flare }, "Lock" => new object[] { WeaponDefs.Lock }, "SimConfig" => new object[] { typeof(SimConfig) }, "Blackout" => new object[] { typeof(Flight.Blackout) }, "Rule" => new object[] { typeof(RuleProbe) },
                     _ => throw new ArgumentException($"TRIAL: {p}"),
                 };
                 bool done = false;
@@ -67,6 +67,8 @@ namespace AllTheCircles.Sim
                 }
                 if (!done) throw new ArgumentException($"TRIAL: no number {at}.{name}");
             }
+            for (int i = 0; i < SimConfig.SamFirst.Length; i++) SimConfig.SamFirst[i] *= RuleProbe.SamClock;
+            for (int i = 0; i < SimConfig.SamEvery.Length; i++) SimConfig.SamEvery[i] *= RuleProbe.SamClock;
         }
     }
 }
