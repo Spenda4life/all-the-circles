@@ -43,7 +43,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 Role = _own = new Role
                 {
-                    Altitude = rate ? c.OwnHighRate : c.OwnHighRadius, Lateral = c.OwnSide + (rank - mine * 0.5f) * c.OwnSpacing,
+                    Altitude = rate ? c.OwnHighRate : c.OwnHighVRate > 0f && w.Aircraft.TrueForAll(a => a.Team == me.Team || a.Type == (AircraftType)0) ? c.OwnHighVRate : c.OwnHighRadius, Lateral = c.OwnSide + (rank - mine * 0.5f) * c.OwnSpacing,
                     Trail = rate ? c.OwnTrailRate : c.OwnTrailRadius, Speed = rate ? c.OwnSpeedRate : c.OwnSpeedRadius, Burner = rate ? c.OwnBurner : c.OwnBurnerRadius, CommitRange = (rate ? c.OwnCommitRate : c.OwnCommitRadius) is var own && own > 0f ? own : c.OwnCommit,
                     Behind = rate ? c.OwnBehindRate : c.OwnBehindRadius, CommitFromBehind = c.OwnRear,
                 };
@@ -355,6 +355,7 @@ namespace AllTheCircles.Gens.P12
         public bool WaySolo = false;         // the way in below in a 1v1 too
         public bool TeamOwnPlan = false;     // or our own way in, below
         public float OwnHighRate = 5000f, OwnHighRadius = 5000f, OwnTrailRate = 0f, OwnTrailRadius = 0f, OwnSpacing = 1500f, OwnCommit = 8000f;
+        public float OwnHighVRate = 0f; // m: a radius jet's height against a team of rate jets only (the lobby shows every jet); 0: OwnHighRadius
         public float OwnSpeedRate = 250f, OwnSpeedRadius = 250f; // m/s
         public float OwnSide = 0f, OwnBehindRate = 0f, OwnBehindRadius = 0f; // m: the whole team off to one side; for a point this far behind them
         public float OwnCommitRate = 0f, OwnCommitRadius = 0f; // m: OwnCommit for one kind of jet; 0, the common one
