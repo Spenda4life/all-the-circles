@@ -13,7 +13,7 @@ namespace AllTheCircles.Game
     public static class MissileLaunch
     {
         /// <summary>Seconds after the launch the motor lights (when the launch sound's does) and the missile is where the sim has it.</summary>
-        public const float Ignite = SoundBank.LaunchIgnition, Settled = 0.9f;
+        public const float Ignite = SoundBank.LaunchIgnition, Settled = 0.75f;
         /// <summary>On the missile, nose toward -Z: where its fire and smoke come out.</summary>
         public static readonly Vector3 Nozzle = new Vector3(0f, 0f, 1.6f);
         private const float Push = 5f; // m/s, off the wing

@@ -130,7 +130,7 @@ namespace AllTheCircles.Game.Audio
         /// pitch (Doppler), loses its top end to the air and falls into an outdoor echo.
         /// </summary>
         /// <summary>Seconds from letting our own missile go to its motor lighting, in the sound and on screen (MissileLaunch).</summary>
-        public const float LaunchIgnition = 0.45f;
+        public const float LaunchIgnition = 0.3f;
 
         public static Buf MissileLaunch(uint seed, bool near)
         {
