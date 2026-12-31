@@ -3018,6 +3018,12 @@ In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 
 - 3.5 in 100 1v1s against generation 20 end in a collision.
 - The two-circle goal is not met. Bots alone don't get there on these jets.
 
+## The EM diagram: g lines in, limiter off out (2026-12-31)
+
+**Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
+
+**Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
+
 ## 2026-12-31: One main menu for local and online play
 
 **Decision (owner), from drawn layouts.** Settings, Quit and Debrief last match leave the main screen for the Esc menu, beside Keybinds and Send feedback. The left side is one box with **Local | Host | Join** over **Dogfight | Attack and Defend | Free for All**, a row that follows the mode (teams, or 3 to 8 jets) and the bots, then the jets, the EM diagram and the button. It stays the same on all three; only the right side changes, from the how-to-play pictures to the online parts. The button says FLY everywhere and sits under the EM diagram. No tile for friends on the network on the Host page: they appear under the teams.
