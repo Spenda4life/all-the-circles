@@ -425,7 +425,7 @@ void fragment() {
     float lit = clamp(dot(nrm, sun_dir) * 0.5 + 0.55, 0.0, 1.0);
     float y = clamp((wpos.y - base) / (top - base), 0.0, 1.0);
     vec3 shade = vec3(0.50, 0.57, 0.68);
-    vec3 sun = vec3(1.55, 1.48, 1.38);
+    vec3 sun = vec3(1.22, 1.17, 1.10);
     vec3 col = mix(shade, sun, smoothstep(0.15, 0.95, lit) * mix(0.35, 1.0, smoothstep(0.0, 0.55, y)));
     vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
     col += vec3(0.7, 0.62, 0.48) * pow(max(dot(view, sun_dir), 0.0), 10.0) * (1.0 - body) * 1.5;
