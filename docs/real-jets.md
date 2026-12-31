@@ -32,3 +32,8 @@ The held turns, the speed-up times and the F-16's drag at Mach 1 were also used 
 ## Bots, 500 fights each, seeds from 300001
 
 Hard bots trained on the game's own jets, not on these: F-16 pair wins 54% ±4 of 2v2s, with 42% of two-circle and 39% of one-circle gains (goals 50 / 70 / 30). In 1v1 the F-16 wins 21% ±4. Medium bots, which carry no tuned numbers, split the 1v1 evenly (50% ±10, 100 fights) and the F-16 pair wins 57% ±10, so the 1v1 result is mostly the Hard bot flying the F-16 badly.
+
+## Dialed up (REAL_JETS=2)
+
+The same two jets with their differences exaggerated; weight and wing stay real (owner, 2026-12-31). F-16: 20% more engine power, 20% less drag in a hard pull. F/A-18: 30% more lift at every angle, 30% more drag in a hard pull. The F-16's pull stops at 62% of its critical angle in place of the real limiter, which gives the same tightest circle. Held turn at 13,000 ft 15.8 v 12.0 deg/s (real 13.2 v 13.7), tightest circle 2,274 v 1,601 ft (real 2,270 v 2,081).
+2v2, 300 fights, seeds from 500001, F-16 pair's wins / two-circle / one-circle: Hard bots 53 / 33 / 19 (real 37 / 29 / 26), Medium 45 / 54 / 36 (real 51 / 42 / 43). No bot was trained on these jets. How they were picked: branch balance-real, tools/BalanceHarness/LAB.md.
