@@ -12,12 +12,23 @@ using AllTheCircles.Sim;
 /// </summary>
 static partial class BalanceRun
 {
+    /// <summary>What a jet is at 4,000 m: its corner, its best held turn, and what a full 180 leaves.</summary>
+    static string Feel(AircraftDef d)
+    {
+        var e = AllTheCircles.Sim.Flight.EmDiagram.For(d.Frame, d.Fbw, 4000f, 0f, 0f);
+        var l = AllTheCircles.Sim.Flight.LevelTurn.Fly(d.Frame, d.Fbw);
+        const float k = 1.94384f, r = 57.29578f;
+        return $"{d.Name}: corner {e.CornerSpeed * k:0} kt {e.CornerRate * r:0.0}/s {e.CornerSpeed / e.CornerRate:0} m; held {e.SustainedSpeed * k:0} kt {e.SustainedRate * r:0.0}/s {e.SustainedSpeed / Math.Max(e.SustainedRate, 0.01f):0} m; 180 in {l.Seconds:0.0} s, out at {l.Exit * k:0} kt ({l.ExitShare * 100:0}%); top {e.TopSpeed * k:0} kt";
+    }
+
     public static int Lab(List<string> args)
     {
         string Opt(string key, string or) => args.FirstOrDefault(a => a.StartsWith(key + "="))?[(key.Length + 1)..] ?? or;
         int n = int.Parse(args[0]), seed = int.Parse(Opt("seed", "500001")), size = int.Parse(Opt("size", "2"));
         BotLevels.Default = args.Contains("medium") ? 1 : 2;
         var m = Fly(size, false, n, seed);
+        if (PositionGains.Dump != null) File.WriteAllLines(Environment.GetEnvironmentVariable("GAINS"), PositionGains.Dump);
+        if (Environment.GetEnvironmentVariable("FEEL") != null) { foreach (var d in AircraftDefs.All) Console.WriteLine("  " + Feel(d)); }
         var decided = m.Where(x => x.Winner >= 0).ToArray();
         var win = (P: 100.0 * decided.Count(x => x.Won(0)) / Math.Max(decided.Length, 1), E: 0.0);
         win.E = 1.96 * Math.Sqrt(win.P * (100 - win.P) / Math.Max(decided.Length, 1));
