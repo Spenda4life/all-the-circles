@@ -100,7 +100,7 @@ static partial class BalanceRun
         double length = m.Select(x => (double)x.Length).OrderBy(x => x).ElementAt(n / 2);
         float quick = m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60);
         double quickWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60 && x.Won(0)), (int)quick), longWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60 && x.Won(0)), m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60));
-        string trial = Environment.GetEnvironmentVariable("TRIAL") ?? "", bots = args.Contains("medium") ? "medium" : Trial.Bots ?? "G21", name = Opt("name", trial.Length == 0 ? "today" : trial);
+        string trial = Environment.GetEnvironmentVariable("TRIAL") ?? "", bots = args.Contains("medium") ? "medium" : Trial.Bots ?? "R22", name = Opt("name", trial.Length == 0 ? "today" : trial);
         Console.WriteLine($"{name} | {bots} {size}v{size} {n} from {seed} | wins {win.P:0} ±{win.E:0}  two {two.P:0} ±{two.E:0}  one {one.P:0} ±{one.E:0} | miss {miss:0.0}  split {two.P - one.P:0} | held 3 s: two {two3:0} one {one3:0} | pass at {Kt(0):0} v {Kt(1):0} kt | draws {Pct(n - decided.Length, n):0}%  guns {Pct(kills.Count(k => k.Gun), kills.Length):0}% (head-on {Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0}%)  length {length:0} s  rate wins under/over 60 s {quickWin:0}/{longWin:0} ({Pct((int)quick, n):0}% quick)  gains {two.N}/{one.N}");
         if (Opt("out", null) is { } o)
         {
