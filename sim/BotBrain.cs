@@ -565,6 +565,7 @@ namespace AllTheCircles.Sim
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
+            if (BotNumbers.Now.TurnShare > 0f && me.Lock < BotNumbers.Now.TurnShare * TurnedOff(me, t, d)) return false;
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
@@ -579,6 +580,15 @@ namespace AllTheCircles.Sim
             int left = Math.Max(0, t.Def.Flares - (secret ? 0 : _flaresUsed));
             float off = FlareDrain(Math.Max(time - my.SureReact, 0f), d, left / 2);
             return me.Lock > off * my.SureShare || me.Lock >= my.DrawLock || SimMath.Angle(t.Forward, -dir) < my.DrawNose * SimMath.Deg2Rad;
+        }
+
+        /// <summary>The lock a missile at them would lose to their turn before it is there (World.PullTaken): only the g across its way counts.</summary>
+        private static float TurnedOff(Aircraft me, Aircraft t, float d)
+        {
+            Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f), lift = t.Acceleration + new Vector3(0f, SimMath.G, 0f);
+            float vc = Vector3.Dot(me.Velocity - t.Velocity, dir), time = (-vc + MathF.Sqrt(Math.Max(vc * vc + 2f * MotorPush * d, 0f))) / MotorPush;
+            float now = (lift - dir * Vector3.Dot(lift, dir)).Length() / SimMath.G, most = Math.Min(10f, 10f * t.Speed * t.Speed / (t.BestTurnSpeed * t.BestTurnSpeed));
+            return World.PullTaken(WeaponDefs.Lock.PullShare * SimMath.Lerp(now, Math.Max(now, most), BotNumbers.Now.TurnReady), t.Position.Y) * time;
         }
 
         /// <summary>Not too many in the air at it already, nor too soon after the last.</summary>
@@ -714,6 +724,11 @@ namespace AllTheCircles.Sim
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (BotNumbers.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;
+                return across;
+            }
             if (BotNumbers.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, BotNumbers.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
                 if (BotNumbers.Now.MergeSoft > 0f) { _ahead.Guide = turn; return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG); }

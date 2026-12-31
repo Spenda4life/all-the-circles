@@ -29,6 +29,8 @@ namespace AllTheCircles.Sim
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = SimConfig.MergeRange;
+        public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
+        public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
         public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
         public float BotAvoidTime = SimConfig.BotAvoidTime;
         public float BotAvoidMiss = SimConfig.BotAvoidMiss;
