@@ -214,19 +214,21 @@ namespace AllTheCircles.Sim
         // Only the g your own turn makes it pull counts: at most PullShare x your g across its line of sight. The rest is it
         // lining up after a launch off its lead, the shooter's error, and free. So a jet flying straight takes nothing.
         public float PullShare = 2f;
-        public float FlareChunk = 1.2f;    // a flare pair's chunk at full strength in the normal full turn, before the burst
+        public float FlareChunk = 5f;      // a flare pair's chunk at full strength in the normal full turn, before the burst
         // Flares fade with the missile's distance (owner, 2026-12-30): full strength out to 0.5 NM, half at 1 NM, nothing
         // from 1.5 NM. A smooth curve between (World.FlareStrength).
         public float FlareFull = 0.5f * 1852f, FlareNone = 1.5f * 1852f; // m
+        // The numbers are set so that 60 flares, half of them, beat a full lock however the jet flies, and 24 in a hard, well
+        // timed pull (owner, 2026-12-31).
         // A burst (owner, 2026-12-30): each pair of one hold takes this many times what the one before did, with no cap. It
         // builds on each missile by itself, on the closest one and on those within FlareGroup behind it: four fired together
         // share a burst, one 3 s back meets a fresh one. Let go and it runs down by FlareFade pairs a second, twice as fast as
         // it built, so a second's pause starts over and a slip of the finger does not.
-        public float FlareBurst = 1.10f, FlareFade = 20f;
+        public float FlareBurst = 1.08f, FlareFade = 20f;
         public float FlareGroup = 0.35f * 1852f; // m
         // A pair's chunk goes by how hard the jet pulls (owner, 2026-12-30: a salvo should take G override): this much of it
         // flying straight, all of it in the normal full turn, FlareOver times it as deep as limiter off goes (World.FlarePull).
-        public float FlareStraight = 0.3f, FlareOver = 2f;
+        public float FlareStraight = 0.4f, FlareOver = 2f;
         public const float FlareLevel = 0.15f;  // share of the full pull that is still flying straight
         public const float FlarePullG = 8f;     // g that counts as the full pull whatever the angle: fast, the g limit comes first
     }
