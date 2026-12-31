@@ -1,0 +1,14 @@
+# Balance lab (branch balance-lab, not for main)
+
+Common test for the "hit all three balance goals" effort, 2026-12-31. The game is main 942d641; `sim/Trial.cs` changes numbers for one run.
+
+    dotnet build -c Release tools/BalanceHarness -o /tmp/lab
+    export TRIAL_DIR=$PWD/tools/BalanceHarness/bots
+    TRIAL="rate.BurnerThrust*1.05,radius.MaxG=7" TRIAL_BOTS=G17 dotnet /tmp/lab/BalanceHarness.dll lab 300 seed=500001 name=x out=/mnt/project-files/balance-lab/rate.tsv
+
+Names: rate. / radius. (airframe, computer), Gun. Lock. Missile. Sam. Flare. SimConfig.; `*` times, `=` set to. 100 2v2s take about 20 s on 4 cores.
+
+- Score: rate pair v radius pair, wins 50 / two-circle gains 70 / one-circle gains 30. `miss` is the root mean square distance from the three; `split` is two minus one (goal 40).
+- Bots: always BOTH `G20` (main's) and `G17` (older, trained on more thrust, another style). A change counts when it helps with both. `Y22` is generation 21's base and `G19` the one before main's: for finalists.
+- Seeds: 500001 to screen (300 fights a bot; same seeds as the baseline, so compare in pairs), 600001 to confirm (1,000 a bot). 900001 is kept for the final combination: don't look at it.
+- `sim/` and `tools/BalanceHarness/` here are the same for everybody: put code changes behind a new number, off by default, in a branch of your own.

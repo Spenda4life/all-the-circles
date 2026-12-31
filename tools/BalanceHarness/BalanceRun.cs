@@ -15,7 +15,7 @@ using AllTheCircles.Harness;
 /// (<see cref="PositionGains"/>), how much energy each has spent after the first pass, whether spending it wins, and whether each
 /// jet's wins come early or late. The game's own bot matches, nothing set: two rate jets against two radius jets, 1v1, and mixed pairs.
 /// </summary>
-static class BalanceRun
+static partial class BalanceRun
 {
     const int FirstSeed = 300001;
     const float SpentBy = 10f, SpentLater = 30f; // s after the first pass
@@ -137,10 +137,10 @@ static class BalanceRun
     }
 
     /// <summary>The first <paramref name="n"/> seeds whose jet draw is rate jets against radius jets, or one of each on both teams.</summary>
-    static Match[] Fly(int size, bool mixed, int n)
+    static Match[] Fly(int size, bool mixed, int n, int first = FirstSeed)
     {
         var seeds = new List<int>(n);
-        for (int seed = FirstSeed; seeds.Count < n; seed++)
+        for (int seed = first; seeds.Count < n; seed++)
         {
             var jets = MatchSetup.Jets(SimRun.GameStart(seed, size));
             int a = jets.Take(size).Count(j => j == AircraftType.RateJet), b = jets.Skip(size).Count(j => j == AircraftType.RateJet);

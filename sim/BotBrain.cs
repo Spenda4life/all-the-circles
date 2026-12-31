@@ -192,6 +192,7 @@ namespace AllTheCircles.Sim
             if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
+            if (mine || _cutFoe == who.Id) _cutFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
@@ -565,6 +566,7 @@ namespace AllTheCircles.Sim
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
+            if (d < BotNumbers.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > BotNumbers.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * BotNumbers.Now.FireFast) return false;
             if (BotNumbers.Now.TurnShare > 0f && me.Lock < BotNumbers.Now.TurnShare * TurnedOff(me, t, d)) return false;
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.

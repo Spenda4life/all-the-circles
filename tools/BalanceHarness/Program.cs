@@ -109,6 +109,7 @@ bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
 bool balanceMode = argList.Count > 0 && argList[0] == "balance";
 BotLevels.Default = argList.Count > 0 && argList[0] == "plans" ? 1 : 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own; plans: Medium, since Hard bots make their own
+if (argList.Count > 0 && argList[0] == "lab") return BalanceRun.Lab(argList.Skip(1).ToList());
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");

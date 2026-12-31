@@ -113,6 +113,9 @@ namespace AllTheCircles.Sim
         private float TeamWorth(World w, Aircraft me, Aircraft t)
         {
             var c = BotNumbers.Now;
+            bool rate = me.Type == AircraftType.RateJet;
+            float choose = rate && c.TeamChooseRate >= 0f ? c.TeamChooseRate : c.TeamChoose, rear = rate && c.TeamChooseRearRate >= 0f ? c.TeamChooseRearRate : c.TeamChooseRear;
+            float threat = rate && c.TeamThreatRate >= 0f ? c.TeamThreatRate : c.TeamThreat;
             float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
             if (c.TeamAssign > 1f && Shared(w, me) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
@@ -129,9 +132,10 @@ namespace AllTheCircles.Sim
             Vector3 toMe = me.Position - t.Position;
             float off = SimMath.Angle(t.Forward, toMe);
             k *= SimMath.Lerp(1f, c.TeamRear, off / MathF.PI);
-            if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= c.TeamThreat;
+            if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= threat;
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
-            if (c.TeamChoose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-c.TeamChoose * Prospect(w, me, t));
+            if (choose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-choose * SimMath.Lerp(1f, SimMath.Clamp01((off - 0.5f) / 1.5f), rear) * Prospect(w, me, t));
+            if (c.TeamTail > 0f) k *= MathF.Exp(-c.TeamTail * (off - SimMath.Angle(me.Forward, t.Position - me.Position)) / MathF.PI);
             return k;
         }
 
@@ -240,17 +244,20 @@ namespace AllTheCircles.Sim
             _ahead.Others = _ahead.Mates = 0;
             _ahead.Busy = 0f;
             var c = BotNumbers.Now;
+            _ahead.Help = c.TeamHelp;
             if (!_team) return;
-            if (c.TeamHelp > 0f || c.TeamBusy > 0f)
+            if (c.TeamHelp > 0f || c.TeamBusy > 0f || c.TeamHome > 0f)
             {
                 float mine = SimMath.Angle(target.Forward, me.Position - target.Position);
+                bool chased = c.TeamHome > 0f && mine < 1f && SimMath.Angle(me.Forward, target.Position - me.Position) > 1.6f;
+                if (chased) _ahead.Help = c.TeamHome;
                 foreach (var m in w.Aircraft)
                 {
                     if (!m.Alive || m.Team != me.Team || m == me) continue;
                     Vector3 to = m.Position - target.Position;
                     if (to.Length() > 4000f) continue;
                     if (SimMath.Angle(target.Forward, to) < Math.Min(mine, 1f)) _ahead.Busy = c.TeamBusy;
-                    if (c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
+                    if (chased || c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
                 }
             }
             if (c.TeamSee <= 0f) return;
@@ -286,7 +293,7 @@ namespace AllTheCircles.Sim
         private readonly Ghost[,] _otherPaths = new Ghost[MostOthers, 64], _matePaths = new Ghost[MostOthers, 64];
         /// <summary>Teammates on the same enemy, and how far (0 to 1) to believe that enemy is minding one of them, not us.</summary>
         public int Mates;
-        public float Busy;
+        public float Busy, Help;
         private readonly Ghost[] _mates = new Ghost[MostOthers];
 
         public void AddMate(in Ghost g) { if (Mates < MostOthers) _mates[Mates++] = g; }
@@ -326,7 +333,7 @@ namespace AllTheCircles.Sim
                 if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
                 v += _k.Lock * Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d));
             }
-            return v * c.TeamHelp;
+            return v * Help;
         }
 
         /// <summary>What a moment is worth against the others: their guns and seekers on us, and ours on them.</summary>
@@ -382,8 +389,12 @@ namespace AllTheCircles.Sim
         public float TeamWary = 0f;          // x WAngle: their noses toward us
         public float TeamGunned = 1f, TeamLocked = 1f; // x WThreat: their guns on us; x a fifth of it: their seekers
         public float TeamPrey = 0f;          // x WGun, WLock: ours on them
+        public float TeamHome = 0f;          // TeamHelp's while this one is on our tail, with any teammate within 4 km: drag it past their nose (0: off)
         public float TeamHelp = 0f;          // x WGun, WLock: a teammate's gun and seeker on the one we both fight, as our move turns it
         public float TeamChoose = 0f;        // go for the one the next seconds look best against
+        public float TeamChooseRate = -1f, TeamChooseRearRate = -1f, TeamThreatRate = -1f; // the rate jet's own TeamChoose, TeamChooseRear and TeamThreat (below 0: the common ones)
+        public float TeamChooseRear = 0f;    // 0 to 1: how far TeamChoose only counts for one whose nose is off us (from 30 deg, in full from 115)
+        public float TeamTail = 0f;          // go for the one whose tail we are nearest: its nose off us, ours on it
         public float TeamBusy = 0f;          // 0 to 1: how far to take an enemy with its nose on a teammate as not minding us
     }
 }

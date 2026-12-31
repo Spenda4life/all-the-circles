@@ -1,0 +1,72 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+
+namespace AllTheCircles.Sim
+{
+    /// <summary>
+    /// Branch balance-lab only, not for main: the game's numbers changed for one run, from the environment.
+    ///   TRIAL="rate.BurnerThrust*0.95,radius.MaxG=7,Lock.Cone=25,Gun.Damage*1.2,SimConfig.VisualRange=3000,rate.Cma*1.1,radius.Lift*1.05"
+    ///   TRIAL=@file       the same from a file, one a line, # for a remark
+    ///   TRIAL_BOTS=G17    other numbers for the Hard bot: a name in tools/BalanceHarness/bots, or a file as in tools/Arena/tuned
+    /// </summary>
+    static class Trial
+    {
+        public static string Bots => Environment.GetEnvironmentVariable("TRIAL_BOTS");
+
+        public static string HardText()
+        {
+            if (string.IsNullOrEmpty(Bots)) return HardNumbers.Text;
+            foreach (var p in new[] { Bots, Path.Combine(Environment.GetEnvironmentVariable("TRIAL_DIR") ?? "tools/BalanceHarness/bots", Bots + ".txt") })
+                if (File.Exists(p))
+                {
+                    string own = string.Join("\n", Array.FindAll(File.ReadAllLines(p), l => l.Contains('=') && !l.StartsWith('#')));
+                    return HardNumbers.Text.Split("BotField", 2).Length > 1 && !own.Contains("BotField") ? own + "\n" + Field() : own; // the modes' numbers, as port.py adds them
+                }
+            throw new ArgumentException($"no bot numbers {Bots}");
+        }
+        private static string Field() => string.Join("\n", Array.FindAll(HardNumbers.Text.Split('\n'), l => l.StartsWith("BotField")));
+
+        [ModuleInitializer]
+        internal static void Apply()
+        {
+            string all = Environment.GetEnvironmentVariable("TRIAL") ?? "";
+            if (all.StartsWith('@')) all = string.Join(",", Array.FindAll(File.ReadAllLines(all[1..]), l => l.Trim().Length > 0 && !l.StartsWith('#')));
+            foreach (var raw in all.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string p = raw.Trim();
+                int op = p.IndexOfAny(new[] { '*', '=' }), dot = p.IndexOf('.');
+                float v = float.Parse(p[(op + 1)..], CultureInfo.InvariantCulture);
+                string at = p[..dot], name = p[(dot + 1)..op];
+                object[] on = at switch
+                {
+                    "rate" => new object[] { AircraftDefs.RateJet.Frame, AircraftDefs.RateJet.Fbw, AircraftDefs.RateJet },
+                    "radius" => new object[] { AircraftDefs.RadiusJet.Frame, AircraftDefs.RadiusJet.Fbw, AircraftDefs.RadiusJet },
+                    "Missile" => new object[] { WeaponDefs.Missile }, "Sam" => new object[] { WeaponDefs.Sam }, "Gun" => new object[] { WeaponDefs.Gun },
+                    "Flare" => new object[] { WeaponDefs.Flare }, "Lock" => new object[] { WeaponDefs.Lock }, "SimConfig" => new object[] { typeof(SimConfig) },
+                    _ => throw new ArgumentException($"TRIAL: {p}"),
+                };
+                bool done = false;
+                foreach (var o in on)
+                {
+                    var f = (o as Type ?? o.GetType()).GetField(name);
+                    if (f == null) continue;
+                    if (f.IsLiteral) throw new ArgumentException($"TRIAL: {name} is a constant");
+                    object old = f.GetValue(o is Type ? null : o);
+                    float New(float x) => p[op] == '*' ? x * v : v;
+                    object now = old switch
+                    {
+                        float x => New(x), int x => (int)MathF.Round(New(x)), bool => v > 0.5f,
+                        Flight.Derivative d when p[op] == '*' => new Flight.Derivative(d.At(0f) * v, d.At(20f * SimMath.Deg2Rad) * v, d.At(40f * SimMath.Deg2Rad) * v, d.At(60f * SimMath.Deg2Rad) * v),
+                        Flight.LiftCurve c when p[op] == '*' => new Flight.LiftCurve { Slope = c.Slope * v, SeparatedLift = c.SeparatedLift * v, Points = Array.ConvertAll(c.Points, x => x * v) },
+                        _ => throw new ArgumentException($"TRIAL: can't change {name}"),
+                    };
+                    f.SetValue(o is Type ? null : o, now);
+                    done = true; break;
+                }
+                if (!done) throw new ArgumentException($"TRIAL: no number {at}.{name}");
+            }
+        }
+    }
+}
