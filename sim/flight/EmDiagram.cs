@@ -96,7 +96,7 @@ namespace AllTheCircles.Sim.Flight
                     GLimit = TurnRate(fbw.MaxG, v),
                     Sustained = float.NaN,
                 };
-                float nSus = SustainedG(b, v, qs, weight, v / sound);
+                float nSus = HeldTurn.SustainedG(b, v, qs, weight, rho, v / sound, b.Power);
                 if (nSus >= 1f)
                 {
                     p.Sustained = TurnRate(Math.Min(nSus, fbw.MaxG), v);
@@ -131,26 +131,6 @@ namespace AllTheCircles.Sim.Flight
                 }
             float drag = qs * b.DragCoefficient(lo, 0f, mach);
             return speed * (b.Thrust(rho, mach, lo) - drag) / _weight;
-        }
-
-        /// <summary>
-        /// The load factor the burner can hold at speed <paramref name="v"/>: the highest alpha (up to the limiter's) at which
-        /// thrust still covers drag, and the lift that alpha makes. Below 1 it can't hold level flight here.
-        /// </summary>
-        private static float SustainedG(FlightBody b, float v, float qs, float weight, float mach)
-        {
-            float rho = Atmosphere.Density(b.Position.Y);
-            float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach);
-            float lo = 0f, hi = b.PullLimit;
-            if (Excess(lo) < 0f) return 0f;
-            if (Excess(hi) < 0f)
-                for (int i = 0; i < 30; i++)
-                {
-                    float mid = 0.5f * (lo + hi);
-                    if (Excess(mid) >= 0f) lo = mid; else hi = mid;
-                }
-            else lo = hi;
-            return qs * b.LiftCoefficient(lo) / weight;
         }
     }
 }

@@ -674,17 +674,17 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// What the jet's own pull does to its flares (owner, 2026-12-30): <see cref="LockDef.FlareStraight"/> flying straight, 1
-        /// in this jet's normal full turn, <see cref="LockDef.FlareOver"/> at the critical angle, limiter off. It goes by the
+        /// in this jet's normal full turn, however deep that is right now (<see cref="FlightBody.PullNow"/>), <see cref="LockDef.FlareOver"/> at the critical angle, limiter off. It goes by the
         /// angle of attack, so a slow jet pulling all it has gets it all; fast, the g counts. A stalled jet only falls: its g alone.
         /// </summary>
         public static float FlarePull(Aircraft a)
         {
             var k = WeaponDefs.Lock;
             float g = Math.Min((a.Acceleration + new Vector3(0, SimMath.G, 0)).Length() / (LockDef.FlarePullG * SimMath.G), 1f);
-            float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), full = a.Body.PullLimit;
-            float past = SimMath.InverseLerp(full, a.Body.Frame.Lift.CriticalAngle, alpha);
+            float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), full = Math.Max(a.Body.PullNow, 0.02f);
+            float past = SimMath.InverseLerp(a.Body.PullLimit, a.Body.Frame.Lift.CriticalAngle, alpha);
             if (past > 0f) return SimMath.Lerp(1f, k.FlareOver, past);
-            float share = Math.Max(alpha / full, g);
+            float share = Math.Max(Math.Min(alpha / full, 1f), g);
             return SimMath.Lerp(k.FlareStraight, 1f, SimMath.InverseLerp(LockDef.FlareLevel, 1f, share));
         }
 

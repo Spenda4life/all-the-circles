@@ -313,19 +313,21 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             foreach (var type in new[] { AircraftType.RateJet, AircraftType.RadiusJet })
             {
-                float Pull(float pitch, bool over, float seconds)
+                float Pull(float pitch, bool over, float seconds, bool hold = false)
                 {
                     var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f } };
                     var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 200f, pilot);
                     T.Run(w, 1f);
                     pilot.Input.Pitch = pitch;
                     pilot.Input.OverPull = over;
+                    pilot.Input.HoldTurn = hold;
                     float most = 0f;
                     T.Run(w, seconds, () => most = Math.Max(most, World.FlarePull(jet)));
                     return most;
                 }
                 Assert.That(Pull(0f, false, 1f), Is.EqualTo(K.FlareStraight).Within(0.1f), type + " straight");
                 Assert.That(Pull(1f, false, 2.5f), Is.InRange(0.8f, 1.05f), type + " normal full turn"); // fast, the radius jet's normal turn stops at about 6 g
+                Assert.That(Pull(1f, false, 2.5f, true), Is.InRange(0.8f, 1.05f), type + " a player's full pull, gentler as it holds the best turn, counts as much");
                 Assert.That(Pull(1f, true, 2.5f), Is.GreaterThan(1.6f).And.LessThanOrEqualTo(K.FlareOver), type + " limiter off");
             }
         }
