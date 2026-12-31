@@ -12,3 +12,11 @@ Names: rate. / radius. (airframe, computer), Gun. Lock. Missile. Sam. Flare. Sim
 - Bots: always BOTH `G20` (main's) and `G17` (older, trained on more thrust, another style). A change counts when it helps with both. `Y22` is generation 21's base and `G19` the one before main's: for finalists.
 - Seeds: 500001 to screen (300 fights a bot; same seeds as the baseline, so compare in pairs), 600001 to confirm (1,000 a bot). 900001 is kept for the final combination: don't look at it.
 - `sim/` and `tools/BalanceHarness/` here are the same for everybody: put code changes behind a new number, off by default, in a branch of your own.
+
+## Circles without bots (branch balance-lab-rules, CircleRun.cs)
+
+    TRIAL="..." dotnet /tmp/lab/BalanceHarness.dll circles game n=30 h=1500   # 30 s: each jet picks the speed it holds and whether to start limiter off; the value of that game in each circle
+    TRIAL="..." dotnet /tmp/lab/BalanceHarness.dll circles steady             # each jet's level turn rate and radius at every held speed
+
+Level turns, no weapons, position gained as in PositionGains. It says what the jets and rules allow, not what bots do with it.
+`Rule.*` in TRIAL are rule switches (sim/RuleProbe.cs), `Blackout.*` the blackout's times.
