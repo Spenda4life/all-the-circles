@@ -855,6 +855,17 @@ namespace AllTheCircles.Gens.P12
         /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
+            Vector3 want = Chosen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            var c = Cfg.Now;
+            if (c.CloseTime <= 0f || d > c.CloseFar || me.Speed < me.BestTurnSpeed * c.CloseSlow || SimMath.Angle(target.Forward, -dir) < 1.57f || SimMath.Angle(me.Forward, dir) > 1.57f) return want;
+            float closing = Vector3.Dot(me.Velocity - target.Velocity, dir);
+            if (closing < Math.Max(c.CloseLeast, (d - c.CloseAt) / c.CloseTime)) return want;
+            _brake = true; burner = false; speed = me.BestTurnSpeed * c.CloseSlow;
+            return c.CloseUp == 0f || d < 250f ? want : SimMath.SafeNormalize(want + new Vector3(0f, c.CloseUp, 0f), want);
+        }
+
+        private Vector3 Chosen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
+        {
             var c = Cfg.Now;
             SeeOthers(w, me, target);
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
