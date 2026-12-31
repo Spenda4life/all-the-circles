@@ -560,3 +560,15 @@ In wins v Y22, G20, G19, G17, G15 (140 fights each) G17's TXR costs about 2 of 1
 Radius pair v T21's rate pair, 80 fights: Y22's TXR 28.8, G17's 30.0, Y22's 1v1 XR as TXR 16.3 (with the wide way in 13.8), **Y22-xr2's XR as TXR (Y23-c2) 42.5**; v G20 43.8, v G17 35. Training goes on from Y23-c2.
 Flaws thread: a third of position gains last under 3 s and mean nothing; count those held 3 s, and wins first.
 Second round of the rate line, 1v1: nothing (offense thread: RX v G14, G15; RR 42.9).
+
+## The 1v1 rate jet in team fights (bots-teams, 2026-12-31): tuned/Y22-T21.txt and Y22-T22.txt
+
+T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
+
+- T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe).
+- The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
+- **Price: the rate pair beats the radius pair 70 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
+
+`style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
