@@ -265,14 +265,14 @@ namespace AllTheCircles.Sim
     {
         public static readonly AircraftDef RateJet = new AircraftDef
         {
-            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
-            Frame = Flight.JetAero.RateJet(), Fbw = Flight.JetAero.RateJetComputer(),
+            Type = AircraftType.RateJet, Name = Flight.RealJets.On ? "F-16" : "Rate jet", Look = JetLook.F16Model,
+            Frame = Flight.RealJets.On ? Flight.RealJets.F16() : Flight.JetAero.RateJet(), Fbw = Flight.RealJets.On ? Flight.RealJets.F16Computer() : Flight.JetAero.RateJetComputer(),
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
-            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
-            Frame = Flight.JetAero.RadiusJet(), Fbw = Flight.JetAero.RadiusJetComputer(),
+            Type = AircraftType.RadiusJet, Name = Flight.RealJets.On ? "F/A-18" : "Radius jet", Look = JetLook.SuperHornetModel,
+            Frame = Flight.RealJets.On ? Flight.RealJets.Hornet() : Flight.JetAero.RadiusJet(), Fbw = Flight.RealJets.On ? Flight.RealJets.HornetComputer() : Flight.JetAero.RadiusJetComputer(),
         };
 
         public static readonly AircraftDef Base = new AircraftDef

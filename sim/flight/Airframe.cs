@@ -1,3 +1,5 @@
+using System;
+
 namespace AllTheCircles.Sim.Flight
 {
     /// <summary>
@@ -29,6 +31,9 @@ namespace AllTheCircles.Sim.Flight
         public float CD0 = 0.016f;
         public float InducedDrag = 0.21f;    // K: drag due to lift = this * CL², while the leading edge keeps its suction
         public float WaveDrag = 0.012f;      // added through the sound barrier
+        public float WaveFrom = 0.88f, WaveOver = 0.25f; // Mach: where that starts, and over how much more it comes in
+        /// <summary>Added to K (<see cref="InducedDrag"/>) by Mach 1.1, from Mach 0.8: a hard pull costs more near the speed of sound. 0: none (<see cref="RealJets"/> only).</summary>
+        public float TransonicLift = 0f;
         public float CDb2 = 0.5f;            // per radian² of sideslip
         public float SeparatedDrag = 1.8f;   // a fully separated wing's: this times sin² alpha
         public float BrakeArea = 7f;         // m² of drag from the speed brake all the way out (PilotInput.Brake), the same for a big or a small wing
@@ -41,6 +46,10 @@ namespace AllTheCircles.Sim.Flight
         public Derivative Cnb = 0.14f, Cnr = -1.0f, Cndr = 0.12f;                         // yaw
         public float Cnp = 0f, Cnda = 0f;
         public float SurfaceLimit = 0.45f, SurfaceRate = 2.1f; // rad, rad/s: what the actuators can do
+
+        /// <summary>rad/s: the tail's own actuator, where it is slower than the others; 0: as <see cref="SurfaceRate"/>.</summary>
+        public float TailRate = 0f;
+        public float ElevatorRate => TailRate > 0f ? TailRate : SurfaceRate;
 
         // ------------------------------------------------------------------ flow separation
         /// <summary>
@@ -81,6 +90,8 @@ namespace AllTheCircles.Sim.Flight
         public float StallDive = 0.8f;          // rad (46°): ...until it is about this far below the horizon
 
         // Engine
+        /// <summary>A real engine's table in place of the numbers below; null: those (<see cref="RealJets"/> only).</summary>
+        public EngineMap Engine;
         public float DryThrust = 62000f, BurnerThrust = 138000f; // N at sea level
         public float SpoolTime = 0.9f;                            // s
         /// <summary>
@@ -128,6 +139,16 @@ namespace AllTheCircles.Sim.Flight
         /// ever and only creeps on past it; the buffet, the horn and the vapour are set by it. The normal pull stops at <see cref="PullShare"/>.</summary>
         public float MaxAlpha = 0.42f;
         public float MinAlpha = -0.17f; // rad
+        /// <summary>
+        /// rad: past this angle of attack the g limit falls, 0.322 g a degree and from 5.4° further on 1.322 (the F-16's limiter,
+        /// NASA TP-1538), so a slow jet can't have both. 0: no such limiter.
+        /// </summary>
+        public float GAlphaFrom = 0f;
+        public float GLimitAt(float alpha)
+        {
+            float past = Math.Max(alpha - GAlphaFrom, 0f) * SimMath.Rad2Deg;
+            return MaxG - 0.322f * Math.Min(past, 5.4f) - 1.322f * Math.Max(past - 5.4f, 0f);
+        }
         /// <summary>rad: the deepest pull that is worth holding. A jet whose limit lies deeper has the rest for a shot or a dodge:
         /// it swings the nose but costs far more speed than it turns the path. The best turn speed and the bots go by this one.</summary>
         public float WorkAlpha = 0.42f;

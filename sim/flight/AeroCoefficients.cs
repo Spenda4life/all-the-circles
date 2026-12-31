@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>Drag, along the flow.</summary>
         public float CD(in AeroState s) => CD(s, MathF.Sin(s.Alpha));
         internal float CD(in AeroState s, float sinAlpha) =>
-            CD0 + s.StoresDrag + Wave(s.Mach) + LiftDrag(s.Alpha, s.Attached, sinAlpha) + CDb2 * s.Beta * s.Beta + BrakeArea / WingArea * s.Brake;
+            CD0 + s.StoresDrag + Wave(s.Mach) + FastPull(s) + LiftDrag(s.Alpha, s.Attached, sinAlpha) + CDb2 * s.Beta * s.Beta + BrakeArea / WingArea * s.Brake;
 
         /// <summary>Side force, across the flow along the wings: + to the right.</summary>
         public float CY(in AeroState s) => CY(s, new AeroPoint(this, s));
@@ -107,8 +107,17 @@ namespace AllTheCircles.Sim.Flight
             return SimMath.Lerp(parabola, square, SuctionLost * edge) + (1f - k) * (1f - k) * SeparatedDrag * sin * sin;
         }
 
+        private float FastPull(in AeroState s)
+        {
+            if (TransonicLift == 0f || s.Mach < 0.8f) return 0f;
+            float cl = LiftCurve.AttachedLift(s.Attached) * Lift.Slope * s.Alpha;
+            return TransonicLift * Transonic(s.Mach) * cl * cl;
+        }
+        /// <summary>0 to 1 from Mach 0.8 to 1.1.</summary>
+        internal static float Transonic(float mach) { float t = SimMath.Clamp01((mach - 0.8f) / 0.3f); return t * t * (3f - 2f * t); }
+
         private float Wave(float mach) =>
-            WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
+            WaveDrag * SimMath.Clamp01((mach - WaveFrom) / WaveOver) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));
 
         /// <summary>
         /// rad: about the angle of attack that makes the lift coefficient <paramref name="cl"/> in steady flight (with the clean
