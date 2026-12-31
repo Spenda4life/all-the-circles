@@ -12,3 +12,33 @@ round   9   22.1 min  mean  53.5%  best half  58.3%  step 0.061  (1024 fights)
 round  10   24.6 min  mean  52.0%  best half  55.1%  step 0.055  (1024 fights)
 round  11   27.3 min  mean  54.3%  best half  60.2%  step 0.051  (1024 fights)
 round  12   29.9 min  mean  54.4%  best half  57.2%  step 0.049  (1024 fights)
+Every generation (630000, 150 fights each, +-8): mean T10 74.0, V1 73.1
+Gen1 95.3 88.7
+P3 85.3 84.7
+S3 85.3 85.3
+S4 92.7 92.7
+S5 88.0 88.7
+S6 86.7 82.0
+S7 89.3 90.0
+S8 88.0 90.0
+S9 79.3 74.0
+S10 77.0 81.0
+G11 68.0 71.3
+G12 64.0 59.7
+G13n 59.0 67.0
+G14 62.3 64.3
+G15 57.3 58.3
+G16 57.0 57.0
+G17 53.3 62.3
+G18 54.3 54.3
+G19 46.7 54.7
+Again on 500 fresh fights each:
+Gen1 V1 93.9 ±2.1 T10 93.0 ±2.2
+S6 V1 84.8 ±3.0 T10 84.2 ±3.0
+S9 V1 76.3 ±3.8 T10 80.9 ±3.5
+G12 V1 65.6 ±4.5 T10 68.1 ±4.0
+4v4
+P12@T10 v P12@V1, 4v4:  56.8 ±4.4 % of 400
+   kills from behind 624:567  side 340:305  nose to nose 83:66
+   % of the time within 3 km offensive:defensive 17:16
+done
