@@ -155,6 +155,7 @@ namespace AllTheCircles.Gens.T12
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
+        public float PlanReserve = 0f;    // m: a look ahead that ends with less than this in height over the ground and speed together counts against the move (slow and low it can't climb over the next slope); 0: off
         public float PlanFloor = 300f;    // m: a look ahead that comes nearer the ground than this counts against the move
         public float FoeThinks = 1f;      // how much the enemy flying its own best move counts beside its other two answers; 0: not thought of
         public float PlanKeep = 0.02f;    // what staying with a move is worth

@@ -1,0 +1,10 @@
+# Which team layers on the new game (flares, missiles, 25 hits); practice seeds, 2v2 unless said
+On H2 (its TRX and TXR still had BotNoHeadOn 0), v H2:
+  no TRX, TXR (each pairing's own 1v1 numbers)  54.0 +-4.1 of 300 (401000), 56.3 +-3.3 of 600 (402000); rate pair v radius pair 74.0 +-6.1 of 200 (403000; H2 itself 75.0 +-7.7 of 120)
+  no TRX, TXR at BotNoHeadOn 60                 53.4 +-3.2 of 600 (402000); rate pair 94.0 +-3.3 of 200
+  no TRX 57.5, no TXR 46.7, no TRR 47.0, no TXX 49.8, no T layer 49.7 (300 each, +-3.7 to 5.1)
+On L2, v L2:
+  no TRX, TXR   49.8 +-2.0 of 1600 (410000); 4v4 44.8 +-4.3 of 400 (413000)
+  no T layer    43.8 +-3.3 of 800 (412000)
+  W1's team rules on top of no TRX, TXR: 50.4 +-3.2 of 800 v the same without (414000)
+So on L2 the team layers stay as they are.

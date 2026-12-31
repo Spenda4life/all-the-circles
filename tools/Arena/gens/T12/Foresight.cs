@@ -334,6 +334,8 @@ namespace AllTheCircles.Gens.T12
             v += _k.Energy * MathF.Tanh(energy / 1500f);
             v += _k.Speed * Math.Min(0f, me.Speed / me.Best - c.SpeedWant);
             if (worst < c.PlanFloor) v -= 3f * (c.PlanFloor - worst) / c.PlanFloor;
+            float left = me.P.Y - ground + me.Speed * me.Speed / (2f * SimMath.G);
+            if (left < c.PlanReserve) v -= 3f * (c.PlanReserve - left) / c.PlanReserve;
             return v;
         }
 

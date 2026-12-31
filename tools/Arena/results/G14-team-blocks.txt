@@ -1,0 +1,5 @@
+TRR = G13n-shot's RR block, in place of G14's own TRR lines
+v G14   2v2 55.5 +-1.6 of 2000 (282000)   4v4 59.4 +-3.1 of 800 (280000)   1v1 same fights
+v G14g  2v2 51.5 +-1.6 of 2000 (270000)   4v4 55.5 +-4.4 of 400 (272000), 55.3 +-2.2 of 1600 (273000)
+G14d's blocks put one at a time into G13n-shot, v G13n-shot, 2v2, 800 fights each (266000): RR 45.0 +-2.5, RX 49.9 +-2.4, XR 50.8 +-2.5, XX 48.4 +-1.4
+eye for the other kind of jet, v G14d, 2v2, 1000 each (263000): TeamOtherRate 2: 51.1 +-2.0, 3.5: 50.4 +-1.9, 6: 50.2 +-1.9
