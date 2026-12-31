@@ -441,3 +441,13 @@ On G20, 80 to 200 fresh fights each: G20 19.5 / **40.8**, B0 21 / 37.5, V1 81.5 
 V G20 of 200: its gun and missile wins 6 -> 63, fights settled by SAM sites 121 -> 56. On 120 more: 42.9, with 10 missile kills from behind, 9 head on, 6 from the side, all with the tone.
 S9 is the one to watch: -4 both times, each inside the error.
 Unpinned in 2v2 (two radius v two rate, 320 fights): 53.8 / 53.4.
+
+## The rate jet v the radius jet without the stall (bots-merge, 2026-12-31): tuned/G20-circles.txt
+G20's rate jet wins by keeping away until the SAM sites fire: v G20's own radius jet, 80 fights, 54 ended by SAM. Honest sets on G20 (V1's, offense-1's RX) win 12 to 23 of 60 fights' 100: they slow to 0.9 to 1.0 x best turn speed and 10 to 12 g, the radius jet's fight.
+**Trap: ARENA_STALL with ARENA_LONGEST.** A fight cut short counted half a win, more than a stall (0.15), so under about 550 s it paid for stalling. Core.cs now counts it as a stall.
+**rx-merge1: RX of G20 with merge-rx1's plan as a start,** 16 numbers evolved 14 minutes, ARENA_STALL 0.15, ARENA_LONGEST 400, v G20-cut x3, G20, G19, G15, S9. G20-circles = that, G20-cut's XR and TRX.MergeFrom=0 (2v2: the same 30 fights as G20-cut).
+V G20-cut's radius jet: 71.3 and 75.0 on two blocks of 80 (G20's RX 59.4 on the first), SAM sites end 2 of the 160 (G20's 22 of 80). Its gun kills there: 27 from behind, 60 from the side, 22 nose to nose. V G20's radius jet 76.3, as G20's, but SAM sites end 7 of 80, not 54.
+Older radius jets, 80 fresh fights each, G20 / this: B0 86.3 / 92.5, V1 and G19 (the same radius jet) 68.1 / 86.9, G18 71.3 / 85.0, G17 68.1 / 86.3, G15 63.8 / 90.0, G13n 71.9 / 78.1, S6 86.3 / 86.9, S9 79.4 / 63.1 and on a second block 74.4 / 78.1. Mean of the eight about 75 / 85.
+It still stalls against some: SAM sites give it 36 of 80 v G15, 23 v G13n, 16 v G18.
+**It isn't the merge plan:** without it (RX.MergeFrom=0) 72.5 v G20-cut and 81.9 v S9, with it 75.0 and 78.1. The weights do it: WEnergy 3.8, WThreat 7.9 (2: 54), WAngle 4.4, SpeedWant 1.06.
+Side effect: the 1v1 between the two jets, same set in both seats, is now about 73 to the rate jet.
