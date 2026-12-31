@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../sim/flight/map.bin" LogicalName="map.bin" />
   </ItemGroup>
 </Project>
