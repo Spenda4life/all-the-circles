@@ -90,6 +90,7 @@ uniform sampler2D waves : filter_linear_mipmap, repeat_enable;
 uniform float ring;        // cells from the middle of a ring of the grid to its edge
 uniform vec2 runway;       // half its length and width
 uniform float burnt;
+uniform bool mirror = true; // the land shows in the water
 varying vec3 wpos;
 varying float lit;         // sun getting past the mountains and the clouds
 varying float soft;        // how much light leaks round a surface: leaves and snow
@@ -111,7 +112,7 @@ vec4 spread(sampler2D t, vec2 uv, float pick) {
     float k = pick * 8.0, i = floor(k), f = k - i;
     vec4 a = textureGrad(t, uv + sin(vec2(3.0, 7.0) * i) * 7.3, dx, dy);
     vec4 b = textureGrad(t, uv + sin(vec2(3.0, 7.0) * (i + 1.0)) * 7.3, dx, dy);
-    return mix(a, b, smoothstep(0.25, 0.75, f - 0.25 * (a.b - b.b)));
+    return mix(a, b, smoothstep(0.38, 0.62, f - 0.3 * (a.b - b.b)));
 }
 
 // How much of a pixel (blur m wide) a rectangle covers.
@@ -275,12 +276,12 @@ void fragment() {
             // Laid on the drawn surface, not the smoothed slope, or it smears at the foot of a wall.
             vec3 side = abs(normalize(cross(dFdx(wpos), dFdy(wpos)))) + 0.02 * (fine - 0.5);
             float flat_ = smoothstep(0.72, 0.86, side.y);
-            float ew = smoothstep(-0.12, 0.12, side.x - side.z);
+            float ew = side.x - side.z + (fine - 0.5) * 0.35 + (grain - 0.5) * 0.35;
             float bend = (mid - 0.5) * 160.0;
             vec4 k = vec4(0.0); vec3 kb = vec3(0.0); float big_tone = 0.0;
             if (flat_ < 0.99) {
-                vec2 q = mix(vec2(xz.x, -h - bend), vec2(xz.y, -h - bend), step(0.5, ew));
-                vec3 along = ew > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+                vec2 q = mix(vec2(xz.x, -h - bend), vec2(xz.y, -h - bend), step(0.0, ew));
+                vec3 along = ew > 0.0 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
                 vec4 a = spread(rock_map, q / 230.0, pick);
                 vec4 b = texture(rock_map, q / 1370.0 + 0.2);
                 float far_ = smoothstep(2000.0, 9000.0, dist);
@@ -289,6 +290,12 @@ void fragment() {
                 kb = (along * (a.r - 0.5) + vec3(0.0, -1.0, 0.0) * (a.g - 0.5)) * mix(1.5, 0.4, far_) + (along * (m.r - 0.5) + vec3(0.0, -1.0, 0.0) * (m.g - 0.5)) * 1.1
                    + (along * (b.r - 0.5) + vec3(0.0, -1.0, 0.0) * (b.g - 0.5)) * 1.1;
                 k.ba = mix(k.ba, m.ba, 0.45 + 0.45 * far_);
+                if (dist < 1500.0) { // stones and cracks, close by
+                    vec4 c = texture(rock_map, q / 43.0);
+                    float w = 1.0 - smoothstep(500.0, 1500.0, dist);
+                    kb += (along * (c.r - 0.5) + vec3(0.0, -1.0, 0.0) * (c.g - 0.5)) * 0.9 * w;
+                    k.b = mix(k.b, k.b * (0.45 + 1.1 * c.b), 0.6 * w);
+                }
                 big_tone = b.a * 0.35 + m.a * 0.35 + b.b * 0.3;
             }
             if (flat_ > 0.01) {
@@ -370,7 +377,7 @@ void fragment() {
         // The far shore and the mountains in it: walk along the mirrored view until it runs into the land.
         vec3 v = normalize(wpos - eye), m = reflect(v, normalize(vec3(-slope.x * 0.35, 1.0, -slope.y * 0.35)));
         m.y = max(m.y, 0.02);
-        if (white < 0.9 && m.y < 0.75) {
+        if (mirror && white < 0.9 && m.y < 0.75) {
             float step_ = 40.0, t = 40.0, over = 0.0, before = 0.0;
             for (int i = 0; i < 20; i++) {
                 vec3 q = wpos + m * t;

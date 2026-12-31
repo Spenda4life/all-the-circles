@@ -21,6 +21,7 @@ namespace AllTheCircles.Game
         public static readonly Vector3 SunDirection = new Vector3(-0.50f, 0.52f, -0.69f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground;
+        private readonly System.Collections.Generic.List<MultiMeshInstance3D> _trees = new System.Collections.Generic.List<MultiMeshInstance3D>();
         private ShaderMaterial _streakMaterial, _groundMaterial, _cloudMaterial;
         private readonly System.Collections.Generic.List<ShaderMaterial> _land = new System.Collections.Generic.List<ShaderMaterial>(); // the ground's and the trees'
 
@@ -110,6 +111,8 @@ namespace AllTheCircles.Game
         public void Follow(Camera3D cam, Vector3 air)
         {
             TakeMaps();
+            foreach (var t in _trees) t.Visible = !PlayerSettings.SimpleScenery;
+            _groundMaterial.SetShaderParameter("mirror", !PlayerSettings.SimpleScenery);
             Vector3 p = cam.GlobalPosition;
             Set("eye", p);
             Set("haze", Env.FogEnabled ? 1f : 0f);
@@ -282,7 +285,9 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("from", from);
             mat.SetShaderParameter("to", to);
             _land.Add(mat);
-            AddChild(new MultiMeshInstance3D { Name = "Trees", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            var trees = new MultiMeshInstance3D { Name = "Trees", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            _trees.Add(trees);
+            AddChild(trees);
         }
 
         private static NoiseTexture2D Noise(int size, float frequency, int octaves, bool normal, float bump = 4f) => new NoiseTexture2D
