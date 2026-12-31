@@ -1,166 +1,126 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
 namespace AllTheCircles.Arena
 {
     /// <summary>
-    /// Defence (Michael, 2026-12-30: more basic fighter maneuvers). Good bots rarely get behind each other, so a whole match says little about
-    /// what one does with an enemy on its tail. Here it starts there, as pilots train it: the "perch", an enemy 1,500 to 9,000 ft behind, 10 to
-    /// 45 deg off the tail, its nose on. <see cref="Run"/> counts how long the one in front lives and whether it gets out of it, and how.
-    /// ARENA_PERCH (see Card.Add) makes "vs" and "tune" fly the same starts; ARENA_PERCH_ARMS=guns takes the missiles off both.
+    /// Offensive basic fighter maneuvers from the sets air forces train them on: the attacker starts behind the other jet at 2,000,
+    /// 3,000 or 4,500 ft (AETCTTP 11-1 sets are 3,000 and 6,000 ft, 30 to 40 deg off its tail, both near their best turning speed, nose on; these
+    /// jets turn in half the room of a real one, and from 6,000 ft here the other jet is round and nose to nose in time), and the fight
+    /// is on. Does it stay behind, and does it finish? No head-on pass comes first, so nothing here can be won by one that is not
+    /// earned. "perch A B": A attacks, B defends, then the seats of the two teams the other way about with A still the attacker.
     /// </summary>
     static class Perch
     {
-        public static readonly string Seat = Environment.GetEnvironmentVariable("ARENA_PERCH") is { Length: > 0 } s ? s : null;
-        private static readonly bool GunsOnly = Environment.GetEnvironmentVariable("ARENA_PERCH_ARMS") == "guns";
-        public static readonly (string Name, float From, float To)[] Ranges = { ("close (450-900 m)", 450f, 900f), ("middle (900-1,800 m)", 900f, 1800f), ("far (1,800-2,750 m)", 1800f, 2750f) };
+        public static readonly float[] Ranges = { 610f, 914f, 1372f };
+        public const float Lasts = 90f; // s: 720 deg of turn and some
 
-        public static int Band(int seed) => (int)((uint)seed % 3);
-
-        public static World Start(Bout b, Terrain terrain)
+        public static World Set(int seed, int kind, int attacker, int j0, int j1, Terrain terrain)
         {
-            var spot = StartSpots.Of(b.Seed);
-            var w = World.CreateMatch(new[] { (AircraftType)b.J0 }, new[] { (AircraftType)b.J1 }, b.Seed, terrain.At(spot), spot.Heading);
-            var r = new SimRandom(b.Seed * 31 + 7);
-            for (int i = 0; i < 4; i++) r.NextUInt();
-            var band = Ranges[Band(b.Seed)];
-            float range = r.Range(band.From, band.To), tail = r.Range(10f, 45f) * SimMath.Deg2Rad * (r.Value() < 0.5f ? -1f : 1f), way = r.Range(-MathF.PI, MathF.PI), up = r.Range(-0.1f, 0.1f);
-            float room = r.Range(1800f, 5000f), fastFront = r.Range(0.9f, 1.4f), fastBack = r.Range(1f, 1.5f);
-            Vector3 heading = SimMath.Yaw(SimMath.Forward, way);
-            Vector3 back = SimMath.SafeNormalize(SimMath.Yaw(-heading, tail) + new Vector3(0f, up, 0f), -heading);
-            float ground = 0f;
-            for (float d = -3000f; d <= 5000f; d += 250f) ground = Math.Max(ground, w.Surface(heading * d));
-            var front = new Vector3(0f, ground + room, 0f);
-            int def = b.Front - 1;
-            for (int team = 0; team < 2; team++)
+            var spot = StartSpots.Of(seed);
+            var w = new World(seed, terrain.At(spot));
+            var r = new SimRandom(seed * 31 + 7);
+            float d = Ranges[kind] * r.Range(0.95f, 1.05f), off = r.Range(30f, 45f) * SimMath.Deg2Rad * (r.Chance(0.5f) ? 1f : -1f);
+            Vector3 way = SimMath.Yaw(Vector3.UnitZ, r.Range(0f, 2f * MathF.PI)), at = new Vector3(r.Range(-3000f, 3000f), 0f, r.Range(-3000f, 3000f));
+            Vector3 from = at + SimMath.Yaw(-way, off) * d;
+            float alt = Math.Max(w.Surface(at), w.Surface(from)) + r.Range(3500f, 5000f);
+            at.Y = alt; from.Y = alt + r.Range(-150f, 150f);
+            float fast = r.Range(0.95f, 1.15f), fastA = fast + r.Range(-0.05f, 0.1f);
+            for (int t = 0; t < 2; t++)
             {
-                var a = w.Aircraft[team];
-                a.Body.Reset(team == def ? front : front + back * range, team == def ? heading : -back, a.BestTurnSpeed * (team == def ? fastFront : fastBack));
+                bool hunts = t == attacker;
+                var a = w.Spawn((AircraftType)(t == 0 ? j0 : j1), t, hunts ? from : at, hunts ? SimMath.SafeNormalize(at - from, way) : way, 200f, null);
+                a.Body.Reset(a.Position, a.Forward, a.BestTurnSpeed * (hunts ? fastA : fast));
                 a.UpdateStores();
-                a.PrevPosition = a.Position; a.PrevRotation = a.Rotation; a.Clearance = a.Position.Y - w.Surface(a.Position);
                 if (GunsOnly) a.Missiles = 0;
             }
             Sensors.Update(w);
             return w;
         }
 
-        /// <summary>What happened to the one in front.</summary>
-        private sealed class Tale
-        {
-            public bool Won, Lost, HitGround, MidAir, BySam, ByGun, ByMissile, KillGun, KillMissile;
-            public float Ended;
-            public float Died = float.MaxValue;     // s
-            public float Neutral = float.MaxValue;  // s until nobody was behind it for 3 s on end
-            public float Offensive = float.MaxValue; // s until it was itself behind them for 2 s on end
-            public int Overshoots;                  // times the one behind slid past its wing line inside 1 km
-            public float Def, Off, Near;            // s
-            public float Slow;                      // s under 100 kt
-            public float Speed;                     // x best turn speed, mean over the first 20 s
-        }
+        /// <summary>ARENA_PERCH_GUNS=1: no missiles on either jet, the drill for the gun.</summary>
+        public static readonly bool GunsOnly = Environment.GetEnvironmentVariable("ARENA_PERCH_GUNS") == "1";
 
-        private static Tale Fly(Bout b, Terrain terrain)
+        public sealed class Got { public int End; public float Time, Near, Off, Def, Zone; public bool Turned, Past; public int From = -1; public bool Missile; public float Range; }
+
+        /// <summary>One set flown out. End: 1 the attacker wins, -1 the defender, 0 nobody in time.</summary>
+        public static Got Fly(Bout b, Terrain terrain, Action<World> each = null)
         {
-            var w = Flier.Build(b, terrain);
-            int d = b.Front - 1;
-            var t = new Tale(); float free = 0f, on = 0f, sum = 0f; int n = 0; bool aft = true;
-            while (w.State == MatchState.Running && w.Time < Flier.Longest)
+            var w = Flier.Build(b, terrain); var g = new Got();
+            Aircraft a = w.Aircraft[b.Attacker], f = w.Aircraft[1 - b.Attacker];
+            bool ahead = true; float lost = 0f; Vector3 fwd = a.Forward;
+            while (w.State == MatchState.Running && w.Time < Lasts)
             {
-                w.Tick(SimConfig.Dt);
-                Aircraft me = w.Aircraft[d], foe = w.Aircraft[1 - d];
+                w.Tick(SimConfig.Dt); each?.Invoke(w);
                 foreach (var e in w.Events)
-                {
-                    if (e.Type != SimEventType.Kill) continue;
-                    bool mine = e.TargetId == me.Id;
-                    if (mine && t.Died == float.MaxValue) t.Died = w.Time;
-                    if (e.ActorId >= 0) { bool gun = e.Text.EndsWith("guns"); if (mine) { t.ByGun |= gun; t.ByMissile |= !gun; } else { t.KillGun |= gun; t.KillMissile |= !gun; } }
-                    else if (e.Text.Contains("collided with")) t.MidAir = true;
-                    else if (mine) { if (me.DeathCause == World.SamKill) t.BySam = true; else t.HitGround = true; }
-                }
+                    if (e.Type == SimEventType.Kill && e.ActorId == a.Id)
+                    {
+                        g.Missile = !e.Text.EndsWith("guns"); g.Range = Vector3.Distance(a.Position, f.Position);
+                        float along = SimMath.Angle(a.Forward, f.Forward) * SimMath.Rad2Deg; g.From = along < 60f ? 0 : along > 120f ? 1 : 2;
+                    }
                 w.Events.Clear();
-                if (!me.Alive || !foe.Alive) continue;
-                if (me.Speed < 51.4f) t.Slow += SimConfig.Dt;
-                if (w.Time < 20f) { sum += me.Speed / me.BestTurnSpeed; n++; }
-                Vector3 to = foe.Position - me.Position; float far = to.Length();
-                int at = Advantage.Of(me, foe);
-                free = at < 0 ? 0f : free + SimConfig.Dt; on = at > 0 ? on + SimConfig.Dt : 0f;
-                if (free > 3f && t.Neutral == float.MaxValue) t.Neutral = w.Time - 3f;
-                if (on > 2f && t.Offensive == float.MaxValue) t.Offensive = w.Time - 2f;
-                // Past the wing line going forward, the two flying roughly the same way: an overshoot, not a head-on pass.
-                float along = Vector3.Dot(to, SimMath.SafeNormalize(me.Velocity, me.Forward));
-                if (along > 30f) { if (aft && far < 1000f && SimMath.Angle(me.Velocity, foe.Velocity) < 1.4f) t.Overshoots++; aft = false; } else if (along < -30f) aft = true;
-                if (far > Advantage.Near) continue;
-                t.Near += SimConfig.Dt; if (at > 0) t.Off += SimConfig.Dt; else if (at < 0) t.Def += SimConfig.Dt;
-            }
-            t.Ended = w.Time; t.Won = w.Winner == d; t.Lost = w.Winner == 1 - d; t.Speed = n > 0 ? sum / n : 0f;
-            return t;
-        }
-
-        /// <summary>The fights in which the one in front turned it round best, as paths to draw: FILE gets a line ten times a second for each jet.</summary>
-        public static void Paths(Entrant a, Entrant b, int seeds, int from, string jets, string file, Terrain terrain)
-        {
-            var bouts = new List<Bout>();
-            for (int i = 0; i < seeds; i++) { int k = bouts.Count; Card.Add(bouts, a, b, from + i, 1, jets); for (int j = k; j < bouts.Count; j++) { var x = bouts[j]; x.Front = 1 + (j - k) % 2; bouts[j] = x; } }
-            var tales = new Tale[bouts.Count];
-            System.Threading.Tasks.Parallel.For(0, bouts.Count, i => tales[i] = Fly(bouts[i], terrain));
-            var good = Enumerable.Range(0, bouts.Count).Where(i => tales[i].Won && tales[i].KillGun && tales[i].Overshoots > 0 && tales[i].Offensive < 60f).OrderBy(i => tales[i].Ended).ToList();
-            Console.WriteLine($"{good.Count} of {bouts.Count}: overshoot, then behind them, then a gun kill");
-            foreach (var i in good.Take(12)) Console.WriteLine($"   seed {bouts[i].Seed} front {bouts[i].Front} jets {bouts[i].J0}{bouts[i].J1}: neutral {tales[i].Neutral:0.0} s, behind them {tales[i].Offensive:0.0} s, over {tales[i].Ended:0.0} s, overshoots {tales[i].Overshoots}, {Ranges[Band(bouts[i].Seed)].Name}");
-            if (Environment.GetEnvironmentVariable("PERCH_LOST") == "1") good = Enumerable.Range(0, bouts.Count).Where(i => tales[i].Lost && tales[i].Died < 25f).ToList(); // the other way about: how it dies
-            if (good.Count == 0 || file == null) return;
-            foreach (var i in good.Take(8))
-            {
-                var o = new List<string> { "t,who,x,y,z,ux,uy,uz,fx,fy,fz,speed,best,g,gun,health,move,ground" };
-                var w = Flier.Build(bouts[i], terrain); int d = bouts[i].Front - 1;
-                while (w.State == MatchState.Running)
+                if (!a.Alive || !f.Alive) break;
+                Vector3 to = f.Position - a.Position; float d = to.Length();
+                if (d < Advantage.Near)
                 {
-                    w.Tick(SimConfig.Dt);
-                    if (w.Ticks % (SimConfig.TickRate / 10) == 0)
-                        for (int k = 0; k < 2; k++)
-                        {
-                            var j = w.Aircraft[k == 0 ? d : 1 - d];
-                            string mv = j.Pilot is AllTheCircles.Gens.P12.BotBrain p && w.Time - p.FlownAt < 0.05f ? p.Flown.ToString() : "";
-                            o.Add(FormattableString.Invariant($"{w.Time:0.00},{k},{j.Position.X:0.0},{j.Position.Y:0.0},{j.Position.Z:0.0},{j.Up.X:0.000},{j.Up.Y:0.000},{j.Up.Z:0.000},{j.Forward.X:0.000},{j.Forward.Y:0.000},{j.Forward.Z:0.000},{j.Speed:0.0},{j.BestTurnSpeed:0.0},{j.LoadFactor:0.0},{(j.Input.FireGun ? 1 : 0)},{j.Health:0},{mv},{w.Surface(j.Position):0}"));
-                        }
-                    w.Events.Clear();
+                    int s = Advantage.Of(a, f); g.Near += SimConfig.Dt;
+                    if (s > 0) g.Off += SimConfig.Dt; else if (s < 0) { g.Def += SimConfig.Dt; lost += SimConfig.Dt; }
+                    // The control zone (AETCTTP 11-1: 2,500 to 4,500 ft, 45 deg round the tail), here from 1,000 ft for this gun's 2,000 ft reach.
+                    if (d > 300f && d < 1370f && SimMath.Angle(f.Forward, to) < 45f * SimMath.Deg2Rad && SimMath.Angle(a.Forward, to) < 60f * SimMath.Deg2Rad) g.Zone += SimConfig.Dt;
                 }
-                File.WriteAllLines($"{file}-{bouts[i].Seed}-{bouts[i].Front}.csv", o);
+                bool now = Vector3.Dot(f.Forward, to) > 0f; // behind its wing line
+                if (ahead && !now && d < 1000f) g.Past = true;
+                ahead = now;
             }
+            g.Time = w.Time; g.Turned = lost > 2f;
+            g.End = a.Alive && !f.Alive ? 1 : !a.Alive && f.Alive ? -1 : 0;
+            return g;
         }
 
-        public static void Run(Entrant a, Entrant b, int seeds, int from, string jets, string csv, Terrain terrain, int threads)
+        /// <summary>What a set is worth when evolving: the kill 1, killed 0, and with neither, half of it by who was behind whom.</summary>
+        public static float Worth(Got g) => g.End > 0 ? 1f : g.End < 0 ? 0f : 0.4f + 0.2f * (g.Near > 0f ? (g.Off - g.Def) / g.Near : 0f);
+
+        public static void Run(Entrant a, Entrant b, string jets, int seeds, int from, Terrain terrain, int threads)
         {
-            var bouts = new List<Bout>();
-            for (int i = 0; i < seeds; i++)
+            foreach (var j in jets != null ? new[] { jets } : new[] { "RR", "XX", "RX", "XR" })
+                for (int kind = 0; kind < 3; kind++)
+                {
+                    var g = new Got[2 * seeds];
+                    Parallel.For(0, g.Length, new ParallelOptions { MaxDegreeOfParallelism = threads > 0 ? threads : Environment.ProcessorCount }, i => g[i] = Fly(Of(a, b, from + i / 2, kind, i % 2, j), terrain));
+                    Console.WriteLine($"{a.Name} on {b.Name} {j} {Ranges[kind] * 3.28084f:0} ft: {Line(g)}");
+                }
+        }
+
+        /// <summary>One set in numbers, a line every so often: distance, closing, each jet's speed (x best turning speed), g, height, how far off each nose is, the angle off the tail, and the move flown.</summary>
+        public static void Trace(Entrant a, Entrant b, string jets, int seed, int kind, float every, Terrain terrain)
+        {
+            float next = 0f; Console.WriteLine("t,d,closing,spA,gA,yA,offA,spB,gB,yB,offB,aspect,ax,az,bx,bz,hp,move");
+            var g = Fly(Of(a, b, seed, kind, 0, jets), terrain, w =>
             {
-                int k = bouts.Count;
-                Card.Add(bouts, a, b, from + i, 1, jets);
-                for (int j = k; j < bouts.Count; j++) { var x = bouts[j]; x.Front = 1 + (j - k) % 2; bouts[j] = x; }
-            }
-            var tales = new Tale[bouts.Count]; int next = 0;
-            var ts = Enumerable.Range(0, threads > 0 ? threads : Environment.ProcessorCount).Select(_ => new System.Threading.Thread(() => { for (int i; (i = System.Threading.Interlocked.Increment(ref next) - 1) < bouts.Count;) tales[i] = Fly(bouts[i], terrain); })).ToList();
-            ts.ForEach(t => t.Start()); ts.ForEach(t => t.Join());
-            Console.WriteLine($"{a.Name} with {b.Name} behind it{(GunsOnly ? ", guns only" : "")}, {bouts.Count} fights");
-            Console.WriteLine("                          n  wins       lives: 15 s  30 s  60 s | gets out  (after)  gets behind  overshoots | lost by gun missile ground mid-air SAM | won by gun missile | def:off  speed  under 100 kt");
-            void Line(string name, IEnumerable<int> which)
-            {
-                var x = which.Select(i => tales[i]).ToList(); if (x.Count == 0) return;
-                double P(Func<Tale, bool> of) => 100.0 * x.Count(of) / x.Count;
-                double win = x.Average(t => t.Won ? 1.0 : t.Lost ? 0.0 : 0.5), err = 196 * Math.Sqrt(win * (1 - win) / x.Count);
-                var outs = x.Where(t => t.Neutral < 1e6f).Select(t => t.Neutral).OrderBy(t => t).ToList();
-                double near = Math.Max(x.Sum(t => t.Near), 1f);
-                Console.WriteLine($"   {name,-20} {x.Count,4}  {100 * win,4:0.0} ±{err,-4:0.0}        {P(t => t.Died > 15f),4:0}  {P(t => t.Died > 30f),4:0}  {P(t => t.Died > 60f),4:0} |  {P(t => t.Neutral < 1e6f),4:0}   {(outs.Count > 0 ? outs[outs.Count / 2] : 0),4:0} s     {P(t => t.Offensive < 1e6f),4:0}       {x.Average(t => t.Overshoots),5:0.00}   |        {P(t => t.ByGun),4:0}   {P(t => t.ByMissile),4:0}  {P(t => t.HitGround),4:0}   {P(t => t.MidAir),4:0}  {P(t => t.BySam),4:0} |     {P(t => t.KillGun),4:0}   {P(t => t.KillMissile),4:0}  | {100 * x.Sum(t => t.Def) / near:0}:{100 * x.Sum(t => t.Off) / near:0}  {x.Average(t => t.Speed):0.00}  in {P(t => t.Slow > 3f):0} of 100");
-                if (csv != null) File.AppendAllText(csv, FormattableString.Invariant($"{a.Name.Replace(',', ' ')},{b.Name.Replace(',', ' ')},{(GunsOnly ? "guns" : "all")},{name.Replace(',', ' ')},{x.Count},{100 * win:0.0},{P(t => t.Died > 30f):0.0},{P(t => t.Neutral < 1e6f):0.0},{P(t => t.Offensive < 1e6f):0.0}\n"));
-            }
-            var all = Enumerable.Range(0, bouts.Count).ToList();
-            Line("all", all);
-            for (int k = 0; k < 3; k++) { int band = k; Line(Ranges[k].Name, all.Where(i => Band(bouts[i].Seed) == band)); }
-            foreach (var (name, mine, theirs) in new[] { ("rate v rate", 0, 0), ("radius v radius", 1, 1), ("rate v radius", 0, 1), ("radius v rate", 1, 0) })
-                Line(name, all.Where(i => (i % 2 == 0 ? bouts[i].J0 : bouts[i].J1) == mine && (i % 2 == 0 ? bouts[i].J1 : bouts[i].J0) == theirs));
+                if (w.Time < next) return; next += every;
+                Aircraft p = w.Aircraft[0], q = w.Aircraft[1]; Vector3 to = q.Position - p.Position; float d = to.Length();
+                Console.WriteLine(FormattableString.Invariant($"{w.Time:0.0},{d:0},{Vector3.Dot(p.Velocity - q.Velocity, to / d):0},{p.Speed / p.BestTurnSpeed:0.00},{p.LoadFactor:0.0},{p.Altitude:0},{SimMath.Angle(p.Forward, to) * 57.3f:0},{q.Speed / q.BestTurnSpeed:0.00},{q.LoadFactor:0.0},{q.Altitude:0},{SimMath.Angle(q.Forward, -to) * 57.3f:0},{SimMath.Angle(q.Forward, to) * 57.3f:0},{p.Position.X:0},{p.Position.Z:0},{q.Position.X:0},{q.Position.Z:0},{q.Health:0},{(p.Pilot is AllTheCircles.Gens.P12.BotBrain m && w.Time - m.FlownAt < 0.05f ? m.Flown.ToString() : "-")}"));
+            });
+            Console.WriteLine($"end {g.End} at {g.Time:0.0} s");
+        }
+
+        public static Bout Of(Entrant a, Entrant b, int seed, int kind, int seat, string jets)
+        {
+            int mine = jets[0] == 'R' ? 0 : 1, theirs = jets[1] == 'R' ? 0 : 1;
+            return new Bout { Seed = seed, Size = 1, T0 = seat == 0 ? a : b, T1 = seat == 0 ? b : a, J0 = seat == 0 ? mine : theirs, J1 = seat == 0 ? theirs : mine, Perch = kind + 1, Attacker = seat };
+        }
+
+        public static string Line(Got[] g)
+        {
+            double P(Func<Got, bool> f) => 100.0 * g.Count(f) / g.Length;
+            double near = g.Sum(x => (double)x.Near); var k = g.Where(x => x.End > 0).Select(x => x.Time).OrderBy(x => x).ToList();
+            return $"kills {P(x => x.End > 0),3:0}% (behind {P(x => x.End > 0 && !x.Missile && x.From == 0):0} side {P(x => x.End > 0 && !x.Missile && x.From == 2):0} head on {P(x => x.End > 0 && !x.Missile && x.From == 1):0} missile {P(x => x.End > 0 && x.Missile):0}), killed {P(x => x.End < 0),3:0}%, "
+                + $"offensive {100 * g.Sum(x => (double)x.Off) / near:0}% defensive {100 * g.Sum(x => (double)x.Def) / near:0}% zone {100 * g.Sum(x => (double)x.Zone) / near:0}%, flew past {P(x => x.Past):0}%, lost it {P(x => x.Turned):0}%, kill after {(k.Count > 0 ? k[k.Count / 2] : 0):0} s; worth {100 * g.Average(Worth):0.0}";
         }
     }
 }

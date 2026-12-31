@@ -162,6 +162,15 @@ namespace AllTheCircles.Gens.P12
         public float PlanBrake = 0f;      // looks at moves that slow down too, at idle with the speed brake out, above this share of the best turn speed (0 never)
         public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
         public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
+        // Offence: getting behind and staying there (Foresight.Trails). The control point is TrailBack m behind them on the circle they fly.
+        public float PlanTrail = 0f;      // looks at the moves that fly there too (0: never)
+        public float TrailBack = 600f, TrailUp = 300f; // m
+        public float PlanBehind = 0f;     // m: inside this it looks ahead whenever it is the one behind, whatever PlanRange and PlanEdge say (0: no)
+        // What being behind is worth to the look ahead, most of it at ZoneAt m and half ZoneWide m nearer or farther (the control zone), and what coming in on
+        // them faster than the distance left can stop costs: more than what is left to ZoneAt over PastTime s (an overshoot in the making).
+        public float WZone = 0f, ZoneAt = 500f, ZoneWide = 500f, WPast = 0f, PastTime = 4f;
+        public float PlanNoYoYo = 0f;     // for finding out only: never a high (1), a low (2) or either (3) yo-yo, the ones behind them included
+        public float PlanForce = -1f;     // for finding out only: always this move (its number) while behind them, whatever looks best
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;

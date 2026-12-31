@@ -117,8 +117,10 @@ namespace AllTheCircles.Arena
         public Entrant T0, T1;
         /// <summary>1v1 only: the jets of team 0 and team 1; -1 draws them from the seed as the game does.</summary>
         public int J0, J1;
-        /// <summary>1v1 only: 1 + the team that starts in front, with the other already behind it (<see cref="Perch"/>); 0: the game's own start.</summary>
+        /// <summary>1v1 only: 1 + the team that starts in front, with the other already behind it (<see cref="Chased"/>); 0: the game's own start.</summary>
         public int Front;
+        /// <summary>Not a whole match but a training set (Perch.cs): 0 no, else 1 + which one, and the team that starts behind.</summary>
+        public int Perch, Attacker;
     }
 
     public sealed class Result
@@ -145,8 +147,11 @@ namespace AllTheCircles.Arena
         public int[] HeadOn = new int[2];
         /// <summary>Kills by gun and missile by where the shot came from, off the victim's tail: behind (to 60 deg), side, front (from 120). A missile counts as it was fired, the shooter's last at that jet.</summary>
         public int[] Behind = new int[2], Side = new int[2], Front = new int[2];
+        /// <summary>A training set (Bout.Perch): what it was worth to the attacker, and which team that was; -1: a whole match.</summary>
+        public int Attacker = -1; public float Worth;
         public float Score(int team)
         {
+            if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
@@ -163,7 +168,8 @@ namespace AllTheCircles.Arena
         public static World Build(Bout b, Terrain terrain)
         {
             World w;
-            if (b.Front > 0) w = Perch.Start(b, terrain);
+            if (b.Front > 0) w = Chased.Start(b, terrain);
+            else if (b.Perch > 0) w = Arena.Perch.Set(b.Seed, b.Perch - 1, b.Attacker, b.J0, b.J1, terrain);
             else if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
@@ -211,6 +217,7 @@ namespace AllTheCircles.Arena
 
         public static Result Fly(Bout b, Terrain terrain, bool hash = false, Action<World> each = null)
         {
+            if (b.Perch > 0) { var g = Arena.Perch.Fly(b, terrain); return new Result { Attacker = b.Attacker, Worth = Arena.Perch.Worth(g), Winner = g.End == 0 ? -1 : g.End > 0 ? b.Attacker : 1 - b.Attacker, Time = g.Time }; }
             var w = Build(b, terrain);
             var r = new Result();
             var from = new Dictionary<(int, int), float>();
@@ -286,7 +293,7 @@ namespace AllTheCircles.Arena
             int from = to.Count;
             Fights(to, a, b, seed, size, jets);
             // ARENA_PERCH=front: A starts with B behind it; behind: the other way about; mix: every other seed the game's own start, else in front.
-            string perch = Perch.Seat;
+            string perch = Chased.Seat;
             if (perch == null || size != 1 || perch == "mix" && seed % 2 == 0) return;
             for (int i = from; i < to.Count; i++) { var x = to[i]; int mine = (i - from) % 2; x.Front = 1 + (perch == "behind" ? 1 - mine : mine); to[i] = x; }
         }
