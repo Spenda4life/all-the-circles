@@ -205,6 +205,12 @@ namespace AllTheCircles.Sim
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
             // Each jet's stability and control curves, last for the same reason.
             foreach (var jet in AircraftDefs.All) AddCurves(jet);
+            // Last, so the shared values before it keep their wire index.
+            foreach (var jet in AircraftDefs.All)
+            {
+                var f = jet.Frame;
+                Add(JetPage(jet, "drag, thrust"), "Fast turn drag (x CL squared x Mach^4)", 0, 3, 0.01f, () => f.FastTurnDrag, v => f.FastTurnDrag = v);
+            }
         }
 
         private static IEnumerable<AircraftDef> Jets()

@@ -605,3 +605,23 @@ Base Z0, new map, 2v2, the radius pair's wins of 100. About 45 changes, 200 figh
 - No older set's radius pair does better against T22: G13n 35, Y23-c2 35, G20 31, G17 29, G19 27, G15 23, S9 22, G14 13, S6 2 (120 each).
 
 New: `arena deaths A B` (how each side dies, two rate jets v two radius jets) and OwnStepVRate, OwnTrailVRate (each next radius jet higher or behind; off).
+
+## Bots for the trial where a fast, hard turn costs speed (bots-fast-drag, 2026-12-31), not for main
+This branch has the drag term of branch fast-turn-drag (FastTurnDrag 0.05 rate, 1.0 radius); P12's look ahead counts it.
+Start Y22-T21. Game harness on the trial's jets, `lab` 300 fights a line on fresh seeds: rate jet's wins / two-circle / one-circle.
+
+| Bots | 2v2 (600001) | 1v1 (700001) |
+|---|---|---|
+| G20 | 48 ±6 / 38 / 49 | 60 ±6 / 26 / 26 |
+| Y22-T21, before | 65 ±5 / 60 / 35 | 90 ±3 / 16 / 40 |
+| **Y22-T21-drag**: new XR | 65 ±5 / 60 / 35 | 59 ±6 / 16 / 26 |
+| + new TXR | 70 ±5 / 59 / 32 | same |
+| + new TRX | 76 ±5 / 65 / 42 | same |
+| Y22-T21-drag-teams: + both | 79 ±5 / 57 / 41 | same |
+
+- XR (17 minutes): v Y22-T21's rate jet 12 to 45 of 100, mean of the pool 63.9 to 73.2 (80 fights a foe). RX: 77.8 to 76.7, not taken.
+- TRX and TXR each gain about 7 of 100 v the pool (80 2v2s a foe), but between themselves the rate pair gains more. So the pick keeps the old team lines.
+- The one-circle and two-circle split in 1v1 stays far from 70 / 30 either way.
+- **Fault in the lab (branch balance-lab, turn-drag-lab): TRIAL_BOTS with a raw tuned file leaves ManRange (and PlanRange, if the file has none) at 0**, so the bots fly without their maneuvers. port.py adds `ManRange=3500`; the file must have it.
+  1v1 rate jet wins with and without, on the trial's jets, 200 fights: Y22-T21 96 and 50, G20 64 and 55. 2v2 is the same or within the spread.
+- port.py, fixed: it now writes Arrive, Point and Reattack; and where a file sets a number twice it keeps the last (sorting used to pick another: Y22-T21 has its TRX lines twice).
