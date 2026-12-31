@@ -330,3 +330,8 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
   On the settled rules, 600 fresh fights each (blocks 4,140,000 to 4,142,000): v M1 67.8 ±3.7 (ground 1:7), v N0 69.3 ±3.8 (M1 49.6 ±3.5), v G18 81.6 ±3.2. Against itself, 400: 12 collisions, 2 jets into the ground.
   Offensive:defensive 12:3 (% of the time within 3 km) v M1, gun kills behind 35, head on 2, side 13 (120 fights). V every earlier one, 120 each, this / N0: Gen1 99.6 / 99.2, P3 98 / 93, S3 98 / 92, S4 97 / 92, S5 93 / 83, S6 93 / 87, S7 99.6 / 99.2, S8 100 / 100, S9 98 / 98,
   S10 98 / 94, G11 98 / 90, G12 98 / 95, G13n 94 / 83, G14 87 / 81, G15 90 / 81, G16 87 / 79, G17 83 / 66: none under N0.
+- **The ground settings in the other pairings, and collisions in XX: tuned/newguns-c2.txt** = C2 + XX (GroundSpare 1, SpareSpeed 0.45, GroundMiss 32, GroundRollBy 0.14, GroundHold 0, DodgeMiss 22.5; TXX keeps C2's) + TRR (GroundSpare 1, 0.45).
+  **M5's to C2's XX collided in 28 fights of 400 against itself, 7 per 100, over the limit of 5** (the same count on two blocks); with DodgeMiss 22.5 it's 12 of 400 (3), 24 gives 10, and the ground settings alone still 28. Wins: v M5 49.0 ±3.1 of 800, v C2 47.7 ±3.4 of 600: level or up to 2 down.
+  This / C2, 120 each: G18 77 / 80, S4 81 / 75, S10 89 / 85, N0 78 / 78. The ground settings alone, v M5: 52.2 ±1.7 of 600, ground losses 1:7.
+  RX and XR: nothing in wins on C1 (400 each: 46.5 v 47.0, 53.5 v 53.0), so left as they are. TRR 2v2: 53.8 ±4.8 of 200 v M5, 49.8 ±3.7 of 300 v C1, ground losses 2:10 over both. TXX: nothing.
+  A second RR phase from newguns-rr2 (16 min): 52.4 ±3.8 of 600: dropped.
