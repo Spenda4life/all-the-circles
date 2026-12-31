@@ -2973,3 +2973,9 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
 - **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
 - **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
+
+## The EM diagram: g lines in, limiter off out (2026-12-31)
+
+**Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
+
+**Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
