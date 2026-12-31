@@ -91,7 +91,30 @@ namespace AllTheCircles.Game
             _view.AddChild(_jet);
         }
 
-        private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
+        private void ResetFlight()
+        {
+            if (_gorge < 0) Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
+            else PlaceInGorge(_gorge, Mathf.Max(-3000f, 900f - Terrain.Gorges[_gorge].CavernFrom), 250f);
+        }
+
+        private int _gorge = -1; // the gorge each restart begins in, 3 km or so before its cavern; -1: high over the map
+
+        /// <summary>Starts in the next of the map's gorges, and stays with it for restarts and crashes.</summary>
+        private void NextGorge()
+        {
+            _gorge = (_gorge + 1) % Terrain.Gorges.Count;
+            ResetFlight();
+            Say($"Gorge {_gorge + 1} of {Terrain.Gorges.Count}: the cavern is ahead");
+        }
+
+        /// <summary>Level down the middle of a gorge, this far (m) past where its cavern starts and this high.</summary>
+        private void PlaceInGorge(int which, float past, float height)
+        {
+            var g = Terrain.Gorges[which];
+            var at = g.At(g.CavernFrom + past);
+            var way = g.Heading(g.CavernFrom + past + 150f);
+            Place(new SVec3(at.X, height, at.Y), new SVec3(way.X, 0f, way.Y), 200f, 0f);
+        }
 
         /// <summary>Puts the jet somewhere, trimmed for level flight, with the camera settled behind it.</summary>
         private void Place(SVec3 pos, SVec3 forward, float speed, float bankDegrees)
@@ -124,6 +147,7 @@ namespace AllTheCircles.Game
         {
             new MenuItem($"Resume ({InputReader.Prompt(Bind.Pause)})", () => SetPaused(false)),
             new MenuItem("Restart the flight", ResetFlight),
+            new MenuItem("Fly down the next gorge", NextGorge),
             new MenuItem($"Fly the {Other.Name.ToLowerInvariant()}", () => { Fly(Other); ResetFlight(); }),
             new MenuItem("Main menu", Quit),
             new MenuItem($"Sliders ({InputReader.Prompt(Bind.DevMenu)})", OpenDev),
@@ -207,6 +231,7 @@ namespace AllTheCircles.Game
                 ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
                 ("mach", 1.2f, () => { Place(new SVec3(0, 6000, 0), SimMath.Forward, 313f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = Vector2.Zero; }),
                 ("side", 1.5f, () => { Place(peak + new SVec3(2500, 900, -5000), SimMath.Forward, 260f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = new Vector2(110f, -8f); }),
+                ("gorge-start", 0.6f, () => { NextGorge(); _scriptInput = new PilotInput(); }),
                 ("gorge", 0.6f, () => InGorge(0, -2600f, 260f)),
                 ("gorge-high", 0.6f, () => InGorge(0, -3200f, 900f, 15f)),
                 ("gorge-above", 0.6f, () => InGorge(0, -4200f, 2600f, 28f)),
@@ -220,13 +245,9 @@ namespace AllTheCircles.Game
             };
         }
 
-        /// <summary>Down one of the map's gorges, this far (m) past where its cavern starts and this high.</summary>
         private void InGorge(int which, float past, float height, float look = 0f)
         {
-            var g = Terrain.Gorges[which];
-            var at = g.At(g.CavernFrom + past);
-            var way = g.Heading(g.CavernFrom + past + 150f);
-            Place(new SVec3(at.X, height, at.Y), new SVec3(way.X, 0f, way.Y), 200f, 0f);
+            PlaceInGorge(which, past, height);
             _scriptInput = new PilotInput();
             _scriptLook = new Vector2(0f, look);
         }
