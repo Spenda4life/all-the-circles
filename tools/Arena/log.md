@@ -624,3 +624,10 @@ Base Z0, new map, 2v2, the radius pair's wins of 100. About 45 changes, 200 figh
 - No older set's radius pair does better against T22: G13n 35, Y23-c2 35, G20 31, G17 29, G19 27, G15 23, S9 22, G14 13, S6 2 (120 each).
 
 New: `arena deaths A B` (how each side dies, two rate jets v two radius jets) and OwnStepVRate, OwnTrailVRate (each next radius jet higher or behind; off).
+
+## Rate jet, two things that gave nothing (bots-offense, 2026-12-31)
+**What beats Y22's RX at G14 and G15** (traces and `behind`, 120 fights): after the first pass the older radius jet stays slow (0.6 to 0.9 x best) and turns its nose on the rate jet circling at 1.1 to 1.2 x; it gets 4.7 spells of hits a fight, small ones (11 of health), from about 550 m, 73% of the damage with only its nose on. G15 also fires all 4 missiles as soon as the lock is there, which costs most of the flares. Half the fights reach the SAM sites (median 628 s).
+With ThreatFar 0 their gun counts from RX's own GunFar, now 542 m. **Counting it from farther is not the cure:** ThreatFar 542 / 716 / 900 / 1,200, mean of G15, G14, G17, Y21-far2 and G13n (60 each, SAM endings 0.15): 67.8 / 62.8 / 20.4 / 7.0. 716 helps G15 (36 to 43) and G14 (41 to 50) and costs G13n 81 to 53.
+**RR, keeping its speed loses:** rate v rate is a slow scissors (both 0.4 to 0.7 x best). V G20's RR, 120 each, base 50.0: WEnergy 3 34.2, 8 40.4; SpeedWant 1.2 40.0, 1.3 37.1; DarkMost 0 17.5; WThreat 12 45.4. GunFar 600 with GunClose 5 looked like 55.8.
+23 RR numbers evolved 25 minutes from there (foes G20 x3, G19, G17, G15, S9, S6): 42.9 of 240 v G20, its start 46.4. So the 55.8 was luck. Nothing taken.
+**RX trained once more for the slip:** 15 numbers from Y22, 19 minutes, foes G15, G14, G17, Y21-far2, G20, G13n, S9. Worse: Y22 / it, 90 fresh fights each, SAM endings 0.15: mean of nine 74.8 / 68.8; G15 39 / 33, G14 54 / 41, G17 83 / 62, G18 82 / 80, Y21-far2 92 / 84, G20 86 / 82, G13n 84 / 77, G11 65 / 71, S9 89 / 90. Not taken: Y22 stands. (G17 at 83 here shows no slip; the 70 was 50 fights.)
