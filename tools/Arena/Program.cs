@@ -79,6 +79,7 @@ switch (a[0])
         Console.WriteLine($"{bouts.Count} fights in {s:0.0} s: {bouts.Count / s:0.0} a second; median {r.Select(x => x.Time).OrderBy(t => t).ElementAt(r.Length / 2):0} s, {r.Sum(x => (double)x.Time) / s:0} s flown a second");
         break;
     }
+    case "pairs": Pairs.Run(Entrant.Parse(a[1]), Entrant.Parse(a.Count > 2 ? a[2] : a[1]), size, seeds > 0 ? seeds : 200, from, Opt("tag", ""), csv, terrain, threads); break;
     case "ghost": GhostCheck.Run(seeds > 0 ? seeds : 60); break;
     case "shots": Shots.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, csv ?? "shots.csv", terrain); break;
     case "samends": SamEnds.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv ?? "samends.csv", terrain); break;
