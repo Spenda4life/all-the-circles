@@ -418,6 +418,20 @@ M3 with L2-rxenergy's RX. pass.axes after it (25 min, 17 rounds, MIX + M1 x4 + L
 - `style`, 100 fights, M3 / this: **2v2 rate jets 36.0 / 54.0 ±9.8** (goal 50), 1v1 52.0 / 60.0 ±9.6. In 1v1 86 of 100 fights last over 60 s, and most of the enemy's losses are to the SAM sites (146 of 270 v M3).
 - M3's way in (PassAngle 30, PassMin 25) on top of it: 77.0 to 70.6 over M3, L2-xr, S8, G11, N0. Not for this set.
 - **Trap in mix.py**: a source without Pass* numbers leaves BASE's in place, so M3 + this RX first flew with PassAngle 30 (59.0 instead of 68.5). RX.PassAngle and PassMin are set to 0 in the file.
+
+**Trap: an 18 minute run (L2-nose, wide-finish.axes, old thrust) thrown away.** The axis file searched WRange on a log scale, L2's XR.WRange is -0.087, and the log of a negative number made it nan in every candidate. The run's own score still rose (59 to 70) and it beat L2 96 of 100 and N0 98, but fell to 53.5 v S9 and 71 v G15 (100 fights each, new thrust). Fixed: WRange is linear in wide-finish.axes, and Tune.cs starts a value at or under 0 from the axis' low end. Check a result file for nan before believing it.
+**20% less rate jet thrust, XR, 100 fights each (seed 6,730,000), N0 / L2-nose:** v L2 35.0 / 82.0, v N0 46.0 / 93.0, v G18 62.0 / 94.0, v G15 85.0 / 92.5, v S9 97.0 / 85.0. The S9 hole is mostly gone there.
+
+**L2-xr (radius jet v rate jet): L2-nose + 15 minutes of wide-finish.axes, 20% less thrust, pool MIX, N0 twice, S9.** Kept. Fresh fights, 80 a foe, mean over all 18 generations, N0 / L2-nose / L2-xr: 83.4 / 93.7 / **96.8** (S3 20 / 80 / 94, S6 54 / 91 / 99, S5 66 / 98 / 99, G18 76 / 94 / 99). Against itself 3 mid-airs and no ground in 100 fights.
+Fails the rule of at most 3 under N0 v S9: 86.1 ±3.4 v N0's 96.8 ±1.7 (400 each); G12 passes, 95.9 v 97.9.
+**Beside bots-evolve-xr (the one taken):** M1's rate jet wins 40.5 ±4.8 of 400 v bots-evolve-xr but only 21.9 ±4.2 v L2-xr. V old rate jets (100 each; S9 200), bots-evolve-xr / L2-xr: G18 98 / 96, G17 98 / 99, G15 91 / 90, S9 88 / 86, S6 93 / 97, S3 84 / 94.
+**Which rate jets do best v these two radius jets** (80 each, bots-evolve-xr / L2-xr): M1 44 / 18, S9 16 / 12, L2-nose 15 / 6, S3 10 / 11, G15 8 / 5, G18 5 / 5, S6 5 / 3, N0 3 / 6. So G15's and N0's rate jets are nothing to copy here.
+
+## Generation 19, rate jet v the new radius jets (beat-mixed)
+**Why M1's rate jet loses to L2-xr (traces, 4 fights):** the radius jet turns wide at 2,000 m, the rate jet chases it across the turn, gets about 2 s of shots while closing at 200 m/s and more, flies past, and has the radius jet behind it 5 s later.
+**Going wide itself: M1 + RX.PassAngle 55, PassFrom 2,850, PassTo 720 (tuned/M1-rxwide.txt).** 400 fresh fights each: v L2-xr **67.0 ±4.7 (M1 21.9 ±4.2)**, v bots-evolve-xr **51.4 ±4.7 (M1 40.5 ±4.8)**. PassAngle 30 or 75 about the same. By hand on M1, 120 each v L2-xr, no help: LagTime 0.6 or 2.5, SpeedWant 1; SpeedWant 1.6 35 there but 25 v bots-evolve-xr.
+**PassMin (wide only v the wide) does not help M1's rate jet,** 60 each, v L2-xr / bots-evolve-xr / G18 / G15 / S9 / N0: M3 43 55 58 82 97 53 (mean 65); M1-rxwide always wide 60 55 65 77 70 95 (**70**); with PassMin 25 40 30 83 67 80 80 (63); PassMin 12 30 28 82 60 83 82 (61).
+
 - **RR for generation 19: tuned/newguns-rr2.txt** = M1 + 40 minutes of RR from L2 (missiles, plan with the ground watch's numbers, pass; pool MIX, N0 twice), team layers pinned to M1's (2v2 v M1 50.0 ±0.0 of 40, all four pairings and RR alone;
   the other 1v1 pairings identical). New in P12: **GroundSpare**: the ground watch pulls out with the limiter off, counts only on the limited pull, and only above GroundSpareSpeed (0.42) x best turn speed: with it off at any speed jets hung at 0.25 to 0.35 just over
   the ground, stalled and fell in (20 to 40 of 600). By itself, v L2, 1,400 fights: 56.5 ±2.0, jets into the ground 3:18 (seeds 67,000).
@@ -435,3 +449,32 @@ plan.axes (35 numbers), 31 min from M3-rxenergy, step 0.1, MIX + M3 x3 + L2-xr x
 - **tuned/C1-rxplan1250.txt** = the same with RX.Rate.PointBlank 1,250 (was 964): v C1's radius jet, 600 fresh fights each (5,550,000), 49.2 ±4.2 to **61.3 ±3.8** (1,100: 54.3); 100 each v M3, L2-xr, S9, G15, S6, G13n, Gen1: mean 93.9 to 91.3 (L2-xr 92 to 100; S9 97 to 91, S6 100 to 95, G13n 93 to 86).
   A trade: better v the newest, a little worse v the old. 150 each, nothing or worse from C1-rxplan: the old early flares, FlareFirst 4, WLocked 5, InFlight 3, Reserve 0, FireLock 20; PointBlank 800 48.9 and 1,500 61.1 where base 58.9 and 1,250 65.3 (mean v C1, N0, G18).
 - plan.axes again from C1-rxplan1250 (29 min, 22 rounds, MIX + C1 x5 + N0 x2 + L2-xr): a no. V C1 400 each: C1-rxplan 50.0, 1250 62.4, this 60.5 ±5 (57 of its 242 wins by the SAM sites); over the 15 foes Gen1 to G15, 100 each, mean 95.1 / 91.6 / 90.5. Dropped.
+
+**M3-rx: M3-rxwide + 18 minutes of rx-wide.axes** (pool MIX, bots-evolve-xr x3, L2-xr x4). 200 fresh fights each, M3 / M3-rxwide / M3-rx: v L2-xr 38 / 63 / **85**, v bots-evolve-xr 58 / 53 / **73**.
+Beside M5's rate jet, 120 each, M5 / M3-rx: L2-xr 87 / 77, bots-evolve-xr 88 / 75, N0 48 / **94**, G18 63 / **77**, S3 76 / **98**. Over all 18 generations (60 each) M5 is better: 87.4 v 79.0; M3-rx is weak v G11 to G13n and S9, S10 (58 to 65, M5 95 to 98). Against itself: no mid-airs, no ground in 200.
+**Putting groups of M3-rx's RX numbers into M5's: a clear no.** 80 each, sum over N0, G18, S3, G13n, S9, L2-xr: M5 468, all of M3-rx 490, only missiles 470, plan 446, steering 440, weights 234, pass 118. M5 goes straight at those who come straight, M3-rx always wide; the numbers belong together.
+
+**M5-rx: M5's rate jet, 18 minutes of wide-answer.axes, holes weighted (MIX, N0 x4, G18 x3, S3 x2, P3, L2-xr x4).** 200 each, M5 / M5-rx: N0 46 / 62, G18 60 / 73, S3 67 / 73, but L2-xr 87 / 72, bots-evolve-xr 85 / 75; all 18 generations (80 each) 87.6 / 89.6.
+**M5-half: each RX number halfway between M5 and M5-rx.** 200 each, M5 / C2 / M5-half: C2 41 / 46 / 52, N0 46 / 54 / 52, G18 63 / 65 / 68, L2-xr 87 / 80 / 86, S3 64 / 60 / 64, G15 75 / 82 / 80. All 18 generations (80 each): C2 89.4, M5-half 89.8. So level with C2's rate jet but for L2-xr; no proven gain. Itself v itself: 1 ground, no mid-airs in 200. tuned/C2-half.txt = C2 with this RX, team layers pinned.
+
+## Generation 19, team layers (beat-mixed)
+**C2 in 2v2, 400 fresh fights: 58.6 ±4.8 v G18.** By line-up (200 each): two rate jets v two radius jets 48.5 ±6.5 v G18, 42.5 v C2 itself; two radius jets v two rate jets 52.5 v G18.
+**Dropping a radius layer (its 1v1 numbers in teams): no.** 120 fights said 62 v 50 for TXR and TXX, 400 fresh ones 59.8 (no TXR), 57.0 (no TXX), 61.6 (neither) v 58.6, and neither v C2 itself 52.0 ±4.3. Dropping TRR or TRX, or only TRX's pass numbers: 42, 47 and 40 v C2 (120 each).
+
+**C2-trx: TRX of C2, 15 minutes of wide-answer.axes evolved in 2v2 (size 2, jets R; C2 x3, G18 x2, G17, N0, L2-xr).** Two rate jets v two radius jets, 200 fresh fights each, C2 / C2-trx: v C2 46.5 / **85.5**, v G18 49.8 / **80.5**; 80 each: G17 45 / 81, G15 81 / 99, S9 51 / 71, N0 56 / 96.
+All 2v2 line-ups (300 each): 58.0 ±4.8 v C2, 60.2 ±5.3 v G18. 4v4 v G18, 50 fights: C2 56 ±12, C2-trx 50 ±13, no gain seen.
+**Caution 1: it wins by running.** SpeedWant and PassSpeed 1.7: 2% offensive, 27% defensive (C2 7 / 10), median fight 5 minutes instead of 2, 58 enemy and 19 own losses to SAMs in 200.
+**Caution 2: two radius jets chasing a runner fly into each other,** C2's in 45 of 200 fights (90 jets), G18's in 65 of 200; when the rate jets don't run it is 1 of 200 or none. Without the fights with a collision and their mirror: 84.2 (C2 45.4) v C2, 72.7 (C2 50.0) v G18, so most of the gain is not that.
+
+**TeamDodgeMiss (m, 0 = off): the last-moment dodge for teammates too.** TeamAvoidMiss flies both jets straight on, and misses two that turn onto one enemy; a longer or wider TeamAvoid still left 10 to 12 jets lost in 60 fights (16 before), TeamDodgeMiss 20 two, 40 and 80 none. With 40 (tuned/C2-apart.txt): none v C2-trx in 220 fights (C2: 90 jets in 200). Costs nothing: 49.8 ±1.3 v C2 in 2v2 (400), 57.2 v G18 (C2 57.5, same 300 seeds), 49.2 ±2.8 v C2 in 4v4 (120).
+So C2-trx's gain does not come from the collisions: its two rate jets win 86.0 ±6.9 of 100 v C2-apart's radius jets with no mid-air at all (median fight 9 minutes, 51 of the losses to SAMs). tuned/C2-trx-apart.txt = both.
+
+**The same two on generation 19.** G19 + TeamDodgeMiss 40 (tuned/G19-apart.txt): two radius jets v the running rate pair lose no jet to each other (G19: 50 jets in 80 fights). G19-apart + C2-trx's TRX (tuned/G19-trx.txt), v G19-apart: two rate jets v two radius jets 85.8 ±6.2 of 120 (G19's own TRX 40.8 ±9.5), **but over all 2v2 line-ups 50.0 ±5.7 of 200 and in 4v4 50.0 ±8.6 of 80.** So what it wins as a pure pair it loses in the mixed line-ups. Not a generation as it is; useful in the pool. (C2-trx was 58.0 ±4.8 over all line-ups v C2, but 24 of C2's jets there were lost to each other.)
+
+## Generation 19, fixed 01:18 UTC 2026-12-31 (tuned/G19.txt)
+Fresh blocks 12,000,000 to 12,300,000. V G18: 1v1 75.8 ±1.5 of 3,000 (RR 85.1, XX 69.7, RX 67.1, XR 78.4), 2v2 64.4 ±2.9 and 4v4 67.7 ±2.8 of 1,000 each; v Gen1 98.9 ±0.6 of 1,020. Offensive:defensive within 3 km v G18 6:3, 2v2 9:7, 4v4 16:14.
+Against itself, 300 fights a row (150 seeds): collisions RR 2, XX 6, RX 1, 2v2 4; into the ground XX 1, the rest 0. Every seat G19, 500 fights: the rate jet wins 44.0 ±4.4 in 2v2 and 53.8 ±4.4 in 1v1.
+In the game's code: 400 of 400 fights the same.
+
+## Generation 18 (tuned/G18.txt), for the ladder
+V G17: 1v1 62.3 ±1.5 of 3,000, 2v2 59.1, 4v4 53.6, v Gen1 99.5 (old rules).
