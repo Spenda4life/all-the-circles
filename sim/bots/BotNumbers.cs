@@ -29,6 +29,7 @@ namespace AllTheCircles.Sim
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = SimConfig.MergeRange;
+        public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
         public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
         public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
@@ -196,6 +197,7 @@ namespace AllTheCircles.Sim
         public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
         public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
         public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
+        public float ThreatWide = 0f, ThreatFar = 0f; // the same two for their gun on us: how far off its lead (deg) counts half, and from what range (m); 0: as ours
         public float GunWide = 6f;        // deg off the lead at which a gun counts half
         public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn
         public float LagTime = 0.8f, YoYo = 0.6f;
@@ -267,8 +269,10 @@ namespace AllTheCircles.Sim
                 string own = Pairings[i];
                 (all.ForDuel[i] = all.Copy()).Set(own);
                 (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
-                all.ForDuel[i].AddTail(own);
-                all.ForTeam[i].AddTail(own, "T" + own);
+                all.ForDuel[i].Tail = all.ForDuel[i].With(OnTail, own);
+                all.ForTeam[i].Tail = all.ForTeam[i].With(OnTail, own, "T" + own);
+                all.ForDuel[i].Fast = all.ForDuel[i].With(FastFoe, own);
+                all.ForTeam[i].Fast = all.ForTeam[i].With(FastFoe, "T" + own);
             }
             return all;
         }
@@ -284,17 +288,17 @@ namespace AllTheCircles.Sim
             return rows.ToArray();
         }
 
-        private const string OnTail = "Tail.";
-        /// <summary>This set for an enemy on the tail: the same with the numbers under these prefixes and Tail. on top, if there are any.</summary>
-        private void AddTail(params string[] prefixes)
+        private const string OnTail = "Tail.", FastFoe = "Fast.";
+        /// <summary>This set with the numbers for this case (<see cref="OnTail"/>, <see cref="FastFoe"/>) under these prefixes on top; null: there are none.</summary>
+        private BotNumbers With(string which, params string[] prefixes)
         {
-            var t = Copy(); bool any = false;
-            foreach (var p in prefixes) any |= t.Set(p, true);
-            if (any) Tail = t;
+            var t = Copy(); t.Tail = null; bool any = false;
+            foreach (var p in prefixes) any |= t.Set(p, which);
+            return any ? t : null;
         }
 
-        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for an enemy on the tail; false: there are none.</summary>
-        private bool Set(string prefix, bool tail = false)
+        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for one case; false: there are none.</summary>
+        private bool Set(string prefix, string which = null)
         {
             bool any = false;
             foreach (var (name, value) in Evolved)
@@ -303,10 +307,11 @@ namespace AllTheCircles.Sim
                 string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
                 if (own != prefix) continue;
                 string rest = own == null ? name : name[(dot + 1)..];
-                if (rest.StartsWith(OnTail, StringComparison.Ordinal) != tail) continue;
+                string of = rest.StartsWith(OnTail, StringComparison.Ordinal) ? OnTail : rest.StartsWith(FastFoe, StringComparison.Ordinal) ? FastFoe : null;
+                if (of != which) continue;
                 any = true;
                 object at = this;
-                var parts = (tail ? rest[OnTail.Length..] : rest).Split('.');
+                var parts = (of == null ? rest : rest[of.Length..]).Split('.');
                 for (int i = 0; i < parts.Length; i++)
                 {
                     var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");
