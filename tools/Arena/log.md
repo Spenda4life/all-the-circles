@@ -500,5 +500,8 @@ Taken out of behind-1 one at a time (480 each, 69.4 whole): WZone 0 59.1; PlanWa
 - 25 minutes of training (17 numbers, G20 x3, G19, G17, G13n, S9, S6, four fights a foe): xx-u, 50.3 +-4.8 of 400. More gun kills (172:137), but missiles 12:45: it had cut WLock from 1.67 to 0.93.
 - WLock put back or raised: 52 to 59 in all seven variants of 200, missile losses halved. **xx-v1 = xx-u with WLock 2.5 and DefThreat 2.6**: 59.3 and 59.0 (+-4.8) of 400 fresh fights each v G20's XX.
   Gun kills 372:231, missiles 53:50, ground 20:22, mid-air 34:34. Behind 154:130, side 109:41, nose to nose 162:110: much of the gain is from the side and head on, not from behind.
-- All 19 older generations, 100 fights each, G20 / xx-v1: mean 77.6 / 77.2, ground losses and wins 26 / 26, mid-airs 49 / 44. Up: G15 59 / 70, G11 61 / 70, G14 62 / 70. Down: G18 70 / 56, G19 70 / 59, S9 93 / 87, G16 63 / 57, G17 70 / 65.
+- All 19 older generations, 100 fights each, G20 / xx-v1: mean 77.6 / 77.2, its own ground losses 26 / 26, mid-airs 49 / 44. Up: G15 59 / 70, G11 61 / 70, G14 62 / 70. Down: G18 70 / 56, G19 70 / 59, S9 93 / 87, G16 63 / 57, G17 70 / 65.
 - 2v2 pinned (TXX.WLock added), same result on 60 fights. xx-v4 (WLock 3.5) is no better: 59.4 then 54.6, mean 75.4.
+- **xx-w** = 14 more minutes from xx-v1 with G20 x3, G19, G18, G17, S9, S7 as foes; the pick, by a little. Same 400 fresh fights v G20's XX, xx-v1 / xx-w: 54.3 / 58.4 (xx-v1 is 57.5 over all 1,200).
+  All 19 older, 100 each, G20 / xx-v1 / xx-w: mean 77.6 / 77.2 / 77.0, own ground losses 26 / 26 / 28, mid-airs 49 / 44 / 36: level, no gain on the older ones.
+  300 fights each (the 100 above and 200 fresh): G19 73 / 61 / 61, G18 69 / 53 / 62, G17 68 / 56 / 61, S9 91 / 87 / 88, G16 56 / 57 / 58, S7 87 / 83 / 87. Still open: G17 to G19, lost by missile. 2v2 same result on 60 fights.
