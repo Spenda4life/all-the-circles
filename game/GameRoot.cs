@@ -180,7 +180,7 @@ namespace AllTheCircles.Game
             GD.Print($"[build] {BuildInfo.Label}"); // so a headless run's output says which build ran
             var args = OS.GetCmdlineUserArgs();
             JetStyle.ReadArgs();
-            if (System.Array.IndexOf(args, "--jetshow") >= 0 || System.Array.Exists(args, a => a.StartsWith("--vapourclip=") || a.StartsWith("--scenery="))) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
+            if (System.Array.IndexOf(args, "--jetshow") >= 0 || System.Array.Exists(args, a => a.StartsWith("--vapourclip=") || a.StartsWith("--scenery=") || a.StartsWith("--riverclip="))) { CallDeferred(MethodName.StartJetShow); ProcessMode = ProcessModeEnum.Disabled; return; }
             if (!_flightArgUsed && System.Array.IndexOf(args, "--flight") >= 0)
             {
                 _flightArgUsed = true; // only on launch, not when coming back to the menu
@@ -813,7 +813,8 @@ namespace AllTheCircles.Game
         public void StartJetShow()
         {
             var args = OS.GetCmdlineUserArgs();
-            Node3D show = System.Array.IndexOf(args, "--jetshow") >= 0 ? new JetShow() : System.Array.Exists(args, a => a.StartsWith("--scenery=")) ? new SceneryShots() : new VapourClip();
+            Node3D show = System.Array.IndexOf(args, "--jetshow") >= 0 ? new JetShow() : System.Array.Exists(args, a => a.StartsWith("--scenery=")) ? new SceneryShots()
+                : System.Array.Exists(args, a => a.StartsWith("--riverclip=")) ? new RiverClip() : new VapourClip();
             GetTree().Root.AddChild(show);
             GetTree().CurrentScene = show;
             QueueFree();

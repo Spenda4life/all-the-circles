@@ -293,7 +293,7 @@ void fragment() {
                 if (dist < 1500.0) { // stones and cracks, close by
                     vec4 c = texture(rock_map, q / 43.0);
                     float w = 1.0 - smoothstep(500.0, 1500.0, dist);
-                    kb += (along * (c.r - 0.5) + vec3(0.0, -1.0, 0.0) * (c.g - 0.5)) * 0.9 * w;
+                    kb += (along * (c.r - 0.5) + vec3(0.0, -1.0, 0.0) * (c.g - 0.5)) * 1.3 * w;
                     k.b = mix(k.b, k.b * (0.45 + 1.1 * c.b), 0.6 * w);
                 }
                 big_tone = b.a * 0.35 + m.a * 0.35 + b.b * 0.3;
@@ -315,7 +315,7 @@ void fragment() {
             float w = smoothstep(0.30, 0.70, rocky + (k.b - 0.5) * 0.45);
             col = mix(col, stone, w);
             bump = mix(bump, kb, w);
-            ao *= mix(1.0, 0.45 + 0.6 * k.b, w);
+            ao *= mix(1.0, 0.22 + 1.0 * smoothstep(0.1, 0.9, k.b), w);
             soft *= 1.0 - w;
             snow *= mix(1.0, smoothstep(0.30, 0.60, k.b * 0.6 + snow * 0.55), w);
         }
@@ -413,7 +413,9 @@ void fragment() {
     ALBEDO = col;
     ROUGHNESS = rough;
     // Light off the sky and the sunlit land around, which reaches into the shadows.
-    EMISSION = col * (1.0 - wet * 0.8) * ao * (vec3(0.30, 0.36, 0.44) * (0.6 + 0.4 * face.y) + vec3(0.13, 0.11, 0.08) * (1.0 - 0.5 * face.y));
+    // It comes mostly from above and from the sunny side opposite, so ledges and cracks show in the shade too.
+    float form = clamp(0.62 + dot(face - n, vec3(0.45, 0.85, 0.55)) * 1.1, 0.12, 1.9) / 0.62;
+    EMISSION = col * (1.0 - wet * 0.8) * ao * mix(form, 1.0, wet) * (vec3(0.30, 0.36, 0.44) * (0.6 + 0.4 * face.y) + vec3(0.13, 0.11, 0.08) * (1.0 - 0.5 * face.y));
     AO = ao;
     AO_LIGHT_AFFECT = 0.0;
     NORMAL = normalize((VIEW_MATRIX * vec4(face, 0.0)).xyz);
