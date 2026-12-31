@@ -351,3 +351,15 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
   On the settled rules, 600 fresh fights each (blocks 4,140,000 to 4,142,000): v M1 67.8 ±3.7 (ground 1:7), v N0 69.3 ±3.8 (M1 49.6 ±3.5), v G18 81.6 ±3.2. Against itself, 400: 12 collisions, 2 jets into the ground.
   Offensive:defensive 12:3 (% of the time within 3 km) v M1, gun kills behind 35, head on 2, side 13 (120 fights). V every earlier one, 120 each, this / N0: Gen1 99.6 / 99.2, P3 98 / 93, S3 98 / 92, S4 97 / 92, S5 93 / 83, S6 93 / 87, S7 99.6 / 99.2, S8 100 / 100, S9 98 / 98,
   S10 98 / 94, G11 98 / 90, G12 98 / 95, G13n 94 / 83, G14 87 / 81, G15 90 / 81, G16 87 / 79, G17 83 / 66: none under N0.
+
+## RX and XR on the settled rules (helper bots-fresh-xr), 00:40 on the clock
+**For generation 19, RX: `tuned/fresh-rx-f2.txt`** = C1 with another RX (made with mix.py, teams pinned: 2v2 v C1 is exactly 50). Grown from N0's rate jet: 25 min v the wide radius jets (`fresh-rx-ra-n0`), a third of M3's RX
+blended in, then 36 min v 16 foes, old and new. The missile defence (Break, Flare, Defend, Late, Sure, Quick) is C1's own, so the game's two-missile test should hold; not run here. It always comes straight in (PassAngle 0).
+Fresh fights, this one / C1's RX on the same seeds:
+- v C1's radius jet 46.9 / 44.7 (600, ±4: level); collisions 3 / 4, no ground losses.
+- v N0 62 / 50 and v G15 76 / 73, G13n 98 / 99 (200 each, ±2 to 8). **S4 86 / 96: the one fall beyond the noise.**
+- v S3 83 / 70, v G18 72 / 59 (100 each, ±7 to 10; this block also chose between the last two versions).
+- v the 21 sets from Gen1 to M5, 40 each: mean 86.9 / 85.1.
+- v the wide radius jets (120 each): L2-xr 97, bots-evolve-xr 92, fresh-xr-oa 89 (C1's 87, 87, 88 on 60 each).
+XR: `fresh-xr-oa` (30 min from L2-nose): v M1 72 ±7 where bots-evolve-xr has 62 ±7, S9 98 / 89, S6 60 / 64 (200 each). Overtaken by C1's XR, still of use as a foe.
+XR v S9 on today's thrust: the jet was at about 110 m/s when the SAMs came and S9's at 300; SpeedWant 1.2 with WSpeed 8 took it from about 23 to 45 and 59 (60 and 50 fights). With 20% less thrust the hole is gone and this costs wins.
