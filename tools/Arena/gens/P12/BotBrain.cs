@@ -198,6 +198,8 @@ namespace AllTheCircles.Gens.P12
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
             if (mine || _cutFoe == who.Id) _cutFoe = -1;
+            if (mine || _readFoe == who.Id) _readFoe = -1;
+            if (mine || _outFoe == who.Id) _outFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
@@ -227,7 +229,8 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
+            bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)

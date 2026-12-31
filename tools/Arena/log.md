@@ -544,6 +544,14 @@ One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foe
 - Point.cs (PointFrom, off at 0): limiter off to bring the nose on for a lock or the gun. It gets the lock (to 110 in one traced fight), 6 to 18 of 100: nothing proven.
 - The old radius jets v this rate jet, 60 fights each: G15 33, G14 27.5, the rest 3 to 18. G15 and G14 owe much of that to the SAM sites. But G15 also leaves: stuck and slow it flies out straight,
   is back at 1.2 x best turn speed in 6 to 10 s, and comes in again.
+- **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). The plan alone 15 to 18, the move alone 6 to 8.
+- The plan at the first pass is what wins there (missiles in the first turn), and it gives up the quick entry's wins v G20: 87.5 to 25 (40 fights). The move costs nothing v G20, S6, G15. OutPlan 1 (planned only
+  after the first way out) keeps G20 but not the gain: 5 to 10 of 60. The two rate jets come in alike (1.42 to 1.47 and 1.38 to 1.46 x best turn speed), so no rule on the way in can tell them apart.
+- With the campaign's Y22-xr2 (quick entry, more energy): 24 without the move, 38 with it (50 fights each), but **29 on 160 fresh fights** (tuned/xr2-out.txt), and 27 after 17 more minutes of training (xr2-out2).
+- **Bar of 35 not met; nothing offered to take.** V all 20 generations, 40 fights each, Y22 / xr2-out2 / xr-out3 (= out2 with GunFar 1320): mean 94.8 / 91.4 / 92.6. S6 95 / 60 / 100, G20 85 / 68 / 84.
+  160 fresh fights each, Y22 / xr-out3: v Y22's rate jet 5.0 / 20.6 (median 182 / 315 s, SAM kills 0 / 6), v G20 82.5 / 70.0. More energy buys fights against the fast jet and costs quick kills against the slow ones.
+- Teams: TXR.OutSlow=0 must be pinned with OutSlow, done in xr2-out2 and xr-out3.
+
 - **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
 
 ## What the bots do differently in 2v2 and 4v4 (bots-teams, 2026-12-31): Y0-T19, in Y22, and what came before it
@@ -573,3 +581,32 @@ Start Y22-T21. Game harness on the trial's jets, `lab` 300 fights a line on fres
 - **Fault in the lab (branch balance-lab, turn-drag-lab): TRIAL_BOTS with a raw tuned file leaves ManRange (and PlanRange, if the file has none) at 0**, so the bots fly without their maneuvers. port.py adds `ManRange=3500`; the file must have it.
   1v1 rate jet wins with and without, on the trial's jets, 200 fights: Y22-T21 96 and 50, G20 64 and 55. 2v2 is the same or within the spread.
 - port.py, fixed: it now writes Arrive, Point and Reattack; and where a file sets a number twice it keeps the last (sorting used to pick another: Y22-T21 has its TRX lines twice).
+
+## The circles in 2v2, and the radius pair v T21 (campaign, 2026-12-31, new map)
+Game harness, 300 2v2s, rate jets' wins / two-circle / one-circle gains: Y22 56 / 47 / 44, with G17's TXR 52 / 57 / 40, with G17's TRX 41 / 59 / 41, both 38 / 54 / 34, all of G17 56 / 55 / 38. Groups of G17's TXR alone (pass, merge plan, weights, look ahead, missiles): 5 to 8 points of split each, 17 together.
+In wins v Y22, G20, G19, G17, G15 (140 fights each) G17's TXR costs about 2 of 100. Trained from it 12 minutes: 24 of 100 v T21, no good.
+Radius pair v T21's rate pair, 80 fights: Y22's TXR 28.8, G17's 30.0, Y22's 1v1 XR as TXR 16.3 (with the wide way in 13.8), **Y22-xr2's XR as TXR (Y23-c2) 42.5**; v G20 43.8, v G17 35. Training goes on from Y23-c2.
+Flaws thread: a third of position gains last under 3 s and mean nothing; count those held 3 s, and wins first.
+Second round of the rate line, 1v1: nothing (offense thread: RX v G14, G15; RR 42.9).
+
+## The 1v1 rate jet in team fights (bots-teams, 2026-12-31): tuned/Y22-T21.txt and Y22-T22.txt
+
+T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
+
+- T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe).
+- The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
+- **Price: the rate pair beats the radius pair 70 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
+
+`style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
+
+## Reading the enemy after the first turn (bots-merge, 2026-12-31): ReadFoe.cs, XR.Fast.x
+
+- What tells them apart is not the way in but the turn. Enemy speed / its best turn speed, median 4 / 6 / 8 s after the first pass (12 fights each): Y22 1.15 / 1.11 / 1.15, S6 1.29 / 1.20 / 1.15, G17 1.04 / 0.97 / 0.95,
+  S9 0.90 / 0.99 / 1.07, G20 0.84 / 0.83 / 0.85, G19 0.81 / 0.79 / 0.75, G15 0.65 / 0.56 / 0.50.
+- ReadFoe.cs: from ReadAfter (3) s after the first pass, its speed averaged over ReadOver (1.5) s; above ReadAt (1.0) the numbers under XR.Fast. go on top, until it is ReadLess (0.1) slower. An enemy on the tail (Tail.x) comes first.
+  A set without Fast. numbers flies as before, and teams get none unless given under T..Fast.: 24 2v2s the same.
+- fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
+  SAM sites end more of them: 37 of the 240, median about 400 s.
+- fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
