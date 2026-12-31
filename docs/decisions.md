@@ -2891,3 +2891,17 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
 
 **Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
+
+## 2026-12-31: A new map, shaped by water, with one gorge
+
+**Owner's ask.** First more drastic terrain: cliffs, "something that you'd have to be real bold to try to fly through". Then, over six layout pictures: landmarks that are recognizable and not repeated, no caves, a large lake, one or two big peaks that ease down through smaller mountains to rolling hills, most of the map close to the old terrain with fewer lakes, and a single river that "cuts through the mountains and causes the river gorge" and empties into the lake. The river is as wide as the gorge, the walls close to vertical, and it runs downhill from high ground. He approved the layout with those last changes.
+
+**Calls (agent).**
+- **The map is a file, not noise from a seed.** Ridges and valleys that belong together come from an erosion model (rain, rivers and creep on a repeating grid), which takes minutes and leans on libraries the sim can't use. Its result ships instead: 4.7 MB, the same for everyone, read in well under a second. The old generator is gone; the island map of attack and defend still makes its own.
+- **Seven new start spots, either end,** so the rule of 2026-12-22 stands: one map, a random start. Each meets over a different landmark. Two of them start over higher ground than before (up to 1,100 m); starts still have 900 m under them.
+- **The river's water is only drawn.** A jet that dips under it hits the bed 3 m further down, and the kill reads "went into the water". That keeps the ground check as cheap as it was.
+- **A look across the map skips open air a block at a time** (`Terrain.Clear`). The gorge's walls are more than three times as steep as anything before, and stepping for them everywhere would have made every line-of-sight check slower.
+
+**Rejected.** Seven gorges with caverns, one by each start spot (built on a branch: he wanted one, and no caves); a map that is an island; a waterfall from the gorge into the lake ("seems forced"); a wide river round the north and west.
+
+Protocol 71, replay 53: both ends need the same ground, so old replays don't open.
