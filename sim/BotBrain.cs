@@ -295,7 +295,7 @@ namespace AllTheCircles.Sim
             }
             _over = false;
             if (_numbers.DarkPays > 0f && _dark >= _numbers.DarkStop) input.OverPull = false;
-            bool brake = _brake; _brake = false;
+            bool brake = _brake || !_diving && me.Incoming == null && Arriving(me, target); _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
             if (Autopilot.SamPush(w, me, out _) >= 1f || me.SamTime > 0f && SamSites.Haven(w, w.Time + SimConfig.SamWarn, out _))
@@ -571,7 +571,9 @@ namespace AllTheCircles.Sim
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
-            if (Eyes.Read(me.Lock, t.Id, me.Missiles, _numbers.ShotBlur) < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
+            if (_pointing && BotNumbers.Now.PointFire > 0f && me.Lock >= BotNumbers.Now.PointFire) return true;
+            float pile = _team && BotNumbers.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? BotNumbers.Now.TeamPile : 1f;
+            if (Eyes.Read(me.Lock, t.Id, me.Missiles, _numbers.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
             if (my.SureShare <= 0f || loose) return true;
@@ -726,6 +728,12 @@ namespace AllTheCircles.Sim
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (BotNumbers.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
+            if (BotNumbers.Now.PointFrom > 0f && Point(w, me, target, lead, d, dir, out Vector3 point))
+            {
+                speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = SimMath.Angle(me.Forward, point) > 0.03f; _deep = true;
+                return point;
+            }
             if (BotNumbers.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;

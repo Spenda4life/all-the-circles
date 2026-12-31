@@ -22,11 +22,17 @@ namespace AllTheCircles.Sim
                 if (File.Exists(p))
                 {
                     string own = string.Join("\n", Array.FindAll(File.ReadAllLines(p), l => l.Contains('=') && !l.StartsWith('#')));
-                    return HardNumbers.Text.Split("BotField", 2).Length > 1 && !own.Contains("BotField") ? own + "\n" + Field() : own; // the modes' numbers, as port.py adds them
+                    // The numbers port.py adds when a generation's own file has none.
+                    foreach (var l in HardNumbers.Text.Split('
+'))
+                        if ((l.StartsWith("BotField") || l.StartsWith("ManRange=") || l.StartsWith("PlanRange=")) && !("
+" + own).Contains("
+" + l.Split('=')[0] + "=")) own += "
+" + l;
+                    return own;
                 }
             throw new ArgumentException($"no bot numbers {Bots}");
         }
-        private static string Field() => string.Join("\n", Array.FindAll(HardNumbers.Text.Split('\n'), l => l.StartsWith("BotField")));
 
         [ModuleInitializer]
         internal static void Apply()

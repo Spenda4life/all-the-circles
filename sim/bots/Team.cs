@@ -135,6 +135,7 @@ namespace AllTheCircles.Sim
             if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= threat;
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
             if (choose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-choose * SimMath.Lerp(1f, SimMath.Clamp01((off - 0.5f) / 1.5f), rear) * Prospect(w, me, t));
+            if (c.TeamMissile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t)) k *= c.TeamMissile;
             if (c.TeamTail > 0f) k *= MathF.Exp(-c.TeamTail * (off - SimMath.Angle(me.Forward, t.Position - me.Position)) / MathF.PI);
             return k;
         }
@@ -382,6 +383,8 @@ namespace AllTheCircles.Sim
         public float TeamAvoidTime = 1.5f, TeamAvoidMiss = 40f; // s, m: a collision with a teammate, seen this far ahead and given this much room
         public bool TeamSnap = false;        // the gun at anyone who crosses its lead
         public float TeamLockAny = 0f;       // the seeker on someone else when it would lock that much faster (0 to 1); 0: never
+        public float TeamPile = 1f;          // x the lock a shot needs at one with a teammate's missile on it already (below 1: shoot too, above: leave it)
+        public float TeamMissile = 1f;       // in who to go for: of one with a teammate's missile on it (below 1: ours too, above: another)
         public int TeamShots = 9;            // the most missiles the team has on one jet
         public float TeamLeave = 0f, TeamLeaveMin = 2500f, TeamLeaveNose = 60f; // m: outnumbered inside this, go to a teammate; not with a nose this near on us
         // In the look ahead: the other enemies inside TeamSee, 0 for none

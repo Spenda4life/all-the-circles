@@ -16,13 +16,22 @@ namespace AllTheCircles.Tests
             return a;
         }
 
+        /// <summary>Low down, where the bots showed a full pull on the burner used to GAIN speed: 8,000 ft, from 500 to 660 kt.</summary>
+        [Test]
+        public void AFastFullPullCostsSpeedAtFightingHeight([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            var def = AircraftDefs.Get(type);
+            var em = EmDiagram.For(def.Frame, def.Fbw, 2438f, 0f, 0f);
+            for (float v = 257f; v <= 340f; v += 10f) Assert.That(em.ExcessPower(v, def.Fbw.MaxG) / v * SimMath.G, Is.LessThan(-1f), $"{v} m/s");
+        }
+
         /// <summary>Where each jet started: the jets the balance campaign measured (tools/BalanceHarness/sims/rate-radius-circles.json). Retuning one is a change here too.</summary>
         [Test]
         public void TheJetsAreTheOnesTheBalanceWasMeasuredWith()
         {
             Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
-            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 11375f, 81400f, 181000f, 0.135f, 0.75f)));
-            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 11750f, 67650f, 150600f, 0.273f, 1.75f)));
+            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost, r.FastTurnDrag), Is.EqualTo((37.6f, 11375f, 81400f, 181000f, 0.135f, 0.75f, 0.05f)));
+            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost, d.FastTurnDrag), Is.EqualTo((64.22f, 11750f, 67650f, 150600f, 0.273f, 1.75f, 1f)));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(10.5f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
