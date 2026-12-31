@@ -406,8 +406,17 @@ namespace AllTheCircles.Gens.P12
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
             float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
+            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off) * Face(t, t.P - s.P, d, threat ? c.ThreatFace : c.GunFace);
         }
+
+        /// <summary>How big a jet looks to a gun firing along <paramref name="to"/>: 1 from straight above or below; <paramref name="share"/> of it counts.</summary>
+        private static float Face(in Ghost t, Vector3 to, float d, float share)
+        {
+            if (share == 0f) return 1f;
+            float up = Vector3.Dot(t.U * Quick.Cos(t.Alpha) - t.F * Quick.Sin(t.Alpha), to) / d;
+            return 1f - share * (1f - MathF.Sqrt(EdgeOn + (1f - EdgeOn) * up * up));
+        }
+        private const float EdgeOn = 0.06f; // (the side's or the nose's area / the top's)², between the two: 15 x 11.5 x 3 m
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
         private static float Lock(float off, float aspect)
