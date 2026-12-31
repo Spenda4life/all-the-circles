@@ -8,6 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../sim/flight/map.bin" LogicalName="map.bin" />
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The harness's JSON report and diff (issue #16): engine- and sim-free, tested here. -->
     <Compile Include="../BalanceHarness/Report.cs" Link="Harness/Report.cs" />

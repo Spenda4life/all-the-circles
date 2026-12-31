@@ -27,19 +27,19 @@ namespace AllTheCircles.Sim
 
     /// <summary>
     /// The seven places a match can start (owner, 2026-12-22: the map stays the map, the start is random). At each, both
-    /// teams start over low ground or sea with a clear run ahead, and what they meet over is different (TerrainTests).
+    /// teams start with a clear run ahead, and what they meet over is different (TerrainTests).
     /// </summary>
     public static class StartSpots
     {
         public static readonly IReadOnlyList<StartSpot> All = new[]
         {
-            new StartSpot("South range", 18, -18, 135f),
-            new StartSpot("East range", 48, -9, 135f),
-            new StartSpot("North range", -6, 12, 105f),
-            new StartSpot("West ridge", -15, -21, 165f),
-            new StartSpot("North coast", 15, 24, 150f),
-            new StartSpot("West lakes", -33, 12, 60f),
-            new StartSpot("South coast", 42, -42, 60f),
+            new StartSpot("River gorge", -4, -1, 0f),
+            new StartSpot("North peak", -10, 11, 120f),
+            new StartSpot("South peak", -10, -16, 75f),
+            new StartSpot("River mouth", 4, 5, 165f),
+            new StartSpot("Lake shore", 19, -15, 75f),
+            new StartSpot("East hills", 46, -9, 60f),
+            new StartSpot("North hills", -41, 35, 105f),
         };
 
         /// <summary>The place and ends of the match with this seed: the host and every client draw the same ones.</summary>

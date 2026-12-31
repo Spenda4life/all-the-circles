@@ -12,6 +12,14 @@ namespace AllTheCircles.Sim
         public BotNumbers[] ForDuel;
         /// <summary>The same in a match of teams: <see cref="ForDuel"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
         public BotNumbers[] ForTeam;
+        /// <summary>
+        /// The numbers with an enemy on our tail (Tail.x): this set with those on top; null: the same as ever. So defence can be flown, and
+        /// evolved from a start with the enemy behind, without touching how the rest of the fight goes.
+        /// </summary>
+        public BotNumbers Tail;
+        public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
+        public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
+        public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>How good a pilot; the evolved numbers may set parts of it for one pairing.</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
@@ -21,10 +29,13 @@ namespace AllTheCircles.Sim
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = SimConfig.MergeRange;
+        public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
+        public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
         public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
         public float BotAvoidTime = SimConfig.BotAvoidTime;
         public float BotAvoidMiss = SimConfig.BotAvoidMiss;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)
+        public float TeamDodgeMiss = 0f;  // m: the same for a teammate, on top of the straight-line rule (TeamAvoidMiss), which misses two jets that turn onto one enemy (0: off)
         public float DodgeEarly = 0.15f;  // s before that last moment
         public float AloneDodgeMiss = 0f; // m: the same room in a free-for-all, if more: there are more jets to meet, and two that collide only help the rest
         public float MinClearance = SimConfig.MinClearance;
@@ -156,6 +167,16 @@ namespace AllTheCircles.Sim
         public float PlanBrake = 0f;      // looks at moves that slow down too, at idle with the speed brake out, above this share of the best turn speed (0 never)
         public float PlanEdge = -1f;      // looks ahead only when this far ahead in angles (-1 always, 1 never); else flies the rules (Maneuvers.cs)...
         public float PlanFast = 0f;       // ...and at least this fast (x best turn speed)
+        // Offence: getting behind and staying there (Foresight.Trails). The control point is TrailBack m behind them on the circle they fly.
+        public float PlanTrail = 0f;      // looks at the moves that fly there too (0: never)
+        public float TrailBack = 600f, TrailUp = 300f; // m
+        public float PlanBehind = 0f;     // m: inside this it looks ahead whenever it is the one behind, whatever PlanRange and PlanEdge say (0: no)
+        // What being behind is worth to the look ahead, most of it at ZoneAt m and half ZoneWide m nearer or farther (the control zone), and what coming in on
+        // them faster than the distance left can stop costs: more than what is left to ZoneAt over PastTime s (an overshoot in the making).
+        public float WZone = 0f, ZoneAt = 500f, ZoneWide = 500f, WPast = 0f, PastTime = 4f;
+        // Closure: behind them, inside CloseFar, coming in faster than the room left to CloseAt over CloseTime s (and CloseLeast m/s): idle and the speed brake
+        // whatever the move, and the nose up by CloseUp (a high yo-yo), down to CloseSlow x the best turn speed. CloseTime 0: never.
+        public float CloseTime = 0f, CloseAt = 250f, CloseFar = 1200f, CloseLeast = 30f, CloseSlow = 0.6f, CloseUp = 0f;
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
@@ -243,8 +264,11 @@ namespace AllTheCircles.Sim
             all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
             for (int i = 0; i < 4; i++)
             {
-                (all.ForDuel[i] = all.Copy()).Set(Pairings[i]);
-                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + Pairings[i]);
+                string own = Pairings[i];
+                (all.ForDuel[i] = all.Copy()).Set(own);
+                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
+                all.ForDuel[i].AddTail(own);
+                all.ForTeam[i].AddTail(own, "T" + own);
             }
             return all;
         }
@@ -260,16 +284,29 @@ namespace AllTheCircles.Sim
             return rows.ToArray();
         }
 
-        /// <summary>Sets the evolved numbers under this prefix; null: those with none.</summary>
-        private void Set(string prefix)
+        private const string OnTail = "Tail.";
+        /// <summary>This set for an enemy on the tail: the same with the numbers under these prefixes and Tail. on top, if there are any.</summary>
+        private void AddTail(params string[] prefixes)
         {
+            var t = Copy(); bool any = false;
+            foreach (var p in prefixes) any |= t.Set(p, true);
+            if (any) Tail = t;
+        }
+
+        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for an enemy on the tail; false: there are none.</summary>
+        private bool Set(string prefix, bool tail = false)
+        {
+            bool any = false;
             foreach (var (name, value) in Evolved)
             {
                 int dot = name.IndexOf('.');
                 string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
                 if (own != prefix) continue;
+                string rest = own == null ? name : name[(dot + 1)..];
+                if (rest.StartsWith(OnTail, StringComparison.Ordinal) != tail) continue;
+                any = true;
                 object at = this;
-                var parts = (own == null ? name : name[(dot + 1)..]).Split('.');
+                var parts = (tail ? rest[OnTail.Length..] : rest).Split('.');
                 for (int i = 0; i < parts.Length; i++)
                 {
                     var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");
@@ -278,6 +315,7 @@ namespace AllTheCircles.Sim
                     f.SetValue(at, t == typeof(bool) ? value > 0.5f : t == typeof(int) ? (int)MathF.Round(value) : (object)value);
                 }
             }
+            return any;
         }
     }
 

@@ -337,6 +337,9 @@ namespace AllTheCircles.Game
             if (Button(R(rx + hw + 8 * _scale, ry, hw, 40 * _scale), ChaseCamera.InvertLookX ? "Look left/right: inverted" : "Look left/right: normal", _buttonCenter, ChaseCamera.InvertLookX))
                 ChaseCamera.InvertLookX = !ChaseCamera.InvertLookX;
             ry += 48 * _scale;
+            if (Button(R(rx, ry, bw, 40 * _scale), PlayerSettings.SimpleScenery ? "Scenery: simpler (faster)" : "Scenery: full", _buttonCenter, PlayerSettings.SimpleScenery))
+                PlayerSettings.SimpleScenery = !PlayerSettings.SimpleScenery;
+            ry += 48 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = Root.OpenKeybinds;
             ry += 56 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
