@@ -424,3 +424,11 @@ M3 with L2-rxenergy's RX. pass.axes after it (25 min, 17 rounds, MIX + M1 x4 + L
   On the settled rules, 600 fresh fights each (blocks 4,140,000 to 4,142,000): v M1 67.8 ±3.7 (ground 1:7), v N0 69.3 ±3.8 (M1 49.6 ±3.5), v G18 81.6 ±3.2. Against itself, 400: 12 collisions, 2 jets into the ground.
   Offensive:defensive 12:3 (% of the time within 3 km) v M1, gun kills behind 35, head on 2, side 13 (120 fights). V every earlier one, 120 each, this / N0: Gen1 99.6 / 99.2, P3 98 / 93, S3 98 / 92, S4 97 / 92, S5 93 / 83, S6 93 / 87, S7 99.6 / 99.2, S8 100 / 100, S9 98 / 98,
   S10 98 / 94, G11 98 / 90, G12 98 / 95, G13n 94 / 83, G14 87 / 81, G15 90 / 81, G16 87 / 79, G17 83 / 66: none under N0.
+### RX for C1 (helper bots-evolve-rx): tuned/C1-rxplan.txt, plan.axes on top of the energy set
+plan.axes (35 numbers), 31 min from M3-rxenergy, step 0.1, MIX + M3 x3 + L2-xr x4, plain wins; 25 rounds, still climbing (77 to 91 in training) when it stopped. C1-rxplan = C1 with that RX, PassAngle and PassMin 0; checked fight for fight against M3-rxplan.
+- 100 fresh fights each (5,510,000), C1's rate jet / this: Gen1 93 / 100, P3 71 / 97, S3 68 / 91.5, S4 99 / 96, S5 94 / 100, S6 87 / 99, S7 97 / 99, S8 100 / 98, S9 97 / 97.5, S10 98 / 100, G11 96 / 97, G12 100 / 93, G13n 99.5 / 94,
+  G14 73.5 / 80, G15 70 / 80, G16 84 / 98, G17 82.5 / 95, G18 58 / 71, N0 42 / 59, L2-xr 85 / 99, M5 91 / 98. **Mean 85.0 / 92.5.** Only G12 and G13n fall by more than 3.
+- 200 each: v C1's radius jet 46.8 / 44.5 ±7 (level), v M3's 85.5 / 93.0 ±3.7. Now by its own weapons: v M3 115 by gun, 59 by missile, 11 by SAM (the energy set: 41, 27, 72). `style` 1v1, C1 / this: 46 / 44 of 100; 74 of 100 fights end within 15 s of the pass, by close missiles.
+- Collisions 0 and ground 1 in those 400.
+- **2v2: RX doesn't reach it** (C1's T layers hold everything: 38.0 with either RX). My "54 in 2v2" for M3-rxenergy was not the energy set: M3's RX.PassAngle 30 leaked into 2v2 where TRX.PassMin is 0, so always wide. M3 39.0 ±6.8 of 200, M3 with RX.PassAngle 0 60.0, M3-rxenergy 60.0.
+  C1 has it written in (TRX.PassAngle 30, PassMin 0): TRX.PassAngle 0 takes the rate pair from 38 to 60.0 ±7.8 of 150, TRX.PassMin 25 to 42.7 ±7.9. As a team it is no stronger: 44.8 ±6.1 of 200 v C1, v G18 58.0 ±6.9 (55.0 without). Not in the file.
