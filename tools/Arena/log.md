@@ -321,3 +321,25 @@ Rate jet's wins of 100, fresh seeds 7,800,000 to 7,840,000, thrust -20%, the gun
 (+-4 at 600, +-7 to 10 at 120.) In the t1 fights nobody fell to the SAM sites; with L2 v G14 63 of 120 did. v L2: gun kills 48 from behind, 4 head on, 11 from the side; offensive 6%, defensive 21%.
 v itself 46.5 +-7 for the rate jet, 0 collisions, 0 ground losses in 200. v G18 3 collisions in 120. 2v2 rate pair v L2's radius pair: same output as L2 in 30 matches (TRX pinned with mix.py).
 Weaker: v S3, and perhaps N0. Not flown: other thrust sizes, everyone.py, the game's own tests.
+
+## fresh-rx, 2026-12-31 00:20 UTC: second phase, the answer to the wide way in (tuned/fresh-rx-m3.txt)
+`breed`, 30 minutes, from fresh-rx-t1, MIX + N0 x2, L2 x2, S3, t1, only ARENA_CRASH and ARENA_MIDAIR 0.5. Picked from three finalists on 60 seeds, then put on M3 with M3's own Pass lines (PassAngle 30, PassMin 25). It never trained against bots-evolve-xr or L2-xr.
+Rate jet's wins of 100, seeds 7,920,000 to 7,940,000:
+| v | fights each | M3 | fresh-rx-m3 |
+|---|---|---|---|
+| bots-evolve-xr | 600 | 52.6 | **77.4** |
+| L2-xr | 400 | 43.2 | **74.7** |
+| N0 | 120 | 47 | 52 |
+| G18 | 120 | 64 | 64 |
+| G17 | 120 | 89 | 91 |
+| G15 | 120 | 81 | 75 |
+| G14 | 120 | 89 | **81** |
+| G13n | 120 | 97 | 94 |
+| S9 | 120 | 98 | 98 |
+| S6 | 120 | 82 | 88 |
+| S3 | 120 | 83 | 81 |
+
+Margins: +-4 at 600, +-5 at 400, +-3 to 9 at 120. G15 and G14 may be weaker by more than the 3 the rule allows: not settled at 120 fights.
+v itself the rate jet wins **81 +-5** of 200, so M3's radius jet now needs a phase against it. There 1 collision, 2 ground losses (the radius jet's), 17 jets lost to SAM sites.
+v bots-evolve-xr: gun kills 20 head on, 55 from the side, 10 from behind of 120 fights; offensive 1%, defensive 12%. Without the way in (PassAngle 0) it still won 70 +-8 of 120, M3 with it 48.
+2v2 rate pair v M3's radius pair: same output as M3 in 30 matches. Not flown: everyone.py, the game's own tests.
