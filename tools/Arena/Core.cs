@@ -155,7 +155,7 @@ namespace AllTheCircles.Arena
         {
             if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
-            if (Stall >= 0f && Size == 1 && Sams[0] + Sams[1] > 0) return Stall;
+            if (Stall >= 0f && Size == 1 && (Sams[0] + Sams[1] > 0 || Winner < 0 && Time >= Flier.Longest - 1f)) return Stall; // cut short by ARENA_LONGEST is no draw: half a win for it would pay for keeping away
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
             if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);
