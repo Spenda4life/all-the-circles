@@ -295,7 +295,6 @@ G17 + PointBlank 750 and PreLock 20 / PreRange 1,500 / PreKeep 10 (all but RR) +
 G14 73.3, G15 72.9, G16 67.1, G17 58.1.
 No head-on gun (BotNoHeadOn) on G18, 210 each, v G18 / G17 / G15 / S9 / Gen1: off 50 / 63 / 74 / 97 / 100; 40 deg 23 / 33 / 47 / 75 / 100; 60 deg 22 / 32 / 47 / 70 / 99.
 Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:44:7, 28:0:15; XX 1:26:1, 13:0:5; RX 0:48:2, 2:0:3; XR 0:24:3, 7:0:1. Inside 3 km a fight: 58, 42, 32, 33 s; 195, 110, 116, 109 s.
-<<<<<<< HEAD
 
 ## H line, XR, on the old game (helper bots-fresh-xr, G18's rules, before PR 312 and 25 hits)
 - `H-xr-a` (H0's XR, 40 min v MIX, BotNoHeadOn 60): v G18's rate jet 48.2 ±4 of 600 fresh fights (block 3,350,000), H0 22.3 ±3.6 on the same seeds. Collisions 2, no ground losses, off:def 2:0.
@@ -303,13 +302,11 @@ Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:4
 - **It wins by missiles, not position:** 269 of its 290 kills are missiles, 21 guns (none head on in 80 fights looked at), 3% of the time offensive.
 - With close and front-side missiles off too (PointBlank 0, FireAspect 90; two runs of 24 min, ARENA_POS 0.5): `H-xr-position` 20 of 80 v G18 with 2 gun kills from behind and 14 from the side, mean 35.6 v the earlier ones;
   the other run 3 of 80 v G18, mean 55.4. So on the old rules this jet did not learn to win by position alone.
-=======
 - **XR on generation 18: tuned/newguns-xr3.txt, better v the newest, fails rule 2 (not a candidate as it stands).** G18 with XR's plan.axes evolved from G18 (20 min, pool MIX); G18's own kept under TXR (2v2 v G18 50.0 ±0.0 of 60).
   V G18's rate jet, block 4,100,000, 600 fights: 56.3 ±4.0, G18's own 46.5 ±4.0; ground losses 0:0; mid-airs 6 (G18's 11); offensive:defensive 1:0. Against its own rate jet 63.5 ±6.8 of 200, mid-airs 4 (2 per 100), ground 0:0.
   V all 17 earlier ones (100 each, blocks 4,110,000 up) the mean is level, 85.0 / 85.2. Drops beyond 3 flown again, 400 fights each, this / G18: P3 59.3 / 66.8 (jets into the ground 11 / 3), S5 78.8 / 85.5, G11 91.0 / 93.3,
   G12 92.8 / 94.3, G15 76.0 / 75.3, S9 92.8 / 95.3 (blocks 4,130,000 and 4,132,000). So P3 and S5 are 7 down, over the 3 allowed. The gun kills are still head on: 58 of 67, 1 from behind (200 fights, seeds 62,000).
   The same evolution from newguns-xr1's lines on G18 (dropped, file not kept): 57.3 ±4.0 v G18, but mean 82.7 v the earlier ones. Flown before the 21:52 fair play limits, so not yet measured with them.
->>>>>>> origin/bot-generations
 ## Maneuvers, the same on G17: tuned/G17-nose.txt (RX.DefAngle 3, was 1.17; XR.DefAngle 3, was 1.62)
 DefAngle: how much the noses count while losing. On G17 it does the job in both seats; SpeedWant 1.25 does not carry over to G17's RX (73 v G17, was 82). Fresh seeds, G17 then G17-nose, wins of 100:
 | v | fights each | rate jet | radius jet | seeds |
