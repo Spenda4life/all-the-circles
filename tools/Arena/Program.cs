@@ -23,6 +23,7 @@ using AllTheCircles.Sim.Flight;
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
 //   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
 //   Arena crashes A B [--jets XX] [--seeds 200] [--last 9]                  how A flies into the ground (Crashes.cs)
+//   Arena perch A B [--jets RR] [--seeds 50]                                A starts behind B: does it stay there and finish (Perch.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 //   Arena breed SPEC                                                        cross many bots, wild ones too (Breed.cs)
 // An entrant is a generation, with numbers changed if you like: Gen1, Gen1:BotPatience=20,Level.GunCone=2, Gen2@best.txt
@@ -97,6 +98,7 @@ switch (a[0])
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
+    case "perch": Perch.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets, seeds > 0 ? seeds : 50, from, terrain, threads); break; // A B: A starts behind B at 3,000, 6,000 and 9,000 ft: does it stay there and finish (Perch.cs)
     case "breed": return Breed.Run(a[1], terrain, threads);
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
     default: Console.Error.WriteLine($"no mode {a[0]}"); return 2;

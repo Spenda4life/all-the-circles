@@ -117,6 +117,8 @@ namespace AllTheCircles.Arena
         public Entrant T0, T1;
         /// <summary>1v1 only: the jets of team 0 and team 1; -1 draws them from the seed as the game does.</summary>
         public int J0, J1;
+        /// <summary>Not a whole match but a training set (Perch.cs): 0 no, else 1 + which one, and the team that starts behind.</summary>
+        public int Perch, Attacker;
     }
 
     public sealed class Result
@@ -159,7 +161,8 @@ namespace AllTheCircles.Arena
         public static World Build(Bout b, Terrain terrain)
         {
             World w;
-            if (b.J0 >= 0)
+            if (b.Perch > 0) w = Arena.Perch.Set(b.Seed, b.Perch - 1, b.Attacker, b.J0, b.J1, terrain);
+            else if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
                 w = World.CreateMatch(Team(b.J0), Team(b.J1), b.Seed, terrain.At(spot), spot.Heading);
