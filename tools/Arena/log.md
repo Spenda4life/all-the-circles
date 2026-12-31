@@ -355,3 +355,8 @@ Beside M5's rate jet, 120 each, M5 / M3-rx: L2-xr 87 / 77, bots-evolve-xr 88 / 7
 ## Generation 19, team layers (beat-mixed)
 **C2 in 2v2, 400 fresh fights: 58.6 ±4.8 v G18.** By line-up (200 each): two rate jets v two radius jets 48.5 ±6.5 v G18, 42.5 v C2 itself; two radius jets v two rate jets 52.5 v G18.
 **Dropping a radius layer (its 1v1 numbers in teams): no.** 120 fights said 62 v 50 for TXR and TXX, 400 fresh ones 59.8 (no TXR), 57.0 (no TXX), 61.6 (neither) v 58.6, and neither v C2 itself 52.0 ±4.3. Dropping TRR or TRX, or only TRX's pass numbers: 42, 47 and 40 v C2 (120 each).
+
+**C2-trx: TRX of C2, 15 minutes of wide-answer.axes evolved in 2v2 (size 2, jets R; C2 x3, G18 x2, G17, N0, L2-xr).** Two rate jets v two radius jets, 200 fresh fights each, C2 / C2-trx: v C2 46.5 / **85.5**, v G18 49.8 / **80.5**; 80 each: G17 45 / 81, G15 81 / 99, S9 51 / 71, N0 56 / 96.
+All 2v2 line-ups (300 each): 58.0 ±4.8 v C2, 60.2 ±5.3 v G18. 4v4 v G18, 50 fights: C2 56 ±12, C2-trx 50 ±13, no gain seen.
+**Caution 1: it wins by running.** SpeedWant and PassSpeed 1.7: 2% offensive, 27% defensive (C2 7 / 10), median fight 5 minutes instead of 2, 58 enemy and 19 own losses to SAMs in 200.
+**Caution 2: two radius jets chasing a runner fly into each other,** C2's in 45 of 200 fights (90 jets), G18's in 65 of 200; when the rate jets don't run it is 1 of 200 or none. Without the fights with a collision and their mirror: 84.2 (C2 45.4) v C2, 72.7 (C2 50.0) v G18, so most of the gain is not that.
