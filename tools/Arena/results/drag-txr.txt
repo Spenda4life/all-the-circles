@@ -1,0 +1,61 @@
+Y22-T21-drag v Y22-T21-drag 40.7 ±6.6 % of 150 SAM 1:0 kills from behind 87:110  side 50:74  nose to nose 10:14 offensive:defensive 12:5 
+Y22-T21-drag-teams v Y22-T21-drag 31.3 ±7.6 % of 150 SAM 4:2 kills from behind 99:113  side 28:74  nose to nose 3:25 offensive:defensive 12:5 
+Z0 v Y22-T21-drag 37.3 ±7.5 % of 150 SAM 2:1 kills from behind 69:124  side 57:68  nose to nose 11:16 offensive:defensive 13:6 
+z v Y22-T21-drag 36.7 ±7.5 % of 150 SAM 1:0 kills from behind 83:119  side 41:71  nose to nose 10:10 offensive:defensive 14:6 
+z-teams v Y22-T21-drag 33.3 ±6.8 % of 150 SAM 3:0 kills from behind 77:121  side 40:75  nose to nose 2:17 offensive:defensive 12:5 
+Y22-T21-drag v Y22-T21-drag-teams 19.3 ±6.4 % of 150 SAM 6:0 kills from behind 63:122  side 24:63  nose to nose 17:61 offensive:defensive 14:5 
+Y22-T21-drag-teams v Y22-T21-drag-teams 25.3 ±6.3 % of 150 SAM 2:0 kills from behind 69:100  side 26:74  nose to nose 17:54 offensive:defensive 15:5 
+Z0 v Y22-T21-drag-teams 25.0 ±6.2 % of 150 SAM 2:2 kills from behind 61:118  side 23:67  nose to nose 18:49 offensive:defensive 21:5 
+z v Y22-T21-drag-teams 22.0 ±6.5 % of 150 SAM 6:2 kills from behind 62:127  side 16:59  nose to nose 18:50 offensive:defensive 20:4 
+z-teams v Y22-T21-drag-teams 25.3 ±7.3 % of 150 SAM 3:0 kills from behind 62:105  side 29:64  nose to nose 19:59 offensive:defensive 15:5 
+Y22-T21-drag v Y22-T21-drag 33.7 ±5.5 % of 300 SAM 2:2 kills from behind 148:248  side 100:147  nose to nose 12:33 offensive:defensive 12:6 
+z v Y22-T21-drag 35.3 ±5.3 % of 300 SAM 6:1 kills from behind 180:251  side 88:128  nose to nose 9:31 offensive:defensive 14:5 
+z1 v Y22-T21-drag 35.5 ±5.8 % of 300 SAM 8:1 kills from behind 136:239  side 108:128  nose to nose 9:39 offensive:defensive 12:5 
+Y22-T21-drag v Y22-T21-drag-teams 21.0 ±4.4 % of 300 SAM 9:0 kills from behind 146:259  side 38:139  nose to nose 28:75 offensive:defensive 13:4 
+z v Y22-T21-drag-teams 26.8 ±5.0 % of 300 SAM 9:1 kills from behind 146:224  side 51:128  nose to nose 29:87 offensive:defensive 18:4 
+z1 v Y22-T21-drag-teams 29.2 ±4.9 % of 300 SAM 11:2 kills from behind 148:231  side 52:101  nose to nose 37:99 offensive:defensive 18:4 
+z v Y22-T21-drag 36.0 ±4.7 % of 400 SAM 9:2 kills from behind 199:344  side 150:177  nose to nose 8:32 offensive:defensive 14:5 
+z2 v Y22-T21-drag 41.3 ±4.9 % of 400 SAM 11:0 kills from behind 259:303  side 138:200  nose to nose 3:15 offensive:defensive 14:5 
+z v Y22-T21-drag 38.9 ±5.0 % of 400 SAM 10:1 kills from behind 213:297  side 150:183  nose to nose 11:43 offensive:defensive 13:5 
+z2 v Y22-T21-drag 40.5 ±4.8 % of 400 SAM 12:2 kills from behind 248:319  side 149:177  nose to nose 2:19 offensive:defensive 13:5 
+drag-z2+missile v Y22-T21-drag 40.5 ±4.8 % of 400 SAM 12:2 kills from behind 248:319  side 149:177  nose to nose 2:19 offensive:defensive 13:5 
+P12@Y22-T21-drag in every seat, 2v2: the rate jet wins 67.7 ±5.3 of 100 (300 fights)
+   position gained by the rate jet: two-circle 64 ±3 of 100 (1010), one-circle 33 ±3 of 100 (1330), neither 52 ±6 of 100 (234)
+   of those held 3 s or more: two-circle 65 ±3 of 100 (802), one-circle 30 ±3 of 100 (1034)
+60 s
+P12@drag-z2+missile in every seat, 2v2: the rate jet wins 68.7 ±5.2 of 100 (300 fights)
+   position gained by the rate jet: two-circle 37 ±3 of 100 (1356), one-circle 39 ±3 of 100 (1354), neither 52 ±6 of 100 (242)
+   of those held 3 s or more: two-circle 37 ±3 of 100 (1026), one-circle 34 ±3 of 100 (1094)
+60 s
+P12@Y22-T21-drag v P12@Y22-T21-drag in the radius jets, 2v2: the rate jet wins 70.5 ±6.3 of 100 (200 fights)
+   position gained by the rate jet: two-circle 63 ±4 of 100 (708), one-circle 33 ±3 of 100 (872), neither 51 ±7 of 100 (176)
+   of those held 3 s or more: two-circle 65 ±4 of 100 (562), one-circle 30 ±3 of 100 (684)
+42 s
+P12@Y22-T21-drag v P12@z in the radius jets, 2v2: the rate jet wins 60.5 ±6.8 of 100 (200 fights)
+   position gained by the rate jet: two-circle 50 ±4 of 100 (767), one-circle 36 ±3 of 100 (803), neither 46 ±7 of 100 (183)
+   of those held 3 s or more: two-circle 51 ±4 of 100 (602), one-circle 33 ±4 of 100 (663)
+38 s
+P12@Y22-T21-drag v P12@z2 in the radius jets, 2v2: the rate jet wins 67.5 ±6.5 of 100 (200 fights)
+   position gained by the rate jet: two-circle 49 ±3 of 100 (815), one-circle 35 ±3 of 100 (844), neither 51 ±7 of 100 (182)
+   of those held 3 s or more: two-circle 50 ±4 of 100 (632), one-circle 31 ±3 of 100 (683)
+41 s
+P12@Y22-T21-drag v P12@D3 in the radius jets, 2v2: the rate jet wins 71.8 ±6.2 of 100 (200 fights)
+   position gained by the rate jet: two-circle 61 ±4 of 100 (717), one-circle 33 ±3 of 100 (875), neither 53 ±8 of 100 (168)
+   of those held 3 s or more: two-circle 62 ±4 of 100 (563), one-circle 31 ±3 of 100 (685)
+40 s
+P12@Y22-T21-drag in every seat, 2v2: the rate jet wins 67.3 ±5.3 of 100 (300 fights)
+   position gained by the rate jet: two-circle 63 ±3 of 100 (976), one-circle 33 ±3 of 100 (1248), neither 54 ±7 of 100 (198)
+   of those held 3 s or more: two-circle 62 ±3 of 100 (744), one-circle 31 ±3 of 100 (1002)
+50 s
+P12@drag-z+missile in every seat, 2v2: the rate jet wins 63.3 ±5.5 of 100 (300 fights)
+   position gained by the rate jet: two-circle 46 ±3 of 100 (1172), one-circle 39 ±3 of 100 (1166), neither 52 ±6 of 100 (234)
+   of those held 3 s or more: two-circle 48 ±3 of 100 (888), one-circle 35 ±3 of 100 (952)
+53 s
+P12@drag-z in every seat, 2v2: the rate jet wins 64.0 ±5.4 of 100 (300 fights)
+   position gained by the rate jet: two-circle 46 ±3 of 100 (1112), one-circle 36 ±3 of 100 (1148), neither 50 ±7 of 100 (214)
+   of those held 3 s or more: two-circle 50 ±3 of 100 (848), one-circle 32 ±3 of 100 (962)
+55 s
+P12@drag-z2 in every seat, 2v2: the rate jet wins 67.3 ±5.3 of 100 (300 fights)
+   position gained by the rate jet: two-circle 40 ±3 of 100 (1214), one-circle 39 ±3 of 100 (1380), neither 54 ±6 of 100 (262)
+   of those held 3 s or more: two-circle 41 ±3 of 100 (898), one-circle 34 ±3 of 100 (1134)
+62 s

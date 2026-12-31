@@ -644,3 +644,19 @@ Start Y22-T21. Game harness on the trial's jets, `lab` 300 fights a line on fres
   Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
   All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
   Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
+
+## TXR on the jets of bots-fast-drag (bots-teams-drag, 2026-12-31): no set beats the wins and keeps the circles
+
+2v2, the radius pair v Y22-T21-drag's rate pair on new fights, wins of 100. The four radius sets: own = Y22-T21-drag's TXR; z = Z0's TXR with z-aim2's 13 aim numbers under TXR.Fast.; z1 = z after 25 minutes on 22 fighting numbers; z2 = z after 16 minutes on 18 numbers of the way in, the pass and the merge.
+
+| Radius pair | wins | rate pair's two-circle / one-circle gains held 3 s |
+|---|---|---|
+| own | about 32 (300 fights 33.7; in its own file 32.3 and 32.7 of 300) | 62 to 65 / 30 to 31 |
+| z | 37.9 of 1,000 | 48 to 51 / 32 to 35 |
+| z1 | 35.5 of 300 (z 35.3 on the same) | not counted |
+| z2 | 39.2 of 1,000 (z 37.9 on the same) | 37 to 50 / 31 to 34 |
+
+- **Training adds nothing on z.** z2 led by 5 on the first 400 fights, then 1.6, then trailed by 7.
+- In one file, own numbers in every seat, 300 fights: rate pair 67.3 with own (62 / 31), 64.0 with z (50 / 32), 67.3 with z2 (41 / 34). So z costs about 13 of the two-circle share for 3 to 5 wins.
+- Nothing gets the rate pair to 55. V Y22-T21-drag-teams' TRX every radius set wins 21 to 29.
+- Kept: tuned/Y22-T21-drag-z.txt and -z2.txt (both without the missile rule), specs results/drag-txr-1 and -2.spec.txt, all rows results/drag-txr.txt. `one.py` puts one set's TXR into another with everything it inherits written out (checked: the same 400 fights to the kill). `style A B` now takes another set for the radius jets.
