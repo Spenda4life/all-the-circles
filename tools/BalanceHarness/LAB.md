@@ -53,3 +53,11 @@ After | come the TRIAL settings, `REAL_JETS=1` too on a branch that has it, or a
 - The fight stops when one nose comes within 10 degrees of the other jet; the result is how many degrees further off the other one's nose is then.
 - Entry speeds matter a lot. Today's jets, degrees ahead in one circle / two circles: own speeds (556 v 295 kt) radius 44 / rate 62; both at 400 kt radius 42 / rate 4, 450 kt radius 20 / rate 13, 500 kt rate 23 / rate 1. So compare versions, and don't read one picture as the balance.
 - It shows level turns only: no climbs, no aiming, no weapons. The override doesn't show without `over=`.
+
+### Each circle three ways
+
+Give a .png instead of a .gif, with the same versions and settings, for a still picture of each jet's own full circle: normal pull at full dry power, the same with afterburner, and max performance (afterburner and override, the stick eased just enough to stay at `MaxAlpha`, short of the stall). The cross is where the wing lets go when the override is held all the way back instead. Numbers only: `-- circlefight ways`.
+
+    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" "Step 1|rate.EmptyMass*1.1,radius.EmptyMass*1.15,rate.MaxG=9.5"
+
+The normal pull is held all the way back here. In the GIF's two-circle fight the jets ease it to settle at their quickest speed, so those circles are wider and rounder.

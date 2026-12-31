@@ -3,6 +3,8 @@
 
     python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [ft=13000] [over=0] [kt=450]
 
+    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" ["Step 1|..."]      each jet's circle flown three ways, as a picture
+
 A version is a name, then after | the settings TRIAL takes (sim/Trial.cs). REAL_JETS=1 among them is passed on as an environment
 variable, and a .json file is a fight saved earlier by `-- circlefight FILE.json`, such as from another branch.
 Each jet passes at its own preferred speed, worked out from that version's numbers; kt= passes both at one speed instead.
@@ -28,7 +30,7 @@ def font(size, bold=False):
         except OSError: pass
     return ImageFont.load_default(size * S)
 
-def fly(dll, version, options):
+def fly(dll, version, options, mode=()):
     """One version's two fights, each a list of 20 samples a second of (x, z, nose x, nose z, kt, deg/s, degrees round, degrees off, ft, g) per jet."""
     name, _, settings = version.partition('|')
     env, trial = dict(os.environ), []
@@ -42,7 +44,7 @@ def fly(dll, version, options):
     if 'REAL_JETS=' in settings and not os.path.exists(f'{ROOT}/sim/flight/RealJets.cs'): sys.exit('this branch has no real jets')
     if trial: env['TRIAL'] = ','.join(trial)
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(['dotnet', dll, 'circlefight', f'{d}/f.json', *options], check=True, env=env, stdout=subprocess.DEVNULL)
+        subprocess.run(['dotnet', dll, 'circlefight', *mode, f'{d}/f.json', *options], check=True, env=env, stdout=subprocess.DEVNULL)
         return name, json.load(open(f'{d}/f.json'))
 
 class Fight:
@@ -134,6 +136,74 @@ def draw(job):
     d.text(((W - M) * S, y * S), 'Off: how far the nose is from the enemy', DIM, font(20), anchor='ra')
     im.resize((W, size), Image.LANCZOS).save(path)
 
+WAYS = (('Normal', '#c3cedb'), ('+ AB', '#ffd166'), ('Max', '#ff5d73'))
+
+def ways(out, v):
+    """Each jet's own full circle: normal pull without and with the burner, and burner with override. A column a jet, a row a version, one scale."""
+    w, pad = (W - 3 * M) // 2, 18
+    pts = lambda way: [(q[1], q[0]) for q in way['path']]  # in from the left, turning right, seen from above
+    def done(way):  # how far it got before the wing let go
+        k = next((i for i, q in enumerate(way['path']) if 0 <= way['stall'] <= q[2]), len(way['path']) - 1)
+        return k, way['path'][k]
+    # The picture stops where the wing lets go; what follows is a tumble, not a turn.
+    cut = lambda way: pts(way)[:done(way)[0] + 1]
+    everything = [q for _, f in v for jet in f['ways'] for way in jet[:3] for q in cut(way)]
+    x0, x1, y0, y1 = min(q[0] for q in everything), max(q[0] for q in everything), min(q[1] for q in everything), max(q[1] for q in everything)
+    lead = 180
+    x0 = min(x0, -lead)
+    scale = (w - 2 * pad) / (x1 - x0); h = int((y1 - y0) * scale) + 2 * pad
+    top, row = 92, 44 + h + 158
+    size = top + len(v) * (row + M + (34 if len(v) > 1 else 0)) + 134
+    im = Image.new('RGB', (W * S, size * S), BG); d = ImageDraw.Draw(im)
+    T = lambda x, y, t, c=TEXT, f=19, b=False, a='la': d.text((x * S, y * S), t, c, font(f, b), anchor=a)
+    T(M, 12, f'{v[0][0]}: each circle three ways' if len(v) == 1 else 'Each circle three ways', f=27, b=True)
+    T(M, 50, f"Full pull from each jet's best speed, {v[0][1]['ft']:,.0f} ft, from above", DIM, 20)
+    y = top
+    for name, f in v:
+        if len(v) > 1: T(M, y, name, f=23, b=True); y += 34
+        for j in (0, 1):
+            px = M + j * (w + M)
+            d.rounded_rectangle([px * S, y * S, (px + w) * S, (y + row) * S], 10 * S, fill=PANEL)
+            T(px + 14, y + 11, NAME[j], COLOR[j], 22, True); T(px + w - 14, y + 14, f"In at {f['kt'][j]:.0f} kt", DIM, a='ra')
+            P = lambda q: ((px + pad + (q[0] - x0) * scale) * S, (y + 44 + pad + (q[1] - y0) * scale) * S)
+            line(d, [P((-lead, 0)), P((0, 0))], DIM, 3 * S)
+            for k in (0, 1, 2):
+                way = f['ways'][j][k]; p = [P(q) for q in cut(way)]
+                line(d, p, WAYS[k][1], 4 * S)
+                a, b = p[-3], p[-1]; n = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** .5 or 1; fx, fy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+                d.polygon([(b[0] + (fx * g - fy * e) * 9 * S, b[1] + (fy * g + fx * e) * 9 * S) for g, e in ((1.5, 0), (-.9, .9), (-.4, 0), (-.9, -.9))], WAYS[k][1], TEXT, S)
+            held = f['ways'][j][3]
+            if held['stall'] >= 0:
+                c = P(cut(held)[-1]); z = 9 * S
+                for e in (-1, 1): d.line([c[0] - z, c[1] - z * e, c[0] + z, c[1] + z * e], TEXT, 4 * S)
+            ty = y + 44 + h + 4
+            cols = (.45, .64, .81, 1)
+            for c, t in zip(cols, ('Width', 'Half', 'Full', 'End')): T(px + 8 + (w - 22) * c, ty, t, DIM, 18, a='ra')
+            for k in (0, 1, 2):
+                way = f['ways'][j][k]; yy = ty + 29 * (k + 1); at = done(way)[1]
+                T(px + 14, yy, WAYS[k][0], WAYS[k][1], 19, True)
+                half = [q for q in way['path'] if q[4] <= 180]
+                cells = (f'{(max(q[0] for q in half) - min(q[0] for q in half)) * 3.28084:,.0f} ft', f'{half[-1][2]:.1f} s',
+                         f'{at[2]:.1f} s' if at[4] >= 359.5 else 'stall' if way['stall'] >= 0 else '40+ s', f'{at[3]:.0f} kt')
+                for c, t in zip(cols, cells): T(px + 8 + (w - 22) * c, yy, t, a='ra')
+            if held['stall'] >= 0:
+                cx, cy = px + 21, ty + 29 * 4 + 14
+                for e in (-1, 1): d.line([(cx - 6) * S, (cy - 6 * e) * S, (cx + 6) * S, (cy + 6 * e) * S], TEXT, 3 * S)
+            T(px + (36 if held['stall'] >= 0 else 14), ty + 29 * 4 + 2, f"Held hard back: stalls at {held['stall']:.1f} s" if held['stall'] >= 0 else 'Held hard back: no stall', DIM, 18)
+        y += row + M
+    for k, t in enumerate(('full normal pull, all the engine without afterburner', 'the same pull with afterburner', 'afterburner and override, eased to stay just short of the stall')):
+        T(M, y + 4 + 29 * k, WAYS[k][0], WAYS[k][1], 19, True); T(M + 84, y + 4 + 29 * k, t)
+    yy = y + 4 + 29 * 3 + 6; b = 1000 / 3.28084 * scale
+    d.line([(M * S, (yy + 12) * S), ((M + b) * S, (yy + 12) * S)], TEXT, 3 * S); T(M + b + 10, yy, '1,000 ft')
+    T(W - M, yy, 'Width, Half: the first 180°. Full: 360°', DIM, a='ra')
+    im.resize((W, size), Image.LANCZOS).save(out)
+    for name, f in v:
+        for j in (0, 1):
+            for k, n in enumerate(('dry', 'burner', 'max', 'held')):
+                way = f['ways'][j][k]; at = way['path'][-1]
+                print(f"{name}, {NAME[j]}, {n}: {at[4]:.0f} degrees in {at[2]:.1f} s, ends at {at[3]:.0f} kt, most {way['g']} g, stall {way['stall']}, blackout {way['black']}, lowest {min(q[5] for q in way['path'])} ft")
+    print(out)
+
 def fit(d, t, w):
     while d.textlength(t, font(23, True)) > w * S: t = t[:-2].rstrip() + '…'
     return t
@@ -146,6 +216,7 @@ def main():
     build = os.path.join(tempfile.gettempdir(), 'circlefight-' + re.sub(r'\W', '_', ROOT))
     r = subprocess.run(['dotnet', 'build', '-c', 'Release', HERE, '-o', build, '-v', 'q', '--nologo'], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stdout[-3000:])
+    if out.endswith('.png'): return ways(out, [fly(f'{build}/BalanceHarness.dll', v, options, ['ways']) for v in versions])
     flown = [fly(f'{build}/BalanceHarness.dll', v, options) for v in versions]
     if len({(f['asked'], f['ft'], f['over']) for _, f in flown}) > 1: sys.exit('the two versions were not flown from the same start')
     asked, ft, over = (flown[0][1][k] for k in ('asked', 'ft', 'over'))
