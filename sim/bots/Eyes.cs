@@ -125,6 +125,7 @@ namespace AllTheCircles.Sim
         private static Aircraft New(Aircraft a)
         {
             var p = new Aircraft(a.Id, a.Team, a.Def) { MissileKind = a.MissileKind };
+            p.Body.Frame = a.Body.Frame; p.Body.Fbw = a.Body.Fbw; // the harness flies airframes no def has
             p.Pilot = new Picture { Exact = p };
             return p;
         }

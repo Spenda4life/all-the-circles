@@ -225,7 +225,7 @@ namespace AllTheCircles.Sim
             if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             BotNumbers.Now = _against ?? _numbers;
             _level = BotNumbers.Now.Level;
-            bool strikes = false;
+            bool strikes = false, cruising = false;
             if (w.Airfield != null)
             {
                 target = AirfieldTarget(w, me, target);
@@ -255,7 +255,7 @@ namespace AllTheCircles.Sim
             else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
             {
-                _lastChance = -1f; _extendUntil = 0f;
+                _lastChance = -1f; _extendUntil = 0f; cruising = true;
                 maxG = 4f;
                 if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
@@ -303,7 +303,8 @@ namespace AllTheCircles.Sim
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                if (brake && !power && !_evading) input.Throttle = Flight.PilotInput.SlowDown;
+                // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
+                if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && BotNumbers.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
