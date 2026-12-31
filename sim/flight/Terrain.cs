@@ -15,7 +15,7 @@ namespace AllTheCircles.Sim.Flight
         public const float Cell = 50f;   // metres between samples
         public const float Tile = Size * Cell;
 
-        private static readonly Lazy<Terrain> _shared = new Lazy<Terrain>(() => Environment.GetEnvironmentVariable("ATC_GRID") is string f ? new Terrain(f) : new Terrain()); // STANDIN
+        private static readonly Lazy<Terrain> _shared = new Lazy<Terrain>(() => new Terrain());
         /// <summary>The ground everyone flies over, built once per run on first use (a second or two).</summary>
         public static Terrain Shared => _shared.Value;
 
@@ -33,22 +33,6 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public static Terrain Island => _island.Value;
         private const int IslandSeed = 11;
-
-        private Terrain(string file) // STANDIN
-        {
-            Heights = new float[Size * Size];
-            Buffer.BlockCopy(System.IO.File.ReadAllBytes(file), 0, Heights, 0, Size * Size * 4);
-            OriginI = OriginJ = Size / 2;
-            Min = float.MaxValue; Max = float.MinValue;
-            foreach (float h in Heights) { Min = Math.Min(Min, h); Max = Math.Max(Max, h); }
-            if (Environment.GetEnvironmentVariable("ATC_RIVER") is not string r) return;
-            var b = System.IO.File.ReadAllBytes(r);
-            River = new Vector4[b.Length / 16];
-            for (int k = 0; k < River.Length; k++) River[k] = new Vector4(BitConverter.ToSingle(b, k * 16), BitConverter.ToSingle(b, k * 16 + 4), BitConverter.ToSingle(b, k * 16 + 8), BitConverter.ToSingle(b, k * 16 + 12));
-        }
-
-        /// <summary>The river from its source down: x, z, the water's level and its width, m, where the map's own origin is. Null: none.</summary>
-        public readonly Vector4[] River;
 
         public Terrain(int seed = 7) : this(seed, -1) { }
 

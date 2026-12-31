@@ -187,7 +187,7 @@ namespace AllTheCircles.Game
                 CallDeferred(MethodName.StartFlightTest);
             }
             GetViewport().Msaa3D = Viewport.Msaa.Msaa4X;
-            System.Threading.Tasks.Task.Run(() => Terrain.Island); // made ahead: a client that stops to make it at the start falls behind
+            System.Threading.Tasks.Task.Run(() => FlightWorld.Prepare(Terrain.Island)); // made ahead: a client that stops to make it at the start falls behind
             _scenery = new FlightWorld { Name = "Scenery", Terrain = Terrain };
             AddChild(_scenery);
 

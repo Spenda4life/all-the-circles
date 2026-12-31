@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 using Godot;
@@ -20,7 +21,7 @@ namespace AllTheCircles.Game
         public static readonly Vector3 SunDirection = new Vector3(-0.50f, 0.52f, -0.69f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground;
-        private ShaderMaterial _streakMaterial, _groundMaterial;
+        private ShaderMaterial _streakMaterial, _groundMaterial, _cloudMaterial;
         private readonly System.Collections.Generic.List<ShaderMaterial> _land = new System.Collections.Generic.List<ShaderMaterial>(); // the ground's and the trees'
 
         public const float CloudBase = 2300f, CloudTop = 3300f;
@@ -40,12 +41,10 @@ namespace AllTheCircles.Game
         public void Show(Terrain terrain, GroundTarget field = null)
         {
             Terrain = terrain;
-            var maps = Maps(terrain);
-            Set("heights", maps.Heights);
-            Set("slopes", maps.Slopes);
-            Set("land", maps.Land);
-            Set("river", maps.River);
-            Set("river_at", maps.River == null ? Vector4.Zero : new Vector4(maps.RiverAt.Position.X, maps.RiverAt.Position.Y, maps.RiverAt.Size.X, maps.RiverAt.Size.Y) * Terrain.Cell);
+            Set("heights", Heights(terrain));
+            Prepare(terrain);
+            _shown = null;
+            TakeMaps();
             // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
             Set("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
             Set("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
@@ -54,23 +53,54 @@ namespace AllTheCircles.Game
 
         private void Set(string name, Variant value) { foreach (var m in _land) m.SetShaderParameter(name, value); }
 
-        private sealed record MapTextures(ImageTexture Heights, ImageTexture Slopes, ImageTexture Land, ImageTexture River, Rect2I RiverAt);
+        private sealed record MapTextures(ImageTexture Slopes, ImageTexture Land, ImageTexture River, ImageTexture Rapids, float RiverLength, Rect2I RiverAt);
 
         /// <summary>Each map on the graphics card, made the first time it is shown.</summary>
+        private static readonly System.Collections.Generic.Dictionary<float[], ImageTexture> _heights = new System.Collections.Generic.Dictionary<float[], ImageTexture>();
+        private static readonly System.Collections.Generic.Dictionary<float[], Task<GroundMaps>> _baking = new System.Collections.Generic.Dictionary<float[], Task<GroundMaps>>();
         private static readonly System.Collections.Generic.Dictionary<float[], MapTextures> _maps = new System.Collections.Generic.Dictionary<float[], MapTextures>();
+        private float[] _shown; // the heights whose maps the shaders have
 
-        private static MapTextures Maps(Terrain terrain)
+        /// <summary>The ground is lit and painted as it should be. For the first seconds after launch, behind the menu, it is flat and plain.</summary>
+        public bool Painted => _shown == Terrain.Heights;
+
+        /// <summary>Starts on a map's shadows, slopes and streams (<see cref="GroundMaps"/>), which take a few seconds off the main thread.</summary>
+        public static void Prepare(Terrain terrain)
         {
-            if (_maps.TryGetValue(terrain.Heights, out var made)) return made;
+            lock (_baking) if (!_baking.ContainsKey(terrain.Heights)) _baking[terrain.Heights] = Task.Run(() => new GroundMaps(terrain, SunDirection));
+        }
+
+        /// <summary>Hands the shaders the map's textures once they are made.</summary>
+        private void TakeMaps()
+        {
+            if (Painted) return;
+            Task<GroundMaps> work;
+            lock (_baking) work = _baking[Terrain.Heights];
+            if (!_maps.TryGetValue(Terrain.Heights, out var maps) && work.IsCompletedSuccessfully)
+            {
+                var m = work.Result;
+                _maps[Terrain.Heights] = maps = new MapTextures(ImageTexture.CreateFromImage(m.Slopes), ImageTexture.CreateFromImage(m.Land), m.River == null ? null : ImageTexture.CreateFromImage(m.River), m.River == null ? null : ImageTexture.CreateFromImage(m.Rapids), m.RiverLength, m.RiverAt);
+                m.Drop();
+            }
+            if (work.IsFaulted) { GD.PushError($"[ground] {work.Exception}"); _shown = Terrain.Heights; } // plain, but there
+            if (maps == null) { Set("slopes", default); Set("land", default); Set("river_at", Vector4.Zero); return; }
+            _shown = Terrain.Heights;
+            Set("slopes", maps.Slopes);
+            Set("land", maps.Land);
+            Set("river", maps.River);
+            Set("rapids", maps.Rapids);
+            Set("river_length", Mathf.Max(maps.RiverLength, 1f));
+            Set("river_at", maps.River == null ? Vector4.Zero : new Vector4(maps.RiverAt.Position.X, maps.RiverAt.Position.Y, maps.RiverAt.Size.X, maps.RiverAt.Size.Y) * Terrain.Cell);
+        }
+
+        private static ImageTexture Heights(Terrain terrain)
+        {
+            if (_heights.TryGetValue(terrain.Heights, out var made)) return made;
             var bytes = new byte[Terrain.Size * Terrain.Size * 4];
             System.Buffer.BlockCopy(terrain.Heights, 0, bytes, 0, bytes.Length);
             var img = Image.CreateFromData(Terrain.Size, Terrain.Size, false, Image.Format.Rf, bytes);
             img.GenerateMipmaps();
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var maps = new GroundMaps(terrain, SunDirection);
-            GD.Print($"[ground] maps in {clock.ElapsedMilliseconds} ms");
-            return _maps[terrain.Heights] = new MapTextures(ImageTexture.CreateFromImage(img), ImageTexture.CreateFromImage(maps.Slopes), ImageTexture.CreateFromImage(maps.Land),
-                maps.River == null ? null : ImageTexture.CreateFromImage(maps.River), maps.RiverAt);
+            return _heights[terrain.Heights] = ImageTexture.CreateFromImage(img);
         }
 
         /// <summary>How scorched the ground round the airfield's buildings is, 0 to 1.</summary>
@@ -79,9 +109,11 @@ namespace AllTheCircles.Game
         /// <summary>Call every frame after the camera has moved. <paramref name="air"/> is the jet's velocity (m/s).</summary>
         public void Follow(Camera3D cam, Vector3 air)
         {
+            TakeMaps();
             Vector3 p = cam.GlobalPosition;
             Set("eye", p);
             Set("haze", Env.FogEnabled ? 1f : 0f);
+            _cloudMaterial.SetShaderParameter("haze", Env.FogEnabled ? 1f : 0f);
             _streakMaterial.SetShaderParameter("air", air);
         }
 
@@ -311,6 +343,7 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("sun_dir", SunDirection);
             mat.SetShaderParameter("base", CloudBase);
             mat.SetShaderParameter("top", CloudTop);
+            _cloudMaterial = mat;
             var inst = _clouds = new MultiMeshInstance3D { Name = "Clouds", Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(inst);
         }
@@ -340,13 +373,14 @@ namespace AllTheCircles.Game
 
         private const string CloudShader = @"
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+" + GroundShader.Air + @"
 uniform sampler2D shape : filter_linear_mipmap, repeat_enable;
 uniform float tile;
 uniform vec3 sun_dir;
 uniform float base;
 uniform float top;
+uniform float haze;
 varying vec3 centre;
 varying vec3 wpos;
 varying float radius;
@@ -370,26 +404,29 @@ void vertex() {
 void fragment() {
     vec2 p = UV * 2.0 - 1.0;
     float r2 = dot(p, p);
-    float n = texture(shape, UV * 0.6 + seed * 7.3).r;
-    float n2 = texture(shape, UV * 1.7 - seed * 3.1).r;
+    float n = texture(shape, UV * 0.55 + seed * 7.3).r;
+    float n2 = texture(shape, UV * 1.5 - seed * 3.1).r;
+    float n3 = texture(shape, UV * 4.1 + seed * 5.7).r;
     float body = clamp(1.0 - r2, 0.0, 1.0);
-    float a = smoothstep(0.0, 0.6, body - (n - 0.5) * 0.8 - (n2 - 0.5) * 0.3) * smoothstep(1.0, 0.75, r2);
+    // Cauliflower lumps eat into the puff from its edge, so no puff reads as a ball.
+    float a = smoothstep(0.0, 0.55, body - (n - 0.38) * 1.15 - (n2 - 0.5) * 0.5 - (n3 - 0.5) * 0.14) * smoothstep(1.0, 0.6, r2);
     // Flat bases: everything below the cloud base is cut away softly.
     a *= smoothstep(base - 10.0, base + 70.0, wpos.y) * fade;
     if (a < 0.004) discard;
 
     // Light: a sphere-ish normal, darker towards the cloud base, brighter rims towards the sun.
     vec3 vr = INV_VIEW_MATRIX[0].xyz, vu = INV_VIEW_MATRIX[1].xyz, vb = INV_VIEW_MATRIX[2].xyz;
-    vec3 nrm = normalize(vr * p.x + vu * -p.y + vb * sqrt(max(1.0 - r2, 0.0)));
+    vec3 nrm = normalize(vr * p.x + vu * -p.y + vb * sqrt(max(1.0 - r2, 0.0)) + (vr * (n - 0.5) - vu * (n2 - 0.5)) * 1.3);
     float lit = clamp(dot(nrm, sun_dir) * 0.5 + 0.55, 0.0, 1.0);
     float y = clamp((wpos.y - base) / (top - base), 0.0, 1.0);
-    vec3 shade = vec3(0.6, 0.65, 0.74);
-    vec3 sun = vec3(1.05, 1.02, 0.97);
-    vec3 col = mix(shade, sun, mix(0.35, 1.0, lit) * mix(0.45, 1.0, smoothstep(0.0, 0.6, y)));
+    vec3 shade = vec3(0.50, 0.57, 0.68);
+    vec3 sun = vec3(1.55, 1.48, 1.38);
+    vec3 col = mix(shade, sun, smoothstep(0.15, 0.95, lit) * mix(0.35, 1.0, smoothstep(0.0, 0.55, y)));
     vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
-    col += vec3(0.5, 0.45, 0.35) * pow(max(dot(view, sun_dir), 0.0), 10.0) * (1.0 - body) * 1.5;
-    ALBEDO = col;
-    ALPHA = a * 0.85;
+    col += vec3(0.7, 0.62, 0.48) * pow(max(dot(view, sun_dir), 0.0), 10.0) * (1.0 - body) * 1.5;
+    vec4 air = haze_between(CAMERA_POSITION_WORLD, wpos, sun_dir);
+    ALBEDO = mix(col, air.rgb, air.a * haze);
+    ALPHA = a * 0.88;
 }
 ";
 

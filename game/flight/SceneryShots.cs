@@ -19,6 +19,8 @@ namespace AllTheCircles.Game
         private FlightWorld _world;
         private Camera3D _cam;
         private Node3D _jets;
+        private readonly JetModel[] _models = new JetModel[4];
+        private readonly FlightBody[] _bodies = new FlightBody[4];
         private string _dir = "/tmp/scenery", _views = "";
         private string[] _lines;
         private int _at, _frame;
@@ -43,6 +45,9 @@ namespace AllTheCircles.Game
             {
                 var jet = new JetModel { Tint = Visuals.TeamColor(i % 2), Look = (i < 2 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet).Look };
                 _jets.AddChild(jet);
+                _models[i] = jet;
+                _bodies[i] = new Aircraft(0, 0, i < 2 ? AircraftDefs.RateJet : AircraftDefs.RadiusJet).Body;
+                _bodies[i].Reset(new System.Numerics.Vector3(0f, 1500f, 0f), SimMath.Forward, 220f);
                 jet.Position = new Vector3(new[] { -14f, 30f, -120f, 260f }[i], new[] { -7f, 6f, 25f, -60f }[i], new[] { -42f, -110f, -420f, -900f }[i]);
                 jet.Rotation = new Vector3(0.1f, 0.5f * i, 0.4f - 0.5f * i);
             }
@@ -62,8 +67,9 @@ namespace AllTheCircles.Game
                 _jets.Visible = System.Array.IndexOf(v, "jets") > 0;
                 _jets.Transform = _cam.Transform;
             }
+            for (int i = 0; i < 4; i++) _models[i].Show(_bodies[i], (float)delta, false); // paint and lights
             _world.Follow(_cam, Vector3.Zero);
-            if (_frame++ < Settle) return;
+            if (!_world.Painted || _frame++ < Settle) return;
             GetViewport().GetTexture().GetImage().SaveJpg($"{_dir}/{v[0]}.jpg", 0.93f);
             GD.Print($"[scenery] {v[0]}");
             _frame = 0;

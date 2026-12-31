@@ -27,8 +27,8 @@ vec4 haze_between(vec3 eye, vec3 at, vec3 sun) {
         /// <summary>Reading the map, and what grows where.</summary>
         private const string Map = @"
 uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
-uniform sampler2D slopes : filter_linear_mipmap, repeat_enable;
-uniform sampler2D land : filter_linear_mipmap, repeat_enable;
+uniform sampler2D slopes : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform sampler2D land : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform float tile;
 uniform float cell;
@@ -36,6 +36,8 @@ uniform vec2 origin;
 uniform vec3 sun_dir;
 uniform float haze;
 uniform sampler2D river : filter_linear, repeat_disable;
+uniform sampler2D rapids : filter_linear, repeat_disable;
+uniform float river_length;
 uniform vec4 river_at;     // where the river's part of the map starts and its size, m
 uniform sampler2D cloud_shade : filter_linear_mipmap, repeat_enable;
 uniform float cloud_tile;
@@ -48,12 +50,14 @@ vec2 map_uv(vec2 xz) { return (vec2(xz.x, -xz.y) + origin) / tile; }
 
 float H(vec2 xz, float lod) { return textureLod(heights, map_uv(xz), lod).r; }
 
-// The river near here: off its middle in half widths, metres along, level, how white. Far from it the first is 99.
+// The river near here: metres past its edge (less than 0 on it), metres along, level, metres off its middle.
 vec4 river_near(vec2 xz) {
-    if (river_at.z == 0.0) return vec4(99.0, 0.0, -1000.0, 0.0);
+    const vec4 none = vec4(9999.0, 0.0, -1000.0, 0.0);
+    if (river_at.z == 0.0) return none;
     vec2 uv = (mod(vec2(xz.x, -xz.y) + origin - 0.5 * cell - river_at.xy, vec2(tile)) + 0.5 * cell) / river_at.zw;
-    if (max(uv.x, uv.y) > 1.0) return vec4(99.0, 0.0, -1000.0, 0.0);
-    return textureLod(river, uv, 0.0);
+    if (max(uv.x, uv.y) > 1.0) return none;
+    vec4 r = textureLod(river, uv, 0.0);
+    return vec4(abs(r.x) - r.w, r.yz, r.x);
 }
 
 // How much sun gets past the mountains and the clouds.
@@ -63,14 +67,14 @@ float sun_at(vec3 at, float past_land) {
 }
 
 // 0 to 1: how much forest stands here. up: the ground's upright part (1 = flat).
-float forest_at(vec2 xz, float h, float up, vec4 lay, float big, float mid) {
-    float f = (big - 0.5) * 2.6 + (mid - 0.5) * 1.5 + lay.b * 1.0 + (0.5 - lay.a) * 0.9 + 0.12;
+float forest_at(vec2 xz, float h, float up, vec4 lay, float big, float mid, float fine) {
+    float f = (fine - 0.5) * 1.1 + (big - 0.5) * 2.6 + (mid - 0.5) * 1.5 + lay.b * 1.0 + (0.5 - lay.a) * 0.9 + 0.12;
     f += smoothstep(250.0, 900.0, h) * 0.45;                                   // the foothills are wooded
-    f -= smoothstep(1450.0, 2050.0, h + (mid - 0.5) * 500.0) * 2.2;            // the tree line
+    f -= smoothstep(1450.0, 2050.0, h + (mid - 0.5) * 500.0) * 5.0;            // the tree line
     f -= smoothstep(0.80, 0.66, up) * 1.8;                                     // too steep
     f -= smoothstep(22.0, 6.0, h) * 1.5;                                       // the beach
     if (field.zw != vec2(0.0)) f -= smoothstep(1300.0, 900.0, length(vec2(xz.x, -xz.y) - field.xy)) * 3.0;
-    return smoothstep(0.32, 0.62, f);
+    return smoothstep(0.25, 0.70, f);
 }
 ";
 
@@ -164,7 +168,7 @@ void vertex() {
     float lod = max(log2(s / cell) - 1.0 + edge, 0.0);
     float h = H(w, lod);
     vec4 r = river_near(w);
-    float water = abs(r.x) < 2.0 ? r.z : 0.0;
+    float water = r.x < 120.0 ? r.z : 0.0;
     VERTEX = vec3(w.x, max(h, water), w.y);
     NORMAL = vec3(0.0, 1.0, 0.0);
     wpos = VERTEX;
@@ -192,7 +196,8 @@ void fragment() {
 
     // ---- water: the sea and lakes at 0, the river at its own level
     vec4 r = river_near(xz);
-    bool stream = abs(r.x) < 2.5;
+    bool stream = r.x < 180.0;
+    float rapid = stream ? textureLod(rapids, vec2(r.y / river_length, 0.5), 0.0).r : 0.0;
     float level = stream ? max(r.z, 0.0) : 0.0;
     float depth = -1.0;
     if (h < level + 12.0) depth = level - H_smooth(xz) + (fine - 0.5) * 2.6 + (grain - 0.5) * 1.2;
@@ -209,12 +214,17 @@ void fragment() {
         float jag = (fine - 0.5) * 0.10 + (grain - 0.5) * 0.05 + (mid - 0.5) * 0.10;
         float rocky = smoothstep(0.20, 0.30, steep + jag + ridge * 0.10 + smoothstep(1500.0, 3200.0, h) * 0.05);
         float north = n.z * -1.0; // the shaded side keeps its snow lower down
-        float snow = smoothstep(2150.0, 2750.0, h + north * 500.0 + (mid - 0.5) * 700.0 + (fine - 0.5) * 350.0 - ridge * 500.0);
-        float cling = 1.0 - smoothstep(0.24, 0.40, steep + jag * 1.3 + ridge * 0.12);
-        snow *= mix(cling, 1.0, 0.25 * smoothstep(3000.0, 3800.0, h));
-        float wood = forest_at(xz, h, up, lay, big, mid);
+        float snow = smoothstep(1950.0, 2500.0, h + north * 500.0 + (mid - 0.5) * 700.0 + (fine - 0.5) * 350.0 - ridge * 500.0);
+        float cold = smoothstep(2300.0, 3500.0, h + north * 400.0);
+        float cling = 1.0 - smoothstep(0.24 + 0.10 * cold, 0.38 + 0.14 * cold, steep + jag * 1.3 + ridge * 0.12);
+        snow *= cling;
+        float wood = forest_at(xz, h, up, lay, big, mid, fine);
         float high = smoothstep(1250.0, 1950.0, h + (mid - 0.5) * 600.0);
         float loose = smoothstep(0.10, 0.19, steep + jag) * smoothstep(0.15, 0.6, high + 0.5 * smoothstep(0.62, 0.4, lay.a));
+        // The foot of a gorge is boulders fallen from its walls.
+        float fallen = smoothstep(0.66, 0.50, lay.g + (fine - 0.5) * 0.12) * (stream ? 1.0 : 0.6);
+        loose = max(loose, fallen);
+        wood *= 1.0 - 0.9 * fallen;
 
         // ---- open ground: meadow, dry grass on the crests, tundra higher up
         vec4 o = spread(open_map, xz / 170.0, pick);
@@ -223,14 +233,16 @@ void fragment() {
         float lush = clamp(0.42 + lay.b * 1.1 - ridge * 1.6 + (mid - 0.5) * 2.2 + (big - 0.5) * 1.4 + tone * 0.35, 0.0, 1.0);
         vec3 meadow = mix(vec3(0.215, 0.195, 0.090), vec3(0.082, 0.132, 0.034), lush);
         meadow = mix(meadow, vec3(0.150, 0.145, 0.085), high);
-        col = meadow * (1.0 + 0.55 * tone);
+        float weave = (texture(detail, xz / 148.0 + 0.2).r - 0.5) * exp(-pixel / 3.0);
+        meadow = mix(meadow, vec3(0.055, 0.085, 0.028), smoothstep(0.52, 0.70, fine * 0.55 + o2.a * 0.45) * 0.55 * lush); // rough patches
+        col = meadow * (1.0 + 0.75 * tone + 0.9 * weave);
         float near = exp(-pixel / 1.6);
         bump = vec3(o.r - 0.5, 0.0, o.g - 0.5) * 1.6 * near;
-        col *= 0.75 + 0.5 * mix(0.5, o.b, 0.6);
+        col *= 0.70 + 0.6 * mix(0.5, o.b, 0.8);
 
         // ---- scree and gravel
         float sand = smoothstep(9.0, 2.5, h - level + (fine - 0.5) * 7.0) * (1.0 - smoothstep(0.05, 0.2, steep));
-        if (stream) sand *= smoothstep(1.7, 1.15, abs(r.x) + (fine - 0.5) * 0.9 + (grain - 0.5) * 0.4);
+        if (stream) sand *= smoothstep(70.0, 12.0, r.x + (fine - 0.5) * 70.0 + (grain - 0.5) * 25.0);
         if (max(loose, sand) > 0.01) {
             vec4 s = spread(scree_map, xz / 95.0, pick);
             vec3 stones = mix(vec3(0.17, 0.155, 0.135), vec3(0.30, 0.28, 0.25), s.a) * (0.55 + 0.7 * s.b);
@@ -248,9 +260,9 @@ void fragment() {
         if (wood > 0.01) {
             vec4 t = spread(forest_map, xz / 210.0, pick);
             float close = exp(-pixel / 3.0);
-            float k = smoothstep(0.30, 0.62, wood + (t.b - 0.62) * 0.55 * close + (fine - 0.5) * 0.3);
+            float k = smoothstep(0.22, 0.72, wood + (t.b - 0.62) * 0.55 * close + (grain - 0.5) * 0.5);
             float kind = clamp((t.a - 0.5) * 0.8 + (mid - 0.5) * 2.0 + 0.4 - high * 0.4, 0.0, 1.0);
-            vec3 leaves = mix(vec3(0.026, 0.048, 0.022), vec3(0.062, 0.088, 0.028), kind);
+            vec3 leaves = mix(vec3(0.022, 0.038, 0.019), vec3(0.055, 0.074, 0.027), kind);
             leaves *= mix(0.95, 0.25 + 1.25 * t.b, close);
             col = mix(col, leaves, k);
             bump = mix(bump, vec3(t.r - 0.5, 0.0, t.g - 0.5) * 2.0 * close, k);
@@ -260,7 +272,8 @@ void fragment() {
 
         // ---- bare rock, its beds level and its cracks upright
         if (rocky > 0.01) {
-            vec3 side = abs(n) + 0.02 * (fine - 0.5);
+            // Laid on the drawn surface, not the smoothed slope, or it smears at the foot of a wall.
+            vec3 side = abs(normalize(cross(dFdx(wpos), dFdy(wpos)))) + 0.02 * (fine - 0.5);
             float flat_ = smoothstep(0.72, 0.86, side.y);
             float ew = smoothstep(-0.12, 0.12, side.x - side.z);
             float bend = (mid - 0.5) * 160.0;
@@ -270,10 +283,13 @@ void fragment() {
                 vec3 along = ew > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
                 vec4 a = spread(rock_map, q / 230.0, pick);
                 vec4 b = texture(rock_map, q / 1370.0 + 0.2);
-                float far_ = smoothstep(1.5, 8.0, pixel);
+                float far_ = smoothstep(2000.0, 9000.0, dist);
+                vec4 m = spread(rock_map, q / 590.0 + 0.6, pick);
                 k = a;
-                kb = (along * (a.r - 0.5) + vec3(0.0, -1.0, 0.0) * (a.g - 0.5)) * 1.9 * (1.0 - far_ * 0.5) + (along * (b.r - 0.5) + vec3(0.0, -1.0, 0.0) * (b.g - 0.5)) * 1.1;
-                big_tone = b.a * 0.6 + b.b * 0.4;
+                kb = (along * (a.r - 0.5) + vec3(0.0, -1.0, 0.0) * (a.g - 0.5)) * mix(1.5, 0.4, far_) + (along * (m.r - 0.5) + vec3(0.0, -1.0, 0.0) * (m.g - 0.5)) * 1.1
+                   + (along * (b.r - 0.5) + vec3(0.0, -1.0, 0.0) * (b.g - 0.5)) * 1.1;
+                k.ba = mix(k.ba, m.ba, 0.45 + 0.45 * far_);
+                big_tone = b.a * 0.35 + m.a * 0.35 + b.b * 0.3;
             }
             if (flat_ > 0.01) {
                 vec4 a = spread(rock_map, xz / 260.0, pick);
@@ -281,18 +297,20 @@ void fragment() {
                 kb = mix(kb, vec3(a.r - 0.5, 0.0, a.g - 0.5) * 1.6, flat_);
                 big_tone = mix(big_tone, o2.b, flat_);
             }
-            vec3 stone = mix(vec3(0.105, 0.098, 0.092), vec3(0.310, 0.285, 0.250), clamp(k.a * 0.55 + big_tone * 0.55 - 0.05, 0.0, 1.0));
+            vec3 stone = mix(vec3(0.070, 0.066, 0.064), vec3(0.290, 0.262, 0.225), clamp(k.a * 0.70 + big_tone * 0.60 - 0.15, 0.0, 1.0));
             stone = mix(stone, stone * vec3(1.18, 0.98, 0.80), smoothstep(0.45, 0.7, big) * 0.7); // warmer in some places
-            stone *= 0.45 + 0.85 * k.b;
+            float bed = texture(detail, vec2(big * 0.9, (h + bend * 2.2 + dot(xz, vec2(0.05, 0.08))) / 1500.0)).r + (fine - 0.5) * 0.16; // beds that run the length of the range
+            stone *= mix(0.82, 1.14, smoothstep(0.40, 0.60, bed));
+            stone *= 0.40 + 0.95 * k.b;
             // Moss and grass hold on to the ledges low down.
             float ledge = smoothstep(0.55, 0.8, k.b + (0.42 - steep) * 0.7 + (fine - 0.5) * 0.3) * (1.0 - high);
-            stone = mix(stone, vec3(0.085, 0.105, 0.040), 0.65 * ledge);
+            stone = mix(stone, vec3(0.080, 0.092, 0.042), 0.55 * ledge * smoothstep(0.5, 0.3, steep));
             float w = smoothstep(0.30, 0.70, rocky + (k.b - 0.5) * 0.45);
             col = mix(col, stone, w);
             bump = mix(bump, kb, w);
             ao *= mix(1.0, 0.45 + 0.6 * k.b, w);
             soft *= 1.0 - w;
-            snow *= mix(1.0, smoothstep(0.35, 0.65, k.b + snow * 0.4), w);
+            snow *= mix(1.0, smoothstep(0.30, 0.60, k.b * 0.6 + snow * 0.55), w);
         }
 
         if (snow > 0.01) {
@@ -318,26 +336,26 @@ void fragment() {
     vec3 face = normalize(n + bump - n * dot(bump, n));
 
     if (wet > 0.0) {
-        float still = 1.0 - (stream ? smoothstep(0.05, 0.5, r.w) : 0.0);
+        float still = 1.0 - (stream ? smoothstep(0.05, 0.5, rapid) : 0.0);
         float rip = mix(1.0, 0.25, smoothstep(1500.0, 16000.0, dist));
         vec2 a = texture(waves, xz / 310.0 + TIME * vec2(0.008, 0.005)).rg - 0.5;
         vec2 b = texture(waves, xz / 77.0 - TIME * vec2(0.013, 0.021)).rg - 0.5;
         vec2 c = texture(waves, xz / 1900.0 + TIME * vec2(0.001, 0.002)).rg - 0.5;
         float gust = smoothstep(0.35, 0.65, texture(detail, xz / 5200.0 + TIME * 0.0006).r);
-        vec2 slope = (a * 0.30 + b * 0.22 * exp(-pixel / 3.0) + c * 0.10) * rip * mix(0.45, 1.0, gust);
+        vec2 slope = (a * 0.20 + b * 0.20 * exp(-pixel / 3.0) + c * 0.07) * rip * mix(0.45, 1.0, gust);
         float white = 0.0;
         if (stream) {
             // White water: streaks torn along the current where it runs steeply, thicker behind the rocks in its bed.
-            float speed = mix(3.0, 11.0, r.w), bend = (texture(detail, xz / 190.0).r - 0.5) * 0.5;
-            vec2 along = vec2(r.x * 0.5 + bend, r.y / 150.0);
+            float speed = mix(3.0, 11.0, rapid), bend = (texture(detail, xz / 190.0).r - 0.5) * 0.5;
+            vec2 along = vec2(r.w / 95.0 + bend, r.y / 210.0);
             float s1 = texture(detail, along * vec2(0.55, 0.60) - vec2(0.0, TIME * speed / 250.0)).r;
             float s2 = texture(detail, along * vec2(1.70, 1.35) + vec2(0.3, -TIME * speed / 111.0)).r;
             float s3 = texture(detail, along * vec2(4.30, 3.10) + vec2(0.7, -TIME * speed / 48.0)).r;
             float bed = texture(detail, along * vec2(0.40, 0.33) + 0.6).r; // stays put: rocks and drops
-            float run = clamp(r.w * 1.3 + (bed - 0.5) * 2.2, 0.0, 1.0) * smoothstep(0.03, 0.25, r.w);
+            float run = clamp(rapid * 1.6 + (bed - 0.5) * 2.4, 0.0, 1.15) * smoothstep(0.03, 0.25, rapid);
             float torn = s1 * 0.30 + s2 * 0.38 + s3 * 0.32 * exp(-pixel / 4.0) + 0.16 * (1.0 - exp(-pixel / 4.0));
             white = run * smoothstep(0.62 - 0.22 * run, 0.80 - 0.12 * run, torn);
-            slope += (vec2(s2, s3) - 0.5) * 0.6 * r.w;
+            slope += (vec2(s2, s3) - 0.5) * 0.6 * rapid;
         }
         // Where it laps the shore.
         float lap = smoothstep(1.6, 0.0, depth + 0.5 * sin(TIME * 0.7 + fine * 40.0)) * smoothstep(0.35, 0.6, grain) * exp(-pixel / 5.0);
@@ -353,23 +371,27 @@ void fragment() {
         vec3 v = normalize(wpos - eye), m = reflect(v, normalize(vec3(-slope.x * 0.35, 1.0, -slope.y * 0.35)));
         m.y = max(m.y, 0.02);
         if (white < 0.9 && m.y < 0.75) {
-            float step_ = 60.0, t = 60.0;
-            for (int i = 0; i < 18; i++) {
+            float step_ = 40.0, t = 40.0, over = 0.0, before = 0.0;
+            for (int i = 0; i < 20; i++) {
                 vec3 q = wpos + m * t;
-                float g = H(q.xz, 1.0);
-                if (g > q.y) {
+                float gap = q.y - H(q.xz, 0.0);
+                if (gap < 0.0) {
+                    q = wpos + m * mix(before, t, over / (over - gap)); // where between the last two steps it went in
                     vec2 quv = map_uv(q.xz), qs = textureLod(slopes, quv, 1.0).rg;
                     vec4 ql = textureLod(land, quv, 1.0);
                     vec3 qn = normalize(vec3(-qs.x, 1.0, qs.y));
-                    vec3 qc = mix(vec3(0.07, 0.09, 0.04), vec3(0.19, 0.175, 0.155), smoothstep(0.18, 0.32, 1.0 - qn.y));
+                    vec3 qc = mix(vec3(0.07, 0.09, 0.04), vec3(0.17, 0.155, 0.135), smoothstep(0.18, 0.32, 1.0 - qn.y));
+                    qc *= 0.6 + 0.8 * textureLod(rock_map, vec2(q.x + q.z, q.y) / 590.0, 3.0).b;
                     qc = mix(qc, vec3(0.7, 0.74, 0.8), smoothstep(2300.0, 2800.0, q.y) * step(0.75, qn.y));
                     qc *= max(dot(qn, sun_dir), 0.0) * ql.r * 1.7 + vec3(0.32, 0.40, 0.52) * ql.g;
                     vec4 qa = haze_between(eye, q, sun_dir);
                     RADIANCE = vec4(mix(qc, qa.rgb, qa.a * haze), 0.92);
                     break;
                 }
+                over = gap;
+                before = t;
                 t += step_;
-                step_ *= 1.28;
+                step_ *= 1.25;
             }
         }
         col = mix(col, body, wet);
@@ -440,26 +462,30 @@ void vertex() {
         vec4 lay = textureLod(land, uv, 0.0);
         float h = H(xz, 0.0), up = 1.0 / sqrt(1.0 + dot(sl, sl));
         float big = textureLod(detail, xz / 23000.0, 0.0).r, mid = textureLod(detail, xz / 3100.0, 0.0).r;
-        float wood = forest_at(xz, h, up, lay, big, mid);
+        float wood = forest_at(xz, h, up, lay, big, mid, textureLod(detail, xz / 420.0, 0.0).r);
         vec4 r = river_near(xz);
-        if (abs(r.x) < 2.5) wood *= smoothstep(1.2, 1.6, abs(r.x)) * step(r.z + 2.0, h);
+        if (r.x < 180.0) wood *= smoothstep(8.0, 45.0, r.x) * step(r.z + 2.0, h);
         // A few stand alone out on the grass near the wood.
         size *= smoothstep(k.z - 0.02, k.z + 0.12, wood * 1.15 - 0.10 + 0.05 * step(0.0, wood - 0.01));
-        size *= mix(0.65, 1.3, k.w) * mix(1.0, 0.6, smoothstep(1100.0, 1800.0, h));
+        size *= mix(0.55, 1.4, k.w * k.w) * step(0.10, fract(k.z * 7.0 + k.x)) * mix(1.0, 0.6, smoothstep(1100.0, 1800.0, h));
         float tall = 13.0, wide = 7.6 + 1.6 * (spacing / 9.0 - 1.0);
         wpos = vec3(xz.x, h - 0.6, xz.y) + part * vec3(wide, tall, wide) * size;
         lit = sun_at(wpos, lay.r);
         sky = lay.g * mix(0.35, 1.0, part.y);
         float kind = clamp((k.w - 0.5) * 0.9 + (mid - 0.5) * 2.0 + 0.4, 0.0, 1.0);
-        leaf = mix(vec3(0.030, 0.055, 0.025), vec3(0.075, 0.105, 0.034), kind) * (0.8 + 0.5 * k.x) * mix(0.45, 1.25, part.y);
+        leaf = mix(vec3(0.026, 0.044, 0.023), vec3(0.066, 0.086, 0.032), kind) * (0.8 + 0.5 * k.x) * mix(0.45, 1.25, part.y);
     }
     VERTEX = size > 0.01 ? wpos : vec3(eye.x, -900.0, eye.z);
 }
 
 void fragment() {
-    ALBEDO = leaf;
+    // Boughs: light tips over dark gaps, too fine to see from afar.
+    float near = 1.0 - smoothstep(250.0, 900.0, length(wpos - eye));
+    float bough = texture(detail, vec2(wpos.x + wpos.z, wpos.y * 1.6) / 21.0).r * 0.6 + texture(detail, vec2(wpos.x - wpos.z, wpos.y * 2.2) / 8.0).r * 0.4;
+    vec3 col = leaf * mix(1.0, smoothstep(0.30, 0.68, bough) * 1.7 + 0.15, near);
+    ALBEDO = col;
     ROUGHNESS = 1.0;
-    EMISSION = leaf * sky * vec3(0.40, 0.44, 0.48);
+    EMISSION = col * sky * vec3(0.40, 0.44, 0.48);
     vec4 air = haze_between(eye, wpos, sun_dir);
     FOG = vec4(air.rgb, air.a * haze);
 }
