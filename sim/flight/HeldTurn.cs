@@ -29,11 +29,13 @@ namespace AllTheCircles.Sim.Flight
         internal static float PowerFor(FlightBody b) => Math.Max(b.Power, LeastPower);
 
         /// <summary>What <see cref="Find"/> depends on, in steps fine enough not to feel, so it is only asked anew when one changes.</summary>
-        internal static (int, int, float, float) KeyFor(FlightBody b) =>
-            ((int)MathF.Round(b.Position.Y / HeightStep), (int)MathF.Round(PowerFor(b) / PowerStep), b.Mass, b.StoresDrag);
+        internal static (int, int, float, float, int) KeyFor(FlightBody b) =>
+            ((int)MathF.Round(b.Position.Y / HeightStep), (int)MathF.Round(PowerFor(b) / PowerStep), b.Mass, b.StoresDrag, Tuned);
+        /// <summary>Counts the F1 menu's changes, any of which can move the best turn.</summary>
+        internal static int Tuned;
 
         /// <summary>The level turn with the highest rate that thrust still covers, at the height and power of <paramref name="key"/>.</summary>
-        internal static Best Find(FlightBody b, (int Height, int Power, float, float) key)
+        internal static Best Find(FlightBody b, (int Height, int Power, float, float, int) key)
         {
             float height = key.Height * HeightStep, power = key.Power * PowerStep;
             float rho = Atmosphere.Density(height), sound = Atmosphere.SpeedOfSound(height), weight = b.Mass * SimMath.G;
@@ -45,7 +47,7 @@ namespace AllTheCircles.Sim.Flight
                 if (rate > bestRate) { bestRate = rate; bestV = v; }
             }
             for (float v = SpeedFrom; v <= SpeedTo; v += SpeedStep) Try(v);
-            if (bestV <= 0f) return new Best(b.BestTurnSpeed, 1f); // too high to hold any turn: at least the speed that turns best
+            if (bestV <= 0f) return new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
             for (float step = SpeedStep * 0.5f; step > 0.5f; step *= 0.5f) { float mid = bestV; Try(mid - step); Try(mid + step); }
             return new Best(bestV, G(bestV));
         }

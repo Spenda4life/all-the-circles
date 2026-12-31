@@ -141,8 +141,9 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>rad: as deep as a pull goes with the limiter on: this jet's share (<see cref="FlyByWire.PullShare"/>) of its own critical angle.</summary>
         public float PullLimit => Fbw.PullShare * Frame.Lift.CriticalAngle;
 
-        /// <summary>rad: how deep a full pull goes right now: <see cref="PullLimit"/>, or less while the best held turn asks for less.</summary>
-        public float PullNow => Input.HoldTurn && _held is float held ? held : PullLimit;
+        /// <summary>rad: how deep a full pull goes right now: <see cref="PullLimit"/>, or less while the best held turn asks for less.
+        /// Off the stick there is no pull to hold (the smoothed stick never quite gets back to 0).</summary>
+        public float PullNow => Input.HoldTurn && Input.Pitch > 0f && _held is float held ? held : PullLimit;
         private float? _held; // rad: the last step's HeldTurn.Limit; null when the pull is not under it
 
         /// <summary>The best turn this jet can hold at this height and power. Kept until one of them changes.</summary>
@@ -156,7 +157,7 @@ namespace AllTheCircles.Sim.Flight
             }
         }
         private HeldTurn.Best _best;
-        private (int, int, float, float)? _bestFor;
+        private (int, int, float, float, int)? _bestFor;
 
         /// <summary>rad: the deepest pull worth holding, never past the normal pull's limit.</summary>
         public float WorkAlpha => Math.Min(Fbw.WorkAlpha, PullLimit);

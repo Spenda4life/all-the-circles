@@ -51,6 +51,16 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
+        public void AChangeOnF1MovesTheBestTurnAtOnce()
+        {
+            var b = Turn(AircraftType.RateJet, 4000f, 200f, 0f, true);
+            float before = b.BestHeld.G;
+            var g = Tuning.All.Find(t => t.Page == Tuning.JetPage(AircraftDefs.RateJet, Tuning.ComputerPage) && t.Label == "Max g");
+            try { g.Set(5f); Assert.That(b.BestHeld.G, Is.LessThan(before - 1f)); }
+            finally { g.Apply(g.Default); }
+        }
+
+        [Test]
         public void TheLimiterOffFliesTheSame([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
             FlightBody a = Turn(type, 4000f, 250f, 6f, false, true), b = Turn(type, 4000f, 250f, 6f, true, true);

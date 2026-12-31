@@ -401,7 +401,7 @@ namespace AllTheCircles.Sim
         {
             shownOn ??= page;
             if (!Pages.Contains(shownOn)) Pages.Add(shownOn);
-            All.Add(new Tunable { Key = page + "." + label, Page = shownOn, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = apply });
+            All.Add(new Tunable { Key = page + "." + label, Page = shownOn, Label = label, Min = min, Max = max, Step = step, Default = get(), Get = get, Apply = v => { apply(v); HeldTurn.Tuned++; } });
         }
 
         public static int ChangedCount

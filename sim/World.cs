@@ -681,8 +681,10 @@ namespace AllTheCircles.Sim
         {
             var k = WeaponDefs.Lock;
             float g = Math.Min((a.Acceleration + new Vector3(0, SimMath.G, 0)).Length() / (LockDef.FlarePullG * SimMath.G), 1f);
-            float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), full = Math.Max(a.Body.PullNow, 0.02f);
-            float past = SimMath.InverseLerp(a.Body.PullLimit, a.Body.Frame.Lift.CriticalAngle, alpha);
+            float alpha = a.Body.InStall ? 0f : Math.Abs(a.Body.Alpha), fixedPull = a.Body.PullLimit;
+            // By how far the stick is back, or a quarter of it would count as the full turn wherever that is a gentle one.
+            float full = Math.Max(SimMath.Lerp(fixedPull, a.Body.PullNow, SimMath.Clamp01(a.Body.Input.Pitch)), 0.02f);
+            float past = SimMath.InverseLerp(fixedPull, a.Body.Frame.Lift.CriticalAngle, alpha);
             if (past > 0f) return SimMath.Lerp(1f, k.FlareOver, past);
             float share = Math.Max(Math.Min(alpha / full, 1f), g);
             return SimMath.Lerp(k.FlareStraight, 1f, SimMath.InverseLerp(LockDef.FlareLevel, 1f, share));
