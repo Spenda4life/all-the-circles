@@ -571,3 +571,6 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
   SAM sites end more of them: 37 of the 240, median about 400 s.
 - fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
+- **fast4 is the one handed over.** V Y22's rate jet 36.0 of 320 fresh fights (39.7, 32.2; +-5.3). Its wins: gun 38, missile 59, SAM sites 16; its losses: gun 131, missile 37, SAM sites 35. Behind : side : nose to nose 46:34:17, lost 67:40:61. Median about 400 s.
+  All 20, 60 fresh fights each, Y22 / fast4: mean 94.9 / 95.6. G20 86.7 / 88.3, S9 80 / 89, G15 82 / 87, G11 92 / 97; lower: G17 98.3 / 94.2, P3 98.3 / 95.0, S6 96.7 / 95.0. 60 2v2s the same.
+- fast5 = 23 minutes of training of the fast set from there (18 numbers, converged): 31.8 of 320 on the same fights. Not taken.
