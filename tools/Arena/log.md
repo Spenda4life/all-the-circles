@@ -385,3 +385,11 @@ v bots-evolve-xr: gun kills 20 head on, 55 from the side, 10 from behind of 120 
   On the settled rules, 600 fresh fights each (blocks 4,140,000 to 4,142,000): v M1 67.8 ±3.7 (ground 1:7), v N0 69.3 ±3.8 (M1 49.6 ±3.5), v G18 81.6 ±3.2. Against itself, 400: 12 collisions, 2 jets into the ground.
   Offensive:defensive 12:3 (% of the time within 3 km) v M1, gun kills behind 35, head on 2, side 13 (120 fights). V every earlier one, 120 each, this / N0: Gen1 99.6 / 99.2, P3 98 / 93, S3 98 / 92, S4 97 / 92, S5 93 / 83, S6 93 / 87, S7 99.6 / 99.2, S8 100 / 100, S9 98 / 98,
   S10 98 / 94, G11 98 / 90, G12 98 / 95, G13n 94 / 83, G14 87 / 81, G15 90 / 81, G16 87 / 79, G17 83 / 66: none under N0.
+
+## fresh-rx, 2026-12-31 00:55 UTC: M5's rate jet crossed with fresh-rx's (tuned/fresh-rx-m5x.txt): about level
+`breed`, 32 minutes, from fresh-rx-m3's RX on M5, MIX + N0 x3, S3, L2-xr x4, bots-evolve-xr x2, wide-answer axes added. Best of three finalists by 60 seeds, then fresh seeds from 8,000,000. Rate jet's wins of 100, M5 / m5x:
+400 each: C1 42.8 / 42.4, L2-xr 83.0 / 85.8, N0 49.8 / 51.3, G18 63.6 / 70.0.
+120 each: S3 68 / 77, G17 84 / 88, G15 75 / 80, G14 79 / 78, S6 92 / 92, G13n **100 / 93**, S9 **97 / 91**.
++-5 at 400, +-5 to 10 at 120. Better v G18 and S3 at best, perhaps worse v G13n and S9, level v the one that matters now (C1's radius jet). The N0 hole is not closed. Same 2v2 output as M5 in 30 matches.
+v itself (M5's radius jet) the rate jet wins 89 +-4 of 200, 0 collisions, 2 ground losses.
+fresh-rx-m5.txt (fresh-rx-m3's RX on M5, no crossing) v C1: 43.1 of 400, level as well. Three different rate jets all stop at 42 to 43 v C1.
