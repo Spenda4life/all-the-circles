@@ -227,7 +227,7 @@ namespace AllTheCircles.Gens.P12
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
             Level = Cfg.Now.Level;
-            bool strikes = false;
+            bool strikes = false, cruising = false;
             if (w.Airfield != null)
             {
                 target = AirfieldTarget(w, me, target);
@@ -257,7 +257,7 @@ namespace AllTheCircles.Gens.P12
             else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
             {
-                _lastChance = -1f; _extendUntil = 0f;
+                _lastChance = -1f; _extendUntil = 0f; cruising = true;
                 maxG = 4f;
                 if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
@@ -305,7 +305,7 @@ namespace AllTheCircles.Gens.P12
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
+                if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);

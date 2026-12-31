@@ -17,6 +17,7 @@ for a in sys.argv[3:]:
         names={k[len(p)+1:] for d in (base,s) for k in d if k.startswith(p+'.')}
         for n in names-DROP:
             v=get(s,p,n); b=get(base,p,n)
+            if v is None: v=DEF.get(n) # the file flies the code's default
             if v is None or v==b: continue
             o[f'{p}.{n}']=v
             if len(p)==2 and f'T{p}.{n}' not in base:
