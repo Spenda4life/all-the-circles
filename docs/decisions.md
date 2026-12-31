@@ -2973,3 +2973,14 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
 - **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
 - **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
+
+## Fast, hard turns cost speed (2026-12-31, a version for the owner to fly)
+
+**Owner's ask.** What do 21 generations of bots say about flaws in the flight model or the rules? They fly where a full pull is free: at 8,000 ft on the burner the rate jet gained speed at 10.5 g from 556 kt, the radius jet at 6.5 g from 381 kt.
+
+**Calls (agent).**
+- **Drag due to lift that grows with Mach⁴** (`Airframe.FastTurnDrag`). The air over a wing that lifts hard passes the speed of sound well before the jet does, and the shock costs drag. It leaves slow turns, acceleration and top speed alone. More `InducedDrag` would make slow turns dear too, and less thrust would undo what the owner picked for each jet.
+- **0.05 for the rate jet, 1.0 for the radius jet.** Seven pairs were flown in 2v2 with two generations of bots. 0.08 or more on the rate jet lost it most fights with today's Hard bots. The radius jet pays far more: it is meant to spend its speed early, the rate jet to stay fast.
+- **The bots' look ahead counts it** (`JetSense`), so they see what a pull costs, as before.
+
+Protocol 73, replay 55: both ends must fly the same jet.
