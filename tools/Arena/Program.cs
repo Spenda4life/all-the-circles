@@ -36,8 +36,6 @@ int size = int.Parse(Opt("size", "1")), seeds = int.Parse(Opt("seeds", "0")), fr
 string jets = Opt("jets", null), csv = Opt("csv", null);
 var terrain = Terrain.Shared;
 // ARENA_GUN=old: 25 hits kill at any range, a tight cone and no auto aim, as before 2026-12-30.
-// ARENA_NOSE=1852: no missile nose to nose inside that many metres, for either side. The game asks for the lock tone instead (PR 322, Michael 2026-12-31).
-World.NoseToNose = float.TryParse(Environment.GetEnvironmentVariable("ARENA_NOSE"), out var nose) ? nose : 0f;
 if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = 4f; gun.FarRange = 1e6f; gun.SpreadRadians = gun.TightSpread = 0.0039f; gun.AimHelp = 0f; }
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }

@@ -1,0 +1,14 @@
+# TRX evolved in 2v2 from C1-teams v the MIX and C1-teams: not for use as it stands
+T6 v C1-teams: 2v2 53.6 +-2.6 of 1000 (540000), but offensive:defensive 6:18, lost to SAM 41:88, to teammate collisions 0:48; 4v4 50.5 +-4.9 of 300 (541000)
+T6 in every seat, 2v2: rate pair 70.0 +-6.4 of 200 (542000), C1-teams 53.0
+It runs and turns until the SAM sites or a collision between the two behind it end the fight, and wins few by its own guns (453:463).
+
+round   1    2.0 min  mean  57.6%  best half  67.2%  step 0.111  (768 fights)
+round   2    4.2 min  mean  63.4%  best half  73.4%  step 0.106  (768 fights)
+round   3    6.8 min  mean  63.9%  best half  71.0%  step 0.105  (768 fights)
+round   4    9.4 min  mean  73.3%  best half  78.4%  step 0.105  (768 fights)
+round   5   11.9 min  mean  72.5%  best half  78.3%  step 0.109  (768 fights)
+round   6   14.2 min  mean  72.3%  best half  80.4%  step 0.107  (768 fights)
+round   7   16.8 min  mean  74.4%  best half  81.9%  step 0.104  (768 fights)
+round   8   19.7 min  mean  77.0%  best half  82.1%  step 0.101  (768 fights)
+round   9   22.8 min  mean  75.7%  best half  80.1%  step 0.101  (768 fights)

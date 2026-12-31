@@ -1,0 +1,11 @@
+round   1    1.1 min  mean  48.3%  best half  52.7%  step 0.106  (640 fights)
+round   2    2.1 min  mean  48.2%  best half  52.9%  step 0.099  (640 fights)
+round   3    3.2 min  mean  47.2%  best half  53.8%  step 0.097  (640 fights)
+round   4    4.3 min  mean  48.1%  best half  55.2%  step 0.090  (640 fights)
+round   5    5.4 min  mean  48.6%  best half  54.8%  step 0.089  (640 fights)
+round   6    6.6 min  mean  50.8%  best half  56.9%  step 0.085  (640 fights)
+round   7    7.6 min  mean  48.9%  best half  54.1%  step 0.088  (640 fights)
+round   8    8.5 min  mean  48.0%  best half  52.4%  step 0.084  (640 fights)
+round   9    9.5 min  mean  47.7%  best half  52.6%  step 0.084  (640 fights)
+
+Stopped after 9 rounds with no rise: the game (2 NM awareness) and the base (G14d) changed.

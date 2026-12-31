@@ -374,6 +374,13 @@ In the game's code: 400 of 400 fights the same.
 ## Generation 18 (tuned/G18.txt), for the ladder
 V G17: 1v1 62.3 ±1.5 of 3,000, 2v2 59.1, 4v4 53.6, v Gen1 99.5 (old rules).
 
+
+## Offense: getting behind and staying there (bots-offense, 2026-12-31)
+**offense-1 = V1 with RR, XX, RX, XR evolved 44 minutes on the behind-the-enemy sets (perch 2) beside whole fights.** V V1: 54.9 ±3.7 of 600, then 52.3 ±2.7 of 1,200 on a new block (kills from behind 156:100, then 264:236). The second is the one to go by; both together about 53.
+V G19 57.8 ±4.5 (V1 51.2 ±4.9), v Gen1 97.9 ±1.3 (V1 97.4), 390 each on the same seeds: the two foes that looked worse at 84 fights are not. Mean over 19 generations 84.2 v 80.2, 84 fights each (results/offense-1-everyone.txt).
+**A second phase from it (offense-2-no-gain.txt): nothing.** 50.4 ±4.7 v V1, 50.1 ±4.8 v offense-1, 420 each.
+Yo-yos, a bot v itself without any, 780 fights: G19 53.3 ±2.8, offense-1 51.9 ±3.0; on the sets no difference.
+Still open: from 3,000 ft XX and RX fly past in 74 to 100% of the sets, trained or not.
 ## Defence: starts with an enemy already behind (bots-defense, 2026-12-31, hands and 0.25 s delay on)
 **New: `Arena perch A B`**: A starts with B 450 to 2,750 m behind it, 10 to 45 deg off its tail, nose on: wins, alive after 15/30/60 s, gets out, gets behind. `perchpaths` + draw/perch_clip.py draw one. ARENA_PERCH=front|behind|mix does the same for vs and tune, ARENA_LONGEST caps a fight while evolving.
 **New in P12: `Tail.x`**, a second set of a pairing's numbers, flown only with an enemy on the tail (TailAt, TailOut, TailRange), so defence is evolved without touching the rest.
@@ -384,3 +391,24 @@ Whole fights: 1v1 mean over Gen1 to G19 (96 a foe) V1 80.8, D2 81.5: level. But 
 2v2, 120 each: v V1 50.0, v G18 49.2 (V1 50.0), v G15 60.0 (60.4).
 **No gain:** barrel rolls to either side, with the limiter off or at idle, and a spiral down at idle (TailMoves; RR and RX v V1 and G15, 160 each: 32 and 65 without, 36 and 61 with; left in, D2 was evolved with them). Holding the limiter-off break until they are within 800 or 1,200 m: 59 and 63 v 64 (270 each); taken out again. GunsDCone, ScissorRange (old rules): nothing.
 Watch: with G17 behind it the RX defence lost 8 of 80 to SAM sites (V1 4): it lives longer, so more fights reach them.
+
+**XR's defence: tuned/D3.txt = D2 + XR.Tail.PlanEdge -1, PlanAhead 3, PlanFade 2, XR.TailRange 1000.** The radius jet v a rate jet behind it dies in the first 5 s or not at all (alive at 15 s = alive at 60 s, and then it is behind them), mostly from 450-900 m, flying the old rules at 4 to 6 g.
+Looking 3 s ahead in place of 6.7: alive after 15 s 79.8 -> 87.2 (480 fights, V1, G17, G13n, S9 behind it), again 73.8 -> 82.8 on 720 other seeds, from 450-900 m 59 -> 82. 2 s, other fades, GunWide, WThreat, PlanWary, PlanStep, barrel rolls: no better.
+Fresh block 1,320,000, all 18 generations and V1, 570 whole fights: V1 72.7, D3 74.5 (+-4, so within the error); from 450-900 m 64 -> 72. Normal starts, D2 / D3: 1v1 (120 each) v V1 22.5 / 23.3, G19 34.6 / 33.8, G15 76.7 / 79.2, S9 85.8 / 84.2; 2v2 v V1 57.5 / 59.2, G18 50.0 / 48.8, G15 57.9 / 55.4: level.
+What XR loses v V1 and G19 is not defence: 67 to 78 of 120 fights go to the rate jet's gun nose to nose, 1 to 4 to a gun from behind. From 1,800 m and more the losses in a perch are missiles (12 to 29 of 100).
+RX with PlanAhead 3: worse (57 -> 51 of 160), not taken.
+
+## Offense: getting behind and staying there (bots-offense, 2026-12-31)
+**offense-1 = V1 with RR, XX, RX, XR evolved 44 minutes on the behind-the-enemy sets (perch 2) beside whole fights.** V V1: 54.9 ±3.7 of 600, then 52.3 ±2.7 of 1,200 on a new block (kills from behind 156:100, then 264:236). The second is the one to go by; both together about 53.
+V G19 57.8 ±4.5 (V1 51.2 ±4.9), v Gen1 97.9 ±1.3 (V1 97.4), 390 each on the same seeds: the two foes that looked worse at 84 fights are not. Mean over 19 generations 84.2 v 80.2, 84 fights each (results/offense-1-everyone.txt).
+**A second phase from it (offense-2-no-gain.txt): nothing.** 50.4 ±4.7 v V1, 50.1 ±4.8 v offense-1, 420 each.
+Yo-yos, a bot v itself without any, 780 fights: G19 53.3 ±2.8, offense-1 51.9 ±3.0; on the sets no difference.
+Still open: from 3,000 ft XX and RX fly past in 74 to 100% of the sets, trained or not.
+
+## The overshoot (bots-offense, 2026-12-31): CloseTime
+Why they fly past: from 2,000 and 3,000 ft behind, the attacker keeps its speed (1.1 x best turn speed) while the turning enemy falls to 0.55 x, and comes in at 160 m/s and more. The moves that brake are only looked at above PlanBrake (1.13 to 1.15 in XX and RX), which it never reaches; lowering that alone does nothing.
+**CloseTime (off at 0): behind them inside CloseFar and closing faster than (d - CloseAt) / CloseTime: idle and the speed brake whatever the move, down to CloseSlow x best turn speed.** tuned/closure.txt = W0 with 8 / 0.5 in RR, XX, XR and 1.5 / 0.6 in RX; teams pinned at 0 (12 of 12 fights the same; with it on 42.5 ±9 v G19 in 2v2, W0 50).
+Sets v W0's defence, 100 each on fresh seeds, W0 / closure, kills: XX 2,000 ft 82 / 100, 3,000 59 / 89 (from behind 3 / 59), 4,500 68 / 65; RX 55 / 95, 33 / 25, 0 / 1; RR 94 / 98, 95 / 100, 79 / 88. XX and RR gain the same way on G19 and S9, less on D2. RX tried against S3: none kills there with or without.
+Whole 1v1s: 49.3 ±2.2 of 1,200 v W0, kills from behind 200:202; mean of 19 generations 78.7 (W0) and 78.5 (66 fights each, with 8 / 0.5 in RX too). So no harm and no wins: two equal bots are behind each other 3 to 5% of the time.
+Pulling up with it (CloseUp, a high yo-yo) helps XX as much, ruins RX.
+Seen on the way: W0's radius jet v radius jet is weak against G14 (14 to 23 of 44), G16, G17 and G19.

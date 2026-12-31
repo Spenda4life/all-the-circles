@@ -364,16 +364,12 @@ namespace AllTheCircles.Tests
             }
         }
 
+        /// <summary>
+        /// Seeds 2, 21, 23 and 28 have several jets dropping bursts at once. While events had 240 bytes of an envelope and no more,
+        /// their pairs waited on the host for round trips and came up to 53 ticks after the drop; now 11 to 14 ticks with any seed of 32.
+        /// </summary>
         [Test]
-        public void FlaresAreDrawnOnClientsWhereTheHostHasThem()
-        {
-            // The bound leaves little over the usual 16 to 19 ticks, so a seed whose link drops the wrong packets as a pair goes
-            // out breaks it: 2 seeds of 24 before the lock drain changed on 2026-12-22, and with other fights
-            // other seeds: 5 of 16 before the jets' own aerodynamics, 6 then 2 of 16 since, 5 of 16 with the radius jet's higher critical angle,
-            // 10 of 32 with the derivative curves, 4 of 32 with 8.1 NM locks, and 4 of 32 (others) with the jet radar's line of sight on top; 4 to 7 of 16 with the engines of 2026-12-30,
-            // 9 of 32 with missiles that weigh nothing (10 of the same 32 without). 7 holds.
-            FlaresAreDrawnOnClients(seed: 7);
-        }
+        public void FlaresAreDrawnOnClientsWhereTheHostHasThem([Values(2, 7, 21, 23, 28)] int seed) => FlaresAreDrawnOnClients(seed);
 
         private static void FlaresAreDrawnOnClients(int seed)
         {
@@ -452,7 +448,8 @@ namespace AllTheCircles.Tests
                 }
             }
 
-            // After the match nothing is left burning on the clients.
+            // After the last drop nothing is left burning on the clients. The match may still be on: its bots drop no more.
+            foreach (var a in s.World.Aircraft) if (a.Pilot is not RemotePilot) a.Pilot = null;
             s.Run(WeaponDefs.Flare.BurnTime + 1f);
             foreach (var c in s.Clients) Assert.That(c.World.Flares, Is.Empty);
         }
@@ -2487,7 +2484,7 @@ namespace AllTheCircles.Tests
         {
             using var s = new Session(3, lag: 0.06f, loss: 0.05f);
             s.Run(0.5f);
-            s.Launch(seed: 31, teamSize: 2, record: true);
+            s.Launch(seed: 32, teamSize: 2, record: true);
             s.Run(40f);
             var bytes = EndAndShare(s);
             var asking = new[] { s.Clients[0], s.Clients[1] };

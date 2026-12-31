@@ -9,6 +9,7 @@ using AllTheCircles.Sim.Flight;
 // Bot-vs-bot matches on the real flight model. Matches run in parallel; each is deterministic from its seed.
 //
 //   dotnet run -c Release --project tools/BalanceHarness [-- matches [tuning.txt]]
+//       The two jets people fly, as many of each on both sides (a 1v1 is rate v radius, each side flying both in turn).
 //       1. Team sizes 1v1 to 4v4: length, share decided at the first merge, how kills happen, missile hit rate, crashes.
 //       2. Style matrix: bots allowed only some weapons or no defence, or flying without turning-fight tactics
 //          (Classic), 1v1. Shows what each tool is worth.
@@ -41,6 +42,8 @@ using AllTheCircles.Sim.Flight;
 //       Free-for-all (FreeForAllRun.cs): the game's own bot matches at each size (default 3, 5 and 8): how long they last, how
 //       they end, how the kills come, and the share of wins by jet type against its share of the seats.
 //
+//   dotnet run -c Release --project tools/BalanceHarness -- modes [matches] [ffa|field] [sizes] [seed=N]
+//       Hard bots against Medium in free-for-all and in attack and defend (ModesRun.cs)
 //   dotnet run -c Release --project tools/BalanceHarness -- airfield [matches] [sizes] [easy|medium|hard]
 //       Attack and defend (AirfieldRun.cs) on Hard bots unless told otherwise (default sizes 1, 2 and 4): the attackers' share
 //       of the first rounds, how those end, what hit the base, crashes, and who wins the match of two rounds.
@@ -76,6 +79,7 @@ using AllTheCircles.Sim.Flight;
 //   ... -- --compare before.json after.json   print what moved between two runs, as a Markdown table for a PR
 //   ... -- [mode args] --determinism          run twice (default 2 matches) and fail unless the JSON is identical
 //   ... -- simrun <spec> --determinism         fly the spec twice and fail unless the JSON is identical
+//   ... -- balance 1000 [medium] [--out x.md]  the balance benchmark: wins, position gained, energy spent, in 2v2 and 1v1 (BalanceRun.cs)
 
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
@@ -99,16 +103,26 @@ bool jetsMode = argList.Count > 0 && argList[0] == "jets";
 bool duelMode = argList.Count > 0 && argList[0] == "duel";
 bool levelsMode = argList.Count > 0 && argList[0] == "levels";
 bool ffaMode = argList.Count > 0 && argList[0] == "ffa";
+bool modesMode = argList.Count > 0 && argList[0] == "modes";
 bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
-BotLevels.Default = 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own
+bool balanceMode = argList.Count > 0 && argList[0] == "balance";
+BotLevels.Default = argList.Count > 0 && argList[0] == "plans" ? 1 : 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own; plans: Medium, since Hard bots make their own
 if (argList.Count > 1 && argList[0] == "simrun")
 {
     int oi = argList.IndexOf("--out"), fi = argList.IndexOf("--fights");
     return SimRun.Run(argList[1], oi > 0 ? argList[oi + 1] : null, fi > 0 ? int.Parse(argList[fi + 1]) : null, determinism);
 }
-if (plansMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode || airfieldMode) argList.RemoveAt(0);
+if (plansMode || jetsMode || duelMode || replayMode || situationsMode || ffaMode || levelsMode || airfieldMode || modesMode || balanceMode) argList.RemoveAt(0);
+string balanceOut = null;
+int outAt = argList.IndexOf("--out");
+if (balanceMode && outAt >= 0)
+{
+    if (argList.Count < outAt + 2) { Console.Error.WriteLine("usage: --out report.md"); return 2; }
+    balanceOut = argList[outAt + 1];
+    argList.RemoveRange(outAt, 2);
+}
 bool debriefMode = replayMode && argList.Remove("--debrief");
 if (replayMode && argList.Count > 0 && !int.TryParse(argList[0], out _) && !argList[0].StartsWith("--"))
     return debriefMode ? ReplayCheck.DebriefFile(argList[0], Terrain.Shared) : ReplayCheck.PlayFile(argList[0], Terrain.Shared);
@@ -127,7 +141,7 @@ int onlySeed = int.TryParse(Environment.GetEnvironmentVariable("TRACE"), out var
 float traceAt = float.TryParse(Environment.GetEnvironmentVariable("TRACEAT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tat) ? tat : -1f;
 void PrintCrashes(Tally t) { foreach (var kv in t.CrashText) Console.WriteLine($"       crash: {kv.Value} x {kv.Key}"); foreach (var l in t.CrashLines) Console.WriteLine(l); }
 
-Report report = TallyReport.Start(plansMode ? "plans" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : airfieldMode ? "airfield" : "standard", matches);
+Report report = TallyReport.Start(plansMode ? "plans" : jetsMode ? "jets" : duelMode ? "duel" : situationsMode ? "situations" : ffaMode ? "ffa" : levelsMode ? "levels" : airfieldMode ? "airfield" : modesMode ? "modes" : balanceMode ? "balance" : "standard", matches);
 if (determinism)
 {
     // Text output muted: only the two reports matter. Byte-equal JSON means every number in every table repeated.
@@ -156,8 +170,10 @@ return 0;
 void RunMode()
 {
     if (situationsMode) Situations.Run(matches, terrain, NeutralPass, seed => World.CreateMatch(new[] { AircraftType.Base }, new[] { AircraftType.Base }, seed * 7919, terrain), report);
+    else if (balanceMode) BalanceRun.Run(matches, argList.Contains("medium") ? 1 : 2, balanceOut, report);
     else if (levelsMode) LevelsRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 4 }, terrain, report);
     else if (ffaMode) FreeForAllRun.Run(matches, argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 3, 5, 8 }, terrain, report);
+    else if (modesMode) ModesRun.Run(matches, argList.Skip(1).ToArray(), terrain, report);
     else if (airfieldMode) AirfieldRun.Run(matches, argList.Skip(1).ToArray(), terrain, report);
     else if (duelMode) RunDuel(argList.Count > 1 ? argList[1] : "Full", argList.Count > 2 ? argList[2] : "Classic");
     else if (jetsMode) RunJetMatrix(argList.Count > 1 ? argList[1].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2 },
@@ -168,16 +184,21 @@ void RunMode()
 
 // ------------------------------------------------------------------ one match
 
+// The standard run flies the two jets people fly (owner, 2026-12-30), turn about along each team, the other way round on the
+// other team, so a 1v1 is rate v radius. The other modes that come here stay on the base jet: their results are kept against it.
+// Which team starts with the rate jet changes every two seeds, and the row's side every seed, so over four seeds each row flies both.
+AircraftType[] JetsFor(int size, int team, int seed) =>
+    Enumerable.Range(0, size).Select(i => plansMode || jetsMode || duelMode || situationsMode ? AircraftType.Base : (i + team + (seed - 1) / 2) % 2 == 0 ? AircraftType.RateJet : AircraftType.RadiusJet).ToArray();
+
 Tally Play(int size, int n, Action<World, bool> setup, Func<int, World> create = null)
 {
     var results = new Tally[n];
-    var types = Enumerable.Repeat(AircraftType.Base, size).ToArray();
     Parallel.For(0, n, i =>
     {
         int seed = i + 1;
         if (onlySeed > 0 && seed != onlySeed) { results[i] = new Tally(); return; }
         bool swap = seed % 2 == 0; // alternate which side is "row" so spawn order cancels out
-        var w = create != null ? create(seed) : World.CreateMatch(types, types, seed * 7919, terrain);
+        var w = create != null ? create(seed) : World.CreateMatch(JetsFor(size, 0, seed), JetsFor(size, 1, seed), seed * 7919, terrain);
         setup(w, swap);
         results[i] = RunMatch(w, swap, seed);
     });
@@ -350,7 +371,7 @@ World NeutralPass(int seed)
     for (int team = 0; team < 2; team++)
     {
         float side = team == 0 ? -1f : 1f;
-        w.Spawn(AircraftType.Base, team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
+        w.Spawn(JetsFor(1, team, seed)[0], team, new System.Numerics.Vector3(side * lateral * 0.5f, alt + r.Range(-300f, 300f), 0f),
             new System.Numerics.Vector3(0f, 0f, -side), r.Range(170f, 240f), new BotBrain(r.NextUInt().GetHashCode()));
     }
     Sensors.Update(w);

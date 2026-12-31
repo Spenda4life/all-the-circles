@@ -257,8 +257,7 @@ namespace AllTheCircles.Sim
                 var input = a.Input;
                 input.FireMissile = false;
                 input.Designated = 0; // picked afresh every tick, so whoever takes a seat over doesn't keep the last pilot's
-                a.Pilot?.Think(this, a, dt, ref input);
-                if (a.Pilot is IBotPilot { Superhuman: false }) a.Hands.Move(Time, dt, ref input);
+                BotHands.Think(this, a, a.Pilot, dt, ref input);
                 a.Input = input;
             }
 
@@ -511,15 +510,10 @@ namespace AllTheCircles.Sim
             Emit(SimEventType.MissileDefeated, Actor(m), m.TargetId, m.Position, why);
         }
 
-        /// <summary>m: nearer than this no missile leaves at an enemy whose nose is within 60 degrees of the shooter; 0 = the game as it is.</summary>
-        public static float NoseToNose;
-
         public bool TryFireMissile(Aircraft a)
         {
             if (a.MissileCooldown > 0f || MissileBlocker(a) != null) return false;
             var target = Get(a.LockTargetId);
-            // Bot training only, not in the game: no missile nose to nose close in (Michael, 2026-12-31: tricks are not to be rewarded).
-            if (NoseToNose > 0f && Vector3.Distance(a.Position, target.Position) < NoseToNose && SimMath.Angle(target.Forward, a.Position - target.Position) < 60f * SimMath.Deg2Rad) return false;
             var d = a.MissileKind;
             a.Missiles--;
             a.MissileCooldown = SimConfig.MissileLaunchCooldown;

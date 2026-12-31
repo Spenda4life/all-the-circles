@@ -18,10 +18,20 @@ namespace AllTheCircles.Sim
     public sealed class BotHands
     {
         private Vector2 _stick;
-        private float _gunAt = -1f, _overAt = -1f, _flaresAt = -1f, _brakeAt = -1f;
-        private bool _gun, _over, _flares, _brake;
+        private float _gunAt = -1f, _overAt = -1f, _brakeAt = -1f, _flaresAt = -1f;
+        private bool _gun, _over, _brake, _flares;
+        private IPilot _whose;
 
-        public void Reset() { _stick = Vector2.Zero; _gunAt = _overAt = _flaresAt = _brakeAt = -1f; _gun = _over = _flares = _brake = false; }
+        public void Reset() { _stick = Vector2.Zero; _gunAt = _overAt = _brakeAt = _flaresAt = -1f; _gun = _over = _brake = _flares = false; }
+
+        /// <summary>The pilot of this jet thinks, and a bot's wishes go through its hands. A pilot new to the seat starts with the stick centred.</summary>
+        public static void Think(World w, Aircraft a, IPilot pilot, float dt, ref ControlInput input)
+        {
+            if (pilot == null) return;
+            pilot.Think(w, a, dt, ref input);
+            if (a.Hands._whose != pilot) { a.Hands.Reset(); a.Hands._whose = pilot; }
+            if (pilot is IBotPilot { Superhuman: false }) a.Hands.Move(w.Time, dt, ref input);
+        }
 
         public void Move(float now, float dt, ref ControlInput input)
         {
@@ -35,9 +45,9 @@ namespace AllTheCircles.Sim
             input.FireGun = Press(ref _gun, ref _gunAt, input.FireGun, now);
             input.OverPull = Press(ref _over, ref _overAt, input.OverPull, now);
             input.Flares = Press(ref _flares, ref _flaresAt, input.Flares, now);
-            // Off the trigger is cruise power: only the speed brake idles the engine.
-            if (Press(ref _brake, ref _brakeAt, input.Throttle <= PilotInput.SlowDown, now)) input.Throttle = PilotInput.SlowDown;
-            else input.Throttle = System.Math.Max(input.Throttle, 0f);
+            // The speed brake is a button too, and off the trigger is cruise power: only the brake idles the engine.
+            bool brake = Press(ref _brake, ref _brakeAt, input.Throttle <= PilotInput.SlowDown, now);
+            input.Throttle = brake ? PilotInput.SlowDown : System.Math.Max(input.Throttle, 0f);
         }
 
         private static bool Press(ref bool down, ref float at, bool want, float now)

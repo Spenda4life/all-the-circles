@@ -407,7 +407,7 @@ Fixing those, a third crash appeared in `plans 50` (Bracket v Flank 4v4 seed 18)
 - **Each client gets its own snapshot.** Its own jet goes in full (134 bytes: prediction replays inputs from it, so every float stays). Every other jet is packed to 55 bytes for drawing and interpolation: position exact, velocity, acceleration and rates in 16-bit steps (0.05 m/s, 0.02 m/s², 0.001 rad/s), attitude in 8 bytes, the three control surfaces in a byte each (the model moves them), engine, fuel, health, heat and stores in a byte or two, and no flight-computer memory (nothing flies another jet on a client). Only the client's own team's radar blips and map orders go (the map shows nothing else). A 4v4 envelope fell from about 1,445 bytes to about 635.
 - **Gun rounds are named, not sent.** A round is ballistic, so the snapshot says which rounds were fired since the last two snapshots: shooter, serial, tick, how late in the tick, spread (5 bytes, against 27 for a round's state, which every snapshot repeated for the round's 2 s life). The client makes each from the shooter's pose at that tick, interpolated between the snapshots around it as the jet is drawn, with the host's own arithmetic (`World.NewRound`, split out of `FireGun`), and flies it with the host's step (`World.StepRound`, split out of `StepBullets`). Two snapshots carry each round, so one lost snapshot loses no tracers. The host still decides every hit: the rounds that hit (`World.SpentRounds`) ride in the snapshots too, so the client stops each at the host's tick. Rounds are flown on the clock their shooter is drawn on, as flares are: another jet's at the render time, ours at the tick our predicted jet stands for. This moved from `OnlineClient` into `NetClient`, so the dev menu's network test and `tools/NetTest` draw rounds the same way.
 - **The host's dev-menu values travel as (index, value) pairs,** 6 bytes each, so all 117 shared values changed still fit the lobby packet (1,061 bytes with eight players).
-- **A fixed order for what doesn't fit.** The header, every jet and the radar always go (about 660 bytes at 4v4). Then unconfirmed events, up to 240 bytes (the first always if it fits; the rest wait, since events are repeated until confirmed anyway); event texts are clipped to 64 bytes. Then missiles chasing or fired by this client; rounds fired since the last snapshot; the other missiles; repeats of older rounds; each nearest first. Rounds go before far missiles because they are cheap and a round left out of both snapshots it could ride in is never drawn, while a missile is back in the next snapshot that has room. A packet over the budget is never sent (counted as `Oversized`; the tests assert none).
+- **A fixed order for what doesn't fit.** The header, every jet and the radar always go (about 660 bytes at 4v4). Then unconfirmed events, up to 240 bytes (more since 2026-12-30, when missiles and rounds leave room; the first always if it fits; the rest wait, since events are repeated until confirmed anyway); event texts are clipped to 64 bytes. Then missiles chasing or fired by this client; rounds fired since the last snapshot; the other missiles; repeats of older rounds; each nearest first. Rounds go before far missiles because they are cheap and a round left out of both snapshots it could ride in is never drawn, while a missile is back in the next snapshot that has room. A packet over the budget is never sent (counted as `Oversized`; the tests assert none).
 
 **Measured** (`OnlineTests`, 4v4, eight people, 60 ms and 5% loss each way, 25 s; before = main 1ff6794 with the same scenario). Every gun firing and every flare button held: envelope mean 14,502 → 932 bytes, largest 15,255 → 1,051, nothing left out, every client draws 99% of the rounds. With 8 missiles in the air too: 14,870 → 1,140 mean, 15,623 → 1,200 largest, about one repeat or far missile left out a snapshot, 98% of rounds drawn. With 32 missiles and a standing backlog of long events: 17,442 → 1,196 mean, 18,775 → 1,200 largest, about 31 far missiles or repeats left out a snapshot, at least 93% of rounds drawn. A client's round is within 0.5 m of the host's for 99% of rounds (worst 4.6 m, a round made from a pose carried past the snapshots after losses); prediction corrections and interpolation error are unchanged. `BalanceHarness -- 20`: no differences.
 
@@ -651,7 +651,7 @@ Mixed set: the situational bot wins 19% against always-pull and 87% against alwa
 
 **Decision (owner, Mike, on #128; built by agent).** The host refuses a friend on any other build, even at the same protocol number. A build is the release version plus the commit; uncommitted changes ("-dirty") are another build too, either way round. There is no warn-and-admit path and no host override. The side that is behind is told to update, with a button to the releases page; when the host is behind, the friend reads "the host is on an older build" and the host's lobby gets the update button.
 
-- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git log -1 --format=%ct`, as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
+- **Who is behind** (agent): two different releases compare by version; otherwise the commit's time decides, stamped into every build by `Directory.Build.targets` (`git rev-list --timestamp`; until 0.9.0 `git log -1 --format=%ct`, which stamped no time on Windows, where cmd drops the percent sign; as `AssemblyMetadata` "AtcCommitTime") and carried in the handshake. Squash merges on `main` give later commits later times, which is what friends on `Play.ps1` run. Without times (a build made without git) nobody can tell, and both are told whoever is behind updates; the friend still gets the button.
 - **Wire** (agent): protocol 7 freezes the start of the hello (protocol, build), the Reject (reason, host build) and the LAN reply (protocol, build, host name) for every later version, so refusals can name builds across protocol bumps. The Reject's own reason stays under 120 characters so older clients show it whole; a protocol-7 client writes its fuller message itself from the host's build.
 - **One host notice per refused friend** (agent): a refused client repeats its hello four times a second until it hears back; the host keys its "Refused" line by seat key, else name and build.
 
@@ -2636,3 +2636,277 @@ A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim; kil
 **Balance.** Benchmark, Hard bots, 200 fights a kind (±7), the rate jet's share unrestricted / two-circle / one-circle: 53 / 85 / 26% before, 55 / 85 / 31% after (goals 50 / 70 / 30).
 
 Protocol 63, replay version 46.
+
+## 2026-12-30: Events use the room a snapshot has left
+
+**Problem.** The online flare test broke its time bound with the new Hard bots, and with 14 of 32 seeds on main too. Neither the bots nor the bound were wrong. An envelope carried at most 240 bytes of events, two flare pairs, and repeated those until the client confirmed them, so a third pair waited on the host for a round trip. With several jets dropping bursts, flares came up on a friend's screen as much as 53 ticks (0.9 s) after the drop at 60 ms each way, and every event behind them (kills, launches, hits) waited too.
+
+**Decision.** Events may also take the bytes that the snapshot's missiles and rounds don't need, up to the same 1,200. Those still have everything but 240 bytes when the room is short, so nothing more is left out. Nothing changes on the wire, so the protocol stays.
+
+**Measured.** 3v3, 60 ms each way, 5% loss, 32 seeds each with main's bots and with the coming Hard bots: the last flare drawn 19 to 53 ticks (main) and 19 to 84 ticks (new bots) after the drop before, 11 to 14 now, against a bound of 20. No pair waits on the host any more.
+
+**Instead of** another seed, as each rule change had done, or a higher bound: both would have hidden the wait.
+
+## 2026-12-30: Hard bots that look ahead, Medium the old Hard, a softer Easy
+
+**Owner.** A long campaign of bot fights, each generation measured against the one before; "Hard" is the best generation, Medium a lesser one, Easy easy. On the levels: "I think easy, medium, hard is simple. ... We'll just decide what generation bot should go in each", and "I think we just want easy bots to be the easiest to kill, for kids and stuff, and then hard bots to be the best we have." And, 19:39 UTC: "can you get the latest gen of bots on main please".
+
+**What came in.**
+- **Hard is generation 17.** Every fraction of a second it flies a set of moves a few seconds ahead in its head against a guess of the enemy's, and takes the best (`sim/bots/Foresight.cs`, `Eight.cs`, `Maneuvers.cs`). Its numbers were evolved, a set for each pairing of jets and for teams (`HardNumbers.cs`, written by `tools/Arena/port.py` on branch `bot-generations`, not by hand). Same stick, same flight computer, same physics as a player.
+- **Medium is generation 1**, the Hard bot up to 0.8.1, without the early missile defense, which stays Hard's alone (owner, 2026-12-28).
+- **Easy is softer** for children: 3 g, a looser aim, seldom a missile or flares.
+- The sim runs faster with the same fights: matches recorded on main play back on this build with every checkpoint held, so protocol and replay version stay.
+
+**Measured** (one-bullet gun). Generation 17 against generation 1 with its early defense, which is main's Hard bot: 97.9 ±1.4 of 100 in 480 1v1s (campaign). Hard v Medium 98 / 100 / 100% at 1v1 / 2v2 / 4v4 ([sims/bot-levels.md](sims/bot-levels.md)). Eight Hard bots cost about 0.06 to 0.14 ms a tick of the 16.7, 99 of 100 ticks under 0.9 ms.
+
+**Known faults, taken as they are because he asked for the newest now.**
+- With the same bot in both seats the rate jet beats the radius jet 86 to 14 (campaign), mostly by gun in the head-on pass. That is Hard bots, not a measure of the jets for people.
+- Hard bots don't keep to a circle they are told to fly, so the balance goals for two-circle and one-circle fights (70 and 30) can't be read from them.
+- They make their own team plan. The result screen names no plan for them, and the `plans` matrix flies Medium.
+- Attack and defend, 60 matches a size, Hard on both sides, main then now: attackers win 35 / 25 / 25% then 37 / 47 / 57% (1v1 / 2v2 / 4v4), but the base goes down in 28 / 25 / 25% then never: the two sides settle it in the air.
+- More fights end in a collision in 1v1 (5 of 40, none before in the same 40).
+
+**Also.** The final kill's replay took a round from ahead or the side for network lag and drew the victim up to about 20 m off; it now goes by the way the round flew. The smoke tests fly Hard bots (`--bots=hard`, for one run, never saved).
+
+**Rejected.** Waiting for the campaign's final generation (he asked for the latest now). Putting the campaign's tools and logs on main: 140,000 lines nobody needs to play or build the game.
+
+## 2026-12-30: A mid-air between the last jets is a draw, and flares weigh nothing
+
+**Owner.** Asked whether it is fair that ramming can win a match: "So mid-air collision should result in a draw. ... No, ramming should not win." And on weight: "Just remove flares as weight as well."
+
+- **A draw when both teams' last jets go down in a mid-air.** Since 2026-12-29 the one hurt less won, so a jet that was ahead gained by ramming. This replaces that part of "No draws"; time still never makes one.
+- **A mid-air that leaves one team flying is still that team's win** (agent). A draw there would hand a lone jet facing two a way out by ramming.
+- **The last jets lost on one tick any other way** (both into the ground) still go to the one hurt less, then the one with more energy (agent).
+- **Free-for-all: most kills still win** (agent). Only the last ones flying, level on the most kills, make a draw by flying into each other.
+- **Attack and defend keeps its own ending** (agent): with every attacker down, the base has held.
+- **Flares weigh nothing on the jet**, 60 kg less with all 120 aboard. Only bombs weigh anything now.
+
+**Measured.** BalanceHarness, 20 matches a size: draws in 1v1 / 2v2 / 4v4 0 / 0 / 0 before, 1 / 0 / 0 after; mean length 162 / 115 / 123 s before, 152 / 106 / 118 s after. In the 80 turning fights of Full v Full, 7 end in a draw. Too few matches to read anything into the wins.
+
+Protocol 65, replay version 48 (64 and 47 are the staggered missiles branch's).
+
+## 2026-12-30: The goals say what the owner wants now, and the required check flies the real jets
+
+**Owner,** answering questions about why the game is as it is:
+- On energy: "We should not want to spend it all. ... maybe the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities and want to fly their own style."
+- On the rate jet: "I don't think they want to accept a slow fight. ... they accidentally get slow and then they're in a bad spot."
+- On loadouts: "All that loadout code and all that milestones and all that should be removed. We're not doing loadouts right now."
+- On squads: "maybe the balance should be more about 2v2 fights and not 1v1 fights. I'm not really sure. We can test that out." He then picked 2v2 as the main balance benchmark, with 1v1 as the check; that change to the goals comes with the benchmark itself.
+- "We can update goals and the README with the current what the game does."
+
+**GOALS.md** has the two personalities and no loadouts. Its milestone list lost the loadout item and the three that are done (debrief, front menu, head-on collisions). SAM sites, flares and head-on missiles read as they work today. The loadout code itself went on 2026-12-24.
+
+**`BalanceHarness -- 20`, the run every sim change must show, flies the rate and radius jets** (agent). It flew the base airframe, which nobody can pick, so a change to either jet's own numbers could not show in it. Both sides get as many of each jet over every four seeds. Numbers from before this can't be compared with numbers after it: run both sides of a comparison on this version. `plans`, `duel`, `jets` and `situations` stay on the base jet, since their written results are measured on it.
+
+## 2026-12-30: 25 gun hits to kill again, with a quicker auto aim
+
+**Owner.** "I think the gun balance should probably go back to 25 hits, but it is still 4 missiles." Shown the numbers below, he picked 25 hits with a quicker auto aim over 25 hits alone and over staying at 10.
+
+- **25 hits kill** (`GunDef.Damage` 4), from any distance and side. The loose cone, the 2,000 ft reach and the four missiles stay.
+- **The auto aim locks on in 1 s at best, was 2, and draws the cone in to 0.3°, was 0.5°** (agent's proposal). With 25 hits alone, a kill at 1,000 ft takes 2.4 s of firing from no lock, more than the 2 s that overheats the gun; now 1.6 s, near the 1.4 s of 10 hits. Where it locks and how far it bends rounds are unchanged.
+- **At 500 ft nearly every round hits already**, so only fewer hits would make that quicker: 1.0 s, was 0.5 s.
+
+| Rounds, seconds from no lock, pip held | 500 ft | 1,000 ft | 1,500 ft |
+|---|---|---|---|
+| 10 hits | 16, 0.5 | 41, 1.4 | 100, 3.3 |
+| 25 hits alone | 36, 1.2 | 72, 2.4 | 237, 7.9 |
+| 25 hits, quicker auto aim | 30, 1.0 | 47, 1.6 | 213, 7.1 |
+
+A scripted pilot, 100 chases of 20 s a cell, two ways of correcting its aim, kills before → now: behind a weaving jet 84, 96 → 63, 83% at 500 ft, 99, 100 → 97, 100% at 1,000, 93, 99 → 51, 51% at 1,500; behind a Hard bot 35, 45 → 23, 39%, 49, 40 → 48, 22% and 70, 57 → 19, 18%.
+
+**Head-on.** A Hard bot's kills in one pass at a jet flying straight at it fall from 9% to none in 400. In 150 Hard 1v1 bot matches head-on gun kills fall from 101 to 39. Fights that end by gun: Hard 73 → 54% at 1v1 and 92 → 89% at 2v2, Medium 49 → 21% and 31 → 17%.
+
+**Balance.** Benchmark, Hard bots, 200 fights a kind (±7), main with PRs 314 and 315 before and after, the rate jet's share unrestricted / two-circle / one-circle: 78 / 84 / 44% → 72 / 76 / 54% (goals 50 / 70 / 30). The median fight goes from 81 to 120 s.
+
+**Attack and defend.** 60 bot matches of two rounds a size: attackers win 40 / 45 / 62% before, 13 / 43 / 65% after (1v1 / 2v2 / 4v4, about ±13). At 1v1 a lone attacker now mostly loses. Each side attacks once, so the match stays even.
+
+**Not known yet.** How it feels: he has not flown it. The Hard bots were bred on the 10-hit gun.
+
+Protocol 67, replay version 50.
+
+## 2026-12-30: Each missile takes its own flare burst, under g, and long shots only growl
+
+**Problem (owner).** Four full-lock missiles, 3 to 4 s apart from right behind, were beaten with half the flares. Defending should cost a lot: flares, energy and altitude, pulling as hard as you can. His yardstick: one full-lock missile is almost always beatable at a price, three well spaced kill about 75%, four almost always.
+
+**Cause.** The burst multiplier counted every pair still burning, 3 s of them, so the second missile met a burst already at full growth and each next one was cheaper than the first. Letting flares touch only the nearest missile changed nothing while that carried over.
+
+**Decision.**
+- **The burst belongs to the missile and to the hold.** It builds on the closest missile and those within 0.35 NM behind it, and runs down within half a second or so of letting go (20 pairs a second, agent), so a slip of the finger costs little. Missiles fired together can still be beaten together (owner, 2026-12-29).
+- **A pair works by how hard the jet pulls:** 0.3 flying straight, 1 in the normal full turn, 2 at the critical angle with the limiter off. By angle of attack or g, whichever says more, so a slow jet pulling all it has gets it all.
+- Chunk 2.4 -> 1.2, growth 1.13 -> 1.10.
+- **Lock tops out by distance:** 150 inside 3 NM, 30 from 4 NM, under the tone at 35. The tone should mean a good shot; from 4 NM one full-lock missile hit nobody who reacted. You can still fire on the growl, and it can still catch a jet that never sees it.
+- **Lock builds faster the closer you are** (owner): 40 a second inside 1 NM down to 16 at 4 NM and beyond, where it was 30 at any distance (agent). Keeping 30 as the most and only slowing the long shots cut Hard bots' missiles from 150 to 28 in 100 1v1s, since a head-on lock is built on the way in; with 40 they fire 146, and 44% of losses are by missile (42% before).
+- Hard bots keep turning while they flare and take the limiter off in the last 2 s. Without that they rolled out on the beam at 1 g, where flares now do little. They fly on past a weak missile only if their flares would beat it at the pull they are in: counted as in a full turn, they flew straight at weak head-on missiles and died (200 Hard 1v1s, losses by missile 40 -> 33%, a missile's kills 30 -> 19%). Medium and Easy flare as before, late and whatever the lock (owner, 2026-12-28: the early defense is Hard's alone), so missiles beat them more.
+
+**Measured.** Full lock from dead astern, 390 kt at 11,500 ft, 12 runs a range and spacing. Kills, before (1 to 3 NM) -> after (0.8 to 3 NM):
+
+| | 1 missile | 2, spaced 3 to 4 s | 3 spaced | 4 spaced |
+|---|---|---|---|---|
+| Hard turn and flares | 0 -> 13% | 0 -> 31% | 0 -> 76% | 10 -> 92% |
+| The same, limiter off at the end | 0 -> 4% | 0 -> 22% | 0 -> 70% | 5 -> 95% |
+| Hard bot | 0 -> 19% | 0 -> 47% | 3 -> 91% | 21 -> 100% |
+
+One costs about 45 flares, where it was 34. A break about 2 s before impact beats one from 2 NM or more every time; turning from the launch arrives slow. A slow jet, hot from its burner, dies to one from 1 to 2 NM about half the time or more: that is the price of being caught there, and the owner's fight of 2026-12-28 (146 m/s, hot, two missiles from 1 NM) now kills every bot, so its test is replaced by the yardstick above.
+
+Bot matches, losses by missile: Hard 1v1 26 -> 42% (150 each), Medium 1v1 44 -> 53% (80 each; a shot on a Medium bot now kills 58% of the time, 36% before), Hard 2v2 10 -> 14% (50 each). The rate jet's share of Hard 1v1s against the radius jet hardly moves: 73 -> 70 of 80.
+
+**Head-on it is deadlier than before.** From 800 m ahead there is a second or so, too little for a burst to grow. One missile, a scripted pilot who turns hard and flares, 60 runs, before -> after: at 20 lock 0 -> 26%, at 35 18 -> 60%, at 75 68 -> 100%. From 400 m it always killed, from 1,500 m a lock of 35 never does.
+
+**Instead of** a turn that drains more lock (`PullDrain`, `PullG`): it made the easy escapes come back, since a turn works on every missile at once. **Not solved:** flying alone, with no flares, a perfect break costs a rate jet only about 25 kt, so there the second missile is no harder than the first.
+
+Protocol 68, replay version 51.
+
+## 2026-12-30: The balance benchmark is 2v2, and scores position and energy, not only wins
+
+**Owner.** 2v2 is the main balance benchmark, 1v1 the check: the game is about a squad, not an ace. All fights unrestricted, then score "where they were able to gain advantage by flying their circle". And energy: "the radius jet is more prone to cashing it in early and trying to go for a quick kill, whereas the rate jet maybe wants to conserve energy and stretch the game long. Basically, we're trying to tune the jets so they have two distinct personalities".
+
+**Decision.** `BalanceHarness -- balance` ([sim-report.md](sim-report.md#the-balance-benchmark)): two rate jets against two radius jets first, 1v1 and mixed pairs beside it, nothing set. It gives wins, position gained in each kind of turning, energy spent, and who wins early and late. The agent's calls: the cutoffs for a position gain (nose 60° nearer than the enemy's, 3 km, 0.75 s), and holding gains, not wins, against the 70% goals. The restricted 1v1 benchmark stays as a side check.
+
+**Why not restricted circles.** Setting the circle changed the result it was meant to measure. With generation 15 of the bot campaign (measured on branch `bots-balance`, `docs/sims/balance-new-bots/README.md`) the rate jet won 63 ±3% of the one-circle fights it was held to, and 35 ±3% of those the bots chose themselves.
+
+**Measured** ([Hard](sims/balance-hard.md), 1,000 fights a row; [Medium](sims/balance-medium.md), 300), with the 25-hit gun and the new missile rules (before the rate jet's weaker engine; the reports linked are from after it, see the next entry). Hard in 2v2: the rate jets win 67%, and make 62% of the gains in two-circle turning and 38% in one-circle turning (goals 50 / 70 / 30). In 1v1 they win 89%, and 74% of the gun kills there are head-on. The same run on earlier versions of main that day: 70 / 60 / 41 and 76% before those missile rules, 47 / 63 / 34 and 82% before the 25-hit gun too. The styles are not there yet: the rate jet spends 39% of its energy in the first 10 s of a 1v1 and does worse in long fights than in short ones. Medium in 2v2: 52 / 37 / 30.
+
+**Not known yet.** The 2v2 share still moves with each new set of bots: 66 ±4% with generation 15 (same branch), and 34 ±4% with generation 18, both flown with the 10-hit gun; generation 18 is not on main. No jet was changed.
+
+## 2026-12-30: The rate jet's engine is 20% weaker, so a hard turn costs it
+
+**Owner.** "I think the rate jet has just insane thrust to weight, so bleeding its energy is not really a cost. It can just punch it and get out of there. You probably need to kill some of the rate jet's thrust."
+
+**What it is.** Rate jet 81,400 N dry and 181,000 N on the burner (was 101,700 and 226,350): 1.62 times its weight at sea level, was 2.03. Nothing else changes.
+
+**Measured** at 13,000 ft on full burner, a normal-pull 180 from 400 kt, holding the height:
+
+| | Today | -10% | **-20%** | -30% | Radius jet |
+|---|---|---|---|---|---|
+| Ends at, kt | 373 | 357 | **341** | 324 | 312 |
+| Seconds to win the speed back | 0.8 | 1.4 | **2.2** | 3.3 | 3.2 |
+| Best held turn, deg/s | 19.6 | 18.8 | **17.8** | 16.7 | 15.9 |
+| 200 to 400 kt, s | 6.2 | 7.0 | **7.9** | 9.1 | 6.9 |
+
+**Balance**, the rate jet's share before → after, the 2v2 benchmark with the 25-hit gun and the new missile rules, Hard 1,000 fights a row (±3) and Medium 300 (±6):
+
+| | Goal | Hard | Medium |
+|---|---|---|---|
+| 2v2 won | 50% | 67 → 44% | 52 → 36% |
+| 2v2 position gained, two-circle | 70% | 62 → 54% | 37 → 38% |
+| 2v2 position gained, one-circle | 30% | 38 → 36% | 30 → 28% |
+| 1v1 won | 50% | 89 → 76% | 45 → 33% |
+
+In Hard 1v1s the rate jet spends 34% of its energy in the 10 s after the pass, was 39%, and its wins come later (59 s after the pass, was 47). It still wins more when it spends most: no bot has trained on the weaker engine yet. On the 10-hit gun, 300 fights a row, 10 / 20 / 30% less thrust took generation 17's 48% in 2v2 to 50 / 47 / 36%.
+
+**Rejected.** Only undoing the lower turn drag of earlier today (1.4 s to win the speed back). Taking away the rate jet's burner boost in clean flight (1.1 s). A weaker boost for the radius jet to win back the balance: no clear gain, and it would undo what the owner asked for on 2026-12-23.
+
+Protocol 69, replay version 52.
+
+## 2026-12-30: Missiles on the wings, and a launch worth watching
+
+**Owner's ask.** "You could see missiles on the wings, maybe, and then visually they should kind of be a pretty impressive. Separation and ignition."
+
+**Calls (agent).**
+- **The jet shows what it has left:** one missile on each wingtip, one on a pylon under each wing, the under-wing ones fired first because their drop shows best. The same model on the jet and in the air (a touch thicker than life), so nothing changes size as it leaves. The bombs of attack and defend are still not drawn on the jet.
+- **Every missile drops, then lights, 0.3 s later.** Michael's pick (2026-12-31), after seeing 0.25 and 0.45 s. Real wingtip missiles slide off a rail with the motor already burning; a drop and a flash reads better and is what he asked for.
+- **Only the picture changes.** Moving the sim's missile to the wing and holding its motor back would change its range and every kill number in this file. So the drawn one starts at the wing and is eased onto the sim's by 0.75 s. The fuse arms at 0.6 s, so a hit from point-blank range in between bursts ahead of the drawn missile, by up to about 8 m.
+- **It is worked out from the missile's age and its shooter alone,** nothing kept between frames, so replays, seeking in the debrief and online play need no extra messages.
+- **The launch sound's ignition** moved from 0.09 s to 0.3 s after the release, to match.
+
+**Not known yet.** How it feels at the stick, and the frame rate with several launches at once on a real graphics card: a launch adds about 300 more smoke puffs in its first second.
+
+## 2026-12-31: Hard is generation 19
+
+**Owner.** "Hard bots should be the best top generation bots" (2026-12-30); bots "are trained against a mix of all previous generations"; every win counts, a head-on gun kill too: "they should count as a win no matter what". A Fable agent reviews each piece and decides the merge.
+
+**What came in.** Generation 17 was trained on the one-bullet gun, the old missiles and the stronger rate jet. Generation 19 is trained on main as it stands (25 hits, collision draws, staggered missiles, 20% less rate jet thrust), against a pool of every earlier generation. New in its code:
+- **The pass:** it can come in wide of the nose-to-nose line, or only when the other jet does (`PassAngle`, `PassMin`).
+- **Missiles:** flares are counted for what they do at the pull it can hold now, and the limiter comes off late in the turn against one (`FlareOver`).
+- **Attacking the base:** attackers fly to the base in every size of match and bomb it.
+- **Not hitting things:** it keeps room at the last moment a dodge still works (`DodgeMiss`), and room over the ground with the limiter off (`GroundSpare`).
+- **What a player gets, no more:** always on, see "Difficulty" in [design.md](design.md). Generation 17 knew who had missiles left and whether a shot would reach.
+
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Generation 19 against | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Generation 18 | 75.8 ±1.5 of 3,000 | 64.4 ±2.9 of 1,000 | 67.7 ±2.8 of 1,000 |
+| Generation 1 | 98.9 ±0.6 of 1,020 | | |
+
+Against each of the 18 earlier generations, 180 1v1s each on the same seeds, it wins 92% on average (generation 18: 84%), and nowhere more than 3 points less than generation 18. Against itself in 300 fights a pairing: at most 2 collisions in 100 fights, one jet into the ground in all.
+
+In the game's code it flies the same fights as in the campaign: 400 of 400 (360 1v1, 30 2v2, 10 4v4). Medium's balance report comes out number for number as before; Easy and Medium don't change.
+
+| `BalanceHarness`, Hard in every seat | Before | Now |
+|---|---|---|
+| `balance 1000`: rate pair v radius pair (goal 50%) | 44% ±3 | 46% ±3 |
+| `balance 1000`: 1v1 | 76% ±3 | 56% ±3 |
+| `balance 1000`: gun kills head-on, 2v2 / 1v1 | 52% / 67% | 17% / 60% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 | 5 / 53 / 65% | 27 / 40 / 55% |
+| `airfield 60`: base destroyed | 2 / 7 / 8% | 2 / 28 / 52% |
+| `ffa 40`: median length, 3 / 5 / 8 jets | 874 / 759 / 600 s | 491 / 384 / 298 s |
+
+Eight Hard bots cost about 0.11 ms a tick of the 16.7 on one core, everything else in the sim included. `tools/smoke-online.sh` passes all six runs with Hard bots.
+
+**Known faults.**
+- 1v1s were short missile duels; the lock tone rule below ended that.
+- A lone attacker hardly ever destroys the base.
+- Sliders on F1 that nothing reads: "Hard bots: turn across a missile" (both), "Hard bots: start early by", "never early from beyond", and "No burner with an armed nose behind". Taking them out changes what the lobby and replays carry, so it waits for a protocol change that is needed anyway.
+- Two radius jets chasing a pair that runs can hit each other; a fix is in the next generation.
+
+**Rejected.** Counting a win for less when it came head-on (tried in training for a few hours; the owner's word above). A rate pair that wins 86% by running from radius pairs until the SAM sites take them: no gain over all line-ups, and no fun to fight.
+
+## 2026-12-31: Bots fly a controller, and react as late as a person
+
+**Owner.** "Update the bots so they are limited to inputs the controller or keyboard can make, and give them some reaction speed delay."
+
+**Before.** Bots moved the stick from stop to stop in one tick, pulled and rolled fully at once, idled the engine without the speed brake (no player can) and knew an enemy's motion the moment it happened.
+
+**Calls.**
+- **A controller, not a keyboard.** Bots aim with part pulls and part rolls, which a stick has and a key does not.
+- **One filter for every bot** (`sim/BotHands.cs`, called by `World.Tick`), outside the brain, so every generation and level gets it: a round stick, 0.1 s from the centre to the stop, buttons held at least 0.1 s, and cruise power or the speed brake but no idle. Agent's estimates of a good player.
+- **The delay is the level's:** 0.25 s Hard, 0.35 s Medium, 0.5 s Easy, each with an F1 slider. The bot carries the turn it saw on to now, as anybody tracking a jet does.
+- **Room for what it can't know yet.** With the delay and the old dodge, two Hard bots collided in 15 of 100 1v1s. A dodge now makes 60 m more room for each second of delay (`BotDodgeLate`) and starts 0.1 s sooner (`BotDodgeHand`).
+- **Off the fight, bots tap the speed brake** when over 3 m/s too fast: without the idle, wingmen slid out of formation.
+- **Five dead F1 sliders are out** ("turn across a missile" twice, "start early by", "never early from beyond", "No burner with an armed nose behind"), since the new ones change the protocol anyway (70).
+
+**Measured.** Wins against the same bot without the limits (`BotBrain.Superhuman`) and without the wider dodge, `levels 300`, and `levels 200` for 2v2:
+
+| | Wins | Mid-airs against itself |
+|---|---|---|
+| Hard, 1v1 | 53% ±6 (37% before the dodge was fixed) | 0 in 300 |
+| Medium, 1v1 | 48% ±6 | 8 in 300 |
+| Easy, 1v1 | 46% ±6 | 0 in 300 |
+| Hard, 2v2 | 59% ±7 | 10 in 200 |
+
+Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
+
+| Hard in every seat | Before | Now |
+|---|---|---|
+| `balance 300`: rate pair v radius pair (goal 50%) | 44% ±6 | 50% ±6 |
+| `balance 300`: rate jet in 1v1 | 53% ±6 | 33% ±5 |
+| `airfield 20`: attackers win, 1v1 / 2v2 / 4v4 | 25 / 30 / 55% | 40 / 45 / 75% |
+| `ffa 20`: median length, 3 / 5 / 8 jets | 467 / 370 / 286 s | 552 / 395 / 307 s |
+
+`airfield` and `ffa` are 20 matches a size: a rough look only.
+
+**Known.** Hard's numbers were trained without the limits. Generation 20 is being trained with them, and jet balance has to be measured again on it: in 1v1 the limits cost the rate jet much more than the radius jet. Bots still judge range and angles exactly, know the ground behind a ridge, and see a missile's lock and time to impact as they are. `docs/sims/` still shows generation 19 without the limits.
+
+**Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
+
+**After the review.** The speed brake and the flares are held at least 0.1 s too: bots tapped the brake for one tick at a time, a finer brake than any player has. A bot new to a seat starts with the stick centred, and a bot flying a client's own seat goes through the limits as well.
+
+**Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
+
+## 2026-12-31: Missiles need the lock tone to fire
+
+**Owner.** "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'. The head on 0.5 nm missile trick and things like that should be used to identify potential game engine improvements, not reward bots." Then his pick of four: "Fire only with lock tone".
+
+**The trick.** Generation 19 fires nose to nose inside 0.5 NM at a lock of 8 to 26, with the tone at 35. The missile arrives in about 1.1 s, too soon to turn or flare. It caused 97% of the losses in rate v radius 1v1s, 76% in rate v rate, 55% in radius v radius and 40% in 2v2.
+
+**Decision.** No missile leaves below the tone (`World.ShotBlocker`); on the growl the button does nothing. This ends "you can still fire on the growl" of 2026-12-30, and with it shots past about 3.9 NM, where the lock tops out under the tone. Locks still build from any side. A jet on its burner can still be locked to the tone from ahead.
+
+**Tried** (side branch `bots-tricks`, `tools/Arena/results/tricks`), each against a bot that fires from other distances too:
+- **No lock from dead ahead:** works as well, but takes back part of the any-aspect lock.
+- **A minimum range:** works only at about 3 s of flight, some 1 NM head-on; at 2 s the bot fires from farther out.
+- **A floor of 20 lock:** too low.
+
+**Measured.** `balance 1000` with Hard bots under the controller limits above, the rate jet's share: rate pair v radius pair 48 → 49% (±3, goal 50%), 1v1 36 → 56%. No 1v1 ends before the first pass now (39% before). In the campaign's 2v2s, kills from behind go from 31 to 47% of losses. Easy and Medium already waited for the tone: `plans 4` is the same number for number.
+
+**Not solved.** Hard 1v1s between the two jets are now decided by head-on gun passes: 90% of their gun kills. Generation 19 was bred with the missile trick. A radius jet that comes in 45 to 60 degrees wide and never shoots head-on beat its rate jet about 85 to 15 in trials, so this is for the next generation to learn. A wider gun spread or a shorter reach did little.

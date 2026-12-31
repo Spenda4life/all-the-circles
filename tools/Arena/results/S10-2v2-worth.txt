@@ -1,0 +1,22 @@
+T12@/tmp/w/E0-4v4.txt, 2v2, 3800 matches from 187000: with nothing on 49.1 ±6.8, over all 44.7
+  high                     -8.9 ±3.0 *  OwnHighRate=2000,OwnHighRadius=2000
+  side                     +2.6 ±3.0    OwnSide=6000
+  space/tight              -1.6 ±3.7    OwnSpacing=600
+  space/open               -4.3 ±3.7 *  OwnSpacing=4000
+  commit/near              -1.5 ±3.8    OwnCommit=8000
+  commit/far               +1.5 ±3.7    OwnCommit=20000
+  sort/none                +0.3 ±3.7    TeamSort=1
+  sort/more                +0.4 ±3.7    TeamSort=4
+  choose/none              -2.4 ±3.7    TeamChoose=0
+  choose/more              +4.0 ±3.7 *  TeamChoose=3.5
+  threat/even              +0.3 ±3.0    TeamThreat=1
+  save                     -0.4 ±3.0    TeamSave=0.35
+  help                     +1.9 ±3.0    TeamHelp=0.5
+  busy                     +1.8 ±3.0    TeamBusy=0.6
+  wary                     -1.8 ±3.0    TeamSee=4000,TeamWary=0.15,TeamPrey=0.5
+  angle/none               -3.0 ±3.7    TeamAngle=0
+  angle/more               -1.8 ±3.7    TeamAngle=2.5
+  lockany                  +1.5 ±3.0    TeamLockAny=0.15
+  shots                    -0.2 ±3.0    TeamShots=1
+502 s
+done

@@ -46,11 +46,13 @@ namespace AllTheCircles.Sim
         private float Lane(World w, Aircraft me)
         {
             int n = w.AliveCount(me.Team);
-            return n < 2 ? _tacticOffset / 6000f : 2f * Place(w, me) / (n - 1) - 1f;
+            if (n < 2) return _tacticOffset / 6000f;
+            float wide = BotNumbers.Now.BotFieldAbreast > 0f ? Math.Min(1f, BotNumbers.Now.BotFieldAbreast * (n - 1) * 0.5f / BotNumbers.Now.BotFieldFlank) : 1f; // near enough to help each other
+            return (2f * Place(w, me) / (n - 1) - 1f) * wide;
         }
 
-        /// <summary>Of three or more attackers one in three goes for defenders first and the field second; the others, and any pair, strike.</summary>
-        private static bool Escort(World w, Aircraft me) => w.AliveCount(me.Team) > 2 && Place(w, me) % 3 == 1;
+        /// <summary>From <see cref="BotNumbers.BotFieldEscortFrom"/> attackers on, one in three goes for defenders first and the field second; the others strike.</summary>
+        private static bool Escort(World w, Aircraft me) => w.AliveCount(me.Team) >= BotNumbers.Now.BotFieldEscortFrom && Place(w, me) % 3 == 1;
 
         /// <summary>
         /// The defender worth leaving the field for: any near one for an escort, for a striker only one close by with its nose
@@ -61,17 +63,23 @@ namespace AllTheCircles.Sim
             if (foe == null) { _engaged = false; return null; }
             Vector3 to = me.Position - foe.Position;
             float d = to.Length();
-            bool noseOn = SimMath.Angle(foe.Forward, to) < SimConfig.BotFieldThreatAngle * SimMath.Deg2Rad;
+            bool noseOn = SimMath.Angle(foe.Forward, to) < BotNumbers.Now.BotFieldThreatAngle * SimMath.Deg2Rad;
             bool escort = Escort(w, me);
-            float range = escort ? SimConfig.MergeRange : SimConfig.BotFieldThreat;
+            if (BotNumbers.Now.BotFieldPress > 0f)
+            {
+                // Near the field its bomb comes first, as long as the team's bombs can still finish it; once its own is gone, the defenders.
+                if (me.Bombs == 0) escort = true;
+                else if (!escort && !_engaged && SimMath.Flat(w.Airfield.Position - me.Position).Length() < BotNumbers.Now.BotFieldPress && BombsEnough(w, me)) return null;
+            }
+            float range = escort ? BotNumbers.Now.MergeRange : BotNumbers.Now.BotFieldThreat;
             if (_engaged)
             {
                 bool gone = d > range * 1.3f;
-                bool stale = !escort && w.Time - _engagedAt > SimConfig.BotFieldFight && !noseOn;
+                bool stale = !escort && w.Time - _engagedAt > BotNumbers.Now.BotFieldFight && !noseOn;
                 if (!gone && !stale) return foe;
                 _engaged = false;
                 _pass = Pass.In;
-                if (stale) _ignoreUntil = w.Time + SimConfig.BotFieldFight;
+                if (stale) _ignoreUntil = w.Time + BotNumbers.Now.BotFieldFight;
                 return null;
             }
             // In the dive the field comes first.
@@ -87,7 +95,7 @@ namespace AllTheCircles.Sim
             var leader = me.LeaderId >= 0 ? w.Get(me.LeaderId) : null;
             if (leader == null || !leader.Alive) return true;
             float d = SimMath.Flat(leader.Position - w.Airfield.Position).Length();
-            return _striking = d < SimConfig.BotFieldJoin * (_striking ? 1.5f : 1f);
+            return _striking = d < BotNumbers.Now.BotFieldJoin * (_striking ? 1.5f : 1f);
         }
 
         /// <summary>In to the field, a dive on it with the gun and at the end its bomb, out past it, and round again.</summary>
@@ -104,39 +112,39 @@ namespace AllTheCircles.Sim
                 _low = w.AliveCount(me.Team) < 2 ? _tacticOffset > 0f : Place(w, me) % 2 == 0;
             }
             input.Designated = field.Id + 1;
-            speed = Escort(w, me) ? SimConfig.BotFieldEscortSpeed : SimConfig.BotFieldSpeed;
+            speed = Escort(w, me) ? BotNumbers.Now.BotFieldEscortSpeed : BotNumbers.Now.BotFieldSpeed;
             burner = me.Speed < me.BestTurnSpeed; // out of a slow fight: dry power alone never gets the speed back
             maxG = 6f;
 
             if (_pass == Pass.Out)
             {
-                if (ground < SimConfig.BotFieldTurnBack) return Transit(w, me, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), _low, 0f);
+                if (ground < BotNumbers.Now.BotFieldTurnBack) return Transit(w, me, SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), _low, 0f);
                 _pass = Pass.In;
             }
 
             bool clear = d < WeaponDefs.Lock.Range && ClearLine(w, me.Position, field.AimPoint);
             Vector3 at = default;
-            bool bomb = _pass != Pass.Out && ground < SimConfig.BotFieldDive && WantsBomb(w, me) && Bombing.Impact(w, me, out at, out _);
+            bool bomb = _pass != Pass.Out && ground < BotNumbers.Now.BotFieldDive && WantsBomb(w, me) && Bombing.Impact(w, me, out at, out _);
             Vector3 miss = bomb ? SimMath.Flat(field.Position - at) : Vector3.Zero;
-            if (bomb && miss.Length() < SimConfig.BotFieldBombError) input.FireMissile = true;
+            if (bomb && miss.Length() < BotNumbers.Now.BotFieldBombError) input.FireMissile = true;
             float off = SimMath.Angle(me.Forward, to);
             if (_pass == Pass.In)
             {
-                if (ground < SimConfig.BotFieldDive)
+                if (ground < BotNumbers.Now.BotFieldDive)
                 {
                     if (clear && off < 0.5f) _pass = Pass.Dive;
-                    else if (ground < SimConfig.BotFieldDive * 0.6f) _pass = Pass.Out; // never got the nose on it: go round
+                    else if (ground < BotNumbers.Now.BotFieldDive * 0.6f) _pass = Pass.Out; // never got the nose on it: go round
                 }
             }
             if (_pass == Pass.Dive)
             {
                 Vector3 lead = Gunnery.Aim(me.Position + me.Forward * 8f, me.Velocity, field.AimPoint, Vector3.Zero, Vector3.Zero, out float tof);
-                if (Autopilot.PulloutMargin(w, me) < SimConfig.BotFieldClearance || off > 0.8f) _pass = Pass.Out;
+                if (Autopilot.PulloutMargin(w, me) < BotNumbers.Now.BotFieldClearance || off > 0.8f) _pass = Pass.Out;
                 else
                 {
                     maxG = 9f;
                     _diving = true;
-                    if (bomb && ground < SimConfig.BotFieldBombDive)
+                    if (bomb && ground < BotNumbers.Now.BotFieldBombDive)
                     {
                         _gunOn = 0f;
                         return SimMath.SafeNormalize(to + miss * Math.Min(1f, 600f / Math.Max(miss.Length(), 1f)), way);
@@ -150,14 +158,14 @@ namespace AllTheCircles.Sim
                 }
             }
             // The way in: off to one side until the last few km, and down to the dive's height as it nears.
-            float aside = _lane.Value * SimConfig.BotFieldFlank * SimMath.Clamp01((ground - 5000f) / 8000f);
+            float aside = _lane.Value * BotNumbers.Now.BotFieldFlank * SimMath.Clamp01((ground - 5000f) / 8000f);
             return Transit(w, me, flat + SimMath.Yaw(way, MathF.PI * 0.5f) * aside, _low, ground);
         }
 
         /// <summary>Level flight on the way in or out: a low one under the ground radar where the land allows, a high one down a slope to the dive's height.</summary>
         private static Vector3 Transit(World w, Aircraft me, Vector3 heading, bool low, float left)
         {
-            if (!low) return Autopilot.HoldHeight(w, me, heading, SimConfig.BotFieldHeight + Math.Clamp((left - SimConfig.BotFieldDive) * 0.25f, 0f, 3000f));
+            if (!low) return Autopilot.HoldHeight(w, me, heading, BotNumbers.Now.BotFieldHeight + Math.Clamp((left - BotNumbers.Now.BotFieldDive) * 0.25f, 0f, 3000f));
             return Autopilot.HoldAltitude(w, me, heading, SimConfig.SweepFloor - 300f);
         }
 
@@ -165,9 +173,23 @@ namespace AllTheCircles.Sim
         private static bool WantsBomb(World w, Aircraft me)
         {
             if (me.Bombs <= 0 || me.MissileCooldown > 0f) return false;
+            return Falling(w) < w.Airfield.Health;
+        }
+
+        /// <summary>The damage the bombs now falling on the field will do.</summary>
+        private static float Falling(World w)
+        {
             float coming = 0f;
             foreach (var m in w.Missiles) if (m.Alive && m.IsBomb && m.TargetId == w.Airfield.Id) coming += GroundDefs.Airfield.BombDamage;
-            return coming < w.Airfield.Health;
+            return coming;
+        }
+
+        /// <summary>The bombs its team still carries, with those falling, would destroy what is left of the field.</summary>
+        private static bool BombsEnough(World w, Aircraft me)
+        {
+            int bombs = 0;
+            foreach (var a in w.Aircraft) if (a.Alive && a.Team == me.Team) bombs += a.Bombs;
+            return Falling(w) + bombs * GroundDefs.Airfield.BombDamage >= w.Airfield.Health;
         }
 
         /// <summary>No ground in the way of a shot from here to there.</summary>
@@ -192,7 +214,7 @@ namespace AllTheCircles.Sim
             Aircraft best = null;
             float bestScore = float.MaxValue;
             _lookAt = null;
-            if (w.Airfield.Share < _fieldShare) _alarmUntil = w.Time + SimConfig.BotFieldAlarm;
+            if (w.Airfield.Share < _fieldShare) _alarmUntil = w.Time + BotNumbers.Now.BotFieldAlarm;
             _fieldShare = w.Airfield.Share;
             Aircraft mine = Mine(w, me);
             foreach (var t in w.Aircraft)
@@ -200,21 +222,22 @@ namespace AllTheCircles.Sim
                 if (t.Team == me.Team) continue;
                 if (!t.Alive) { _lastSeen.Remove(t.Id); continue; }
                 bool seen = me.KnownContacts.Contains(t.Id);
-                Vector3 at = t.Position, velocity = t.Velocity;
+                var look = See(w, t.Id);
+                Vector3 at = look.Position, velocity = look.Velocity;
                 if (seen) _lastSeen[t.Id] = (at, velocity, w.Time);
                 else if (!Remembered(w, me, t.Id, out at, out velocity)) continue;
                 Vector3 toField = field - at;
                 float d = Vector3.Distance(me.Position, at);
                 // An old mark counts from further out: it is only a place to look.
-                if (toField.Length() > (seen ? SimConfig.BotFieldLeash : SimConfig.BotFieldLook) && d > SimConfig.VisualRange) continue;
+                if (toField.Length() > (seen ? BotNumbers.Now.BotFieldLeash : BotNumbers.Now.BotFieldLook) && d > SimConfig.VisualRange) continue;
                 float score = d + toField.Length();
                 if (SimMath.Angle(velocity, toField) < 0.5f) score *= 0.7f; // flying at the field
-                if (seen && mine != null && t != mine) score *= SimConfig.BotFieldNotMine;
+                if (seen && mine != null && t != mine) score *= BotNumbers.Now.BotFieldNotMine;
                 if (t.Id == me.LockTargetId) score *= 0.75f;
                 if (!seen) score *= 1.3f;
                 if (score >= bestScore) continue;
                 bestScore = score;
-                best = seen ? t : null;
+                best = seen ? look : null;
                 _lookAt = seen ? null : at + velocity * Math.Min(d / 500f, 40f);
             }
             // The base was just hit and nobody is in sight: they are over it.
@@ -227,7 +250,7 @@ namespace AllTheCircles.Sim
         {
             at = velocity = Vector3.Zero;
             float age = float.MaxValue;
-            if (_lastSeen.TryGetValue(id, out var last) && w.Time - last.Time < SimConfig.BotFieldMemory)
+            if (_lastSeen.TryGetValue(id, out var last) && w.Time - last.Time < BotNumbers.Now.BotFieldMemory)
             {
                 age = w.Time - last.Time;
                 (at, velocity) = (last.Position, SimMath.Flat(last.Velocity));
@@ -235,7 +258,7 @@ namespace AllTheCircles.Sim
             if (w.Sweep[me.Team].TryGetValue(id, out var blip) && w.Time - blip.Time < Math.Min(age, SimConfig.SweepPeriod))
             {
                 age = w.Time - blip.Time;
-                (at, velocity) = (blip.Position + SimMath.Up * SimConfig.BotFieldPostHeight, blip.Heading * SimConfig.BotFieldSpeed);
+                (at, velocity) = (blip.Position + SimMath.Up * BotNumbers.Now.BotFieldPostHeight, blip.Heading * BotNumbers.Now.BotFieldSpeed);
             }
             if (age == float.MaxValue) return false;
             at += velocity * age;
@@ -279,7 +302,7 @@ namespace AllTheCircles.Sim
         {
             Vector3 to = t.Position - me.Position;
             float d = to.Length();
-            if (d < SimConfig.BotFieldGunFight || SimMath.Angle(t.Forward, SimMath.Flat(w.Airfield.Position - t.Position)) > 0.6f
+            if (d < BotNumbers.Now.BotFieldGunFight || SimMath.Angle(t.Forward, SimMath.Flat(w.Airfield.Position - t.Position)) > 0.6f
                 || SimMath.Angle(t.Forward, -to) < 1.4f) return;
             Extending = false;
             _extendUntil = 0f;
@@ -301,14 +324,14 @@ namespace AllTheCircles.Sim
             Vector3 field = SimMath.Flat(w.Airfield.Position), at = SimMath.Flat(me.Position);
             if (target != null || _lookAt is { } place && Vector3.Distance(place, me.Position) > 1500f)
             {
-                speed = SimConfig.BotFieldSpeed; // no faster: it would overshoot the turn after the pass
-                if (target == null) return Autopilot.HoldHeight(w, me, SimMath.Flat(_lookAt.Value) - at, SimConfig.BotFieldPostHeight);
+                speed = BotNumbers.Now.BotFieldSpeed; // no faster: it would overshoot the turn after the pass
+                if (target == null) return Autopilot.HoldHeight(w, me, SimMath.Flat(_lookAt.Value) - at, BotNumbers.Now.BotFieldPostHeight);
                 return Autopilot.HoldAltitude(w, me, SimMath.Flat(target.Position + target.Velocity * 5f) - at, target.Altitude);
             }
-            float reach = SimConfig.BotFieldLookout;
+            float reach = BotNumbers.Now.BotFieldLookout;
             float along = w.Time * speed / reach + 2f * MathF.PI * Place(w, me) / Math.Max(1, w.AliveCount(me.Team));
             Vector3 goal = field + new Vector3(MathF.Sin(along), 0f, MathF.Sin(2f * along) * 0.5f) * reach * 1.3f;
-            return Autopilot.HoldHeight(w, me, goal - at, SimConfig.BotFieldPostHeight);
+            return Autopilot.HoldHeight(w, me, goal - at, BotNumbers.Now.BotFieldPostHeight);
         }
     }
 }

@@ -66,6 +66,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Mobile SAM sites replace the closing ring: trucks spawn at 1:00, drive in and fire real missiles (owner, 2026-12-24, [decisions.md](decisions.md))
 - [x] SAM sites come up at random all over the map, ring by ring, two missiles at a time, each with a radar sweep on the TSD in place of the line of its reach (owner, 2026-12-30, [decisions.md](decisions.md))
 - [x] SAM sites need line of sight, are labelled on the TSD, and say no more on the HUD than "SAM site detected" (owner, 2026-12-29, [decisions.md](decisions.md))
+- [x] A mid-air between the last jets is a draw, so ramming can't win, and flares weigh nothing (owner's asks, 2026-12-30)
 - [x] No draws and no time limit: SAM trucks come up nearer and nearer the middle until a side has won (owner, 2026-12-29, [decisions.md](decisions.md))
 - [x] Fuel cut as a mechanic: the burner costs threat, the SAM ring is the clock, and the HUD shows your own threat (owner, 2026-12-21, [decisions.md](decisions.md)); this retires the two fuel items above and the best-endurance cruise idea (#114)
 - [x] Textbook merge: rear-aspect seekers, mid-air collisions, bots aim to miss (#104, owner); play-test the merge and the circle fight
@@ -146,6 +147,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves; offline and online ([design.md](design.md#free-for-all))
 - [x] Free for all: getting killed respawns you, and the first to 5 kills wins (owner's ask, 2026-12-30)
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
+- [x] Bots limited to what a controller can do, with a reaction delay at every level (owner's ask, 2026-12-31; [decisions.md](decisions.md))
+- [ ] Bots trained under those limits (generation 20), then jet balance measured again: with generation 19's numbers the rate jet wins 33% of 1v1s, 53% before
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
@@ -159,6 +162,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 
 ## Later
 - [x] Balance benchmark (owner's ask 2026-12-22): 3,000 fights set to each kind of circle, scored against 50/50 overall and 80% each, with a picture on every sim report
+- [x] Balance benchmark in 2v2, with position gained and energy spent (owner's ask 2026-12-30)
+- [ ] Give the jets two styles: the radius jet spends early for a quick kill, the rate jet saves energy for a long fight (owner, 2026-12-30)
 - [ ] Meet the balance goals (owner, 2026-12-22; 50/50 overall and 70/30 each, lowered from 80/20): 51% overall, rate jet 64% of two-circle, radius jet 62% of one-circle on the new mountains, since slow bots stay in their turn near high ground (69%, 76%, 38% before that; 50%, 67%, 68% on the old map)
 - [ ] More jets and balance; check whether a rock-paper-scissors comes out of the physics. Measured 2026-12-07 (#21, `jets` mode): no triangle among three airframe variants. Bots now fly to their jet's strength (#52: a faster jet that turns worse slashes, a jet with missiles to spare ripples); still no triangle, the bigger-wing jet dominates (strategy.md, decisions.md). Physics that give speed, fuel and missiles a reason (#58: dry thrust, induced drag, less fuel, longer-burning missiles): none makes a triangle. A turner whose best turn costs (#63: a lower g limit, down to 6 g; slower roll) and an area-ruled speed jet: none either; the edge is wing loading below the corner speed, not the best turn
 - [ ] Rounds: best-of-N
@@ -170,12 +175,21 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
+- [x] Hard bots from the bot campaign (generation 19 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [x] Hard bots: the rate jet beat the radius jet 86 to 14 with the same bot in both, mostly in the head-on gun pass; with generation 19 it wins 56% of 1v1s and 46% of 2v2s
+- [ ] Hard bots' 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it, few by gun
+- [x] Hard attackers bomb the base again: it goes down in 28% of 2v2 rounds and 52% of 4v4 rounds
+- [ ] A lone Hard attacker hardly ever destroys the base (2% of 1v1 rounds; it wins 27%, mostly by shooting the defender down)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)
 - [x] Flares do nothing from 1.5 NM (owner's ask, 2026-12-29)
 - [x] Locks from as far as the jet's own radar sees, 8.1 NM instead of 5.4 (owner's ask, 2026-12-29)
 - [x] A turn beats a missile by the g it needs: small corrections nearly free, only your own turn counts, a late hard break worth the most (owner's ask, 2026-12-29)
+- [x] Staggered missiles are hard to beat: a burst of its own for each, flares that work by how hard you pull, and a build-up that ends when you let go (owner's ask, 2026-12-30); play-test it
+- [x] Lock builds faster the closer you are (owner's ask, 2026-12-30); play-test it
+- [x] Missiles need the lock tone to fire, which ends the point-blank head-on shot on the growl (owner's pick, 2026-12-31); play-test it
+- [x] Long shots only growl: full lock inside 3 NM, less than the tone from 4 NM (owner's ask, 2026-12-30); play-test it
 - [ ] A cue on the HUD that a locked target is beyond the missile's reach: only bots know it today (`Aircraft.LockInRange`)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet
 - [x] The radius jet's wing 5% smaller (owner's ask, 2026-12-29); in 0.8.0
@@ -187,6 +201,8 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)
 - [x] The gentle auto aim: the gun locks on from close behind and bends its rounds up to 1.5° (owner's pick, 2026-12-30); not yet flown by him
 - [x] One gun: a round does the same damage at any distance, and the cone it leaves in does the rest; the auto aim draws the cone in (owner's ask, 2026-12-30); not yet flown by him
+- [x] 25 gun hits to kill again, with an auto aim that locks on twice as fast into a tighter cone (owner's pick, 2026-12-30); not yet flown by him
+- [x] Missiles seen on the wings, and a launch with a drop, a flash and a burst of smoke (owner's ask, 2026-12-30); not yet flown by him
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

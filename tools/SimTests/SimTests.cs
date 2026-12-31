@@ -118,7 +118,12 @@ namespace AllTheCircles.Tests
 
         public static Missile Fire(World w, Aircraft shooter, FixedPilot pilot, Aircraft target)
         {
+            // Past 4 NM there is no tone in a match, so no shot (owner, 2026-12-31): the tests of how far a missile flies get theirs lower.
+            var k = WeaponDefs.Lock;
+            float tone = k.Tone;
+            k.Tone = Math.Min(tone, World.LockTop(Vector3.Distance(shooter.Position, target.Position)) - 1f);
             try { LockAndFire(w, shooter, pilot, target); } catch (FiredException) { }
+            finally { k.Tone = tone; }
             return w.Missiles.FirstOrDefault();
         }
     }
@@ -719,7 +724,7 @@ namespace AllTheCircles.Tests
                 });
             }
             finally { (g.SpreadRadians, g.TightSpread) = (spread, tight); }
-            Assert.That(hits, Is.InRange(10, 11), "ten kill, and a dead jet takes no more");
+            Assert.That(hits, Is.InRange(25, 26), "25 kill, and a dead jet takes no more");
             Assert.That(them.Alive, Is.False);
         }
 
@@ -1389,17 +1394,17 @@ namespace AllTheCircles.Tests
         }
 
         [Test]
-        public void FlaresAndBombsStillWeigh()
+        public void FlaresWeighNothingAndBombsStillWeigh()
         {
             var w = new World(1);
             var a = T.Jet(w, 0, new Vector3(0, 4000f, 0), SimMath.Forward, 220f, new FixedPilot());
             float before = a.Body.Mass;
             a.Flares -= 10;
             a.UpdateStores();
-            Assert.That(before - a.Body.Mass, Is.EqualTo(10 * WeaponDefs.Flare.Mass).Within(0.01f));
+            Assert.That(before - a.Body.Mass, Is.EqualTo(0f));
             a.Bombs = 1;
             a.UpdateStores();
-            Assert.That(a.Body.StoresMass, Is.EqualTo(WeaponDefs.Bomb.LaunchMass + a.Flares * WeaponDefs.Flare.Mass).Within(0.01f));
+            Assert.That(a.Body.StoresMass, Is.EqualTo(WeaponDefs.Bomb.LaunchMass));
             Assert.That(a.Body.StoresDrag, Is.EqualTo(WeaponDefs.Bomb.RailDrag));
         }
     }

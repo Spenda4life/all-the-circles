@@ -121,7 +121,7 @@ namespace AllTheCircles.Tests
             Assert.That(BurnsWithANoseOnIt(2), Is.False, "the burner would hand their lock more heat");
         }
 
-        /// <summary>The game's own 1v1s, rate jet against radius jet: seconds each flies with the limiter off, and how many first turns go two-circle.</summary>
+        /// <summary>The game's own 1v1s, rate jet against radius jet: seconds each flies with the limiter off (but for shaking off a missile, which every jet does), and how many first turns go two-circle.</summary>
         static (float Rate, float Radius, int Two, int One) Matches(bool ownCircle)
         {
             float rate = 0f, radius = 0f;
@@ -142,7 +142,7 @@ namespace AllTheCircles.Tests
                     w.Events.Clear();
                     Aircraft a = w.Aircraft[0], b = w.Aircraft[1];
                     foreach (var x in w.Aircraft)
-                        if (x.Input.OverPull) { if (x.Type == AircraftType.RateJet) rate += SimConfig.Dt; else radius += SimConfig.Dt; }
+                        if (x.Input.OverPull && !x.Input.Flares) { if (x.Type == AircraftType.RateJet) rate += SimConfig.Dt; else radius += SimConfig.Dt; }
                     Vector3 gap = b.Position - a.Position;
                     float closing = -Vector3.Dot(b.Velocity - a.Velocity, gap);
                     if (passed < 0f && closingWas > 0f && closing <= 0f && gap.Length() < 1500f) passed = w.Time;
