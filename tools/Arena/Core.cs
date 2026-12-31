@@ -144,7 +144,7 @@ namespace AllTheCircles.Arena
             LeftShare = Env("ARENA_LEFT", 0f);
         // Owner, 2026-12-30: time offensive against defensive counts in training. A fight all offensive is worth this much more, one all defensive as much less.
         private static readonly float PosWorth = Env("ARENA_POS", 0f);
-        // Two-circle position gains (PositionGains), theirs off ours, 3 more counting as half: all of them ours is worth this much. The rate jet's way to fight (Michael's 70 of 100 in two-circle turns); 1v1 only.
+        // Two-circle position gains that held 3 s (PositionGains), theirs off ours, 3 more counting as half: all of them ours is worth this much. The rate jet's way to fight (Michael's 70 of 100 in two-circle turns); rate jets v radius jets only.
         internal static readonly float TwoWorth = Env("ARENA_TWO", 0f);
         public int[] Two = new int[2];
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
@@ -228,17 +228,22 @@ namespace AllTheCircles.Arena
             var r = new Result();
             var from = new Dictionary<(int, int), float>();
             static float Tail(World w, int me, int t) => SimMath.Angle(w.Get(t).Forward, w.Get(t).Position - w.Get(me).Position);
-            var circles = Result.TwoWorth > 0f && b.Size == 1 && b.J0 != b.J1 ? new PositionGains() : null; bool met = false;
+            var circles = Result.TwoWorth > 0f && b.J0 >= 0 && b.J1 >= 0 && b.J0 != b.J1
+                ? (from x in w.Aircraft from y in w.Aircraft where x.Team == 0 && y.Team == 1 select (Jets: new[] { x, y }, Gains: new PositionGains())).ToArray() : null;
+            bool met = false;
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
-                if (circles != null && w.Aircraft[0].Alive && w.Aircraft[1].Alive)
+                if (circles != null)
                 {
-                    var gap = w.Aircraft[1].Position - w.Aircraft[0].Position;
-                    met |= gap.Length() < 1500f && System.Numerics.Vector3.Dot(gap, w.Aircraft[1].Velocity - w.Aircraft[0].Velocity) > 0f;
-                    int had = circles.Gains.Count;
-                    if (met) circles.Tick(w.Time, new[] { w.Aircraft[0], w.Aircraft[1] });
-                    if (circles.Gains.Count > had && circles.Gains[^1].Kind == 1) r.Two[w.Aircraft[circles.Gains[^1].Jet].Team]++;
+                    foreach (var c in circles)
+                    {
+                        var gap = c.Jets[1].Position - c.Jets[0].Position;
+                        met |= gap.Length() < 1500f && System.Numerics.Vector3.Dot(gap, c.Jets[1].Velocity - c.Jets[0].Velocity) > 0f;
+                        if (met && c.Jets[0].Alive && c.Jets[1].Alive) c.Gains.Tick(w.Time, c.Jets);
+                    }
+                    foreach (var e in w.Events) if (e.Type == SimEventType.Kill)
+                        foreach (var c in circles) if (c.Jets[0].Id == e.TargetId || c.Jets[1].Id == e.TargetId) c.Gains.Dead(w.Time, c.Jets[0].Alive ? 0 : c.Jets[1].Alive ? 1 : -1);
                 }
                 each?.Invoke(w);
                 if (w.Ticks % Look == 0) Position(w, r);
@@ -262,6 +267,7 @@ namespace AllTheCircles.Arena
                 w.Events.Clear();
                 if (hash && w.Ticks % 60 == 0) foreach (var a in w.Aircraft) r.Hash = (r.Hash ^ BitConverter.SingleToUInt32Bits(a.Position.X) ^ ((ulong)BitConverter.SingleToUInt32Bits(a.Position.Y) << 20)) * 1099511628211UL;
             }
+            if (circles != null) foreach (var c in circles) for (int x = 0; x < c.Gains.Gains.Count; x++) if (c.Gains.Gains[x].Kind == 1 && c.Gains.Held[x] >= 3f) r.Two[c.Jets[c.Gains.Gains[x].Jet].Team]++;
             r.Winner = w.Winner; r.Time = w.Time; r.Size = b.Size;
             foreach (var a in w.Aircraft) if (a.Alive) r.Left[a.Team]++;
             return r;

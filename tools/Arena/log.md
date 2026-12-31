@@ -667,3 +667,19 @@ Game harness 1v1, rate jet's wins / two-circle / one-circle. By hand, 120 fights
 Arena, 80 fights a foe, SAM endings 0.15, start / round 1 / round 2: G20 91 / 84 / 80, G19 89 / 84 / 85, G18 79 / 87 / 86, G17 73 / 77 / 90, G15 31 / 69 / 79, G14 37 / 81 / 67, G13n 94 / 62 / 90, G11 83 / 64 / 92, S9 89 / 85 / 89; mean 73.9 / 76.8 / 84.2. Not flown again: the other generations with round 2.
 Round 1 v z-aim2, 200 fights: kills by gun 43:53 to 103:15, SAM endings 41 to 5. Teams: no T number changed.
 **Only for the trial's jets.** On today's (FastTurnDrag 0, 120 fights): v z-aim2 47.0 to 40.6, G20 82.7 to 76.9, G15 39.7 to 55.2 (each about +-8).
+
+## The rate pair that spends energy, 2v2: many more wins, two-circle gains hardly moved (tuned/Y22-trx2.txt, bots-fast-drag, 2026-12-31)
+For the balance thread: the trial's jets with radius WingArea x 1.1 (that change is not on this branch). Start Y22-T21-drag, whose TRX was RX's numbers of Y22. Game harness 2v2, rate pair's wins / two-circle / one-circle, then two / one of the gains that held 3 s.
+- RX's new numbers (Y22-two2) carried over as they are: 68 / 46 / 31, start 54 / 54 / 33 (200 fights, 800001). Each part back to the old one (160): guns 50 / 56 / 28, threat 65 / 53 / 28, energy 69 / 47 / 39, geometry 74 / 49 / 33, planning 71 / 48 / 32. So the gun numbers win, and the new threat weights cost turning. WEnergy alone 5: 45 / 57 / 32, 3: 43 / 51 / 32.
+- Round 1 (20 minutes, ARENA_TWO 0.5, which now counts gains held 3 s, in teams too), v the start's radius pair and G20's and G17's: 73 / 51 / 31 and 71 / 50 / 28 on two fresh sets.
+- Round 2 (14 minutes, ARENA_TWO 2: gains count more than wins in it) = Y22-trx2:
+
+| Radius pair | fights | start | Y22-trx2 |
+|---|---|---|---|
+| Y22-T21-drag | 200 | 52 ±7 / 57 / 34, held 59 / 33 | 85 ±5 / 56 / 26, held 56 / 26 |
+| G20 | 160 | 54 ±8 / 45 / 32, held 44 / 26 | 81 ±6 / 57 / 41, held 59 / 42 |
+| G17 | 160 | 58 ±8 / 49 / 34, held 52 / 32 | 77 ±7 / 59 / 31, held 59 / 32 |
+| G19 (never trained on) | 160 | 56 ±8 / 63 / 28, held 62 / 26 | 84 ±6 / 58 / 31, held 60 / 29 |
+
+Two-circle, held 3 s, mean of the four: 54 to 58 (each about +-4 to 7): not proven, only steadier between pairs. No way to 70.
+How it wins (Arena, 120 fights v the start's radius pair): kills from behind 145:26 (start 77:71), nose to nose 1:1, by gun 106:2. **But 33 radius jets fall to the SAM sites (start 1), 4 rate jets.** Not looked into: whether it keeps away until they fire. Not flown on other wings.
