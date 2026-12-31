@@ -339,3 +339,4 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
   against G18 (twice), C2, G17, G16, G15, G13n, S10, S9, S6. 2v2, all rate jets, 400 fresh matches each (blocks 4,220,000 up): v G18 64.4 ±4.6, v newguns-c2 59.8 ±4.5; 4v4, 100 each: v G18 61 ±10, v newguns-c2 69 ±7.
   Against itself 2v2, 200: 4 collisions a side, 2 jets into the ground. 1v1 and the other layers untouched.
   A lead, not proven (120 matches each, v G18, without the T layer / with it): TXX 55 / 47, TXR 58 / 46, TRX 50 / 56 (+-9). So the 1v1 lines may be the better start in TXX and TXR too.
+  newguns-t2 v every earlier generation, 2v2 all rate jets, 60 matches each (blocks 4,231,000 up): mean 86.4, C2's 80.3. The four where it was under C2 flown again, 240 each, this / C2: Gen1 95.0 / 92.5, S3 96.3 / 92.1, S4 94.6 / 95.0, S7 95.0 / 95.0: none under.
