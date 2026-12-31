@@ -158,6 +158,7 @@ static partial class BalanceRun
         var m = new Match { Seats = jets.Select(j => new Seat { Jet = j.Type == AircraftType.RateJet ? 0 : 1, Team = j.Team }).ToArray() };
         int Jet(Aircraft a) => a.Type == AircraftType.RateJet ? 0 : 1;
         var pairs = (from a in jets from b in jets where a.Team == 0 && b.Team == 1 select (Jets: new[] { a, b }, Position: new PositionGains())).ToArray();
+        var traces = pairs.Select(_ => new List<float[]>()).ToArray();
         bool[] closing = new bool[pairs.Length], gone = new bool[pairs.Length];
         while (w.State == MatchState.Running)
         {
@@ -183,8 +184,9 @@ static partial class BalanceRun
                 closing[k] = now;
                 if (m.Pass < 0f) continue;
                 int had = pairs[k].Position.Gains.Count;
+                if (TraceOut != null) TraceTick(w, traces[k], p, Jet);
                 pairs[k].Position.Tick(w.Time, p);
-                if (pairs[k].Position.Gains.Count > had) { var g = pairs[k].Position.Gains[^1]; m.Gains.Add((Jet(p[g.Jet]), Jet(p[1 - g.Jet]), g)); }
+                if (pairs[k].Position.Gains.Count > had) { var g = pairs[k].Position.Gains[^1]; if (TraceOut != null) TraceGain(traces[k], p, g, Jet); m.Gains.Add((Jet(p[g.Jet]), Jet(p[1 - g.Jet]), g)); }
             }
             if (m.Pass < 0f) continue;
             for (int i = 0; i < jets.Length; i++)
@@ -202,5 +204,30 @@ static partial class BalanceRun
         }
         m.Winner = w.Winner; m.Length = w.Time;
         return m;
+    }
+
+    // Trace: how a position gain came about. One line a gain: rate jet's numbers then the radius jet's, over the rise (from when the lead changed hands, 20 s at most).
+    static readonly string TraceOut = Environment.GetEnvironmentVariable("TRACE_GAINS");
+    static readonly object TraceLock = new object();
+    static void TraceTick(World w, List<float[]> t, Aircraft[] p, Func<Aircraft, int> jet)
+    {
+        if (w.Ticks % 15 != 0 || jet(p[0]) == jet(p[1])) return;
+        var r = jet(p[0]) == 0 ? p[0] : p[1]; var x = jet(p[0]) == 0 ? p[1] : p[0];
+        float Turn(Aircraft a) => Vector3.Cross(a.Velocity, a.Acceleration).Length() / Math.Max(a.Velocity.LengthSquared(), 1f) * SimMath.Rad2Deg;
+        float Yaw(Aircraft a) => Vector3.Cross(a.Velocity, a.Acceleration).Y / Math.Max(a.Velocity.LengthSquared(), 1f) * SimMath.Rad2Deg;
+        float offR = SimMath.Angle(r.Forward, x.Position - r.Position) * SimMath.Rad2Deg, offX = SimMath.Angle(x.Forward, r.Position - x.Position) * SimMath.Rad2Deg;
+        float lead = offX - offR;
+        if (t.Count > 0 && t[^1][0] * lead <= 0f) t.Clear();
+        t.Add(new[] { lead, r.Speed, x.Speed, Turn(r), Turn(x), Yaw(r) * Yaw(x), r.Position.Y, x.Position.Y, Vector3.Distance(r.Position, x.Position), offR, offX, r.Body.G, x.Body.G, r.Body.Alpha * SimMath.Rad2Deg, x.Body.Alpha * SimMath.Rad2Deg });
+        if (t.Count > 80) t.RemoveAt(0);
+    }
+    static void TraceGain(List<float[]> t, Aircraft[] p, PositionGains.Gain g, Func<Aircraft, int> jet)
+    {
+        if (t.Count == 0) return;
+        float Avg(int i) => t.Average(x => x[i]);
+        var v = new List<float> { jet(p[g.Jet]), g.Kind, g.Overturn ? 1 : 0, t.Count / 4f };
+        for (int i = 1; i < 15; i++) if (i != 5) v.Add(Avg(i));
+        v.Add(t[^1][8]); v.Add(t[^1][9]); v.Add(t[^1][10]); v.Add(t[0][8]); v.Add(t.Average(x => MathF.Abs(x[8] < 3000f ? 1f : 0f)));
+        lock (TraceLock) File.AppendAllText(TraceOut, string.Join("\t", v.Select(x => x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))) + "\n");
     }
 }
