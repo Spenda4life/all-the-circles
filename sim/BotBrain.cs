@@ -224,6 +224,7 @@ namespace AllTheCircles.Sim
             _onto = target?.Id ?? -1;
             if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             BotNumbers.Now = _against ?? _numbers;
+            if (BotNumbers.Now.Tail != null && OnTail(me, target)) BotNumbers.Now = BotNumbers.Now.Tail;
             _level = BotNumbers.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -352,6 +353,7 @@ namespace AllTheCircles.Sim
             {
                 if (jet == me || !jet.Alive) continue;
                 var o = _looks && _numbers.EyesDodge > 0f ? _eyes.Of(jet) : jet;
+                if (o.Team == me.Team && BotNumbers.Now.TeamDodgeMiss > 0f && Dodge(me, o, BotNumbers.Now.TeamDodgeMiss, hand, ref soonest, out Vector3 way)) { push = way; continue; }
                 if (late && o.Team != me.Team) { if (Dodge(me, o, room, hand, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
@@ -712,6 +714,14 @@ namespace AllTheCircles.Sim
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (BotNumbers.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, BotNumbers.Now, out Vector3 turn, out bool pulls, out bool holds))
+            {
+                if (BotNumbers.Now.MergeSoft > 0f) { _ahead.Guide = turn; return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG); }
+                burner = holds || me.Speed < best * BotNumbers.Now.BurnBelow; speed = burner ? 1000f : best * 1.05f;
+                maxG = holds ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : me.Body.Fbw.MaxG;
+                Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
+                return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
+            }
             if (BotNumbers.Now.PassAngle > 0f && me.Speed > best * BotNumbers.Now.PassFast && closing > BotNumbers.Now.PassClose && d < BotNumbers.Now.PassFrom && d > BotNumbers.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (BotNumbers.Now.PassSpeed > 0f) { speed = best * BotNumbers.Now.PassSpeed; burner = me.Speed < speed; }
@@ -723,7 +733,7 @@ namespace AllTheCircles.Sim
                 float a = BotNumbers.Now.PassAngle * SimMath.Deg2Rad;
                 return SimMath.SafeNormalize(dir * MathF.Cos(a) + off * MathF.Sin(a), dir);
             }
-            if (d < BotNumbers.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            if (d < BotNumbers.Now.PlanBehind && offNose < 1.57f && SimMath.Angle(target.Forward, -dir) > 1.57f || d < BotNumbers.Now.PlanRange && PlansNow(me, target, dir, offNose)) return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
 
             bool ownCircle = Style.Tactics && Style.OwnCircle && (edge.Rate || edge.Tight);
             if (ownCircle && OwnCircle(w, me, target, edge, d, dir, closing, offNose, nearShot, ref speed, ref burner, ref maxG, out Vector3 own)) return own;
@@ -841,6 +851,17 @@ namespace AllTheCircles.Sim
         /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
         {
+            Vector3 want = Chosen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+            var c = BotNumbers.Now;
+            if (c.CloseTime <= 0f || d > c.CloseFar || me.Speed < me.BestTurnSpeed * c.CloseSlow || SimMath.Angle(target.Forward, -dir) < 1.57f || SimMath.Angle(me.Forward, dir) > 1.57f) return want;
+            float closing = Vector3.Dot(me.Velocity - target.Velocity, dir);
+            if (closing < Math.Max(c.CloseLeast, (d - c.CloseAt) / c.CloseTime)) return want;
+            _brake = true; burner = false; speed = me.BestTurnSpeed * c.CloseSlow;
+            return c.CloseUp == 0f || d < 250f ? want : SimMath.SafeNormalize(want + new Vector3(0f, c.CloseUp, 0f), want);
+        }
+
+        private Vector3 Chosen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
+        {
             var c = BotNumbers.Now;
             SeeOthers(w, me, target);
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
@@ -859,6 +880,7 @@ namespace AllTheCircles.Sim
                 Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
+            if (Foresight.Spin(mv) != 0) want = Foresight.Rolled(me.Up, f, Foresight.Spin(mv), c);
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 
