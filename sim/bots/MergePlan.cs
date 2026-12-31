@@ -34,6 +34,8 @@ namespace AllTheCircles.Sim
         private Plan _plan; private bool _turning; private float _mergeNext, _mergeSince = -100f, _mergeMet = -1f; private int _mergeFoe = -1; private bool _merging;
         /// <summary>The merge plan's way, for the next <see cref="Pick"/>; zero: none.</summary>
         public Vector3 Guide;
+        /// <summary>Back in after flying out (Reattack.cs): every pass from here on is planned, whatever MergeAfter says.</summary>
+        public bool Again;
         private readonly Ghost[][] _runs = { new Ghost[64], new Ghost[64] };
 
         /// <summary>Whether a merge is on, and if so the way to fly it.</summary>
@@ -44,7 +46,7 @@ namespace AllTheCircles.Sim
             float a = SimMath.Angle(me.Forward, dir), b = SimMath.Angle(foe.Forward, -dir), closing = Vector3.Dot(me.Velocity - foe.Velocity, dir);
             if (_mergeFoe != foe.Id) { _merging = false; _mergeFoe = foe.Id; _mergeMet = -1f; }
             if (_mergeMet < 0f && d < 1500f) _mergeMet = w.Time;
-            if (c.MergeAfter > 0f && (_mergeMet < 0f || w.Time - _mergeMet < c.MergeAfter)) return false;
+            if (c.MergeAfter > 0f && !Again && (_mergeMet < 0f || w.Time - _mergeMet < c.MergeAfter)) return false;
             bool nose = a < 1.2f && b < c.MergeBehind * SimMath.Deg2Rad && closing > 100f && d < c.MergeFrom;
             if (!_merging)
             {

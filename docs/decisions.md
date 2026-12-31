@@ -2982,5 +2982,6 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **Drag due to lift that grows with Mach⁴** (`Airframe.FastTurnDrag`). The air over a wing that lifts hard passes the speed of sound well before the jet does, and the shock costs drag. It leaves slow turns, acceleration and top speed alone. More `InducedDrag` would make slow turns dear too, and less thrust would undo what the owner picked for each jet.
 - **0.05 for the rate jet, 1.0 for the radius jet.** Seven pairs were flown in 2v2 with two generations of bots. 0.08 or more on the rate jet lost it most fights with today's Hard bots. The radius jet pays far more: it is meant to spend its speed early, the rate jet to stay fast.
 - **The bots' look ahead counts it** (`JetSense`), so they see what a pull costs, as before.
+- **The Hard bots here are retrained on it** (branch `bots-fast-drag`, `tuned/Y22-T21-drag.txt`). Rate pair v radius pair in 2v2, 1,000 fights, benchmark seeds, wins / two-circle / one-circle: generation 20 49 / 39 / 48, these 67 / 62 / 33 (goals 50 / 70 / 30). Most of that is the bots: with them and no extra drag it is 76 / 62 / 41 (400 fights). 0.1 on the rate jet gives 54 / 52 / 31, 0.15 gives 41 / 37 / 33 (400 each).
 
 Protocol 73, replay 55: both ends must fly the same jet.

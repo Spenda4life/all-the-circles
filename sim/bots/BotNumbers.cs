@@ -29,6 +29,7 @@ namespace AllTheCircles.Sim
         public Arms Rate = new Arms(), Radius = new Arms();
 
         public float MergeRange = SimConfig.MergeRange;
+        public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
         public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
         public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
@@ -196,6 +197,7 @@ namespace AllTheCircles.Sim
         public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
         public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
         public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
+        public float ThreatWide = 0f, ThreatFar = 0f; // the same two for their gun on us: how far off its lead (deg) counts half, and from what range (m); 0: as ours
         public float GunWide = 6f;        // deg off the lead at which a gun counts half
         public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn
         public float LagTime = 0.8f, YoYo = 0.6f;

@@ -225,7 +225,7 @@ namespace AllTheCircles.Sim
         private float _next;
         private int _foe = -1;
         /// <summary>The next look starts from nothing.</summary>
-        public void Forget() { _foe = -1; _next = 0f; }
+        public void Forget() { _foe = _mergeFoe = -1; _next = 0f; }
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="BotNumbers.PlanEvery"/> s.</summary>
@@ -385,7 +385,7 @@ namespace AllTheCircles.Sim
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c));
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
@@ -398,12 +398,13 @@ namespace AllTheCircles.Sim
             return v;
         }
 
-        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c)
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c, bool threat = false)
         {
+            float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
-            float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (c.GunWide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((c.GunFar - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((c.GunFar - d) / (c.GunFar - 152f))) / (1f + off * off);
+            float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
+            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
         }
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>
