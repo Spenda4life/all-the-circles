@@ -42,6 +42,13 @@ static partial class BalanceRun
             return (100 * p, 196 * Math.Sqrt(per.Sum(x => Math.Pow(x.Y - p * x.N, 2))) / total, (int)total);
         }
         var two = Gains(1); var one = Gains(-1);
+        if (args.Contains("raw")) // counts, to add up over many pilots: rate wins, decided, then rate's and all gains in two and one circle, and the same held 3 s, seconds after the first pass
+        {
+            (int, int) N(int kind) { var g = m.SelectMany(x => x.Gains).Where(g => g.By != g.On && g.Gain.Kind == kind).ToArray(); return (g.Count(x => x.By == 0), g.Length); }
+            (int, int) L(int kind) { var g = m.SelectMany(x => x.Lasting).Where(x => x.Kind == kind && x.Held >= 3f).ToArray(); return (g.Count(x => x.By == 0), g.Length); }
+            Console.WriteLine($"RAW {decided.Count(x => x.Won(0))} {decided.Length} {N(1).Item1} {N(1).Item2} {N(-1).Item1} {N(-1).Item2} {L(1).Item1} {L(1).Item2} {L(-1).Item1} {L(-1).Item2} {m.Sum(x => (int)x.Length)} {m.SelectMany(x => x.Kills).Count(k => k.Gun)} {m.SelectMany(x => x.Kills).Count()}");
+            return 0;
+        }
         double miss = Math.Sqrt((Math.Pow(win.P - 50, 2) + Math.Pow(two.P - 70, 2) + Math.Pow(one.P - 30, 2)) / 3);
         double Lasting(int kind) { var g = m.SelectMany(x => x.Lasting).Where(x => x.Kind == kind && x.Held >= 3f).ToArray(); return 100.0 * g.Count(x => x.By == 0) / Math.Max(g.Length, 1); }
         double two3 = Lasting(1), one3 = Lasting(-1);
