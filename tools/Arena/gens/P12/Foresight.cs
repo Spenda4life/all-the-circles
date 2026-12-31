@@ -223,7 +223,7 @@ namespace AllTheCircles.Gens.P12
             for (int i = 0; i < Moves; i++)
             {
                 Direct((Move)i, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, foe.Position, foe.Velocity, foe.Acceleration, to, c, me.Body.Fbw.MaxG, out Vector3 want, out _, out _, out _);
-                _way[i] = value * SimMath.Clamp(Vector3.Cross(f, want).Y * 1.5f, -1f, 1f);
+                _way[i] = value * SimMath.Clamp(Vector3.Cross(f, want).Y * 1.5f, -1f, 1f) + (Guide != Vector3.Zero ? c.MergeSoft * Vector3.Dot(SimMath.SafeNormalize(want, f), Guide) : 0f);
             }
         }
 
@@ -248,8 +248,9 @@ namespace AllTheCircles.Gens.P12
             // Every move against an enemy that goes on as it is, then the promising ones against one that turns to fight.
             bool brake = c.PlanBrake > 0f && m0.Speed > m0.Best * c.PlanBrake;
             LookAll(w, m0, f0, AllMoves, brake ? Moves : Plain, _path, c, ground, _calm);
-            bool ways = c.WStay != 0f || c.WCircle != 0f;
+            bool ways = c.WStay != 0f || c.WCircle != 0f || Guide != Vector3.Zero;
             if (ways) Ways(me, foe, c);
+            Guide = Vector3.Zero;
             for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (IsOver((Move)i) && !mayOver || i >= Plain && !brake) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             int deep = Math.Min((mayOver ? Plain : (int)Move.OverLead) + (brake ? Moves - Plain : 0), (int)c.PlanDeep);

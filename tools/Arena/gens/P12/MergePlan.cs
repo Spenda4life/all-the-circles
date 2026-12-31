@@ -16,6 +16,7 @@ namespace AllTheCircles.Gens.P12
         public float MergeNear = 2000f;   // m: angles count half this far away
         public float MergeGun = 1f, MergeThreat = 2f, MergeMute = 60f; // what a gun on them, and theirs on us, is worth; ours counts for nothing nose to nose inside MergeMute deg
         public float MergeEnergy = 0.2f, MergeSpeed = 0.5f, MergeWant = 0.8f; // ending with more height and speed than they; ending slower than MergeWant x best turn speed
+        public float MergeSoft = 0f;      // 0: the plan is flown as it is; else what a move of the look ahead along the plan is worth: the plan guides, the look ahead still takes shots and dodges guns
         public float MergeWary = 0.5f, MergeKeep = 0.03f;
     }
 
@@ -29,6 +30,8 @@ namespace AllTheCircles.Gens.P12
         private struct Plan { public int In; public float Lead; public Vector3 N; public int Way; public float Tilt; public bool Hold; }
         private static readonly float[] Tilts = { -0.45f, 0.1f, 0.6f, 1.1f };
         private Plan _plan; private bool _turning; private float _mergeNext, _mergeSince = -100f; private int _mergeFoe = -1; private bool _merging;
+        /// <summary>The merge plan's way, for the next <see cref="Pick"/>; zero: none.</summary>
+        public Vector3 Guide;
         private readonly Ghost[][] _runs = { new Ghost[64], new Ghost[64] };
 
         /// <summary>Whether a merge is on, and if so the way to fly it.</summary>
