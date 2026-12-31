@@ -427,8 +427,8 @@ void light() {
     DIFFUSE_LIGHT += to * LIGHT_COLOR / PI;
     if (gloss > 0.0) {
         vec3 hv = normalize(LIGHT + VIEW);
-        float nh = max(dot(NORMAL, hv), 0.0), a = gloss * gloss, k = nh * nh * (a * a - 1.0) + 1.0;
-        float fr = 0.02 + 0.98 * pow(1.0 - max(dot(VIEW, hv), 0.0), 5.0);
+        float nh = clamp(dot(NORMAL, hv), 0.0, 1.0), a = gloss * gloss, k = max(nh * nh * (a * a - 1.0) + 1.0, 1e-4);
+        float fr = 0.02 + 0.98 * pow(1.0 - clamp(dot(VIEW, hv), 0.0, 1.0), 5.0);
         SPECULAR_LIGHT += min(a * a / (PI * k * k), 60.0) * fr * 0.25 * to * LIGHT_COLOR / PI;
     }
 }
