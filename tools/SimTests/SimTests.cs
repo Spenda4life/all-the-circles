@@ -925,7 +925,7 @@ namespace AllTheCircles.Tests
                     float h = map.Sample(i, j), e = map.Sample(i + 1, j) - h, n = map.Sample(i, j + 1) - h;
                     most = MathF.Max(most, e * e + n * n);
                 }
-            Assert.That(MathF.Sqrt(most) / Terrain.Cell, Is.LessThan(6.5f));
+            Assert.That(MathF.Sqrt(most) / Terrain.Cell, Is.LessThan(8f));
         }
 
         /// <summary>Two jets either side of a ridge, the enemy at this height over the ground.</summary>

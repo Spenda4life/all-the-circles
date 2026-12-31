@@ -138,7 +138,7 @@ namespace AllTheCircles.Sim.Net
             a.Body.Rotation = Rotation;
             a.Body.Rates = Rates;
             a.Acceleration = Acceleration;
-            a.Clearance = Position.Y - w.Under(Position);
+            a.Clearance = Position.Y - w.Surface(Position);
         }
     }
 

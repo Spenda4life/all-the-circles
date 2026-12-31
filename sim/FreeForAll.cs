@@ -28,7 +28,7 @@ namespace AllTheCircles.Sim
         {
             var (position, forward) = RespawnPlace(a);
             a.Renew(position, forward, SimConfig.SpawnSpeed);
-            a.Clearance = position.Y - Under(position);
+            a.Clearance = position.Y - Surface(position);
             foreach (var blips in Sweep) blips.Remove(a.Id); // the old jet's
             foreach (var b in Aircraft)
             {

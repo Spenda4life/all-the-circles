@@ -20,8 +20,8 @@ namespace AllTheCircles.Game
         public static readonly Vector3 SunDirection = new Vector3(-0.45f, 0.62f, -0.64f).Normalized(); // towards the sun
 
         private MeshInstance3D _ground, _sea;
-        private readonly GorgeView _gorges = new GorgeView { Name = "Gorges" };
-        private NoiseTexture2D _detail; // the noise every ground, rock and waterfall texture is made of
+        private readonly WaterfallView _falls = new WaterfallView { Name = "Falls" };
+        private NoiseTexture2D _detail; // the noise the ground's and the waterfall's textures are made of
         private ShaderMaterial _streakMaterial, _groundMaterial;
 
         public const float CloudBase = 2300f, CloudTop = 3300f;
@@ -43,11 +43,9 @@ namespace AllTheCircles.Game
         {
             Terrain = terrain;
             _groundMaterial.SetShaderParameter("heights", Heights(terrain));
-            _groundMaterial.SetShaderParameter("origin", GorgeView.Origin(terrain));
-            var (mouths, sizes) = GorgeView.Mouths(terrain);
-            _groundMaterial.SetShaderParameter("mouth_count", mouths.Length);
-            if (mouths.Length > 0) { _groundMaterial.SetShaderParameter("mouths", mouths); _groundMaterial.SetShaderParameter("mouth_sizes", sizes); }
-            _gorges.Show(terrain, Heights(terrain), _detail);
+            // Half a cell on: a texture's samples sit in the middle of its texels, the height grid's on whole cells.
+            _groundMaterial.SetShaderParameter("origin", new Vector2(terrain.OriginI + 0.5f, terrain.OriginJ + 0.5f) * Terrain.Cell);
+            _falls.Show(terrain, _detail);
             _groundMaterial.SetShaderParameter("field", field == null ? Vector4.Zero : new Vector4(field.Position.X, field.Position.Z, Mathf.Sin(field.Heading), Mathf.Cos(field.Heading)));
             BurnField(0f);
         }
@@ -205,7 +203,7 @@ namespace AllTheCircles.Game
             _groundMaterial = mat;
             _detail = Noise(512, 0.012f, 3, false);
             mat.SetShaderParameter("detail", _detail);
-            AddChild(_gorges);
+            AddChild(_falls);
             Show(Terrain);
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ground);
@@ -231,21 +229,6 @@ varying vec3 wpos;
 uniform vec4 field;        // the airfield: sim x, z, and the way its runway lies (0, 0: none)
 uniform vec2 runway;       // half its length and width
 uniform float burnt;
-
-// The caverns' mouths, left open: x, z and the way in (sim), and half the width and the height of the opening.
-uniform int mouth_count = 0;
-uniform vec4 mouths[14];
-uniform vec2 mouth_sizes[14];
-
-bool in_mouth(vec3 p) {
-    for (int i = 0; i < mouth_count; i++) {
-        vec2 d = vec2(p.x, -p.z) - mouths[i].xy;
-        if (dot(d, d) > 16000.0) continue;
-        float across = dot(d, vec2(mouths[i].w, -mouths[i].z)) / mouth_sizes[i].x, up = p.y / mouth_sizes[i].y;
-        return across * across + up * up < 1.0;
-    }
-    return false;
-}
 
 // Godot z is sim -z; the height grid is in sim x, z.
 float H(vec2 xz, float lod) {
@@ -303,7 +286,6 @@ void vertex() {
 }
 
 void fragment() {
-    if (wpos.y < 130.0 && in_mouth(wpos)) discard;
     vec2 xz = wpos.xz;
     float lod = max(0.0, log2(max(length(fwidth(xz)), 1e-3) / cell));
     float e = cell * exp2(lod);

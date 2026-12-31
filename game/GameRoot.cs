@@ -1722,9 +1722,8 @@ namespace AllTheCircles.Game
             if (follow != _following) { _chase.Reset(InterpRotation(follow)); _following = follow; }
             Vector2 look = MenuOpen || (TsdLarge && Player.Alive) ? Vector2.Zero : _controls.Look();
             Vector3? held = Padlock && follow == Player ? DesignatedPoint() : null;
-            var floor = World.Terrain.CameraFloor(follow.Position);
             _chase.Update(Cam, InterpPosition(follow), InterpRotation(follow), follow.Body, look, dt, Phase == Phase.Paused,
-                (x, z) => floor(x, -z), _shotLook, lookAt: held);
+                (x, z) => World.Terrain.Surface(x, -z), _shotLook, lookAt: held);
             _scenery.Follow(Cam, follow.Velocity.G());
             // For the recording (online it goes to the host with the next input): the debrief shows this jet as we saw it.
             if (follow == Player)

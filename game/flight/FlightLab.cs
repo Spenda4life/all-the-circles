@@ -93,26 +93,26 @@ namespace AllTheCircles.Game
 
         private void ResetFlight()
         {
-            if (_gorge < 0) Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
-            else PlaceInGorge(_gorge, Mathf.Max(-3000f, 900f - Terrain.Gorges[_gorge].CavernFrom), 250f);
+            if (_landmark < 0) Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
+            else PlaceAt(Landmark.All[_landmark], Landmark.All[_landmark] == Landmark.Gorge ? 5000f : -2300f, 300f);
         }
 
-        private int _gorge = -1; // the gorge each restart begins in, 3 km or so before its cavern; -1: high over the map
+        private int _landmark = -1; // the landmark each restart begins at; -1: high over the map
 
-        /// <summary>Starts in the next of the map's gorges, and stays with it for restarts and crashes.</summary>
-        private void NextGorge()
+        /// <summary>Starts at the map's other landmark, and stays with it for restarts and crashes.</summary>
+        private void NextLandmark()
         {
-            _gorge = (_gorge + 1) % Terrain.Gorges.Count;
+            _landmark = (_landmark + 1) % Landmark.All.Count;
             ResetFlight();
-            Say($"Gorge {_gorge + 1} of {Terrain.Gorges.Count}: the cavern is ahead");
+            Say(Landmark.All[_landmark].Name);
         }
 
-        /// <summary>Level down the middle of a gorge, this far (m) past where its cavern starts and this high.</summary>
-        private void PlaceInGorge(int which, float past, float height)
+        /// <summary>Level along a landmark's middle line, this far (m) from its start and this high.</summary>
+        private void PlaceAt(Landmark mark, float along, float height)
         {
-            var g = Terrain.Gorges[which];
-            var at = g.At(g.CavernFrom + past);
-            var way = g.Heading(g.CavernFrom + past + 150f);
+            float on = Mathf.Max(along, 0f); // before its start: straight back from there
+            var way = mark.Heading(on + 150f);
+            var at = mark.At(on) + way * (along - on);
             Place(new SVec3(at.X, height, at.Y), new SVec3(way.X, 0f, way.Y), 200f, 0f);
         }
 
@@ -147,7 +147,7 @@ namespace AllTheCircles.Game
         {
             new MenuItem($"Resume ({InputReader.Prompt(Bind.Pause)})", () => SetPaused(false)),
             new MenuItem("Restart the flight", ResetFlight),
-            new MenuItem("Fly down the next gorge", NextGorge),
+            new MenuItem("Fly to the next landmark", NextLandmark),
             new MenuItem($"Fly the {Other.Name.ToLowerInvariant()}", () => { Fly(Other); ResetFlight(); }),
             new MenuItem("Main menu", Quit),
             new MenuItem($"Sliders ({InputReader.Prompt(Bind.DevMenu)})", OpenDev),
@@ -193,12 +193,6 @@ namespace AllTheCircles.Game
 
         public void Say(string s) { Message = s; MessageUntil = Time.GetTicksMsec() / 1000.0 + 2.5; }
 
-        private System.Func<float, float, float> CameraFloor()
-        {
-            var floor = Terrain.CameraFloor(Body.Position);
-            return (x, z) => floor(x, -z);
-        }
-
         private PilotInput ReadPilot() => _controls.Read();
 
         // ------------------------------------------------------------------ screenshots
@@ -231,25 +225,22 @@ namespace AllTheCircles.Game
                 ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
                 ("mach", 1.2f, () => { Place(new SVec3(0, 6000, 0), SimMath.Forward, 313f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = Vector2.Zero; }),
                 ("side", 1.5f, () => { Place(peak + new SVec3(2500, 900, -5000), SimMath.Forward, 260f, 0f); _scriptInput = new PilotInput { Throttle = 1f }; _scriptLook = new Vector2(110f, -8f); }),
-                ("gorge-start", 0.6f, () => { NextGorge(); _scriptInput = new PilotInput(); }),
-                ("gorge", 0.6f, () => InGorge(0, -2600f, 260f)),
-                ("gorge-high", 0.6f, () => InGorge(0, -3200f, 900f, 15f)),
-                ("gorge-above", 0.6f, () => InGorge(0, -4200f, 2600f, 28f)),
-                ("gorge-fall", 0.6f, () => InGorge(5, 1700f, 200f)),
-                ("gorge-low", 0.6f, () => InGorge(3, 2200f, 90f)),
-                ("cavern-mouth", 0.6f, () => InGorge(0, -430f, 65f)),
-                ("cavern-near", 0.6f, () => InGorge(0, -230f, 55f)),
-                ("cavern-inside", 0.6f, () => InGorge(0, 130f, 45f)),
-                ("cavern-way-out", 0.6f, () => InGorge(0, 640f, 45f)),
-                ("cavern-far-end", 0.6f, () => InGorge(1, 1500f, 80f)),
+                ("landmark-gorge", 0.6f, () => { NextLandmark(); _scriptInput = new PilotInput(); }),
+                ("landmark-falls", 0.6f, () => { NextLandmark(); _scriptInput = new PilotInput(); }),
+                ("gorge-bend", 0.6f, () => Look(Landmark.Gorge, 9000f, 200f)),
+                ("gorge-high", 0.6f, () => Look(Landmark.Gorge, 8000f, 2600f, 28f)),
+                ("gorge-ridge", 0.6f, () => Look(Landmark.Gorge, 11500f, 260f)),
+                ("falls-far", 0.6f, () => Look(Landmark.Falls, -2600f, 900f, 8f)),
+                ("falls-bay", 0.6f, () => Look(Landmark.Falls, -500f, 380f)),
+                ("falls-close", 0.6f, () => Look(Landmark.Falls, 700f, 300f)),
             };
         }
 
-        private void InGorge(int which, float past, float height, float look = 0f)
+        private void Look(Landmark mark, float along, float height, float down = 0f)
         {
-            PlaceInGorge(which, past, height);
+            PlaceAt(mark, along, height);
             _scriptInput = new PilotInput();
-            _scriptLook = new Vector2(0f, look);
+            _scriptLook = new Vector2(0f, down);
         }
 
         private List<(string name, float settle, System.Action setup)> _shots;
@@ -259,7 +250,7 @@ namespace AllTheCircles.Game
             if (_shots == null)
             {
                 _shots = Shots();
-                foreach (string a in OS.GetCmdlineUserArgs()) // --only=gorge,cavern: just the ones whose names start so
+                foreach (string a in OS.GetCmdlineUserArgs()) // --only=gorge,falls: just the ones whose names start so
                     if (a.StartsWith("--only=")) _shots.RemoveAll(s => !System.Array.Exists(a.Substring(7).Split(','), n => s.name.StartsWith(n)));
             }
             _shotClock += dt;
@@ -326,7 +317,7 @@ namespace AllTheCircles.Game
                     Body.Step();
                 }
                 _alpha = _accumulator / FlightBody.StepTime;
-                if (Body.Position.Y < Terrain.Under(Body.Position) + 2f) { ResetFlight(); Say("You hit the ground"); }
+                if (Body.Position.Y < Terrain.Surface(Body.Position.X, Body.Position.Z) + 2f) { ResetFlight(); Say("You hit the ground"); }
             }
 
             _view.Position = _prevPos.G().Lerp(Body.Position.G(), _alpha);
@@ -341,7 +332,7 @@ namespace AllTheCircles.Game
         }
 
         private void MoveCamera(float dt) =>
-            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, Paused ? Vector2.Zero : _controls.Look(), dt, Paused, CameraFloor(), _scriptLook);
+            _chase.Update(Cam, _view.Position, _view.Quaternion, Body, Paused ? Vector2.Zero : _controls.Look(), dt, Paused, (x, z) => Terrain.Surface(x, -z), _scriptLook);
     }
 
 }

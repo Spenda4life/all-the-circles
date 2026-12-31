@@ -293,7 +293,7 @@ namespace AllTheCircles.Sim.Net
             Up.Send(new InputMessage { Tick = tick, AircraftId = AircraftId, Input = input, MissileShots = _shots, ViewLag = viewLag, View = me.PilotView }.ToBytes(), now);
             if (!Predict) return;
             me.Fly(dt);
-            me.Clearance = me.Position.Y - View.Under(me.Position);
+            me.Clearance = me.Position.Y - View.Surface(me.Position);
             _pending.Add((tick, input));
         }
 
@@ -312,7 +312,7 @@ namespace AllTheCircles.Sim.Net
                 me.Fly(dt);
             }
             me.Input = held;
-            me.Clearance = me.Position.Y - View.Under(me.Position);
+            me.Clearance = me.Position.Y - View.Surface(me.Position);
             if (_synced) Corrections.Add(Vector3.Distance(predicted, me.Position)); // the first snapshot only syncs
             _synced = true;
         }

@@ -108,8 +108,6 @@ namespace AllTheCircles.Sim
         /// <summary>What a jet would hit here: the ground or the sea.</summary>
         public float Surface(float x, float z) => Terrain != null ? Terrain.Surface(x, z) : 0f;
         public float Surface(Vector3 p) => Surface(p.X, p.Z);
-        /// <summary>The same, but a cavern's water for a point in the cavern: what counts for anything that is really there. The bots look ahead with Surface, so they fly over the mountain.</summary>
-        public float Under(Vector3 p) => Terrain != null ? Terrain.Under(p) : 0f;
         /// <summary>Whether no ground stands between two points.</summary>
         public bool InSight(Vector3 from, Vector3 to) => Terrain == null || Terrain.Clear(from, to);
 
@@ -122,7 +120,7 @@ namespace AllTheCircles.Sim
             a.UpdateStores(); // after Reset: every start so far was trimmed without the weapons' weight, and that is what was measured
             a.PrevPosition = a.Position;
             a.PrevRotation = a.Rotation;
-            a.Clearance = position.Y - Under(position);
+            a.Clearance = position.Y - Surface(position);
             Aircraft.Add(a);
             return a;
         }
@@ -282,7 +280,7 @@ namespace AllTheCircles.Sim
             foreach (var a in Aircraft)
             {
                 if (!a.Alive) continue;
-                a.Clearance = a.Position.Y - Under(a.Position);
+                a.Clearance = a.Position.Y - Surface(a.Position);
                 if (a.Clearance <= SimConfig.CrashClearance) Kill(a, null, Terrain == null || Terrain.Height(a.Position.X, a.Position.Z) <= 0f ? "went into the sea" : "hit the ground");
                 UpdateSams(a, dt);
             }
@@ -736,7 +734,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>Burnt out, or in the ground.</summary>
-        public bool FlareGone(Flare f) => f.Age >= WeaponDefs.Flare.BurnTime || f.Position.Y < Under(f.Position);
+        public bool FlareGone(Flare f) => f.Age >= WeaponDefs.Flare.BurnTime || f.Position.Y < Surface(f.Position);
 
         /// <summary>
         /// Seconds to the next ground sweep, from the clock alone: a client isn't sent <see cref="NextSweep"/>, and its TSD counts down too.
@@ -854,7 +852,7 @@ namespace AllTheCircles.Sim
 
                 if (m.Age >= m.Def.ArmTime && (Fuse(m) || FlareFuse(m))) continue;
 
-                if (m.Position.Y <= Under(m.Position)) Expire(m, "hit the ground");
+                if (m.Position.Y <= Surface(m.Position)) Expire(m, "hit the ground");
                 else if (m.Age > m.Def.MaxAge) Expire(m, "timed out");
                 else if (!m.MotorBurning && m.Speed < m.Def.MinSpeed) Expire(m, "ran out of energy");
             }
@@ -923,7 +921,7 @@ namespace AllTheCircles.Sim
         }
 
         /// <summary>Past its lifetime, or in the ground.</summary>
-        public bool RoundGone(in Bullet b) => b.Age > WeaponDefs.Gun.Lifetime || b.Position.Y < Under(b.Position);
+        public bool RoundGone(in Bullet b) => b.Age > WeaponDefs.Gun.Lifetime || b.Position.Y < Surface(b.Position);
 
         private void StepBullets(float dt)
         {
