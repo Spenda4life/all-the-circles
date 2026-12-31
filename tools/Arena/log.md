@@ -475,3 +475,15 @@ Taken out of behind-1 one at a time (480 each, 69.4 whole): WZone 0 59.1; PlanWa
 **What it is not:** a way out of being stuck. Put behind the rate jet (`perch --jets XR`, 60 each) it still finishes only 3 to 7%, and is killed from there 8 to 17% (before 0). It wins by not settling out there: it closes in the first turns.
 **Dodge, no gain:** the look ahead told that a jet seen edge on is a quarter of the target (ThreatFace, commit before this one, for rolling out of plane of a gun pass): 45.6 v 42.1 on the first 240, but in the evolved set 73.5 with it and 76.5 without (480 each). Taken out again. ThreatFar 1,000 with WThreat 2: 40.6. The side passes that killed it (72 kills of 240) fall to 17 by themselves, since it is no longer slow and far out.
 **60-fight look at a trap:** GunClose 10 by hand loses (34.6), GunFar 500 too (30.0), SpeedWant 1.4 circles 75 s a fight (30.8).
+
+## Why a jet that starts behind doesn't finish (bots-offense, 2026-12-31): no set taken
+**It is speed, not flying.** `perch` starts each jet near its own best turning speed: the radius jet at 175 m/s, the rate jet at 303. The rate jet then turns at 9 to 10 g at 290 to 330 m/s without slowing or sinking; the radius jet holds 5 to 6.5 g at 170 to 205, so it settles 700 to 900 m back, 60 to 70 deg off the tail.
+New: **ARENA_PERCH_SPEED=1**, the attacker as fast as the other jet in m/s (as real drills start). behind-1's radius jet on G20's rate jet, kills of 120 sets, own speed / same speed, from 2,000, 3,000 and 4,500 ft: 6 / **63**, 4 / **28**, 3 / **72** (the last all missiles); killed 9 to 13 / 0 to 4.
+The rate jet behind the radius jet (84, 28 and 20 kills of 100, killed 3, 18 and 24) has the opposite trouble: it flies past in 73 to 84% from 3,000 ft and out. Slowed to the radius jet's speed it does worse (51, 12, 5).
+**Tried from there, radius jet on rate jet:**
+- Leaving to come back fast (PlanLeaves, BotPatience 8 or 15): killed in 66 to 95 of 100 sets, mostly by missiles in whole fights; 1v1 6 to 33 of 100.
+- No cut across their circle (CutFrom 0): never killed, never kills (0 to 1). The cut is where both its few kills and its deaths come from. PlanTrail, PlanAhead 11, WLock 4 with no WZone: 0 to 3.
+- 34 numbers evolved on the drill alone, 11 minutes: kills 7, 5 and 15 (behind-1 on the same sets 4, 3 and 8), offensive 26 to 38% of the time (13 to 16). Whole 1v1s 49.8 v 70.0 (200 each).
+- The same numbers only while behind (code, taken out again): 72.5, 67.5 and 72.3 with 0, 3 and 7 s before they come in, v 70.0 (200 each): no difference.
+**The rate jet's own, 29 numbers on the drill:** 48 kills v 29 from 3,000 ft but 7 v 17 from 4,500; whole 1v1s 67.0 v 68.5, and only while behind 67.0 and 65.5. No gain. RX is in training on whole fights anyway.
+What pays for the radius jet is what behind-1 does: get in during the first turns, while it still has the speed it came with.
