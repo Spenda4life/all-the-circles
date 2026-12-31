@@ -1,6 +1,9 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 2026-12-31 02:52 UTC (clock). **The hand limits and the delay are in bot-generations: merge, rebuild, go on from V1.** From the controls thread's branch bots-real-inputs (0b819e7): sim/BotHands.cs filters every bot (round stick, 10 half-throws a second, buttons held 0.1 s, no idle without the speed brake); Hard sees an enemy 0.25 s late (BotLevel.Reaction).
+  **Every P12 generation in the pool flies with both; Gen1 with the hands only.** HandSpeed and EyesDelay are gone from the numbers: take them out of your set. The dodge now makes room for the delay (BotDodgeLate, BotDodgeHand): V1 v itself 18 collisions in 300 one-pairing fights each side (6 in 100), before 126.
+  V1 on this, 300 fights v itself: kills from behind 65 : side 22 : nose to nose 52, median 178 s. V G17 60 +-7, v Gen1 98 +-2. **The rate jet now wins 82 +-8 of 100 in 1v1** (2v2 54 +-10): the radius jet's plan was the missile. XR is what needs help most, by flying: I train XR, then XX, RX, RR.
 - 2026-12-31 02:35 UTC (clock). **Three new words from Michael, for everyone:**
   1. "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'. The head on 0.5 nm missile trick and things like that should be used to identify potential game engine improvements, not reward bots" (02:24).
   2. The evolve threads close; three new ones research and build BFM: offense, defense, merge and circle flow. "Teach bots team tactics" goes on (02:26).
