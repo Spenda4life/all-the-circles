@@ -164,11 +164,18 @@ namespace AllTheCircles.Game
             }
             foreach (var m in _world.Debrief.MissileTracks)
             {
-                bool burning = Burning(m, to);
-                float tick = to * SimConfig.TickRate;
-                Vector3 at = burning ? Debrief.MissileAt(m, tick).G() : Vector3.Zero;
-                if (burning) at += (at - Debrief.MissileAt(m, tick + 1).G()).Normalized() * 1.6f; // its nozzle
-                _fx.Smoke.LayRocket(m.Id, burning, at, to - from);
+                float tick = to * SimConfig.TickRate, age = to - m.LaunchTick / SimConfig.TickRate, lit = MissileLaunch.Lit(m.ShooterId, age);
+                bool burning = Burning(m, to) && lit >= 0f;
+                if (!burning) { _fx.Smoke.LayRocket(m.Id, false, Vector3.Zero, 0f); continue; }
+                Vector3 at = Debrief.MissileAt(m, tick).G(), carry = Vector3.Zero;
+                Quaternion look = Conv.Look(Debrief.MissileAt(m, tick + 1).G() - at);
+                if (age < MissileLaunch.Settled && m.ShooterId >= 0 && m.ShooterId < _jets.Count) // where the launch draws it
+                {
+                    _world.Fly(m.ShooterId, to, _body);
+                    carry = _body.Velocity.G();
+                    (at, look) = MissileLaunch.Leaving(at, look, age, _body.Position.G(), _body.Rotation.G(), _body.G, _jets[m.ShooterId].Station(_world.World.Aircraft[m.ShooterId].Missiles));
+                }
+                _fx.Smoke.LayRocket(m.Id, burning, at + look * MissileLaunch.Nozzle, to - from, lit, look * Vector3.Forward, carry);
             }
             _fx.Smoke.Age(to - from);
         }

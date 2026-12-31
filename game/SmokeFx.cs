@@ -16,7 +16,9 @@ namespace AllTheCircles.Game
         private struct Puff
         {
             public Vector3 Pos, Vel, Along; // Along: the way the jet was going when it left this
-            public float Age, Life, Size0, Size1, Shade, Alpha, Spin;
+            public float Age, Life, Size0, Size1, Shade, Alpha, Spin, Drag;
+            public float Glow;  // s: how long the motor's fire still colours it
+            public bool Cloud;  // a burst, not part of a trail: no thinning along it
         }
 
         private const int MaxPuffs = 12000;
@@ -66,16 +68,25 @@ namespace AllTheCircles.Game
             }
         }
 
-        /// <summary>One missile this frame: white smoke from <paramref name="at"/>, its nozzle, while the motor burns.</summary>
-        public void LayRocket(int id, bool burning, Vector3 at, float dt)
+        /// <summary>One missile this frame: white smoke from <paramref name="at"/>, its nozzle, while the motor burns, and a burst of it as it lights.</summary>
+        /// <param name="lit">Seconds since the motor lit.</param>
+        /// <param name="nose">The way it points.</param>
+        /// <param name="carry">The velocity it was let go with.</param>
+        public void LayRocket(int id, bool burning, Vector3 at, float dt, float lit = 99f, Vector3 nose = default, Vector3 carry = default)
         {
             int key = -1 - id;
             if (!burning) { _last.Remove(key); return; }
-            if (!_last.TryGetValue(key, out var from)) { _last[key] = at; return; }
+            if (!_last.TryGetValue(key, out var from))
+            {
+                _last[key] = at;
+                if (lit < 0.1f) Ignition(at, nose, carry, dt);
+                return;
+            }
             if (dt <= 0f) return;
             float d = from.DistanceTo(at);
             if (d > MaxJump) { _last[key] = at; return; }
-            int n = (int)(d / 2.2f);
+            bool close = lit < 0.8f; // by the jet, where it is seen from metres away, the puffs must not show as a string of beads
+            int n = (int)(d / (close ? 0.9f : 2.2f));
             if (n <= 0) return;
             _last[key] = at;
             Vector3 along = (at - from) / d;
@@ -85,8 +96,29 @@ namespace AllTheCircles.Game
                 _puffs.Add(new Puff
                 {
                     Pos = from.Lerp(at, k / (float)n) + Scatter(0.35f), Vel = Scatter(1.8f), Along = along,
-                    Age = -dt * k / n, Life = 6.5f * r, Size0 = 1.5f * r, Size1 = 9f * r,
-                    Shade = _rng.RandfRange(0.95f, 1.15f), Alpha = 0.85f, Spin = _rng.RandfRange(0f, Mathf.Tau),
+                    Age = -dt * k / n, Life = 6.5f * r, Size0 = (close ? 1.7f : 2.6f) * r, Size1 = 9f * r,
+                    Shade = _rng.RandfRange(0.95f, 1.15f), Alpha = 0.85f, Spin = _rng.RandfRange(0f, Mathf.Tau), Glow = 0.12f,
+                });
+            }
+        }
+
+        /// <summary>The motor lighting: smoke blown back out of the nozzle in a cone, and a ring of it rolling outward, lit from inside.</summary>
+        private void Ignition(Vector3 at, Vector3 nose, Vector3 carry, float dt)
+        {
+            Vector3 side = nose.Cross(Mathf.Abs(nose.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
+            for (int i = 0; i < 70; i++)
+            {
+                bool ring = i >= 46;
+                Vector3 out_ = side.Rotated(nose, _rng.RandfRange(0f, Mathf.Tau));
+                float r = _rng.RandfRange(0.7f, 1.3f);
+                Vector3 blow = ring ? out_ * _rng.RandfRange(14f, 24f) - nose * _rng.RandfRange(0f, 12f) : out_ * _rng.RandfRange(0f, 9f) - nose * _rng.RandfRange(10f, 90f);
+                Vector3 vel = carry * 0.85f + blow; // a frame back along it: Age() is about to move it on
+                _puffs.Add(new Puff
+                {
+                    Pos = at + out_ * 0.3f - vel * dt, Age = -dt, Vel = vel,
+                    Along = nose, Drag = 3.5f, Cloud = true,
+                    Life = (ring ? 1.6f : 2.6f) * r, Size0 = 0.7f * r, Size1 = (ring ? 5f : 7.5f) * r,
+                    Shade = _rng.RandfRange(0.92f, 1.12f), Alpha = 0.7f, Spin = _rng.RandfRange(0f, Mathf.Tau), Glow = 0.22f * r,
                 });
             }
         }
@@ -103,6 +135,7 @@ namespace AllTheCircles.Game
                 p.Age += dt;
                 if (p.Age >= p.Life) continue;
                 p.Pos += p.Vel * dt;
+                if (p.Drag > 0f) p.Vel *= Mathf.Exp(-p.Drag * dt);
                 _puffs[live++] = p;
             }
             _puffs.RemoveRange(live, _puffs.Count - live);
@@ -124,12 +157,19 @@ namespace AllTheCircles.Game
                 float dist = Mathf.Max(to.Length(), 0.01f);
                 // Seen end-on the puffs stack up into a wall, right where a jet on your six (or the one you chase) is: thin
                 // each by how much they overlap from here, so the trail stays see-through along its length.
-                float across = Mathf.Clamp(3f * to.Cross(p.Along).Length() / dist, EndOn, 1f);
+                float across = p.Cloud ? 1f : Mathf.Clamp(3f * to.Cross(p.Along).Length() / dist, EndOn, 1f);
                 float a = p.Alpha * (1f - t * t) * across * Mathf.SmoothStep(NearFade0, NearFade1, dist);
                 float size = Mathf.Lerp(p.Size0, p.Size1, Mathf.Sqrt(t));
-                FlareFx.Put(_buf, i, (face * new Basis(Vector3.Back, p.Spin + t * 0.6f)).Scaled(Vector3.One * size), p.Pos, new Color(p.Shade, p.Shade, p.Shade, a));
+                FlareFx.Put(_buf, i, (face * new Basis(Vector3.Back, p.Spin + t * 0.6f)).Scaled(Vector3.One * size), p.Pos, Lit(p, a));
             }
             FlareFx.End(_smoke, _buf, _puffs.Count);
+        }
+
+        /// <summary>Its colour: still orange from the motor's fire for its first moments.</summary>
+        private static Color Lit(in Puff p, float a)
+        {
+            float hot = p.Glow > 0f ? Mathf.Clamp(1f - p.Age / p.Glow, 0f, 1f) : 0f;
+            return new Color(p.Shade * (1f + 1.6f * hot), p.Shade * (1f + 0.35f * hot), p.Shade * (1f - 0.45f * hot), a);
         }
 
         public void Clear()
