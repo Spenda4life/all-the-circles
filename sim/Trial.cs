@@ -36,6 +36,15 @@ namespace AllTheCircles.Sim
             foreach (var raw in all.Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
                 string p = raw.Trim();
+                // Both seats in one airframe, or the two swapped: what is left of the rate jet's share is its pilot's.
+                if (p is "both=rate" or "both=radius" or "swap")
+                {
+                    var (r, x) = (AircraftDefs.RateJet, AircraftDefs.RadiusJet);
+                    if (p == "both=rate") { x.Frame = r.Frame.Clone(); x.Fbw = r.Fbw.Clone(); }
+                    else if (p == "both=radius") { r.Frame = x.Frame.Clone(); r.Fbw = x.Fbw.Clone(); }
+                    else { (r.Frame, x.Frame) = (x.Frame, r.Frame); (r.Fbw, x.Fbw) = (x.Fbw, r.Fbw); }
+                    continue;
+                }
                 int op = p.IndexOfAny(new[] { '*', '=' }), dot = p.IndexOf('.');
                 float v = float.Parse(p[(op + 1)..], CultureInfo.InvariantCulture);
                 string at = p[..dot], name = p[(dot + 1)..op];

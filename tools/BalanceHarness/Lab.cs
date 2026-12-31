@@ -12,6 +12,20 @@ using AllTheCircles.Sim;
 /// </summary>
 static partial class BalanceRun
 {
+    /// <summary>What the changed jets can do, without bots, at 13,000 ft: `... -- feel`.</summary>
+    public static int Feel()
+    {
+        foreach (var d in AircraftDefs.All)
+        {
+            var em = AllTheCircles.Sim.Flight.EmDiagram.For(d.Frame, d.Fbw, 4000f, 0f, 0f);
+            var turn = AllTheCircles.Sim.Flight.LevelTurn.Fly(d.Frame, d.Fbw);
+            const float Kt = 1.94384f, Ft = 3.28084f;
+            float R(float rate, float v) => v / rate * Ft;
+            Console.WriteLine($"{d.Name,-10} hardest turn {em.CornerRate * SimMath.Rad2Deg:0.0} deg/s at {em.CornerSpeed * Kt:0} kt ({R(em.CornerRate, em.CornerSpeed):0} ft radius) | held turn {em.SustainedRate * SimMath.Rad2Deg:0.0} deg/s at {em.SustainedSpeed * Kt:0} kt ({R(em.SustainedRate, em.SustainedSpeed):0} ft) | normal-pull 180 {turn.Seconds:0.0} s, leaves with {turn.ExitShare * 100 / 1.2f:0}% of its speed | top {em.TopSpeed * Kt:0} kt");
+        }
+        return 0;
+    }
+
     public static int Lab(List<string> args)
     {
         string Opt(string key, string or) => args.FirstOrDefault(a => a.StartsWith(key + "="))?[(key.Length + 1)..] ?? or;
