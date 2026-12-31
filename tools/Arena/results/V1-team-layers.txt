@@ -1,0 +1,7 @@
+# Team layers on V1 (no nose to nose missile inside 1 NM, hand limits, 0.25 s delay), 2v2 v V1
+T9's fight numbers as T lines, V1's own dodge and hand numbers kept:
+  TRX alone        56.5 +-4.6 of 300 (600000), 55.8 +-2.7 of 1000 (610000); rate pair in own seats 78.0 +-5.7 of 200
+  TXR alone        47.2 +-4.9 of 300
+  both (V1-teams)  58.0 +-5.3 of 300, 57.4 +-2.7 of 1000: 9:11, ground 6:5, SAM 11:31, teammate collisions 0:0, kills behind 631:570 side 439:320 nose to nose 120:84; rate pair 80.0 +-5.5 of 200
+V1 itself: rate pair 60.0 +-6.8 of 200 (612000)
+Without T lines (300 each): TRX 51.5, TXR 47.0, none at all 48.2 (+-4.7 to 5.4)
