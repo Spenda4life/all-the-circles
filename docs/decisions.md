@@ -2947,3 +2947,29 @@ In those 3,000 1v1s its kills come from behind, the side and nose to nose 882 : 
 - About 3 in 100 1v1s against generation 19 end in a collision, and 1 in 100 with it in the ground.
 - A lone attacker hardly ever wins the attack.
 - One free for all of three in 40 ran past 25:00.
+
+## 2026-12-31: A new map, shaped by water, with one gorge
+
+**Owner's ask.** First more drastic terrain: cliffs, "something that you'd have to be real bold to try to fly through". Then, over six layout pictures: landmarks that are recognizable and not repeated, no caves, a large lake, one or two big peaks that ease down through smaller mountains to rolling hills, most of the map close to the old terrain with fewer lakes, and a single river that "cuts through the mountains and causes the river gorge" and empties into the lake. The river is as wide as the gorge, the walls close to vertical, and it runs downhill from high ground. He approved the layout with those last changes.
+
+**Calls (agent).**
+- **The map is a file, not noise from a seed.** Ridges and valleys that belong together come from an erosion model (rain, rivers and creep on a repeating grid), which takes minutes and leans on libraries the sim can't use. Its result ships instead: 4.7 MB, the same for everyone, read in well under a second. The old generator is gone; the island map of attack and defend still makes its own.
+- **Seven new start spots, either end,** so the rule of 2026-12-22 stands: one map, a random start. Each meets over a different landmark. Two of them start over higher ground than before (up to 1,100 m); starts still have 900 m under them.
+- **The river's water is only drawn.** A jet that dips under it hits the bed 3 m further down, and the kill reads "went into the water". That keeps the ground check as cheap as it was.
+- **A look across the map skips open air a block at a time** (`Terrain.Clear`). The gorge's walls are more than three times as steep as anything before, and stepping for them everywhere would have made every line-of-sight check slower.
+
+**Measured** (`balance 1000`, Hard bots of generation 20, same seeds, main's map then this one). The rate pair's share of 2v2s goes from 47 to 55% (±3, goal 50%) and the rate jet's of 1v1s from 72 to 63% (±3). Position gained in two-circle turning 42 then 43%, in one-circle 41 then 46%. With the bots before them (generation 19 without the lock tone rule, 400 fights) the two maps were even: 49 then 45% (±5) and 35 then 35%. So the lean depends on the bots, and they were bred on the old map. Nothing on the jets was changed for it.
+
+**Rejected.** Seven gorges with caverns, one by each start spot (built on a branch: he wanted one, and no caves); a map that is an island; a waterfall from the gorge into the lake ("seems forced"); a wide river round the north and west.
+
+Protocol 72, replay 54: both ends need the same ground, so old replays don't open.
+
+## The look of the land (2026-12-31)
+
+**Owner's ask.** "Today's terrain looks decent, but the new terrain needs to look great!"
+
+**Calls (agent).**
+- **Our own textures, made by a script.** `tools/GroundTextures/make.py` draws rock, tree tops, open ground, scree and foam from noise, so there is no outside source or license. They are stored lossless: compressed ones took minutes to load on a machine without a graphics card.
+- **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
+- **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
+- **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
