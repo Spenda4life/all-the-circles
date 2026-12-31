@@ -99,12 +99,12 @@ namespace AllTheCircles.Arena
         /// <summary>One set in numbers, a line every so often: distance, closing, each jet's speed (x best turning speed), g, height, how far off each nose is, the angle off the tail, and the move flown.</summary>
         public static void Trace(Entrant a, Entrant b, string jets, int seed, int kind, float every, Terrain terrain)
         {
-            float next = 0f; Console.WriteLine("t,d,closing,spA,gA,yA,offA,spB,gB,yB,offB,aspect,ax,az,bx,bz");
+            float next = 0f; Console.WriteLine("t,d,closing,spA,gA,yA,offA,spB,gB,yB,offB,aspect,ax,az,bx,bz,hp,move");
             var g = Fly(Of(a, b, seed, kind, 0, jets), terrain, w =>
             {
                 if (w.Time < next) return; next += every;
                 Aircraft p = w.Aircraft[0], q = w.Aircraft[1]; Vector3 to = q.Position - p.Position; float d = to.Length();
-                Console.WriteLine(FormattableString.Invariant($"{w.Time:0.0},{d:0},{Vector3.Dot(p.Velocity - q.Velocity, to / d):0},{p.Speed / p.BestTurnSpeed:0.00},{p.LoadFactor:0.0},{p.Altitude:0},{SimMath.Angle(p.Forward, to) * 57.3f:0},{q.Speed / q.BestTurnSpeed:0.00},{q.LoadFactor:0.0},{q.Altitude:0},{SimMath.Angle(q.Forward, -to) * 57.3f:0},{SimMath.Angle(q.Forward, to) * 57.3f:0},{p.Position.X:0},{p.Position.Z:0},{q.Position.X:0},{q.Position.Z:0}"));
+                Console.WriteLine(FormattableString.Invariant($"{w.Time:0.0},{d:0},{Vector3.Dot(p.Velocity - q.Velocity, to / d):0},{p.Speed / p.BestTurnSpeed:0.00},{p.LoadFactor:0.0},{p.Altitude:0},{SimMath.Angle(p.Forward, to) * 57.3f:0},{q.Speed / q.BestTurnSpeed:0.00},{q.LoadFactor:0.0},{q.Altitude:0},{SimMath.Angle(q.Forward, -to) * 57.3f:0},{SimMath.Angle(q.Forward, to) * 57.3f:0},{p.Position.X:0},{p.Position.Z:0},{q.Position.X:0},{q.Position.Z:0},{q.Health:0},{(p.Pilot is AllTheCircles.Gens.P12.BotBrain m && w.Time - m.FlownAt < 0.05f ? m.Flown.ToString() : "-")}"));
             });
             Console.WriteLine($"end {g.End} at {g.Time:0.0} s");
         }

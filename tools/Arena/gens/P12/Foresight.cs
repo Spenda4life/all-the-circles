@@ -258,7 +258,7 @@ namespace AllTheCircles.Gens.P12
             LookAll(w, m0, f0, AllMoves, trail ? Moves : brake ? Old : Plain, _path, c, ground, _calm);
             bool ways = c.WStay != 0f || c.WCircle != 0f;
             if (ways) Ways(me, foe, c);
-            for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (IsOver((Move)i) && !mayOver || Brakes((Move)i) && !brake || i >= Old && !trail) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
+            for (int i = 0; i < Moves; i++) { if (ways) _calm[i] += _way[i]; if (IsOver((Move)i) && !mayOver || Brakes((Move)i) && !brake || i >= Old && !trail || Banned((Move)i, (int)c.PlanNoYoYo)) _calm[i] = float.MinValue; else if (same && (Move)i == Best) _calm[i] += c.PlanKeep; _order[i] = i; }
             Array.Sort(_order, (x, y) => _calm[x] != _calm[y] ? _calm[y].CompareTo(_calm[x]) : x.CompareTo(y));
             int deep = Math.Min((mayOver ? Plain : (int)Move.OverLead) + (brake ? Old - Plain : 0) + (trail ? 6 : 0), (int)c.PlanDeep);
             for (int k = 0; k < deep; k++) _tried[k] = (Move)_order[k];
@@ -282,6 +282,8 @@ namespace AllTheCircles.Gens.P12
             Value = top;
             return Best = best;
         }
+
+        private static bool Banned(Move mv, int which) => (which & 1) != 0 && (mv == Move.HighYoYo || mv == Move.TrailHigh) || (which & 2) != 0 && (mv == Move.LowYoYo || mv == Move.TrailLow);
 
         /// <summary>
         /// What a good pilot over there would do now: the best of its own moves, by what we would weigh in its seat, against us

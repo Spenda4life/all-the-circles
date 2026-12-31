@@ -161,6 +161,7 @@ namespace AllTheCircles.Gens.P12
         // What being behind is worth to the look ahead, most of it at ZoneAt m and half ZoneWide m nearer or farther (the control zone), and what coming in on
         // them faster than the distance left can stop costs: more than what is left to ZoneAt over PastTime s (an overshoot in the making).
         public float WZone = 0f, ZoneAt = 500f, ZoneWide = 500f, WPast = 0f, PastTime = 4f;
+        public float PlanNoYoYo = 0f;     // for finding out only: never a high (1), a low (2) or either (3) yo-yo, the ones behind them included
         public float PlanForce = -1f;     // for finding out only: always this move (its number) while behind them, whatever looks best
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
