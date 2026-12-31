@@ -375,3 +375,10 @@ energy.axes (18 numbers: what speed and energy are worth, minding a lock, lookin
 - Single changes from it (120 each v M1, G18, Gen1; mean 79.4): PointBlank 1,100 79.4, 1,250 76.6; WThreat 3 71.5; WLocked 1 75.5; PlanFade 4.5 70.5; DefSpeed 2 79.0; WSpeed 2.5 73.7; SpeedWant 1.1 66.2 (v M1 27.5: speed is what does it);
   BurnBelow 1.1 70.2; LagTime 0.8 71.6; FightOn 0.8 78.6; the old early flares 67.8. None better.
 - By hand on L2 before it (150 each v L2, N0; base 48.0): FightOn 1 52.3, WLocked 4 51.6; PointBlank 900 42.3, 1,600 37.7, 2,200 40.3; the rest 41 to 49.
+### RX against M3 and the harder radius jet (helper bots-evolve-rx): tuned/M3-rxenergy.txt
+M3 with L2-rxenergy's RX. pass.axes after it (25 min, 17 rounds, MIX + M1 x4 + L2-nose x2) gave tuned/L2-rxpass.txt, no better overall.
+- 400 fresh fights each (5,465,000), M3 / energy / energy then pass: v M3's radius jet 54.1 / **67.5 ±4.9** / 77.3; v L2-xr's 46.4 / **72.8 ±5.0** / 62.8. V 18 older (100 each, mean): 88.9 / 89.7 / 89.3. Under M3 by more than 3: S8 98.0 / 81.0,
+  S9 97.0 / 91.5, S10 99.5 / 94.0, G11 97.0 / 85.0, G12 97.5 / 90.0, G13n 91.5 / 87.0, G15 83.0 / 79.0, G16 92.0 / 87.5; over: Gen1, P3, S3, S4, S6 (+8 to +19), N0 52.0 / 65.0. +-6 to 9 each.
+- `style`, 100 fights, M3 / this: **2v2 rate jets 36.0 / 54.0 ±9.8** (goal 50), 1v1 52.0 / 60.0 ±9.6. In 1v1 86 of 100 fights last over 60 s, and most of the enemy's losses are to the SAM sites (146 of 270 v M3).
+- M3's way in (PassAngle 30, PassMin 25) on top of it: 77.0 to 70.6 over M3, L2-xr, S8, G11, N0. Not for this set.
+- **Trap in mix.py**: a source without Pass* numbers leaves BASE's in place, so M3 + this RX first flew with PassAngle 30 (59.0 instead of 68.5). RX.PassAngle and PassMin are set to 0 in the file.
