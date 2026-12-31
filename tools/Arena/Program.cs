@@ -100,6 +100,7 @@ switch (a[0])
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
+    case "perchtrace": Perch.Trace(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", from, a.Count > 3 ? int.Parse(a[3]) : 1, a.Count > 4 ? float.Parse(a[4]) : 1f, terrain); break; // A B kind(0-2) every(s)
     case "perch": Perch.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets, seeds > 0 ? seeds : 50, from, terrain, threads); break; // A B: A starts behind B at 3,000, 6,000 and 9,000 ft: does it stay there and finish (Perch.cs)
     case "breed": return Breed.Run(a[1], terrain, threads);
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);
