@@ -284,8 +284,9 @@ namespace AllTheCircles.Arena
             }
             else
             {
-                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = -1, J1 = -1 });
-                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = -1, J1 = -1 });
+                int all = jets == "RR" ? 0 : jets == "XX" ? 1 : -1; // everyone in one kind of jet, or the match's own mix
+                to.Add(new Bout { Seed = seed, Size = size, T0 = a, T1 = b, J0 = all, J1 = all });
+                to.Add(new Bout { Seed = seed, Size = size, T0 = b, T1 = a, J0 = all, J1 = all });
             }
             void Seat(int mine)
             {

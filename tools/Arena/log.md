@@ -133,6 +133,21 @@ P12@G11 passes all three rules. Offensive:defensive % of the time within 3 km in
 P12@G13 = G12 with rr-g13 (evolve-rr phase 13), xx-p3 (evolve-xx: arms and plan), rx-g13 (plan evolved 22 min here from G12). XR as G12: the helper's phase 9 is level with it. V G12, three blocks:
 58.5 ±2.7 of 1,200, 55.3 ±4.0 of 600; 2v2 52.5 ±8.6 of 80 (thin); v S6 88.0 ±4.0 of 300; against itself 4 collisions in 300. RX v G12's radius jet 46 (G12's own rate jet 36).
 New guns merged. ARENA_GUN=old gives the old fights exactly (180 1v1 and 20 2v2 compared).
+
+## The new guns (helper bots-new-guns), 10 hits to kill at 500 ft, 25 at 2,000 ft, none beyond
+Everything here belongs to the new guns only. 1v1, quick looks unless a block of 1,000,000 or more is named.
+- **The order of the generations holds.** Matrix of G12, G11, S10, S9, S8, Gen1 (240 fights a pairing, seeds 60000, the same with either gun): ratings old gun 1000, 939, 872, 805, 695, 122;
+  new gun 1000, 957, 897, 855, 742, 191. The steps are smaller: G12 v G11 59 -> 53, v S10 73 -> 67.
+- **Head-on passes still decide it.** G11 v itself (200 fights a pairing, seeds 62000): head-on share of gun kills 85 -> 71% in RR, 71 -> 78 in XX, 82 -> 80 in RX. RR kills come nearer, median 261 -> 111 m.
+  What changed is who wins them: the rate jet's share v the radius jet goes from 47 to 70.
+- **Fire beyond 2,000 ft is wasted but costs nothing.** G11 with its old gun range fires about 45% of its rounds from over 610 m (RR 47 of 108 a fight), none of them hits. Holding fire inside 610 m:
+  51.3 ±2.3 of 300 v the same bot, no worse and no proven gain (rounds are unlimited, the heat cools in time).
+- **GunFar, GunFade, GunClose by hand on G13n** (402 fights each, seeds 67000; one change at a time): GunFar 700 / 900 / 1100: 48.8, 52.2, 48.8; GunFade 200 / 800: 53.5, 48.5; GunClose 0.75 / 1.5 / 3:
+  49.3, 50.7, 46.8 (all ±4 to 5). The two best single cells did not hold on 400 new fights (GunFade 200 in RR 59.7 -> 52.0, in XR 52.2 -> 36.3; G13n there 39.3). The numbers as they stand are a sane start.
+- **RX: tuned/newguns-rx.txt** = G13n with RX evolved 11 min on newguns.axes from G12. Block 4,000,000, 800 fights v G13n's radius jet: 70.1 ±3.1, G13n's own rate jet there 59.8 ±3.4. Offensive:defensive
+  3:13 (3:8), ground losses 0, mid-airs 3. 200 fights each, then G13n's: v G12 76.0 / 64.5, beat-mixed-xr5 61.0 / 43.0, S9 95.0 / 96.0, Gen1 97.5 / 97.5 (±2 to 7). Against its own radius jet 1 collision in 300.
+- RR and XR evolved the same way from G12 beat G12 (73, 57) but not G13n (48.3 ±5.9; XR 33.0 ±5.1, G13n's 40): dropped.
+- **A start for XR:** beat-mixed-xr5's radius jet wins 57.0 ±7.5 of 200 v G13n's rate jet, G13n's own radius jet about 40.
 ### Mixed exploiter after G11 (helper bots-beat-mixed)
 - Old guns: G12-xr5 v G12's rate jet 81.0 ±5.4 of 200 (seeds 260,000); G12's own radius jet about 65 there. Mixing G12's and xr5's numbers (a third, half, two thirds) trades one for the other: v G12 53, 57, 62,
   v S6 88, 88, 68. RX evolved against G11 for 25 min (beat-mixed-rx1): 36.0 ±7.2 v G12 where G12's own gets 34.5, no gain.
@@ -158,11 +173,23 @@ P12@G14 = G13n (G13 firing only inside the gun's reach) with rr-g15, xx-s1, newg
 - G14-xr-k1 (XR of G14g-growl evolved 11 min on growl.axes, step 0.14, v G14g, G14g with growl in RX, and S9; MissileThink 0.5) on G14 v G14's rate jet: 51.7 ±3.9 of 600 (block 6,320,000), G14's own
   radius jet 41.7 ±4.0 on the same seeds. No ground losses, 1 collision, off:def 2:4 (G14 3:1). V S9 86 ±7 (G14 91 ±5), v Gen1 97 ±4 (G14 100), 100 each.
 
+## The rate jet v the radius jet on the gun by distance with auto aim (helper bots-new-guns)
+- r2 (plan.axes, hands.axes from newguns-rx, 20 min): level with G14g's (70.0 ±5.3 v 71.0 ±5.0 of 300). Dropped. r3 (newguns-shot.axes from G14g): 80.1 ±2.8 of 800 v G14g, G14g's own 72.1 ±3.1 (block 4,010,000),
+  but on G14's missiles level v G14 (58.7) and weak v S9 (76.7, G14 88.3); only a start for the next.
+- **tuned/newguns-rx4b.txt** = G14 with RX from r3, next.axes 11 min, plan.axes 10 min, foes G14 twice, S9, itself. V G14's radius jet, block 4,020,000, 800 fights: 86.3 ±2.3 (G14's own 61.6 ±3.4); offensive:defensive
+  1:1; ground losses 0; mid-airs 2. Against itself mid-airs 1 in 400. 200 fights each, then G14's: G12 82.5 / 82.0, S9 90.5 / 91.5, xr5 81.0 / 75.0, S8 96.0 / 93.5, Gen1 97.0 / 98.0. No hole.
+  2v2 v G14 54.7 ±4.3 of 300, 4v4 51.5 ±6.7 of 200.
+- **The bots have become head-on duellers.** Gun kills head on, G14g v itself, 200 fights a pairing: RR 84%, XX 97%, RX 95%; offensive or defensive 0 to 5% of the time within 3 km. V Gen1 the same bot kills from behind
+  (RR 76 of 120 gun kills from behind, 6 head on). Told not to fire within 60 deg of head on (BotNoHeadOn 60) it wins 13.3 ±4.0 of 240 v itself and still 97.3 of 150 v Gen1.
 ## Generation 15, base (18:45 UTC)
 G14 + G14-xrpass (XR), FightOn 1 in RX and XR, TRR = G13n-shot's RR (teams). V G14 on the gun by distance: 54.5 ±2.3 of 600, 5:5; 2v2 54.3 ±5.3 of 300, 9:8; 4v4 55.5 ±6.4 of 200, 16:14; itself 10 collisions in 480.
 On one-bullet-gun: v G14 55.3 ±3.0 of 300 (50/50/60/72), 4:4; v S9 92.9 ±3.3 of 240; v Gen1 99.6 ±0.8 of 240, 13:1; G14 v G13n 67.5 ±6.1 of 240.
 My own second start in XX (S9's numbers, next.axes, 17 min) reached 43 mean v G14, G14, S9: below G14's own; stopped.
 ARENA_GUN=old now also sets the old tight cone and no auto aim.
+- One-bullet gun, G15: **newguns-rx7** (next.axes 15 min from newguns-rx5, G15's own RX kept in teams under TRX) v G15's radius jet 83.5 ±2.5 of 800 (block 4,040,000), G15's own 35.3 ±3.3. But mid-airs 43 in 800
+  (5 for G15), 19 in 600 against itself, 100% of its gun kills head on, and v G13n 73.7 where G15 has 82.3 (300 each): not a clean step. Much of it is not giving way: with RX.DodgeMiss 18 and DodgeEarly 0.1 it falls
+  from 79.7 to 61.3 of 300, with 20 / 0.15 to 33.3 (G15's own from 33.0 to 19.7 with 18 / 0.1). A second run at ARENA_POS=0.3 was the weaker one (60 to 68 v G15).
+  newguns-rx8 (15 min more with G13n in the pool): wins the G13n side back at the price of the G15 side (league check, 75 fights each, 86 -> 72 v G15, 77 -> 87 v G13n).
 
 ## Generation 16 (19:32 UTC)
 G15 + N0-4v4 (teams) + rr-g15b (RR) + XX, XR from pass.axes + RX fresh-rx-ra1 + XR.Radius.LooseLock 73.6, InFlight 1.12. V G15 63.7 ±3.0 of 900 (59/63/71/67), 5:3; 2v2 56.0 ±5.2 of 300; 4v4 63.0 ±9.6 of 100;
@@ -211,6 +238,10 @@ G16 + fresh-rx-g16 (RX, default missile defence) + rr-g17 (RR, TRR) + xx-b3 (XX,
 v Gen1 97.9 ±1.4 of 480, 16:1; itself 6 collisions, 2 into the ground in 600; XR v S6 53.3 ±9.0, v G15 66.7 ±7.2 (120 each).
 With DodgeEarly at least 0.08 everywhere: v G16 48.9 ±3.2 of 720, 2v2 37.5 ±5.8, 4v4 43.8 ±10.6, 12 collisions in 600: dropped.
 Official G16 v G15 (missiles): 64.2 ±1.7 of 3,000, 5:3; v Gen1 98.0 ±0.8 of 1,200.
+- **XR for generation 17: tuned/newguns-xr1.txt** = G17 with 35 of XR's plan numbers evolved (plan.axes, one phase of 20 min from G16, foes G16 twice, S9, S6, itself); G17's own kept in teams under TXR (2v2 v G17 identical,
+  80 matches). V G17's rate jet, block 4,060,000, 600 fights: 39.3 ±4.1, G17's own 21.7 ±3.2; offensive:defensive 1:0; ground losses 1; mid-airs 4 (G17's 9). Against its own rate jet 42.0 ±4.7 of 400, mid-airs 3, ground 0.
+  Then this and G17's own, 300 fights each unless named: G16 49.0 / 26.3 (block 4,061,000), S6 65.5 / 53.0 (200, 4,062,000), and on block 4,074,000 S9 85.5 / 88.5 (600), S10 75.0 / 87.3, G11 75.0 / 73.0, G13n 48.3 / 52.3,
+  G14 60.3 / 61.7, G15 60.3 / 61.3, P3 74.0 / 72.7, Gen1 96.3 / 92.3. Open under rule 2: S10, 12 points down (G13n, 4 down, is within the noise). Half its fights v S6 still end by SAM.
 
 ## The same on generation 17: `tuned/G17-close.txt` (beat-mixed)
 V G17, fresh fights (block 6,340,000): **62.1 ±2.7 of 900** (RR 47.7 ±5.7, XX 63.3 ±5.5, RX 79.3 ±6.5, XR 71.3 ±7.3), 2:2. RR gains nothing, so the file leaves RR as in G17 (that run still had it there too).
@@ -262,6 +293,11 @@ Gun kills v itself, 120 fights, behind : head on : side, off then 60 deg: RR 3:4
 - V every earlier generation, this then G18, 120 each (±4 to 8): Gen1 100 100, P3 100 99, S3 98 100, S4 98 97, S5 92 88, S6 95 91, S7 93 95, S8 95 97, S9 93 97, S10 94 96, G11 94 95, G12 94 93, G13n 94 93, G16 92 89, G17 91 89.
   **It fails rule 2 on G14: 76.3 ±4.9 against 93.3 ±2.7 (300 each).** G15 80.7 against 81.7. Those fights drag on: SAMs end 124 of 300 v G14 and 117 v G15.
   S9 is 4 under, inside the noise of 120. Not flown: 4v4, everyone.py's full table, the new missile rule (PR 312).
+- **XR on generation 18: tuned/newguns-xr3.txt, better v the newest, fails rule 2 (not a candidate as it stands).** G18 with XR's plan.axes evolved from G18 (20 min, pool MIX); G18's own kept under TXR (2v2 v G18 50.0 ±0.0 of 60).
+  V G18's rate jet, block 4,100,000, 600 fights: 56.3 ±4.0, G18's own 46.5 ±4.0; ground losses 0:0; mid-airs 6 (G18's 11); offensive:defensive 1:0. Against its own rate jet 63.5 ±6.8 of 200, mid-airs 4 (2 per 100), ground 0:0.
+  V all 17 earlier ones (100 each, blocks 4,110,000 up) the mean is level, 85.0 / 85.2. Drops beyond 3 flown again, 400 fights each, this / G18: P3 59.3 / 66.8 (jets into the ground 11 / 3), S5 78.8 / 85.5, G11 91.0 / 93.3,
+  G12 92.8 / 94.3, G15 76.0 / 75.3, S9 92.8 / 95.3 (blocks 4,130,000 and 4,132,000). So P3 and S5 are 7 down, over the 3 allowed. The gun kills are still head on: 58 of 67, 1 from behind (200 fights, seeds 62,000).
+  The same evolution from newguns-xr1's lines on G18 (dropped, file not kept): 57.3 ±4.0 v G18, but mean 82.7 v the earlier ones. Flown before the 21:52 fair play limits, so not yet measured with them.
 ## Maneuvers, the same on G17: tuned/G17-nose.txt (RX.DefAngle 3, was 1.17; XR.DefAngle 3, was 1.62)
 DefAngle: how much the noses count while losing. On G17 it does the job in both seats; SpeedWant 1.25 does not carry over to G17's RX (73 v G17, was 82). Fresh seeds, G17 then G17-nose, wins of 100:
 | v | fights each | rate jet | radius jet | seeds |
@@ -343,3 +379,9 @@ Margins: +-4 at 600, +-5 at 400, +-3 to 9 at 120. G15 and G14 may be weaker by m
 v itself the rate jet wins **81 +-5** of 200, so M3's radius jet now needs a phase against it. There 1 collision, 2 ground losses (the radius jet's), 17 jets lost to SAM sites.
 v bots-evolve-xr: gun kills 20 head on, 55 from the side, 10 from behind of 120 fights; offensive 1%, defensive 12%. Without the way in (PassAngle 0) it still won 70 +-8 of 120, M3 with it 48.
 2v2 rate pair v M3's radius pair: same output as M3 in 30 matches. Not flown: everyone.py, the game's own tests.
+- **RR for generation 19: tuned/newguns-rr2.txt** = M1 + 40 minutes of RR from L2 (missiles, plan with the ground watch's numbers, pass; pool MIX, N0 twice), team layers pinned to M1's (2v2 v M1 50.0 ±0.0 of 40, all four pairings and RR alone;
+  the other 1v1 pairings identical). New in P12: **GroundSpare**: the ground watch pulls out with the limiter off, counts only on the limited pull, and only above GroundSpareSpeed (0.42) x best turn speed: with it off at any speed jets hung at 0.25 to 0.35 just over
+  the ground, stalled and fell in (20 to 40 of 600). By itself, v L2, 1,400 fights: 56.5 ±2.0, jets into the ground 3:18 (seeds 67,000).
+  On the settled rules, 600 fresh fights each (blocks 4,140,000 to 4,142,000): v M1 67.8 ±3.7 (ground 1:7), v N0 69.3 ±3.8 (M1 49.6 ±3.5), v G18 81.6 ±3.2. Against itself, 400: 12 collisions, 2 jets into the ground.
+  Offensive:defensive 12:3 (% of the time within 3 km) v M1, gun kills behind 35, head on 2, side 13 (120 fights). V every earlier one, 120 each, this / N0: Gen1 99.6 / 99.2, P3 98 / 93, S3 98 / 92, S4 97 / 92, S5 93 / 83, S6 93 / 87, S7 99.6 / 99.2, S8 100 / 100, S9 98 / 98,
+  S10 98 / 94, G11 98 / 90, G12 98 / 95, G13n 94 / 83, G14 87 / 81, G15 90 / 81, G16 87 / 79, G17 83 / 66: none under N0.
