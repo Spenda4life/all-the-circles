@@ -257,8 +257,7 @@ namespace AllTheCircles.Tests
         {
             // Holding the nose steady for the shot, two classic bots once traded gun bursts and front-aspect missiles and one
             // died in most passes (#33). With rear-aspect seekers there is no head-on missile, and a nose held through the pass
-            // is a mid-air the bots pull to miss, so neither style's pass decides the fight; the tactics bot's jink still
-            // makes its gun passes the less deadly.
+            // is a mid-air the bots pull to miss, so neither style's pass decides the fight.
             const int n = 40;
             var classic = new bool[n];
             var tactics = new bool[n];
@@ -270,9 +269,9 @@ namespace AllTheCircles.Tests
             int c = 0, t = 0;
             for (int i = 0; i < n; i++) { if (classic[i]) c++; if (tactics[i]) t++; }
             TestContext.WriteLine($"passes with a kill: classic {c}, tactics {t} of {n}");
-            Assert.That(c, Is.LessThan(n / 2), $"classic passes with a kill: {c} of {n}");
-            Assert.That(t, Is.LessThan(n / 2), $"tactics passes with a kill: {t} of {n}");
-            Assert.That(t, Is.LessThanOrEqualTo(c), $"tactics {t} against classic {c}");
+            // Neither kills in 1 pass of 100 since bots move the stick and see like a person (0 and 3 of 400), so which is less can't be told.
+            Assert.That(c, Is.LessThan(n / 10), $"classic passes with a kill: {c} of {n}");
+            Assert.That(t, Is.LessThan(n / 10), $"tactics passes with a kill: {t} of {n}");
         }
 
         /// <summary>A jet in a steady level turn at 4 g, through the same autopilot as a bot.</summary>

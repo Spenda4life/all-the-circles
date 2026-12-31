@@ -105,6 +105,7 @@ namespace AllTheCircles.Game
         /// <summary>The motor lighting: smoke blown back out of the nozzle in a cone, and a ring of it rolling outward, lit from inside.</summary>
         private void Ignition(Vector3 at, Vector3 nose, Vector3 carry, float dt)
         {
+            nose = nose.Normalized(); // Rotated refuses one a rounding error off, and a frame of the debrief was lost to it
             Vector3 side = nose.Cross(Mathf.Abs(nose.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
             for (int i = 0; i < 70; i++)
             {

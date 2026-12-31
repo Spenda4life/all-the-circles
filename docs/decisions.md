@@ -2852,6 +2852,46 @@ Eight Hard bots cost about 0.11 ms a tick of the 16.7 on one core, everything el
 
 **Rejected.** Counting a win for less when it came head-on (tried in training for a few hours; the owner's word above). A rate pair that wins 86% by running from radius pairs until the SAM sites take them: no gain over all line-ups, and no fun to fight.
 
+## 2026-12-31: Bots fly a controller, and react as late as a person
+
+**Owner.** "Update the bots so they are limited to inputs the controller or keyboard can make, and give them some reaction speed delay."
+
+**Before.** Bots moved the stick from stop to stop in one tick, pulled and rolled fully at once, idled the engine without the speed brake (no player can) and knew an enemy's motion the moment it happened.
+
+**Calls.**
+- **A controller, not a keyboard.** Bots aim with part pulls and part rolls, which a stick has and a key does not.
+- **One filter for every bot** (`sim/BotHands.cs`, called by `World.Tick`), outside the brain, so every generation and level gets it: a round stick, 0.1 s from the centre to the stop, buttons held at least 0.1 s, and cruise power or the speed brake but no idle. Agent's estimates of a good player.
+- **The delay is the level's:** 0.25 s Hard, 0.35 s Medium, 0.5 s Easy, each with an F1 slider. The bot carries the turn it saw on to now, as anybody tracking a jet does.
+- **Room for what it can't know yet.** With the delay and the old dodge, two Hard bots collided in 15 of 100 1v1s. A dodge now makes 60 m more room for each second of delay (`BotDodgeLate`) and starts 0.1 s sooner (`BotDodgeHand`).
+- **Off the fight, bots tap the speed brake** when over 3 m/s too fast: without the idle, wingmen slid out of formation.
+- **Five dead F1 sliders are out** ("turn across a missile" twice, "start early by", "never early from beyond", "No burner with an armed nose behind"), since the new ones change the protocol anyway (70).
+
+**Measured.** Wins against the same bot without the limits (`BotBrain.Superhuman`) and without the wider dodge, `levels 300`, and `levels 200` for 2v2:
+
+| | Wins | Mid-airs against itself |
+|---|---|---|
+| Hard, 1v1 | 53% ±6 (37% before the dodge was fixed) | 0 in 300 |
+| Medium, 1v1 | 48% ±6 | 8 in 300 |
+| Easy, 1v1 | 46% ±6 | 0 in 300 |
+| Hard, 2v2 | 59% ±7 | 10 in 200 |
+
+Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
+
+| Hard in every seat | Before | Now |
+|---|---|---|
+| `balance 300`: rate pair v radius pair (goal 50%) | 44% ±6 | 50% ±6 |
+| `balance 300`: rate jet in 1v1 | 53% ±6 | 33% ±5 |
+| `airfield 20`: attackers win, 1v1 / 2v2 / 4v4 | 25 / 30 / 55% | 40 / 45 / 75% |
+| `ffa 20`: median length, 3 / 5 / 8 jets | 467 / 370 / 286 s | 552 / 395 / 307 s |
+
+`airfield` and `ffa` are 20 matches a size: a rough look only.
+
+**Known.** Hard's numbers were trained without the limits. Generation 20 is being trained with them, and jet balance has to be measured again on it: in 1v1 the limits cost the rate jet much more than the radius jet. Bots still judge range and angles exactly, know the ground behind a ridge, and see a missile's lock and time to impact as they are. `docs/sims/` still shows generation 19 without the limits.
+
+**Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
+
+**Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
+
 ## 2026-12-31: Missiles need the lock tone to fire
 
 **Owner.** "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'. The head on 0.5 nm missile trick and things like that should be used to identify potential game engine improvements, not reward bots." Then his pick of four: "Fire only with lock tone".

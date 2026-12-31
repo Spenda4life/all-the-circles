@@ -12,7 +12,7 @@ namespace AllTheCircles.Sim
         public BotNumbers[] ForDuel;
         /// <summary>The same in a match of teams: <see cref="ForDuel"/> with the numbers under TRR, TRX, TXR, TXX on top.</summary>
         public BotNumbers[] ForTeam;
-        public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
+        public BotNumbers Copy() { var c = (BotNumbers)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
         /// <summary>How good a pilot; the evolved numbers may set parts of it for one pairing.</summary>
         public BotLevel Level = BotLevels.All[BotLevels.Default];
         /// <summary>The level these were made for.</summary>

@@ -147,6 +147,8 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Free for all (owner's ask, 2026-12-22): 3 to 8 jets, everyone for themselves; offline and online ([design.md](design.md#free-for-all))
 - [x] Free for all: getting killed respawns you, and the first to 5 kills wins (owner's ask, 2026-12-30)
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
+- [x] Bots limited to what a controller can do, with a reaction delay at every level (owner's ask, 2026-12-31; [decisions.md](decisions.md))
+- [ ] Bots trained under those limits (generation 20), then jet balance measured again: with generation 19's numbers the rate jet wins 33% of 1v1s, 53% before
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
