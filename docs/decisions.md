@@ -2797,3 +2797,21 @@ In Hard 1v1s the rate jet spends 34% of its energy in the 10 s after the pass, w
 **Rejected.** Only undoing the lower turn drag of earlier today (1.4 s to win the speed back). Taking away the rate jet's burner boost in clean flight (1.1 s). A weaker boost for the radius jet to win back the balance: no clear gain, and it would undo what the owner asked for on 2026-12-23.
 
 Protocol 69, replay version 52.
+
+## 2026-12-30: Gorges with cliffs, waterfalls and a cavern
+
+**Owner.** "There should be more drastic, like cliffs, maybe some waterfalls. Or like a cavern, or something that you'd have to be real bold to try to fly through. But you might want to drop into some valley to evade, but it'd be really hard to successfully fly through it."
+
+**What it is.** One flooded gorge near the middle of each of the seven start spots, each with a 1 km cavern under a mountain ([design.md](design.md)). Agent's calls:
+
+- **The routes are fixed, like the map.** They were found once, as the cheapest way between low ground on both sides through heights near the middle, then bent, and are kept as points in `Gorges.cs`.
+- **Down to sea level,** so the sea that is drawn everywhere is the river, and there is one floor height to learn.
+- **The cavern is a hollow under the height grid, not a hole in it.** Everything that looks down at the ground (the bots, the starts, the SAM sites) still sees the mountain. Only what is really there asks `Terrain.Under`.
+- **Bots don't follow you in.** They keep their height over the ground, so a gorge really is a way out from a bot; a person can follow. Teaching them is a job of its own.
+- **Rock hides you.** Radar, eyes, locks and SAM sites already need line of sight, so cliffs and roof cut it with no new rule.
+
+**Measured.** A scripted jet holding the middle at 50 m, both jets through all seven: 13 of 14 get through at 290 kt, 14 at 390, 14 at 490, 7 at 580. Balance benchmark, Hard bots, 600 fights a kind, before → after, the rate jet's share: 2v2 won 44 → 42%, two-circle position 54 → 52%, one-circle 36 → 36%, 1v1 won 77 → 78% (±2 to 4). In `BalanceHarness -- 20` no bot hit the ground, before or after.
+
+**Not known yet.** How it feels with a person at the stick, and what it costs on a slower graphics card (each ground pixel reads the height grid four more times, to darken valleys).
+
+Protocol 70, replay version 53.

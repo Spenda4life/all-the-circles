@@ -199,6 +199,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] 25 gun hits to kill again, with an auto aim that locks on twice as fast into a tighter cone (owner's pick, 2026-12-30); not yet flown by him
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
+- [x] Cliffs, waterfalls and a cavern to dare: a flooded gorge near each start spot (owner's ask, 2026-12-30); play-test it
 - [ ] Maps of different sizes, terrain masking
 - [ ] Stealth and AWACS, if the strategy wants them
 - [ ] Matchmaking, ranking, cosmetic progression
