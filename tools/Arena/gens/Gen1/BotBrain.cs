@@ -64,7 +64,7 @@ namespace AllTheCircles.Gens.Gen1
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
-    public sealed partial class BotBrain : IPilot, AllTheCircles.Arena.IBot
+    public sealed partial class BotBrain : IBotPilot, AllTheCircles.Arena.IBot
     {
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="AllTheCircles.Sim.Net.MatchStart.Level"/>).</summary>

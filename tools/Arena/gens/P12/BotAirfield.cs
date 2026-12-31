@@ -223,7 +223,8 @@ namespace AllTheCircles.Gens.P12
                 if (t.Team == me.Team) continue;
                 if (!t.Alive) { _lastSeen.Remove(t.Id); continue; }
                 bool seen = me.KnownContacts.Contains(t.Id);
-                Vector3 at = t.Position, velocity = t.Velocity;
+                var look = See(w, t.Id);
+                Vector3 at = look.Position, velocity = look.Velocity;
                 if (seen) _lastSeen[t.Id] = (at, velocity, w.Time);
                 else if (!Remembered(w, me, t.Id, out at, out velocity)) continue;
                 Vector3 toField = field - at;
@@ -237,7 +238,7 @@ namespace AllTheCircles.Gens.P12
                 if (!seen) score *= 1.3f;
                 if (score >= bestScore) continue;
                 bestScore = score;
-                best = seen ? t : null;
+                best = seen ? look : null;
                 _lookAt = seen ? null : at + velocity * Math.Min(d / 500f, 40f);
             }
             // The base was just hit and nobody is in sight: they are over it.

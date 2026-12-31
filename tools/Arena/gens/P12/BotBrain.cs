@@ -65,7 +65,7 @@ namespace AllTheCircles.Gens.P12
     ///   2. Fight a known enemy that's close: heat-seekers when the seeker has a tone and the shot is in range, lead for guns.
     ///   3. Otherwise keep formation on its leader, fly the plan, or advance on the last map contact.
     /// </summary>
-    public sealed partial class BotBrain : IPilot, AllTheCircles.Arena.IBot
+    public sealed partial class BotBrain : IBotPilot, AllTheCircles.Arena.IBot
     {
         public BotStyle Style = BotStyle.Full;
         /// <summary>How good a pilot this bot is: the match's setting (<see cref="AllTheCircles.Sim.Net.MatchStart.Level"/>).</summary>
@@ -80,6 +80,11 @@ namespace AllTheCircles.Gens.P12
         /// of them fly every turn in one kind of fight; 0, always in the game, the bot decides. It still aims, runs and defends.
         /// </summary>
         public int SetWay;
+        /// <summary>
+        /// Harness only: sees at once and moves the stick at once, into corners no stick has, as every bot did until 2026-12-31. To
+        /// find what the limits cost, and to fly the older generations as they were trained.
+        /// </summary>
+        public bool Superhuman { get; set; }
         /// <summary>This jet's part in the team plan. Null: the old freelance approach, each bot by its own route.</summary>
         public Role Role { get; set; }
 
@@ -161,7 +166,6 @@ namespace AllTheCircles.Gens.P12
 
         // Fair play (Eyes.cs)
         private readonly Eyes _eyes;
-        private readonly Hand _hand = new Hand();
         private bool _looks;
         /// <summary>Getting out of another jet's way this tick (for the arena).</summary>
         public bool Dodging { get; private set; }
@@ -195,6 +199,7 @@ namespace AllTheCircles.Gens.P12
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
+            _eyes.Forget(who.Id);
             if (!mine) return;
             _prospects.Clear();
             _ground.Reset();
@@ -213,8 +218,9 @@ namespace AllTheCircles.Gens.P12
             float speed = SimConfig.CruiseSpeed, maxG = SimMath.Lerp(7.5f, 9f, Skill);
             bool burner = false;
             TeamStart(w, me);
-            _looks = Eyes.On(Cfg) && w.Airfield == null;
-            if (_looks) _eyes.Update(w, me, _dark, Cfg);
+            _eyes.Delay = Superhuman ? 0f : Level.Reaction; // read afresh, so its F1 slider counts at once
+            _looks = _eyes.Delay > 0f || Eyes.On(Cfg) && w.Airfield == null;
+            if (_looks) _eyes.Update(w, me, _dark, Cfg, w.Airfield != null);
             if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
             _onto = target?.Id ?? -1;
@@ -289,7 +295,6 @@ namespace AllTheCircles.Gens.P12
             }
             _over = false;
             if (Cfg.DarkPays > 0f && _dark >= Cfg.DarkStop) input.OverPull = false;
-            if (Cfg.HandSpeed > 0f || Cfg.HandHold > 0f) _hand.Move(w, ref input, dt, Cfg);
             bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -341,12 +346,14 @@ namespace AllTheCircles.Gens.P12
             Vector3 push = Vector3.Zero;
             bool late = Cfg.Now.DodgeMiss > 0f;
             float room = w.FreeForAll ? Math.Max(Cfg.Now.DodgeMiss, Cfg.Now.AloneDodgeMiss) : Cfg.Now.DodgeMiss;
+            float unsure = SimConfig.BotDodgeLate * _eyes.Delay, hand = Superhuman ? 0f : SimConfig.BotDodgeHand;
+            room += unsure;
             foreach (var jet in w.Aircraft)
             {
                 if (jet == me || !jet.Alive) continue;
                 var o = _looks && Cfg.EyesDodge > 0f ? _eyes.Of(jet) : jet;
-                if (o.Team == me.Team && Cfg.Now.TeamDodgeMiss > 0f && Dodge(me, o, Cfg.Now.TeamDodgeMiss, ref soonest, out Vector3 way)) { push = way; continue; }
-                if (late && o.Team != me.Team) { if (Dodge(me, o, room, ref soonest, out Vector3 to)) push = to; continue; }
+                if (o.Team == me.Team && Cfg.Now.TeamDodgeMiss > 0f && Dodge(me, o, Cfg.Now.TeamDodgeMiss, hand, ref soonest, out Vector3 way)) { push = way; continue; }
+                if (late && o.Team != me.Team) { if (Dodge(me, o, room, hand, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
                 if (vv < 1f || p.LengthSquared() > 1500f * 1500f) continue;
@@ -354,7 +361,7 @@ namespace AllTheCircles.Gens.P12
                 bool ours = o.Team == me.Team;
                 if (t <= 0f || t >= (ours && soonest == Cfg.Now.BotAvoidTime ? Cfg.Now.TeamAvoidTime : soonest)) continue;
                 Vector3 miss = p + v * t; // where they'll be from us then
-                if (miss.Length() > (ours ? Cfg.Now.TeamAvoidMiss : Cfg.Now.BotAvoidMiss)) continue;
+                if (miss.Length() > (ours ? Cfg.Now.TeamAvoidMiss : Cfg.Now.BotAvoidMiss + unsure)) continue;
                 soonest = t;
                 // Pull so they pass on the side they already would (each jet pushes the other way, so they diverge); dead
                 // on, break right, as both jets will: nose to nose, each turning to its own right takes them apart.
@@ -372,7 +379,7 @@ namespace AllTheCircles.Gens.P12
         /// at the last moment that still makes <paramref name="want"/> metres of room. Of pulling harder, letting go and rolling to
         /// pull away from it, the one that makes the most room.
         /// </summary>
-        private static bool Dodge(Aircraft me, Aircraft o, float want, ref float soonest, out Vector3 to)
+        private static bool Dodge(Aircraft me, Aircraft o, float want, float hand, ref float soonest, out Vector3 to)
         {
             to = default;
             Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
@@ -387,7 +394,7 @@ namespace AllTheCircles.Gens.P12
             away = away.LengthSquared() > 4f ? Vector3.Normalize(away) : SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, me.Forward), me.Right);
             // What each way out does to our acceleration, and how long it takes to start.
             Vector3 harder = me.Up * pull - lift, letGo = -lift + new Vector3(0, SimMath.G, 0), roll = away * pull - lift;
-            float early = Cfg.Now.DodgeEarly; // could it still wait this long?
+            float early = Cfg.Now.DodgeEarly + hand; // could it still wait this long?
             // Only ways out on our side of it: theirs is the other one, and two jets that dodge the same way still meet.
             float Gets(Vector3 extra, float lag) => Vector3.Dot(extra, away) > 0f ? Room(p, v, theirs - mine, lag + early, extra, out _) : 0f;
             float a = Gets(harder, PullLag), b = Gets(letGo, PullLag), c = Gets(roll, RollLag);
