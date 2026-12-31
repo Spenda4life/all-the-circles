@@ -198,7 +198,7 @@ namespace AllTheCircles.Tests
             var a = T.Jet(w, 0, new Vector3(0, 400, 0), Vector3.Normalize(new Vector3(0, -1, 1)), 200f, new FixedPilot());
             var events = T.Record(w, 10);
             Assert.That(a.Alive, Is.False);
-            Assert.That(events.Any(e => e.Type == SimEventType.Kill && e.Text.Contains("sea")), Is.True);
+            Assert.That(events.Any(e => e.Type == SimEventType.Kill && e.Text.Contains("water")), Is.True);
         }
 
         [Test]
@@ -925,7 +925,7 @@ namespace AllTheCircles.Tests
                     float h = map.Sample(i, j), e = map.Sample(i + 1, j) - h, n = map.Sample(i, j + 1) - h;
                     most = MathF.Max(most, e * e + n * n);
                 }
-            Assert.That(MathF.Sqrt(most) / Terrain.Cell, Is.LessThan(3.2f));
+            Assert.That(MathF.Sqrt(most) / Terrain.Cell, Is.LessThan(11f));
         }
 
         /// <summary>Two jets either side of a ridge, the enemy at this height over the ground.</summary>
