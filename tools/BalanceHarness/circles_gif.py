@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""The two jets in a classic one-circle and two-circle fight, as a GIF: one jet version, or two side by side.
+
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [kt=450] [ft=13000] [over=0]
+
+A version is a name, then after | the settings TRIAL takes (sim/Trial.cs). REAL_JETS=1 among them is passed on as an environment
+variable, and a .json file is a fight saved earlier by `-- circlefight FILE.json`, such as from another branch.
+The flying and its rules are in CircleFight.cs. Needs dotnet, ffmpeg and Pillow. Prints who gets the nose on first in each fight.
+"""
+import json, os, re, subprocess, sys, tempfile
+from multiprocessing import Pool
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
+NOSE_ON = 10          # degrees: the nose is on the other jet
+LEAD_IN, HOLD = 2, 4  # s of the fight flown straight before the pass; s the last picture stays
+SPEEDUP, FPS = 2, 20
+S = 3                 # drawn this much larger, then shrunk, for smooth lines
+W, M = 800, 12
+BG, PANEL, TEXT, DIM = '#0b0f15', '#121a25', '#f1f5fa', '#93a4b8'
+COLOR = ('#4db8ff', '#ff9f43'); NAME = ('Rate jet', 'Radius jet')
+
+def font(size, bold=False):
+    for f in (('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 'DejaVuSans-Bold.ttf', 'arialbd.ttf') if bold else
+              ('/usr/share/fonts/opentype/inter/Inter-Regular.otf', 'DejaVuSans.ttf', 'arial.ttf')):
+        try: return ImageFont.truetype(f, size * S)
+        except OSError: pass
+    return ImageFont.load_default(size * S)
+
+def fly(dll, version, options):
+    """One version's two fights, each a list of 20 samples a second of (x, z, nose x, nose z, kt, deg/s, degrees round, degrees off, ft, g) per jet."""
+    name, _, settings = version.partition('|')
+    env, trial = dict(os.environ), []
+    env.pop('TRIAL', None)
+    for t in filter(None, (t.strip() for t in settings.split(','))):
+        if t.endswith('.json'): return name, json.load(open(t))
+        if re.match(r'[A-Z_]+=', t): env.update([t.split('=', 1)])
+        else: trial.append(t)
+    # Without these files the settings would be ignored, and both pictures be the same jets.
+    if trial and not os.path.exists(f'{ROOT}/sim/Trial.cs'): sys.exit('this branch has no sim/Trial.cs, so it cannot take settings')
+    if 'REAL_JETS=' in settings and not os.path.exists(f'{ROOT}/sim/flight/RealJets.cs'): sys.exit('this branch has no real jets')
+    if trial: env['TRIAL'] = ','.join(trial)
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['dotnet', dll, 'circlefight', f'{d}/f.json', *options], check=True, env=env, stdout=subprocess.DEVNULL)
+        return name, json.load(open(f'{d}/f.json'))
+
+class Fight:
+    def __init__(self, kind, samples, kt):
+        self.kind, self.s = kind, samples
+        self.end = next((i for i, (a, b) in enumerate(samples) if min(a[7], b[7]) < NOSE_ON), None)
+        self.on = self.end is not None
+        if not self.on: self.end = len(samples) - 1
+        a, b = samples[self.end]
+        self.first = 0 if a[7] < b[7] else 1
+        self.lead = abs(round(a[7]) - round(b[7]))
+        # Screen: the rate jet comes in from the left. Straight in at the pass speed.
+        step = kt / 1.94384 / 20
+        self.path = [[((-1 if j == 0 else 1) * step * k, 0) for k in range(LEAD_IN * 20, 0, -1)] + [(q[j][1], q[j][0]) for q in samples] for j in (0, 1)]
+        self.full = [next((i for i, q in enumerate(samples) if q[j][6] >= 360), len(samples) - 1) for j in (0, 1)]
+    def result(self):
+        if not self.on: return 'Nobody gets the nose on'
+        if self.lead < 2: return 'Dead even'
+        return f'{NAME[self.first]} {self.lead:.0f}° ahead'
+    def box(self):
+        p = [q for j in (0, 1) for q in self.path[j][:LEAD_IN * 20 + max(self.full[j], self.end) + 1]]
+        return min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)
+
+def panel(d, at, size, fight, title, scale, center, frame, ghost=None):
+    (x0, y0), (w, h) = at, size
+    P = lambda q: ((x0 + w / 2 + (q[0] - center[0]) * scale) * S, (y0 + 44 + (h - 44 - 104) / 2 + (q[1] - center[1]) * scale) * S)
+    d.rounded_rectangle([x0 * S, y0 * S, (x0 + w) * S, (y0 + h) * S], 10 * S, fill=PANEL)
+    d.text(((x0 + 14) * S, (y0 + 11) * S), title, TEXT, font(22, True))
+    n = LEAD_IN * 20; i = min(frame, n + fight.end); done = i == n + fight.end
+    if ghost:
+        for j in (0, 1): dashes(d, [P(q) for q in ghost.path[j][n:n + ghost.full[j] + 1]], '#56657a')
+    if done:  # the rest of each circle, so its size shows
+        for j in (0, 1):
+            if fight.full[j] > fight.end: line(d, [P(q) for q in fight.path[j][i:n + fight.full[j] + 1]], mix(COLOR[j], .45), 2 * S)
+    for j in (0, 1): line(d, [P(q) for q in fight.path[j][:i + 1]] if i else [P(fight.path[j][0])] * 2, COLOR[j], 4 * S)
+    k = max(i - n, 0)
+    for j in (0, 1):
+        q = fight.s[k][j]; p = P(fight.path[j][i]); fx, fy = q[3], q[2]
+        r = (fx * fx + fy * fy) ** .5; fx, fy = fx / r, fy / r
+        reach = 330 * scale * S
+        d.line([p, (p[0] + fx * reach, p[1] + fy * reach)], TEXT if done and j == fight.first and fight.on else mix(COLOR[j], .75), int(1.5 * S))
+        z = 10 * S
+        d.polygon([(p[0] + (fx * a - fy * b) * z, p[1] + (fy * a + fx * b) * z) for a, b in ((1.5, 0), (-.9, .9), (-.4, 0), (-.9, -.9))], COLOR[j], TEXT, S)
+    y = y0 + h - 100
+    if done: d.text(((x0 + 14) * S, y * S), fight.result(), COLOR[fight.first] if fight.on and fight.lead >= 2 else TEXT, font(24, True))
+    else: d.text(((x0 + 14) * S, (y + 3) * S), f'{max(i - n, 0) / 20:.0f} s', DIM, font(20))
+    for j in (0, 1):
+        q = fight.s[k][j]; yy = (y + 36 + 29 * j) * S
+        d.text(((x0 + 14) * S, yy), NAME[j], COLOR[j], font(19, True))
+        for right, t in ((.56, f'{q[4]:.0f} kt'), (.77, f'{q[5]:.0f}°/s'), (1, f'{q[7]:.0f}° off')):
+            d.text(((x0 + 8 + (w - 22) * right) * S, yy), t, TEXT, font(19), anchor='ra')
+
+def line(d, pts, color, width):
+    # Every third sample, closer points make a bumpy line.
+    d.line(pts[:-1:3] + pts[-1:], color, width, 'curve')
+
+def dashes(d, pts, color):
+    for a in range(0, len(pts) - 1, 8): d.line(pts[a:a + 5], color, int(1.5 * S))
+
+def mix(c, k):
+    a, b = (tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in (c, PANEL))
+    return tuple(int(x * k + y * (1 - k)) for x, y in zip(a, b))
+
+def draw(job):
+    frame, path = job; v, kt, ft, scale, size, over = CTX
+    im = Image.new('RGB', (W * S, size * S), BG); d = ImageDraw.Draw(im)
+    w = (W - 3 * M) // 2; two = len(v) == 2
+    d.text((M * S, 12 * S), ('Same start, two versions' if two else v[0][0]), TEXT, font(27, True))
+    d.text((M * S, 47 * S), f'Both pass at {kt:.0f} kt, {ft:,.0f} ft.' + (f' Override for {over:g} s.' if over else '') + f' Shown at {SPEEDUP}x.' + (f' Dashes: {v[0][0]}.' if two else ''), DIM, font(20))
+    y = 82
+    if two:
+        for k, (name, _) in enumerate(v): d.text(((M + k * (w + M)) * S, y * S), fit(d, name, w), TEXT, font(23, True))
+        y += 36
+        for kind, h, title in (('one', HEIGHTS[0], 'One circle'), ('two', HEIGHTS[1], 'Two circles')):
+            for k, (_, f) in enumerate(v): panel(d, (M + k * (w + M), y), (w, h), f[kind], title, scale, CENTER[kind], frame, v[0][1][kind] if k else None)
+            y += h + M
+    else:
+        for k, (kind, title) in enumerate((('one', 'One circle'), ('two', 'Two circles'))):
+            panel(d, (M + k * (w + M), y), (w, HEIGHTS[1]), v[0][1][kind], title, scale, CENTER[kind], frame)
+        y += HEIGHTS[1] + M
+    b = 1000 / 3.28084 * scale
+    d.line([(M * S, (y + 14) * S), ((M + b) * S, (y + 14) * S)], TEXT, 3 * S)
+    d.text(((M + b + 10) * S, y * S), '1,000 ft', TEXT, font(20))
+    d.text(((W - M) * S, y * S), 'Off: how far the nose is from the enemy', DIM, font(20), anchor='ra')
+    im.resize((W, size), Image.LANCZOS).save(path)
+
+def fit(d, t, w):
+    while d.textlength(t, font(23, True)) > w * S: t = t[:-2].rstrip() + '…'
+    return t
+
+def main():
+    args = sys.argv[1:]
+    options = [a for a in args if re.fullmatch(r'(kt|ft|over|secs)=[\d.]+', a)]
+    out, *versions = [a for a in args if a not in options]
+    if not 1 <= len(versions) <= 2: sys.exit(__doc__)
+    build = os.path.join(tempfile.gettempdir(), 'circlefight-' + re.sub(r'\W', '_', ROOT))
+    r = subprocess.run(['dotnet', 'build', '-c', 'Release', HERE, '-o', build, '-v', 'q', '--nologo'], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stdout[-3000:])
+    flown = [fly(f'{build}/BalanceHarness.dll', v, options) for v in versions]
+    if len({(f['kt'], f['ft'], f['over']) for _, f in flown}) > 1: sys.exit('the two versions were not flown from the same start')
+    kt, ft, over = (flown[0][1][k] for k in ('kt', 'ft', 'over'))
+    v = [(n, {k: Fight(k, s, kt) for k, s in f['fights'].items()}) for n, f in flown]
+    for n, f in v:
+        for k in ('one', 'two'): print(f"{n}: {k}-circle: {f[k].result()} after {f[k].end / 20:.1f} s")
+    # One scale for every panel, so circles compare between fights and versions.
+    w = (W - 3 * M) // 2; box = {}
+    for k in ('one', 'two'):
+        b = [f[k].box() for _, f in v]; box[k] = (min(x[0] for x in b), min(x[1] for x in b), max(x[2] for x in b), max(x[3] for x in b))
+    scale = min(min((w - 44) / (b[2] - b[0]) for b in box.values()), 660 / (box['two'][3] - box['two'][1]))
+    global CTX, CENTER, HEIGHTS
+    CENTER = {k: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for k, b in box.items()}
+    HEIGHTS = [int((box[k][3] - box[k][1]) * scale) + 44 + 104 + 44 for k in ('one', 'two')]
+    size = 82 + (36 + HEIGHTS[0] + M if len(v) == 2 else 0) + HEIGHTS[1] + M + 38
+    CTX = (v, kt, ft, scale, size + size % 2, over)
+    last = LEAD_IN * 20 + max(f[k].end for _, f in v for k in f)
+    frames = list(range(0, last, SPEEDUP * 20 // FPS)) + [last]
+    with tempfile.TemporaryDirectory() as t:
+        jobs = [(f, f'{t}/{i:04}.png') for i, f in enumerate(frames)]
+        with Pool(initializer=share, initargs=(CTX, CENTER, HEIGHTS)) as p: p.map(draw, jobs)
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(FPS), '-i', f'{t}/%04d.png', '-filter_complex',
+                        f'tpad=stop_mode=clone:stop_duration={HOLD},split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none:diff_mode=rectangle', '-loop', '0', out], check=True)
+    print(f'{out}: {os.path.getsize(out) / 1e6:.1f} MB, {len(frames) / FPS + HOLD:.0f} s')
+
+def share(*c):
+    global CTX, CENTER, HEIGHTS
+    CTX, CENTER, HEIGHTS = c
+
+if __name__ == '__main__': main()

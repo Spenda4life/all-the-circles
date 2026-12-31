@@ -37,3 +37,18 @@ Base: main with Rate 21 and Radius 21 (the default bots here) and today's jets; 
 - `-- feel` starts with the GAP line: held turn, tightest circle, tightest held circle, rate v radius jet.
 - `-- levers`: every number up and down 20% from the shared jet, and what it does to those three. Rate only: BurnerThrust, InducedDrag (CD0 a little). Radius only: PullShare, Lift. Both: EmptyMass, WingArea. The rest: neither.
 - `TRIAL="common"`: one shared jet in both seats, halfway between the two in every number. What follows pulls it apart: `TRIAL="common,rate.BurnerThrust*1.1,radius.Lift*1.1"`.
+
+## A jet version as a picture: circle fights (branch circle-gif)
+
+One command, about 10 s, draws the two jets passing head on and flying a one-circle and a two-circle fight, as a GIF. No bots, no chance: the same jets give the same fight. One version, or two side by side with the first one's paths dashed under the second:
+
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today"
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" "Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"
+
+After | come the TRIAL settings, `REAL_JETS=1` too on a branch that has it, or a fight saved on another branch with `-- circlefight FILE.json`. Numbers only: `TRIAL=... -- circlefight`.
+
+- The start is always the same: both at 450 kt, level at 13,000 ft (the height of the held turn and circle numbers), burner lit. Keep it when comparing versions; `kt=`, `ft=` and `over=4` (override held for the first 4 s) are for a second look.
+- One rule for both jets, on the normal pull. One circle: full pull at the corner speed or as near as the engine keeps it. Two circles: the pull and speed that take this jet through 360 degrees soonest.
+- The fight stops when one nose comes within 10 degrees of the other jet; the result is how many degrees further off the other one's nose is then.
+- The result depends a lot on the speed at the pass. Today's jets, degrees ahead in one circle / two circles: 400 kt radius 42 / rate 4, 450 kt radius 20 / rate 14, 500 kt rate 23 / rate 1, 550 kt rate 54 / rate 23. So compare versions, and don't read one picture as the balance.
+- It shows level turns only: no climbs, no aiming, no weapons. The override and a changed g limit (above what is reached at 450 kt) don't show without `over=`.
