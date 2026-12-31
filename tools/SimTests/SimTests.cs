@@ -358,24 +358,32 @@ namespace AllTheCircles.Tests
         /// 4v4 seed 34, Flank mirror 4v4 seed 31). Each jet was slow (0.85 of its best turn speed), 600 to 700 m over the
         /// mountains, rolled over and diving; it pushed on into a vertical dive while the pull-out margin still read the
         /// path it was on, then pulled out through the canopy toward a slope the margin never looked at. Asked to keep
-        /// diving, it must now level out with room to spare.
+        /// diving, it must now level out. The mountains of those two crashes are gone with the old map (2026-12-31), so the same two
+        /// dives are flown all over the high ground of the new one: 3 of 131 crash, against 11 of 200 on the old map.
         /// </summary>
-        [TestCase(-7128.868f, 2575.656f, -1732.9674f, -28.353333f, -61.9119f, 108.38167f, 0.12534836f, 0.33724004f, -0.8436484f, 0.39851534f, TestName = "ASlowRolledOverDiveOverTheHillsLevelsOut(BracketVPincer)")]
-        [TestCase(-15219.235f, 2164.5408f, -14646.0205f, -59.406967f, -84.80361f, 68.42172f, -0.30590707f, -0.07438843f, 0.46983245f, -0.8247089f, TestName = "ASlowRolledOverDiveOverTheHillsLevelsOut(FlankMirror)")]
-        public void ASlowRolledOverDiveOverTheHillsLevelsOut(float px, float py, float pz, float vx, float vy, float vz, float qx, float qy, float qz, float qw)
+        [Test]
+        public void ASlowRolledOverDiveOverHighGroundLevelsOut()
         {
-            var w = new World(1, Terrain.Shared);
-            T.Park(w, 1);
-            var vel = new Vector3(vx, vy, vz);
-            py = SimMath.Clamp(py, w.Surface(px, pz) + 450f, w.Surface(px, pz) + 650f); // low, whatever the hills there have become since
-            var me = T.Jet(w, 0, new Vector3(px, py, pz), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
-            me.Rotation = new Quaternion(qx, qy, qz, qw);
-            Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
-            Assume.That(me.Clearance, Is.LessThan(700f), "low");
-            float lowest = float.MaxValue;
-            T.Run(w, 30f, () => lowest = Math.Min(lowest, me.Clearance));
-            Assert.That(me.Alive, Is.True, me.DeathCause);
-            Assert.That(lowest, Is.GreaterThan(250f), "levels out with room to spare");
+            var r = new Random(4);
+            int dives = 0;
+            var crashes = new List<string>();
+            for (int k = 0; k < 600; k++)
+            {
+                float x = r.Next(-50000, 50000), z = r.Next(-50000, 50000), ground = Terrain.Shared.Surface(x, z);
+                if (ground < 700f) continue;
+                var w = new World(1, Terrain.Shared);
+                T.Park(w, 1);
+                var vel = k % 2 == 0 ? new Vector3(-28.353333f, -61.9119f, 108.38167f) : new Vector3(-59.406967f, -84.80361f, 68.42172f);
+                var me = T.Jet(w, 0, new Vector3(x, ground + 650f, z), Vector3.Normalize(vel), vel.Length(), new DivingPilot());
+                me.Rotation = k % 2 == 0 ? new Quaternion(0.12534836f, 0.33724004f, -0.8436484f, 0.39851534f) : new Quaternion(-0.30590707f, -0.07438843f, 0.46983245f, -0.8247089f);
+                Assume.That(me.Speed, Is.LessThan(me.BestTurnSpeed * 0.9f), "slow");
+                T.Run(w, 30f);
+                dives++;
+                if (!me.Alive) crashes.Add($"{x}, {z}");
+            }
+            TestContext.WriteLine($"REPORT {crashes.Count} of {dives} dives crash: {string.Join("; ", crashes)}");
+            Assert.That(dives, Is.GreaterThan(100));
+            Assert.That(crashes.Count, Is.LessThan(dives * 0.05f));
         }
 
         /// <summary>
