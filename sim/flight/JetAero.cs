@@ -74,7 +74,7 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 11750f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
+            EmptyMass = 11750f, WingArea = 70.64f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.273f, FastTurnDrag = 1f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
