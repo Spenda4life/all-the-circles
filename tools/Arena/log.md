@@ -412,3 +412,12 @@ Sets v W0's defence, 100 each on fresh seeds, W0 / closure, kills: XX 2,000 ft 8
 Whole 1v1s: 49.3 ±2.2 of 1,200 v W0, kills from behind 200:202; mean of 19 generations 78.7 (W0) and 78.5 (66 fights each, with 8 / 0.5 in RX too). So no harm and no wins: two equal bots are behind each other 3 to 5% of the time.
 Pulling up with it (CloseUp, a high yo-yo) helps XX as much, ruins RX.
 Seen on the way: W0's radius jet v radius jet is weak against G14 (14 to 23 of 44), G16, G17 and G19.
+
+## The merge (bots-merge, 2026-12-31): MergePlan.cs
+Before the lock-tone rule: V0 in both seats, 194 of 200 rate v radius fights ended by a missile fired nose to nose, 47% before the first pass.
+Turns: the radius jet has the smaller circle only below about 170 m/s (30 deg/s on 240 to 270 m); the rate jet turns 30 deg/s on 380 to 410 m at 200 to 220. It came to the pass at 1.7x its best turn speed or more, where its circle is the wider one.
+**On V1: tuned/merge-xr3.txt**, 60 fresh fights each, V1 / merge-xr3: V1 14 / **49**, G19 32 / 63, G18 76 / 98, G17 52 / 97, G16 66 / 98, G15 79 / 89, S6 89 / 92 and G13n 96 / 91 (260 each). No gun kill nose to nose by it. 2v2 level.
+RX (merge-rx1, as advice): about +1 over nine foes. RR and XX: flying the plan wide of the line hands an equal jet the turning room (17 to 20 of 100).
+**On B0 (new missile rule, hands, delay) none is better than B0's own XR over nine foes.** Fresh fights, B0's XR / merge-xr5: B0 13.3 / 26.7, V1 90 / 86, G19 88 / 86, G18 96 / 94, G17 99 / 97, G15 89 / 65, G13n 98 / 47, S9 84 / 94, S6 92 / 91. merge-xr4: mean 76.6 v 82.7.
+The hole v G15 and G13n is SpeedWant 1.28, BotTightArrive 1.54 and LagTime 0.74, not the plan: those alone on B0 49 and 48 of 100, xr5's Merge lines alone 95 and 94.
+Why B0's rate jet still beats it: the radius jet gains position in 97% of the first passes, then sits 850 to 950 m back, 13 to 21 deg off, with the burner's heat full and about 4,000 m less energy, and never gets inside the 600 m gun range. FireLock and LooseLock 36, InFlight 2, PlanTrail 1, LagTime 0: no better.
