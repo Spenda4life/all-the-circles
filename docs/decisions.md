@@ -3058,3 +3058,15 @@ In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 
 | `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 | 100 / 88 / 98% | 100 / 90 / 100% |
 
 **Known.** 2v2 now favours the rate jet clearly, and no radius pair the campaign could train closes that on these jets.
+
+## 2026-12-31: A normal pull finds the best held turn
+
+**Decision (owner: "a max sustained performance turn at all flight conditions", limiter off is the "cash in" mode; flown and approved as a trial the same day. Numbers by the agent).** Instead of stopping at a fixed share of the critical angle, a player's full normal pull is worked out live so the jet settles into the best turn it can hold at its height and power (`sim/flight/HeldTurn.cs`). Replaces the fixed limit of 2026-12-30 for players.
+
+- **Not drag = thrust at the present speed**, which would hold any speed, a poor one too. Too fast it pulls deeper and bleeds; too slow it eases off. It aims to be at the best speed in about 5 s (`Settle`, F1 General); slow, it puts at most half of the thrust to spare into speed.
+- **Off the burner** it holds the best turn full dry thrust can. Below full dry it still plans on full dry, since cruise and idle can hold next to no turn: the speed falls.
+- **Only a player's stick asks for it** (`PilotInput.HoldTurn`). Bots keep the fixed limit their numbers were evolved with. The setting travels with each input, so host and client work out the same pull.
+- **It never pulls past the fixed limit**, and the limiter off is untouched.
+- **Flares count it as the normal full turn it is** (`World.FlarePull` goes by `PullNow`), so a full pull gives them what it did. Measured against the fixed limit, the gentler pull would have weakened them.
+- **The way back** is F1, "Flight feel": 0 is the fixed limit. The trial's F2 key is gone: a stray press would change how the jet flies.
+- **Known cost, accepted:** the radius jet's best held turn rate is at about 395 kt on a radius of about 2,300 ft (4,000 m, burner), where the fixed pull ends at 151 kt on about 1,200 ft. Its tight circle then comes from the limiter off.

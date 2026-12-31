@@ -313,21 +313,43 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             foreach (var type in new[] { AircraftType.RateJet, AircraftType.RadiusJet })
             {
-                float Pull(float pitch, bool over, float seconds)
+                float Pull(float pitch, bool over, float seconds, bool hold = false)
                 {
                     var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f } };
                     var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 200f, pilot);
                     T.Run(w, 1f);
                     pilot.Input.Pitch = pitch;
                     pilot.Input.OverPull = over;
+                    pilot.Input.HoldTurn = hold;
                     float most = 0f;
                     T.Run(w, seconds, () => most = Math.Max(most, World.FlarePull(jet)));
                     return most;
                 }
                 Assert.That(Pull(0f, false, 1f), Is.EqualTo(K.FlareStraight).Within(0.1f), type + " straight");
                 Assert.That(Pull(1f, false, 2.5f), Is.InRange(0.8f, 1.05f), type + " normal full turn"); // fast, the radius jet's normal turn stops at about 6 g
+                Assert.That(Pull(1f, false, 2.5f, true), Is.InRange(0.8f, 1.05f), type + " a player's full pull, gentler as it holds the best turn, counts as much");
                 Assert.That(Pull(1f, true, 2.5f), Is.GreaterThan(1.6f).And.LessThanOrEqualTo(K.FlareOver), type + " limiter off");
             }
+        }
+
+        /// <summary>The pull that holds the best turn is gentle when slow: only all of it counts as the full turn, not a level jet or a part of the stick.</summary>
+        [Test]
+        public void ALittleStickIsNoFullTurnForFlares([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            float Pull(bool hold, float pitch, bool tap, float roll = 0f)
+            {
+                var w = new World(1);
+                T.Park(w, 0);
+                var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f, Pitch = pitch, Roll = roll, HoldTurn = hold } };
+                var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 130f, pilot);
+                T.Run(w, tap ? 0.2f : 1f);
+                if (tap) { pilot.Input.Pitch = 0f; T.Run(w, 6f); }
+                return World.FlarePull(jet);
+            }
+            Assert.That(Pull(true, 0.3f, true), Is.EqualTo(Pull(false, 0.3f, true)).Within(0.02f), "hands off after a tap");
+            Assert.That(Pull(true, 0.25f, false), Is.LessThan(Pull(false, 0.25f, false) + 0.1f), "a quarter of the stick");
+            Assert.That(Pull(true, 1f, false), Is.EqualTo(Pull(false, 1f, false)).Within(0.06f), "all of it");
+            Assert.That(Pull(true, 0.71f, false, 0.71f), Is.GreaterThan(Pull(false, 0.71f, false, 0.71f) - 0.1f), "a round stick all the way into the corner");
         }
 
         /// <summary>Owner, 2026-12-30: the build-up belongs to the hold. A second off the button starts it over; a slip of the finger does not.</summary>

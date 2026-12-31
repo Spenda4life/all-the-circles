@@ -13,6 +13,8 @@ namespace AllTheCircles.Sim.Flight
         /// speed for it. Slow, where the wing can't make the limit's g, it goes past the alpha limit into the stall, up to
         /// <see cref="FlyByWire.OverAlpha"/>.</summary>
         public bool OverPull;
+        /// <summary>A normal pull finds the best held turn (<see cref="Flight.HeldTurn"/>) in place of the fixed limit. Only a player's stick asks for it; bots don't.</summary>
+        public bool HoldTurn;
 
         /// <summary>The throttle of the held slow-down button: idle, speed brake all the way out.</summary>
         public const float SlowDown = -2f;
@@ -138,6 +140,24 @@ namespace AllTheCircles.Sim.Flight
 
         /// <summary>rad: as deep as a pull goes with the limiter on: this jet's share (<see cref="FlyByWire.PullShare"/>) of its own critical angle.</summary>
         public float PullLimit => Fbw.PullShare * Frame.Lift.CriticalAngle;
+
+        /// <summary>rad: how deep a full pull goes right now: <see cref="PullLimit"/>, or less while the best held turn asks for less.
+        /// Off the stick there is no pull to hold (the smoothed stick never quite gets back to 0).</summary>
+        public float PullNow => Input.HoldTurn && Input.Pitch > 0f && _held is float held ? held : PullLimit;
+        private float? _held; // rad: the last step's HeldTurn.Limit; null when the pull is not under it
+
+        /// <summary>The best turn this jet can hold at this height and power. Kept until one of them changes.</summary>
+        public HeldTurn.Best BestHeld
+        {
+            get
+            {
+                var key = HeldTurn.KeyFor(this);
+                if (_bestFor != key) { _best = HeldTurn.Find(this, key); _bestFor = key; }
+                return _best;
+            }
+        }
+        private HeldTurn.Best _best;
+        private (int, int, float, float, int)? _bestFor;
 
         /// <summary>rad: the deepest pull worth holding, never past the normal pull's limit.</summary>
         public float WorkAlpha => Math.Min(Fbw.WorkAlpha, PullLimit);
@@ -398,16 +418,19 @@ namespace AllTheCircles.Sim.Flight
         /// Newtons at this air density, Mach number and alpha: less in thin air, and less slow (no ram recovery), mostly the burner's.
         /// Flying clean, the burner gets a boost on top (<see cref="Airframe.BurnerBoost"/>).
         /// </summary>
-        public float Thrust(float density, float mach, float alpha)
+        public float Thrust(float density, float mach, float alpha) => Thrust(density, mach, alpha, Power);
+
+        /// <summary>The same at another engine power, 0 to 2.</summary>
+        public float Thrust(float density, float mach, float alpha, float power)
         {
             // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
             float ram = SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
             float slow = (1f - ram) * (1f - ram);
             if (density != _lapseAt) { _lapse = Lapse(density); _lapseAt = density; }
-            float dry = Frame.DryThrust * Math.Min(Power, 1f) * (1f - (1f - Frame.StaticDryShare) * slow);
+            float dry = Frame.DryThrust * Math.Min(power, 1f) * (1f - (1f - Frame.StaticDryShare) * slow);
             // Nothing extra standing still (a jet hanging on its burner still falls) or from RamMach (top speed is unchanged).
             float boost = Frame.BurnerBoost * 4f * ram * (1f - ram) * CleanWing(alpha);
-            float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(Power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow + boost);
+            float burner = (Frame.BurnerThrust - Frame.DryThrust) * SimMath.Clamp01(power - 1f) * (1f - (1f - Frame.StaticBurnerShare) * slow + boost);
             return (dry + burner) * _lapse;
         }
 
@@ -475,6 +498,12 @@ namespace AllTheCircles.Sim.Flight
             // Harness probe (slow-flight penalty): the alpha limit shrinks below SlowAlphaQ1 Pa, to SlowAlphaShare of it at SlowAlphaQ0.
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
+            _held = null;
+            if (Input.HoldTurn && !Input.OverPull && _pitch > 0f)
+            {
+                _held = HeldTurn.Limit(this, BestHeld, v, qs, a.Density, a.Mach, hold);
+                maxAlpha = Math.Min(maxAlpha, _held.Value);
+            }
             float alphaWant = SimMath.Clamp(f.AngleFor(normal), c.MinAlpha, maxAlpha);
             // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
             // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.

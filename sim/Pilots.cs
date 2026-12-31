@@ -498,6 +498,7 @@ namespace AllTheCircles.Sim
                 input.Roll = FlyOn ? KeepBank(self) : Stick.Roll;
                 input.Throttle = Stick.Throttle;
                 input.OverPull = Stick.OverPull;
+                input.HoldTurn = Stick.HoldTurn;
                 input.FireGun = GunHeld;
             }
             input.FireMissile = FireMissilePressed;
