@@ -1,0 +1,7 @@
+# How two radius jets come in against two rate jets (--jets X, both sides one numbers set but for the change), 2v2, build v41 to v44
+low (OwnHighRadius 500)          26.0 28.0 of 300 each; on B0 28.7 of 300
+OwnHighRadius=3000 in every match 35.5 38.7 of 300, but over all line-ups 50.4 +-4.2 of 500 and radius v radius 48.5 +-4.7
+  -> OwnHighVRate: only against a team of rate jets (the lobby shows people's jets): 3000 36.3, 6000 34.0 of 300
+on that (base 31.7 30.8 30.8 of 240): OwnSide 3000 40.4 45.0, 6000 39.2, -3000 36.3; spacing 4000 25.4; commit at 8 km 27.1; TeamStick 0.7 32.9
+OwnSide=3000 in every match 45.0 +-4.7 of 400 over all line-ups -> OwnSideVRate, OwnSpacingVRate: 3000 45.0; 4000 with 800 apart 35.8; 3000 at 1500 m up 27.9, at 5000 m 31.7
+B0-T12a = B0 + T10's TRX and TXR + OwnHighVRate=3000 OwnSideVRate=3000
