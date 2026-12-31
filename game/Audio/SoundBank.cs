@@ -129,6 +129,9 @@ namespace AllTheCircles.Game.Audio
         /// pressure thump, then a crackling, turbulent roar tears away. As it accelerates ahead the roar drops in
         /// pitch (Doppler), loses its top end to the air and falls into an outdoor echo.
         /// </summary>
+        /// <summary>Seconds from letting our own missile go to its motor lighting, in the sound and on screen (MissileLaunch).</summary>
+        public const float LaunchIgnition = 0.3f;
+
         public static Buf MissileLaunch(uint seed, bool near)
         {
             var m = new Mix(near ? 6.5f : 5f, seed);
@@ -140,7 +143,7 @@ namespace AllTheCircles.Game.Audio
                 Burst(m, 0f, 0f, 0.004f, 0.55f, 0f, 0.05f, Band.Bp, 3200f, 2400f, 1.4f);
                 Modes(m, 0.001f, new[] { 610f, 1190f, 1740f, 2630f, 3870f, 5210f }, 0.07f, 0.5f, 0.1f, 0.05f);
                 Thump(m, 0f, 140f, 60f, 0.03f, 0.45f, 0f, 0.05f, 0.5f);
-                ign = 0.085f + r.Range(0f, 0.015f);
+                ign = LaunchIgnition;
             }
 
             // Ignition: crack and pressure wave.

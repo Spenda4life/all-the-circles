@@ -44,6 +44,24 @@ namespace AllTheCircles.Game
         private readonly List<Node3D> _fxBurner = new List<Node3D>();
         private ShaderMaterial _diamondMat, _hazeMat;
 
+        // Where the missiles hang, the last to be fired first: the wingtips, then a pylon under each wing.
+        private readonly List<Vector3> _stations = new List<Vector3>();
+        private readonly List<MeshInstance3D> _carried = new List<MeshInstance3D>();
+
+        /// <summary>The place on the jet of missile <paramref name="i"/>, counted from 0 up: also where one was fired from that left this many.</summary>
+        public Vector3 Station(int i) => _stations.Count == 0 ? new Vector3(0f, -1f, 0f) : _stations[Mathf.Clamp(i, 0, _stations.Count - 1)];
+
+        /// <summary>How many it still carries (the ones past its last place aren't drawn).</summary>
+        public int Missiles { set { for (int i = 0; i < _carried.Count; i++) _carried[i].Visible = i < value; } }
+
+        /// <summary>A pylon under the wing, its top at <paramref name="at"/>, and the missile on it.</summary>
+        private void AddPylon(Vector3 at)
+        {
+            const float height = 0.34f;
+            AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.09f, height, 1.5f) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = PaintDark, Roughness = 0.5f }, Position = at + Vector3.Down * height / 2f });
+            _stations.Add(at + new Vector3(0f, -height - Visuals.MissileRadius, -0.35f));
+        }
+
         public override void _Ready()
         {
             _paint = !JetStyle.Detail
@@ -54,6 +72,13 @@ namespace AllTheCircles.Game
             else if (Look == JetLook.Mirage2000) { BuildMirage(); size = 1f; }
             else if (Look == JetLook.F16Model || Look == JetLook.SuperHornetModel) { BuildFromFile(); size = Look == JetLook.SuperHornetModel ? 1.2f : 1f; }
             else { BuildF16(); size = 1f; }
+            foreach (var at in _stations)
+            {
+                var m = Visuals.CarriedMissile();
+                m.Position = at;
+                AddChild(m);
+                _carried.Add(m);
+            }
             BuildVapour(size);
             _sweepMat = new ShaderMaterial { Shader = new Shader { Code = SweepShader } };
             foreach (var n in FindChildren("*", "MeshInstance3D", true, false))
@@ -108,12 +133,14 @@ namespace AllTheCircles.Game
                     TipStores(side, new Vector3(6.62f * side, 0.2f, 2.65f), 2.8f);
                     AddExhaust(new Vector3(0.448f * side, 0.09f, 7.4f), 0.36f, new Vector3(0.448f * side, 0.09f, 8.25f), 0.36f);
                 }
+                foreach (int side in new[] { -1, 1 }) AddPylon(new Vector3(4.3f * side, 0.2f, 2.5f));
             }
             else
             {
                 _wingRootLE = new Vector3(1.47f, 0f, -0.67f); _wingTipLE = new Vector3(4.8f, -0.03f, 2.0f); _wingRootChord = 4f; _wingTipChord = 1.35f;
                 JetStyle.Pilot(this, new Vector3(0f, 0.86f, -3.6f), true);
                 foreach (int side in new[] { -1, 1 }) TipStores(side, new Vector3(5.12f * side, 0.08f, 2.27f), 2.8f);
+                foreach (int side in new[] { -1, 1 }) AddPylon(new Vector3(3.3f * side, 0f, 1.6f));
                 AddExhaust(new Vector3(0f, 0.04f, 6.3f), 0.42f, new Vector3(0f, 0.04f, 7.1f), 0.43f);
             }
         }
@@ -408,7 +435,7 @@ namespace AllTheCircles.Game
                 },
                 Position = rail + new Vector3(0.04f * side, 0.05f, -railLength * 0.5f),
             });
-            if (JetStyle.Detail) JetStyle.Missile(this, rail, railLength * 0.95f);
+            if (JetStyle.Detail) _stations.Add(rail + new Vector3(0.02f * side, -0.07f - Visuals.MissileRadius, 0.1f));
             var trail = new VortexTrail { Position = rail + Vector3.Back * railLength * 0.5f };
             AddChild(trail);
             if (side < 0) _tipL = trail; else _tipR = trail;
