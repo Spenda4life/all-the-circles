@@ -102,6 +102,8 @@ switch (a[0])
     case "chased": Chased.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain, threads); break;
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
+    case "path": PathOut.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "R", from, csv ?? "path.csv", terrain); break; // A B --jets X --from SEED --csv FILE: one fight's flight paths, to draw
+    case "merge": Merge.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "R", seeds > 0 ? seeds : 100, from, terrain); break; // A B --jets R: the circles flown after each pass, who gains position, how it ends (Merge.cs)
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "perchtrace": Perch.Trace(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", from, a.Count > 3 ? int.Parse(a[3]) : 1, a.Count > 4 ? float.Parse(a[4]) : 1f, terrain); break; // A B kind(0-2) every(s)
     case "moves": MoveCount.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets, seeds > 0 ? seeds : 50, from, terrain); break; // A B: which moves A flies, how often, and what each does to who is behind whom (MoveCount.cs)
