@@ -217,6 +217,7 @@ namespace AllTheCircles.Gens.P12
         public float HandHold = 0f;     // s: the trigger and the limiter switch stay as they are at least this long
         public float GroundHidden = 0f; // 1: ground behind a ridge is not known but guessed (Eyes.Ground)
         public float AimHelpOff = 0f;   // 1: this bot's own auto aim never locks on, to find what it is worth
+        public float NoseToNose = 0f;   // m: nearer than this it fires no missile at an enemy whose nose is within 60 deg of it: a trick, not flying (Michael, 2026-12-31)
         public float ShotHidden = 0f;   // 1: whether a missile can get there (Aircraft.LockInRange) is not known: no player's HUD shows it
         public float ShotLate = 0f;     // s: every missile is thought about at least this long, the quick second one too
         public float ShotBlur = 0f;     // share its own lock bar is misread by at most when it judges a shot
