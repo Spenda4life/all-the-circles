@@ -53,11 +53,13 @@ namespace AllTheCircles.Arena
         private sealed class Tale
         {
             public bool Won, Lost, HitGround, MidAir, BySam, ByGun, ByMissile, KillGun, KillMissile;
+            public float Ended;
             public float Died = float.MaxValue;     // s
             public float Neutral = float.MaxValue;  // s until nobody was behind it for 3 s on end
             public float Offensive = float.MaxValue; // s until it was itself behind them for 2 s on end
             public int Overshoots;                  // times the one behind slid past its wing line inside 1 km
             public float Def, Off, Near;            // s
+            public float Slow;                      // s under 100 kt
             public float Speed;                     // x best turn speed, mean over the first 20 s
         }
 
@@ -81,6 +83,7 @@ namespace AllTheCircles.Arena
                 }
                 w.Events.Clear();
                 if (!me.Alive || !foe.Alive) continue;
+                if (me.Speed < 51.4f) t.Slow += SimConfig.Dt;
                 if (w.Time < 20f) { sum += me.Speed / me.BestTurnSpeed; n++; }
                 Vector3 to = foe.Position - me.Position; float far = to.Length();
                 int at = Advantage.Of(me, foe);
@@ -93,8 +96,40 @@ namespace AllTheCircles.Arena
                 if (far > Advantage.Near) continue;
                 t.Near += SimConfig.Dt; if (at > 0) t.Off += SimConfig.Dt; else if (at < 0) t.Def += SimConfig.Dt;
             }
-            t.Won = w.Winner == d; t.Lost = w.Winner == 1 - d; t.Speed = n > 0 ? sum / n : 0f;
+            t.Ended = w.Time; t.Won = w.Winner == d; t.Lost = w.Winner == 1 - d; t.Speed = n > 0 ? sum / n : 0f;
             return t;
+        }
+
+        /// <summary>The fights in which the one in front turned it round best, as paths to draw: FILE gets a line ten times a second for each jet.</summary>
+        public static void Paths(Entrant a, Entrant b, int seeds, int from, string jets, string file, Terrain terrain)
+        {
+            var bouts = new List<Bout>();
+            for (int i = 0; i < seeds; i++) { int k = bouts.Count; Card.Add(bouts, a, b, from + i, 1, jets); for (int j = k; j < bouts.Count; j++) { var x = bouts[j]; x.Front = 1 + (j - k) % 2; bouts[j] = x; } }
+            var tales = new Tale[bouts.Count];
+            System.Threading.Tasks.Parallel.For(0, bouts.Count, i => tales[i] = Fly(bouts[i], terrain));
+            var good = Enumerable.Range(0, bouts.Count).Where(i => tales[i].Won && tales[i].KillGun && tales[i].Overshoots > 0 && tales[i].Offensive < 60f).OrderBy(i => tales[i].Ended).ToList();
+            Console.WriteLine($"{good.Count} of {bouts.Count}: overshoot, then behind them, then a gun kill");
+            foreach (var i in good.Take(12)) Console.WriteLine($"   seed {bouts[i].Seed} front {bouts[i].Front} jets {bouts[i].J0}{bouts[i].J1}: neutral {tales[i].Neutral:0.0} s, behind them {tales[i].Offensive:0.0} s, over {tales[i].Ended:0.0} s, overshoots {tales[i].Overshoots}, {Ranges[Band(bouts[i].Seed)].Name}");
+            if (Environment.GetEnvironmentVariable("PERCH_LOST") == "1") good = Enumerable.Range(0, bouts.Count).Where(i => tales[i].Lost && tales[i].Died < 25f).ToList(); // the other way about: how it dies
+            if (good.Count == 0 || file == null) return;
+            foreach (var i in good.Take(8))
+            {
+                var o = new List<string> { "t,who,x,y,z,ux,uy,uz,fx,fy,fz,speed,best,g,gun,health,move,ground" };
+                var w = Flier.Build(bouts[i], terrain); int d = bouts[i].Front - 1;
+                while (w.State == MatchState.Running)
+                {
+                    w.Tick(SimConfig.Dt);
+                    if (w.Ticks % (SimConfig.TickRate / 10) == 0)
+                        for (int k = 0; k < 2; k++)
+                        {
+                            var j = w.Aircraft[k == 0 ? d : 1 - d];
+                            string mv = j.Pilot is AllTheCircles.Gens.P12.BotBrain p && w.Time - p.FlownAt < 0.05f ? p.Flown.ToString() : "";
+                            o.Add(FormattableString.Invariant($"{w.Time:0.00},{k},{j.Position.X:0.0},{j.Position.Y:0.0},{j.Position.Z:0.0},{j.Up.X:0.000},{j.Up.Y:0.000},{j.Up.Z:0.000},{j.Forward.X:0.000},{j.Forward.Y:0.000},{j.Forward.Z:0.000},{j.Speed:0.0},{j.BestTurnSpeed:0.0},{j.LoadFactor:0.0},{(j.Input.FireGun ? 1 : 0)},{j.Health:0},{mv},{w.Surface(j.Position):0}"));
+                        }
+                    w.Events.Clear();
+                }
+                File.WriteAllLines($"{file}-{bouts[i].Seed}-{bouts[i].Front}.csv", o);
+            }
         }
 
         public static void Run(Entrant a, Entrant b, int seeds, int from, string jets, string csv, Terrain terrain, int threads)
@@ -110,7 +145,7 @@ namespace AllTheCircles.Arena
             var ts = Enumerable.Range(0, threads > 0 ? threads : Environment.ProcessorCount).Select(_ => new System.Threading.Thread(() => { for (int i; (i = System.Threading.Interlocked.Increment(ref next) - 1) < bouts.Count;) tales[i] = Fly(bouts[i], terrain); })).ToList();
             ts.ForEach(t => t.Start()); ts.ForEach(t => t.Join());
             Console.WriteLine($"{a.Name} with {b.Name} behind it{(GunsOnly ? ", guns only" : "")}, {bouts.Count} fights");
-            Console.WriteLine("                          n  wins       lives: 15 s  30 s  60 s | gets out  (after)  gets behind  overshoots | lost by gun missile ground mid-air SAM | won by gun missile | def:off  speed");
+            Console.WriteLine("                          n  wins       lives: 15 s  30 s  60 s | gets out  (after)  gets behind  overshoots | lost by gun missile ground mid-air SAM | won by gun missile | def:off  speed  under 100 kt");
             void Line(string name, IEnumerable<int> which)
             {
                 var x = which.Select(i => tales[i]).ToList(); if (x.Count == 0) return;
@@ -118,7 +153,7 @@ namespace AllTheCircles.Arena
                 double win = x.Average(t => t.Won ? 1.0 : t.Lost ? 0.0 : 0.5), err = 196 * Math.Sqrt(win * (1 - win) / x.Count);
                 var outs = x.Where(t => t.Neutral < 1e6f).Select(t => t.Neutral).OrderBy(t => t).ToList();
                 double near = Math.Max(x.Sum(t => t.Near), 1f);
-                Console.WriteLine($"   {name,-20} {x.Count,4}  {100 * win,4:0.0} ±{err,-4:0.0}        {P(t => t.Died > 15f),4:0}  {P(t => t.Died > 30f),4:0}  {P(t => t.Died > 60f),4:0} |  {P(t => t.Neutral < 1e6f),4:0}   {(outs.Count > 0 ? outs[outs.Count / 2] : 0),4:0} s     {P(t => t.Offensive < 1e6f),4:0}       {x.Average(t => t.Overshoots),5:0.00}   |        {P(t => t.ByGun),4:0}   {P(t => t.ByMissile),4:0}  {P(t => t.HitGround),4:0}   {P(t => t.MidAir),4:0}  {P(t => t.BySam),4:0} |     {P(t => t.KillGun),4:0}   {P(t => t.KillMissile),4:0}  | {100 * x.Sum(t => t.Def) / near:0}:{100 * x.Sum(t => t.Off) / near:0}  {x.Average(t => t.Speed):0.00}");
+                Console.WriteLine($"   {name,-20} {x.Count,4}  {100 * win,4:0.0} ±{err,-4:0.0}        {P(t => t.Died > 15f),4:0}  {P(t => t.Died > 30f),4:0}  {P(t => t.Died > 60f),4:0} |  {P(t => t.Neutral < 1e6f),4:0}   {(outs.Count > 0 ? outs[outs.Count / 2] : 0),4:0} s     {P(t => t.Offensive < 1e6f),4:0}       {x.Average(t => t.Overshoots),5:0.00}   |        {P(t => t.ByGun),4:0}   {P(t => t.ByMissile),4:0}  {P(t => t.HitGround),4:0}   {P(t => t.MidAir),4:0}  {P(t => t.BySam),4:0} |     {P(t => t.KillGun),4:0}   {P(t => t.KillMissile),4:0}  | {100 * x.Sum(t => t.Def) / near:0}:{100 * x.Sum(t => t.Off) / near:0}  {x.Average(t => t.Speed):0.00}  in {P(t => t.Slow > 3f):0} of 100");
                 if (csv != null) File.AppendAllText(csv, FormattableString.Invariant($"{a.Name.Replace(',', ' ')},{b.Name.Replace(',', ' ')},{(GunsOnly ? "guns" : "all")},{name.Replace(',', ' ')},{x.Count},{100 * win:0.0},{P(t => t.Died > 30f):0.0},{P(t => t.Neutral < 1e6f):0.0},{P(t => t.Offensive < 1e6f):0.0}\n"));
             }
             var all = Enumerable.Range(0, bouts.Count).ToList();

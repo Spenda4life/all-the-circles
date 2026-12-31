@@ -840,6 +840,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         private readonly Foresight _ahead = new Foresight();
+        /// <summary>The move last flown from the look ahead, and when (for the arena).</summary>
+        public Foresight.Move Flown { get; private set; }
+        public float FlownAt { get; private set; } = -1f;
 
         /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
@@ -847,6 +850,7 @@ namespace AllTheCircles.Gens.P12
             var c = Cfg.Now;
             SeeOthers(w, me, target);
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
+            Flown = mv; FlownAt = w.Time;
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);

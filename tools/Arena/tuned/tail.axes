@@ -1,0 +1,27 @@
+# defence: the numbers with an enemy on the tail (Cfg.Tail), for starts with ARENA_PERCH=front. Set Tail.PlanEdge=-1 first.
+TailAt 0.1 0.7
+TailOut -0.1 0.5
+TailRange 1200 3500
+Tail.TailMoves 0.2 1.6
+Tail.TailSpin 20 110
+Tail.PlanAhead 2 7 log
+Tail.PlanFirst 0.8 4 log
+Tail.PlanFade 1 9 log
+Tail.PlanWary 0 1
+Tail.PlanKeep 0.001 0.2 log
+Tail.PlanNear 500 8000 log
+Tail.PlanDeep 6 24
+Tail.FoeThinks 0.5 5 log
+Tail.PlanBrake 0.1 1.4
+Tail.DarkMost 0.2 0.8
+Tail.SpeedWant 0.4 1.5
+Tail.WAngle 0.5 15 log
+Tail.WGun 0.5 20 log
+Tail.WThreat 0.3 10 log
+Tail.WLocked 0.05 4 log
+Tail.WEnergy 0 1.5
+Tail.WSpeed 0.1 6 log
+Tail.WRange -1 1
+Tail.GunWide 2 25 log
+Tail.BurnBelow 0.7 1.8
+Tail.LagTime 0.3 3 log

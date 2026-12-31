@@ -158,7 +158,7 @@ namespace AllTheCircles.Arena
 
     public static class Flier
     {
-        public static float Longest = 1800f;
+        public static float Longest = float.TryParse(Environment.GetEnvironmentVariable("ARENA_LONGEST"), NumberStyles.Float, CultureInfo.InvariantCulture, out var most) ? most : 1800f; // s; shorter only while evolving: an undecided fight counts half
 
         public static World Build(Bout b, Terrain terrain)
         {
