@@ -7,16 +7,16 @@ namespace AllTheCircles.Game
     /// <summary>
     /// How a missile leaves the jet (owner's ask, 2026-12-30): let go from its place on the wing, it falls clear, then the motor
     /// lights with a flash and a burst of smoke and it tears away ahead. Only the picture: the sim's missile starts under the
-    /// nose with its motor burning, and the drawn one has caught up with it by <see cref="Settled"/>, about when its fuse arms.
+    /// nose with its motor burning, and the drawn one has caught up with it by <see cref="Settled"/>.
     /// Worked out afresh from its age every frame, so the match, the final kill's replay and the debrief all show the same.
     /// </summary>
     public static class MissileLaunch
     {
         /// <summary>Seconds after the launch the motor lights (when the launch sound's does) and the missile is where the sim has it.</summary>
-        public const float Ignite = SoundBank.LaunchIgnition, Settled = 0.75f;
+        public const float Ignite = SoundBank.LaunchIgnition, Settled = 0.9f;
         /// <summary>On the missile, nose toward -Z: where its fire and smoke come out.</summary>
         public static readonly Vector3 Nozzle = new Vector3(0f, 0f, 1.6f);
-        private const float Push = 6f; // m/s, off the wing
+        private const float Push = 5f; // m/s, off the wing
 
         /// <summary>Seconds since its motor lit, below 0 while it falls. A SAM lights on its launcher.</summary>
         public static float Lit(int shooterId, float age) => shooterId == SamSites.ShooterId ? age : age - Ignite;
@@ -36,10 +36,10 @@ namespace AllTheCircles.Game
             smoke?.LayRocket(m.Id, burning, at + look * Nozzle, dt, lit, look * Vector3.Forward, jet != null ? shooter.Velocity.G() : Vector3.Zero);
         }
 
-        /// <summary>Falling from <paramref name="station"/> under the jet's own g, then drawn on to <paramref name="at"/>.</summary>
+        /// <summary>Falling from <paramref name="station"/> under the jet's own g (up to 4, or in a hard turn it would light far below), then drawn on to <paramref name="at"/>.</summary>
         public static (Vector3, Quaternion) Leaving(Vector3 at, Quaternion look, float age, Vector3 jet, Quaternion rot, float g, Vector3 station)
         {
-            float fall = Push * age + 0.5f * SimMath.G * Mathf.Clamp(g, 1f, 9f) * age * age;
+            float fall = Push * age + 0.5f * SimMath.G * Mathf.Clamp(g, 1f, 4f) * age * age;
             float t = Mathf.Clamp((age - Ignite) / (Settled - Ignite), 0f, 1f), on = t * t * (3f - 2f * t);
             return ((jet + rot * (station + Vector3.Down * fall)).Lerp(at, on), rot.Slerp(look, on).Normalized());
         }
