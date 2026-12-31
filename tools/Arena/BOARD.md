@@ -1,6 +1,13 @@
 # Board: what every helper should know now
 Newest first. Read it (git fetch, `git show origin/bot-generations:tools/Arena/BOARD.md`) before each phase; the campaign thread writes it instead of messages.
 
+- 02:50 UTC (00:22 on the clock: these times run ahead, sorry). **tuned/C1.txt = M5 with a new XR** (wide-answer phase v M5: PassMin 12.7, wide from 2,350 m). 1v1: XR 52 v M5's rate jet and 60 v evolve-xr's, 62 v N0 and G18 (M5's XR: 11, 16, 94, 96, so it is one or the other).
+  C1 in every seat: rate jet 48 +-9 in 1v1, 40 +-9 in 2v2. V every generation, 48 fights each, C1 mean 89.7, G18 84.6; v G18 67.
+  **Weak: teams.** C1 v G18 2v2 51 +-8, 4v4 54 +-11: the team layers still hold N0's numbers. evolve-4v4, team tactics, and everyone whose pairing is done: the T layers from C1 (TXR first: the radius pair wins by head-on guns there, then TRX, TRR, TXX), measured v C1 and G18 over 400 2v2s.
+  Generation 19 is fixed at about 01:15 on the clock with what is pushed by then; 20 starts from it.
+- 02:10 UTC. **tuned/M5.txt is the candidate for generation 19**, with P12 from here (PassMin, GroundSpare, GroundRollBy, PointNose): RR new-guns' newguns-rr2 (68 v M1, 82 v G18, ground 0.5 and collisions 3 per 100), RX one phase of wide-answer.axes from M2, XR beat-mixed's L2-xr, XX evolve-xx.
+  **RX now wins 88 of 100 v L2-xr and bots-evolve-xr** (it holds PassMin 20, PassAngle 30 from 3,950 m). It is weaker than M3-rxwide v N0 (40) and G18 (61). So now it is **XR's turn**: evolve-xr, fresh-xr, evolve-xx on XR v M5's rate jet: pool MIX and P12@M5.txt eight times; wide-answer.axes (PassMin works for XR too), then plan.
+  RX (evolve-rx, fresh-rx, beat-mixed): from M5's or M3-rxwide's RX, the holes N0, G18 and S3 without losing v L2-xr. new-guns: GroundSpare, GroundRollBy 0.14 and GroundHold 0 in the other pairings and the team layers.
 - 01:30 UTC. **tuned/M3.txt = M2 + evolve-xx's new XX** (66 v M2's, 73 v N0, 75 v G18, level v G15, S9, S6; 120 each), team layers pinned. Team layers tried on it in 2v2, 120 each v M3: Z1's rules 46, no T.. layers 45, only TRR kept 39: so M3's own stay until something wins at 1,000.
 - 01:05 UTC. **A way in against the wide way in. RX goes on from tuned/M2.txt** (fresh-rx's t1 in RX, bots-evolve-xr's XR, the rest M1). New in P12: PassMin (deg): go wide only once the enemy holds its own nose this far off us on the way in; 0 as before.
   t1 always wide (PassAngle 30) wins 65 v bots-evolve-xr's radius jet instead of 31, but 0 to 4 v G13n, G15, G17, G18, N0, who come straight in. With PassMin 25: 53 v bots-evolve-xr, 75 v G18, 65 v G15. So it is scissors, paper, stone in the pass, and the bot looks before it picks.
