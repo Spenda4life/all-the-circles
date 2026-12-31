@@ -43,17 +43,20 @@ static partial class BalanceRun
         }
         var two = Gains(1); var one = Gains(-1);
         double miss = Math.Sqrt((Math.Pow(win.P - 50, 2) + Math.Pow(two.P - 70, 2) + Math.Pow(one.P - 30, 2)) / 3);
+        double Lasting(int kind) { var g = m.SelectMany(x => x.Lasting).Where(x => x.Kind == kind && x.Held >= 3f).ToArray(); return 100.0 * g.Count(x => x.By == 0) / Math.Max(g.Length, 1); }
+        double two3 = Lasting(1), one3 = Lasting(-1);
+        double Kt(int jet) => m.SelectMany(x => x.Seats).Where(s => s.Jet == jet && s.Kt > 0f).Select(s => (double)s.Kt).OrderBy(x => x).DefaultIfEmpty(0).ElementAt(m.SelectMany(x => x.Seats).Count(s => s.Jet == jet && s.Kt > 0f) / 2);
         var kills = m.SelectMany(x => x.Kills).Where(k => k.By != k.On).ToArray();
         double Pct(int a, int b) => 100.0 * a / Math.Max(b, 1);
         double length = m.Select(x => (double)x.Length).OrderBy(x => x).ElementAt(n / 2);
         float quick = m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60);
         double quickWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass < 60 && x.Won(0)), (int)quick), longWin = Pct(m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60 && x.Won(0)), m.Count(x => x.Winner >= 0 && x.Pass >= 0 && x.Length - x.Pass >= 60));
         string trial = Environment.GetEnvironmentVariable("TRIAL") ?? "", bots = args.Contains("medium") ? "medium" : Trial.Bots ?? "G20", name = Opt("name", trial.Length == 0 ? "today" : trial);
-        Console.WriteLine($"{name} | {bots} {size}v{size} {n} from {seed} | wins {win.P:0} ±{win.E:0}  two {two.P:0} ±{two.E:0}  one {one.P:0} ±{one.E:0} | miss {miss:0.0}  split {two.P - one.P:0} | draws {Pct(n - decided.Length, n):0}%  guns {Pct(kills.Count(k => k.Gun), kills.Length):0}% (head-on {Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0}%)  length {length:0} s  rate wins under/over 60 s {quickWin:0}/{longWin:0} ({Pct((int)quick, n):0}% quick)  gains {two.N}/{one.N}");
+        Console.WriteLine($"{name} | {bots} {size}v{size} {n} from {seed} | wins {win.P:0} ±{win.E:0}  two {two.P:0} ±{two.E:0}  one {one.P:0} ±{one.E:0} | miss {miss:0.0}  split {two.P - one.P:0} | held 3 s: two {two3:0} one {one3:0} | pass at {Kt(0):0} v {Kt(1):0} kt | draws {Pct(n - decided.Length, n):0}%  guns {Pct(kills.Count(k => k.Gun), kills.Length):0}% (head-on {Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0}%)  length {length:0} s  rate wins under/over 60 s {quickWin:0}/{longWin:0} ({Pct((int)quick, n):0}% quick)  gains {two.N}/{one.N}");
         if (Opt("out", null) is { } o)
         {
-            if (!File.Exists(o)) File.WriteAllText(o, "name\ttrial\tbots\tsize\tn\tseed\twins\ttwo\tone\tmiss\tsplit\tdraws\tguns\theadon\tlength\tquickwin\tlongwin\tquick\n");
-            File.AppendAllText(o, FormattableString.Invariant($"{name}\t{trial}\t{bots}\t{size}\t{n}\t{seed}\t{win.P:0.0}\t{two.P:0.0}\t{one.P:0.0}\t{miss:0.0}\t{two.P - one.P:0.0}\t{Pct(n - decided.Length, n):0.0}\t{Pct(kills.Count(k => k.Gun), kills.Length):0.0}\t{Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0.0}\t{length:0}\t{quickWin:0.0}\t{longWin:0.0}\t{Pct((int)quick, n):0.0}\n"));
+            if (!File.Exists(o)) File.WriteAllText(o, "name\ttrial\tbots\tsize\tn\tseed\twins\ttwo\tone\tmiss\tsplit\tdraws\tguns\theadon\tlength\tquickwin\tlongwin\tquick\ttwo3\tone3\tratekt\tradiuskt\n");
+            File.AppendAllText(o, FormattableString.Invariant($"{name}\t{trial}\t{bots}\t{size}\t{n}\t{seed}\t{win.P:0.0}\t{two.P:0.0}\t{one.P:0.0}\t{miss:0.0}\t{two.P - one.P:0.0}\t{Pct(n - decided.Length, n):0.0}\t{Pct(kills.Count(k => k.Gun), kills.Length):0.0}\t{Pct(kills.Count(k => k.Gun && k.HeadOn), kills.Count(k => k.Gun)):0.0}\t{length:0}\t{quickWin:0.0}\t{longWin:0.0}\t{Pct((int)quick, n):0.0}\t{two3:0.0}\t{one3:0.0}\t{Kt(0):0}\t{Kt(1):0}\n"));
         }
         return 0;
     }
