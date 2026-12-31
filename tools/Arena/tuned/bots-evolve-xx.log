@@ -70,3 +70,7 @@
 22:36 XX note: on from xx-l2m, plan, missiles, next, pass
 22:55 XX dropped: 78.8 -> 79.0 [99, 93, 88, 86, 80, 87, 84, 90, 93, 82, 75, 75, 97, 93, 87, 89, 72, 94, 61, 66, 59, 59, 65, 65, 61, 50] -> [100, 94, 85, 82, 79, 81, 84, 89, 95, 81, 75, 77, 97, 91, 92, 94, 62, 91, 65, 65, 62, 59, 66, 60, 64, 64] against 26 foes (plan.axes)
 23:22 XX kept: 77.4 -> 81.0 [100, 95, 84, 89, 82, 86, 82, 88, 90, 82, 71, 77, 97, 90, 88, 84, 64, 88, 62, 58, 64, 59, 58, 62, 61, 50] -> [99, 95, 72, 76, 68, 84, 89, 93, 88, 79, 68, 70, 97, 94, 91, 93, 70, 91, 73, 81, 78, 74, 74, 76, 76, 57] against 26 foes (missiles.axes)
+23:59 XX the phase kept at 23:22 (= xx-m1): v L2 73.1 +-2.7, G18 75.5, N0 79.5 of 1,000 each, but v S3 to S5 12 to 18 under L2: it threw its close missile (PointBlank 1800) at jets that weren't coming at it
+23:59 XX xx-m2 = xx-m1 + PointNose 20, L2's flare numbers, FireFar, FireAspect, SalvoGap: v L2 65.8 +-2.9, G18 69.4, N0 71.8 of 1,000 each; S3 to S5 95 to 99 (L2 85 to 92). Still under L2 v S10 (74.5 / 89.0) and S9 (86.5 / 93.8); itself 26 mid-airs in 400 (6.5 in 100: too many)
+00:16 XX xx-m3 = xx-m2 with L2's FireLock and PreLock, PreKeep, PreRange: S10 83.9 (L2 84.0), S9 92.7 (92.9), G18 70.9 (51.2) of 500 each; itself 5.4 collisions in 100
+00:16 XX xx-m4 = xx-m3 + DodgeEarly 0.15: v L2 66.4 +-2.9, G18 68.5, N0 69.9 of 1,000 each; S9 90.9, S10 82.7, G14 92.4 (L2 92.9, 84.0, 93.6) of 500; itself in 1,000 fights 1.2 collisions and 2.0 jets to the ground in 100 (L2 1.8 and 1.2). 2v2 and 4v4 fights the same as L2's. THIS IS THE ONE TO TAKE
