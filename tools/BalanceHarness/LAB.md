@@ -1,6 +1,6 @@
 # Balance lab (branch balance-lab, not for main)
 
-Common test for the "hit all three balance goals" effort, 2026-12-31. The game is main 942d641; `sim/Trial.cs` changes numbers for one run.
+Common test for the "hit all three balance goals" effort, 2026-12-31. The game is main d0dfcd6, the new map; `sim/Trial.cs` changes numbers for one run.
 
     dotnet build -c Release tools/BalanceHarness -o /tmp/lab
     export TRIAL_DIR=$PWD/tools/BalanceHarness/bots
