@@ -1,7 +1,7 @@
 # pin.py NEW BASE OUT: NEW with TXX. lines that keep the team fights at BASE's XX numbers
 import sys
 rd=lambda f:dict(l.strip().split('=') for l in open(f) if '=' in l and l[0]!='#')
-D={'DrawLock':'200','FlareOver':'2','FlareOverSpeed':'0.6'}  # the code's own values
+D={'PointNose':'180','DrawLock':'200','FlareOver':'2','FlareOverSpeed':'0.6'}  # the code's own values
 n,b=rd(sys.argv[1]),rd(sys.argv[2])
 for k in {k for k in n if k.startswith('XX.')}|{k for k in b if k.startswith('XX.')}:
     if n.get(k)!=b.get(k) and 'T'+k not in b:
