@@ -94,7 +94,7 @@ switch (a[0])
         break;
     }
     case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
-    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
+    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
     case "chasedpaths": Chased.Paths(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain); break; // the same starts: the defences flown best, as paths to draw
     case "chased": Chased.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain, threads); break;

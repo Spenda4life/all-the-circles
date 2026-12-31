@@ -534,3 +534,11 @@ One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foe
 - The old radius jets v this rate jet, 60 fights each: G15 33, G14 27.5, the rest 3 to 18. G15 and G14 owe much of that to the SAM sites. But G15 also leaves: stuck and slow it flies out straight,
   is back at 1.2 x best turn speed in 6 to 10 s, and comes in again.
 - **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
+
+## What the bots do differently in 2v2 and 4v4 (bots-teams, 2026-12-31): Y0-T19, in Y22, and what came before it
+In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
+- **How they come in (generation 20).** Teammates fly side by side, about 1,600 m apart, low (about 500 m up) and without the burner. Radius jets do something else against a team of only rate jets: they come in 3 km high and 3 km off to one side. They know the enemy's jets from the start.
+- **The first pass (generation 20 and 21).** In team fights too, a radius jet now plans its whole merge with a rate jet, the pass and the turn after it, and passes with more room to the side. In generation 21 it does the wide pass only on an enemy that isn't already pointing almost straight at it.
+- **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
+- **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
+- **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
