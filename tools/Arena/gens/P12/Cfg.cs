@@ -195,6 +195,7 @@ namespace AllTheCircles.Gens.P12
         public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
         public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
         public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
+        public float ThreatWide = 0f, ThreatFar = 0f; // the same two for their gun on us: how far off its lead (deg) counts half, and from what range (m); 0: as ours
         public float GunWide = 6f;        // deg off the lead at which a gun counts half
         public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn
         public float LagTime = 0.8f, YoYo = 0.6f;
