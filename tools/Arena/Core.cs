@@ -117,6 +117,8 @@ namespace AllTheCircles.Arena
         public Entrant T0, T1;
         /// <summary>1v1 only: the jets of team 0 and team 1; -1 draws them from the seed as the game does.</summary>
         public int J0, J1;
+        /// <summary>1v1 only: 1 + the team that starts in front, with the other already behind it (<see cref="Perch"/>); 0: the game's own start.</summary>
+        public int Front;
     }
 
     public sealed class Result
@@ -159,7 +161,8 @@ namespace AllTheCircles.Arena
         public static World Build(Bout b, Terrain terrain)
         {
             World w;
-            if (b.J0 >= 0)
+            if (b.Front > 0) w = Perch.Start(b, terrain);
+            else if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
                 w = World.CreateMatch(Team(b.J0), Team(b.J1), b.Seed, terrain.At(spot), spot.Heading);
@@ -273,6 +276,16 @@ namespace AllTheCircles.Arena
 
         /// <summary>The bouts in pairs; of each the first has A on team 0, the second on team 1.</summary>
         public static void Add(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets = null)
+        {
+            int from = to.Count;
+            Fights(to, a, b, seed, size, jets);
+            // ARENA_PERCH=front: A starts with B behind it; behind: the other way about; mix: every other seed the game's own start, else in front.
+            string perch = Perch.Seat;
+            if (perch == null || size != 1 || perch == "mix" && seed % 2 == 0) return;
+            for (int i = from; i < to.Count; i++) { var x = to[i]; int mine = (i - from) % 2; x.Front = 1 + (perch == "behind" ? 1 - mine : mine); to[i] = x; }
+        }
+
+        private static void Fights(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets)
         {
             if (size == 1 || jets != null) // a team with jets named flies that jet in every seat
             {
