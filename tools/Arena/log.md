@@ -471,6 +471,12 @@ So C2-trx's gain does not come from the collisions: its two rate jets win 86.0 �
 
 **The same two on generation 19.** G19 + TeamDodgeMiss 40 (tuned/G19-apart.txt): two radius jets v the running rate pair lose no jet to each other (G19: 50 jets in 80 fights). G19-apart + C2-trx's TRX (tuned/G19-trx.txt), v G19-apart: two rate jets v two radius jets 85.8 ±6.2 of 120 (G19's own TRX 40.8 ±9.5), **but over all 2v2 line-ups 50.0 ±5.7 of 200 and in 4v4 50.0 ±8.6 of 80.** So what it wins as a pure pair it loses in the mixed line-ups. Not a generation as it is; useful in the pool. (C2-trx was 58.0 ±4.8 over all line-ups v C2, but 24 of C2's jets there were lost to each other.)
 
+
+### RX against generation 19, and the last word of bots-evolve-rx (closed 02:45 UTC 2026-12-31): not for V1
+**With the game as it is** (close head-on missile allowed), RX v G19's radius jet: G19's own rate jet 57.3 ±4.1 of 600, C1-rxplan 37.5, **tuned/C1-rxpass2.txt 70.2 ±3.7** (seeds 5,640,000). Mean over Gen1 to G18, 100 each (5,650,000): G19 89.5, C1-rxpass2 89.5; by foe it is down more than 3 v S4 (97 to 83.5), S7, S8, G12 and G18 (74 to 67.5), at ±10 a foe. Made from C1-rxplan with pass-missile.axes (the 16 pass numbers + PointBlank), 28 rounds in 25 min, step 0.12, pool MIX + G19 x3 + C1 x2.
+**With the training rule of 02:35 (no missile nose to nose inside 1 NM) the gain is gone**, 200 each (5,670,000), V1's rate jet / C1-rxpass2: v V1's radius jet 53.5 / 56.0 (±7), v G18 48.0 / 38.5, v S9 97.3 / 74.0. V1's wins there are guns; C1-rxpass2 also loses 19 to 27 of 200 to SAM sites. **Do not take it, nor C1-rxplan or C1-rxplan1250: all three were trained with the trick.** Use them at most in the pool with ARENA_TRICKS=1.
+Open: V1's rate jet is only level with G18's radius jet (48 ±6.5), with 16 of 200 fights ending in a mid-air collision each.
+
 ## Generation 19, fixed 01:18 UTC 2026-12-31 (tuned/G19.txt)
 Fresh blocks 12,000,000 to 12,300,000. V G18: 1v1 75.8 ±1.5 of 3,000 (RR 85.1, XX 69.7, RX 67.1, XR 78.4), 2v2 64.4 ±2.9 and 4v4 67.7 ±2.8 of 1,000 each; v Gen1 98.9 ±0.6 of 1,020. Offensive:defensive within 3 km v G18 6:3, 2v2 9:7, 4v4 16:14.
 Against itself, 300 fights a row (150 seeds): collisions RR 2, XX 6, RX 1, 2v2 4; into the ground XX 1, the rest 0. Every seat G19, 500 fights: the rate jet wins 44.0 ±4.4 in 2v2 and 53.8 ±4.4 in 1v1.
