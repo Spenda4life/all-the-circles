@@ -544,6 +544,14 @@ One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foe
 - Point.cs (PointFrom, off at 0): limiter off to bring the nose on for a lock or the gun. It gets the lock (to 110 in one traced fight), 6 to 18 of 100: nothing proven.
 - The old radius jets v this rate jet, 60 fights each: G15 33, G14 27.5, the rest 3 to 18. G15 and G14 owe much of that to the SAM sites. But G15 also leaves: stuck and slow it flies out straight,
   is back at 1.2 x best turn speed in 6 to 10 s, and comes in again.
+- **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). The plan alone 15 to 18, the move alone 6 to 8.
+- The plan at the first pass is what wins there (missiles in the first turn), and it gives up the quick entry's wins v G20: 87.5 to 25 (40 fights). The move costs nothing v G20, S6, G15. OutPlan 1 (planned only
+  after the first way out) keeps G20 but not the gain: 5 to 10 of 60. The two rate jets come in alike (1.42 to 1.47 and 1.38 to 1.46 x best turn speed), so no rule on the way in can tell them apart.
+- With the campaign's Y22-xr2 (quick entry, more energy): 24 without the move, 38 with it (50 fights each), but **29 on 160 fresh fights** (tuned/xr2-out.txt), and 27 after 17 more minutes of training (xr2-out2).
+- **Bar of 35 not met; nothing offered to take.** V all 20 generations, 40 fights each, Y22 / xr2-out2 / xr-out3 (= out2 with GunFar 1320): mean 94.8 / 91.4 / 92.6. S6 95 / 60 / 100, G20 85 / 68 / 84.
+  160 fresh fights each, Y22 / xr-out3: v Y22's rate jet 5.0 / 20.6 (median 182 / 315 s, SAM kills 0 / 6), v G20 82.5 / 70.0. More energy buys fights against the fast jet and costs quick kills against the slow ones.
+- Teams: TXR.OutSlow=0 must be pinned with OutSlow, done in xr2-out2 and xr-out3.
+
 - **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
 
 ## What the bots do differently in 2v2 and 4v4 (bots-teams, 2026-12-31): Y0-T19, in Y22, and what came before it
@@ -572,3 +580,13 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
 - It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
 
 `style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
+
+## Reading the enemy after the first turn (bots-merge, 2026-12-31): ReadFoe.cs, XR.Fast.x
+
+- What tells them apart is not the way in but the turn. Enemy speed / its best turn speed, median 4 / 6 / 8 s after the first pass (12 fights each): Y22 1.15 / 1.11 / 1.15, S6 1.29 / 1.20 / 1.15, G17 1.04 / 0.97 / 0.95,
+  S9 0.90 / 0.99 / 1.07, G20 0.84 / 0.83 / 0.85, G19 0.81 / 0.79 / 0.75, G15 0.65 / 0.56 / 0.50.
+- ReadFoe.cs: from ReadAfter (3) s after the first pass, its speed averaged over ReadOver (1.5) s; above ReadAt (1.0) the numbers under XR.Fast. go on top, until it is ReadLess (0.1) slower. An enemy on the tail (Tail.x) comes first.
+  A set without Fast. numbers flies as before, and teams get none unless given under T..Fast.: 24 2v2s the same.
+- fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
+  SAM sites end more of them: 37 of the 240, median about 400 s.
+- fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
