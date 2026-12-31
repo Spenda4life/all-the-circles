@@ -553,3 +553,10 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
 - **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
 - **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
+
+## The circles in 2v2, and the radius pair v T21 (campaign, 2026-12-31, new map)
+Game harness, 300 2v2s, rate jets' wins / two-circle / one-circle gains: Y22 56 / 47 / 44, with G17's TXR 52 / 57 / 40, with G17's TRX 41 / 59 / 41, both 38 / 54 / 34, all of G17 56 / 55 / 38. Groups of G17's TXR alone (pass, merge plan, weights, look ahead, missiles): 5 to 8 points of split each, 17 together.
+In wins v Y22, G20, G19, G17, G15 (140 fights each) G17's TXR costs about 2 of 100. Trained from it 12 minutes: 24 of 100 v T21, no good.
+Radius pair v T21's rate pair, 80 fights: Y22's TXR 28.8, G17's 30.0, Y22's 1v1 XR as TXR 16.3 (with the wide way in 13.8), **Y22-xr2's XR as TXR (Y23-c2) 42.5**; v G20 43.8, v G17 35. Training goes on from Y23-c2.
+Flaws thread: a third of position gains last under 3 s and mean nothing; count those held 3 s, and wins first.
+Second round of the rate line, 1v1: nothing (offense thread: RX v G14, G15; RR 42.9).
