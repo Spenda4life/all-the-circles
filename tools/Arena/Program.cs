@@ -96,6 +96,7 @@ switch (a[0])
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
+    case "merge": Merge.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "R", seeds > 0 ? seeds : 100, from, terrain); break; // A B --jets R: the circles flown after each pass, who gains position, how it ends (Merge.cs)
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;
     case "breed": return Breed.Run(a[1], terrain, threads);
     case "tune": return Tune.Run(a.Skip(1).ToList(), terrain, threads);

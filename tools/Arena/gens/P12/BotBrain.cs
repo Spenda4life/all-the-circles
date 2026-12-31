@@ -706,6 +706,13 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
+            {
+                burner = holds || me.Speed < best * Cfg.Now.BurnBelow; speed = burner ? 1000f : best * 1.05f;
+                maxG = holds ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : me.Body.Fbw.MaxG;
+                Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
+                return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
+            }
             if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }

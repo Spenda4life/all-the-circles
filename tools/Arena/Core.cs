@@ -174,10 +174,23 @@ namespace AllTheCircles.Arena
                 // The dice go with the seat, not with who sits in it, so a swap changes nothing else.
                 var bot = (a.Team == 0 ? b.T0 : b.T1).Make((int)(pick.NextUInt() >> 1));
                 bot.Role = Plans.All[plan[a.Team]].RoleFor(n[a.Team]++, b.Size);
-                a.Pilot = bot;
+                a.Pilot = NoNose > 0f ? new Honest(bot) : bot;
                 a.Rounds = -1;
             }
             return w;
+        }
+
+        // Research only: no missile may be fired nose to nose (the enemy's nose within this many deg of the shooter), for both sides: how the bots fight once that trick is gone.
+        private static readonly float NoNose = float.TryParse(Environment.GetEnvironmentVariable("ARENA_NONOSE"), NumberStyles.Float, CultureInfo.InvariantCulture, out var nn) ? nn : 0f;
+        private sealed class Honest : IPilot
+        {
+            private readonly IPilot _in; public Honest(IPilot p) { _in = p; }
+            public void Respawned(Aircraft self, Aircraft who) => _in.Respawned(self, who);
+            public void Think(World w, Aircraft a, float dt, ref ControlInput i)
+            {
+                _in.Think(w, a, dt, ref i);
+                if (i.FireMissile && w.Get(a.LockTargetId) is { } t && SimMath.Angle(t.Forward, a.Position - t.Position) * SimMath.Rad2Deg < NoNose) i.FireMissile = false;
+            }
         }
 
         private const int Look = 6;
