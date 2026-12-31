@@ -572,7 +572,8 @@ namespace AllTheCircles.Gens.P12
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
-            if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
+            float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
+            if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
             if (my.SureShare <= 0f || loose) return true;
