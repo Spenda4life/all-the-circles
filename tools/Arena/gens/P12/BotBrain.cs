@@ -306,6 +306,7 @@ namespace AllTheCircles.Gens.P12
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
+                // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
                 if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
@@ -495,7 +496,7 @@ namespace AllTheCircles.Gens.P12
 
         /// <summary>
         /// Hard bots: time to hold the flare button: a missile's lock (the bar a player sees) is nearly as much as the flares can still
-        /// take off it, with <see cref="FlareDef.BotMargin"/> to spare, or it is <see cref="FlareDef.BotFirst"/> away. Then
+        /// take off it, with a margin (Arms.FlareMargin) to spare, or it is <see cref="FlareDef.BotFirst"/> away. Then
         /// until that missile is beaten or gone.
         /// </summary>
         private bool FlaresDue(Aircraft me)
@@ -565,7 +566,6 @@ namespace AllTheCircles.Gens.P12
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
-            if (d < Cfg.Now.NoseToNose && SimMath.Angle(t.Forward, me.Position - t.Position) < 60f * SimMath.Deg2Rad) return false;
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;

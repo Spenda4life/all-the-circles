@@ -153,7 +153,7 @@ namespace AllTheCircles.Gens.P12
         public static void HoldSpeed(Aircraft a, float speed, ref ControlInput input, bool burner)
         {
             float err = speed - a.Speed;
-            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, -1f, burner ? 1f : 0.6f); // too fast: idle; the speed brake is the player's only
+            input.Throttle = SimMath.Clamp(0.25f + err * 0.025f, -1f, burner ? 1f : 0.6f); // too fast: idle, which BotHands gives as cruise power
         }
 
         /// <summary>
