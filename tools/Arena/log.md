@@ -574,3 +574,5 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - **fast4 is the one handed over.** V Y22's rate jet 36.0 of 320 fresh fights (39.7, 32.2; +-5.3). Its wins: gun 38, missile 59, SAM sites 16; its losses: gun 131, missile 37, SAM sites 35. Behind : side : nose to nose 46:34:17, lost 67:40:61. Median about 400 s.
   All 20, 60 fresh fights each, Y22 / fast4: mean 94.9 / 95.6. G20 86.7 / 88.3, S9 80 / 89, G15 82 / 87, G11 92 / 97; lower: G17 98.3 / 94.2, P3 98.3 / 95.0, S6 96.7 / 95.0. 60 2v2s the same.
 - fast5 = 23 minutes of training of the fast set from there (18 numbers, converged): 31.8 of 320 on the same fights. Not taken.
+- Radius v radius, the same moves v G20's XX (80 fights each, level is 50): OutSlow 0.6 42.5, 0.75 31, with WLock 2.5 19; ArriveSpeed 1.2 35, 1.5 48; PointFrom 700 44; CutFrom 600 changes nothing; WLock 2.5 + WGun 5 + GunFar 1000 51.
+  Leaving the fight hands an equal jet the shot. Nothing taken.
