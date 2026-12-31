@@ -2845,7 +2845,7 @@ In the game's code it flies the same fights as in the campaign: 400 of 400 (360 
 Eight Hard bots cost about 0.11 ms a tick of the 16.7 on one core, everything else in the sim included. `tools/smoke-online.sh` passes all six runs with Hard bots.
 
 **Known faults.**
-- 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it. The rate jet wins 74% of those quick ones and 34% of the ones that last 30 to 60 s, the reverse of the jets' intent.
+- 1v1s were short missile duels; the lock tone rule below ended that.
 - A lone attacker hardly ever destroys the base.
 - Sliders on F1 that nothing reads: "Hard bots: turn across a missile" (both), "Hard bots: start early by", "never early from beyond", and "No burner with an armed nose behind". Taking them out changes what the lobby and replays carry, so it waits for a protocol change that is needed anyway.
 - Two radius jets chasing a pair that runs can hit each other; a fix is in the next generation.
@@ -2891,3 +2891,20 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
 
 **Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
+
+## 2026-12-31: Missiles need the lock tone to fire
+
+**Owner.** "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'. The head on 0.5 nm missile trick and things like that should be used to identify potential game engine improvements, not reward bots." Then his pick of four: "Fire only with lock tone".
+
+**The trick.** Generation 19 fires nose to nose inside 0.5 NM at a lock of 8 to 26, with the tone at 35. The missile arrives in about 1.1 s, too soon to turn or flare. It caused 97% of the losses in rate v radius 1v1s, 76% in rate v rate, 55% in radius v radius and 40% in 2v2.
+
+**Decision.** No missile leaves below the tone (`World.ShotBlocker`); on the growl the button does nothing. This ends "you can still fire on the growl" of 2026-12-30, and with it shots past about 3.9 NM, where the lock tops out under the tone. Locks still build from any side. A jet on its burner can still be locked to the tone from ahead.
+
+**Tried** (side branch `bots-tricks`, `tools/Arena/results/tricks`), each against a bot that fires from other distances too:
+- **No lock from dead ahead:** works as well, but takes back part of the any-aspect lock.
+- **A minimum range:** works only at about 3 s of flight, some 1 NM head-on; at 2 s the bot fires from farther out.
+- **A floor of 20 lock:** too low.
+
+**Measured.** `balance 1000` with Hard bots under the controller limits above, the rate jet's share: rate pair v radius pair 48 → 49% (±3, goal 50%), 1v1 36 → 56%. No 1v1 ends before the first pass now (39% before). In the campaign's 2v2s, kills from behind go from 31 to 47% of losses. Easy and Medium already waited for the tone: `plans 4` is the same number for number.
+
+**Not solved.** Hard 1v1s between the two jets are now decided by head-on gun passes: 90% of their gun kills. Generation 19 was bred with the missile trick. A radius jet that comes in 45 to 60 degrees wide and never shoots head-on beat its rate jet about 85 to 15 in trials, so this is for the next generation to learn. A wider gun spread or a shorter reach did little.

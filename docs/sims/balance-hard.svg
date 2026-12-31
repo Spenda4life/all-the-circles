@@ -11,25 +11,25 @@
 <text x="50" y="222" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Two rate jets against two radius jets</text>
 <text x="50" y="254" font-size="21" fill="#666666" text-anchor="start">1,000 fights, the bots choose how to fly.</text>
 <text x="50" y="304" font-size="24" fill="#191919"><tspan font-weight="600">Who wins</tspan><tspan dx="14" font-size="20" fill="#666666"></tspan></text>
-<rect x="50" y="320" width="413.7" height="44" rx="4" fill="#257de0"/>
-<rect x="466.7" y="320" width="480.3" height="44" rx="4" fill="#f47230"/>
+<rect x="50" y="320" width="433.9" height="44" rx="4" fill="#257de0"/>
+<rect x="486.9" y="320" width="460.1" height="44" rx="4" fill="#f47230"/>
 <rect x="496.5" y="312" width="4" height="60" fill="#191919"/>
-<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">46%</text>
+<text x="50" y="394" font-size="24" fill="#191919" text-anchor="start">49%</text>
 <text x="500" y="394" font-size="21" fill="#666666" text-anchor="middle">goal 50/50</text>
-<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">54%</text>
-<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Who gains position in two-circle turning</tspan><tspan dx="14" font-size="20" fill="#666666">3,420 times</tspan></text>
-<rect x="50" y="454" width="477" height="44" rx="4" fill="#257de0"/>
-<rect x="530" y="454" width="417" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="394" font-size="24" fill="#191919" text-anchor="end">51%</text>
+<text x="50" y="438" font-size="24" fill="#191919"><tspan font-weight="600">Who gains position in two-circle turning</tspan><tspan dx="14" font-size="20" fill="#666666">3,915 times</tspan></text>
+<rect x="50" y="454" width="492.4" height="44" rx="4" fill="#257de0"/>
+<rect x="545.4" y="454" width="401.6" height="44" rx="4" fill="#f47230"/>
 <rect x="676.5" y="446" width="4" height="60" fill="#191919"/>
-<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">53%</text>
+<text x="50" y="528" font-size="24" fill="#191919" text-anchor="start">55%</text>
 <text x="680" y="528" font-size="21" fill="#666666" text-anchor="middle">goal 70/30</text>
-<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">47%</text>
-<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Who gains position in one-circle turning</tspan><tspan dx="14" font-size="20" fill="#666666">4,052 times</tspan></text>
-<rect x="50" y="588" width="319.3" height="44" rx="4" fill="#257de0"/>
-<rect x="372.3" y="588" width="574.7" height="44" rx="4" fill="#f47230"/>
+<text x="950" y="528" font-size="24" fill="#191919" text-anchor="end">45%</text>
+<text x="50" y="572" font-size="24" fill="#191919"><tspan font-weight="600">Who gains position in one-circle turning</tspan><tspan dx="14" font-size="20" fill="#666666">4,900 times</tspan></text>
+<rect x="50" y="588" width="304.8" height="44" rx="4" fill="#257de0"/>
+<rect x="357.8" y="588" width="589.2" height="44" rx="4" fill="#f47230"/>
 <rect x="316.5" y="580" width="4" height="60" fill="#191919"/>
-<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">36%</text>
+<text x="50" y="662" font-size="24" fill="#191919" text-anchor="start">34%</text>
 <text x="320" y="662" font-size="21" fill="#666666" text-anchor="middle">goal 30/70</text>
-<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">64%</text>
+<text x="950" y="662" font-size="24" fill="#191919" text-anchor="end">66%</text>
 <text x="50" y="706" font-size="17" fill="#666666" text-anchor="start">Drawn fights are left out. Two-circle: both jets turn the same way round. One-circle: opposite ways.</text>
 </svg>
