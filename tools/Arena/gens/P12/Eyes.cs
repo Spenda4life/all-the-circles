@@ -8,8 +8,8 @@ namespace AllTheCircles.Gens.P12
 {
     /// <summary>
     /// The enemy as a person would have it, not as the simulation does: late, not quite exact, and only while it is on radar or
-    /// in sight. The rest of the bot is handed this picture in place of the jet and never knows. All of it is off unless the
-    /// Fair numbers of <see cref="Cfg"/> are set; then the bot gets the jet itself, as before (tools/Arena/results/fairness.md).
+    /// in sight. The rest of the bot is handed this picture in place of the jet and never knows. How late is the bot's level's (<see cref="BotLevel.Reaction"/>);
+    /// the rest is off unless the Fair numbers of <see cref="Cfg"/> are set (tools/Arena/results/fairness.md).
     /// </summary>
     public sealed class Eyes
     {
@@ -43,7 +43,7 @@ namespace AllTheCircles.Gens.P12
         private readonly SimRandom _rng;
         public Eyes(int seed) { _rng = new SimRandom(seed ^ 0x3c6ef372); }
 
-        public static bool On(Cfg c) => c.EyesOn > 0f || c.EyesDelay > 0f || c.EyesNoise > 0f || c.EyesContact > 0f || c.DarkPays > 0f;
+        public static bool On(Cfg c) => c.EyesOn > 0f || c.EyesNoise > 0f || c.EyesContact > 0f || c.DarkPays > 0f;
 
         /// <summary>The angle of attack of a jet or of its picture.</summary>
         public static float Alpha(Aircraft a) => a.Pilot is Picture p ? p.Alpha : a.Body.Alpha;
@@ -53,8 +53,11 @@ namespace AllTheCircles.Gens.P12
         public Aircraft Of(Aircraft real) => _all.TryGetValue(real.Id, out var t) ? t.Shown : real;
         public Aircraft Fought(Aircraft real, Cfg c) => c.EyesFight > 0f ? Of(real) : Exact(Of(real));
 
-        /// <summary>Once a tick, before anything looks at an enemy.</summary>
-        public void Update(World w, Aircraft me, float dark, Cfg c)
+        /// <summary>It is back in a fresh jet: the old one's path is not its.</summary>
+        public void Forget(int id) => _all.Remove(id);
+
+        /// <summary>Once a tick, before anything looks at an enemy. Attacking or defending a base (<paramref name="field"/>) it is late as ever, but not lost: those bots keep their own marks.</summary>
+        public void Update(World w, Aircraft me, float dark, Cfg c, bool field)
         {
             foreach (var a in w.Aircraft)
             {
@@ -65,15 +68,15 @@ namespace AllTheCircles.Gens.P12
                 if (!a.Alive) continue;
 
                 Vector3 to = a.Position - me.Position;
-                bool sees = c.EyesContact <= 0f || Shown(w, me.Team, a);
+                bool sees = field || c.EyesContact <= 0f || Shown(w, me.Team, a);
                 // Blacked out from the edges in, as FlightHud draws it (half dark at the ring): what is outside the ring is lost.
-                if (c.DarkPays > 0f && SimMath.Angle(me.Forward, to) > View * Math.Max(1.3f - 1.6f * dark, 0f)) sees = dark < 0.2f && sees;
+                if (!field && c.DarkPays > 0f && SimMath.Angle(me.Forward, to) > View * Math.Max(1.3f - 1.6f * dark, 0f)) sees = dark < 0.2f && sees;
                 if (sees) t.LastSeen = w.Ticks;
                 // Lost for longer than is kept: go on from what was last kept of it.
-                if (t.LastSeen < w.Ticks) { if (!t.Lost) { t.Lost = true; t.Final = t.Past[Math.Max(t.LastSeen - Late(c), t.First) % Kept]; t.FinalTick = Math.Max(t.LastSeen - Late(c), t.First); } }
+                if (t.LastSeen < w.Ticks) { if (!t.Lost) { t.Lost = true; t.Final = t.Past[Math.Max(t.LastSeen - Late(), t.First) % Kept]; t.FinalTick = Math.Max(t.LastSeen - Late(), t.First); } }
                 else t.Lost = false;
 
-                int at = t.Lost ? t.FinalTick : Math.Max(w.Ticks - Late(c), t.First);
+                int at = t.Lost ? t.FinalTick : Math.Max(w.Ticks - Late(), t.First);
                 Moment m = t.Lost ? t.Final : t.Past[at % Kept];
                 float gone = (w.Ticks - at) * SimConfig.Dt;
                 if (gone > 0f && c.EyesCarry > 0f) Carry(ref m, gone);
@@ -115,7 +118,10 @@ namespace AllTheCircles.Gens.P12
         public static float Read(float bar, int id, int which, float blur) =>
             blur <= 0f ? bar : bar * (1f + blur * new SimRandom(id * 7919 + which * 104729 + 17).Range(-1f, 1f));
 
-        private static int Late(Cfg c) => Math.Min((int)MathF.Round(c.EyesDelay * SimConfig.TickRate), Kept - 2);
+        /// <summary>s: how late the enemy is seen (<see cref="BotLevel.Reaction"/>).</summary>
+        public float Delay;
+
+        private int Late() => Math.Min((int)MathF.Round(Delay * SimConfig.TickRate), Kept - 2);
 
         private static Aircraft New(Aircraft a)
         {
@@ -170,40 +176,11 @@ namespace AllTheCircles.Gens.P12
         }
     }
 
-    /// <summary>The hand on the stick: it takes time to cross from stop to stop, and a button pressed stays pressed a moment.</summary>
-    public sealed class Hand
-    {
-        private float _pitch, _roll, _gunAt = -1f, _overAt = -1f;
-        private bool _gun, _over;
-
-        public void Move(World w, ref ControlInput input, float dt, Cfg c)
-        {
-            if (c.HandSpeed > 0f)
-            {
-                float most = c.HandSpeed * dt;
-                input.Pitch = _pitch += SimMath.Clamp(input.Pitch - _pitch, -most, most);
-                input.Roll = _roll += SimMath.Clamp(input.Roll - _roll, -most, most);
-            }
-            if (c.HandHold > 0f)
-            {
-                Press(ref _gun, ref _gunAt, input.FireGun, w.Time, c.HandHold); input.FireGun = _gun;
-                Press(ref _over, ref _overAt, input.OverPull, w.Time, c.HandHold); input.OverPull = _over;
-            }
-        }
-
-        private static void Press(ref bool down, ref float at, bool want, float now, float hold)
-        {
-            if (want == down || now - at < hold) return;
-            down = want; at = now;
-        }
-    }
-
     public sealed partial class Cfg
     {
         // Fair play (Eyes.cs): what a person at the stick could see, know and do. Everything 0: none of it.
         public float EyesOn = 0f;       // 1: the bot fights the picture even with nothing taken from it (to check that alone changes nothing)
         public float EyesContact = 0f;  // 1: an enemy that no player on the team would have (Eyes.Shown: the game's own contacts) is remembered, not known
-        public float EyesDelay = 0f;    // s: how late the enemy is seen
         public float EyesCarry = 1f;    // 0: and not carried on to now by the turn it was in
         public float EyesNoise = 0f;    // x the errors of judging it by eye (range and speed 5%, course 4 deg, nose 3 deg, pull 20% and 10 deg)
         public float BlurRange = 1f, BlurCourse = 1f, BlurPull = 1f, BlurNose = 1f; // x each kind of error, to find which matters
@@ -213,8 +190,6 @@ namespace AllTheCircles.Gens.P12
         public float StoresSecret = 0f; // 1: the enemy's missiles and flares are not counted: it is taken to have them all
         public float DarkPays = 0f;     // 1: in an over-pull the enemy is lost outside the ring the blackout leaves, and past DarkStop the limiter goes back on, whatever for
         public float DarkStop = 0.625f; // where the middle of the screen starts to go
-        public float HandSpeed = 0f;    // of the stick's half throw a second at most; 0: no limit
-        public float HandHold = 0f;     // s: the trigger and the limiter switch stay as they are at least this long
         public float GroundHidden = 0f; // 1: ground behind a ridge is not known but guessed (Eyes.Ground)
         public float AimHelpOff = 0f;   // 1: this bot's own auto aim never locks on, to find what it is worth
         public float NoseToNose = 0f;   // m: nearer than this it fires no missile at an enemy whose nose is within 60 deg of it: a trick, not flying (Michael, 2026-12-31)
