@@ -683,3 +683,7 @@ For the balance thread: the trial's jets with radius WingArea x 1.1 (that change
 
 Two-circle, held 3 s, mean of the four: 54 to 58 (each about +-4 to 7): not proven, only steadier between pairs. No way to 70.
 How it wins (Arena, 120 fights v the start's radius pair): kills from behind 145:26 (start 77:71), nose to nose 1:1, by gun 106:2. **But 33 radius jets fall to the SAM sites (start 1), 4 rate jets.** Not looked into: whether it keeps away until they fire. Not flown on other wings.
+
+## On hold (bots-offense thread, 2026-12-31 20:15 UTC)
+Bot evolution waits until the jets' characteristics are changed (Michael, passed on by the campaign thread). Nothing here is running, and nothing from this branch goes to main.
+To pick up: Y22-two2.txt (1v1 rate jet) and Y22-trx2.txt (2v2 rate pair) are the last results, each alone, never flown together, both trained on trial jets. Measure them on the new jets first. Specs: results/drag-*.spec.txt. Open: why 33 radius jets fell to the SAM sites v Y22-trx2.
