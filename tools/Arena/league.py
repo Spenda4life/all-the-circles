@@ -14,7 +14,7 @@ pairs = (sys.argv[8] if len(sys.argv) > 8 else 'RX XR RR XX').split()
 jets = {'RR': 'RR', 'XX': 'XX', 'RX': 'R', 'XR': 'X', 'ALL': None}
 base = cur[:-4]
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned')
-GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17 G18'.split()  # oldest first; add each new one
+GENS = 'P3 S3 S4 S5 S6 S7 S8 S9 S10 G11 G12 G13n G14 G15 G16 G17 G18 G19'.split()  # oldest first; add each new one
 def mix():
     all_ = [f'P12@{here}/{g}.txt' for g in GENS]
     return ['Gen1', *all_[:-3], *all_[-3:-1] * 2, *all_[-1:] * 4]
