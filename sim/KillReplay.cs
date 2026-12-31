@@ -192,8 +192,13 @@ namespace AllTheCircles.Sim
                 {
                     var v = JetAt(VictimId, KillTick);
                     float back = Vector3.Dot(v.Position - h.Position, v.Velocity) / Math.Max(v.Velocity.LengthSquared(), 1f);
-                    // Within the jet's own length it is just where on the jet the round hit.
-                    if (back * v.Velocity.Length() > 15f) VictimLag = Math.Min(back, SimConfig.MaxRewind) * SimConfig.TickRate;
+                    // The hit is told where the round's tick ended, up to 20 m past the jet it met. Within the jet's own length of the
+                    // way the round flew in that tick, as the jet saw it, it is just where on the jet it hit.
+                    var shooter = JetAt(KillerId, KillTick);
+                    var way = (SimMath.SafeNormalize(h.Position - shooter.Position, shooter.Velocity) * WeaponDefs.Gun.MuzzleSpeed + shooter.Velocity - v.Velocity) * SimConfig.Dt;
+                    var off = h.Position - v.Position;
+                    var nearest = off - way * SimMath.Clamp01(Vector3.Dot(off, way) / Math.Max(way.LengthSquared(), 1f));
+                    if (nearest.Length() > 15f && back * v.Velocity.Length() > 15f) VictimLag = Math.Min(back, SimConfig.MaxRewind) * SimConfig.TickRate;
                 }
             }
 

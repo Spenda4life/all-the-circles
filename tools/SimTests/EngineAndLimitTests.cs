@@ -111,7 +111,7 @@ namespace AllTheCircles.Tests
             float radius = Seconds(AircraftType.RadiusJet), rate = Seconds(AircraftType.RateJet);
             TestContext.WriteLine($"230 to 490 kt: radius jet {radius:0.0} s, rate jet {rate:0.0} s");
             Assert.That(radius, Is.LessThan(11.5f), "13.6 s before");
-            Assert.That(rate, Is.LessThan(radius - 1f), "the rate jet still has the bigger engine");
+            Assert.That(rate, Is.LessThan(radius), "the rate jet still wins it back first, if barely: its 20% weaker engine makes slowing down cost it (owner, 2026-12-30)");
         }
 
         // ------------------------------------------------------------------ spool

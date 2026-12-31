@@ -384,3 +384,16 @@ Whole fights: 1v1 mean over Gen1 to G19 (96 a foe) V1 80.8, D2 81.5: level. But 
 2v2, 120 each: v V1 50.0, v G18 49.2 (V1 50.0), v G15 60.0 (60.4).
 **No gain:** barrel rolls to either side, with the limiter off or at idle, and a spiral down at idle (TailMoves; RR and RX v V1 and G15, 160 each: 32 and 65 without, 36 and 61 with; left in, D2 was evolved with them). Holding the limiter-off break until they are within 800 or 1,200 m: 59 and 63 v 64 (270 each); taken out again. GunsDCone, ScissorRange (old rules): nothing.
 Watch: with G17 behind it the RX defence lost 8 of 80 to SAM sites (V1 4): it lives longer, so more fights reach them.
+
+**XR's defence: tuned/D3.txt = D2 + XR.Tail.PlanEdge -1, PlanAhead 3, PlanFade 2, XR.TailRange 1000.** The radius jet v a rate jet behind it dies in the first 5 s or not at all (alive at 15 s = alive at 60 s, and then it is behind them), mostly from 450-900 m, flying the old rules at 4 to 6 g.
+Looking 3 s ahead in place of 6.7: alive after 15 s 79.8 -> 87.2 (480 fights, V1, G17, G13n, S9 behind it), again 73.8 -> 82.8 on 720 other seeds, from 450-900 m 59 -> 82. 2 s, other fades, GunWide, WThreat, PlanWary, PlanStep, barrel rolls: no better.
+Fresh block 1,320,000, all 18 generations and V1, 570 whole fights: V1 72.7, D3 74.5 (+-4, so within the error); from 450-900 m 64 -> 72. Normal starts, D2 / D3: 1v1 (120 each) v V1 22.5 / 23.3, G19 34.6 / 33.8, G15 76.7 / 79.2, S9 85.8 / 84.2; 2v2 v V1 57.5 / 59.2, G18 50.0 / 48.8, G15 57.9 / 55.4: level.
+What XR loses v V1 and G19 is not defence: 67 to 78 of 120 fights go to the rate jet's gun nose to nose, 1 to 4 to a gun from behind. From 1,800 m and more the losses in a perch are missiles (12 to 29 of 100).
+RX with PlanAhead 3: worse (57 -> 51 of 160), not taken.
+
+## Offense: getting behind and staying there (bots-offense, 2026-12-31)
+**offense-1 = V1 with RR, XX, RX, XR evolved 44 minutes on the behind-the-enemy sets (perch 2) beside whole fights.** V V1: 54.9 ±3.7 of 600, then 52.3 ±2.7 of 1,200 on a new block (kills from behind 156:100, then 264:236). The second is the one to go by; both together about 53.
+V G19 57.8 ±4.5 (V1 51.2 ±4.9), v Gen1 97.9 ±1.3 (V1 97.4), 390 each on the same seeds: the two foes that looked worse at 84 fights are not. Mean over 19 generations 84.2 v 80.2, 84 fights each (results/offense-1-everyone.txt).
+**A second phase from it (offense-2-no-gain.txt): nothing.** 50.4 ±4.7 v V1, 50.1 ±4.8 v offense-1, 420 each.
+Yo-yos, a bot v itself without any, 780 fights: G19 53.3 ±2.8, offense-1 51.9 ±3.0; on the sets no difference.
+Still open: from 3,000 ft XX and RX fly past in 74 to 100% of the sets, trained or not.

@@ -10,7 +10,8 @@ Needs the .NET 8 SDK or newer. On a machine with only a newer SDK (e.g. .NET 10)
 dotnet build AllTheCircles.csproj                              # the game (sim/ + game/); no editor needed
 dotnet test tools/SimTests                                     # NUnit tests of sim/, no Godot
 tools/check-sim-purity.sh                                      # fails if sim/, game/Audio/ or tools/ reference Godot (Git Bash on Windows)
-dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size, then the style matrix
+dotnet run -c Release --project tools/BalanceHarness -- 20     # bot-vs-bot matches per team size with the two jets, then the style matrix
+dotnet run -c Release --project tools/BalanceHarness -- balance 1000 --out docs/sims/balance-hard.md  # the balance benchmark: 2v2 first, 1v1 beside it (BalanceRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- plans 50     # strategy matrix: team plans (sim/Plans.cs) against each other
 dotnet run -c Release --project tools/BalanceHarness -- jets 200 1   # harness-only airframe variants against each other (Jets.cs)
 dotnet run -c Release --project tools/BalanceHarness -- duel 400     # one 1v1 style pairing (Full v Classic): kills by phase of the match (Duel.cs)
@@ -23,7 +24,7 @@ dotnet run -c Release --project tools/NetTest -- 10            # matches through
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
 
-Online play (docs/network.md) is `sim/net/OnlineHost.cs` and `OnlineClient.cs` on the network test's netcode; its tests are `tools/SimTests/OnlineTests.cs`. With Godot, two copies run a match with no one at the keys: `-- --host --botseat --autostart=2 --netstats --quit=45` and `-- --join=127.0.0.1 --botseat --netstats --quit=45` (add `--netlag=40 --netloss=3` for a bad link; `--headless` works).
+Online play (docs/network.md) is `sim/net/OnlineHost.cs` and `OnlineClient.cs` on the network test's netcode; its tests are `tools/SimTests/OnlineTests.cs`. With Godot, two copies run a match with no one at the keys: `-- --host --botseat --autostart=2 --netstats --quit=45` and `-- --join=127.0.0.1 --botseat --netstats --quit=45` (add `--netlag=40 --netloss=3` for a bad link, `--bots=hard` for the bots' level in that run; `--headless` works).
 
 The harness takes an optional second argument, a tuning file in the dev menu's export format; `CRASHES=1` lists each crash. Every mode also takes `--json out.json` (the tables' numbers, no wall-clock, so the same seeds give the same file) and `--determinism` (runs twice, exit 1 unless identical). Running the game itself needs the Godot editor (owner only).
 

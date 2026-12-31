@@ -12,7 +12,18 @@ A misspelt key is an error, not a silent default. Anything left out takes the de
 
 ## The balance benchmark
 
-`tools/BalanceHarness/sims/balance-benchmark.json` is the standard test of the two jets against the owner's goals (2026-12-22): 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights. It flies the game's own 1v1 bot match with Hard bots (since 2026-12-24; Medium in older reports) 3,000 times each way. Every balance run measures all three sets (owner, 2026-12-25):
+`BalanceHarness -- balance 1000 --out docs/sims/balance-hard.md` flies the game's own bot matches with nothing set. **Two rate jets against two radius jets is the score, 1v1 the check** (owner, 2026-12-30); mixed pairs, one of each jet on both teams, are there too. It reports:
+
+- **Fights won**, against 50/50.
+- **Position gained** (`tools/BalanceHarness/PositionGains.cs`), against 70% for each jet in its own circle. Each pair of enemies is read four times a second from the first pass on. A jet is offensive when its nose is 60° or more nearer to the enemy than the enemy's nose is to it, inside 3 km, at four readings in a row (0.75 s). Becoming offensive is a gain; it counts for the kind of turning the two flew while the lead was built: the same way round (two-circle) or opposite ways (one-circle). A gain by the jet that was the last defensive one, however long ago, is an **overturn**. Gains made while the two were not both turning level (one flying straight, or a turn in the vertical) are counted apart, under the tables.
+- **Energy**: each jet's energy height at the first pass (in 2v2 the first of any two enemies, for all four jets), the share of it spent 10 and 30 s later (by the jets still flying), and how often its side won when it had spent least or most, in metres. Those thirds count only fights with every jet still flying at 10 s, and show what goes with winning, not what causes it.
+- **Early or late**: who wins the fights that end soon after the first pass and those that last. The owner wants a radius jet that cashes in early for a quick kill and a rate jet that saves energy for a long fight.
+
+Fewer than 50 of anything isn't scored.
+
+## The restricted benchmark
+
+`tools/BalanceHarness/sims/balance-benchmark.json` was the standard test of the two jets against the owner's goals (2026-12-22) until 2026-12-30, and is now a side check. The bots that look ahead mostly ignore the set way after the first turn, and setting that turn can change who wins (docs/decisions.md). The goals: 50/50 over all fights, the rate jet wins 70% of two-circle fights, the radius jet 70% of one-circle fights. It flies the game's own 1v1 bot match with Hard bots (since 2026-12-24; Medium in older reports) 3,000 times each way. Every balance run measures all three sets (owner, 2026-12-25):
 
 - **Set to two-circle:** at the first pass both jets are turned the same way round as seen from above, each toward the side the other passed on (across its tail).
 - **Set to one-circle:** one jet is turned each way round, so both go to the same side of the pass, nose to nose. Which side is drawn from the seed.
@@ -72,7 +83,7 @@ Both bots: `matchupByRate` (true: the turn edge is read from the best turn rate;
 |---|---|---|
 | `weapons` | `guns` | `guns` or `full` (guns and missiles) |
 | `circle` | `free` | `free` (each bot's own plan), `two-circle` or `one-circle` (both bots pick that circle at every pass) |
-| `gunDamage` | the game's (10) | per hit, health 100 (4: 25 hits); the same all the way to 2,000 ft, with nothing beyond; leave it out to follow the game |
+| `gunDamage` | the game's (4) | per hit, health 100 (4: 25 hits); the same all the way to 2,000 ft, with nothing beyond; leave it out to follow the game |
 | `noHeadOnGunDeg` | 0 (off) | no gun shot while the target's nose is within this of the shooter |
 | `fights` | 2000 | per row (±2 points at 95%) |
 | `firstSeed` | 10001 | fight k uses seed firstSeed + k |
@@ -91,7 +102,7 @@ Setup (the three parts as tables, then the resolved spec), the jets as flown, th
 | Column | Meaning |
 |---|---|
 | Wins | first jet's share of decided fights, with the 95% interval |
-| Ended by the SAMs | share of all fights in which the loser fell to a SAM truck; there are no draws (reports from before 2026-12-29 show draws here) |
+| Ended by the SAMs | share of all fights in which the loser fell to a SAM truck; the only draws are mid-airs (reports from before 2026-12-29 show other draws here) |
 | Kills by each jet | gun / missile / ground (the loser flew into the ground fighting it) |
 | First clean shot | who first had a gun solution (lead within 2 deg inside 1,100 m) after the first pass with the other jet's nose at least 60 deg away; how many fights had none |
 | First gun hit | who first landed a round after the first pass, head-on or not; how many fights had none |

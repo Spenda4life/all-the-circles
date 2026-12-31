@@ -285,7 +285,7 @@ namespace AllTheCircles.Sim.Net
             if (me == null || !me.Alive || View.State != MatchState.Running) return;
             var input = me.Input;
             input.FireMissile = false;
-            Pilot.Think(View, me, dt, ref input);
+            BotHands.Think(View, me, Pilot, dt, ref input);
             me.Input = input;
             if (input.FireMissile) _shots++;
             // How far behind this tick the other jets are shown: interpolated at the render time, or as the newest snapshot.

@@ -12,8 +12,8 @@ namespace AllTheCircles.Sim
         RateJet = 0,
         RadiusJet = 1,
         /// <summary>
-        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's general modes
-        /// and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
+        /// Not flown in the game: the default airframe (<see cref="Flight.FlightDefaults"/>), which both jets started from. The harness's plans,
+        /// duel, jets and situations modes and the tests fly it, so their numbers stay comparable with everything measured before the two jets.
         /// </summary>
         Base = 2,
     }
@@ -115,16 +115,16 @@ namespace AllTheCircles.Sim
         /// </summary>
         public float HitScale = 1f;
         /// <summary>
-        /// Ten hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's ask,
-        /// 2026-12-30; before, 10 to 25 by distance, and 25 at any range). Beyond FarRange a round is spent (his "no damage beyond that").
+        /// 25 hits kill, from any distance the gun reaches: a bullet is a bullet, and from farther off fewer of them hit (owner's pick,
+        /// 2026-12-30, after a day at 10). Beyond FarRange a round is spent (his "no damage beyond that").
         /// </summary>
         public float Damage = 4f;
         public float CloseRange = 152.4f;   // m (500 ft): the auto aim is at its best inside this
         public float FarRange = 609.6f;     // m (2,000 ft)
         /// <summary>
         /// The cone rounds leave in: each is off by up to this, right or left and up or down. The auto aim draws it in to TightSpread as
-        /// it locks on. With the pip held as well as can be, 10 rounds kill at 500 ft and 12 at 1,000, where it locks fully; then about
-        /// 95 at 1,500 and 250 at 2,000. Out of position: 17, 60, 140 and 250.
+        /// it locks on. With the pip held as well as can be, 25 rounds kill at 500 ft and at 1,000, where it locks fully; then about
+        /// 210 at 1,500 and 630 at 2,000. Out of position: 44, 147, 342 and 630.
         /// </summary>
         public float SpreadRadians = 0.028f;
         public float TightSpread = 0.005f;
@@ -166,13 +166,10 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
-        /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
-        /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
+        /// between BotLast and BotFirst seconds from impact. Hard bots start when the missile's lock needs it, if
+        /// that is earlier, and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotSooner = 1.5f; // x BotMargin and the trained bots' own margins, which date from stronger flares
-        public float BotOver = 2f;     // s from impact: a Hard bot flaring a missile takes the limiter off from here...
-        public float BotOverSpeed = 0.6f; // ...if it still has this share of its best turn speed
-        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
+        public float BotFirst = 2f, BotLast = 0.3f;
     }
 
     /// <summary>
@@ -199,7 +196,7 @@ namespace AllTheCircles.Sim
         // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
         public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m
         public float TopLock = 30f;
-        public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
+        public float Tone = 35f;           // the growl turns to the lock tone here, and no missile leaves with less (owner, 2026-12-31)
 
         // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.
         public float MaxHeat = 3f;
@@ -318,11 +315,17 @@ namespace AllTheCircles.Sim
 
     public static class BotLevels
     {
+        /// <summary>For children and first flights (owner, 2026-12-30): gentle turns, a loose aim, seldom a missile and seldom flares.</summary>
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", Reaction = 0.5f, GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+            Name = "Easy", Reaction = 0.5f, GunCone = 2f, GunDelay = 0.8f, Wobble = 6f, MaxG = 3f, LimiterOff = false, MissileThink = 20f, LooksAway = 3f, FlareChance = 0.1f,
         };
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Reaction = 0.35f };
+        /// <summary>
+        /// The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy), but for the early
+        /// defense against missiles, which stays Hard's alone (owner, 2026-12-28).
+        /// </summary>
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Reaction = 0.35f, Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
+        /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
         public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Reaction = 0.25f, Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>

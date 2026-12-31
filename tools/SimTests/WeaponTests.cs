@@ -26,10 +26,10 @@ namespace AllTheCircles.Tests
             Assert.That(m.LethalRadius, Is.EqualTo(6f), "full damage inside 6 m");
             Assert.That(m.BlastRadius, Is.EqualTo(22f), "none beyond 22 m");
             var k = WeaponDefs.Lock;
-            Assert.That((k.Build, k.Cone, k.Edge, k.Nose, k.AspectCurve, k.Drain, k.Max, k.Tone), Is.EqualTo((30f, 20f, 0.05f, 0.05f, 3f, 15f, 150f, 35f)), "lock: how it builds");
+            Assert.That((k.Build, k.Cone, k.Edge, k.Nose, k.AspectCurve, k.Drain, k.Max, k.Tone), Is.EqualTo((40f, 20f, 0.05f, 0.05f, 3f, 15f, 150f, 35f)), "lock: how it builds");
             Assert.That((k.MaxHeat, k.HeatBuild, k.HeatCool, k.HeatFeed), Is.EqualTo((3f, 0.1f, 0.1f, 10f)), "heat");
             Assert.That((k.PullDrain, k.PullG, k.PullShare), Is.EqualTo((100f, 13f, 2f)), "the drain from the g the missile needs");
-            Assert.That((k.FlareChunk, k.FlareBurst), Is.EqualTo((2.4f, 1.13f)), "each pair in a burst takes 1.13 times the last, with no cap");
+            Assert.That((k.FlareChunk, k.FlareBurst), Is.EqualTo((1.2f, 1.1f)), "each pair in a burst takes 1.1 times the last, with no cap");
             Assert.That((k.FlareFull, k.FlareNone), Is.EqualTo((926f, 2778f)), "flares: full strength inside 0.5 NM, nothing from 1.5 NM");
             Assert.That((AircraftDefs.Get(0).Missiles, AircraftDefs.Get(0).Flares), Is.EqualTo((4, 120)));
             Assert.That(WeaponDefs.Flare.BurnTime, Is.EqualTo(3f), "flares burn out over 3 s");
@@ -40,9 +40,9 @@ namespace AllTheCircles.Tests
             Assert.That(g.HitScale, Is.EqualTo(1f), "rounds hit the jet's own shape");
             var f = FlightDefaults.Frame;
             Assert.That((f.Length, f.Span, f.Height), Is.EqualTo((15f, 11.5f, 3f)), "the shape: 15 m long, 11.5 m span, 3 m tall");
-            Assert.That((g.Damage, g.CloseRange, g.FarRange), Is.EqualTo((10f, 152.4f, 609.6f)), "10 hits kill, none do anything beyond 2,000 ft");
+            Assert.That((g.Damage, g.CloseRange, g.FarRange), Is.EqualTo((4f, 152.4f, 609.6f)), "25 hits kill, none do anything beyond 2,000 ft");
             Assert.That(g.SpreadRadians, Is.EqualTo(0.028f).Within(1e-6f), "the cone");
-            Assert.That(g.TightSpread, Is.EqualTo(0.009f).Within(1e-6f), "the cone with the auto aim locked on");
+            Assert.That(g.TightSpread, Is.EqualTo(0.005f).Within(1e-6f), "the cone with the auto aim locked on");
             Assert.That(g.SecondsToOverheat, Is.EqualTo(2f), "60 rounds overheat it");
             Assert.That(g.Rounds, Is.Zero, "unlimited rounds");
         }

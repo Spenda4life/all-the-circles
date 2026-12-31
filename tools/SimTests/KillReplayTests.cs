@@ -89,6 +89,22 @@ namespace AllTheCircles.Tests
             }
         }
 
+        /// <summary>Offline no round is hit-tested in the past, wherever on the jet it lands: Hard bots hit from ahead and from the side too.</summary>
+        [Test]
+        public void OfflineTheVictimIsNeverShownInThePast()
+        {
+            var flown = new Flown[12];
+            System.Threading.Tasks.Parallel.For(0, flown.Length, i => flown[i] = Fly(360 + i, 1 + i % 3, 2));
+            int guns = 0;
+            foreach (var m in flown)
+                if (m.Tape.Cut(m.Stage()) is KillReplay r)
+                {
+                    Assert.That(r.VictimLag, Is.Zero, m.LastKill.Text);
+                    if (r.KillerId >= 0 && r.MissileId < 0) guns++;
+                }
+            Assert.That(guns, Is.GreaterThan(3), "gun kills");
+        }
+
         [Test]
         public void TheVictimGoesDownAtTheKillAndTheHitIsShown()
         {

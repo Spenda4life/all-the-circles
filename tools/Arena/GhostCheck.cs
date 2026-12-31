@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AllTheCircles.Gens.P2;
+using Foresight = AllTheCircles.Gens.P2.Foresight;
+using Ghost = AllTheCircles.Gens.P2.Ghost;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
