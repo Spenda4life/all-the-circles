@@ -139,6 +139,19 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>rad: as deep as a pull goes with the limiter on: this jet's share (<see cref="FlyByWire.PullShare"/>) of its own critical angle.</summary>
         public float PullLimit => Fbw.PullShare * Frame.Lift.CriticalAngle;
 
+        /// <summary>rad: the deepest pull the limiter leaves at this dynamic pressure times wing area: where the wing's lift meets the g it still allows (<see cref="FlyByWire.GAlphaFrom"/>).</summary>
+        public float LimiterAlpha(float qs)
+        {
+            float lo = Fbw.GAlphaFrom, hi = PullLimit, w = Mass * SimMath.G;
+            if (lo <= 0f || lo >= hi || qs * LiftCoefficient(hi) / w <= Fbw.GLimitAt(hi)) return hi;
+            for (int i = 0; i < 12; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                if (qs * LiftCoefficient(mid) / w < Fbw.GLimitAt(mid)) lo = mid; else hi = mid;
+            }
+            return lo;
+        }
+
         /// <summary>rad: the deepest pull worth holding, never past the normal pull's limit.</summary>
         public float WorkAlpha => Math.Min(Fbw.WorkAlpha, PullLimit);
 
@@ -400,6 +413,7 @@ namespace AllTheCircles.Sim.Flight
         /// </summary>
         public float Thrust(float density, float mach, float alpha)
         {
+            if (Frame.Engine != null) return Frame.Engine.Thrust(density, mach, Power);
             // The ram share rises fastest from standing still and levels off into RamMach, so there is no kink for a turn to sit on.
             float ram = SimMath.Clamp01(mach / Math.Max(Frame.RamMach, 0.01f));
             float slow = (1f - ram) * (1f - ram);
@@ -449,6 +463,7 @@ namespace AllTheCircles.Sim.Flight
         {
             var c = Fbw;
             var f = Frame;
+            bool over = Input.OverPull && c.GAlphaFrom <= 0f; // the F-16 has no switch for this (RealJets)
             if (c.StickSmoothing != _smoothFor) { _smooth = 1f - MathF.Exp(-dt / Math.Max(c.StickSmoothing, 1e-3f)); _smoothFor = c.StickSmoothing; }
             if (c.StickExpo != _expo) { _expo = c.StickExpo; _pitchIn = _rollIn = float.NaN; }
             if (Input.Pitch != _pitchIn) { _pitchShaped = Shape(Input.Pitch); _pitchIn = Input.Pitch; }
@@ -463,7 +478,7 @@ namespace AllTheCircles.Sim.Flight
             float hold = HoldG(a.UpY, rightDot, out float level, out float bank);
             // Limiter off: the alpha limit opens up past the stall (a pilot's override, as the F-16's MPO switch), which only
             // matters below the speed where the wing runs out of lift before the g limit. Above it the extra g comes in below.
-            float maxAlpha = Input.OverPull ? Math.Max(c.OverAlpha, c.MaxAlpha) : PullLimit;
+            float maxAlpha = over ? Math.Max(c.OverAlpha, c.MaxAlpha) : PullLimit;
             float highAlpha = SimMath.Clamp01(a.Alpha / Math.Max(c.MaxAlpha, 0.05f));
 
             // --- Pitch: g request. Stick centred holds the flight path, including in an ordinary banked turn.
@@ -475,10 +490,11 @@ namespace AllTheCircles.Sim.Flight
             // Harness probe (slow-flight penalty): the alpha limit shrinks below SlowAlphaQ1 Pa, to SlowAlphaShare of it at SlowAlphaQ0.
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
+            if (c.GAlphaFrom > 0f) maxAlpha = Math.Min(maxAlpha, LimiterAlpha(qs));
             float alphaWant = SimMath.Clamp(f.AngleFor(normal), c.MinAlpha, maxAlpha);
             // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
             // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.
-            if (Input.OverPull && _pitch > 0f)
+            if (over && _pitch > 0f)
             {
                 float overG = SimMath.Lerp(hold, Math.Max(c.MaxG * c.OverG, hold), _pitch);
                 float overAlpha = Math.Min(f.AngleFor(overG * SimMath.G * Mass / qs), Math.Min(c.MaxAlpha, maxAlpha));
@@ -500,16 +516,16 @@ namespace AllTheCircles.Sim.Flight
             // from trim) would otherwise overshoot and wobble; fast, the plain sharpness is the gentler of the two.
             float alphaError = alphaWant - a.Alpha;
             float brake = c.PitchBrakeShare * qs * f.Chord * at.Cmde * f.SurfaceLimit / f.PitchInertia;
-            float swing = c.PitchBrakeShare * f.SurfaceLimit / f.SurfaceRate;
+            float swing = c.PitchBrakeShare * f.SurfaceLimit / f.ElevatorRate;
             // Slow, the tail is weak and takes as long to swing over as the whole correction does, so an answer as sharp as at
             // speed throws the nose past and back: a tap of the pull bounced it by 10° or more. There the nose answers more
             // gently instead and stops where it is put (owner, 2026-12-30). Limiter off keeps its full sharpness.
-            float steady = c.SharpFrom <= 0f || Input.OverPull ? 1f : SimMath.Clamp(brake / c.PitchBrakeShare / c.SharpFrom, c.SlowSharpness, 1f);
+            float steady = c.SharpFrom <= 0f || over ? 1f : SimMath.Clamp(brake / c.PitchBrakeShare / c.SharpFrom, c.SlowSharpness, 1f);
             float alphaRate = MathF.Sign(alphaError) * Math.Min(c.PitchSharpness * steady * Math.Abs(alphaError),
                 brake * (MathF.Sqrt(swing * swing + 2f * Math.Abs(alphaError) / brake) - swing));
             // Past the alpha limit (limiter off) the nose is heavy: it gets to the limit as ever, then only creeps on toward the
             // stall, so there is time to feel it and let go.
-            if (Input.OverPull && alphaWant > c.MaxAlpha)
+            if (over && alphaWant > c.MaxAlpha)
                 alphaRate = Math.Min(alphaRate, c.PastLimitRate + c.PitchSharpness * steady * Math.Max(c.MaxAlpha - a.Alpha, 0f));
             float pitchRateWant = SimMath.Clamp(acrossPath / v + alphaRate, -1.6f, 2.2f);
 
@@ -575,7 +591,7 @@ namespace AllTheCircles.Sim.Flight
             float rollMoment = f.RollInertia * c.RollSharpness * (rollRateWant - RollRate) - gyro.Z;
             // What the jet's own coefficients leave for each surface to make, the other surfaces where they are now.
             var aero = a.Aero;
-            Elevator = Move(Elevator, (pitchMoment / qc - f.Cm(aero, at)) / Math.Max(at.ElevatorPower, 0.01f), dt);
+            Elevator = Move(Elevator, (pitchMoment / qc - f.Cm(aero, at)) / Math.Max(at.ElevatorPower, 0.01f), dt, f.ElevatorRate);
             aero.Aileron = Aileron;
             Rudder = Move(Rudder, (yawMoment / qb - f.Cn(aero, at)) / Math.Max(at.Cndr, 0.01f), dt);
             aero.Aileron = 0f; aero.Rudder = Rudder;
@@ -583,7 +599,7 @@ namespace AllTheCircles.Sim.Flight
             // Without StallControl the stick moves a stalled jet's weakened elevator and ailerons straight.
             if (InStall && c.StallControl < 0.5f)
             {
-                Elevator = Move(Elevator, _pitch * f.SurfaceLimit, dt);
+                Elevator = Move(Elevator, _pitch * f.SurfaceLimit, dt, f.ElevatorRate);
                 Aileron = Move(Aileron, _roll * f.SurfaceLimit, dt);
             }
         }
@@ -600,10 +616,11 @@ namespace AllTheCircles.Sim.Flight
             return level * SimMath.Lerp(cosBank, 1f / Math.Max(cosBank, 0.35f), turnHelp);
         }
 
-        private float Move(float now, float want, float dt)
+        private float Move(float now, float want, float dt) => Move(now, want, dt, Frame.SurfaceRate);
+        private float Move(float now, float want, float dt, float rate)
         {
             want = SimMath.Clamp(want, -Frame.SurfaceLimit, Frame.SurfaceLimit);
-            float max = Frame.SurfaceRate * dt;
+            float max = rate * dt;
             return now + SimMath.Clamp((want - now) * Math.Min(1f, 60f * dt), -max, max);
         }
     }

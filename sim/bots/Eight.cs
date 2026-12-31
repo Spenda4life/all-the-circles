@@ -152,11 +152,18 @@ namespace AllTheCircles.Sim
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V AlphaFor(V cl) => Of(_alphaFor, cl * E.C(1f / ClMax));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public V Drag(V alpha, V mach) => Of(_cd, alpha * E.C(1f / AlphaMax)) + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(0.88f)) * E.C(4f));
+        public V Drag(V alpha, V mach)
+        {
+            V cd = Of(_cd, alpha * E.C(1f / AlphaMax)) + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(_f.WaveFrom)) * E.C(1f / _f.WaveOver));
+            if (_f.TransonicLift == 0f) return cd;
+            V t = E.Clamp01((mach - E.C(0.8f)) * E.C(1f / 0.3f));
+            return cd + Of(_fast, alpha * E.C(1f / AlphaMax)) * t * t * (E.C(3f) - E.C(2f) * t);
+        }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V Thrust(V lapse, V mach, V alpha, V burner)
         {
             V one = Vector256<float>.One;
+            if (_f.Engine != null) return E.If(burner, Of(_full, mach * E.C(1f / MostMach)), Of(_dry, mach * E.C(1f / MostMach))) * lapse;
             V ram = E.Clamp01(mach * E.C(1f / _f.RamMach)), slow = (one - ram) * (one - ram);
             V t = E.C(_f.DryThrust) * (one - E.C(1f - _f.StaticDryShare) * slow);
             V clean = one - E.Clamp01((alpha - E.C(_f.BoostFadeAlpha)) * E.C(1f / Math.Max(_f.LeadingEdgeStart - _f.BoostFadeAlpha, 0.01f)));

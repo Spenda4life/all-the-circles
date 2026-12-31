@@ -88,7 +88,7 @@ namespace AllTheCircles.Sim.Flight
             for (float v = step; v <= maxSpeed + 1e-3f; v += step)
             {
                 float qs = 0.5f * rho * v * v * frame.WingArea;
-                float nLift = qs * clLimit / weight;
+                float nLift = qs * (fbw.GAlphaFrom > 0f ? b.LiftCoefficient(b.LimiterAlpha(qs)) : clLimit) / weight;
                 var p = new Point
                 {
                     Speed = v,
@@ -141,7 +141,7 @@ namespace AllTheCircles.Sim.Flight
         {
             float rho = Atmosphere.Density(b.Position.Y);
             float Excess(float alpha) => b.Thrust(rho, mach, alpha) - qs * b.DragCoefficient(alpha, 0f, mach);
-            float lo = 0f, hi = b.PullLimit;
+            float lo = 0f, hi = b.LimiterAlpha(qs);
             if (Excess(lo) < 0f) return 0f;
             if (Excess(hi) < 0f)
                 for (int i = 0; i < 30; i++)
