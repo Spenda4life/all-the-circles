@@ -115,7 +115,7 @@ def draw(job):
     frame, path = job; v, asked, ft, scale, size, over = CTX
     im = Image.new('RGB', (W * S, size * S), BG); d = ImageDraw.Draw(im)
     w = (W - 3 * M) // 2; two = len(v) == 2
-    d.text((M * S, 12 * S), ('Same start, two versions' if two else v[0][0]), TEXT, font(27, True))
+    d.text((M * S, 12 * S), ('Two versions of the jets' if two else v[0][0]), TEXT, font(27, True))
     d.text((M * S, 47 * S), (f'Both pass at {asked:.0f} kt' if asked else 'Each passes at its best speed') + f', {ft:,.0f} ft.' + (f' Override for {over:g} s.' if over else '') + f' Shown at {SPEEDUP}x.' + (f' Dashes: {v[0][0]}.' if two else ''), DIM, font(20))
     y = 82
     if two:
