@@ -301,6 +301,7 @@ namespace AllTheCircles.Sim
     public sealed class BotLevel
     {
         public string Name;
+        public float Reaction;          // s: it knows what an enemy did this long ago, and guesses the rest (owner, 2026-12-31: bots react as late as a person)
         public float? Skill;            // 0 to 1: aim, steadiness and watchfulness; null: each bot draws its own
         public float GunCone = 1f;      // x how far off the lead it opens fire
         public float GunDelay = 0f;     // s its gun must bear before it fires
@@ -319,10 +320,10 @@ namespace AllTheCircles.Sim
     {
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
+            Name = "Easy", Reaction = 0.5f, GunCone = 2f, GunDelay = 0.3f, Wobble = 3f, MaxG = 4.5f, LimiterOff = false, MissileThink = 4f, LooksAway = 2f, FlareChance = 0.6f,
         };
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium" };
-        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Reaction = 0.35f };
+        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Reaction = 0.25f, Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
@@ -380,6 +381,10 @@ namespace AllTheCircles.Sim
         // by this. 1 is the jet as drawn; 0 turns mid-airs off.
         public static float CollisionScale = 1f;
         public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
+        public static float BotStickSpeed = 10f;    // half-throws a second a bot's thumb moves the stick at: a tenth of a second from the centre to the stop
+        public static float BotButtonHold = 0.1f;   // s a bot's button stays as it is once pressed or let go
+        public static float BotDodgeLate = 60f;     // m of room more in a dodge of an enemy, for each second it is seen late
+        public static float BotDodgeHand = 0.1f;     // s sooner that a dodge starts, for the time the stick takes to get there
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
         // Autopilot

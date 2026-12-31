@@ -141,6 +141,8 @@ namespace AllTheCircles.Arena
         private static float Env(string name, float or) => float.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : or;
         // Every win counts in full, head-on gun kills too (Michael, 2026-12-30 22:15): HeadOn is only for the reports.
         public int[] HeadOn = new int[2];
+        /// <summary>Kills by gun and missile by where the shot came from, off the victim's tail: behind (to 60 deg), side, front (from 120). A missile counts as it was fired, the shooter's last at that jet.</summary>
+        public int[] Behind = new int[2], Side = new int[2], Front = new int[2];
         public float Score(int team)
         {
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
@@ -208,6 +210,8 @@ namespace AllTheCircles.Arena
         {
             var w = Build(b, terrain);
             var r = new Result();
+            var from = new Dictionary<(int, int), float>();
+            static float Tail(World w, int me, int t) => SimMath.Angle(w.Get(t).Forward, w.Get(t).Position - w.Get(me).Position);
             while (w.State == MatchState.Running && w.Time < Longest)
             {
                 w.Tick(SimConfig.Dt);
@@ -215,13 +219,15 @@ namespace AllTheCircles.Arena
                 if (w.Ticks % Look == 0) Position(w, r);
                 foreach (var e in w.Events)
                 {
-                    if (e.Type == SimEventType.MissileLaunched && e.ActorId >= 0) r.Shots[w.Get(e.ActorId).Team]++;
+                    if (e.Type == SimEventType.MissileLaunched && e.ActorId >= 0) { r.Shots[w.Get(e.ActorId).Team]++; from[(e.ActorId, e.TargetId)] = Tail(w, e.ActorId, e.TargetId); }
                     else if (e.Type == SimEventType.GunHit && e.ActorId >= 0) r.Hits[w.Get(e.ActorId).Team]++;
                     if (e.Type != SimEventType.Kill) continue;
                     int down = w.Get(e.TargetId).Team;
                     if (e.ActorId >= 0)
                     {
                         (e.Text.EndsWith("guns") ? r.Guns : r.Missiles)[w.Get(e.ActorId).Team]++;
+                        float tail = e.Text.EndsWith("guns") || !from.TryGetValue((e.ActorId, e.TargetId), out float at) ? Tail(w, e.ActorId, e.TargetId) : at;
+                        (tail < 1.047f ? r.Behind : tail > 2.094f ? r.Front : r.Side)[w.Get(e.ActorId).Team]++;
                         if (e.Text.EndsWith("guns") && SimMath.Angle(w.Get(e.ActorId).Forward, w.Get(e.TargetId).Forward) > 2.1f) r.HeadOn[w.Get(e.ActorId).Team]++; // 120 deg, as in Advantage
                     }
                     else if (e.Text.Contains("collided with")) { r.MidAirs[down]++; foreach (var o in w.Aircraft) if (o != w.Get(e.TargetId) && o.Team == down && System.Numerics.Vector3.Distance(o.Position, w.Get(e.TargetId).Position) < 60f && !w.Aircraft.Any(x => x.Team != down && System.Numerics.Vector3.Distance(x.Position, w.Get(e.TargetId).Position) < 40f)) { r.OwnMidAirs[down]++; break; } }
