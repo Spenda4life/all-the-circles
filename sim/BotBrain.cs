@@ -493,7 +493,7 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Hard bots: time to hold the flare button: a missile's lock (the bar a player sees) is nearly as much as the flares can still
-        /// take off it, with <see cref="FlareDef.BotMargin"/> to spare, or it is <see cref="FlareDef.BotFirst"/> away. Then
+        /// take off it, with a margin (Arms.FlareMargin) to spare, or it is <see cref="FlareDef.BotFirst"/> away. Then
         /// until that missile is beaten or gone.
         /// </summary>
         private bool FlaresDue(Aircraft me)

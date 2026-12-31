@@ -166,10 +166,10 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
-        /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
-        /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
+        /// between BotLast and BotFirst seconds from impact. Hard bots start when the missile's lock needs it, if
+        /// that is earlier, and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
+        public float BotFirst = 2f, BotLast = 0.3f;
     }
 
     /// <summary>
