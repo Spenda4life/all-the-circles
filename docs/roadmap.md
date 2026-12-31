@@ -148,7 +148,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Free for all: getting killed respawns you, and the first to 5 kills wins (owner's ask, 2026-12-30)
 - [x] Bot difficulty: Easy, Medium, Hard, one choice for all bots, offline and online (owner's ask, 2026-12-22; [decisions.md](decisions.md))
 - [x] Bots limited to what a controller can do, with a reaction delay at every level (owner's ask, 2026-12-31; [decisions.md](decisions.md))
-- [ ] Bots trained under those limits (generation 20), then jet balance measured again: with generation 19's numbers the rate jet wins 33% of 1v1s, 53% before
+- [x] Bots trained under those limits (generation 20) and jet balance measured again: 47% of 2v2s and 72% of 1v1s for the rate jet
 - [ ] Free for all: bots in the radius jet stall into the ground when slow and low late in a match (about 2% to 3% of jets at 5 and 8)
 - [x] Camera zoom (owner's ask): wheel or D-pad in flight and while spectating, a slider in Settings; the camera starts farther back, and the Settings page is remembered between launches
 - [ ] A headless dedicated server program (the host code in `sim/net` is already engine-free)
@@ -176,11 +176,12 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
-- [x] Hard bots from the bot campaign (generation 19 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [x] Hard bots from the bot campaign (generation 20 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
 - [x] Hard bots: the rate jet beat the radius jet 86 to 14 with the same bot in both, mostly in the head-on gun pass; with generation 19 it wins 56% of 1v1s and 46% of 2v2s
-- [ ] Hard bots' 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it, few by gun
-- [x] Hard attackers bomb the base again: it goes down in 28% of 2v2 rounds and 52% of 4v4 rounds
-- [ ] A lone Hard attacker hardly ever destroys the base (2% of 1v1 rounds; it wins 27%, mostly by shooting the defender down)
+- [x] Hard bots' 1v1s were short missile duels; with the lock tone rule and generation 20 none ends before the first pass and more kills come from behind than from ahead
+- [ ] Hard bots: the rate jet beats the radius jet in 63% of 1v1s on the new map (72% on the old one) with the same bot in both; the radius jet gets behind it but can't close
+- [x] Hard attackers bomb the base again: it goes down in 20% of 2v2 rounds and 50% of 4v4 rounds (generation 20)
+- [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 3%, with generation 20)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)
@@ -189,6 +190,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] A turn beats a missile by the g it needs: small corrections nearly free, only your own turn counts, a late hard break worth the most (owner's ask, 2026-12-29)
 - [x] Staggered missiles are hard to beat: a burst of its own for each, flares that work by how hard you pull, and a build-up that ends when you let go (owner's ask, 2026-12-30); play-test it
 - [x] Lock builds faster the closer you are (owner's ask, 2026-12-30); play-test it
+- [x] Missiles need the lock tone to fire, which ends the point-blank head-on shot on the growl (owner's pick, 2026-12-31); play-test it
 - [x] Long shots only growl: full lock inside 3 NM, less than the tone from 4 NM (owner's ask, 2026-12-30); play-test it
 - [ ] A cue on the HUD that a locked target is beyond the missile's reach: only bots know it today (`Aircraft.LockInRange`)
 - [x] Heavier jets, and a smaller wing for the rate jet (owner's ask, 2026-12-28); not flown by a person yet

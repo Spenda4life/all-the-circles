@@ -166,10 +166,10 @@ namespace AllTheCircles.Sim
 
         /// <summary>
         /// Flares are a held button (ControlInput.Flares): every Interval a pair goes out. Bots hold it while a missile is
-        /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
-        /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
+        /// between BotLast and BotFirst seconds from impact. Hard bots start when the missile's lock needs it, if
+        /// that is earlier, and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
+        public float BotFirst = 2f, BotLast = 0.3f;
     }
 
     /// <summary>
@@ -196,7 +196,7 @@ namespace AllTheCircles.Sim
         // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
         public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m
         public float TopLock = 30f;
-        public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
+        public float Tone = 35f;           // the growl turns to the lock tone here, and no missile leaves with less (owner, 2026-12-31)
 
         // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.
         public float MaxHeat = 3f;

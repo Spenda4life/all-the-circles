@@ -2845,7 +2845,7 @@ In the game's code it flies the same fights as in the campaign: 400 of 400 (360 
 Eight Hard bots cost about 0.11 ms a tick of the 16.7 on one core, everything else in the sim included. `tools/smoke-online.sh` passes all six runs with Hard bots.
 
 **Known faults.**
-- 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it. The rate jet wins 74% of those quick ones and 34% of the ones that last 30 to 60 s, the reverse of the jets' intent.
+- 1v1s were short missile duels; the lock tone rule below ended that.
 - A lone attacker hardly ever destroys the base.
 - Sliders on F1 that nothing reads: "Hard bots: turn across a missile" (both), "Hard bots: start early by", "never early from beyond", and "No burner with an armed nose behind". Taking them out changes what the lobby and replays carry, so it waits for a protocol change that is needed anyway.
 - Two radius jets chasing a pair that runs can hit each other; a fix is in the next generation.
@@ -2890,7 +2890,63 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 
 **Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
 
+**After the review.** The speed brake and the flares are held at least 0.1 s too: bots tapped the brake for one tick at a time, a finer brake than any player has. A bot new to a seat starts with the stick centred, and a bot flying a client's own seat goes through the limits as well.
+
 **Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
+
+## 2026-12-31: Missiles need the lock tone to fire
+
+**Owner.** "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'. The head on 0.5 nm missile trick and things like that should be used to identify potential game engine improvements, not reward bots." Then his pick of four: "Fire only with lock tone".
+
+**The trick.** Generation 19 fires nose to nose inside 0.5 NM at a lock of 8 to 26, with the tone at 35. The missile arrives in about 1.1 s, too soon to turn or flare. It caused 97% of the losses in rate v radius 1v1s, 76% in rate v rate, 55% in radius v radius and 40% in 2v2.
+
+**Decision.** No missile leaves below the tone (`World.ShotBlocker`); on the growl the button does nothing. This ends "you can still fire on the growl" of 2026-12-30, and with it shots past about 3.9 NM, where the lock tops out under the tone. Locks still build from any side. A jet on its burner can still be locked to the tone from ahead.
+
+**Tried** (side branch `bots-tricks`, `tools/Arena/results/tricks`), each against a bot that fires from other distances too:
+- **No lock from dead ahead:** works as well, but takes back part of the any-aspect lock.
+- **A minimum range:** works only at about 3 s of flight, some 1 NM head-on; at 2 s the bot fires from farther out.
+- **A floor of 20 lock:** too low.
+
+**Measured.** `balance 1000` with Hard bots under the controller limits above, the rate jet's share: rate pair v radius pair 48 → 49% (±3, goal 50%), 1v1 36 → 56%. No 1v1 ends before the first pass now (39% before). In the campaign's 2v2s, kills from behind go from 31 to 47% of losses. Easy and Medium already waited for the tone: `plans 4` is the same number for number.
+
+**Not solved.** Hard 1v1s between the two jets are now decided by head-on gun passes: 90% of their gun kills. Generation 19 was bred with the missile trick. A radius jet that comes in 45 to 60 degrees wide and never shoots head-on beat its rate jet about 85 to 15 in trials, so this is for the next generation to learn. A wider gun spread or a shorter reach did little.
+
+## 2026-12-31: Hard is generation 20
+
+**Owner.** "I want to keep developing BFM tactics and somehow disincentives for 'cheap tricks'", and "Update the bots so they are limited to inputs the controller or keyboard can make, and give them some reaction speed delay". Generation 19 won with a close head-on missile that no longer exists, and never trained under the limits.
+
+**What came in.** Trained on main as it stands (lock tone to fire, controller limits, 0.25 s reaction) against all 19 earlier generations. New in its code:
+- **Attack:** behind an enemy it slows down in time not to fly past (`CloseTime`), and in radius v radius weighs flying to the spot behind the turning jet, with a high and a low yo-yo (`PlanTrail`).
+- **Defense:** a second set of numbers with an enemy on the tail (`Tail.`), in rate v rate. Before, it switched its look ahead off just then.
+- **Merge:** the radius jet plans each pass after the first (`MergePlan.cs`); the rate jet plans them all.
+- **Cutting across:** a slower jet turning at the same rate settles about 950 m behind a faster one and never gets into gun range, however long both hold it. Stuck there, the radius jet now flies straight across the circle (`CutAcross.cs`).
+- **Teams:** against rate jets only, radius jets come in 3 km high and 3 km to one side. They know the enemy's jet types from the start.
+
+**A trick trained out.** The first version of generation 20 won more too, but in 1v1 its rate jet kept away from the radius jet until the SAM sites took it: of 120 fights with the same bot in both, 56 ended that way, after a median of 569 s. In training, a 1v1 the SAM sites end is now worth 0.15 to both instead of a win and a loss. Reports still count every win in full, head-on gun kills too.
+
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Generation 20 against | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Generation 19 | 73.0 ±1.6 of 3,000 | 56.8 ±2.9 of 1,000 | 53.5 ±3.8 of 600 |
+| Generation 1 | 97.5 ±1.1 of 600 | | |
+
+In those 3,000 1v1s its kills come from behind, the side and nose to nose 882 : 467 : 717, generation 19's 280 : 174 : 249. Against each of the 19 generations, 84 1v1s each on the same seeds, it wins 85% on average (generation 19: 78%); 60 2v2s each: 70% (generation 19: 70%). In the game's code it flies the same fights as in the campaign: 202 of 202.
+
+| `BalanceHarness`, Hard in every seat | Main | Now |
+|---|---|---|
+| `balance 1000`: rate pair v radius pair (goal 50%) | 49% ±3 | 47% ±3 |
+| `balance 1000`: 1v1 | 56% ±3 | 72% ±3 |
+| `balance 1000`: gun kills head-on, 2v2 / 1v1 | 17% / 90% | 17% / 20% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 | 10 / 27 / 48% | 3 / 25 / 55% |
+| `airfield 60`: base destroyed | 0 / 20 / 45% | 0 / 20 / 50% |
+| `ffa 40`: median length, 3 / 5 / 8 jets | 754 / 498 / 379 s | 640 / 493 / 399 s |
+
+**Known faults.**
+- In 1v1 the rate jet wins 72%. The two now fight as the jets are meant to: every one of the 157 fights that ended within 30 s of the first pass went to the radius jet, and 86% of the 822 that lasted over a minute to the rate jet. But the radius jet can hardly win a long one.
+- About 3 in 100 1v1s against generation 19 end in a collision, and 1 in 100 with it in the ground.
+- A lone attacker hardly ever wins the attack.
+- One free for all of three in 40 ran past 25:00.
 
 ## 2026-12-31: A new map, shaped by water, with one gorge
 
@@ -2902,11 +2958,11 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 - **The river's water is only drawn.** A jet that dips under it hits the bed 3 m further down, and the kill reads "went into the water". That keeps the ground check as cheap as it was.
 - **A look across the map skips open air a block at a time** (`Terrain.Clear`). The gorge's walls are more than three times as steep as anything before, and stepping for them everywhere would have made every line-of-sight check slower.
 
-**Measured** (Hard bots, 400 fights a row, same seeds, main and this map). The balance holds: the rate pair wins 49% then 45% (±5) of 2v2s and the rate jet 35% then 35% of 1v1s; position gained in two-circle turning 58% then 57%, in one-circle 38% then 37%.
+**Measured** (`balance 1000`, Hard bots of generation 20, same seeds, main's map then this one). The rate pair's share of 2v2s goes from 47 to 55% (±3, goal 50%) and the rate jet's of 1v1s from 72 to 63% (±3). Position gained in two-circle turning 42 then 43%, in one-circle 41 then 46%. With the bots before them (generation 19 without the lock tone rule, 400 fights) the two maps were even: 49 then 45% (±5) and 35 then 35%. So the lean depends on the bots, and they were bred on the old map. Nothing on the jets was changed for it.
 
 **Rejected.** Seven gorges with caverns, one by each start spot (built on a branch: he wanted one, and no caves); a map that is an island; a waterfall from the gorge into the lake ("seems forced"); a wide river round the north and west.
 
-Protocol 71, replay 53: both ends need the same ground, so old replays don't open.
+Protocol 72, replay 54: both ends need the same ground, so old replays don't open.
 
 ## The look of the land (2026-12-31)
 
