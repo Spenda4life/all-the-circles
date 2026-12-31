@@ -19,7 +19,7 @@ namespace AllTheCircles.Game
         private float _scale = 1f;
         private Action _pending;
 
-        /// <summary>The menu shows its Settings page instead of the front page (a page of <see cref="Phase.Menu"/>, issue #154).</summary>
+        /// <summary>The menu shows its Settings page instead of the front page (over the online pages too: a hosted game stays open under it).</summary>
         public bool SettingsOpen;
 
         public static readonly Color HudGreen = new Color(0.45f, 1f, 0.55f);
@@ -55,7 +55,7 @@ namespace AllTheCircles.Game
             }
             if (_addressEdit.Visible)
             {
-                if (_addressEdit.HasFocus()) Root.JoinAddress = _addressEdit.Text;
+                if (_addressEdit.HasFocus()) { _addressTyped |= _addressEdit.Text != Root.JoinAddress; Root.JoinAddress = _addressEdit.Text; }
                 else if (_addressEdit.Text != Root.JoinAddress) _addressEdit.Text = Root.JoinAddress;
             }
             if (_friendEdit.Visible)
@@ -102,9 +102,10 @@ namespace AllTheCircles.Game
             _pending = null;
             act?.Invoke();
 
-            if (Root.Phase != Phase.Menu) SettingsOpen = false; // a return to the menu lands on the front page
+            if (!OnFrontPage) SettingsOpen = false; // a return to the menu lands on the front page
+            if (Root.Phase != Phase.Join) _addressTyped = false;
 
-            if (Root.Phase == Phase.Menu && SettingsOpen)
+            if (OnFrontPage && SettingsOpen)
             {
                 // Enter does nothing here. Back (Backspace, B) goes back; Esc and Start open the menu (GameRoot.OpenMenu).
                 if (InputReader.ActPressed(Bind.Back)) _pending = () => SettingsOpen = false;
@@ -113,15 +114,16 @@ namespace AllTheCircles.Game
             {
                 if (InputReader.ActPressed(Bind.Confirm)) Root.StartMatch();
             }
+            else if ((_nameEdit?.HasFocus() ?? false) && InputReader.ActPressed(Bind.Confirm)) _nameEdit.ReleaseFocus(); // done typing: the next one flies
             else if (Root.DirectOpen && (_friendEdit?.HasFocus() ?? false) && InputReader.ActPressed(Bind.Confirm)) _pending = Root.ConnectDirect;
             else if (Root.Phase == Phase.Join)
             {
-                if (InputReader.ActPressed(Bind.Confirm) && _addressEdit != null && _addressEdit.HasFocus()) _pending = () => Root.JoinGame(Root.JoinAddress);
+                if (InputReader.ActPressed(Bind.Confirm)) _pending = (_addressEdit?.HasFocus() ?? false) ? () => Root.JoinGame(Root.JoinAddress) : JoinPicked;
                 else if (InputReader.ActPressed(Bind.Back) && (!Typing || InputReader.UsingPad)) _pending = Root.DirectOpen ? Root.OpenJoin : () => Root.LeaveOnline();
             }
             else if (Root.Phase == Phase.Lobby)
             {
-                if (InputReader.ActPressed(Bind.Confirm) && Root.Server != null && !(_nameEdit?.HasFocus() ?? false)) _pending = Root.LaunchOnline;
+                if (InputReader.ActPressed(Bind.Confirm) && Root.Server != null) _pending = Root.LaunchOnline;
             }
             else if (InputReader.ActPressed(Bind.Help)) _showHelp = !_showHelp;
 
@@ -131,7 +133,7 @@ namespace AllTheCircles.Game
         }
 
         /// <summary>What the front menu is showing, for the --menu-dump check.</summary>
-        public string MenuPageName => Root.Phase != Phase.Menu ? Root.Phase.ToString() : SettingsOpen ? "settings" : "front";
+        public string MenuPageName => SettingsOpen ? "settings" : Root.Phase == Phase.Menu ? "front" : Root.Phase.ToString();
 
         /// <summary>The buttons of the last frame drawn (the --menu-dump check).</summary>
         public System.Collections.Generic.List<string> ButtonsDrawn => ButtonLog ??= new System.Collections.Generic.List<string>();
@@ -140,7 +142,8 @@ namespace AllTheCircles.Game
 
         private void EnsureStyles()
         {
-            _scale = Mathf.Max(1f, H / 1080f);
+            // The front page is laid out for 1920x1080 and shrinks as a whole to fit a smaller window.
+            _scale = OnFrontPage && !SettingsOpen ? Mathf.Max(0.3f, Mathf.Min(W / PageW, H / PageH)) : Mathf.Max(1f, H / 1080f);
             _label = new TextStyle { Size = Px(15), Color = HudGreen, Bold = true };
             _labelCenter = _label.Centered();
             _small = new TextStyle { Size = Px(12), Color = HudGreen };
@@ -159,9 +162,9 @@ namespace AllTheCircles.Game
             if (Updater.Installing) { DrawInstalling(); return; }
             switch (Root.Phase)
             {
-                case Phase.Menu: DrawMenu(); break;
-                case Phase.Join: DrawJoin(); break;
-                case Phase.Lobby: DrawLobby(); break;
+                case Phase.Menu:
+                case Phase.Join:
+                case Phase.Lobby: if (SettingsOpen) DrawSettings(); else DrawFrontPage(); break;
                 case Phase.Debrief: DrawDebrief(); break;
                 default:
                     if (Root.World == null) return;
@@ -170,12 +173,12 @@ namespace AllTheCircles.Game
                     if (Root.Phase == Phase.Over && !Root.KillCamOn) DrawOver();
                     break;
             }
-            if (Root.Phase == Phase.Menu || Root.Phase == Phase.Join || Root.Phase == Phase.Lobby)
+            if (OnFrontPage)
             {
-                // A newer release is out: in the corner, a click installs it (Updater).
+                // A newer release is out: beside the Menu button, a click installs it (Updater).
                 if (Updater.Line != null && !Updater.Busy) // while it downloads, the progress is beside the version instead
                 {
-                    var r = R(W - 470 * _scale, H - 66 * _scale, 460 * _scale, 36 * _scale);
+                    var r = R(W - 702 * _scale, 28 * _scale, 460 * _scale, 48 * _scale);
                     string line = $"<color=#ffcc66><b>{Updater.Line}</b></color>";
                     if (Button(r, line, _buttonCenter)) _pending = Updater.Click;
                 }
@@ -199,96 +202,6 @@ namespace AllTheCircles.Game
         private void DrawVersion(float x, float y, float w, string after = "") =>
             Text(R(x, y, w, 24 * _scale), $"<color=white>{BuildInfo.Current.Title}{after}</color>" +
                 (Updater.Busy ? $"<color=#ffcc66>   {Updater.Line}</color>" : ""), _labelCenter);
-
-        /// <summary>
-        /// The front page: only what a player needs to start or join a match (issue #154). Everything else is on Settings.
-        /// </summary>
-        private void DrawMenu()
-        {
-            if (SettingsOpen) { DrawSettings(); return; }
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.45f));
-            float x = 40 * _scale, w = 388 * _scale, y = 24 * _scale;
-            Text(R(x, y, w, 60 * _scale), "ALL THE CIRCLES", _title);
-            DrawVersion(x, y + 60 * _scale, w);
-            y += 104 * _scale;
-
-            // Left: what a player picks, then the ways in and out. The rest of the screen says how the game works (HudHowTo).
-            float gap = 8 * _scale, half = (w - gap) / 2f;
-            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Teams</color>", _label);
-            for (int n = 1; n <= 4; n++)
-            {
-                var r = R(x + (104 + (n - 1) * 72) * _scale, y, 68 * _scale, 32 * _scale);
-                if (Button(r, $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
-            }
-            y += 40 * _scale;
-            DrawModes(x, y);
-            y += 40 * _scale;
-            DrawFreeForAllSizes(x, y);
-            y += 40 * _scale;
-            DrawBotLevels(x, y);
-            y += 40 * _scale;
-            DrawJetButtons(x, y, w);
-            y += (JetTileHeight + 10) * _scale;
-
-            if (Button(R(x, y, w, 56 * _scale), $"<b>FLY  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter))
-                _pending = Root.StartMatch;
-            y += 56 * _scale + gap;
-            if (Button(R(x, y, half, 40 * _scale), "<b>Host online game</b>", _buttonCenter)) _pending = Root.HostGame;
-            if (Button(R(x + half + gap, y, half, 40 * _scale), "<b>Join online game</b>", _buttonCenter)) _pending = Root.OpenJoin;
-            y += 40 * _scale + gap;
-            if (Root.LastReplayFile != null)
-            {
-                if (Button(R(x, y, w, 40 * _scale), "<b>Debrief last match</b>", _buttonCenter)) _pending = Root.OpenLastDebrief;
-                y += 40 * _scale + gap;
-            }
-            if (Button(R(x, y, half, 40 * _scale), "Settings", _buttonCenter)) _pending = () => SettingsOpen = true;
-            if (Button(R(x + half + gap, y, half, 40 * _scale), "Quit", _buttonCenter)) _pending = () => Root.GetTree().Quit();
-            y += 40 * _scale + 2 * gap;
-
-            if (!string.IsNullOrEmpty(Root.NetMessage))
-            {
-                Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc);
-                y += 64 * _scale;
-                if (Root.NetOfferUpdate)
-                {
-                    if (Button(R(x, y, w, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = Updater.Click;
-                    y += 32 * _scale + 2 * gap;
-                }
-            }
-            float left = H - y - 24 * _scale;
-            if (left > 200 * _scale) DrawMenuEm(R(x, y, w, Mathf.Min(left, 330 * _scale)));
-
-            float hx = x + w + 32 * _scale;
-            DrawHowTo(R(hx, 30 * _scale, W - hx - 32 * _scale, H - (30 + 76) * _scale));
-        }
-
-        /// <summary>What a team match is about: the other team, or an airfield one side attacks and the other defends.</summary>
-        private void DrawModes(float x, float y)
-        {
-            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Mode</color>", _label);
-            for (int i = 0; i < 2; i++)
-            {
-                bool field = i == 1;
-                if (Button(R(x + (104 + i * 106) * _scale, y, (i == 0 ? 102 : 178) * _scale, 32 * _scale), field ? "Attack and defend" : "Dogfight", _buttonCenter, Root.FreeForAll == 0 && Root.Airfield == field))
-                { Root.Airfield = field; Root.FreeForAll = 0; }
-            }
-        }
-
-        /// <summary>The free-for-all's sizes in a row under the team sizes: picking one of either row drops the other.</summary>
-        private void DrawFreeForAllSizes(float x, float y)
-        {
-            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Free for all</color>", _label);
-            for (int n = NetConfig.MinFreeForAll; n <= NetConfig.MaxFreeForAll; n++)
-                if (Button(R(x + (104 + (n - NetConfig.MinFreeForAll) * 48) * _scale, y, 44 * _scale, 32 * _scale), $"{n}", _buttonCenter, Root.FreeForAll == n)) { Root.FreeForAll = n; Root.Airfield = false; }
-        }
-
-        /// <summary>How good the bots are: one choice for all of them, wingmen too. Hosting, it is everyone's.</summary>
-        private void DrawBotLevels(float x, float y)
-        {
-            Text(R(x, y + 5 * _scale, 104 * _scale, 24 * _scale), "<color=white>Bots</color>", _label);
-            for (int i = 0; i < BotLevels.All.Count; i++)
-                if (Button(R(x + (104 + i * 96) * _scale, y, 92 * _scale, 32 * _scale), BotLevels.All[i].Name, _buttonCenter, Root.BotLevel == i)) Root.BotLevel = i;
-        }
 
         /// <summary>Settings: controls, the flight test, the dev menu, the build, and how to play (issue #154).</summary>
         private void DrawSettings()
@@ -342,8 +255,11 @@ namespace AllTheCircles.Game
             ry += 48 * _scale;
             if (Button(R(rx, ry, bw, 40 * _scale), "<b>Keybinds</b>", _buttonCenter)) _pending = Root.OpenKeybinds;
             ry += 56 * _scale;
-            if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
-            ry += 48 * _scale;
+            if (!Root.Online) // it is another scene: it would close the game being hosted
+            {
+                if (Button(R(rx, ry, bw, 40 * _scale), "<b>Flight test</b>", _buttonCenter)) _pending = Root.StartFlightTest;
+                ry += 48 * _scale;
+            }
             if (Button(R(rx, ry, bw, 40 * _scale), Tuning.ChangedCount > 0 ? $"Dev mode (F1) · {Tuning.ChangedCount} changed" : "Dev mode (F1)", _buttonCenter))
                 _pending = Root.OpenDev;
             ry += 56 * _scale;
@@ -355,357 +271,6 @@ namespace AllTheCircles.Game
 
         private static string K(Bind b) => Keybinds.Label(b);
         private static string P(Bind b) => Keybinds.PadLabel(b);
-
-        // ------------------------------------------------------------------ online screens
-
-        private void DrawJoin()
-        {
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
-            float w = Mathf.Min(760 * _scale, W - 40);
-            float x = (W - w) / 2f, y = 40 * _scale;
-            Text(R(x, y, w, 60 * _scale), "JOIN A GAME", _title);
-            DrawVersion(x, y + 60 * _scale, w);
-            y += 100 * _scale;
-
-            Text(R(x, y + 6 * _scale, 140 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
-            _nameRect = R(x + 150 * _scale, y, 300 * _scale, 34 * _scale);
-            y += 56 * _scale;
-            if (Root.DirectOpen)
-            {
-                DrawDirect(x, y, w, false);
-                return;
-            }
-
-            Text(R(x, y, w, 24 * _scale), "<color=white>Games on your network</color>", _label);
-            y += 30 * _scale;
-            var games = Root.Finder?.Games;
-            if (games == null || games.Count == 0)
-            {
-                Text(R(x, y, w, 24 * _scale), "<color=#aaaaaa>Looking… (the host picks Host online game on their menu)</color>", _small);
-                y += 34 * _scale;
-            }
-            else
-            {
-                foreach (var g in games)
-                {
-                    if (!g.SameBuild)
-                    {
-                        // Same build only (issue #128): listed so nobody wonders where the host is, but not a button.
-                        Fill(R(x, y, w, 40 * _scale), new Color(0.2f, 0.2f, 0.2f, 0.6f));
-                        string why = SameBuild.LanReason(g.Build, Root.Finder.Build);
-                        Text(R(x, y + 10 * _scale, w, 24 * _scale), $"<color=#aaaaaa><b>{g.HostName}</b></color>   <color=#ffcc66>{why}</color>", _buttonCenter);
-                        y += 46 * _scale;
-                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0 && Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter))
-                            _pending = Updater.Click;
-                        if (BuildId.Newer(g.Build, Root.Finder.Build) >= 0) y += 40 * _scale;
-                        continue;
-                    }
-                    string label = $"<b>{g.HostName}</b>   {g.Players} in the lobby · {(g.FreeForAll > 0 ? $"free for all, {g.FreeForAll} jets" : $"{g.TeamSize}v{g.TeamSize}{(g.Airfield ? ", attack and defend" : "")}")}{(g.InMatch ? " · match on, you'll join the next" : "")}   <color=#aaaaaa>{g.Address}</color>";
-                    string addr = g.Address;
-                    if (Button(R(x, y, w, 40 * _scale), label, _buttonCenter)) _pending = () => Root.JoinGame(addr);
-                    y += 46 * _scale;
-                }
-            }
-            var other = Root.Finder?.OtherVersion(Time.GetTicksMsec() / 1000.0) ?? LanFinder.VersionNotice.None;
-            if (other != LanFinder.VersionNotice.None)
-            {
-                Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>A game on your network is on {(other == LanFinder.VersionNotice.Newer ? "a newer" : "an older")} version of the game: everyone plays from the same build.</color>", _small);
-                y += 22 * _scale;
-                // Its own line: the notice above already fills the column. Only copies built after #127 show it.
-                if (other == LanFinder.VersionNotice.Newer)
-                {
-                    Text(R(x, y, w, 24 * _scale), $"<color=#ffcc66>Get it: {UpdateCheck.ReleasesUrl}</color>", _small);
-                    y += 22 * _scale;
-                }
-                y += 12 * _scale;
-            }
-            y += 16 * _scale;
-
-            Text(R(x, y, w, 24 * _scale), "<color=white>Or type the host's address</color>", _label);
-            y += 30 * _scale;
-            _addressRect = R(x, y, 420 * _scale, 36 * _scale);
-            if (Button(R(x + 430 * _scale, y, 160 * _scale, 36 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = () => Root.JoinGame(Root.JoinAddress);
-            y += 46 * _scale;
-            Text(R(x, y, w, 60 * _scale),
-                $"<color=#aaaaaa><size={Px(12)}>Over the internet type the address the host's lobby shows (their game can open the port on their router, or they forward UDP port {NetConfig.DefaultPort} to their PC by hand). " +
-                "A port other than the usual: add it after a colon (1.2.3.4:5000).</size></color>", _desc);
-            y += 58 * _scale;
-            if (Button(R(x, y, 420 * _scale, 36 * _scale), "No port forwarding? Connect directly (test)", _buttonCenter)) _pending = Root.OpenDirect;
-            y += 50 * _scale;
-            if (!string.IsNullOrEmpty(Root.NetMessage)) { Text(R(x, y, w, 60 * _scale), $"<color=#ffcc66>{Root.NetMessage}</color>", _desc); y += 64 * _scale; }
-            if (Root.NetOfferUpdate && !string.IsNullOrEmpty(Root.NetMessage))
-            {
-                if (Button(R(x, y, 300 * _scale, 32 * _scale), "<b>Get the latest release</b>", _buttonCenter)) _pending = Updater.Click;
-                y += 40 * _scale;
-            }
-            if (Button(R(x, y, 200 * _scale, 40 * _scale), $"Back ({InputReader.Prompt(Bind.Back)})", _buttonCenter)) _pending = () => Root.LeaveOnline();
-        }
-
-        private void DrawLobby()
-        {
-            Fill(R(0, 0, W, H), new Color(0, 0, 0, 0.55f));
-            var server = Root.Server;
-            var client = Root.Client;
-            float w = Mathf.Min(1100 * _scale, W - 40);
-            float x = (W - w) / 2f, y = 30 * _scale;
-            Text(R(x, y, w, 60 * _scale), server != null ? "HOSTING" : "ONLINE LOBBY", _title);
-            // The host lets in no other build (issue #128), so being in the lobby is being on the same version.
-            DrawVersion(x, y + 60 * _scale, w, client == null || client.State != OnlineClient.Status.Connecting ? ": the same for everyone here" : "");
-            y += 92 * _scale;
-
-            if (client != null && client.State == OnlineClient.Status.Connecting)
-            {
-                Text(R(x, y, w, 30 * _scale), $"<color=white>Connecting to {(Root.DirectOpen ? "your friend" : Root.JoinAddress)}…</color>", _labelCenter);
-                if (Root.DirectOpen)
-                {
-                    Text(R(x, y + 34 * _scale, w, 30 * _scale), "<color=#aaaaaa>They have to type your address and press Connect too. This gives up after a minute.</color>", _labelCenter);
-                    DrawAddress(W / 2f - 280 * _scale, y + 76 * _scale, "Your address:", Root.DirectSocket?.Lookup?.Address?.ToString(), Root.FindingAddress);
-                    y += 80 * _scale;
-                }
-                if (Button(R(W / 2f - 100 * _scale, y + 50 * _scale, 200 * _scale, 40 * _scale), "Cancel", _buttonCenter)) _pending = () => Root.LeaveOnline();
-                return;
-            }
-
-            // Players by team, the lobby as the host has it.
-            var players = server != null ? server.Players : client.Players;
-            int myId = server != null ? 0 : client.MyId;
-            int size = server != null ? Root.TeamSize : client.TeamSize;
-            int ffa = server != null ? Root.FreeForAll : client.FreeForAll;
-            float colW = w / 4f;
-            if (ffa > 0) DrawFreeForAllLobby(players, myId, ffa, x, y, colW);
-            else for (int t = 0; t < 2; t++)
-            {
-                float cx = x + t * (colW + 10 * _scale);
-                int count = 0;
-                Text(R(cx, y, colW, 24 * _scale), t == 0 ? "<color=#7fa8ff><b>BLUE</b></color>" : "<color=#ff7766><b>RED</b></color>", _label);
-                float py = y + 30 * _scale;
-                foreach (var p in players)
-                {
-                    if (p.Team != t) continue;
-                    count++;
-                    LobbyRow(p, myId, "white", cx, py, colW);
-                    py += 40 * _scale;
-                }
-                int bots = Math.Max(0, Math.Max(size, MaxTeam(players)) - count);
-                if (bots > 0) Text(R(cx, py, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
-            }
-            // Your jet under the teams (four a side at most).
-            float jy = y + 30 * _scale + 5 * 40 * _scale + 10 * _scale;
-            DrawJetChoice(x, jy, w / 2f - 20 * _scale, Mathf.Min(300 * _scale, H - jy - 110 * _scale));
-
-            // Your choices.
-            float rx = x + w / 2f + 20, ry = y;
-            Text(R(rx, ry + 6 * _scale, 120 * _scale, 24 * _scale), "<color=white>Your name</color>", _label);
-            _nameRect = R(rx + 120 * _scale, ry, 260 * _scale, 34 * _scale);
-            ry += 46 * _scale;
-            Text(R(rx, ry + 6 * _scale, 120 * _scale, 24 * _scale), "<color=white>Team</color>", _label);
-            int myTeam = server != null ? server.HostPlayer.Team : (client.Me?.Team ?? 0);
-            if (ffa > 0) Text(R(rx + 120 * _scale, ry + 6 * _scale, w / 2f - 120 * _scale, 24 * _scale), "<color=#aaaaaa>none: everyone for themselves</color>", _label);
-            else for (int t = 0; t < 2; t++)
-            {
-                int team = t;
-                if (Button(R(rx + (120 + t * 110) * _scale, ry, 100 * _scale, 32 * _scale), t == 0 ? "Blue" : "Red", _buttonCenter, myTeam == t))
-                {
-                    if (server != null) server.SetTeam(server.HostPlayer, team);
-                    else client.WantTeam = team;
-                }
-            }
-            ry += 44 * _scale;
-
-            if (server != null)
-            {
-                Text(R(rx, ry, w / 2f, 24 * _scale), "<color=white>Match size</color> <color=#aaaaaa>(bots fill empty seats)</color>", _label);
-                ry += 28 * _scale;
-                for (int n = 1; n <= 4; n++)
-                    if (Button(R(rx + (n - 1) * 80 * _scale, ry, 72 * _scale, 32 * _scale), $"{n}v{n}", _buttonCenter, Root.FreeForAll == 0 && Root.TeamSize == n)) { Root.TeamSize = n; Root.FreeForAll = 0; }
-                ry += 40 * _scale;
-                DrawModes(rx, ry);
-                ry += 40 * _scale;
-                DrawFreeForAllSizes(rx, ry);
-                ry += 40 * _scale;
-                DrawBotLevels(rx, ry);
-                ry += 48 * _scale;
-                if (Button(R(rx, ry, 300 * _scale, 50 * _scale), $"<b>LAUNCH  ({InputReader.Prompt(Bind.Confirm)})</b>", _buttonCenter)) _pending = Root.LaunchOnline;
-                if (Button(R(rx + 310 * _scale, ry, 190 * _scale, 50 * _scale), "Stop hosting", _buttonCenter)) _pending = () => Root.LeaveOnline();
-                ry += 64 * _scale;
-                string addrs = Root.HostAddresses.Count > 0 ? string.Join("   ", Root.HostAddresses) : "unknown";
-                Text(R(rx, ry, w / 2f, 44 * _scale),
-                    $"<color=white>Friends on your network</color> pick Join online game and see you in the list (or type <b>{addrs}</b>).", _desc);
-                ry += 48 * _scale;
-                if (Root.DirectOpen) DrawDirect(rx, ry, w / 2f, true);
-                else
-                {
-                    if (DrawPublicAddress(rx, ry)) ry += 42 * _scale;
-                    DrawInternetLine(rx, ry, w / 2f);
-                    if (Button(R(rx, ry + 116 * _scale, 420 * _scale, 32 * _scale), "No port forwarding? Connect directly (test)", _buttonCenter)) _pending = Root.OpenDirect;
-                }
-            }
-            else
-            {
-                string status = client.HostInMatch ? "A match is on. You'll be in the next one." : $"Waiting for {client.HostName} to launch.";
-                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>{status}</color>", _label);
-                ry += 28 * _scale;
-                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Match</color> <color=#aaaaaa>{(ffa > 0 ? $"free for all, {ffa} jets" : client.Airfield ? $"{size}v{size}, attack and defend an airbase" : $"{size}v{size}")}</color>", _label);
-                ry += 28 * _scale;
-                Text(R(rx, ry, w / 2f, 24 * _scale), $"<color=white>Bots</color> <color=#aaaaaa>{BotLevels.All[client.Level].Name}, the host's pick</color>", _label);
-                ry += 36 * _scale;
-                if (Button(R(rx, ry, 200 * _scale, 44 * _scale), "Leave", _buttonCenter)) _pending = () => Root.LeaveOnline();
-            }
-
-            float ny = H - 30 * _scale - Root.NetNotes.Count * 20 * _scale;
-            // A friend was refused for being on a newer build: the host is the one behind (issue #128).
-            if (server?.NewerBuildSeen != null && Button(R(x, ny - 40 * _scale, 560 * _scale, 32 * _scale),
-                    $"<b>A friend is on a newer build ({server.NewerBuildSeen}): get the latest release</b>", _buttonCenter))
-                _pending = Updater.Click;
-            foreach (var n in Root.NetNotes)
-            {
-                Text(R(x, ny, w, 20 * _scale), $"<color=#cccccc>{n}</color>", _small);
-                ny += 20 * _scale;
-            }
-        }
-
-        private float _copiedUntil;
-
-        /// <summary>The address friends on the internet type, with a copy button; it can be covered (streams, screenshots). False when there is nothing to show.</summary>
-        private bool DrawPublicAddress(float rx, float ry)
-        {
-            string address = Root.FriendsType;
-            // Behind a provider's shared address no forward reaches this PC, so there is no address to give.
-            if (Root.PortMapStatus?.State == PortMapSession.State.SharedAddress || (address == null && !Root.CanFindAddress)) return false;
-            DrawAddress(rx, ry, "Your public address:", address, Root.FindingAddress);
-            return true;
-        }
-
-        /// <summary>One address with Copy, Hide or Try again. Every place an address is shown goes through here, so Hide covers them all.</summary>
-        private void DrawAddress(float rx, float ry, string label, string address, bool finding)
-        {
-            string shown = address != null ? (PlayerSettings.HideAddress ? "<color=#aaaaaa>hidden</color>" : $"<color=white><b>{address}</b></color>")
-                : finding ? "<color=#cccccc>looking it up…</color>" : "<color=#ffcc66>couldn't find it</color>";
-            Text(R(rx, ry + 6 * _scale, 370 * _scale, 24 * _scale), $"<color=white>{label}</color> {shown}", _label);
-            float bx = rx + 380 * _scale;
-            if (address != null)
-            {
-                bool copied = Time.GetTicksMsec() / 1000f < _copiedUntil;
-                if (Button(R(bx, ry, 90 * _scale, 32 * _scale), copied ? "Copied" : "Copy", _buttonCenter))
-                {
-                    DisplayServer.ClipboardSet(address);
-                    _copiedUntil = Time.GetTicksMsec() / 1000f + 2f;
-                }
-                if (Button(R(bx + 100 * _scale, ry, 80 * _scale, 32 * _scale), PlayerSettings.HideAddress ? "Show" : "Hide", _buttonCenter))
-                    PlayerSettings.HideAddress = !PlayerSettings.HideAddress;
-            }
-            else if (!finding && Button(R(bx, ry, 120 * _scale, 32 * _scale), "Try again", _buttonCenter)) _pending = Root.FindAddress;
-        }
-
-        /// <summary>
-        /// The host lobby's internet part: first the question whether to open the port by UPnP, then what the router said
-        /// (docs/network.md, "Opening the port by itself").
-        /// </summary>
-        private void DrawInternetLine(float rx, float ry, float w)
-        {
-            int port = Root.Port;
-            if (Root.PortMapAsk)
-            {
-                Text(R(rx, ry, w, 66 * _scale),
-                    $"<color=white>Over the internet:</color> open UDP port {port} on your router automatically? The game asks the router (UPnP) " +
-                    "to let friends reach this PC on that one port, only while you host, and closes it when you stop.", _desc);
-                ry += 70 * _scale;
-                if (Button(R(rx, ry, 150 * _scale, 36 * _scale), "<b>Open it</b>", _buttonCenter)) _pending = () => Root.OpenPort(false);
-                if (Button(R(rx + 160 * _scale, ry, 150 * _scale, 36 * _scale), "Always open it", _buttonCenter)) _pending = () => Root.OpenPort(true);
-                if (Button(R(rx + 320 * _scale, ry, 150 * _scale, 36 * _scale), "No thanks", _buttonCenter)) _pending = Root.DeclinePort;
-                return;
-            }
-            var pm = Root.PortMapStatus;
-            if (pm == null)
-            {
-                Text(R(rx, ry, w, 44 * _scale),
-                    $"<color=white>Over the internet</color> forward UDP port {port} on your router to this PC, and give friends your public address. It only works once the port is open.", _desc);
-                if (Button(R(rx, ry + 48 * _scale, 240 * _scale, 32 * _scale), "Open the port automatically", _buttonCenter)) _pending = () => Root.OpenPort(false);
-                return;
-            }
-            bool good = pm.State == PortMapSession.State.Opened;
-            bool open = good || pm.State == PortMapSession.State.OpenedNoAddress || pm.State == PortMapSession.State.DoubleNat || pm.State == PortMapSession.State.SharedAddress;
-            string colour = good ? "#66ff88" : pm.State == PortMapSession.State.Working ? "#cccccc" : "#ffcc66";
-            Text(R(rx, ry, w, 66 * _scale),
-                $"<color=white>Over the internet:</color> <color={colour}>{PortMapSession.Text(pm.State, pm.Address, pm.Port)}</color>", _desc);
-            if (open)
-            {
-                if (Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Close the port", _buttonCenter)) _pending = Root.ClosePort;
-            }
-            else if (pm.State != PortMapSession.State.Working && Button(R(rx, ry + 70 * _scale, 150 * _scale, 32 * _scale), "Try again", _buttonCenter))
-                _pending = () => Root.OpenPort(false);
-        }
-
-        /// <summary>
-        /// Connecting without port forwarding (docs/network.md): our public address to read out, the friend's to type, and how it
-        /// is going. In the host's lobby under the match choices, or as the join screen.
-        /// </summary>
-        private void DrawDirect(float x, float y, float w, bool host)
-        {
-            var look = Root.DirectSocket?.Lookup;
-            Text(R(x, y, w, 66 * _scale), "<color=white>Without port forwarding (test):</color> " + (host ? "your friend picks this same button under Join online game. " : "your friend hosts and picks this same button in their lobby. ") +
-                "Send each other your addresses, then both press Connect within a minute.", _desc);
-            y += 68 * _scale;
-
-            DrawAddress(x, y, "Your address:", look?.Address?.ToString(), Root.FindingAddress);
-            y += 42 * _scale;
-
-            Text(R(x, y + 6 * _scale, 130 * _scale, 24 * _scale), "<color=white>Your friend's:</color>", _label);
-            _friendRect = R(x + 130 * _scale, y, 240 * _scale, 34 * _scale);
-            if (Button(R(x + 380 * _scale, y, 180 * _scale, 34 * _scale), "<b>Connect</b>", _buttonCenter)) _pending = Root.ConnectDirect;
-            y += 42 * _scale;
-
-            Text(R(x, y, w, 88 * _scale), DirectStatus(look, host), _desc);
-            y += 92 * _scale;
-            if (Button(R(x, y, 200 * _scale, 34 * _scale), "Back", _buttonCenter)) _pending = host ? Root.CloseDirect : Root.OpenJoin;
-        }
-
-        private string DirectStatus(AddressLookup look, bool host)
-        {
-            if (Root.DirectNote != null) return $"<color=#ffcc66>{Root.DirectNote}</color>";
-            switch (Root.DirectSocket?.Punch?.Status)
-            {
-                case HolePunch.State.Trying: return $"<color=#cccccc>Trying to reach your friend… They have to press Connect too.</color>";
-                case HolePunch.State.Reached: return "<color=#66ff88>Your friend got through.</color> To add another friend, send them the same address and type theirs here.";
-                case HolePunch.State.NoAnswer:
-                    return "<color=#ffcc66>Nothing from your friend in a minute. Check both addresses and press Connect again, both of you. If it keeps failing, your routers don't allow it: " +
-                        "try with your friend hosting, or use port forwarding (Back).</color>";
-            }
-            if (look?.PortVaries == true)
-                return "<color=#ffcc66>Your router uses a different port for every connection, so this will probably fail. " +
-                    (host ? "Try with your friend hosting, or use port forwarding (Back).</color>" : "The host can use port forwarding instead.</color>");
-            if (look?.Status == AddressLookup.State.NoAnswer) return "<color=#ffcc66>No answer from the internet. A firewall may be blocking the game. It keeps trying.</color>";
-            if (look?.Changed == true) return "<color=#ffcc66>Your address just changed: send your friend the new one.</color>";
-            return "";
-        }
-
-        /// <summary>The lobby of a free-for-all: everyone in one list, in the colours they will fly in, four to a column.</summary>
-        private void DrawFreeForAllLobby(System.Collections.Generic.List<LobbyPlayer> players, int myId, int jets, float x, float y, float colW)
-        {
-            Text(R(x, y, colW * 2f, 24 * _scale), $"<color=white><b>FREE FOR ALL</b></color> <color=#aaaaaa>first to {SimConfig.KillsToWin} kills wins</color>", _label);
-            var seats = new System.Collections.Generic.List<LobbyPlayer>(players);
-            seats.Sort((a, b) => a.Id.CompareTo(b.Id)); // the order OnlineHost.CreateMatch seats them in
-            float top = y + 30 * _scale;
-            for (int i = 0; i < seats.Count; i++)
-                LobbyRow(seats[i], myId, "#" + Visuals.TeamColor(i).Lightened(0.35f).ToHtml(false), x + i / 4 * (colW + 10 * _scale), top + i % 4 * 40 * _scale, colW);
-            int bots = Math.Max(0, jets - seats.Count);
-            if (bots > 0) Text(R(x, top + 4 * 40 * _scale, colW, 20 * _scale), $"<color=#aaaaaa>+ {bots} bot{(bots > 1 ? "s" : "")}</color>", _small);
-        }
-
-        /// <summary>One person in the lobby: name, whose copy this is, the host, and the jet under it.</summary>
-        private void LobbyRow(LobbyPlayer p, int myId, string colour, float x, float y, float width)
-        {
-            string me = p.Id == myId ? " <color=#66ff88>(you)</color>" : "";
-            string host = p.Id == 0 ? " <color=#aaaaaa>host</color>" : "";
-            Text(R(x, y, width, 40 * _scale), $"<color={colour}>{p.Name}</color>{me}{host}\n<color=#aaaaaa><size={Px(11)}>{AircraftDefs.Get(p.Jet).Name}</size></color>", _small);
-        }
-
-        private static int MaxTeam(System.Collections.Generic.List<LobbyPlayer> players)
-        {
-            int a = 0, b = 0;
-            foreach (var p in players) if (p.Team == 0) a++; else b++;
-            return Math.Max(a, b);
-        }
 
         /// <summary>All there is over the final kill's replay: who did it, since from a mile off he is only a dot, and how to skip it.</summary>
         private void DrawKillCam()

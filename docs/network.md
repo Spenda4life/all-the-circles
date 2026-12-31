@@ -4,12 +4,12 @@
 
 ## What the player does
 
-1. One friend picks **Host online game** on the menu. Their game becomes the server and shows a lobby with the addresses friends can use.
-2. The others pick **Join online game**. Games on the same network (LAN) show up in a list by themselves; anyone else types the host's address (`203.0.113.7` or `203.0.113.7:47800`).
-3. In the lobby everyone picks a team and their jet. The host picks the match size and presses **Launch**. Empty seats are flown by bots.
+1. One friend picks **Host** at the top of the front page. Their game becomes the server at once and shows who is in and the address friends can use.
+2. The others pick **Join**. Games on the same network (LAN) show up in a list by themselves (click one, or FLY for the one lit green); anyone else types the host's address (`203.0.113.7` or `203.0.113.7:47800`).
+3. In the lobby everyone picks a team and their jet. The host picks the mode, the size and the bots and presses **FLY**; the others see those picks greyed out. Empty seats are flown by bots.
 4. The match plays as it does offline: it starts flying. After it, the host starts the next one or takes everyone back to the lobby.
 
-Up to 8 people (4 a team). In a free-for-all (the lobby's second row of sizes, 3 to 8 jets) there are no teams: everyone gets a seat in the order they joined, the match grows if more people are here than the size picked, and each client is sent only its own jet's radar picture. In [attack and defend](design.md#attack-and-defend) the teams are as picked in the lobby; which of them defends is drawn at the launch.
+Up to 8 people (4 a team). In a free-for-all (3 to 8 jets) there are no teams: everyone gets a seat in the order they joined, the match grows if more people are here than the size picked, and each client is sent only its own jet's radar picture. In [attack and defend](design.md#attack-and-defend) the teams are as picked in the lobby; which of them defends is drawn at the launch.
 
 In a team match, a team with people on it has its bots follow the first person on it; a team with nobody on it flies a random team plan.
 
@@ -41,7 +41,7 @@ A PC behind a router doesn't know this address, and a router behind another rout
 
 An experiment (owner's ask, 2026-12-24): two players connect by UDP hole punching, with no server of ours and no port forwarded. Joining by address works as before and is the way to go when this fails.
 
-1. One hosts and picks **No port forwarding? Connect directly (test)** in the lobby; the friend picks the same button on the join screen.
+1. One hosts and picks **Connect directly (test)** under Invite friends; the friend picks the same button on the Join page.
 2. Each sends the other the address their game shows, port included, over Discord or the like, and types the other's.
 3. Both press **Connect** within a minute of each other.
 

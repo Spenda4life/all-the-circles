@@ -31,7 +31,7 @@ namespace AllTheCircles.Game
             public List<Vector2> Trail; // (speed, rate) pairs, oldest first
         }
 
-        private const float JetTileHeight = 152f;
+        private const float JetTileHeight = 170f;
 
         /// <summary>The jet buttons, one per jet type: its shape from above, both to one scale, over its name.</summary>
         private void DrawJetButtons(float x, float y, float w)
@@ -44,7 +44,7 @@ namespace AllTheCircles.Game
                 bool picked = Root.PlayerJet == def.Type;
                 if (Button(r, "", _buttonCenter, picked)) Root.PlayerJet = def.Type;
                 DrawJetOutline(def.Look == JetLook.F16Model ? JetOutlines.F16 : JetOutlines.SuperHornet,
-                    new Vector2(r.GetCenter().X, r.Position.Y + 64 * _scale), 6.2f * _scale, picked ? Colors.White : new Color(0.75f, 0.8f, 0.85f));
+                    new Vector2(r.GetCenter().X, r.Position.Y + 72 * _scale), 6.6f * _scale, picked ? Colors.White : new Color(0.75f, 0.8f, 0.85f));
                 Text(R(r.Position.X, r.End.Y - 28 * _scale, tw, 24 * _scale), $"<b>{def.Name}</b>", _buttonCenter);
             }
         }
@@ -71,14 +71,6 @@ namespace AllTheCircles.Game
             jet.Body.Position = new System.Numerics.Vector3(0f, SimConfig.SpawnAltitude, 0f);
             EmDiagram.For(jet.Body, _menuEm);
             DrawEmDiagram(r, _menuEm, $"<color=white>{picked.Name}</color>  <color=#aaaaaa>EM diagram</color>", null);
-        }
-
-        /// <summary>The lobby's: the jet buttons with the picked jet's diagram under them.</summary>
-        private void DrawJetChoice(float x, float y, float w, float diagramHeight)
-        {
-            DrawJetButtons(x, y, w);
-            y += (JetTileHeight + 8) * _scale;
-            DrawMenuEm(R(x, y, w, diagramHeight));
         }
 
         /// <summary>The followed jet's diagram, with where it is now and its last seconds. Returns the box drawn (empty: none).</summary>
