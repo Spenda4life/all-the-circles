@@ -40,5 +40,18 @@ namespace AllTheCircles.SimTests
             Assert.That(c.GLimitAt(20.4f * SimMath.Deg2Rad), Is.EqualTo(7.26f).Within(0.02f));
             Assert.That(c.GLimitAt(25.2f * SimMath.Deg2Rad), Is.EqualTo(1f).Within(0.1f));
         }
+
+        /// <summary>REAL_JETS=2: weight and wing real, both gaps open.</summary>
+        [Test]
+        public void TheDialedJetsPullApart()
+        {
+            var f = EmDiagram.For(RealJets.DialedF16(), RealJets.DialedF16Computer(), 4000f, 0f, 0f);
+            var h = EmDiagram.For(RealJets.DialedHornet(), RealJets.HornetComputer(), 4000f, 0f, 0f);
+            Assert.That(f.SustainedRate * SimMath.Rad2Deg, Is.EqualTo(15.8f).Within(0.1f));
+            Assert.That(h.SustainedRate * SimMath.Rad2Deg, Is.EqualTo(12.0f).Within(0.1f));
+            Assert.That(f.CornerSpeed / f.CornerRate / Foot, Is.EqualTo(2274f).Within(15f));
+            Assert.That(h.CornerSpeed / h.CornerRate / Foot, Is.EqualTo(1601f).Within(15f));
+            Assert.That(RealJets.DialedF16().EmptyMass / RealJets.DialedF16().WingArea, Is.EqualTo(RealJets.F16().EmptyMass / RealJets.F16().WingArea));
+        }
     }
 }

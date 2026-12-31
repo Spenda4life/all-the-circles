@@ -8,7 +8,46 @@ namespace AllTheCircles.Sim.Flight
     /// </summary>
     public static class RealJets
     {
-        public static readonly bool On = System.Environment.GetEnvironmentVariable("REAL_JETS") == "1";
+        private static readonly string Set = System.Environment.GetEnvironmentVariable("REAL_JETS");
+        /// <summary>REAL_JETS=2: the real jets with their differences dialed up (the Dial numbers below). Weight and wing stay real.</summary>
+        public static readonly bool Dialed = Set == "2";
+        public static readonly bool On = Set == "1" || Dialed;
+
+        // How far from real, as a share of the real number: what opens the gaps in held turn and tightest circle (docs/real-jets.md).
+        private const float F16Power = 1.2f, F16PullDrag = 0.8f, HornetLift = 1.3f, HornetPullDrag = 1.3f;
+        /// <summary>Of the critical angle: the dialed F-16's pull limit, in place of the real limiter; its tightest circle is the same.</summary>
+        private const float F16Pull = 0.62f;
+
+        public static Airframe DialedF16()
+        {
+            var f = F16();
+            f.Engine = f.Engine.Times(F16Power);
+            f.InducedDrag *= F16PullDrag;
+            return f;
+        }
+
+        public static FlyByWire DialedF16Computer()
+        {
+            var c = F16Computer();
+            c.GAlphaFrom = 0f; // the pull limit alone, as the game's own jets have it
+            c.PullShare = F16Pull;
+            c.MaxAlpha = c.OverAlpha = F16Pull * F16().Lift.CriticalAngle; // still no override
+            return c;
+        }
+
+        public static Airframe DialedHornet()
+        {
+            var f = Hornet();
+            var l = f.Lift;
+            f.Lift = new LiftCurve { Slope = l.Slope * HornetLift, SeparatedLift = l.SeparatedLift * HornetLift, Points = System.Array.ConvertAll(l.Points, p => p * HornetLift) };
+            f.InducedDrag *= HornetPullDrag;
+            return f;
+        }
+
+        // What the game flies with the variable set.
+        public static Airframe RateFrame() => Dialed ? DialedF16() : F16();
+        public static FlyByWire RateComputer() => Dialed ? DialedF16Computer() : F16Computer();
+        public static Airframe RadiusFrame() => Dialed ? DialedHornet() : Hornet();
 
         private static Derivative C(float at0, float at20, float at40, float at60) => new Derivative(at0, at20, at40, at60);
 

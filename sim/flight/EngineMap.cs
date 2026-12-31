@@ -15,6 +15,18 @@ namespace AllTheCircles.Sim.Flight
 
         public EngineMap(float[,] dry, float[,] full) { _dry = dry; _full = full; }
 
+        /// <summary>The same engine, this many times as strong.</summary>
+        public EngineMap Times(float k)
+        {
+            float[,] By(float[,] t)
+            {
+                var c = (float[,])t.Clone();
+                for (int i = 0; i < Machs; i++) for (int j = 0; j < Heights; j++) c[i, j] *= k;
+                return c;
+            }
+            return new EngineMap(By(_dry), By(_full));
+        }
+
         /// <summary>At engine <paramref name="power"/> 0 to 2 (0-1 dry, 1-2 burner).</summary>
         public float Thrust(float density, float mach, float power)
         {
