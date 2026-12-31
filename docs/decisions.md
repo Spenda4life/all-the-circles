@@ -3017,3 +3017,9 @@ In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 
 - SAM sites end about 1 in 6 1v1s with the same bots in both (generation 20: 1 in 5), and 1v1s are long: the rate jet's wins come a median of 316 s after the first pass, the radius jet's 344 s. The radius jet's quick kill is gone (5 of 1,000 1v1s end within 30 s of the pass, with generation 20 it was 246).
 - 3.5 in 100 1v1s against generation 20 end in a collision.
 - The two-circle goal is not met. Bots alone don't get there on these jets.
+
+## The EM diagram: g lines in, limiter off out (2026-12-31)
+
+**Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
+
+**Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
