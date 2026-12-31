@@ -373,3 +373,10 @@ In the game's code: 400 of 400 fights the same.
 
 ## Generation 18 (tuned/G18.txt), for the ladder
 V G17: 1v1 62.3 ±1.5 of 3,000, 2v2 59.1, 4v4 53.6, v Gen1 99.5 (old rules).
+
+## Offense: getting behind and staying there (bots-offense, 2026-12-31)
+**offense-1 = V1 with RR, XX, RX, XR evolved 44 minutes on the behind-the-enemy sets (perch 2) beside whole fights.** V V1: 54.9 ±3.7 of 600, then 52.3 ±2.7 of 1,200 on a new block (kills from behind 156:100, then 264:236). The second is the one to go by; both together about 53.
+V G19 57.8 ±4.5 (V1 51.2 ±4.9), v Gen1 97.9 ±1.3 (V1 97.4), 390 each on the same seeds: the two foes that looked worse at 84 fights are not. Mean over 19 generations 84.2 v 80.2, 84 fights each (results/offense-1-everyone.txt).
+**A second phase from it (offense-2-no-gain.txt): nothing.** 50.4 ±4.7 v V1, 50.1 ±4.8 v offense-1, 420 each.
+Yo-yos, a bot v itself without any, 780 fights: G19 53.3 ±2.8, offense-1 51.9 ±3.0; on the sets no difference.
+Still open: from 3,000 ft XX and RX fly past in 74 to 100% of the sets, trained or not.
