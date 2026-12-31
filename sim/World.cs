@@ -237,7 +237,9 @@ namespace AllTheCircles.Sim
         private string MissileBlocker(Aircraft a)
         {
             if (a.Missiles <= 0) return "NO MISSILES";
-            if (!(Get(a.LockTargetId) is { Alive: true }) || a.Lock <= 0f) return "NO LOCK";
+            if (!(Get(a.LockTargetId) is { Alive: true }) || a.Lock <= 0f || a.Lock < WeaponDefs.Lock.FireFloor) return "NO LOCK";
+            if (a.MissileKind.NoseOff > 0f && SimMath.Angle(Get(a.LockTargetId).Forward, a.Position - Get(a.LockTargetId).Position) < a.MissileKind.NoseOff * SimMath.Deg2Rad) return "NO LOCK";
+            if (a.MissileKind.MinFlight > 0f && MissileFlight.Reaches(a, Get(a.LockTargetId)) < a.MissileKind.MinFlight) return "TOO CLOSE";
             return null; // a shot on the growl is allowed: it just leaves with little lock
         }
 

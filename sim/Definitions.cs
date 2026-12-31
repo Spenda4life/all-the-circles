@@ -82,6 +82,8 @@ namespace AllTheCircles.Sim
         public float MaxAge = 30f;         // s, self-destruct
         public float MinSpeed = 160f;      // m/s: slower than this after the motor is out, it falls away
         public float ArmTime = 0.6f;       // s before the fuse is live
+        public float MinFlight = 0f;       // s: it can't be fired at a jet it would reach sooner, closing as the two do now (0: at any)
+        public float NoseOff = 0f;         // deg: it can't be fired at a jet whose nose is this near the shooter
         public float RetardArea = 0f;      // m², drag coefficient and all: a tail that opens to brake it, 0 for none...
         public float RetardTime = 0f;      // ...s after it is let go
 
@@ -199,6 +201,7 @@ namespace AllTheCircles.Sim
         // and from 4 NM, where anyone who simply runs outlasts the missile, less than the tone.
         public float TopNear = 3f * 1852f, TopFar = 4f * 1852f; // m
         public float TopLock = 30f;
+        public float FireFloor = 0f;       // no missile leaves with less
         public float Tone = 35f;           // the growl turns to the lock tone here; bots fire from here
 
         // Heat: a jet's own, 1 when cold. It multiplies the rate every enemy builds lock on it at.

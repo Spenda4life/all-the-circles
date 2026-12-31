@@ -82,6 +82,15 @@ namespace AllTheCircles.Sim
             return across * (d.NavConstant / (tgo * tgo)) + new Vector3(0, SimMath.G, 0);
         }
 
+        /// <summary>About how long a missile fired now flies to its target (s): the speed the two close at, and the motor's push on top.</summary>
+        public static float Reaches(Aircraft shooter, Aircraft target)
+        {
+            const float push = 90f; // m/s², thrust less drag, over the first seconds
+            Vector3 to = target.Position - shooter.Position;
+            float d = to.Length(), vc = Vector3.Dot(shooter.Velocity - target.Velocity, to / Math.Max(d, 1f)) + 15f;
+            return (-vc + MathF.Sqrt(vc * vc + 2f * push * d)) / push;
+        }
+
         /// <summary>
         /// Would a missile fired now from <paramref name="shooter"/> reach <paramref name="target"/> if the target flew on
         /// in a straight line? A quick fly-out at a coarse step; used for the "in range" cue and by bots.

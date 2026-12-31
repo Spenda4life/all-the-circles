@@ -37,11 +37,14 @@ var terrain = Terrain.Shared;
 // ARENA_TRICKS=1: the game as it is; otherwise no missile nose to nose inside 1 NM, for either side, so bots learn to fight for position (Michael, 2026-12-31).
 World.NoseToNose = Environment.GetEnvironmentVariable("ARENA_TRICKS") == "1" ? 0f : 1852f;
 if (Environment.GetEnvironmentVariable("ARENA_GUN") == "old") { var gun = WeaponDefs.Gun; gun.Damage = 4f; gun.FarRange = 1e6f; gun.SpreadRadians = gun.TightSpread = 0.0039f; gun.AimHelp = 0f; }
+Kills.Rules();
 var clock = Stopwatch.StartNew();
 if (a.Count == 0) { Console.Error.WriteLine("see tools/Arena/Program.cs"); return 2; }
 switch (a[0])
 {
     case "vs": Versus.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv, terrain, threads); break;
+    case "kills": Kills.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, seeds > 0 ? seeds : 100, from, jets, csv ?? "kills.csv", terrain, threads); break;
+    case "path": Kills.Path(Entrant.Parse(a[1]), Entrant.Parse(a[2]), size, from, jets, int.Parse(Opt("fight", "0")), csv ?? "path.csv", terrain); break;
     case "habits": Habits.Run(a.Skip(1).Select(Entrant.Parse).ToList(), seeds > 0 ? seeds : 10, from, jets, terrain, threads); break;
     case "matrix": Versus.Matrix(a.Skip(1).Select(Entrant.Parse).ToList(), size, seeds > 0 ? seeds : 50, from, csv, terrain, threads, jets); break;
     case "crashes": Crashes.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 200, from, jets, terrain, int.Parse(Opt("last", "9"))); break;
