@@ -50,14 +50,14 @@ After | come the TRIAL settings, `REAL_JETS=1` too on a branch that has it, or a
 - The start: level at 13,000 ft (the height of the held turn and circle numbers), burner lit, and each jet at its own preferred speed (Michael's ask, 2026-12-31), the same in both fights and shown in each panel. The rate jet's is the speed of its best held turn, the radius jet's its corner, where its circle is tightest. Both are worked out from the version's own numbers, so a changed jet gets a new one: changing a jet also changes how it comes in.
 - `kt=450` passes both at one speed instead; `ft=` and `over=4` (override held for the first 4 s) are for a second look.
 - One rule for both jets, on the normal pull. One circle: full pull at the corner speed or as near as the engine keeps it. Two circles: the pull and speed that take this jet through 360 degrees soonest.
-- The fight stops when one nose comes within 10 degrees of the other jet; the result is how many degrees further off the other one's nose is then.
+- The fight stops when one nose comes within 10 degrees of the other jet, seen from above; the result is how many degrees further off the other one's nose is then.
 - Entry speeds matter a lot. Today's jets, degrees ahead in one circle / two circles: own speeds (556 v 295 kt) radius 44 / rate 62; both at 400 kt radius 42 / rate 4, 450 kt radius 20 / rate 13, 500 kt rate 23 / rate 1. So compare versions, and don't read one picture as the balance.
 - It shows level turns only: no climbs, no aiming, no weapons. The override doesn't show without `over=`.
 
-### Each circle three ways
+### The fights flown three ways
 
-Give a .png instead of a .gif, with the same versions and settings, for a still picture of each jet's own full circle: normal pull at full dry power, the same with afterburner, and max performance (afterburner and override, the stick eased just enough to stay at `MaxAlpha`, short of the stall). The cross is where the wing lets go when the override is held all the way back instead. Numbers only: `-- circlefight ways`.
+`fly=all` draws both fights with both jets doing the same thing, three ways (Michael's ask, 2026-12-31): the full normal pull held all the way without burner, the same with burner, and max: burner and override, the stick eased only to stay at `MaxAlpha`, short of the stall. One version a picture; a .png name gives just the final paths.
 
-    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" "Step 1|rate.EmptyMass*1.1,radius.EmptyMass*1.15,rate.MaxG=9.5"
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Step 1|rate.EmptyMass*1.1,radius.EmptyMass*1.15,rate.MaxG=9.5" fly=all
 
-The normal pull is held all the way back here. In the GIF's two-circle fight the jets ease it to settle at their quickest speed, so those circles are wider and rounder.
+`fly=dry`, `fly=burner` or `fly=max` flies one of the three, also with two versions side by side. The cross is where a jet that went on turning would stall. Nose on is judged from above: at max the slow radius jet's nose can point about 10 degrees over the other jet.

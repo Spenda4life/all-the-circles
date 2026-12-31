@@ -11,13 +11,15 @@ using AllTheCircles.Sim.Flight;
 /// <summary>
 /// The two jets themselves in a classic one-circle and a classic two-circle fight: they pass head on, level, at the same height, each
 /// at its own preferred speed, and turn. No bots, no weapons, no seeds, so the same jets always give the same fight. circles_gif.py draws it.
-///   ... -- circlefight [out.json] [kt=0] [ft=13000] [secs=30] [over=0]
+///   ... -- circlefight [out.json] [kt=0] [ft=13000] [secs=40] [over=0] [fly=dry|burner|max]
 /// Preferred speed (owner's ask, 2026-12-31), from each version's own turn numbers at this height: the rate jet's best held turn; the
 /// radius jet's corner, where its circle is tightest. The same for both fights. kt= passes both at that speed instead.
 /// One rule for both jets, on the normal pull and through the stick. One-circle: the full pull, throttle back while faster than
 /// the corner (where the circle is tightest) and burner when slower. Two-circle: burner, and the pull that settles at the speed
 /// which gets this jet through a full circle soonest, found for each jet flying alone; throttle back only to get down to it. over= holds the override
 /// that long from the pass, in both fights.
+/// fly= has both jets do the same in both fights instead (owner's ask): the full normal pull held all the way, at full dry power or on
+/// the burner; or max, everything they have: burner and override, the stick eased only to stay short of the stall.
 /// </summary>
 static class CircleFight
 {
@@ -98,70 +100,31 @@ static class CircleFight
         return tries[Array.IndexOf(took, took.Min())];
     }
 
-    /// <summary>
-    /// `-- circlefight ways out.json`: each jet alone, once round with the stick held all the way back, from the same entry speed: the
-    /// normal pull at full dry power, the same on the burner, the burner with the override and the stick eased just enough to stay out of
-    /// the stall, and last the override with the stick held back whatever happens. Each ends after 360 degrees or 40 s.
-    /// </summary>
-    private static int Ways(AircraftDef[] defs, float[] speed, float height, string path)
-    {
-        var json = new StringBuilder(FormattableString.Invariant($"{{\"kt\":[{speed[0] * Kt:0.0},{speed[1] * Kt:0.0}],\"ft\":{height * Ft:0},\"ways\":["));
-        for (int j = 0; j < 2; j++)
-        {
-            json.Append(j == 0 ? "[" : ",[");
-            for (int w = 0; w < 4; w++)
-            {
-                var p = new Pilot(defs[j], new Vector3(0f, height, 0f), 0f, speed[j], 1, 0f, w >= 2 ? 1000f : 0f, w == 0 ? Dry : 1f) { Edge = w == 2 };
-                var b = p.Body;
-                float stall = -1f, dark = 0f, black = -1f, most = 0f;
-                json.Append(w == 0 ? "" : ",").Append("{\"path\":[");
-                int i = 0;
-                for (; ; i++)
-                {
-                    float t = i * FlightBody.StepTime;
-                    bool end = p.Turned >= 360f || t >= 40f;
-                    if (i % Every == 0 || end)
-                        json.Append(i == 0 ? "" : ",").Append(FormattableString.Invariant($"[{b.Position.X:0.0},{b.Position.Z:0.0},{t:0.00},{b.Speed * Kt:0.0},{p.Turned:0.0},{(b.Position.Y - height) * Ft:0},{b.G:0.00},{b.Alpha * Deg:0.0}]"));
-                    if (path == null && i % (2 * (int)FlightBody.StepRate) == 0)
-                        Console.WriteLine(FormattableString.Invariant($"{defs[j].Name} {w}: {t,4:0} s {b.Speed * Kt,4:0} kt {b.G,5:0.0} g {b.TurnRate * Deg,5:0.0} deg/s {p.Turned,4:0} round {b.Alpha * Deg,4:0} alpha {(b.Position.Y - height) * Ft,6:0} ft {(b.InStall ? "STALL" : "")}"));
-                    if (end) break;
-                    p.Step();
-                    most = Math.Max(most, b.G);
-                    dark = Blackout.Step(dark, b.G, b.Fbw, FlightBody.StepTime);
-                    if (b.InStall && stall < 0f) stall = t;
-                    if (dark >= 1f && black < 0f) black = t;
-                }
-                json.Append(FormattableString.Invariant($"],\"stall\":{stall:0.0},\"black\":{black:0.0},\"g\":{most:0.0}}}"));
-            }
-            json.Append(']');
-        }
-        json.Append("]}");
-        if (path != null) File.WriteAllText(path, json.ToString());
-        return 0;
-    }
-
     public static int Run(string[] args)
     {
         float O(string k, float d) => args.FirstOrDefault(x => x.StartsWith(k + "=")) is { } s ? float.Parse(s[(k.Length + 1)..], CultureInfo.InvariantCulture) : d;
-        float kt = O("kt", 0f), ft = O("ft", 13000f), secs = O("secs", 30f), over = O("over", 0f);
+        float kt = O("kt", 0f), ft = O("ft", 13000f), secs = O("secs", 40f), over = O("over", 0f);
         float height = ft / Ft;
+        string fly = args.FirstOrDefault(a => a.StartsWith("fly="))?[4..] ?? "";
+        if (fly is not ("" or "dry" or "burner" or "max")) throw new ArgumentException("fly=dry, burner or max");
+        float? power = fly == "" ? null : fly == "dry" ? Dry : 1f;
+        if (fly == "max") over = 1000f;
         var defs = new[] { AircraftDefs.RateJet, AircraftDefs.RadiusJet };
         var turns = defs.Select(d => EmDiagram.For(d.Frame, d.Fbw, height, 0f, 0f)).ToArray();
         var speed = kt > 0f ? new[] { kt / Kt, kt / Kt } : new[] { turns[0].SustainedSpeed, turns[1].CornerSpeed };
-        if (args.Contains("ways")) return Ways(defs, speed, height, args.Skip(1).FirstOrDefault(a => a != "ways" && !a.Contains('=')));
-        var json = new StringBuilder(FormattableString.Invariant($"{{\"kt\":[{speed[0] * Kt:0.0},{speed[1] * Kt:0.0}],\"asked\":{kt},\"ft\":{ft},\"secs\":{secs},\"over\":{over},\"fights\":{{"));
+        var json = new StringBuilder(FormattableString.Invariant($"{{\"kt\":[{speed[0] * Kt:0.0},{speed[1] * Kt:0.0}],\"asked\":{kt},\"ft\":{ft},\"secs\":{secs},\"over\":{(fly == "" ? over : 0f)},\"fly\":\"{fly}\",\"fights\":{{"));
         foreach (string kind in new[] { "one", "two" })
         {
-            var hold = defs.Select((d, k) => kind == "two" ? BestHold(d, speed[k], height, over) : 0f).ToArray();
+            var hold = defs.Select((d, k) => kind == "two" && fly == "" ? BestHold(d, speed[k], height, over) : 0f).ToArray();
             // Nose to nose on one line, passing at 0. Both turn the same way over the ground in a one-circle fight, and each to its own right in a two-circle fight.
             var p = new[]
             {
-                new Pilot(defs[0], new Vector3(0f, height, 0f), 0f, speed[0], 1, hold[0], over),
-                new Pilot(defs[1], new Vector3(0f, height, 0f), MathF.PI, speed[1], kind == "two" ? 1 : -1, hold[1], over),
+                new Pilot(defs[0], new Vector3(0f, height, 0f), 0f, speed[0], 1, hold[0], over, power) { Edge = fly == "max" },
+                new Pilot(defs[1], new Vector3(0f, height, 0f), MathF.PI, speed[1], kind == "two" ? 1 : -1, hold[1], over, power) { Edge = fly == "max" },
             };
             json.Append(kind == "one" ? "" : ",").Append($"\"{kind}\":[");
             var text = new StringBuilder(FormattableString.Invariant($"{kind}-circle, pass at {speed[0] * Kt:0} v {speed[1] * Kt:0} kt, {ft:0} ft"));
-            if (kind == "two") text.Append(FormattableString.Invariant($"; settling at {hold[0] * Kt:0} v {hold[1] * Kt:0} kt"));
+            if (kind == "two" && fly == "") text.Append(FormattableString.Invariant($"; settling at {hold[0] * Kt:0} v {hold[1] * Kt:0} kt"));
             text.AppendLine();
             int steps = (int)(secs * FlightBody.StepRate);
             for (int i = 0; i <= steps; i++)
@@ -174,9 +137,10 @@ static class CircleFight
                     for (int k = 0; k < 2; k++)
                     {
                         var b = p[k].Body; var gap = p[1 - k].Body.Position - b.Position;
-                        float off = i == 0 ? 180f : SimMath.Angle(b.Forward, gap) * Deg;
-                        json.Append(k == 0 ? "" : ",").Append(FormattableString.Invariant($"[{b.Position.X:0.0},{b.Position.Z:0.0},{b.Forward.X:0.000},{b.Forward.Z:0.000},{b.Speed * Kt:0.0},{b.TurnRate * Deg:0.00},{p[k].Turned:0.0},{off:0.0},{b.Position.Y * Ft:0},{b.G:0.00}]"));
-                        line += FormattableString.Invariant($"  | {b.Speed * Kt,4:0} kt {b.G,4:0.0} g {b.TurnRate * Deg,5:0.0} deg/s {p[k].Turned,4:0} round, {off,4:0} off, {b.Speed / Math.Max(b.TurnRate, 0.01f) * Ft,5:0} ft radius, {(b.Position.Y - height) * Ft,4:0} ft up");
+                        // Seen from above, as drawn: slow and deep in the pull the nose rides 10 degrees over the path, and would count or not by chance.
+                        float off = i == 0 ? 180f : SimMath.Angle(SimMath.Flat(b.Forward), SimMath.Flat(gap)) * Deg;
+                        json.Append(k == 0 ? "" : ",").Append(FormattableString.Invariant($"[{b.Position.X:0.0},{b.Position.Z:0.0},{b.Forward.X:0.000},{b.Forward.Z:0.000},{b.Speed * Kt:0.0},{b.TurnRate * Deg:0.00},{p[k].Turned:0.0},{off:0.0},{b.Position.Y * Ft:0},{b.G:0.00},{(b.InStall ? 1 : 0)}]"));
+                        line += FormattableString.Invariant($"  | {b.Speed * Kt,4:0} kt {b.G,4:0.0} g {b.TurnRate * Deg,5:0.0} deg/s {p[k].Turned,4:0} round, {off,4:0} off, {b.Speed / Math.Max(b.TurnRate, 0.01f) * Ft,5:0} ft radius, {(b.Position.Y - height) * Ft,4:0} ft up{(b.InStall ? " STALL" : "")}");
                     }
                     json.Append(']');
                     if (i % (2 * (int)FlightBody.StepRate) == 0) text.AppendLine(line);
