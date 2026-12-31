@@ -590,3 +590,21 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
 - fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
   SAM sites end more of them: 37 of the 240, median about 400 s.
 - fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
+- **fast4 is the one handed over.** V Y22's rate jet 36.0 of 320 fresh fights (39.7, 32.2; +-5.3). Its wins: gun 38, missile 59, SAM sites 16; its losses: gun 131, missile 37, SAM sites 35. Behind : side : nose to nose 46:34:17, lost 67:40:61. Median about 400 s.
+  All 20, 60 fresh fights each, Y22 / fast4: mean 94.9 / 95.6. G20 86.7 / 88.3, S9 80 / 89, G15 82 / 87, G11 92 / 97; lower: G17 98.3 / 94.2, P3 98.3 / 95.0, S6 96.7 / 95.0. 60 2v2s the same.
+- fast5 = 23 minutes of training of the fast set from there (18 numbers, converged): 31.8 of 320 on the same fights. Not taken.
+- Radius v radius, the same moves v G20's XX (80 fights each, level is 50): OutSlow 0.6 42.5, 0.75 31, with WLock 2.5 19; ArriveSpeed 1.2 35, 1.5 48; PointFrom 700 44; CutFrom 600 changes nothing; WLock 2.5 + WGun 5 + GunFar 1000 51.
+  Leaving the fight hands an equal jet the shot. Nothing taken.
+
+## The radius jet's head-on gun losses v the fast rate jet (bots-merge, 2026-12-31), from tuned/Z0.txt
+
+- Traces of 60 fights: gun damage taken from an enemy with its nose on us 1,896 nose to nose and 1,980 with our nose off, given 860 and 2,484. 88% of the nose to nose damage comes within 12 s of having flown away: it ends the way out at 1.25 x best turn speed
+  about 1,300 m off, turns back 150 deg, is at 0.7 when it gets there and the rate jet has been waiting.
+- How it leaves and returns, v Y22, 80 fights each, Z0 38.8 on the same: only back with their nose off (OutBack 70 / 100) 21 / 10; only from farther (OutFar 2,500) 16, both 8: missiles from behind (25 of 40 lost);
+  held to one side coming in (InWide 45 / 70) 14 / 10: shot from the side while slow. Bending toward them on the way out 12 to 16, shorter 20 to 30, OutTurn 70 41, OutSlow 0.65 37.5. OutBack, OutFar and InWide stay in the code, off.
+- In those passes (under 600 m, both noses within 35 deg) it fires 1,067 tenths of a second, the rate jet 985, for less than half the damage. From 450 to 600 m the rate jet's nose is within 4 deg 551 tenths, ours 365.
+- Aim and gun avoidance, 80 each: ShotAhead 0.15 / 0.3 (now) / 0.5: 41 / 39 / 21; ShotGain 5 (now 5.1) 41; WThreat 4 40; GunCone 4 31; OffGun 6 24; TurnGain 8 35. Nothing proven.
+- **Taken together they do work: tuned/z-aim2.txt** (Z0 plus 13 `XR.Fast.` aim, gun avoidance and re-attack numbers, 26 minutes of training, six of eight foes Y22). V Y22's rate jet, 320 fresh fights on the same seeds: Z0 35.2, z-aim2 **50.6** (+-5.5).
+  Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
+  All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
+  Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
