@@ -48,4 +48,5 @@ while time.time() < end:
         b = [share(f'{gen}@{old}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
         better = sum(a) / len(a) > sum(b) / len(b)
         if better: shutil.copy(new, cur)
+        else: shutil.copy(new, f'{base}.drop{rnd}.txt')  # what it lost may be worth a blend
         log.write(f'{time.strftime("%H:%M")} {pair} {"kept" if better else "dropped"}: {[round(x) for x in b]} -> {[round(x) for x in a]} against {len(foes)} foes ({os.path.basename(ax)})\n')

@@ -487,3 +487,19 @@ The rate jet behind the radius jet (84, 28 and 20 kills of 100, killed 3, 18 and
 - The same numbers only while behind (code, taken out again): 72.5, 67.5 and 72.3 with 0, 3 and 7 s before they come in, v 70.0 (200 each): no difference.
 **The rate jet's own, 29 numbers on the drill:** 48 kills v 29 from 3,000 ft but 7 v 17 from 4,500; whole 1v1s 67.0 v 68.5, and only while behind 67.0 and 65.5. No gain. RX is in training on whole fights anyway.
 What pays for the radius jet is what behind-1 does: get in during the first turns, while it still has the speed it came with.
+
+## The S6 hole, and how far off the radius jet counts a gun shot (XR.GunFar)
+
+- **G20-gun lost to S6** (46 of 100 where G20 wins 94, found by the campaign). Of its 18 changed XR numbers, put back one at a time (50 fights each), only GunFar did it:
+  768 -> 1300 gives 92. S6 then no longer keeps away until the SAM sites fire. Retrained with GunFar held at 1300 (xr-gun3, pinned as G20-gun3), it lost to S9, G15 and G12;
+  a smaller GunWide (gun3a 3.5, gun3b 9) cures most of that, but then only about 30 of 100 is left v G20's rate jet over 960 fights (G20 itself 25 to 27). Superseded by behind-1.
+- **Y21 (behind-1) has the same hole**: about 57 of 100 v S6 over 260 fights, G20 81 to 86. Its GunFar is 660.
+  - GunFar v S6, same 60 fights: 660 57, 800 70, 1000 85, 1300 98. Over 260 fights 1000 gets about 75.
+  - V G20's rate jet, 480 fights: 660 72, 1000 81, 1300 57 (and 28 with GunClose 0 as well). 900 is as good as 1000 v G20 and worse v S6; 1080 and 1150 lose the gain.
+  - Kills v G20 on 240 more fights (behind : side : nose to nose), 660: 149:16:1, lost 36:13:16; 1000: 177:12:0, lost 28:18:3.
+  - All 19 older generations, 80 fights each, G20 / Y21 / GunFar 1000 (Y21-far): mean 94.4 / 92.9 / 92.8. Up on Y21: S6, P3. Down: S9 (88 to 73), G15 (86 to 74), G11 (94 to 84).
+  - Eleven second changes on top of 1000 (fade, zone, weights) moved S6 by at most 10 of 100 in 60 fights: nothing proven.
+- **Y21-far2** (handed to the campaign for generation 21): 17 more minutes of training from Y21-far, G20 x3, S6 x2, S9, G15, G11, P3 as foes. GunFar 1205, GunFade 844, GunWide 20.7, WGun 6.7,
+  PlanAhead 9.0; numbers only, 17 of them, TXR pins as in Y21 (60 2v2s identical).
+  - V G20's rate jet, 240 fresh fights: 85.0 +-4.5 (Y21 74.4). Behind : side : nose to nose 198:6:0, lost 23:10:3 (Y21 162:13:0, lost 34:13:11). SAM deaths 0:0. On 320 others 86, Y21-far 84.
+  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S3 97 / 90, S8 98 / 92.
