@@ -178,35 +178,40 @@ namespace AllTheCircles.Sim
         /// <summary>What eight moves ask for (<see cref="Direct"/>), one in each lane.</summary>
         private struct Asks
         {
-            public V Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over, Brake;
+            public V Trail, Back, High, Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over, Brake, Rolls;
             public Asks(ReadOnlySpan<Move> mv, BotNumbers c, float maxG)
             {
                 const int L = 8;
-                Span<float> lead = stackalloc float[L], lag = stackalloc float[L], flat = stackalloc float[L], straight = stackalloc float[L], pull = stackalloc float[L], up = stackalloc float[L],
-                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L], brake = stackalloc float[L];
+                Span<float> trail = stackalloc float[L], back = stackalloc float[L], high = stackalloc float[L], lead = stackalloc float[L], lag = stackalloc float[L], flat = stackalloc float[L], straight = stackalloc float[L], pull = stackalloc float[L], up = stackalloc float[L],
+                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L], brake = stackalloc float[L], rolls = stackalloc float[L];
                 float yes = BitConverter.Int32BitsToSingle(-1);
                 for (int i = 0; i < L; i++)
                 {
                     var m = mv[i];
                     lead[i] = m is Move.Lead or Move.Keep or Move.OverLead or Move.BrakeLead ? yes : 0f;
+                    trail[i] = Trails(m) ? yes : 0f; back[i] = m == Move.TrailFar ? c.TrailBack * 2.5f : c.TrailBack;
+                    high[i] = m == Move.TrailHigh ? c.TrailUp : m == Move.TrailLow ? -c.TrailUp : 0f;
                     lag[i] = m is Move.Lag or Move.BrakeLag ? yes : 0f;
                     up[i] = m == Move.HighYoYo ? c.YoYo : m == Move.LowYoYo ? -c.YoYo * 0.6f : 0f;
                     flat[i] = m == Move.Extend ? yes : 0f;
-                    straight[i] = m == Move.Unload ? yes : 0f;
-                    bool pulls = m is >= Move.Pull0 and <= Move.Hold315 or > Move.OverLead and <= Move.Over270 or >= Move.Brake0;
+                    straight[i] = m is Move.Unload or Move.Wait ? yes : 0f;
+                    if (m == Move.Wait) up[i] = 0.02f; else if (m == Move.Unload) up[i] = -0.1f;
+                    bool pulls = m is >= Move.Pull0 and <= Move.Hold315 or > Move.OverLead and <= Move.Over270 or >= Move.Brake0 and <= Move.Brake225;
                     pull[i] = pulls ? yes : 0f;
-                    float o = pulls ? Clock(m) * SimMath.Deg2Rad : 0f;
+                    float o = !pulls ? 0f : Spin(m) != 0 ? Spin(m) * c.TailSpin * SimMath.Deg2Rad : Clock(m) * SimMath.Deg2Rad;
+                    rolls[i] = Spin(m) != 0 ? yes : 0f;
                     co[i] = MathF.Cos(o); si[i] = MathF.Sin(o);
                     bool h = m == Move.Keep || m is >= Move.Hold45 and <= Move.Hold315;
                     held[i] = h ? yes : 0f;
-                    g[i] = IsOver(m) ? maxG * 1.5f : m == Move.Extend ? 5f : m == Move.Unload ? 1.5f : maxG;
+                    g[i] = IsOver(m) ? maxG * 1.5f : m == Move.Extend ? 5f : m == Move.Unload ? 1.5f : m == Move.Wait ? 1.2f : maxG;
                     burn[i] = h || m is Move.LowYoYo or Move.Extend or Move.Unload ? yes : 0f;
                     over[i] = IsOver(m) ? yes : 0f;
                     brake[i] = Brakes(m) ? yes : 0f;
                 }
+                Trail = Vector256.Create<float>(trail); Back = Vector256.Create<float>(back); High = Vector256.Create<float>(high);
                 Lead = Vector256.Create<float>(lead); Lag = Vector256.Create<float>(lag); Flat = Vector256.Create<float>(flat); Straight = Vector256.Create<float>(straight);
                 Pull = Vector256.Create<float>(pull); Up = Vector256.Create<float>(up); CosO = Vector256.Create<float>(co); SinO = Vector256.Create<float>(si);
-                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over); Brake = Vector256.Create<float>(brake);
+                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over); Brake = Vector256.Create<float>(brake); Rolls = Vector256.Create<float>(rolls);
             }
         }
 
@@ -218,7 +223,7 @@ namespace AllTheCircles.Sim
             int steps = Math.Min(_path.Length, (int)(c.PlanAhead / dt)), first = (int)(c.PlanFirst / dt);
             Span<float> gr = stackalloc float[8];
             Span<Move> after = stackalloc Move[8];
-            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload ? mv[i] : c.ThenKeep ? Move.Keep : Move.Lead;
+            for (int i = 0; i < 8; i++) after[i] = mv[i] is Move.Extend or Move.Unload or Move.TrailOn ? mv[i] : c.ThenKeep ? Move.Keep : Move.Lead;
             var now = new Asks(mv, c, m0.Jet.MaxG); var then = new Asks(after, c, m0.Jet.MaxG);
             var me = new Ghosts(m0); var foe = new Ghosts(f0);
             V sum = zero, worst = E.C(float.MaxValue), ground = E.C(ground0), step = E.C(dt);
@@ -235,11 +240,15 @@ namespace AllTheCircles.Sim
                 V3 yo = dir; yo.Y += now.Up;
                 V3 want = V3.If(now.Lead, chase, V3.If(now.Lag, to - foe.V * E.C(c.LagTime), yo));
                 want = V3.If(now.Flat, new V3(-dir.X, E.C(0.05f), -dir.Z), want);
-                want = V3.If(now.Straight, new V3(me.F.X, me.F.Y - E.C(0.1f), me.F.Z), want);
+                want = V3.If(now.Straight, new V3(me.F.X, me.F.Y + now.Up, me.F.Z), want);
+                if (c.PlanTrail > 0f) { V3 tr = Trail8(to, foe, now.Back); tr.Y += now.High; want = V3.If(now.Trail, tr, want); }
                 want = V3.Unit(want, dir);
                 me.LiftToward(want, out V3 lift, out V size);
                 V3 right = V3.Unit(new V3(me.F.Z, zero, -me.F.X), new V3(SimMath.Right));
                 var up = new V3(me.F.Y * right.Z, me.F.Z * right.X - me.F.X * right.Z, -me.F.Y * right.X);
+                // A barrel roll goes on from the wings as they are, not from the horizon.
+                right = V3.If(now.Rolls, new V3(me.U.Y * me.F.Z - me.U.Z * me.F.Y, me.U.Z * me.F.X - me.U.X * me.F.Z, me.U.X * me.F.Y - me.U.Y * me.F.X), right);
+                up = V3.If(now.Rolls, me.U, up);
                 lift = V3.If(now.Pull, V3.Unit(up * now.CosO + right * now.SinO, me.U), lift);
                 V g = now.G;
                 JetSense.Air(me.P.Y, out V rho, out _, out _);
@@ -288,6 +297,13 @@ namespace AllTheCircles.Sim
             if (_k.FoeMute > 0f) other = Vector256.ConditionalSelect(Vector256.LessThan(a, E.C(_k.FoeMute)), V.Zero, other);
             v += ours - other;
             v += E.C(_k.Lock) * Lock8(a, b) - E.C(_k.Locked) * Lock8(b, a);
+            if (_k.Zone != 0f || _k.Past != 0f)
+            {
+                V behind = E.Clamp01(b * E.C(2f / MathF.PI) - one), away = (d - E.C(c.ZoneAt)) * E.C(1f / c.ZoneWide);
+                v += E.C(_k.Zone) * behind * (one - a * E.C(1f / MathF.PI)) / (one + away * away);
+                V over = V3.Dot(me.V - foe.V, dir) - Vector256.Max(V.Zero, d - E.C(c.ZoneAt)) * E.C(1f / c.PastTime);
+                v -= E.C(_k.Past) * E.Clamp01(behind * E.C(4f)) * E.Clamp01(over * E.C(0.005f)) * E.Clamp01(E.C(2f) - d * E.C(0.001f));
+            }
             return v;
         }
 
@@ -301,6 +317,18 @@ namespace AllTheCircles.Sim
             return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (c.GunFar - 152f)))) / (one + off * off);
         }
 
+
+        /// <summary>As <see cref="Trail"/>.</summary>
+        private static V3 Trail8(in V3 to, in Ghosts foe, V back)
+        {
+            V one = Vector256<float>.One;
+            V v2 = Vector256.Max(V3.Dot(foe.V, foe.V), one);
+            V3 f = foe.V * (one / Vector256.Sqrt(v2)), n = foe.U * (foe.Load * E.C(SimMath.G));
+            n = n - f * V3.Dot(n, f);
+            V a = Vector256.Max(n.Length(), one), r = v2 / a, turn = Vector256.Min(back / r, E.C(1.2f)), si = E.Sin(turn), co = E.Cos(turn);
+            n = n * (one / a);
+            return to - f * (r * si) + n * (r * (one - co)) + (f * co - n * si) * (E.C(TrailOnward) - (back - turn * r));
+        }
 
         private static V Lock8(V off, V aspect)
         {
