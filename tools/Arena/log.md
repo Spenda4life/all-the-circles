@@ -418,6 +418,14 @@ Before the lock-tone rule: V0 in both seats, 194 of 200 rate v radius fights end
 Turns: the radius jet has the smaller circle only below about 170 m/s (30 deg/s on 240 to 270 m); the rate jet turns 30 deg/s on 380 to 410 m at 200 to 220. It came to the pass at 1.7x its best turn speed or more, where its circle is the wider one.
 **On V1: tuned/merge-xr3.txt**, 60 fresh fights each, V1 / merge-xr3: V1 14 / **49**, G19 32 / 63, G18 76 / 98, G17 52 / 97, G16 66 / 98, G15 79 / 89, S6 89 / 92 and G13n 96 / 91 (260 each). No gun kill nose to nose by it. 2v2 level.
 RX (merge-rx1, as advice): about +1 over nine foes. RR and XX: flying the plan wide of the line hands an equal jet the turning room (17 to 20 of 100).
-**On B0 (new missile rule, hands, delay) none is better than B0's own XR over nine foes.** Fresh fights, B0's XR / merge-xr5: B0 13.3 / 26.7, V1 90 / 86, G19 88 / 86, G18 96 / 94, G17 99 / 97, G15 89 / 65, G13n 98 / 47, S9 84 / 94, S6 92 / 91. merge-xr4: mean 76.6 v 82.7.
+**On B0 (new missile rule, hands, delay) the first two sets were no better than B0's own XR over nine foes.** Fresh fights, B0's XR / merge-xr5: B0 13.3 / 26.7, V1 90 / 86, G19 88 / 86, G18 96 / 94, G17 99 / 97, G15 89 / 65, G13n 98 / 47, S9 84 / 94, S6 92 / 91. merge-xr4: mean 76.6 v 82.7.
 The hole v G15 and G13n is SpeedWant 1.28, BotTightArrive 1.54 and LagTime 0.74, not the plan: those alone on B0 49 and 48 of 100, xr5's Merge lines alone 95 and 94.
 Why B0's rate jet still beats it: the radius jet gains position in 97% of the first passes, then sits 850 to 950 m back, 13 to 21 deg off, with the burner's heat full and about 4,000 m less energy, and never gets inside the 600 m gun range. FireLock and LooseLock 36, InFlight 2, PlanTrail 1, LagTime 0: no better.
+
+**tuned/merge-xr6.txt: the plan as advice (MergeSoft 0.7) in place of orders,** evolved 13 minutes on B0 x2, V1, G19, G15, G13n. Fresh, B0's XR / merge-xr6: B0 7.5 / **43.8**, G19 76 / 89, but V1 87 / 72, G18 100 / 87, G17 100 / 77, G13n 100 / 88, S6 91 / 82 (90 fights each, B0 120): it gives up the quick kill of the first pass.
+**New: MergeAfter (s after the two first met, 0 = at once): the first pass flown the old way, the plan from the next one on.** 5 to 60 s all give about the same.
+**tuned/merge-xr7.txt = B0 + merge-xr6's Merge lines + XR.MergeAfter=30. Taken.** Fresh block 9,301,000 on, B0's XR / merge-xr7, 100 fights each, B0 200:
+B0 14.5 / **30.3**, V1 87 / 95, G19 77 / 95, G18 98 / 100, G17 100 / 98, G15 94 / 95, G13n 100 / 99, S9 85 / 94.5, S6 100 / 99. Mean 83.9 / 89.5, worst change -2.
+V B0 it meets in one circle twice as often (278 -> 543 passes) and comes out ahead in 43 of 100 of them, behind in 20 (31 and 40 before).
+Caution: v B0 42 of its 60 wins still come from SAM sites (27 of 29 before), and 69 of its losses; gun and missile wins 2 -> 16. The rate jet still wins 70.
+2v2, two radius jets v two rate jets, 60 fights each, B0 / merge-xr7: v B0 58 / 60, V1 60 / 60, G19 55 / 57, G18 55 / 61: no harm, no proven gain. The other pairings are B0's.
