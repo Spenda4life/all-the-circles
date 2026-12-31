@@ -18,10 +18,10 @@ namespace AllTheCircles.Sim
     public sealed class BotHands
     {
         private Vector2 _stick;
-        private float _gunAt = -1f, _overAt = -1f;
-        private bool _gun, _over;
+        private float _gunAt = -1f, _overAt = -1f, _flaresAt = -1f, _brakeAt = -1f;
+        private bool _gun, _over, _flares, _brake;
 
-        public void Reset() { _stick = Vector2.Zero; _gunAt = _overAt = -1f; _gun = _over = false; }
+        public void Reset() { _stick = Vector2.Zero; _gunAt = _overAt = _flaresAt = _brakeAt = -1f; _gun = _over = _flares = _brake = false; }
 
         public void Move(float now, float dt, ref ControlInput input)
         {
@@ -34,8 +34,10 @@ namespace AllTheCircles.Sim
             input.Pitch = _stick.Y;
             input.FireGun = Press(ref _gun, ref _gunAt, input.FireGun, now);
             input.OverPull = Press(ref _over, ref _overAt, input.OverPull, now);
+            input.Flares = Press(ref _flares, ref _flaresAt, input.Flares, now);
             // Off the trigger is cruise power: only the speed brake idles the engine.
-            if (input.Throttle < 0f && input.Throttle > PilotInput.SlowDown) input.Throttle = 0f;
+            if (Press(ref _brake, ref _brakeAt, input.Throttle <= PilotInput.SlowDown, now)) input.Throttle = PilotInput.SlowDown;
+            else input.Throttle = System.Math.Max(input.Throttle, 0f);
         }
 
         private static bool Press(ref bool down, ref float at, bool want, float now)

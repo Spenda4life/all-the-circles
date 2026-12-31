@@ -226,8 +226,9 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
             Level = Cfg.Now.Level;
-            bool strikes = false;
+            bool strikes = false, cruising = false;
             if (w.Airfield != null)
             {
                 target = AirfieldTarget(w, me, target);
@@ -257,7 +258,7 @@ namespace AllTheCircles.Gens.P12
             else if (strikes) desired = Strike(w, me, dt, ref input, ref speed, ref burner, ref maxG);
             else
             {
-                _lastChance = -1f; _extendUntil = 0f;
+                _lastChance = -1f; _extendUntil = 0f; cruising = true;
                 maxG = 4f;
                 if (me.LeaderId >= 0) desired = Formation.Fly(w, me, out speed);
                 else if (planned) desired = Approach(w, me, target, ref speed, ref burner);
@@ -305,7 +306,7 @@ namespace AllTheCircles.Gens.P12
                 bool power = Autopilot.NeedsPower(w, me);
                 if (_evading) burner = false; // whatever the fight, the plan or the formation wanted
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
-                if (brake && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
+                if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
                 else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
@@ -714,6 +715,14 @@ namespace AllTheCircles.Gens.P12
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
+            {
+                if (Cfg.Now.MergeSoft > 0f) { _ahead.Guide = turn; return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG); }
+                burner = holds || me.Speed < best * Cfg.Now.BurnBelow; speed = burner ? 1000f : best * 1.05f;
+                maxG = holds ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : me.Body.Fbw.MaxG;
+                Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
+                return pulls ? SimMath.SafeNormalize(turn + path * 0.3f, turn) : turn;
+            }
             if (Cfg.Now.PassAngle > 0f && me.Speed > best * Cfg.Now.PassFast && closing > Cfg.Now.PassClose && d < Cfg.Now.PassFrom && d > Cfg.Now.PassTo && Wide(w, SimMath.Angle(target.Forward, -dir)))
             {
                 if (Cfg.Now.PassSpeed > 0f) { speed = best * Cfg.Now.PassSpeed; burner = me.Speed < speed; }
@@ -866,6 +875,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
+            if (Foresight.Spin(mv) != 0) want = Foresight.Rolled(me.Up, f, Foresight.Spin(mv), c);
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 

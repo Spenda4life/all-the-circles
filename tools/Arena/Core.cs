@@ -117,6 +117,8 @@ namespace AllTheCircles.Arena
         public Entrant T0, T1;
         /// <summary>1v1 only: the jets of team 0 and team 1; -1 draws them from the seed as the game does.</summary>
         public int J0, J1;
+        /// <summary>1v1 only: 1 + the team that starts in front, with the other already behind it (<see cref="Chased"/>); 0: the game's own start.</summary>
+        public int Front;
         /// <summary>Not a whole match but a training set (Perch.cs): 0 no, else 1 + which one, and the team that starts behind.</summary>
         public int Perch, Attacker;
     }
@@ -161,12 +163,13 @@ namespace AllTheCircles.Arena
 
     public static class Flier
     {
-        public static float Longest = 1800f;
+        public static float Longest = float.TryParse(Environment.GetEnvironmentVariable("ARENA_LONGEST"), NumberStyles.Float, CultureInfo.InvariantCulture, out var most) ? most : 1800f; // s; shorter only while evolving: an undecided fight counts half
 
         public static World Build(Bout b, Terrain terrain)
         {
             World w;
-            if (b.Perch > 0) w = Arena.Perch.Set(b.Seed, b.Perch - 1, b.Attacker, b.J0, b.J1, terrain);
+            if (b.Front > 0) w = Chased.Start(b, terrain);
+            else if (b.Perch > 0) w = Arena.Perch.Set(b.Seed, b.Perch - 1, b.Attacker, b.J0, b.J1, terrain);
             else if (b.J0 >= 0)
             {
                 var spot = StartSpots.Of(b.Seed);
@@ -286,6 +289,16 @@ namespace AllTheCircles.Arena
 
         /// <summary>The bouts in pairs; of each the first has A on team 0, the second on team 1.</summary>
         public static void Add(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets = null)
+        {
+            int from = to.Count;
+            Fights(to, a, b, seed, size, jets);
+            // ARENA_PERCH=front: A starts with B behind it; behind: the other way about; mix: every other seed the game's own start, else in front.
+            string perch = Chased.Seat;
+            if (perch == null || size != 1 || perch == "mix" && seed % 2 == 0) return;
+            for (int i = from; i < to.Count; i++) { var x = to[i]; int mine = (i - from) % 2; x.Front = 1 + (perch == "behind" ? 1 - mine : mine); to[i] = x; }
+        }
+
+        private static void Fights(List<Bout> to, Entrant a, Entrant b, int seed, int size, string jets)
         {
             if (size == 1 || jets != null) // a team with jets named flies that jet in every seat
             {

@@ -380,3 +380,13 @@ V G19 57.8 ±4.5 (V1 51.2 ±4.9), v Gen1 97.9 ±1.3 (V1 97.4), 390 each on the s
 **A second phase from it (offense-2-no-gain.txt): nothing.** 50.4 ±4.7 v V1, 50.1 ±4.8 v offense-1, 420 each.
 Yo-yos, a bot v itself without any, 780 fights: G19 53.3 ±2.8, offense-1 51.9 ±3.0; on the sets no difference.
 Still open: from 3,000 ft XX and RX fly past in 74 to 100% of the sets, trained or not.
+## Defence: starts with an enemy already behind (bots-defense, 2026-12-31, hands and 0.25 s delay on)
+**New: `Arena perch A B`**: A starts with B 450 to 2,750 m behind it, 10 to 45 deg off its tail, nose on: wins, alive after 15/30/60 s, gets out, gets behind. `perchpaths` + draw/perch_clip.py draw one. ARENA_PERCH=front|behind|mix does the same for vs and tune, ARENA_LONGEST caps a fight while evolving.
+**New in P12: `Tail.x`**, a second set of a pairing's numbers, flown only with an enemy on the tail (TailAt, TailOut, TailRange), so defence is evolved without touching the rest.
+**Why they defended badly:** PlanEdge -0.64 (RR, RX, XR) switched the look ahead off just when someone was on the tail; the old rules then flew one steady turn. Tail.PlanEdge=-1 alone: RR v V1 12 -> 37.
+**tuned/D2.txt = V1 + Tail numbers for RR, RX, XX** (8 minutes of tail.axes each; pool V1 x2, G17, S9, G13n, S6; RX then by hand TailRange 1000, Tail.WLocked 1.5: without them it forgot the missiles and lost whole fights, 62 v 77). XR stays V1's: its evolved defence was no better (58.5 v 61.6).
+Enemy behind at the start, fresh block 1,310,000, all 18 generations and V1 behind it, 570 fights a pairing, V1 / D2: RR 59.7 / **74.4**, RX 28.9 / **61.1**, XX 50.2 / **55.1** (+-4). From 450-900 m: 19 / 51, 26 / 66, 33 / 47.
+Whole fights: 1v1 mean over Gen1 to G19 (96 a foe) V1 80.8, D2 81.5: level. But P3 lower in RX (84 -> 56 of 32) and XX lower v G17 to G19 (-9 there on 32 a foe; on 140 each v V1, G19, G17: 56, 51, 41 v V1's 50, 45, 43). XX is killed from behind half as often (v V1, G19, G17: 39, 43, 44 -> 20, 18, 16). RR v V1 48.3 +-4.5 of 200. RX v V1 72.5 +-7.6 (V1 itself 75.4).
+2v2, 120 each: v V1 50.0, v G18 49.2 (V1 50.0), v G15 60.0 (60.4).
+**No gain:** barrel rolls to either side, with the limiter off or at idle, and a spiral down at idle (TailMoves; RR and RX v V1 and G15, 160 each: 32 and 65 without, 36 and 61 with; left in, D2 was evolved with them). Holding the limiter-off break until they are within 800 or 1,200 m: 59 and 63 v 64 (270 each); taken out again. GunsDCone, ScissorRange (old rules): nothing.
+Watch: with G17 behind it the RX defence lost 8 of 80 to SAM sites (V1 4): it lives longer, so more fights reach them.
