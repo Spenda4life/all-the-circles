@@ -298,6 +298,7 @@ namespace AllTheCircles.Sim
     public sealed class BotLevel
     {
         public string Name;
+        public float Reaction;          // s: it knows what an enemy did this long ago, and guesses the rest (owner, 2026-12-31: bots react as late as a person)
         public float? Skill;            // 0 to 1: aim, steadiness and watchfulness; null: each bot draws its own
         public float GunCone = 1f;      // x how far off the lead it opens fire
         public float GunDelay = 0f;     // s its gun must bear before it fires
@@ -317,15 +318,15 @@ namespace AllTheCircles.Sim
         /// <summary>For children and first flights (owner, 2026-12-30): gentle turns, a loose aim, seldom a missile and seldom flares.</summary>
         public static readonly BotLevel Easy = new BotLevel
         {
-            Name = "Easy", GunCone = 2f, GunDelay = 0.8f, Wobble = 6f, MaxG = 3f, LimiterOff = false, MissileThink = 20f, LooksAway = 3f, FlareChance = 0.1f,
+            Name = "Easy", Reaction = 0.5f, GunCone = 2f, GunDelay = 0.8f, Wobble = 6f, MaxG = 3f, LimiterOff = false, MissileThink = 20f, LooksAway = 3f, FlareChance = 0.1f,
         };
         /// <summary>
         /// The Hard bot of version 0.8.1 (owner, 2026-12-30: Hard the best generation, Medium lesser, Easy easy), but for the early
         /// defense against missiles, which stays Hard's alone (owner, 2026-12-28).
         /// </summary>
-        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
+        public static readonly BotLevel Medium = new BotLevel { Name = "Medium", Reaction = 0.35f, Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f };
         /// <summary>Looks ahead and flies by the evolved numbers (sim/bots/HardNumbers.cs) on top of these.</summary>
-        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
+        public static readonly BotLevel Hard = new BotLevel { Name = "Hard", Reaction = 0.25f, Skill = 1f, GunCone = 3f, AimAhead = 0.6f, PressOn = 15f, DefendsEarly = true };
 
         /// <summary>In the order the menu shows them; the match start sends the index.</summary>
         public static readonly System.Collections.Generic.IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };
@@ -383,6 +384,11 @@ namespace AllTheCircles.Sim
         // by this. 1 is the jet as drawn; 0 turns mid-airs off.
         public static float CollisionScale = 1f;
         public static float BotAvoidTime = 1.5f;    // s: bots look this far ahead for a collision course...
+        public static float BotStickSpeed = 10f;    // half-throws a second a bot's thumb moves the stick at: a tenth of a second from the centre to the stop
+        public static float BotButtonHold = 0.1f;   // s a bot's button stays as it is once pressed or let go
+        public const float BotBrakeOver = 3f;       // m/s too fast on the way to a fight or in formation when a bot taps the speed brake
+        public static float BotDodgeLate = 60f;     // m of room more in a dodge of an enemy, for each second it is seen late
+        public static float BotDodgeHand = 0.1f;     // s sooner that a dodge starts, for the time the stick takes to get there
         public static float BotAvoidMiss = 40f;     // m: ...passing closer than this, and pull to miss
 
         // Autopilot
