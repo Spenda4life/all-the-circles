@@ -347,3 +347,4 @@ Fails the rule of at most 3 under N0 v S9: 86.1 ±3.4 v N0's 96.8 ±1.7 (400 eac
 
 **M3-rx: M3-rxwide + 18 minutes of rx-wide.axes** (pool MIX, bots-evolve-xr x3, L2-xr x4). 200 fresh fights each, M3 / M3-rxwide / M3-rx: v L2-xr 38 / 63 / **85**, v bots-evolve-xr 58 / 53 / **73**.
 Beside M5's rate jet, 120 each, M5 / M3-rx: L2-xr 87 / 77, bots-evolve-xr 88 / 75, N0 48 / **94**, G18 63 / **77**, S3 76 / **98**. Over all 18 generations (60 each) M5 is better: 87.4 v 79.0; M3-rx is weak v G11 to G13n and S9, S10 (58 to 65, M5 95 to 98). Against itself: no mid-airs, no ground in 200.
+**Putting groups of M3-rx's RX numbers into M5's: a clear no.** 80 each, sum over N0, G18, S3, G13n, S9, L2-xr: M5 468, all of M3-rx 490, only missiles 470, plan 446, steering 440, weights 234, pass 118. M5 goes straight at those who come straight, M3-rx always wide; the numbers belong together.
