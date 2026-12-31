@@ -18,6 +18,17 @@ namespace AllTheCircles.Gens.P12
         private float _dodgeUntil = -1f, _dodgeSide = 1f;
         private bool _unloading;
 
+        private bool _onTail;
+        /// <summary>Whether an enemy is on our tail: near, and its nose much nearer us than ours is to it.</summary>
+        private bool OnTail(Aircraft me, Aircraft target)
+        {
+            if (target == null) return _onTail = false;
+            Vector3 to = target.Position - me.Position;
+            var c = Cfg.Now;
+            float behind = (SimMath.Angle(me.Forward, to) - SimMath.Angle(target.Forward, -to)) / MathF.PI;
+            return _onTail = to.Length() < c.TailRange * (_onTail ? 1.2f : 1f) && behind > (_onTail ? c.TailOut : c.TailAt);
+        }
+
         private float _chasedFor, _backUntil = -1f;
 
         /// <summary>

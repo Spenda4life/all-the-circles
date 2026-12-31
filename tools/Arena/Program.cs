@@ -22,6 +22,7 @@ using AllTheCircles.Sim.Flight;
 //   Arena record A B ... [--seeds 100] [--jets R] --csv FILE                  every second of 1v1s among them, for learn.py (Recorder.cs)
 //   Arena trace A B --jets R --from 1000 [s]                               one fight in numbers, a line every few seconds
 //   Arena wayin A B [--seeds 100]                                          what each brings to the first pass of a 1v1 (WayIn.cs)
+//   Arena perch A B [--jets R] [--seeds 50]                                A starts with B already behind it: does it live, get out, turn it round (Perch.cs)
 //   Arena crashes A B [--jets XX] [--seeds 200] [--last 9]                  how A flies into the ground (Crashes.cs)
 //   Arena tune SPEC                                                         evolve numbers (Tune.cs)
 //   Arena breed SPEC                                                        cross many bots, wild ones too (Breed.cs)
@@ -96,6 +97,8 @@ switch (a[0])
     case "guns": GunLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: what A does with its gun chances
     case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
+    case "perchpaths": Perch.Paths(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain); break; // the same starts: the defences flown best, as paths to draw
+    case "perch": Perch.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain, threads); break;
     case "fair": FairLook.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: what a person could not do, counted
     case "leak": LeakCheck.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, terrain, threads); break; // A B: whether A reaches into B other than by flying
     case "wayin": WayIn.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break;

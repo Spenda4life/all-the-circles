@@ -226,6 +226,7 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -839,6 +840,9 @@ namespace AllTheCircles.Gens.P12
         }
 
         private readonly Foresight _ahead = new Foresight();
+        /// <summary>The move last flown from the look ahead, and when (for the arena).</summary>
+        public Foresight.Move Flown { get; private set; }
+        public float FlownAt { get; private set; } = -1f;
 
         /// <summary>Flies the move that looks best a few seconds on (<see cref="Foresight"/>); with the gun nearly on, it only aims.</summary>
         private Vector3 Foreseen(World w, Aircraft me, Aircraft target, Vector3 lead, float d, Vector3 dir, ref ControlInput input, ref float speed, ref bool burner, ref float maxG)
@@ -846,6 +850,7 @@ namespace AllTheCircles.Gens.P12
             var c = Cfg.Now;
             SeeOthers(w, me, target);
             var mv = _ahead.Pick(w, me, target, c, _dark < c.DarkMost && !me.Body.InStall && Autopilot.Room(w, me) > c.OverRoom);
+            Flown = mv; FlownAt = w.Time;
             Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward);
             Foresight.Direct(mv, me.Position, me.Velocity, f, me.Speed, me.BestTurnSpeed, me.LoadFactor, target.Position, target.Velocity, target.Acceleration, target.Position - me.Position, c, me.Body.Fbw.MaxG,
                 out Vector3 want, out bool pull, out float g, out burner);
@@ -861,6 +866,7 @@ namespace AllTheCircles.Gens.P12
                 Vector3 aim = d < 1600f ? AimAhead(w, lead, shot && c.ShotGain > 0f ? c.ShotAhead : -1f) : want;
                 return SimMath.SafeNormalize(aim + me.Right * _aimYaw + me.Up * _aimPitch, aim);
             }
+            if (Foresight.Spin(mv) != 0) want = Foresight.Rolled(me.Up, f, Foresight.Spin(mv), c);
             return pull ? SimMath.SafeNormalize(want + f * 0.3f, want) : want;
         }
 

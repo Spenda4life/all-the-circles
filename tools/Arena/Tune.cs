@@ -53,7 +53,7 @@ namespace AllTheCircles.Arena
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
             // A pairing's own number starts from the common one, one for matches of teams from the pairing's.
-            string Common(string x) => x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
+            string Common(string x) => x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
             double Start(Axis x) { var name = x.Name; for (; ; name = Common(name)) { if (fixedSet.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); } }
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();

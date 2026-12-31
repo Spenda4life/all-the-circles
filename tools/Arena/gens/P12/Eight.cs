@@ -185,12 +185,12 @@ namespace AllTheCircles.Gens.P12
         /// <summary>What eight moves ask for (<see cref="Direct"/>), one in each lane.</summary>
         private struct Asks
         {
-            public V Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over, Brake;
+            public V Lead, Lag, Flat, Straight, Pull, Up, CosO, SinO, G, Held, Burner, Over, Brake, Rolls;
             public Asks(ReadOnlySpan<Move> mv, Cfg c, float maxG)
             {
                 const int L = 8;
                 Span<float> lead = stackalloc float[L], lag = stackalloc float[L], flat = stackalloc float[L], straight = stackalloc float[L], pull = stackalloc float[L], up = stackalloc float[L],
-                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L], brake = stackalloc float[L];
+                    co = stackalloc float[L], si = stackalloc float[L], g = stackalloc float[L], held = stackalloc float[L], burn = stackalloc float[L], over = stackalloc float[L], brake = stackalloc float[L], rolls = stackalloc float[L];
                 float yes = BitConverter.Int32BitsToSingle(-1);
                 for (int i = 0; i < L; i++)
                 {
@@ -202,7 +202,8 @@ namespace AllTheCircles.Gens.P12
                     straight[i] = m == Move.Unload ? yes : 0f;
                     bool pulls = m is >= Move.Pull0 and <= Move.Hold315 or > Move.OverLead and <= Move.Over270 or >= Move.Brake0;
                     pull[i] = pulls ? yes : 0f;
-                    float o = pulls ? Clock(m) * SimMath.Deg2Rad : 0f;
+                    float o = !pulls ? 0f : Spin(m) != 0 ? Spin(m) * c.TailSpin * SimMath.Deg2Rad : Clock(m) * SimMath.Deg2Rad;
+                    rolls[i] = Spin(m) != 0 ? yes : 0f;
                     co[i] = MathF.Cos(o); si[i] = MathF.Sin(o);
                     bool h = m == Move.Keep || m is >= Move.Hold45 and <= Move.Hold315;
                     held[i] = h ? yes : 0f;
@@ -213,7 +214,7 @@ namespace AllTheCircles.Gens.P12
                 }
                 Lead = Vector256.Create<float>(lead); Lag = Vector256.Create<float>(lag); Flat = Vector256.Create<float>(flat); Straight = Vector256.Create<float>(straight);
                 Pull = Vector256.Create<float>(pull); Up = Vector256.Create<float>(up); CosO = Vector256.Create<float>(co); SinO = Vector256.Create<float>(si);
-                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over); Brake = Vector256.Create<float>(brake);
+                G = Vector256.Create<float>(g); Held = Vector256.Create<float>(held); Burner = Vector256.Create<float>(burn); Over = Vector256.Create<float>(over); Brake = Vector256.Create<float>(brake); Rolls = Vector256.Create<float>(rolls);
             }
         }
 
@@ -247,6 +248,9 @@ namespace AllTheCircles.Gens.P12
                 me.LiftToward(want, out V3 lift, out V size);
                 V3 right = V3.Unit(new V3(me.F.Z, zero, -me.F.X), new V3(SimMath.Right));
                 var up = new V3(me.F.Y * right.Z, me.F.Z * right.X - me.F.X * right.Z, -me.F.Y * right.X);
+                // A barrel roll goes on from the wings as they are, not from the horizon.
+                right = V3.If(now.Rolls, new V3(me.U.Y * me.F.Z - me.U.Z * me.F.Y, me.U.Z * me.F.X - me.U.X * me.F.Z, me.U.X * me.F.Y - me.U.Y * me.F.X), right);
+                up = V3.If(now.Rolls, me.U, up);
                 lift = V3.If(now.Pull, V3.Unit(up * now.CosO + right * now.SinO, me.U), lift);
                 V g = now.G;
                 JetSense.Air(me.P.Y, out V rho, out _, out _);
