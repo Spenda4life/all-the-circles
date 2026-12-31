@@ -2905,3 +2905,13 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **Rejected.** Seven gorges with caverns, one by each start spot (built on a branch: he wanted one, and no caves); a map that is an island; a waterfall from the gorge into the lake ("seems forced"); a wide river round the north and west.
 
 Protocol 71, replay 53: both ends need the same ground, so old replays don't open.
+
+## The look of the land (2026-12-31)
+
+**Owner's ask.** "Today's terrain looks decent, but the new terrain needs to look great!"
+
+**Calls (agent).**
+- **Our own textures, made by a script.** `tools/GroundTextures/make.py` draws rock, tree tops, open ground, scree and foam from noise, so there is no outside source or license. They are stored lossless: compressed ones took minutes to load on a machine without a graphics card.
+- **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
+- **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
+- **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.

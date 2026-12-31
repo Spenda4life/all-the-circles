@@ -66,16 +66,17 @@ float sun_at(vec3 at, float past_land) {
     return past_land * (1.0 - 0.72 * textureLod(cloud_shade, over / cloud_tile, 0.0).r * smoothstep(cloud_base + 300.0, cloud_base - 200.0, at.y));
 }
 
-// 0 to 1: how much forest stands here. up: the ground's upright part (1 = flat).
+// How much forest wants to stand here: none below 0.1, thick above 0.85 (thicket()). up: the ground's upright part (1 = flat).
 float forest_at(vec2 xz, float h, float up, vec4 lay, float big, float mid, float fine) {
-    float f = (fine - 0.5) * 1.1 + (big - 0.5) * 2.6 + (mid - 0.5) * 1.5 + lay.b * 1.0 + (0.5 - lay.a) * 0.9 + 0.12;
+    float f = (fine - 0.5) * 0.75 + (big - 0.5) * 2.6 + (mid - 0.5) * 1.5 + lay.b * 1.0 + (0.5 - lay.a) * 0.9 + 0.12;
     f += smoothstep(250.0, 900.0, h) * 0.45;                                   // the foothills are wooded
     f -= smoothstep(1450.0, 2050.0, h + (mid - 0.5) * 500.0) * 5.0;            // the tree line
     f -= smoothstep(0.80, 0.66, up) * 1.8;                                     // too steep
     f -= smoothstep(22.0, 6.0, h) * 1.5;                                       // the beach
     if (field.zw != vec2(0.0)) f -= smoothstep(1300.0, 900.0, length(vec2(xz.x, -xz.y) - field.xy)) * 3.0;
-    return smoothstep(0.25, 0.70, f);
+    return f;
 }
+float thicket(float f) { return smoothstep(0.10, 0.85, f); }
 ";
 
         public const string Ground = @"
@@ -207,7 +208,7 @@ void fragment() {
 
     vec3 col = vec3(0.0);
     vec3 bump = vec3(0.0);
-    float rough = 0.95;
+    float rough = 0.95, foam = 0.0;
 
     if (wet < 1.0) {
         // ---- what lies here
@@ -220,7 +221,9 @@ void fragment() {
         float cold = smoothstep(2300.0, 3500.0, h + north * 400.0);
         float cling = 1.0 - smoothstep(0.24 + 0.10 * cold, 0.38 + 0.14 * cold, steep + jag * 1.3 + ridge * 0.12);
         snow *= cling;
-        float wood = forest_at(xz, h, up, lay, big, mid, fine);
+        float want = forest_at(xz, h, up, lay, big, mid, fine);
+        // The edge breaks up into clumps and lone trees, not a line.
+        float wood = thicket(want + (grain - 0.5) * 1.1 + (texture(detail, xz / 170.0 + 0.5).r - 0.5) * 0.9);
         float high = smoothstep(1250.0, 1950.0, h + (mid - 0.5) * 600.0);
         float loose = smoothstep(0.10, 0.19, steep + jag) * smoothstep(0.15, 0.6, high + 0.5 * smoothstep(0.62, 0.4, lay.a));
         // The foot of a gorge is boulders fallen from its walls.
@@ -233,7 +236,9 @@ void fragment() {
         vec4 o2 = texture(open_map, xz / 1130.0 + 0.4);
         float tone = (o.a - 0.5) * 0.9 + (o2.a - 0.5) * 0.9;
         float lush = clamp(0.42 + lay.b * 1.1 - ridge * 1.6 + (mid - 0.5) * 2.2 + (big - 0.5) * 1.4 + tone * 0.35, 0.0, 1.0);
-        vec3 meadow = mix(vec3(0.215, 0.195, 0.090), vec3(0.082, 0.132, 0.034), lush);
+        vec3 meadow = mix(vec3(0.200, 0.184, 0.098), vec3(0.082, 0.128, 0.038), lush);
+        // Scrub and young trees thicken towards the wood.
+        meadow = mix(meadow, vec3(0.062, 0.082, 0.032), 0.75 * smoothstep(-0.55, 0.45, want + (o.a - 0.5) * 0.8 + (grain - 0.5) * 0.6));
         meadow = mix(meadow, vec3(0.150, 0.145, 0.085), high);
         float weave = (texture(detail, xz / 148.0 + 0.2).r - 0.5) * exp(-pixel / 3.0);
         meadow = mix(meadow, vec3(0.055, 0.085, 0.028), smoothstep(0.52, 0.70, fine * 0.55 + o2.a * 0.45) * 0.55 * lush); // rough patches
@@ -276,7 +281,7 @@ void fragment() {
         if (rocky > 0.01) {
             // Laid on the drawn surface, not the smoothed slope, or it smears at the foot of a wall.
             vec3 side = abs(normalize(cross(dFdx(wpos), dFdy(wpos)))) + 0.02 * (fine - 0.5);
-            float flat_ = smoothstep(0.72, 0.86, side.y);
+            float flat_ = smoothstep(0.48, 0.70, side.y);
             float ew = side.x - side.z + (fine - 0.5) * 0.35 + (grain - 0.5) * 0.35;
             float bend = (mid - 0.5) * 160.0;
             vec4 k = vec4(0.0); vec3 kb = vec3(0.0); float big_tone = 0.0;
@@ -376,7 +381,8 @@ void fragment() {
         vec3 deep = stream ? vec3(0.016, 0.048, 0.050) : vec3(0.008, 0.034, 0.052);
         vec3 body = mix(shallow, deep, 1.0 - exp(-max(depth, 0.0) / (stream ? 2.2 : 7.0)));
         body = mix(vec3(0.17, 0.15, 0.11), body, 1.0 - exp(-max(depth, 0.0) / 0.9));
-        body = mix(body, mix(vec3(0.26, 0.35, 0.37), vec3(0.64, 0.69, 0.70), froth), white);
+        body = mix(body, mix(vec3(0.26, 0.35, 0.37), vec3(0.64, 0.69, 0.70), froth) * mix(vec3(1.22, 1.0, 0.80), vec3(1.0), lit), white); // the sky alone turns it too blue in the shade
+        foam = white * wet;
         vec3 wn = normalize(vec3(-slope.x, 1.0, -slope.y));
 
         // The far shore and the mountains in it: walk along the mirrored view until it runs into the land.
@@ -420,7 +426,7 @@ void fragment() {
     // Light off the sky and the sunlit land around, which reaches into the shadows.
     // It comes mostly from above and from the sunny side opposite, so ledges and cracks show in the shade too.
     float form = clamp(0.62 + dot(face - n, vec3(0.45, 0.85, 0.55)) * 1.1, 0.12, 1.9) / 0.62;
-    EMISSION = col * (1.0 - wet * 0.8) * ao * mix(form, 1.0, wet) * (vec3(0.30, 0.36, 0.44) * (0.6 + 0.4 * face.y) + vec3(0.13, 0.11, 0.08) * (1.0 - 0.5 * face.y));
+    EMISSION = col * (1.0 - (wet - foam) * 0.8) * ao * mix(form, 1.0, wet) * (vec3(0.30, 0.36, 0.44) * (0.6 + 0.4 * face.y) + vec3(0.13, 0.11, 0.08) * (1.0 - 0.5 * face.y));
     AO = ao;
     AO_LIGHT_AFFECT = 0.0;
     NORMAL = normalize((VIEW_MATRIX * vec4(face, 0.0)).xyz);
@@ -476,7 +482,8 @@ void vertex() {
         vec4 lay = textureLod(land, uv, 0.0);
         float h = H(xz, 0.0), up = 1.0 / sqrt(1.0 + dot(sl, sl));
         float big = textureLod(detail, xz / 23000.0, 0.0).r, mid = textureLod(detail, xz / 3100.0, 0.0).r;
-        float wood = forest_at(xz, h, up, lay, big, mid, textureLod(detail, xz / 420.0, 0.0).r);
+        float wood = thicket(forest_at(xz, h, up, lay, big, mid, textureLod(detail, xz / 420.0, 0.0).r)
+            + (textureLod(detail, xz / 61.0, 0.0).r - 0.5) * 1.1 + (textureLod(detail, xz / 170.0 + 0.5, 0.0).r - 0.5) * 0.9);
         vec4 r = river_near(xz);
         if (r.x < 180.0) wood *= smoothstep(8.0, 45.0, r.x) * step(r.z + 2.0, h);
         // A few stand alone out on the grass near the wood.
