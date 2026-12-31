@@ -13,6 +13,9 @@ namespace AllTheCircles.Sim
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
         public const float OverShare = 0.96f;
         private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
+        // For a jet with an engine table and transonic drag of the pull (RealJets): thrust over Mach at 3 km, over the lapse there, and that drag.
+        private readonly float[] _fast = new float[N + 1], _dry = new float[N + 1], _full = new float[N + 1];
+        private const float MostMach = 2f;
         public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll, BrakeCd;
         private readonly Airframe _f;
 
@@ -29,6 +32,12 @@ namespace AllTheCircles.Sim
                 float al = alphaMax * i / N;
                 _cl[i] = f.Lift.Steady(al);
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
+                float line = LiftCurve.AttachedLift(f.Lift.SteadyAttached(al)) * f.Lift.Slope * al;
+                _fast[i] = f.TransonicLift * line * line;
+                if (f.Engine == null) continue;
+                float rho = Atmosphere.Density(3000f);
+                _dry[i] = f.Engine.Thrust(rho, MostMach * i / N, 1f) / FlightBody.Lapse(rho);
+                _full[i] = f.Engine.Thrust(rho, MostMach * i / N, 2f) / FlightBody.Lapse(rho);
             }
             ClMax = _cl[N];
             for (int i = 0, k = 0; i <= N; i++)
@@ -41,10 +50,12 @@ namespace AllTheCircles.Sim
 
         private static float At(float[] t, float x) { x = SimMath.Clamp(x, 0f, 1f) * N; int i = Math.Min((int)x, N - 1); return t[i] + (t[i + 1] - t[i]) * (x - i); }
         public float AlphaFor(float cl) => At(_alphaFor, cl / ClMax);
-        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + _f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f);
+        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + _f.WaveDrag * SimMath.Clamp01((mach - _f.WaveFrom) / _f.WaveOver)
+            + (_f.TransonicLift == 0f ? 0f : At(_fast, alpha / AlphaMax) * Airframe.Transonic(mach));
         /// <summary>N, with the engine wound up.</summary>
         public float Thrust(float lapse, float mach, float alpha, bool burner)
         {
+            if (_f.Engine != null) return At(burner ? _full : _dry, mach / MostMach) * lapse;
             float ram = SimMath.Clamp01(mach / _f.RamMach), slow = (1f - ram) * (1f - ram);
             float t = _f.DryThrust * (1f - (1f - _f.StaticDryShare) * slow);
             if (burner)

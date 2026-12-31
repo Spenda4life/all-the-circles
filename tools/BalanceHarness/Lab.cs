@@ -28,6 +28,7 @@ static partial class BalanceRun
         // The g override's quick pull: the wing to the edge of its useful lift (MaxAlpha) and g to OverG x the limit.
         static float Over(AircraftDef d)
         {
+            if (d.Fbw.GAlphaFrom > 0f) return Shape(d).Tight;
             var c = d.Fbw.Clone(); c.PullShare = Math.Max(c.PullShare, c.MaxAlpha / d.Frame.Lift.CriticalAngle); c.MaxG *= c.OverG;
             return Shape(new AircraftDef { Type = d.Type, Name = d.Name, Look = d.Look, Frame = d.Frame, Fbw = c }).Tight;
         }

@@ -95,6 +95,7 @@ namespace AllTheCircles.Sim
                     {
                         float x => New(x), int x => (int)MathF.Round(New(x)), bool => v > 0.5f,
                         Flight.Derivative d when p[op] == '*' => new Flight.Derivative(d.At(0f) * v, d.At(20f * SimMath.Deg2Rad) * v, d.At(40f * SimMath.Deg2Rad) * v, d.At(60f * SimMath.Deg2Rad) * v),
+                        Flight.EngineMap e when p[op] == '*' => e.Times(v),
                         Flight.LiftCurve c when p[op] == '*' => new Flight.LiftCurve { Slope = c.Slope * v, SeparatedLift = c.SeparatedLift * v, Points = Array.ConvertAll(c.Points, x => x * v) },
                         _ => throw new ArgumentException($"TRIAL: can't change {name}"),
                     };

@@ -37,3 +37,8 @@ Base: main with Rate 21 and Radius 21 (the default bots here) and today's jets; 
 - `-- feel` starts with the GAP line: held turn, tightest circle, tightest held circle, rate v radius jet.
 - `-- levers`: every number up and down 20% from the shared jet, and what it does to those three. Rate only: BurnerThrust, InducedDrag (CD0 a little). Radius only: PullShare, Lift. Both: EmptyMass, WingArea. The rest: neither.
 - `TRIAL="common"`: one shared jet in both seats, halfway between the two in every number. What follows pulls it apart: `TRIAL="common,rate.BurnerThrust*1.1,radius.Lift*1.1"`.
+
+## Branch balance-real: dialing up from the real jets (2026-12-31)
+
+balance-lab3 plus branch real-jets: run with `REAL_JETS=1`. `rate.Engine*1.2` scales the F-16's engine table. The F-16's own limiter (g falls with angle of attack) is `rate.GAlphaFrom`; at 0 the pull stops at `PullShare` of the critical angle, and 0.62 gives the same tightest circle. Rows: project files balance-lab/real.tsv.
+P1: `rate.GAlphaFrom=0,rate.PullShare=0.62,rate.MaxAlpha=0.379,rate.OverAlpha=0.379,rate.Engine*1.2,rate.InducedDrag*0.8,radius.Lift*1.3,radius.InducedDrag*1.3`
