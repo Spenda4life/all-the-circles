@@ -561,3 +561,13 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
 - **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
 - **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
+
+## Reading the enemy after the first turn (bots-merge, 2026-12-31): ReadFoe.cs, XR.Fast.x
+
+- What tells them apart is not the way in but the turn. Enemy speed / its best turn speed, median 4 / 6 / 8 s after the first pass (12 fights each): Y22 1.15 / 1.11 / 1.15, S6 1.29 / 1.20 / 1.15, G17 1.04 / 0.97 / 0.95,
+  S9 0.90 / 0.99 / 1.07, G20 0.84 / 0.83 / 0.85, G19 0.81 / 0.79 / 0.75, G15 0.65 / 0.56 / 0.50.
+- ReadFoe.cs: from ReadAfter (3) s after the first pass, its speed averaged over ReadOver (1.5) s; above ReadAt (1.0) the numbers under XR.Fast. go on top, until it is ReadLess (0.1) slower. An enemy on the tail (Tail.x) comes first.
+  A set without Fast. numbers flies as before, and teams get none unless given under T..Fast.: 24 2v2s the same.
+- fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
+  SAM sites end more of them: 37 of the 240, median about 400 s.
+- fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
