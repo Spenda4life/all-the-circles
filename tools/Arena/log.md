@@ -512,3 +512,26 @@ V Y21-far2 95.5 (200), 95.0 (200), 93.3 (120): old 14.3 (120). V G20's radius je
 SAM endings at 0.15, 60 fights each, old / new: mean of 16 older ones 76.8 / **82.2**. Up most: G13n 55.8 / 80.8, G11 52.3 / 73.8, S9 70.3 / 91.9. **Down: G14 63.8 / 38.6, G15 56.2 / 35.8** (120 more on each: G14 57.3 / 46.9, G15 54.0 / 35.8). Both fights last about 10 minutes and end at the SAM sites; new loses 20 to 30 of 60 there.
 (With SAM endings at full worth the same table reads 81.7 / 88.6 over 18, which flatters both.)
 G15 is the gun group: GunFar, GunFade, GunClose, GunWide, WGun back to the old ones gives 91 v 68 (120, SAM endings counted full), but Y21-far2 82 for 95, G13n 74 for 91, G11 67 for 88. GunFar 716 alone: G15 90, Y21-far2 77; 620: 79 and 91.
+
+  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S8 98 / 92. Again with 200 fights each: S9 88 / 77 (missiles), S8 98 / 92, S7 98 / 93, S3 level at 95.5.
+  - One more pass aimed at S9's missiles (Y21-far3, 11 minutes, not taken), same fresh fights, far2 / far3: S9 77 / 83 and G20 84 / 88 of 360 each, but S6 94 / 82 of 120, G11 96 / 92, G15 84 / 81.
+
+## Radius v radius with the same numbers (bots-merge, 2026-12-31): tuned/xx-v1.txt
+
+- 24 changes by hand on Y21-far2 (100 fights each v G20's XX): GunFar, WZone, PlanWary's neighbours and the rest are level; looking further ahead (PlanAhead 7, 8.5) is much worse (41, 31).
+  The best, 62, was 52.5 +-4.8 on 400 fresh fights.
+- 25 minutes of training (17 numbers, G20 x3, G19, G17, G13n, S9, S6, four fights a foe): xx-u, 50.3 +-4.8 of 400. More gun kills (172:137), but missiles 12:45: it had cut WLock from 1.67 to 0.93.
+- WLock put back or raised: 52 to 59 in all seven variants of 200, missile losses halved. **xx-v1 = xx-u with WLock 2.5 and DefThreat 2.6**: 59.3 and 59.0 (+-4.8) of 400 fresh fights each v G20's XX.
+  Gun kills 372:231, missiles 53:50, ground 20:22, mid-air 34:34. Behind 154:130, side 109:41, nose to nose 162:110: much of the gain is from the side and head on, not from behind.
+- All 19 older generations, 100 fights each, G20 / xx-v1: mean 77.6 / 77.2, its own ground losses 26 / 26, mid-airs 49 / 44. Up: G15 59 / 70, G11 61 / 70, G14 62 / 70. Down: G18 70 / 56, G19 70 / 59, S9 93 / 87, G16 63 / 57, G17 70 / 65.
+- 2v2 pinned (TXX.WLock added), same result on 60 fights. xx-v4 (WLock 3.5) is no better: 59.4 then 54.6, mean 75.4.
+- **xx-w** = 14 more minutes from xx-v1 with G20 x3, G19, G18, G17, S9, S7 as foes; the pick, by a little. Same 400 fresh fights v G20's XX, xx-v1 / xx-w: 54.3 / 58.4 (xx-v1 is 57.5 over all 1,200).
+  All 19 older, 100 each, G20 / xx-v1 / xx-w: mean 77.6 / 77.2 / 77.0, own ground losses 26 / 26 / 28, mid-airs 49 / 44 / 36: level, no gain on the older ones.
+  300 fights each (the 100 above and 200 fresh): G19 73 / 61 / 61, G18 69 / 53 / 62, G17 68 / 56 / 61, S9 91 / 87 / 88, G16 56 / 57 / 58, S7 87 / 83 / 87. Still open: G17 to G19, lost by missile. 2v2 same result on 60 fights.
+
+## Generation 21, second round (2026-12-31): tuned/Y22.txt is the base
+Y22 = Y0's RR and XX + Y21-far2's XR + Y21-rxfast's RX + Y0-T19's team targeting; 2v2 pinned to T19 (24 fights the same).
+RX over 18 foes, 50 fights each: old 68.8, Y21-rx2 72.8, **Y21-rxfast 80.2** (96 v far2, 94 v G20; the only one lower is G15 51 to 38, G17 and G16 81 to 70). Kills from behind : side : nose 291:348:45 v lost.
+RR: three passes, best mean 86.6 v 84.9 on 24 fights a foe but 38 v the newest; a 25 minute run 82.4. Kept Y0's.
+XX: xx-v1 and xx-w beat G20's (57 to 58) but lose 7 to 12 to G17 to G19, mean level. Kept Y0's.
+One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foes, 4 fights each.
