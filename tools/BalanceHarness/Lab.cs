@@ -25,7 +25,14 @@ static partial class BalanceRun
     public static int Feel()
     {
         var (a, b) = (Shape(AircraftDefs.RateJet), Shape(AircraftDefs.RadiusJet));
-        Console.WriteLine(FormattableString.Invariant($"GAP held turn {a.Held:0.0} v {b.Held:0.0} deg/s = {a.Held - b.Held:0.0} | tightest circle {a.Tight:0} v {b.Tight:0} ft = {a.Tight - b.Tight:0} | tightest held circle {a.HeldTight:0} v {b.HeldTight:0} ft = {a.HeldTight - b.HeldTight:0}"));
+        // The g override's quick pull: the wing to the edge of its useful lift (MaxAlpha) and g to OverG x the limit.
+        static float Over(AircraftDef d)
+        {
+            var c = d.Fbw.Clone(); c.PullShare = Math.Max(c.PullShare, c.MaxAlpha / d.Frame.Lift.CriticalAngle); c.MaxG *= c.OverG;
+            return Shape(new AircraftDef { Type = d.Type, Name = d.Name, Look = d.Look, Frame = d.Frame, Fbw = c }).Tight;
+        }
+        float oa = Over(AircraftDefs.RateJet), ob = Over(AircraftDefs.RadiusJet);
+        Console.WriteLine(FormattableString.Invariant($"GAP held turn {a.Held:0.0} v {b.Held:0.0} deg/s = {a.Held - b.Held:0.0} | tightest circle {a.Tight:0} v {b.Tight:0} ft = {a.Tight - b.Tight:0} | with override {oa:0} v {ob:0} = {oa - ob:0} | tightest held circle {a.HeldTight:0} v {b.HeldTight:0} ft = {a.HeldTight - b.HeldTight:0}"));
         foreach (var d in AircraftDefs.All)
         {
             var em = AllTheCircles.Sim.Flight.EmDiagram.For(d.Frame, d.Fbw, 4000f, 0f, 0f);
