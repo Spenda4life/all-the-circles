@@ -66,8 +66,8 @@ namespace AllTheCircles.Sim
         /// <summary>The highest ground from here to <paramref name="reach"/> m along a level direction.</summary>
         private static float GroundTo(World w, Vector3 from, Vector3 dir, float reach)
         {
-            float ground = w.Surface(from);
-            for (float d = GroundStep; d <= reach; d += GroundStep) ground = Math.Max(ground, w.Surface(from + dir * d));
+            float ground = Eyes.Ground(w, from);
+            for (float d = GroundStep; d <= reach; d += GroundStep) ground = Math.Max(ground, Eyes.Ground(w, from + dir * d));
             return ground;
         }
 
@@ -198,7 +198,7 @@ namespace AllTheCircles.Sim
                 float bend = Math.Min(t, 4f);
                 Vector3 straight = me.Position + v * t;
                 Vector3 curved = straight + acc * (0.5f * bend * bend);
-                float c = Math.Min(straight.Y - w.Surface(straight), curved.Y - w.Surface(curved));
+                float c = Math.Min(straight.Y - Eyes.Ground(w, straight), curved.Y - Eyes.Ground(w, curved));
                 if (c < worst) { worst = c; when = t; }
             }
             float floor = watch ? BotNumbers.Now.GroundMiss : BotNumbers.Now.MinClearance;
@@ -356,9 +356,9 @@ namespace AllTheCircles.Sim
 
         private static float HighestGround(World w, Vector3 from, Vector3 dir)
         {
-            float ground = w.Surface(from);
+            float ground = Eyes.Ground(w, from);
             for (float d = Flight.Terrain.Cell; d <= BotNumbers.Now.SlowEscapeRange; d += Flight.Terrain.Cell)
-                ground = Math.Max(ground, w.Surface(from + dir * d));
+                ground = Math.Max(ground, Eyes.Ground(w, from + dir * d));
             return ground;
         }
 
@@ -409,9 +409,9 @@ namespace AllTheCircles.Sim
             // pull goes through the canopy, PulloutHeading), and a slope on the canopy side is the one the jet climbs into (#60).
             Vector3 flat = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward));
             Vector3 pull = PulloutHeading(me, flat);
-            float ground = w.Surface(me.Position);
+            float ground = Eyes.Ground(w, me.Position);
             for (float d = Flight.Terrain.Cell; d <= reach; d += Flight.Terrain.Cell)
-                ground = Math.Max(ground, Math.Max(w.Surface(me.Position + flat * d), w.Surface(me.Position + pull * d)));
+                ground = Math.Max(ground, Math.Max(Eyes.Ground(w, me.Position + flat * d), Eyes.Ground(w, me.Position + pull * d)));
             return me.Position.Y - lost - ground;
         }
     }

@@ -169,9 +169,6 @@ namespace AllTheCircles.Sim
         /// between BotLast and BotFirst seconds from impact. Hard bots start when a press from now to impact would take off
         /// only BotMargin x the lock it has, if that is earlier and it is inside BotFarthest (m), and hold it until the missile is beaten (BotBrain.FlaresDue).
         /// </summary>
-        public float BotSooner = 1.5f; // x BotMargin and the trained bots' own margins, which date from stronger flares
-        public float BotOver = 2f;     // s from impact: a Hard bot flaring a missile takes the limiter off from here...
-        public float BotOverSpeed = 0.6f; // ...if it still has this share of its best turn speed
         public float BotFirst = 2f, BotLast = 0.3f, BotMargin = 2.5f, BotFarthest = 1.5f * 1852f;
     }
 

@@ -1,6 +1,6 @@
 # Bot levels: which bot goes in Easy, Medium and Hard
 
-2026-12-30, measured with **generation 15** as Hard, on the one-tenth gun; the game has generation 17 since the same day (its own check is at the end). **No person or child has flown these levels.** The people below are stand-ins: simple programs (`tools/BalanceHarness/Chase.cs` on branch `bots-levels`) with a late, shaky hand, not fitted to anyone, and the autopilot keeps them off the ground better than a person.
+2026-12-30, measured with **generation 15** as Hard, on the one-tenth gun; the game has generation 19 since 2026-12-31 (its own check is at the end). **No person or child has flown these levels.** The people below are stand-ins: simple programs (`tools/BalanceHarness/Chase.cs` on branch `bots-levels`) with a late, shaky hand, not fitted to anyone, and the autopilot keeps them off the ground better than a person.
 
 | Level | Bot |
 |---|---|
@@ -62,6 +62,16 @@ First looks on the same build, seeds 3,915,000 to 3,915,014, 90 fights a pair (m
 - Hard weakened (6 g, wobble 5, slow with missiles, late or without flares now and then) is the only one with a step on both sides, but lopsided: in rate jet against rate jet it wins 20 against Gen1 and defends all fight long.
 
 **The price: Medium hardly ever beats Hard.** A person who beats Medium half the time meets a wall at Hard.
+
+## Generation 19 as Hard
+
+`BalanceHarness -- levels 60` (2026-12-31), 60 matches a cell, half with the sides swapped, share of wins (95% margins up to ±8):
+
+| | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Hard v Medium | 100 | 95 | 100 |
+| Medium v Easy | 88 | 98 | 98 |
+| Hard v Easy | 100 | 98 | 100 |
 
 ## Generation 17 as Hard
 
