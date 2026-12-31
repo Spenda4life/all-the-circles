@@ -3037,3 +3037,24 @@ In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 
 - **A Menu (Esc) button** top right, or nobody would find Settings and Quit with the mouse.
 
 `game/HudMenu.cs` draws all of it.
+
+## 2026-12-31: Rate 22, the stronger rate pair is let in
+
+**Owner.** On the rate pair that was left out above: "I don't want it to be held back. If it wins 70% of the time, that's fine. [...] if the bots are smarter and flying better, then that's good." The jets, not the bots, are to bring 2v2 back to 50%. No more bot training until the jets are changed (his call the same day).
+
+**What came in.** Only how rate jets fly in teams against radius jets (`TRX.` in `HardNumbers.cs`): they now fly by the numbers the rate jet learned in 1v1, so they keep their speed there too. 1v1, the radius jet, and rate jets against rate jets are as before. Hard is now Rate 22 and Radius 21.
+
+**Measured.** Fresh seeds: 2v2 57.6 ±3.1 of 1,008 against Rate 21 and Radius 21 (kills from behind 584 : 510), 61.3 ±4.3 of 504 against generation 20; 4v4 51.8 ±4.0 of 600 against Rate 21 and Radius 21.
+
+| In the game, Hard in every seat (goal) | Rate 21, Radius 21 | Rate 22, Radius 21 |
+|---|---|---|
+| `balance 1000`, rate pair v radius pair: won by the rate pair (50) | 56% | 73% |
+| the same: position gained in two-circle turns, rate jets' share (70) | 58% | 58% |
+| the same: position gained in one-circle turns, rate jets' share (30) | 41% | 36% |
+| the same: gun kills head-on | 28% | 9% |
+| `balance 1000`, 1v1: won by the rate jet | 49% | 49% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 | 7 / 25 / 53% | 7 / 18 / 40% |
+| `airfield 60`: base destroyed | 0 / 17 / 50% | 0 / 12 / 35% |
+| `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 | 100 / 88 / 98% | 100 / 90 / 100% |
+
+**Known.** 2v2 now favours the rate jet clearly, and no radius pair the campaign could train closes that on these jets.
