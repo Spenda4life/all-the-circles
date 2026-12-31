@@ -39,12 +39,16 @@ namespace AllTheCircles.Arena
                 a.UpdateStores();
                 if (GunsOnly) a.Missiles = 0;
             }
+            if (SameSpeed) { var h = w.Aircraft[attacker]; h.Body.Reset(h.Position, h.Forward, w.Aircraft[1 - attacker].Speed); }
             Sensors.Update(w);
             return w;
         }
 
         /// <summary>ARENA_PERCH_GUNS=1: no missiles on either jet, the drill for the gun.</summary>
         public static readonly bool GunsOnly = Environment.GetEnvironmentVariable("ARENA_PERCH_GUNS") == "1";
+
+        /// <summary>ARENA_PERCH_SPEED=1: the attacker starts as fast as the other jet in m/s, not each near its own best turning speed.</summary>
+        public static readonly bool SameSpeed = Environment.GetEnvironmentVariable("ARENA_PERCH_SPEED") == "1";
 
         public sealed class Got { public int End; public float Time, Near, Off, Def, Zone; public bool Turned, Past; public int From = -1; public bool Missile; public float Range; }
 
