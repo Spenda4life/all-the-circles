@@ -53,10 +53,13 @@ namespace AllTheCircles.Game
             _along = (int)(from * (Terrain.Shared.River.Count - 1));
             Vector3 start = Point(_along), way = SimMath.Flat(Point(_along + 2) - start);
             _me = _sim.Spawn(type == 0 ? AircraftType.RateJet : AircraftType.RadiusJet, 0, start, Vector3.Normalize(way), _speed, this);
+            // Somebody on the other side, far off: a match with one team is over, and stands still.
+            _sim.Spawn(AircraftType.RateJet, 1, new Vector3(0f, 9000f, 45000f), SimMath.Forward, 200f, null).Frozen = true;
             _model = new JetModel { Tint = Visuals.TeamColor(type), Look = _me.Def.Look };
             AddChild(_jet);
             _jet.AddChild(_model);
             _jet.Visible = _view == "chase";
+            _world.CloudsVisible = _view == "chase"; // the camera above would fly through them
             _cam = new Camera3D { Near = 0.2f, Far = 100000f, Current = true };
             AddChild(_cam);
             _chase.Reset(_me.Body.Rotation.G());
@@ -79,6 +82,7 @@ namespace AllTheCircles.Game
 
         public override void _Process(double delta)
         {
+            RenderingServer.RenderLoopEnabled = _time > WarmUp - 0.3f; // drawing is slow without a graphics card
             float dt = Mathf.Min((float)delta, 0.1f);
             _time += dt;
             for (_acc += dt; _acc >= SimConfig.Dt - 1e-5f; _acc -= SimConfig.Dt) _sim.Tick(SimConfig.Dt);
@@ -92,7 +96,7 @@ namespace AllTheCircles.Game
                 // Smoothed over the bends: the middle of a long stretch of the river, seen from behind and above.
                 GVec3 at = Middle(_me.Position, -20), to = Middle(_me.Position, 50);
                 _cam.Fov = 60f;
-                _cam.Position = at + GVec3.Up * 1500f;
+                _cam.Position = at + GVec3.Up * 1100f;
                 _cam.LookAt(to, GVec3.Up);
             }
             _world.Follow(_cam, _me.Body.Velocity.G());
