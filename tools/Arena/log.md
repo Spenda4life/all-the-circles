@@ -464,3 +464,42 @@ By hand GunWide 9 and CloseTime 1 (xr-gun0): 34.2 v G20, but G15 92 -> 76 and S9
 From Y0 (G20 with T14's PassMin). RR and XX, eight phases of 9 minutes in two runs (small and big steps): best +0.9 (RR), +0.2 (XX). That XX won only 39.0 ±4.8 of 400 v G20's: SELF once in 28 foes hides a loss to the newest. That RR 55.8 ±4.6 v G20's, mean over 12 foes 88.8 both.
 G20-gun's XR: 38.5 v G20's rate jet (28.5 for G20's own there), but v S6 46 where G20 has 94 (50 fights): mean over 12 foes 91.6 v 95.2. Not taken.
 T15 (target choice, 2v2): 54.3 v Y0, mean v all level, S4 down 3, the extra kills all nose to nose. Not taken.
+
+## The radius jet's time behind the rate jet (bots-offense, 2026-12-31): tuned/behind-1.txt
+**Why it sat behind at 600 to 900 m and never hit:** the look ahead counted a gun shot from GunFar 768 m, nose within GunWide 9 deg. Bullets end at 610 m. So the best place it knew was just out of reach, nose on, 14 s a fight within 2 deg of the aim point at 610 to 800 m.
+**Taken: behind-1 = G20-gun with 23 XR numbers evolved 27 minutes** (12 people, G20 three times, G20-stall, G15, S9; collisions 0.5, SAM endings 0.15). What moved: WZone 10.7 at ZoneAt 342 m, GunClose 8.4, GunFar 660, PlanWary 0.62 -> 0.08, WEnergy 1.7, WSpeed 15. No new code. Teams pinned (12 of 12 2v2s the same as G20-gun).
+XR v G20, fresh, ARENA_STALL=0.15, wins at full worth. G20-gun: 38.1 (480), 38.9 +-6.0 (240). behind-1: 69.4 (480, another block), 72.9 +-5.6 (240, the same block as the 38.9): **about 70.6 +-3.5 of 720**. (On the first block only a set from just before the last round was flown: 73.5, and 76.5 without ThreatFace.)
+That 240 block: gun hits 1336 : 4195 / 3032 : 2539; kills from behind 77:20 / **164:36**, side 12:72 / 7:17, nose to nose 0:35 / 2:8; SAM deaths 9:13 / 2:1; mid-air 0 / 1; median 255 / 77 s.
+Older ones, 200 fights each, G20-gun / behind-1: G20-stall 38.8 / 49.8, B0 43.8 / 56.5, G19 94.3 / 96.8, G18 99.5 / 99.0, G17 99.0 / 99.5, G15 84.3 / 87.8, G13n 100 / 99.5, S9 87.3 / 89.8, P3 81.5 / 90.0. None worse than 0.5.
+Taken out of behind-1 one at a time (480 each, 69.4 whole): WZone 0 59.1; PlanWary 0.62 58.3; GunFar 768 with GunClose 0 65.9; WEnergy 0.79 72.6 (does nothing).
+**What it is not:** a way out of being stuck. Put behind the rate jet (`perch --jets XR`, 60 each) it still finishes only 3 to 7%, and is killed from there 8 to 17% (before 0). It wins by not settling out there: it closes in the first turns.
+**Dodge, no gain:** the look ahead told that a jet seen edge on is a quarter of the target (ThreatFace, commit before this one, for rolling out of plane of a gun pass): 45.6 v 42.1 on the first 240, but in the evolved set 73.5 with it and 76.5 without (480 each). Taken out again. ThreatFar 1,000 with WThreat 2: 40.6. The side passes that killed it (72 kills of 240) fall to 17 by themselves, since it is no longer slow and far out.
+**60-fight look at a trap:** GunClose 10 by hand loses (34.6), GunFar 500 too (30.0), SpeedWant 1.4 circles 75 s a fight (30.8).
+
+## Why a jet that starts behind doesn't finish (bots-offense, 2026-12-31): no set taken
+**It is speed, not flying.** `perch` starts each jet near its own best turning speed: the radius jet at 175 m/s, the rate jet at 303. The rate jet then turns at 9 to 10 g at 290 to 330 m/s without slowing or sinking; the radius jet holds 5 to 6.5 g at 170 to 205, so it settles 700 to 900 m back, 60 to 70 deg off the tail.
+New: **ARENA_PERCH_SPEED=1**, the attacker as fast as the other jet in m/s (as real drills start). behind-1's radius jet on G20's rate jet, kills of 120 sets, own speed / same speed, from 2,000, 3,000 and 4,500 ft: 6 / **63**, 4 / **28**, 3 / **72** (the last all missiles); killed 9 to 13 / 0 to 4.
+The rate jet behind the radius jet (84, 28 and 20 kills of 100, killed 3, 18 and 24) has the opposite trouble: it flies past in 73 to 84% from 3,000 ft and out. Slowed to the radius jet's speed it does worse (51, 12, 5).
+**Tried from there, radius jet on rate jet:**
+- Leaving to come back fast (PlanLeaves, BotPatience 8 or 15): killed in 66 to 95 of 100 sets, mostly by missiles in whole fights; 1v1 6 to 33 of 100.
+- No cut across their circle (CutFrom 0): never killed, never kills (0 to 1). The cut is where both its few kills and its deaths come from. PlanTrail, PlanAhead 11, WLock 4 with no WZone: 0 to 3.
+- 34 numbers evolved on the drill alone, 11 minutes: kills 7, 5 and 15 (behind-1 on the same sets 4, 3 and 8), offensive 26 to 38% of the time (13 to 16). Whole 1v1s 49.8 v 70.0 (200 each).
+- The same numbers only while behind (code, taken out again): 72.5, 67.5 and 72.3 with 0, 3 and 7 s before they come in, v 70.0 (200 each): no difference.
+**The rate jet's own, 29 numbers on the drill:** 48 kills v 29 from 3,000 ft but 7 v 17 from 4,500; whole 1v1s 67.0 v 68.5, and only while behind 67.0 and 65.5. No gain. RX is in training on whole fights anyway.
+What pays for the radius jet is what behind-1 does: get in during the first turns, while it still has the speed it came with.
+
+## The S6 hole, and how far off the radius jet counts a gun shot (XR.GunFar)
+
+- **G20-gun lost to S6** (46 of 100 where G20 wins 94, found by the campaign). Of its 18 changed XR numbers, put back one at a time (50 fights each), only GunFar did it:
+  768 -> 1300 gives 92. S6 then no longer keeps away until the SAM sites fire. Retrained with GunFar held at 1300 (xr-gun3, pinned as G20-gun3), it lost to S9, G15 and G12;
+  a smaller GunWide (gun3a 3.5, gun3b 9) cures most of that, but then only about 30 of 100 is left v G20's rate jet over 960 fights (G20 itself 25 to 27). Superseded by behind-1.
+- **Y21 (behind-1) has the same hole**: about 57 of 100 v S6 over 260 fights, G20 81 to 86. Its GunFar is 660.
+  - GunFar v S6, same 60 fights: 660 57, 800 70, 1000 85, 1300 98. Over 260 fights 1000 gets about 75.
+  - V G20's rate jet, 480 fights: 660 72, 1000 81, 1300 57 (and 28 with GunClose 0 as well). 900 is as good as 1000 v G20 and worse v S6; 1080 and 1150 lose the gain.
+  - Kills v G20 on 240 more fights (behind : side : nose to nose), 660: 149:16:1, lost 36:13:16; 1000: 177:12:0, lost 28:18:3.
+  - All 19 older generations, 80 fights each, G20 / Y21 / GunFar 1000 (Y21-far): mean 94.4 / 92.9 / 92.8. Up on Y21: S6, P3. Down: S9 (88 to 73), G15 (86 to 74), G11 (94 to 84).
+  - Eleven second changes on top of 1000 (fade, zone, weights) moved S6 by at most 10 of 100 in 60 fights: nothing proven.
+- **Y21-far2** (handed to the campaign for generation 21): 17 more minutes of training from Y21-far, G20 x3, S6 x2, S9, G15, G11, P3 as foes. GunFar 1205, GunFade 844, GunWide 20.7, WGun 6.7,
+  PlanAhead 9.0; numbers only, 17 of them, TXR pins as in Y21 (60 2v2s identical).
+  - V G20's rate jet, 240 fresh fights: 85.0 +-4.5 (Y21 74.4). Behind : side : nose to nose 198:6:0, lost 23:10:3 (Y21 162:13:0, lost 34:13:11). SAM deaths 0:0. On 320 others 86, Y21-far 84.
+  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S3 97 / 90, S8 98 / 92.

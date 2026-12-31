@@ -196,9 +196,6 @@ namespace AllTheCircles.Gens.P12
         public bool ThenKeep = false;     // after the move it chases at the pull the engine holds, not at full pull
         public float DarkMost = 0.4f;     // 0 to 1: how far its own sight may go in an over-pull (Blackout), as a player's does
         public float SpeedWant = 0.8f;    // x best turn speed: slower costs WSpeed
-        // A gun hits what it sees, and from above or below a jet is four times what it is from the side (GunDef.HitScale): how much of that counts in the look
-        // ahead, for their gun on us (roll the wings edge on to a gun pass, and so out of its plane) and for ours on them (a snapshot at the top of a hard turn); 0: a jet is a point.
-        public float ThreatFace = 0f, GunFace = 0f;
         public float ThreatWide = 0f, ThreatFar = 0f; // the same two for their gun on us: how far off its lead (deg) counts half, and from what range (m); 0: as ours
         public float GunWide = 6f;        // deg off the lead at which a gun counts half
         public float BurnBelow = 1.1f;    // x best turn speed under which the pursuits burn

@@ -34,7 +34,9 @@ while time.time() < end:
         old = base + '.old.txt'; shutil.copy(cur, old)
         new = base + '.new.txt'
         foes = [f if f != 'SELF' else f'{gen}@{old}' for f in pool.split()]
-        lines = [f'gen {gen}', f'start {old}', 'against ' + ' '.join(foes), f'jets {jets[pair]}' if jets[pair] else '', 'people 16', f'seeds {max(4 if len(foes) < 8 else 1, 28 // len(foes) // (6 if pair == 'ALL' else 2))}', f'seed0 {seed}',
+        few = foes  # with one fight a foe luck picks the winners (RX 69.6 -> 56.4), so train on a draw of them; the verdict is on all
+        if len(foes) > 12: few = [foes[-1]] * 2 + [f for f in dict.fromkeys(foes) if 'G20.' in f] + random.sample([f for f in dict.fromkeys(foes[:-1]) if 'G20.' not in f and f != foes[-1]], 4)
+        lines = [f'gen {gen}', f'start {old}', 'against ' + ' '.join(few), f'jets {jets[pair]}' if jets[pair] else '', 'people 16', f'seeds {max(4 if len(few) < 8 else 1, 28 // len(few) // (6 if pair == 'ALL' else 2))}', f'seed0 {seed}',
                  f'minutes {phase}', f'step {os.environ.get("LEAGUE_STEP") or random.choice([0.08, 0.11, 0.14])}', f'out {new}']
         ax = random.choice(axes.split(','))
         lines += ['x ' + ('' if pair == 'ALL' else pair + '.') + l.strip().replace('@', 'Rate' if pair[0] == 'R' else 'Radius') for l in open(ax) if l.strip() and l[0] != '#']
@@ -46,4 +48,5 @@ while time.time() < end:
         b = [share(f'{gen}@{old}', f, pair, n, seed + 5000 + 1000 * i) for i, f in enumerate(foes)]
         better = sum(a) / len(a) > sum(b) / len(b)
         if better: shutil.copy(new, cur)
+        else: shutil.copy(new, f'{base}.drop{rnd}.txt')  # what it lost may be worth a blend
         log.write(f'{time.strftime("%H:%M")} {pair} {"kept" if better else "dropped"}: {[round(x) for x in b]} -> {[round(x) for x in a]} against {len(foes)} foes ({os.path.basename(ax)})\n')

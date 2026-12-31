@@ -322,11 +322,7 @@ namespace AllTheCircles.Gens.P12
             V3 lead = to + (t.V - s.V) * time + t.U * (t.Load * E.C(0.5f * SimMath.G) * time * time);
             V off = E.Acos(V3.Dot(nose, lead) / Vector256.Max(lead.Length(), one)) * E.C(1f / (wide * SimMath.Deg2Rad));
             V inside = E.C(far) - d;
-            V v = E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
-            float share = threat ? c.ThreatFace : c.GunFace;
-            if (share == 0f) return v;
-            V up = V3.Dot(t.U * E.Cos(t.Alpha) - t.F * E.Sin(t.Alpha), to) / d;
-            return v * (one - E.C(share) * (one - Vector256.Sqrt(E.C(EdgeOn) + E.C(1f - EdgeOn) * up * up)));
+            return E.Clamp01(inside * E.C(1f / c.GunFade)) * (one + E.C(c.GunClose) * E.Clamp01(inside * E.C(1f / (far - 152f)))) / (one + off * off);
         }
 
 
