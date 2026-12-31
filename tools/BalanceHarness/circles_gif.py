@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The two jets in a classic one-circle and two-circle fight, as a GIF: one jet version, or two side by side.
+"""The two jets in a classic one-circle and two-circle fight, as a GIF: or its last picture: one jet version, or two side by side.
 
     python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [ft=13000] [over=0] [kt=450]
 
-    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" fly=all      both fights flown three ways by both jets: full pull, with burner, max
+    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" fly=all      both fights flown three ways by both jets: full pull, with burner, max
 
 OUT.png gives only the last picture, the final paths. fly=dry, burner or max flies one of the three ways, also for two versions.
 
@@ -12,12 +12,11 @@ variable, and a .json file is a fight saved earlier by `-- circlefight FILE.json
 Each jet passes at its own preferred speed, worked out from that version's numbers; kt= passes both at one speed instead.
 The flying and its rules are in CircleFight.cs. Needs dotnet, ffmpeg and Pillow. Prints who gets the nose on first in each fight.
 """
-import json, os, re, subprocess, sys, tempfile
+import json, math, os, re, subprocess, sys, tempfile
 from multiprocessing import Pool
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-NOSE_ON = 10          # degrees: the nose is on the other jet
 LEAD_IN, HOLD = 2, 4  # s of the fight flown straight before the pass; s the last picture stays
 SPEEDUP, FPS = 2, 20
 WAYS = (('dry', 'Full pull, no burner'), ('burner', 'Full pull and burner'), ('max', 'Max: burner and override'))
@@ -53,24 +52,35 @@ def fly(dll, version, options):
 class Fight:
     def __init__(self, kind, samples, kt):
         self.kind, self.s, self.kt = kind, samples, kt
-        self.end = next((i for i, (a, b) in enumerate(samples) if min(a[7], b[7]) < NOSE_ON), None)
-        self.on = self.end is not None
-        if not self.on: self.end = len(samples) - 1
+        # Over the moment one nose sweeps across the other jet, seen from above; the last sample is moved to it exactly.
+        def side(q, o):
+            a = math.degrees(math.atan2(o[0] - q[0], o[1] - q[1]) - math.atan2(q[2], q[3]))
+            return (a + 180) % 360 - 180
+        self.on, self.end = False, len(samples) - 1
+        for i in range(2, len(samples)):
+            cross = []
+            for j in (0, 1):
+                u, w = side(samples[i - 1][j], samples[i - 1][1 - j]), side(samples[i][j], samples[i][1 - j])
+                if u * w <= 0 and abs(u) < 45 and abs(w) < 45: cross.append((abs(u) / (abs(u) + abs(w) or 1), j))
+            if cross:
+                k = min(cross)[0]
+                samples[i] = [[x + (y - x) * k for x, y in zip(p, q)] for p, q in zip(samples[i - 1], samples[i])]
+                for j in (0, 1): samples[i][j][7] = abs(side(samples[i][j], samples[i][1 - j]))
+                del samples[i + 1:]
+                self.on, self.end = True, i; break
         a, b = samples[self.end]
         self.first = 0 if a[7] < b[7] else 1
         self.lead = abs(round(a[7]) - round(b[7]))
         # Screen: the rate jet comes in from the left. Straight in at the pass speed.
         step = [v / 1.94384 / 20 for v in kt]
         self.path = [[((-1 if j == 0 else 1) * step[j] * k, 0) for k in range(LEAD_IN * 20, 0, -1)] + [(q[j][1], q[j][0]) for q in samples] for j in (0, 1)]
-        # Past a stall it is a tumble, not a circle, so the thin line ends there.
-        self.stall = [next((i for i, q in enumerate(samples) if q[j][10]), None) for j in (0, 1)]
-        self.full = [next((i for i, q in enumerate(samples) if q[j][6] >= 360 or i == self.stall[j]), len(samples) - 1) for j in (0, 1)]
+        self.stall = [next((i for i, q in enumerate(samples) if q[j][10] >= 1), None) for j in (0, 1)]
     def result(self):
         if not self.on: return 'Nobody gets the nose on'
         if self.lead < 2: return 'Dead even'
         return f'{NAME[self.first]} {self.lead:.0f}° ahead'
     def box(self):
-        p = [q for j in (0, 1) for q in self.path[j][:LEAD_IN * 20 + max(self.full[j], self.end) + 1]]
+        p = [q for j in (0, 1) for q in self.path[j]]
         return min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)
 
 def panel(d, at, size, fight, title, scale, center, frame, ghost=None):
@@ -80,12 +90,10 @@ def panel(d, at, size, fight, title, scale, center, frame, ghost=None):
     d.text(((x0 + 14) * S, (y0 + 11) * S), title, TEXT, font(22, True))
     n = LEAD_IN * 20; i = min(frame, n + fight.end); done = i == n + fight.end
     if ghost:
-        for j in (0, 1): dashes(d, [P(q) for q in ghost.path[j][n:n + ghost.full[j] + 1]], '#56657a')
-    if done:  # the rest of each circle, so its size shows
+        for j in (0, 1): dashes(d, [P(q) for q in ghost.path[j][n:]], '#56657a')
+    if done:  # only a jet that stalled before the end
         for j in (0, 1):
-            if fight.full[j] > fight.end: line(d, [P(q) for q in fight.path[j][i:n + fight.full[j] + 1]], mix(COLOR[j], .45), 2 * S)
-        for j in (0, 1):
-            if fight.stall[j] is not None and fight.stall[j] == fight.full[j]:
+            if fight.stall[j] is not None:
                 c = P(fight.path[j][n + fight.stall[j]]); z = 7 * S
                 for e in (-1, 1): d.line([c[0] - z, c[1] - z * e, c[0] + z, c[1] + z * e], TEXT, 3 * S)
     for j in (0, 1): line(d, [P(q) for q in fight.path[j][:i + 1]] if i else [P(fight.path[j][0])] * 2, COLOR[j], 4 * S)
@@ -139,8 +147,8 @@ def draw(job):
     d.line([(M * S, (y + 14) * S), ((M + b) * S, (y + 14) * S)], TEXT, 3 * S)
     d.text(((M + b + 10) * S, y * S), '1,000 ft', TEXT, font(20))
     d.text(((W - M) * S, y * S), 'Off: how far the nose is from the enemy', DIM, font(20), anchor='ra')
-    if any(c[0].stall[j] is not None and c[0].stall[j] == c[0].full[j] for _, _, cells in rows for c in cells for j in (0, 1)):
-        d.text((M * S, (y + 30) * S), 'Cross: stalls there if it keeps turning', DIM, font(20))
+    if any(c[0].stall[j] is not None for _, _, cells in rows for c in cells for j in (0, 1)):
+        d.text((M * S, (y + 30) * S), 'Cross: stalled there', DIM, font(20))
     im.resize((W, size), Image.LANCZOS).save(path)
 
 def fit(d, t, w):
@@ -188,7 +196,7 @@ def main():
     elif over: note += f' Override for {over:g} s.'
     if not still: note += f' Shown at {SPEEDUP}x.'
     if len(v) == 2: note += f' Dashes: {v[0][0]}.'
-    size = 82 + sum(h + M + (36 if heads else 0) for heads, h, _ in rows) + 38 + 30
+    size = 82 + sum(h + M + (36 if heads else 0) for heads, h, _ in rows) + 38 + (30 if any(x is not None for _, f in v for k in f for x in f[k].stall) else 0)
     global CTX
     CTX = (title, note, rows, scale, size + size % 2)
     last = LEAD_IN * 20 + max(f[k].end for _, f in v for k in f)
