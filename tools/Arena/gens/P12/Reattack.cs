@@ -23,6 +23,18 @@ namespace AllTheCircles.Gens.P12
         public float InNose = 35f, InFrom = 2500f, InTo = 250f; // their nose this near us (deg), between these ranges (m)
         public float InSlow = 1.2f;       // x best turn speed: only when slower than this
         public float InUp = 0f;           // how much of the way to the side goes up
+        // Up and over (Zoom): a slow enemy sits inside our wide circle and only has to point at us. It has no speed to come up with, so go up, out of its turn, and come down on it. Longer than the look ahead sees.
+        public float ZoomFoe = 0f;        // x its best turn speed: an enemy slower than this; 0: never
+        public float ZoomFrom = 1.1f;     // x best turn speed: we have this much to spend...
+        public float ZoomGain = 1000f;    // m: ...and this much more energy height than they
+        public float ZoomNear = 1500f, ZoomGun = 0f; // m: from no farther and no nearer than this
+        public float ZoomNose = 0f;       // deg: their nose at least this far off us
+        public float ZoomTo = 0.7f;       // x best turn speed: slower than this, and it is time to come down...
+        public float ZoomHigh = 1200f;    // m: ...or this far above them
+        public float ZoomOver = 0f;       // which way it leans: 1 over them, 0 on as it flies, -1 away
+        public float ZoomSteep = 1.5f;    // up for each 1 along
+        public float ZoomFar = 99999f;    // m: ...or this far away
+        public float ZoomWait = 8f, ZoomLast = 15f; // s: between two, and the longest
         public float OutAway = 0f;        // 0: straight on as it flies; 1: away from them
     }
 
@@ -46,6 +58,25 @@ namespace AllTheCircles.Gens.P12
             if (me.Speed > best * c.OutSpeed && room || w.Time - _outSince > c.OutLast || theirs < c.OutTurn && d < c.OutNear) { _slowSince = _outSince = -1f; return false; }
             Vector3 on = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), me.Forward), off = SimMath.SafeNormalize(SimMath.Flat(-dir), on);
             way = SimMath.SafeNormalize(Vector3.Lerp(on, off, c.OutAway) - new Vector3(0f, c.OutDown, 0f), on);
+            return true;
+        }
+
+        private float _zoomSince = -1f, _zoomDone = -100f; private int _zoomFoe = -1;
+
+        private bool Zoom(World w, Aircraft me, Aircraft foe, float d, Vector3 dir, out Vector3 way)
+        {
+            var c = Cfg.Now; way = dir; float best = me.BestTurnSpeed, above = me.Position.Y - foe.Position.Y;
+            if (_zoomFoe != foe.Id) { _zoomFoe = foe.Id; _zoomSince = -1f; }
+            if (_zoomSince < 0f)
+            {
+                float gain = above + (me.Speed * me.Speed - foe.Speed * foe.Speed) / (2f * SimMath.G);
+                if (w.Time - _zoomDone < c.ZoomWait || foe.Speed > foe.BestTurnSpeed * c.ZoomFoe || me.Speed < best * c.ZoomFrom || gain < c.ZoomGain || d > c.ZoomNear || d < c.ZoomGun
+                    || above > c.ZoomHigh || SimMath.Angle(foe.Forward, -dir) < c.ZoomNose * SimMath.Deg2Rad) return false;
+                _zoomSince = w.Time;
+            }
+            if (me.Speed < best * c.ZoomTo || d > c.ZoomFar || above > c.ZoomHigh || w.Time - _zoomSince > c.ZoomLast) { _zoomSince = -1f; _zoomDone = w.Time; return false; }
+            Vector3 on = SimMath.SafeNormalize(SimMath.Flat(me.Velocity), SimMath.Flat(me.Forward)), to = SimMath.SafeNormalize(SimMath.Flat(dir) * MathF.Sign(c.ZoomOver), on);
+            way = SimMath.SafeNormalize(Vector3.Lerp(on, to, Math.Abs(c.ZoomOver)) + new Vector3(0f, c.ZoomSteep, 0f), SimMath.Up);
             return true;
         }
 

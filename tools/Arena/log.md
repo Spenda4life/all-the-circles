@@ -650,3 +650,20 @@ With ThreatFar 0 their gun counts from RX's own GunFar, now 542 m. **Counting it
 **RR, keeping its speed loses:** rate v rate is a slow scissors (both 0.4 to 0.7 x best). V G20's RR, 120 each, base 50.0: WEnergy 3 34.2, 8 40.4; SpeedWant 1.2 40.0, 1.3 37.1; DarkMost 0 17.5; WThreat 12 45.4. GunFar 600 with GunClose 5 looked like 55.8.
 23 RR numbers evolved 25 minutes from there (foes G20 x3, G19, G17, G15, S9, S6): 42.9 of 240 v G20, its start 46.4. So the 55.8 was luck. Nothing taken.
 **RX trained once more for the slip:** 15 numbers from Y22, 19 minutes, foes G15, G14, G17, Y21-far2, G20, G13n, S9. Worse: Y22 / it, 90 fresh fights each, SAM endings 0.15: mean of nine 74.8 / 68.8; G15 39 / 33, G14 54 / 41, G17 83 / 62, G18 82 / 80, Y21-far2 92 / 84, G20 86 / 82, G13n 84 / 77, G11 65 / 71, S9 89 / 90. Not taken: Y22 stands. (G17 at 83 here shows no slip; the 70 was 50 fights.)
+
+## The rate jet's own way to win on the trial's jets: tuned/Y22-two2.txt (bots-fast-drag, 2026-12-31)
+Foe: z-aim2's radius jet. **Why RX gained nothing in circles:** it flew wide at 1.1 to 1.2 x best turn speed, 600 to 750 m out, while the slow radius jet sat inside and only pointed at it. It held 2,500 to 3,900 m more energy height and never spent it.
+Game harness 1v1, rate jet's wins / two-circle / one-circle. By hand, 120 fights each (710001), start 37 / 9 / 16:
+- **Zoom (new in Reattack.cs, ZoomFoe, off at 0): up and over the slow jet loses, 5 to 18 wins** (six ways): it is slow at the top, in front of a nose already on it. The same flat, out to 3 or 5 km (ZoomFar): 0 to 16. Don't retry from inside their turn.
+- WEnergy (8.75): 4.5 38 / 17 / 16, **3 42 / 18 / 20**, 1.8 26 / 23 / 18, 1 22 / 18 / 22. With 3: SpeedWant 1.25 and WSpeed 3 **44 / 28 / 21**; WAngle 6 20 wins, WThreat 7 29, WCircle +-0.5 14 and 8, PlanAhead 7 17.
+- Trained from there, 20 + 15 minutes, with ARENA_TWO=0.3 (new, 1v1 only: a small bonus for the share of two-circle gains; every win still counts in full).
+
+| 200 fresh fights (750001) | wins | two-circle | one-circle | median length s |
+|---|---|---|---|---|
+| start | 41 ±7 | 9 ±2 | 16 ±3 | 368 |
+| round 1 | 72 ±6 | 31 ±2 | 28 ±3 | 219 |
+| **round 2, Y22-two2** | 68 ±6 | 31 ±2 | 22 ±3 | 259 |
+
+Arena, 80 fights a foe, SAM endings 0.15, start / round 1 / round 2: G20 91 / 84 / 80, G19 89 / 84 / 85, G18 79 / 87 / 86, G17 73 / 77 / 90, G15 31 / 69 / 79, G14 37 / 81 / 67, G13n 94 / 62 / 90, G11 83 / 64 / 92, S9 89 / 85 / 89; mean 73.9 / 76.8 / 84.2. Not flown again: the other generations with round 2.
+Round 1 v z-aim2, 200 fights: kills by gun 43:53 to 103:15, SAM endings 41 to 5. Teams: no T number changed.
+**Only for the trial's jets.** On today's (FastTurnDrag 0, 120 fights): v z-aim2 47.0 to 40.6, G20 82.7 to 76.9, G15 39.7 to 55.2 (each about +-8).
