@@ -101,7 +101,7 @@ namespace AllTheCircles.Arena
         }
 
         /// <summary>The bot in sim/ as it stands, Hard: to check a frozen copy against.</summary>
-        private sealed class SimBot : IBot
+        private sealed class SimBot : IBot, IBotPilot
         {
             private readonly BotBrain _b;
             public SimBot(int seed) { _b = new BotBrain(seed) { Level = BotLevels.Hard }; }
@@ -137,6 +137,8 @@ namespace AllTheCircles.Arena
         // and 0.5 a draw, what flying into the ground costs on top of the loss, and what a collision with an enemy costs each of the two
         // (without it a bot learns not to dodge, because the one that dodges gives up the shot). So it learns to win with its own weapons.
         private static readonly float SamWorth = Env("ARENA_SAM", 1f), CrashCost = Env("ARENA_CRASH", 0f), MidAirCost = Env("ARENA_MIDAIR", 0f),
+            // 1v1: what a fight that the SAM sites end is worth to both, winner and loser: keeping away until they fire is a trick, not a fight (Michael, 2026-12-31). Below 0: off.
+            Stall = Env("ARENA_STALL", -1f),
             // In team matches the share of the score that goes by how many of each side are left, not only by who won: the same
             // question with less noise in it, so fewer matches tell two bots apart.
             LeftShare = Env("ARENA_LEFT", 0f);
@@ -153,6 +155,7 @@ namespace AllTheCircles.Arena
         {
             if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
+            if (Stall >= 0f && Size == 1 && Sams[0] + Sams[1] > 0) return Stall;
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
             if (LeftShare > 0f && Size > 1) s += LeftShare * (0.5f + 0.5f * (Left[team] - Left[1 - team]) / Size - s);

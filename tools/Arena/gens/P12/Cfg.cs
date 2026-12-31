@@ -13,7 +13,7 @@ namespace AllTheCircles.Gens.P12
         public Cfg[] ForTeam;
         /// <summary>
         /// The numbers with an enemy on our tail (Tail.x): this set with those on top; null: the same as ever. So defence can be flown, and
-        /// evolved from a start with the enemy behind (ARENA_PERCH), without touching how the rest of the fight goes.
+        /// evolved from a start with the enemy behind, without touching how the rest of the fight goes.
         /// </summary>
         public Cfg Tail;
         public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
@@ -28,7 +28,7 @@ namespace AllTheCircles.Gens.P12
         public float MergeRange = 8000f;
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
         public float TurnReady = 0.3f;    // ...the turn: 0 the one it flies now, 1 the hardest its speed gives it
-        public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 on the growl, as a player can
+        public float FireTone = 1f;       // x the lock of the tone: from here it may fire; below 1 changes nothing since a missile needs the tone
         public float BotAvoidTime = 1.5f;
         public float BotAvoidMiss = 40f;
         public float DodgeMiss = 0f;      // m of room between centres a dodge of an enemy makes, at the last moment that still does (0: the two above decide)

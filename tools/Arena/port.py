@@ -19,7 +19,7 @@ def convert(t):
     return t
 def write(p, t): p.write_text(t.replace('\r\n', '\n'))
 for f in ('BotAirfield.cs', 'Matchup.cs'): write(to / 'sim' / f, convert((src / f).read_text()))
-for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
+for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
 # No unsafe code in the game: the tables read one lane at a time instead of gathered, the same numbers.
 e = (bots / 'Eight.cs').read_text()
 e = e.replace('static unsafe class', 'static class').replace('unsafe struct', 'struct').replace('float* t', 'float[] t').replace('b = Get(t + 1, i)', 'b = Get(t, i + Vector256<int>.One)')
@@ -63,6 +63,10 @@ b = b.replace('// share of BotNumbers.BotPatience', '// 0 to 1, from the least t
 # The player's own autopilot asks for BotNumbers.Now too: a bot must not leave its numbers behind for it.
 b = re.sub(r'\bBotNumbers(?=\.(?:EyesPip|EyesDodge|AimHelpOff|DarkPays|DarkStop|HandSpeed|HandHold|StoresSecret|ShotBlur|ShotHidden|ShotLate)\b)', '_numbers', b) # the bot's own
 b = re.sub(r'(Eyes\.On\(|_dark, |_eyes\.Fought\(a, |input, dt, )BotNumbers\)', r'\1_numbers)', b)
+b = re.sub(r'(_eyes\.Update\(w, me, _dark, )BotNumbers,', r'\1_numbers,', b)
+b = b.replace('Superhuman ? 0f : _level.Reaction', 'Superhuman ? 0f : Level.Reaction')
+# What only the arena asks for.
+b = re.sub(r'^.*(Flown = mv|public Foresight\.Move Flown|public float FlownAt|The move flown and when|c\.PlanForce).*\n', '', b, flags=re.M)
 last = '''                if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
 '''
@@ -72,8 +76,12 @@ p = (to / 'sim/Pilots.cs').read_text()
 end = p.index("    /// <summary>\n    /// The local player's pilot.")
 a = convert((src / 'Autopilot.cs').read_text()).rstrip(); assert a.endswith('}')
 write(to / 'sim/Pilots.cs', a[:-1].rstrip() + '\n\n' + p[end:])
+f = (bots / 'Foresight.cs').read_text()
+f = f.replace(' || Banned((Move)i, (int)c.PlanNoYoYo)', ''); f = re.sub(r'^.*static bool Banned\(.*\n', '', f, flags=re.M)
+write(bots / 'Foresight.cs', f)
 # The numbers.
 c = convert((src / 'Cfg.cs').read_text())
+c = re.sub(r'^.*(PlanNoYoYo|PlanForce) = .*\n', '', c, flags=re.M)
 c = c[:c.index('    public static class Entry')].rstrip() + '\n}\n'
 shared = {m.group(2): m.group(1) for m in re.finditer(r'public (float|bool|int) (\w+) = [^;]+;', gen1[gen1.index('public BotLevel Level'):])}
 def own(m):
@@ -101,8 +109,11 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
             all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
             for (int i = 0; i < 4; i++)
             {
-                (all.ForDuel[i] = all.Copy()).Set(Pairings[i]);
-                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + Pairings[i]);
+                string own = Pairings[i];
+                (all.ForDuel[i] = all.Copy()).Set(own);
+                (all.ForTeam[i] = all.ForDuel[i].Copy()).Set("T" + own);
+                all.ForDuel[i].AddTail(own);
+                all.ForTeam[i].AddTail(own, "T" + own);
             }
             return all;
         }
@@ -118,16 +129,29 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
             return rows.ToArray();
         }
 
-        /// <summary>Sets the evolved numbers under this prefix; null: those with none.</summary>
-        private void Set(string prefix)
+        private const string OnTail = "Tail.";
+        /// <summary>This set for an enemy on the tail: the same with the numbers under these prefixes and Tail. on top, if there are any.</summary>
+        private void AddTail(params string[] prefixes)
         {
+            var t = Copy(); bool any = false;
+            foreach (var p in prefixes) any |= t.Set(p, true);
+            if (any) Tail = t;
+        }
+
+        /// <summary>Sets the evolved numbers under this prefix (null: those with none), or those of them for an enemy on the tail; false: there are none.</summary>
+        private bool Set(string prefix, bool tail = false)
+        {
+            bool any = false;
             foreach (var (name, value) in Evolved)
             {
                 int dot = name.IndexOf('.');
                 string own = dot > 0 && (Array.IndexOf(Pairings, name[..dot]) >= 0 || name[0] == 'T' && Array.IndexOf(Pairings, name[1..dot]) >= 0) ? name[..dot] : null;
                 if (own != prefix) continue;
+                string rest = own == null ? name : name[(dot + 1)..];
+                if (rest.StartsWith(OnTail, StringComparison.Ordinal) != tail) continue;
+                any = true;
                 object at = this;
-                var parts = (own == null ? name : name[(dot + 1)..]).Split('.');
+                var parts = (tail ? rest[OnTail.Length..] : rest).Split('.');
                 for (int i = 0; i < parts.Length; i++)
                 {
                     var f = at.GetType().GetField(parts[i]) ?? throw new ArgumentException($"no bot number {name}");
@@ -136,6 +160,7 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
                     f.SetValue(at, t == typeof(bool) ? value > 0.5f : t == typeof(int) ? (int)MathF.Round(value) : (object)value);
                 }
             }
+            return any;
         }
     }
 
