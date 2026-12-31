@@ -13,13 +13,15 @@ def one(trial, k):
     if not x: raise RuntimeError(r.stderr[-800:])
     return [int(v) for v in x[0].split()[1:]]
 new = not os.path.exists(out)
-with cf.ThreadPoolExecutor(os.cpu_count()) as ex, open(out, 'a', buffering=1) as f:
-    if new: f.write('name\ttrial\tfights\tseed\twins\ttwo\tone\tmiss\ttwo3\tone3\tmiss3\tlength\tguns\n')
+def put(s):  # opened anew each time: the project folder saves a file only when it is closed
+    with open(out, 'a') as f: f.write(s)
+with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
+    if new: put('name\ttrial\tfights\tseed\twins\ttwo\tone\tmiss\ttwo3\tone3\tmiss3\tlength\tguns\n')
     for l in open(lines):
         if '|' not in l: continue
         name, trial = l.strip().split('|', 1)
         S = [sum(v) for v in zip(*ex.map(lambda k: one(trial, k), range(len(pairs))))]
         p = lambda i: 100 * S[i] / max(S[i + 1], 1); w, t, o, t3, o3 = (p(i) for i in (0, 2, 4, 6, 8)); N = n * len(pairs)
         miss = lambda a, b: math.sqrt(((w - 50) ** 2 + (a - 70) ** 2 + (b - 30) ** 2) / 3)
-        f.write(f'{name}\t{trial}\t{N}\t{seed}\t{w:.1f}\t{t:.1f}\t{o:.1f}\t{miss(t, o):.1f}\t{t3:.1f}\t{o3:.1f}\t{miss(t3, o3):.1f}\t{S[10] / N:.0f}\t{100 * S[11] / max(S[12], 1):.0f}\n')
+        put(f'{name}\t{trial}\t{N}\t{seed}\t{w:.1f}\t{t:.1f}\t{o:.1f}\t{miss(t, o):.1f}\t{t3:.1f}\t{o3:.1f}\t{miss(t3, o3):.1f}\t{S[10] / N:.0f}\t{100 * S[11] / max(S[12], 1):.0f}\n')
         print(f'{name}: {w:.0f} / {t:.0f} / {o:.0f}  miss {miss(t, o):.1f} | held {t3:.0f} / {o3:.0f} miss {miss(t3, o3):.1f}', flush=True)
