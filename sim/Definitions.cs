@@ -263,16 +263,19 @@ namespace AllTheCircles.Sim
 
     public static class AircraftDefs
     {
+        /// <summary>Tells a trial copy's jets from the game's in the menu (<see cref="Flight.RealSteps"/>).</summary>
+        private static readonly string StepMark = Flight.RealSteps.Step > 0 ? " step " + Flight.RealSteps.Step : "";
+
         public static readonly AircraftDef RateJet = new AircraftDef
         {
-            Type = AircraftType.RateJet, Name = "Rate jet", Look = JetLook.F16Model,
-            Frame = Flight.JetAero.RateJet(), Fbw = Flight.JetAero.RateJetComputer(),
+            Type = AircraftType.RateJet, Name = "Rate jet" + StepMark, Look = JetLook.F16Model,
+            Frame = Flight.RealSteps.RateFrame(Flight.RealSteps.Step), Fbw = Flight.RealSteps.RateComputer(Flight.RealSteps.Step),
         };
 
         public static readonly AircraftDef RadiusJet = new AircraftDef
         {
-            Type = AircraftType.RadiusJet, Name = "Radius jet", Look = JetLook.SuperHornetModel,
-            Frame = Flight.JetAero.RadiusJet(), Fbw = Flight.JetAero.RadiusJetComputer(),
+            Type = AircraftType.RadiusJet, Name = "Radius jet" + StepMark, Look = JetLook.SuperHornetModel,
+            Frame = Flight.RealSteps.RadiusFrame(Flight.RealSteps.Step), Fbw = Flight.JetAero.RadiusJetComputer(),
         };
 
         public static readonly AircraftDef Base = new AircraftDef
