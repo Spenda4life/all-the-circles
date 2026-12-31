@@ -9,9 +9,11 @@ using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
 
 /// <summary>
-/// The two jets themselves in a classic one-circle and a classic two-circle fight: they pass head on, level, at the same height and
-/// speed, and turn. No bots, no weapons, no seeds, so the same jets always give the same fight. circles_gif.py draws it.
-///   ... -- circlefight [out.json] [kt=450] [ft=13000] [secs=30] [over=0]
+/// The two jets themselves in a classic one-circle and a classic two-circle fight: they pass head on, level, at the same height, each
+/// at its own preferred speed, and turn. No bots, no weapons, no seeds, so the same jets always give the same fight. circles_gif.py draws it.
+///   ... -- circlefight [out.json] [kt=0] [ft=13000] [secs=30] [over=0]
+/// Preferred speed (owner's ask, 2026-12-31), from each version's own turn numbers at this height: the rate jet's best held turn; the
+/// radius jet's corner, where its circle is tightest. The same for both fights. kt= passes both at that speed instead.
 /// One rule for both jets, on the normal pull and through the stick. One-circle: the full pull, throttle back while faster than
 /// the corner (where the circle is tightest) and burner when slower. Two-circle: burner, and the pull that settles at the speed
 /// which gets this jet through a full circle soonest, found for each jet flying alone; throttle back only to get down to it. over= holds the override
@@ -86,21 +88,23 @@ static class CircleFight
     public static int Run(string[] args)
     {
         float O(string k, float d) => args.FirstOrDefault(x => x.StartsWith(k + "=")) is { } s ? float.Parse(s[(k.Length + 1)..], CultureInfo.InvariantCulture) : d;
-        float kt = O("kt", 450f), ft = O("ft", 13000f), secs = O("secs", 30f), over = O("over", 0f);
-        float speed = kt / Kt, height = ft / Ft;
+        float kt = O("kt", 0f), ft = O("ft", 13000f), secs = O("secs", 30f), over = O("over", 0f);
+        float height = ft / Ft;
         var defs = new[] { AircraftDefs.RateJet, AircraftDefs.RadiusJet };
-        var json = new StringBuilder(FormattableString.Invariant($"{{\"kt\":{kt},\"ft\":{ft},\"secs\":{secs},\"over\":{over},\"fights\":{{"));
+        var turns = defs.Select(d => EmDiagram.For(d.Frame, d.Fbw, height, 0f, 0f)).ToArray();
+        var speed = kt > 0f ? new[] { kt / Kt, kt / Kt } : new[] { turns[0].SustainedSpeed, turns[1].CornerSpeed };
+        var json = new StringBuilder(FormattableString.Invariant($"{{\"kt\":[{speed[0] * Kt:0.0},{speed[1] * Kt:0.0}],\"asked\":{kt},\"ft\":{ft},\"secs\":{secs},\"over\":{over},\"fights\":{{"));
         foreach (string kind in new[] { "one", "two" })
         {
-            var hold = defs.Select(d => kind == "two" ? BestHold(d, speed, height, over) : 0f).ToArray();
+            var hold = defs.Select((d, k) => kind == "two" ? BestHold(d, speed[k], height, over) : 0f).ToArray();
             // Nose to nose on one line, passing at 0. Both turn the same way over the ground in a one-circle fight, and each to its own right in a two-circle fight.
             var p = new[]
             {
-                new Pilot(defs[0], new Vector3(0f, height, 0f), 0f, speed, 1, hold[0], over),
-                new Pilot(defs[1], new Vector3(0f, height, 0f), MathF.PI, speed, kind == "two" ? 1 : -1, hold[1], over),
+                new Pilot(defs[0], new Vector3(0f, height, 0f), 0f, speed[0], 1, hold[0], over),
+                new Pilot(defs[1], new Vector3(0f, height, 0f), MathF.PI, speed[1], kind == "two" ? 1 : -1, hold[1], over),
             };
             json.Append(kind == "one" ? "" : ",").Append($"\"{kind}\":[");
-            var text = new StringBuilder(FormattableString.Invariant($"{kind}-circle, pass at {kt:0} kt, {ft:0} ft"));
+            var text = new StringBuilder(FormattableString.Invariant($"{kind}-circle, pass at {speed[0] * Kt:0} v {speed[1] * Kt:0} kt, {ft:0} ft"));
             if (kind == "two") text.Append(FormattableString.Invariant($"; settling at {hold[0] * Kt:0} v {hold[1] * Kt:0} kt"));
             text.AppendLine();
             int steps = (int)(secs * FlightBody.StepRate);

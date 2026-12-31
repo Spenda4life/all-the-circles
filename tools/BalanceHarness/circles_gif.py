@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The two jets in a classic one-circle and two-circle fight, as a GIF: one jet version, or two side by side.
 
-    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [kt=450] [ft=13000] [over=0]
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [ft=13000] [over=0] [kt=450]
 
 A version is a name, then after | the settings TRIAL takes (sim/Trial.cs). REAL_JETS=1 among them is passed on as an environment
 variable, and a .json file is a fight saved earlier by `-- circlefight FILE.json`, such as from another branch.
+Each jet passes at its own preferred speed, worked out from that version's numbers; kt= passes both at one speed instead.
 The flying and its rules are in CircleFight.cs. Needs dotnet, ffmpeg and Pillow. Prints who gets the nose on first in each fight.
 """
 import json, os, re, subprocess, sys, tempfile
@@ -46,7 +47,7 @@ def fly(dll, version, options):
 
 class Fight:
     def __init__(self, kind, samples, kt):
-        self.kind, self.s = kind, samples
+        self.kind, self.s, self.kt = kind, samples, kt
         self.end = next((i for i, (a, b) in enumerate(samples) if min(a[7], b[7]) < NOSE_ON), None)
         self.on = self.end is not None
         if not self.on: self.end = len(samples) - 1
@@ -54,8 +55,8 @@ class Fight:
         self.first = 0 if a[7] < b[7] else 1
         self.lead = abs(round(a[7]) - round(b[7]))
         # Screen: the rate jet comes in from the left. Straight in at the pass speed.
-        step = kt / 1.94384 / 20
-        self.path = [[((-1 if j == 0 else 1) * step * k, 0) for k in range(LEAD_IN * 20, 0, -1)] + [(q[j][1], q[j][0]) for q in samples] for j in (0, 1)]
+        step = [v / 1.94384 / 20 for v in kt]
+        self.path = [[((-1 if j == 0 else 1) * step[j] * k, 0) for k in range(LEAD_IN * 20, 0, -1)] + [(q[j][1], q[j][0]) for q in samples] for j in (0, 1)]
         self.full = [next((i for i, q in enumerate(samples) if q[j][6] >= 360), len(samples) - 1) for j in (0, 1)]
     def result(self):
         if not self.on: return 'Nobody gets the nose on'
@@ -88,6 +89,11 @@ def panel(d, at, size, fight, title, scale, center, frame, ghost=None):
     y = y0 + h - 100
     if done: d.text(((x0 + 14) * S, y * S), fight.result(), COLOR[fight.first] if fight.on and fight.lead >= 2 else TEXT, font(24, True))
     else: d.text(((x0 + 14) * S, (y + 3) * S), f'{max(i - n, 0) / 20:.0f} s', DIM, font(20))
+    d.text(((x0 + w - 14) * S, (y0 + 14) * S), f'{fight.kt[1]:.0f} kt', COLOR[1], font(19, True), anchor='ra')
+    x = (x0 + w - 14) * S - d.textlength(f'{fight.kt[1]:.0f} kt', font(19, True))
+    d.text((x, (y0 + 14) * S), ' v ', DIM, font(19), anchor='ra')
+    d.text((x - d.textlength(' v ', font(19)), (y0 + 14) * S), f'{fight.kt[0]:.0f}', COLOR[0], font(19, True), anchor='ra')
+    d.text((x - d.textlength(f' v {fight.kt[0]:.0f}', font(19, True)), (y0 + 14) * S), 'In at ', DIM, font(19), anchor='ra')
     for j in (0, 1):
         q = fight.s[k][j]; yy = (y + 36 + 29 * j) * S
         d.text(((x0 + 14) * S, yy), NAME[j], COLOR[j], font(19, True))
@@ -106,11 +112,11 @@ def mix(c, k):
     return tuple(int(x * k + y * (1 - k)) for x, y in zip(a, b))
 
 def draw(job):
-    frame, path = job; v, kt, ft, scale, size, over = CTX
+    frame, path = job; v, asked, ft, scale, size, over = CTX
     im = Image.new('RGB', (W * S, size * S), BG); d = ImageDraw.Draw(im)
     w = (W - 3 * M) // 2; two = len(v) == 2
     d.text((M * S, 12 * S), ('Same start, two versions' if two else v[0][0]), TEXT, font(27, True))
-    d.text((M * S, 47 * S), f'Both pass at {kt:.0f} kt, {ft:,.0f} ft.' + (f' Override for {over:g} s.' if over else '') + f' Shown at {SPEEDUP}x.' + (f' Dashes: {v[0][0]}.' if two else ''), DIM, font(20))
+    d.text((M * S, 47 * S), (f'Both pass at {asked:.0f} kt' if asked else 'Each passes at its best speed') + f', {ft:,.0f} ft.' + (f' Override for {over:g} s.' if over else '') + f' Shown at {SPEEDUP}x.' + (f' Dashes: {v[0][0]}.' if two else ''), DIM, font(20))
     y = 82
     if two:
         for k, (name, _) in enumerate(v): d.text(((M + k * (w + M)) * S, y * S), fit(d, name, w), TEXT, font(23, True))
@@ -141,10 +147,11 @@ def main():
     r = subprocess.run(['dotnet', 'build', '-c', 'Release', HERE, '-o', build, '-v', 'q', '--nologo'], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stdout[-3000:])
     flown = [fly(f'{build}/BalanceHarness.dll', v, options) for v in versions]
-    if len({(f['kt'], f['ft'], f['over']) for _, f in flown}) > 1: sys.exit('the two versions were not flown from the same start')
-    kt, ft, over = (flown[0][1][k] for k in ('kt', 'ft', 'over'))
-    v = [(n, {k: Fight(k, s, kt) for k, s in f['fights'].items()}) for n, f in flown]
+    if len({(f['asked'], f['ft'], f['over']) for _, f in flown}) > 1: sys.exit('the two versions were not flown from the same start')
+    asked, ft, over = (flown[0][1][k] for k in ('asked', 'ft', 'over'))
+    v = [(n, {k: Fight(k, s, f['kt']) for k, s in f['fights'].items()}) for n, f in flown]
     for n, f in v:
+        print(f"{n}: in at {f['one'].kt[0]:.0f} v {f['one'].kt[1]:.0f} kt")
         for k in ('one', 'two'): print(f"{n}: {k}-circle: {f[k].result()} after {f[k].end / 20:.1f} s")
     # One scale for every panel, so circles compare between fights and versions.
     w = (W - 3 * M) // 2; box = {}
@@ -155,7 +162,7 @@ def main():
     CENTER = {k: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for k, b in box.items()}
     HEIGHTS = [int((box[k][3] - box[k][1]) * scale) + 44 + 104 + 44 for k in ('one', 'two')]
     size = 82 + (36 + HEIGHTS[0] + M if len(v) == 2 else 0) + HEIGHTS[1] + M + 38
-    CTX = (v, kt, ft, scale, size + size % 2, over)
+    CTX = (v, asked, ft, scale, size + size % 2, over)
     last = LEAD_IN * 20 + max(f[k].end for _, f in v for k in f)
     frames = list(range(0, last, SPEEDUP * 20 // FPS)) + [last]
     with tempfile.TemporaryDirectory() as t:
