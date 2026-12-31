@@ -544,6 +544,14 @@ One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foe
 - Point.cs (PointFrom, off at 0): limiter off to bring the nose on for a lock or the gun. It gets the lock (to 110 in one traced fight), 6 to 18 of 100: nothing proven.
 - The old radius jets v this rate jet, 60 fights each: G15 33, G14 27.5, the rest 3 to 18. G15 and G14 owe much of that to the SAM sites. But G15 also leaves: stuck and slow it flies out straight,
   is back at 1.2 x best turn speed in 6 to 10 s, and comes in again.
+- **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). The plan alone 15 to 18, the move alone 6 to 8.
+- The plan at the first pass is what wins there (missiles in the first turn), and it gives up the quick entry's wins v G20: 87.5 to 25 (40 fights). The move costs nothing v G20, S6, G15. OutPlan 1 (planned only
+  after the first way out) keeps G20 but not the gain: 5 to 10 of 60. The two rate jets come in alike (1.42 to 1.47 and 1.38 to 1.46 x best turn speed), so no rule on the way in can tell them apart.
+- With the campaign's Y22-xr2 (quick entry, more energy): 24 without the move, 38 with it (50 fights each), but **29 on 160 fresh fights** (tuned/xr2-out.txt), and 27 after 17 more minutes of training (xr2-out2).
+- **Bar of 35 not met; nothing offered to take.** V all 20 generations, 40 fights each, Y22 / xr2-out2 / xr-out3 (= out2 with GunFar 1320): mean 94.8 / 91.4 / 92.6. S6 95 / 60 / 100, G20 85 / 68 / 84.
+  160 fresh fights each, Y22 / xr-out3: v Y22's rate jet 5.0 / 20.6 (median 182 / 315 s, SAM kills 0 / 6), v G20 82.5 / 70.0. More energy buys fights against the fast jet and costs quick kills against the slow ones.
+- Teams: TXR.OutSlow=0 must be pinned with OutSlow, done in xr2-out2 and xr-out3.
+
 - **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
 
 ## What the bots do differently in 2v2 and 4v4 (bots-teams, 2026-12-31): Y0-T19, in Y22, and what came before it
@@ -573,3 +581,72 @@ Start Y22-T21. Game harness on the trial's jets, `lab` 300 fights a line on fres
 - **Fault in the lab (branch balance-lab, turn-drag-lab): TRIAL_BOTS with a raw tuned file leaves ManRange (and PlanRange, if the file has none) at 0**, so the bots fly without their maneuvers. port.py adds `ManRange=3500`; the file must have it.
   1v1 rate jet wins with and without, on the trial's jets, 200 fights: Y22-T21 96 and 50, G20 64 and 55. 2v2 is the same or within the spread.
 - port.py, fixed: it now writes Arrive, Point and Reattack; and where a file sets a number twice it keeps the last (sorting used to pick another: Y22-T21 has its TRX lines twice).
+## The circles in 2v2, and the radius pair v T21 (campaign, 2026-12-31, new map)
+Game harness, 300 2v2s, rate jets' wins / two-circle / one-circle gains: Y22 56 / 47 / 44, with G17's TXR 52 / 57 / 40, with G17's TRX 41 / 59 / 41, both 38 / 54 / 34, all of G17 56 / 55 / 38. Groups of G17's TXR alone (pass, merge plan, weights, look ahead, missiles): 5 to 8 points of split each, 17 together.
+In wins v Y22, G20, G19, G17, G15 (140 fights each) G17's TXR costs about 2 of 100. Trained from it 12 minutes: 24 of 100 v T21, no good.
+Radius pair v T21's rate pair, 80 fights: Y22's TXR 28.8, G17's 30.0, Y22's 1v1 XR as TXR 16.3 (with the wide way in 13.8), **Y22-xr2's XR as TXR (Y23-c2) 42.5**; v G20 43.8, v G17 35. Training goes on from Y23-c2.
+Flaws thread: a third of position gains last under 3 s and mean nothing; count those held 3 s, and wins first.
+Second round of the rate line, 1v1: nothing (offense thread: RX v G14, G15; RR 42.9).
+
+## The 1v1 rate jet in team fights (bots-teams, 2026-12-31): tuned/Y22-T21.txt and Y22-T22.txt
+
+T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
+
+- T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe). Again on fresh seeds: Y22 72.0, T22 74.8.
+- The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
+- **Price: the rate pair beats the radius pair 67 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
+
+`style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
+
+## Reading the enemy after the first turn (bots-merge, 2026-12-31): ReadFoe.cs, XR.Fast.x
+
+- What tells them apart is not the way in but the turn. Enemy speed / its best turn speed, median 4 / 6 / 8 s after the first pass (12 fights each): Y22 1.15 / 1.11 / 1.15, S6 1.29 / 1.20 / 1.15, G17 1.04 / 0.97 / 0.95,
+  S9 0.90 / 0.99 / 1.07, G20 0.84 / 0.83 / 0.85, G19 0.81 / 0.79 / 0.75, G15 0.65 / 0.56 / 0.50.
+- ReadFoe.cs: from ReadAfter (3) s after the first pass, its speed averaged over ReadOver (1.5) s; above ReadAt (1.0) the numbers under XR.Fast. go on top, until it is ReadLess (0.1) slower. An enemy on the tail (Tail.x) comes first.
+  A set without Fast. numbers flies as before, and teams get none unless given under T..Fast.: 24 2v2s the same.
+- fast1 = Y22 with Y22-xr2 and the way out (Reattack.cs) as the fast set. V Y22's rate jet 41.9 of 240 fresh fights (Y22 5.0 of 160). All 20, 40 fights each, Y22 / fast1: mean 94.8 / 95.4, G20 85 / 91, S9 78 / 99, G11 85 / 100, but S6 95 / 60, P3 98 / 78.
+  SAM sites end more of them: 37 of the 240, median about 400 s.
+- fast4 = fast1 with GunFar 1320, WThreat 1.86, WLock 1.54 in the fast set: S6 90, P3 95 (40 each), 49 of 80 v Y22, picked among five on those fights.
+- **fast4 is the one handed over.** V Y22's rate jet 36.0 of 320 fresh fights (39.7, 32.2; +-5.3). Its wins: gun 38, missile 59, SAM sites 16; its losses: gun 131, missile 37, SAM sites 35. Behind : side : nose to nose 46:34:17, lost 67:40:61. Median about 400 s.
+  All 20, 60 fresh fights each, Y22 / fast4: mean 94.9 / 95.6. G20 86.7 / 88.3, S9 80 / 89, G15 82 / 87, G11 92 / 97; lower: G17 98.3 / 94.2, P3 98.3 / 95.0, S6 96.7 / 95.0. 60 2v2s the same.
+- fast5 = 23 minutes of training of the fast set from there (18 numbers, converged): 31.8 of 320 on the same fights. Not taken.
+- Radius v radius, the same moves v G20's XX (80 fights each, level is 50): OutSlow 0.6 42.5, 0.75 31, with WLock 2.5 19; ArriveSpeed 1.2 35, 1.5 48; PointFrom 700 44; CutFrom 600 changes nothing; WLock 2.5 + WGun 5 + GunFar 1000 51.
+  Leaving the fight hands an equal jet the shot. Nothing taken.
+
+## The radius jet's head-on gun losses v the fast rate jet (bots-merge, 2026-12-31), from tuned/Z0.txt
+
+- Traces of 60 fights: gun damage taken from an enemy with its nose on us 1,896 nose to nose and 1,980 with our nose off, given 860 and 2,484. 88% of the nose to nose damage comes within 12 s of having flown away: it ends the way out at 1.25 x best turn speed
+  about 1,300 m off, turns back 150 deg, is at 0.7 when it gets there and the rate jet has been waiting.
+- How it leaves and returns, v Y22, 80 fights each, Z0 38.8 on the same: only back with their nose off (OutBack 70 / 100) 21 / 10; only from farther (OutFar 2,500) 16, both 8: missiles from behind (25 of 40 lost);
+  held to one side coming in (InWide 45 / 70) 14 / 10: shot from the side while slow. Bending toward them on the way out 12 to 16, shorter 20 to 30, OutTurn 70 41, OutSlow 0.65 37.5. OutBack, OutFar and InWide stay in the code, off.
+- In those passes (under 600 m, both noses within 35 deg) it fires 1,067 tenths of a second, the rate jet 985, for less than half the damage. From 450 to 600 m the rate jet's nose is within 4 deg 551 tenths, ours 365.
+- Aim and gun avoidance, 80 each: ShotAhead 0.15 / 0.3 (now) / 0.5: 41 / 39 / 21; ShotGain 5 (now 5.1) 41; WThreat 4 40; GunCone 4 31; OffGun 6 24; TurnGain 8 35. Nothing proven.
+- **Taken together they do work: tuned/z-aim2.txt** (Z0 plus 13 `XR.Fast.` aim, gun avoidance and re-attack numbers, 26 minutes of training, six of eight foes Y22). V Y22's rate jet, 320 fresh fights on the same seeds: Z0 35.2, z-aim2 **50.6** (+-5.5).
+  Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
+  All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
+  Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
+
+
+## The radius pair v T22's rate pair, by hand (bots-teams, 2026-12-31): no set taken
+
+Base Z0, new map, 2v2, the radius pair's wins of 100. About 45 changes, 200 fights each; the best ones again on fresh fights. All rows: results/Z0-radius-pair.txt.
+
+- Z0's radius pair wins about 32. **Its radius jet alone wins 34 ±6 in 1v1, so the hole is not in the teamwork.**
+- **It has position and can't finish.** `arena deaths`: a radius jet is behind a rate jet 32% of the time, the other way round 6 to 8%; the rate jet then lives 19 to 41 s with it behind, the radius jet 9 s. The chaser sits 550 to 1,100 m back while the gun works to about 600 m, as the offense thread found in `perch`. Gun kills 52 : 171, hits 2,518 : 6,120, though it fires more missiles (827 : 602) for as many kills (99 : 109).
+- **It is mostly killed by one it isn't fighting** (71 to 78% of the dead), about half while behind another.
+- Clearly worse: both on one enemy 22 to 25, with a teammate's shots in the look ahead 23, with the cut as well 15; two missiles in the air 16; in at 400 m/s 21; keeping more speed 14 to 24, wanting less 22 to 25.
+- No difference: the cut across the circle, each its own (TeamSort 10), 8 or 14 km apart, sticking or switching sooner, dragging a chaser home, firing at another lock or range.
+- Looked 4 to 8 better, gone on fresh fights: second jet low (40, then 34 with the base at 36), both in slow (39, then 34), second jet 2 km behind (36.5, then 31 with the base at 34), save the teammate and turn on a chaser first (36 v 31 over 500, then 31.6 v 31.4 of 500).
+- Seeing the second enemy in the look ahead (TXR.TeamSee 2500): 33.5 v 26, 36 v 34. Not proven; not flown alone on a third set.
+- No older set's radius pair does better against T22: G13n 35, Y23-c2 35, G20 31, G17 29, G19 27, G15 23, S9 22, G14 13, S6 2 (120 each).
+
+New: `arena deaths A B` (how each side dies, two rate jets v two radius jets) and OwnStepVRate, OwnTrailVRate (each next radius jet higher or behind; off).
+
+## Rate jet, two things that gave nothing (bots-offense, 2026-12-31)
+**What beats Y22's RX at G14 and G15** (traces and `behind`, 120 fights): after the first pass the older radius jet stays slow (0.6 to 0.9 x best) and turns its nose on the rate jet circling at 1.1 to 1.2 x; it gets 4.7 spells of hits a fight, small ones (11 of health), from about 550 m, 73% of the damage with only its nose on. G15 also fires all 4 missiles as soon as the lock is there, which costs most of the flares. Half the fights reach the SAM sites (median 628 s).
+With ThreatFar 0 their gun counts from RX's own GunFar, now 542 m. **Counting it from farther is not the cure:** ThreatFar 542 / 716 / 900 / 1,200, mean of G15, G14, G17, Y21-far2 and G13n (60 each, SAM endings 0.15): 67.8 / 62.8 / 20.4 / 7.0. 716 helps G15 (36 to 43) and G14 (41 to 50) and costs G13n 81 to 53.
+**RR, keeping its speed loses:** rate v rate is a slow scissors (both 0.4 to 0.7 x best). V G20's RR, 120 each, base 50.0: WEnergy 3 34.2, 8 40.4; SpeedWant 1.2 40.0, 1.3 37.1; DarkMost 0 17.5; WThreat 12 45.4. GunFar 600 with GunClose 5 looked like 55.8.
+23 RR numbers evolved 25 minutes from there (foes G20 x3, G19, G17, G15, S9, S6): 42.9 of 240 v G20, its start 46.4. So the 55.8 was luck. Nothing taken.
+**RX trained once more for the slip:** 15 numbers from Y22, 19 minutes, foes G15, G14, G17, Y21-far2, G20, G13n, S9. Worse: Y22 / it, 90 fresh fights each, SAM endings 0.15: mean of nine 74.8 / 68.8; G15 39 / 33, G14 54 / 41, G17 83 / 62, G18 82 / 80, Y21-far2 92 / 84, G20 86 / 82, G13n 84 / 77, G11 65 / 71, S9 89 / 90. Not taken: Y22 stands. (G17 at 83 here shows no slip; the 70 was 50 fights.)

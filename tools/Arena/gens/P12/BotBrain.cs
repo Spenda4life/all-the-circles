@@ -198,6 +198,8 @@ namespace AllTheCircles.Gens.P12
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
             if (mine || _cutFoe == who.Id) _cutFoe = -1;
+            if (mine || _readFoe == who.Id) _readFoe = -1;
+            if (mine || _outFoe == who.Id) _outFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
@@ -227,7 +229,8 @@ namespace AllTheCircles.Gens.P12
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             Cfg.Now = _against ?? Cfg;
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail;
+            bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -730,6 +733,7 @@ namespace AllTheCircles.Gens.P12
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
+            if (Cfg.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }
             if (Cfg.Now.PointFrom > 0f && Point(w, me, target, lead, d, dir, out Vector3 point))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = SimMath.Angle(me.Forward, point) > 0.03f; _deep = true;
