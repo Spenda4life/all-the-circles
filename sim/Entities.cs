@@ -55,9 +55,9 @@ namespace AllTheCircles.Sim
         /// <summary>The jet a bot wingman flies formation on (the person leading its team), or -1. Never sent to clients.</summary>
         public int LeaderId = -1;
 
-        /// <summary>The physics. Everything about where the jet is and how it moves is read from here.</summary>
         /// <summary>What a bot in this seat flies through; idle under a person.</summary>
         public readonly BotHands Hands = new BotHands();
+        /// <summary>The physics. Everything about where the jet is and how it moves is read from here.</summary>
         public readonly FlightBody Body = new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw };
         /// <summary>Tests only: a jet that hangs still and is never stepped.</summary>
         public bool Frozen;

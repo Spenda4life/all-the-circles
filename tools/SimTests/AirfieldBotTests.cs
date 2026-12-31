@@ -10,14 +10,19 @@ namespace AllTheCircles.Tests
     /// <summary>What the bots do in attack and defend (sim/BotAirfield.cs).</summary>
     public class AirfieldBotTests
     {
-        /// <summary>Circles far off and never fights: a defender in name only.</summary>
+        /// <summary>
+        /// Circles far off, on the other side of the base from where the attackers started, and never fights: a defender in name only. In
+        /// their way it would be shot down, which wins the round with the base untouched.
+        /// </summary>
         private sealed class Bystander : IPilot
         {
+            private Vector3? _post;
             public void Think(World w, Aircraft me, float dt, ref ControlInput input)
             {
                 input = new ControlInput();
                 float maxG = 4f;
-                Vector3 off = SimMath.Flat(new Vector3(0f, 0f, 20000f) - me.Position);
+                _post ??= -20000f * Vector3.Normalize(SimMath.Flat(w.Aircraft.First(a => a.Team != me.Team).Position));
+                Vector3 off = SimMath.Flat(_post.Value - me.Position);
                 Vector3 way = off.Length() > 3000f ? off : SimMath.Yaw(off, 1.5f);
                 Autopilot.Steer(me, Autopilot.ApplySafety(w, me, Autopilot.HoldHeight(w, me, way, 6000f), ref maxG), ref input, maxG);
                 Autopilot.HoldSpeed(me, SimConfig.CruiseSpeed, ref input, false);

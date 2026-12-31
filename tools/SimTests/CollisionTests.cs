@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using AllTheCircles.Sim;
 using NUnit.Framework;
@@ -25,6 +26,29 @@ namespace AllTheCircles.Tests
             Assert.That(b.Alive, Is.False);
             Assert.That(a.Kills + b.Kills, Is.EqualTo(0));
             StringAssert.Contains("collided with", a.DeathCause);
+        }
+
+        /// <summary>Ramming doesn't win (owner, 2026-12-30), however far ahead the jet that does it.</summary>
+        [Test]
+        public void AMidAirBetweenTheLastJetsIsADraw()
+        {
+            var (w, a, b) = HeadOn(0f, new FixedPilot(), new FixedPilot());
+            a.Health = 10f;
+            var events = T.Record(w, 5);
+            Assert.That(a.Alive || b.Alive, Is.False);
+            Assert.That(w.State, Is.EqualTo(MatchState.Over));
+            Assert.That(w.Winner, Is.EqualTo(-1));
+            Assert.That(events.Any(e => e.Type == SimEventType.MatchOver && e.Text == "Draw"), Is.True);
+        }
+
+        [Test]
+        public void AMidAirThatLeavesOneTeamFlyingIsThatTeamsWin()
+        {
+            var (w, a, b) = HeadOn(0f, new FixedPilot(), new FixedPilot());
+            T.Jet(w, 1, new Vector3(3000, 5000, 0), SimMath.Forward, 220f, new FixedPilot());
+            T.Run(w, 5f);
+            Assert.That(a.Alive || b.Alive, Is.False);
+            Assert.That(w.Winner, Is.EqualTo(1));
         }
 
         [Test]

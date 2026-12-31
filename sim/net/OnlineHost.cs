@@ -830,8 +830,8 @@ namespace AllTheCircles.Sim.Net
         /// The snapshot made for this client, with what it leaves out: whether a person flies each jet, and the events this client hasn't confirmed (repeated until it does, so none are lost). A
         /// flare-pair event carries the pair, so the client can draw it: flares never go in the snapshot itself. The whole
         /// envelope fits <see cref="NetConfig.MaxDatagram"/>: the header, the jets and the radar always; then the events, up to
-        /// <see cref="NetConfig.EventBytes"/> (the rest wait for the next envelope); then missiles and rounds as
-        /// <see cref="Snapshot.Write"/> says.
+        /// <see cref="NetConfig.EventBytes"/> or whatever the missiles and rounds leave free, if that is more (the rest wait
+        /// until the client confirms these, a round trip); then missiles and rounds as <see cref="Snapshot.Write"/> says.
         /// </summary>
         private void SendSnapshot(Peer p, Snapshot snapshot)
         {
@@ -856,11 +856,12 @@ namespace AllTheCircles.Sim.Net
             int countAt = _w.Length;
             _w.U8(0);
             int start = _w.Length, ne = 0;
+            int eventRoom = Math.Max(NetConfig.EventBytes, NetConfig.MaxDatagram - start - snapshot.FullBytes(p.Jet.Id, team));
             for (int i = 0; i < avail; i++)
             {
                 int mark = _w.Length;
                 WriteEvent(_events[first + i]);
-                bool fits = _w.Length + mandatory <= NetConfig.MaxDatagram && (ne == 0 || _w.Length - start <= NetConfig.EventBytes);
+                bool fits = _w.Length + mandatory <= NetConfig.MaxDatagram && (ne == 0 || _w.Length - start <= eventRoom);
                 if (!fits) { _w.Length = mark; break; }
                 ne++;
             }

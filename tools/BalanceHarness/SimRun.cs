@@ -346,7 +346,7 @@ static class SimRun
         md.Append(detail);
         md.AppendLine("## Definitions");
         md.AppendLine();
-        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; if both die at once, the one hurt less before that wins, then the one with more energy).");
+        md.AppendLine("- **Wins**: share of decided fights (a fight ends when one jet dies; if both die at once, the one hurt less before that wins, then the one with more energy; a mid-air is a draw).");
         md.AppendLine("- **Kill type**: how the loser died. Ground: flew into the ground or sea while fighting the winner.");
         md.AppendLine("- **First clean shot**: first jet after the first pass to have a gun solution (gun lead within 2 deg, inside 1,100 m) with the other jet's nose at least 60 deg off it.");
         md.AppendLine("- **First gun hit**: first jet to land a round after the first pass, head-on or not.");
@@ -417,12 +417,12 @@ static class SimRun
     static float Interval(float p, int n) => n == 0 ? 0f : 196f * MathF.Sqrt(p * (1f - p) / n);
 
     /// <summary>
-    /// The game's 1v1 bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
+    /// The game's bot match on <paramref name="seed"/>: no people, and each team's plan drawn as
     /// <see cref="OnlineHost.CreateMatch"/> draws it for a team with no people (same stream, same order).
     /// </summary>
-    static MatchStart GameStart(int seed)
+    public static MatchStart GameStart(int seed, int size = 1)
     {
-        var s = new MatchStart { Seed = seed, TeamSize = 1 };
+        var s = new MatchStart { Seed = seed, TeamSize = size };
         var pick = new SimRandom(seed ^ 0x5bd1e995);
         for (int t = 0; t < 2; t++) s.Plan[t] = (int)(pick.NextUInt() % (uint)Plans.All.Count);
         return s;

@@ -42,7 +42,7 @@ fail() { say "FAIL: $*"; FAILS=$((FAILS + 1)); }
 clean() { local bad; bad="$(grep -E 'Unhandled exception|ERROR:|SCRIPT ERROR:' "$1" | head -n1)"; [ -z "$bad" ] || fail "$2 printed: $bad"; }
 
 say "match: offline, a bot in your seat, $MATCH s"
-timeout -s KILL $((MATCH + 90)) "$GODOT" --headless --path "$ROOT" -- --autostart --botseat --noupdatecheck --quit="$MATCH" >"$TMP/match.log" 2>&1
+timeout -s KILL $((MATCH + 90)) "$GODOT" --headless --path "$ROOT" -- --autostart --botseat --bots=hard --noupdatecheck --quit="$MATCH" >"$TMP/match.log" 2>&1
 rc=$?
 [ "$rc" -eq 0 ] || fail "the match exited $rc"
 clean "$TMP/match.log" match

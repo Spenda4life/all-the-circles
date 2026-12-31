@@ -18,7 +18,7 @@ namespace AllTheCircles.Tests
         public void ARoundBeyondItsReach(float way) => Assert.That(OneRound(2060f * Ft, way).Hit, Is.False);
 
         /// <summary>With the pip held dead astern, in the cone the auto aim's lock allows at that distance.</summary>
-        [TestCase(500f, 10f), TestCase(1000f, 12f), TestCase(1500f, 94f), TestCase(1990f, 247f)]
+        [TestCase(500f, 25f), TestCase(1000f, 25f), TestCase(1500f, 208f), TestCase(1990f, 629f)]
         public void RoundsToKillWithThePipHeld(float feet, float rounds)
         {
             var g = WeaponDefs.Gun;

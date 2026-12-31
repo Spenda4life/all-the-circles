@@ -103,27 +103,6 @@ namespace AllTheCircles.Game
             return s;
         }
 
-        /// <summary>A short-range missile on a wingtip rail (a body, a seeker dome, four fins front and back).</summary>
-        public static void Missile(Node3D jet, Vector3 rail, float length)
-        {
-            var body = new StandardMaterial3D { AlbedoColor = new Color(0.6f, 0.62f, 0.63f), Roughness = 0.4f, Metallic = 0.1f };
-            var dome = new StandardMaterial3D { AlbedoColor = new Color(0.12f, 0.11f, 0.1f), Roughness = 0.05f, Metallic = 0.5f };
-            var band = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.4f, 0.05f), Roughness = 0.5f };
-            var m = new Node3D { Position = rail + new Vector3(0f, -0.13f, 0f) };
-            jet.AddChild(m);
-            m.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.064f, BottomRadius = 0.064f, Height = length, RadialSegments = 14 }, MaterialOverride = body, RotationDegrees = new Vector3(90f, 0f, 0f) });
-            m.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.064f, Height = 0.128f }, MaterialOverride = dome, Position = new Vector3(0f, 0f, -length * 0.5f) });
-            m.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.066f, BottomRadius = 0.066f, Height = 0.12f, RadialSegments = 14 }, MaterialOverride = band, RotationDegrees = new Vector3(90f, 0f, 0f), Position = new Vector3(0f, 0f, -length * 0.3f) });
-            foreach (float z in new[] { -length * 0.36f, length * 0.42f })
-                for (int k = 0; k < 4; k++)
-                {
-                    float big = z > 0f ? 1f : 0.65f;
-                    var fin = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.3f * big, 0.008f, 0.22f * big) }, MaterialOverride = body, Position = new Vector3(0f, 0f, z) };
-                    fin.RotationDegrees = new Vector3(0f, 0f, 45f + 90f * k);
-                    m.AddChild(fin);
-                }
-        }
-
         /// <summary>Shock diamonds: bright discs inside the burner plume, standing still relative to the nozzle.</summary>
         public static Node3D Diamonds(float radius, out ShaderMaterial mat)
         {

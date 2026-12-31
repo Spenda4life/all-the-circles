@@ -445,6 +445,7 @@ namespace AllTheCircles.Game
                 if (_world != null && alive)
                 {
                     _jets[i].Show(_world.World.Aircraft[i].Body, dt, !Player.Playing);
+                    _jets[i].Missiles = _world.World.Aircraft[i].Missiles;
                     if (!hud || HudNow.Jumped) _jets[i].ClearTrails(); // the wingtip threads belong to a jet at its own size, flying on
                 }
                 _labels[i].Visible = !hud || Player.ShowValues; // the player's own HUD names who he could see
@@ -479,7 +480,10 @@ namespace AllTheCircles.Game
                 mv.Position = pos;
                 mv.Quaternion = Conv.Look(ahead);
                 mv.Scale = Vector3.One * (hud ? 1f : Enlarge(pos, 0.006f));
-                if (m.Bomb) Visuals.ShowBrake(mv, (float)now - m.LaunchTick / SimConfig.TickRate); else Visuals.ShowFlame(mv, Burning(m, now), hud ? camPos : pos);
+                if (m.Bomb) Visuals.ShowBrake(mv, (float)now - m.LaunchTick / SimConfig.TickRate); 
+                else if (hud && _world.World.Missiles.Find(x => x.Id == m.Id) is { } live) // as the match drew it; Effects lays its smoke
+                    MissileLaunch.Show(mv, live, pos, live.Age, _world.World.Get(m.ShooterId), m.ShooterId >= 0 && m.ShooterId < _jets.Count && Player.AliveAt(m.ShooterId, now) ? _jets[m.ShooterId] : null, camPos, null, 0f);
+                else Visuals.ShowFlame(mv, Burning(m, now), pos, 99f);
                 mv.Visible = true;
             }
             foreach (var kv in _missiles) if (!seen.Contains(kv.Key)) kv.Value.Visible = false;

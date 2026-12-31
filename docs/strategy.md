@@ -6,7 +6,7 @@
 DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tools/BalanceHarness -- plans 50
 ```
 
-Bots fly each plan through the same physics, stick and sensors as a player (`sim/Plans.cs`, `BotBrain.Approach`). Each cell is 50 matches, alternating sides. With 50 matches a cell is good to about ±7 points, so read anything between 40% and 60% as even.
+Bots fly each plan through the same physics, stick and sensors as a player (`sim/Plans.cs`, `BotBrain.Approach`). The harness flies Medium bots here since 2026-12-30: Hard ones make their own team plan and ignore the one they are given, so against Hard bots nothing on this page applies. Each cell is 50 matches, alternating sides. With 50 matches a cell is good to about ±7 points, so read anything between 40% and 60% as even.
 
 ## The plans
 

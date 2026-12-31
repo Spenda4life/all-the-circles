@@ -359,10 +359,10 @@ namespace AllTheCircles.Gens.P3
             {
                 float t = m.TimeToImpact(me), d = Vector3.Distance(m.Position, me.Position);
                 bool due = t < WeaponDefs.Flare.BotFirst;
-                if (!due && d < WeaponDefs.Flare.BotFarthest)
+                if (!due && d < (1.5f * 1852f))
                 {
                     float fed = WeaponDefs.Lock.HeatFeed * (me.Heat - 1f) * t; // what our heat adds on the way
-                    due = FlareDrain(t, d) < (m.Lock + fed) * WeaponDefs.Flare.BotMargin;
+                    due = FlareDrain(t, d) < (m.Lock + fed) * 2.5f;
                 }
                 if (due) { _flaringAt = m.Id; return true; }
             }
