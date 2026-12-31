@@ -18,6 +18,7 @@ namespace AllTheCircles.Gens.P12
         public float MergeGun = 1f, MergeThreat = 2f, MergeMute = 60f; // what a gun on them, and theirs on us, is worth; ours counts for nothing nose to nose inside MergeMute deg
         public float MergeEnergy = 0.2f, MergeSpeed = 0.5f, MergeWant = 0.8f; // ending with more height and speed than they; ending slower than MergeWant x best turn speed
         public float MergeSoft = 0f;      // 0: the plan is flown as it is; else what a move of the look ahead along the plan is worth: the plan guides, the look ahead still takes shots and dodges guns
+        public float MergeChase = 1f;     // how much the enemy that comes after us counts, beside each of the two that turn away
         public float MergeWary = 0.5f, MergeKeep = 0.03f;
     }
 
@@ -101,8 +102,8 @@ namespace AllTheCircles.Gens.P12
         private float Worth(World w, in Ghost m0, in Ghost f0, in Plan p, bool turning, int steps, float dt, Cfg c)
         {
             float sum = 0f, least = float.MaxValue;
-            for (int r = 0; r < 3; r++) { float v = Flown(w, m0, f0, p, turning, r < 2 ? _runs[r] : null, steps, dt, c); sum += v; least = Math.Min(least, v); }
-            return sum / 3f * (1f - c.MergeWary) + least * c.MergeWary;
+            for (int r = 0; r < 3; r++) { float v = Flown(w, m0, f0, p, turning, r < 2 ? _runs[r] : null, steps, dt, c); sum += r < 2 ? v : v * c.MergeChase; least = Math.Min(least, v); }
+            return sum / (2f + c.MergeChase) * (1f - c.MergeWary) + least * c.MergeWary;
         }
 
         private static float Flown(World w, Ghost me, Ghost foe, Plan p, bool turning, Ghost[] path, int steps, float dt, Cfg c)
