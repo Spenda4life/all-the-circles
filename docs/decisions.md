@@ -2905,6 +2905,6 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 - **A minimum range:** works only at about 3 s of flight, some 1 NM head-on; at 2 s the bot fires from farther out.
 - **A floor of 20 lock:** too low.
 
-**Measured.** `balance 1000` with Hard bots, the rate jet's share: rate pair v radius pair 46% before and after (±3, goal 50%), 1v1 56 → 39%. No 1v1 ends before the first pass now (32% before). In the campaign's 2v2s, kills from behind go from 31 to 47% of losses. Easy and Medium already waited for the tone: `plans 4` is the same number for number.
+**Measured.** `balance 1000` with Hard bots under the controller limits above, the rate jet's share: rate pair v radius pair 48 → 49% (±3, goal 50%), 1v1 36 → 56%. No 1v1 ends before the first pass now (39% before). In the campaign's 2v2s, kills from behind go from 31 to 47% of losses. Easy and Medium already waited for the tone: `plans 4` is the same number for number.
 
-**Not solved.** Hard 1v1s between the two jets are now decided by head-on gun passes: 96% of their gun kills. Generation 19 was bred with the missile trick. A radius jet that comes in 45 to 60 degrees wide and never shoots head-on beat its rate jet about 85 to 15 in trials, so this is for the next generation to learn. A wider gun spread or a shorter reach did little.
+**Not solved.** Hard 1v1s between the two jets are now decided by head-on gun passes: 90% of their gun kills. Generation 19 was bred with the missile trick. A radius jet that comes in 45 to 60 degrees wide and never shoots head-on beat its rate jet about 85 to 15 in trials, so this is for the next generation to learn. A wider gun spread or a shorter reach did little.
