@@ -351,3 +351,7 @@ Beside M5's rate jet, 120 each, M5 / M3-rx: L2-xr 87 / 77, bots-evolve-xr 88 / 7
 
 **M5-rx: M5's rate jet, 18 minutes of wide-answer.axes, holes weighted (MIX, N0 x4, G18 x3, S3 x2, P3, L2-xr x4).** 200 each, M5 / M5-rx: N0 46 / 62, G18 60 / 73, S3 67 / 73, but L2-xr 87 / 72, bots-evolve-xr 85 / 75; all 18 generations (80 each) 87.6 / 89.6.
 **M5-half: each RX number halfway between M5 and M5-rx.** 200 each, M5 / C2 / M5-half: C2 41 / 46 / 52, N0 46 / 54 / 52, G18 63 / 65 / 68, L2-xr 87 / 80 / 86, S3 64 / 60 / 64, G15 75 / 82 / 80. All 18 generations (80 each): C2 89.4, M5-half 89.8. So level with C2's rate jet but for L2-xr; no proven gain. Itself v itself: 1 ground, no mid-airs in 200. tuned/C2-half.txt = C2 with this RX, team layers pinned.
+
+## Generation 19, team layers (beat-mixed)
+**C2 in 2v2, 400 fresh fights: 58.6 ±4.8 v G18.** By line-up (200 each): two rate jets v two radius jets 48.5 ±6.5 v G18, 42.5 v C2 itself; two radius jets v two rate jets 52.5 v G18.
+**Dropping a radius layer (its 1v1 numbers in teams): no.** 120 fights said 62 v 50 for TXR and TXX, 400 fresh ones 59.8 (no TXR), 57.0 (no TXX), 61.6 (neither) v 58.6, and neither v C2 itself 52.0 ±4.3. Dropping TRR or TRX, or only TRX's pass numbers: 42, 47 and 40 v C2 (120 each).
