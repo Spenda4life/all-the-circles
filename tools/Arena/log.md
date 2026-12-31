@@ -553,3 +553,23 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 - **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
 - **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
 - **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
+
+## Bots for the trial where a fast, hard turn costs speed (bots-fast-drag, 2026-12-31), not for main
+This branch has the drag term of branch fast-turn-drag (FastTurnDrag 0.05 rate, 1.0 radius); P12's look ahead counts it.
+Start Y22-T21. Game harness on the trial's jets, `lab` 300 fights a line on fresh seeds: rate jet's wins / two-circle / one-circle.
+
+| Bots | 2v2 (600001) | 1v1 (700001) |
+|---|---|---|
+| G20 | 48 ±6 / 38 / 49 | 60 ±6 / 26 / 26 |
+| Y22-T21, before | 65 ±5 / 60 / 35 | 90 ±3 / 16 / 40 |
+| **Y22-T21-drag**: new XR | 65 ±5 / 60 / 35 | 59 ±6 / 16 / 26 |
+| + new TXR | 70 ±5 / 59 / 32 | same |
+| + new TRX | 76 ±5 / 65 / 42 | same |
+| Y22-T21-drag-teams: + both | 79 ±5 / 57 / 41 | same |
+
+- XR (17 minutes): v Y22-T21's rate jet 12 to 45 of 100, mean of the pool 63.9 to 73.2 (80 fights a foe). RX: 77.8 to 76.7, not taken.
+- TRX and TXR each gain about 7 of 100 v the pool (80 2v2s a foe), but between themselves the rate pair gains more. So the pick keeps the old team lines.
+- The one-circle and two-circle split in 1v1 stays far from 70 / 30 either way.
+- **Fault in the lab (branch balance-lab, turn-drag-lab): TRIAL_BOTS with a raw tuned file leaves ManRange (and PlanRange, if the file has none) at 0**, so the bots fly without their maneuvers. port.py adds `ManRange=3500`; the file must have it.
+  1v1 rate jet wins with and without, on the trial's jets, 200 fights: Y22-T21 96 and 50, G20 64 and 55. 2v2 is the same or within the spread.
+- port.py, fixed: it now writes Arrive, Point and Reattack; and where a file sets a number twice it keeps the last (sorting used to pick another: Y22-T21 has its TRX lines twice).

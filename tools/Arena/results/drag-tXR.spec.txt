@@ -1,0 +1,29 @@
+gen P12
+start /tmp/ev/A.txt
+against P12@tools/Arena/tuned/Y22-T21.txt P12@tools/Arena/tuned/Y22-T21.txt:DarkPays=1 P12@tools/Arena/tuned/G20.txt P12@tools/Arena/tuned/G19.txt P12@tools/Arena/tuned/G17.txt
+size 2
+jets X
+people 12
+seeds 1
+seed0 120000000
+minutes 17
+step 0.1
+out /tmp/ev/tXR.txt
+x TXR.GunFar 450 1400
+x TXR.GunFade 150 900
+x TXR.GunClose 0 8
+x TXR.GunWide 3 20
+x TXR.WGun 3 20 log
+x TXR.WThreat 0.3 20 log
+x TXR.DefThreat 1 8 log
+x TXR.WEnergy 0.1 14 log
+x TXR.SpeedWant 0.7 1.5
+x TXR.WSpeed 0.6 15 log
+x TXR.WAngle 0.8 12 log
+x TXR.WLock 0.1 6 log
+x TXR.WZone 0 12
+x TXR.PlanAhead 3 10
+x TXR.PlanWary 0 1
+x TXR.DarkMost 0.1 0.9
+x TXR.CloseTime 0 5
+x TXR.BurnBelow 0.9 1.8

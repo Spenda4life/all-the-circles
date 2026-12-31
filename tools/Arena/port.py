@@ -19,7 +19,7 @@ def convert(t):
     return t
 def write(p, t): p.write_text(t.replace('\r\n', '\n'))
 for f in ('BotAirfield.cs', 'Matchup.cs'): write(to / 'sim' / f, convert((src / f).read_text()))
-for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs', 'CutAcross.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
+for f in ('Foresight.cs', 'Eight.cs', 'GroundWatch.cs', 'Maneuvers.cs', 'Shot.cs', 'Eyes.cs', 'MergePlan.cs', 'CutAcross.cs', 'Arrive.cs', 'Point.cs', 'Reattack.cs'): write(bots / f, convert((src / f).read_text()).replace(', _dodgeSide = 1f', ''))
 # No unsafe code in the game: the tables read one lane at a time instead of gathered, the same numbers.
 e = (bots / 'Eight.cs').read_text()
 e = e.replace('static unsafe class', 'static class').replace('unsafe struct', 'struct').replace('float* t', 'float[] t').replace('b = Get(t + 1, i)', 'b = Get(t, i + Vector256<int>.One)')
@@ -27,7 +27,7 @@ e = re.sub(r'            if \(Avx2.IsSupported\) return Avx2.Gather[^\n]*\n', ''
 e = re.sub(r'unsafe ', '', e).replace('private float* ', 'private float[] ')
 e = re.sub(r'^.*(Pinned\(float|float\* At\().*\n', '', e, flags=re.M)
 e = re.sub(r'^.*(private void Pin\(|private float\[\] _clP|private float\[\] _cdT).*\n', '', e, flags=re.M)
-e = re.sub(r'E\.Table\(At\((\w+)\)', r'E.Table(\1', e).replace('_cdP', '_cd').replace('_alphaP', '_alphaFor')
+e = re.sub(r'E\.Table\(At\((\w+)\)', r'E.Table(\1', e).replace('_cdP', '_cd').replace('_cdFastP', '_cdFast').replace('_alphaP', '_alphaFor')
 write(bots / 'Eight.cs', e)
 write(bots / 'Foresight.cs', (bots / 'Foresight.cs').read_text().replace('            Pin();\n', ''))
 write(bots / 'Team.cs', re.sub(r'(?<![.\w])Level\.', '_level.', convert((src / 'Team.cs').read_text())))
@@ -167,6 +167,7 @@ c = swap(c, '''    /// <summary>One jet's missile and defence numbers. As they s
     /// <summary>One jet's missile and defence numbers.</summary>''')
 write(bots / 'BotNumbers.cs', c)
 rows = [l.strip() for l in open(tuned) if '=' in l and l[0] != '#']
+rows = [k + '=' + v for k, v in dict(r.split('=', 1) for r in rows).items()] # a number set twice: the last one counts, and sorting must not change that
 # Off for Easy and Medium above; Hard keeps the generation's own unless its file says otherwise.
 for n in ('PlanRange', 'ManRange'):
     if not any(r.startswith(n + '=') for r in rows): rows.append(n + '=' + re.search(rf'public float {n} = ([\d.]+)f', (src / 'Cfg.cs').read_text()).group(1))

@@ -1,0 +1,30 @@
+gen P12
+start tools/Arena/tuned/Y22-T21.txt
+against P12@tools/Arena/tuned/Y22-T21.txt P12@tools/Arena/tuned/Y22-T21.txt:DarkPays=1 P12@tools/Arena/tuned/Y22-T21.txt:EyesContact=1 P12@tools/Arena/tuned/G20.txt P12@tools/Arena/tuned/G19.txt P12@tools/Arena/tuned/G15.txt P12@tools/Arena/tuned/S9.txt 
+jets R
+people 12
+seeds 1
+seed0 110000000
+minutes 17
+step 0.11
+out /tmp/ev/dRX.txt
+x RX.GunFar 450 1400
+x RX.GunFade 150 900
+x RX.GunClose 0 10
+x RX.GunWide 5 25
+x RX.WGun 3 20 log
+x RX.WThreat 0.6 22 log
+x RX.DefThreat 1 6 log
+x RX.WEnergy 0.5 14 log
+x RX.SpeedWant 0.7 1.5
+x RX.WSpeed 0.6 15 log
+x RX.WAngle 0.8 10 log
+x RX.WLock 0.2 6 log
+x RX.WZone 0 14
+x RX.PlanAhead 3 10
+x RX.PlanWary 0 1
+x RX.DarkMost 0.1 0.9
+x RX.CloseTime 0 5
+x RX.BurnBelow 0.9 1.8
+x RX.MergeLead 0.5 5
+x RX.MergeSoft 0 1
