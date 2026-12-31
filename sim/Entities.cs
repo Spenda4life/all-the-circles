@@ -18,10 +18,11 @@ namespace AllTheCircles.Sim
         public bool FireMissile;
         public bool Flares;
         public bool OverPull;   // limiter off, held: pull past the g limit when fast, past the alpha limit into the stall when slow
+        public bool HoldTurn;   // a normal pull finds the best held turn (PilotInput.HoldTurn): a player's own setting
         /// <summary>The enemy jet or ground target the pilot has designated, as its id + 1 (0: none). Missiles lock that jet only; bombs are for ground targets.</summary>
         public int Designated;
 
-        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull };
+        public PilotInput Stick => new PilotInput { Pitch = Pitch, Roll = Roll, Throttle = Throttle, OverPull = OverPull, HoldTurn = HoldTurn };
     }
 
     /// <summary>Anything that flies a plane: a bot, a local player, later a network peer.</summary>

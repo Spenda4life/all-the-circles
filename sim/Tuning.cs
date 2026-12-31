@@ -203,6 +203,7 @@ namespace AllTheCircles.Sim
             Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
             Add("Airfield", "Bombs an attacker carries", 0, 8, 1, () => af.Bombs, v => af.Bombs = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
+            Add("General", "Normal pull: seconds to the best held turn's speed", 1, 20, 0.5f, () => HeldTurn.Settle, v => HeldTurn.Settle = v); // trial
             // Each jet's stability and control curves, last for the same reason.
             foreach (var jet in AircraftDefs.All) AddCurves(jet);
         }

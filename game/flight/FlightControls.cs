@@ -42,6 +42,10 @@ namespace AllTheCircles.Game
 
         private static float Trigger(float v) => Mathf.Clamp((v - 0.06f) / 0.9f, 0f, 1f);
 
+        /// <summary>Trial: a normal pull finds the best held turn (<see cref="HeldTurn"/>); false: today's fixed limit. F2 swaps them in the air.</summary>
+        public static bool HoldTurn = true;
+        private static bool _f2;
+
         /// <summary>
         /// The pilot's stick. There is one normal pull, the same from the pull key and from a full gamepad stick: to the jet's own
         /// limit (<see cref="FlightBody.PullLimit"/>; owner, 2026-12-30).
@@ -49,6 +53,9 @@ namespace AllTheCircles.Game
         /// </summary>
         public PilotInput Read()
         {
+            bool f2 = Input.IsPhysicalKeyPressed(Key.F2);
+            if (f2 && !_f2) HoldTurn = !HoldTurn;
+            _f2 = f2;
             Vector2 stick = DeadZone(new Vector2(Axis(Keybinds.FlyX), Axis(Keybinds.FlyY)), 0.08f);
             float keys = Pair(Bind.PitchUp, Bind.PitchDown);
             bool over = On(Bind.LimiterOff);
@@ -61,6 +68,7 @@ namespace AllTheCircles.Game
                 // Slow down wins over the burner: a trigger not quite let go must not keep the engine up.
                 Throttle = On(Bind.SlowDown) ? PilotInput.SlowDown : Mathf.Max(Trigger(Axis(Keybinds.Throttle)), On(Bind.Burner) ? 1f : 0f),
                 OverPull = over,
+                HoldTurn = HoldTurn,
             };
         }
 

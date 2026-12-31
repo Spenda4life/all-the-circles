@@ -211,7 +211,7 @@ void fragment() {
             HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered());
 
             // Numbers. The speed turns green when it is right for the tightest, fastest turn.
-            float best = b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
+            float best = b.Input.HoldTurn ? b.BestHeld.Speed : b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
             bool sweet = ratio > 0.9f && ratio < 1.12f;
             float cy = UnderTsd ? 66 * s : H * 0.5f;
             Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
@@ -223,9 +223,10 @@ void fragment() {
             if (b.Position.Y < AglShowBelowMsl || agl < AglShowBelow) // only when low (owner's asks, 2026-12-21 and 2026-12-30)
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
-            bool limit = b.Alpha > b.PullLimit - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
-            string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
+            bool limit = b.Alpha > b.PullNow - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
+            string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? b.Input.HoldTurn ? "   HOLD" : "   LIMIT" : "";
             Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
+            Text(R(W * 0.5f - 330 * s, cy + 72 * s, 220 * s, 20 * s), FlightControls.HoldTurn ? "F2: best held turn" : "F2: fixed pull", small); // trial only
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 
