@@ -595,3 +595,12 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
 - fast5 = 23 minutes of training of the fast set from there (18 numbers, converged): 31.8 of 320 on the same fights. Not taken.
 - Radius v radius, the same moves v G20's XX (80 fights each, level is 50): OutSlow 0.6 42.5, 0.75 31, with WLock 2.5 19; ArriveSpeed 1.2 35, 1.5 48; PointFrom 700 44; CutFrom 600 changes nothing; WLock 2.5 + WGun 5 + GunFar 1000 51.
   Leaving the fight hands an equal jet the shot. Nothing taken.
+
+## The radius jet's head-on gun losses v the fast rate jet (bots-merge, 2026-12-31), from tuned/Z0.txt
+
+- Traces of 60 fights: gun damage taken from an enemy with its nose on us 1,896 nose to nose and 1,980 with our nose off, given 860 and 2,484. 88% of the nose to nose damage comes within 12 s of having flown away: it ends the way out at 1.25 x best turn speed
+  about 1,300 m off, turns back 150 deg, is at 0.7 when it gets there and the rate jet has been waiting.
+- How it leaves and returns, v Y22, 80 fights each, Z0 38.8 on the same: only back with their nose off (OutBack 70 / 100) 21 / 10; only from farther (OutFar 2,500) 16, both 8: missiles from behind (25 of 40 lost);
+  held to one side coming in (InWide 45 / 70) 14 / 10: shot from the side while slow. Bending toward them on the way out 12 to 16, shorter 20 to 30, OutTurn 70 41, OutSlow 0.65 37.5. OutBack, OutFar and InWide stay in the code, off.
+- In those passes (under 600 m, both noses within 35 deg) it fires 1,067 tenths of a second, the rate jet 985, for less than half the damage. From 450 to 600 m the rate jet's nose is within 4 deg 551 tenths, ours 365.
+- Aim and gun avoidance, 80 each: ShotAhead 0.15 / 0.3 (now) / 0.5: 41 / 39 / 21; ShotGain 5 (now 5.1) 41; WThreat 4 40; GunCone 4 31; OffGun 6 24; TurnGain 8 35. Nothing proven.
