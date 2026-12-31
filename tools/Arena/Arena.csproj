@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../sim/**/*.cs" Link="Sim/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BalanceHarness/PositionGains.cs" Link="PositionGains.cs" />
   </ItemGroup>
 </Project>
