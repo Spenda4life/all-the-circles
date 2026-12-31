@@ -1,0 +1,50 @@
+# How two radius jets come in against two rate jets (--jets X, both sides one numbers set but for the change), 2v2, build v41 to v44
+low (OwnHighRadius 500)          26.0 28.0 of 300 each; on B0 28.7 of 300
+OwnHighRadius=3000 in every match 35.5 38.7 of 300, but over all line-ups 50.4 +-4.2 of 500 and radius v radius 48.5 +-4.7
+  -> OwnHighVRate: only against a team of rate jets (the lobby shows people's jets): 3000 36.3, 6000 34.0 of 300
+on that (base 31.7 30.8 30.8 of 240): OwnSide 3000 40.4 45.0, 6000 39.2, -3000 36.3; spacing 4000 25.4; commit at 8 km 27.1; TeamStick 0.7 32.9
+OwnSide=3000 in every match 45.0 +-4.7 of 400 over all line-ups -> OwnSideVRate, OwnSpacingVRate: 3000 45.0; 4000 with 800 apart 35.8; 3000 at 1500 m up 27.9, at 5000 m 31.7
+B0-T12a = B0 + T10's TRX and TXR + OwnHighVRate=3000 OwnSideVRate=3000
+
+T12: TXR and the way in evolved from B0-T12a, 25 min: --jets X 32.1 +-6.0 of 240 (B0-T12a itself 42.2 +-5.6 of 300, 760000); its TXR with the hand set way in 40.3 +-5.3, v B0 57.3 both. Dropped. The way in is sensitive: 2514 m up and 2440 m aside is worse than 3000 and 3000
+B0-T12a v B0, 2v2: 57.3 +-4.5 of 400 (761000), 57.9 +-3.8 of 600 (799000)
+P12@b3 in every seat, 2v2: the rate jet wins 61.0 ±4.8 of 100 (400 fights)
+RR.Tail v without
+P12@b3 v P12@nt, 2v2:  48.1 ±3.6 % of 400
+   kills from behind 297:279  side 90:115  nose to nose 34:48
+4v4
+P12@b3 v P12@B0, 4v4:  53.8 ±4.6 % of 400
+   kills from behind 589:570  side 322:275  nose to nose 127:115
+   % of the time within 3 km offensive:defensive 16:16
+P12@b3 v P12@G19, 4v4:  56.0 ±4.9 % of 300
+   kills from behind 459:414  side 254:211  nose to nose 86:82
+   % of the time within 3 km offensive:defensive 16:16
+everyone
+Gen1 96.0 96.0
+P3 91.0 89.0
+S3 90.0 89.3
+S4 93.0 90.7
+S5 85.3 86.0
+S6 82.0 86.7
+S7 85.7 85.7
+S8 90.0 85.3
+S9 81.3 78.0
+S10 77.0 72.7
+G11 70.0 68.0
+G12 67.3 64.7
+G13n 62.3 59.3
+G14 61.3 59.7
+G15 49.0 56.3
+G16 51.3 53.7
+G17 52.3 53.7
+G18 52.0 45.0
+G19 49.3 59.3
+done
+Again on 500 each, and v B0:
+P12@b3 v P12@B0, 2v2:  57.9 ±3.8 % of 600
+   kills from behind 351:332  side 245:165  nose to nose 129:94
+   % of the time within 3 km offensive:defensive 9:10
+G18 B0 50.4 ±4.1 b3 50.2 ±4.2
+S8 B0 87.2 ±3.0 b3 83.7 ±3.1
+S10 B0 74.7 ±3.7 b3 74.6 ±3.9
+done
