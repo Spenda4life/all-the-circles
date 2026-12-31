@@ -31,4 +31,4 @@ The held turns, the speed-up times and the F-16's drag at Mach 1 were also used 
 
 ## Bots, 500 fights each, seeds from 300001
 
-Hard bots trained on the game's own jets, not on these: F-16 pair wins 54% ±4 of 2v2s, with 42% of two-circle and 39% of one-circle gains (goals 50 / 70 / 30). In 1v1 the F-16 wins 21% ±4.
+Hard bots trained on the game's own jets, not on these: F-16 pair wins 54% ±4 of 2v2s, with 42% of two-circle and 39% of one-circle gains (goals 50 / 70 / 30). In 1v1 the F-16 wins 21% ±4. Medium bots, which carry no tuned numbers, split the 1v1 evenly (50% ±10, 100 fights) and the F-16 pair wins 57% ±10, so the 1v1 result is mostly the Hard bot flying the F-16 badly.
