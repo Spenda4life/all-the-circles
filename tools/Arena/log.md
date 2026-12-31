@@ -459,3 +459,8 @@ Fresh, G20 / G20-gun: v G20 25.7 / **32.5** (480), G20-stall 40.6 / 46.1, B0 41.
 By hand GunWide 9 and CloseTime 1 (xr-gun0): 34.2 v G20, but G15 92 -> 76 and S9 87 -> 76.
 **No gain, 120 fights each v G20:** the merge plan off, softer, narrower or from the first pass; other angles and ranges for the wide way in (PassAngle 0 or 30, or PassTo 500, 1,000 and 1,300 lose 8 to 24); ThreatWide and ThreatFar (feel their gun from farther off its lead); FireNear, FireNose, FireFast, TurnShare, LooseLock; InFlight 2 or 3 (30 -> 15 and 9); CloseTime 0 (26.8 of 480). GunsD and BotJink numbers do nothing at all with the look ahead on, and FireLock nothing while Reserve is under 1.
 **60 fights mislead:** GunWide 6 showed 22 -> 40 on its first block.
+
+## Generation 21, first round (2026-12-31): nothing taken
+From Y0 (G20 with T14's PassMin). RR and XX, eight phases of 9 minutes in two runs (small and big steps): best +0.9 (RR), +0.2 (XX). That XX won only 39.0 ±4.8 of 400 v G20's: SELF once in 28 foes hides a loss to the newest. That RR 55.8 ±4.6 v G20's, mean over 12 foes 88.8 both.
+G20-gun's XR: 38.5 v G20's rate jet (28.5 for G20's own there), but v S6 46 where G20 has 94 (50 fights): mean over 12 foes 91.6 v 95.2. Not taken.
+T15 (target choice, 2v2): 54.3 v Y0, mean v all level, S4 down 3, the extra kills all nose to nose. Not taken.
