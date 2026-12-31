@@ -429,3 +429,15 @@ B0 14.5 / **30.3**, V1 87 / 95, G19 77 / 95, G18 98 / 100, G17 100 / 98, G15 94 
 V B0 it meets in one circle twice as often (278 -> 543 passes) and comes out ahead in 43 of 100 of them, behind in 20 (31 and 40 before).
 Caution: v B0 42 of its 60 wins still come from SAM sites (27 of 29 before), and 69 of its losses; gun and missile wins 2 -> 16. The rate jet still wins 70.
 2v2, two radius jets v two rate jets, 60 fights each, B0 / merge-xr7: v B0 58 / 60, V1 60 / 60, G19 55 / 57, G18 55 / 61: no harm, no proven gain. The other pairings are B0's.
+
+## Cutting across (bots-merge, 2026-12-31): CutAcross.cs, `Arena behind`
+**Why the radius jet never closed the last 900 m** (`Arena behind A B --jets X`, 80 fights v B0): both turn at about 14 deg/s, the rate jet at 8.5 g and about 325 m/s on a circle of some 1,280 m, the radius jet at 5.3 g and 220 m/s on about 860 m. With its nose on them a slower jet on the same turn rate settles sqrt(1280² - 860²) = 950 m back, however long both like. It was on the burner 97% of that time, so it could not go faster, and it had no missile left in 80 to 90% of it: of 202 fired 152 went at a jet 45 to 90 deg off its tail pulling 8 g and more, and none of those hit.
+**TurnShare (0 = off):** no missile with less lock than their turn would take off it. Alone 22.5 -> 37 to 44 of 60 fights' 100 v B0, but by SAM sites; adds nothing to the cut. Left off.
+**The cut (CutFrom, 0 = off):** behind them and stuck for CutAfter s, outside CutFrom m, they turning at CutPull g or more and CutFast x our speed: straight to where they will be on their circle, CutBack m behind, until CutEnd s before the meeting; then the look ahead again.
+At once and from 4 g (cut-1): v B0 weapons decide 187 of 200, but S6 95 -> 72, S9 86 -> 74, G17 98 -> 87.5: those turn at about 5 g and the chase gives a good missile. Trained 12 minutes (cut-2): it nearly turns the cut off, nothing gained.
+**Taken: CutFrom 650, CutBack 300, CutPull 7, CutAfter 5** (cut-3 = merge-xr7 with it, G20-cut = G20 with it, TXR.CutFrom=0 so team fights are G20's).
+On merge-xr7, before / after, 100 fresh fights each, B0 200: B0 31.8 / **43.8**, V1 98.5 / 96, G19 95 / 96, G18 97.5 / 97.5, G17 100 / 99, G15 94.5 / 92.5, G13n 100 / 100, S6 94 / 93, S9 90.9 / 87.2 (340).
+On G20, 80 to 200 fresh fights each: G20 19.5 / **40.8**, B0 21 / 37.5, V1 81.5 / 82.5, G19 78.8 / 78.1, G18 98.8 / 97.5, G17 100 / 97.5, G15 83.1 / 92.5, G13n 97.5 / 97.5, S9 92 / 88, S6 91.3 / 92.5. Mean 76.3 / 80.4.
+V G20 of 200: its gun and missile wins 6 -> 63, fights settled by SAM sites 121 -> 56. Most of its new missile kills are head on or from the side as they come round, with the tone.
+S9 is the one to watch: -4 both times, each inside the error.
+Unpinned in 2v2 (two radius v two rate, 320 fights): 53.8 / 53.4.
