@@ -573,7 +573,8 @@ namespace AllTheCircles.Gens.P12
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
             if (_pointing && Cfg.Now.PointFire > 0f && me.Lock >= Cfg.Now.PointFire) return true;
-            if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
+            float pile = _team && Cfg.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? Cfg.Now.TeamPile : 1f;
+            if (Eyes.Read(me.Lock, t.Id, me.Missiles, Cfg.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
             if (my.SureShare <= 0f || loose) return true;

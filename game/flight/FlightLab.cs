@@ -65,6 +65,7 @@ namespace AllTheCircles.Game
             layer.AddChild(_dev);
 
             // `godot --path . -- --flight --devmenu` opens on the sliders (for quick checks).
+            _gorge = ShowData = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--gorge") >= 0;
             ResetFlight();
             if (System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--devmenu") >= 0) OpenDev();
             foreach (string a in OS.GetCmdlineUserArgs())
@@ -91,7 +92,19 @@ namespace AllTheCircles.Game
             _view.AddChild(_jet);
         }
 
-        private void ResetFlight() => Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f);
+        private void ResetFlight()
+        {
+            if (!_gorge) { Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f); return; }
+            var river = Terrain.River;
+            int k = 0;
+            while (k < river.Count - 3 && river[k].Position.X < GorgeStartEast) k++;
+            var way = river[k + 2].Position - river[k].Position;
+            Place(new SVec3(river[k].Position.X, river[k].Level + 150f, river[k].Position.Y), SVec3.Normalize(new SVec3(way.X, 0f, way.Y)), 180f, 0f);
+        }
+
+        // `godot --path . -- --flight --gorge` starts over the river in the gorge, heading downstream, with the data (and the frame rate) up.
+        private bool _gorge;
+        private const float GorgeStartEast = -17100f; // m on the map: a fairly straight stretch near the gorge's top
 
         /// <summary>Puts the jet somewhere, trimmed for level flight, with the camera settled behind it.</summary>
         private void Place(SVec3 pos, SVec3 forward, float speed, float bankDegrees)

@@ -502,6 +502,17 @@ What pays for the radius jet is what behind-1 does: get in during the first turn
 - **Y21-far2** (handed to the campaign for generation 21): 17 more minutes of training from Y21-far, G20 x3, S6 x2, S9, G15, G11, P3 as foes. GunFar 1205, GunFade 844, GunWide 20.7, WGun 6.7,
   PlanAhead 9.0; numbers only, 17 of them, TXR pins as in Y21 (60 2v2s identical).
   - V G20's rate jet, 240 fresh fights: 85.0 +-4.5 (Y21 74.4). Behind : side : nose to nose 198:6:0, lost 23:10:3 (Y21 162:13:0, lost 34:13:11). SAM deaths 0:0. On 320 others 86, Y21-far 84.
+  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S3 97 / 90, S8 98 / 92.
+
+## A rate jet that keeps its speed (bots-offense, 2026-12-31): tuned/Y21-rxfast.txt, taken into Y22
+**Why RX lost to Y21-far2's radius jet:** after the first pass it pulls 12 to 15 g, falls from 1.35 to 0.6-0.8 x its best turn speed in 8 s and ends in a slow scissors within 250 m, the radius jet's own game. 14 to 16 of 100, median 73 s.
+Single changes v Y21-far2, 120 fights each (base about 16): WEnergy 3.8 -> 8: 80.8; DarkMost 0 (never past the limiter): 85.8; SpeedWant 1.3 with WSpeed 8: 83.3 but 17 fights ended by SAM sites or the ground; CloseTime 0: 48.3; most others nothing.
+**Taken: 24 RX numbers evolved 24 minutes from WEnergy 6.5** (results/Y21-rxfast.spec). WEnergy 8.75, WThreat 13.3, SpeedWant 1.17, WSpeed 1.3, GunFar 542, PlanWary 1. No new code; TRX pinned (12 of 12 2v2s the same).
+V Y21-far2 95.5 (200), 95.0 (200), 93.3 (120): old 14.3 (120). V G20's radius jet 90.8, 93.0 (200 each), 85.6 (120): old 69.6 (120).
+SAM endings at 0.15, 60 fights each, old / new: mean of 16 older ones 76.8 / **82.2**. Up most: G13n 55.8 / 80.8, G11 52.3 / 73.8, S9 70.3 / 91.9. **Down: G14 63.8 / 38.6, G15 56.2 / 35.8** (120 more on each: G14 57.3 / 46.9, G15 54.0 / 35.8). Both fights last about 10 minutes and end at the SAM sites; new loses 20 to 30 of 60 there.
+(With SAM endings at full worth the same table reads 81.7 / 88.6 over 18, which flatters both.)
+G15 is the gun group: GunFar, GunFade, GunClose, GunWide, WGun back to the old ones gives 91 v 68 (120, SAM endings counted full), but Y21-far2 82 for 95, G13n 74 for 91, G11 67 for 88. GunFar 716 alone: G15 90, Y21-far2 77; 620: 79 and 91.
+
   - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S8 98 / 92. Again with 200 fights each: S9 88 / 77 (missiles), S8 98 / 92, S7 98 / 93, S3 level at 95.5.
   - One more pass aimed at S9's missiles (Y21-far3, 11 minutes, not taken), same fresh fights, far2 / far3: S9 77 / 83 and G20 84 / 88 of 360 each, but S6 94 / 82 of 120, G11 96 / 92, G15 84 / 81.
 
@@ -540,3 +551,13 @@ One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foe
 - **Bar of 35 not met; nothing offered to take.** V all 20 generations, 40 fights each, Y22 / xr2-out2 / xr-out3 (= out2 with GunFar 1320): mean 94.8 / 91.4 / 92.6. S6 95 / 60 / 100, G20 85 / 68 / 84.
   160 fresh fights each, Y22 / xr-out3: v Y22's rate jet 5.0 / 20.6 (median 182 / 315 s, SAM kills 0 / 6), v G20 82.5 / 70.0. More energy buys fights against the fast jet and costs quick kills against the slow ones.
 - Teams: TXR.OutSlow=0 must be pinned with OutSlow, done in xr2-out2 and xr-out3.
+
+- **Reattack.cs (OutSlow, off at 0) is that as a move.** By hand, with the merge plan from the first pass (MergeAfter 0) and no cut across: 30.6, then 19.4 on fresh fights (80 each). Either half alone 15 to 18.
+
+## What the bots do differently in 2v2 and 4v4 (bots-teams, 2026-12-31): Y0-T19, in Y22, and what came before it
+In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
+- **How they come in (generation 20).** Teammates fly side by side, about 1,600 m apart, low (about 500 m up) and without the burner. Radius jets do something else against a team of only rate jets: they come in 3 km high and 3 km off to one side. They know the enemy's jets from the start.
+- **The first pass (generation 20 and 21).** In team fights too, a radius jet now plans its whole merge with a rate jet, the pass and the turn after it, and passes with more room to the side. In generation 21 it does the wide pass only on an enemy that isn't already pointing almost straight at it.
+- **Who to go for (generation 21).** Each jet still picks its own enemy and mostly leaves alone the one its teammate is nearer to. New: it thinks a few seconds ahead against each enemy near it, and goes much more readily for the one that looks easiest, but only if that enemy's nose points away. One that is aiming at it comes first. Radius jets do this in full, rate jets about half as much, which keeps the two jets even.
+- **What that changes in fights.** More kills from behind (507 v 423 in 800 2v2s v generation 21's start). In 2v2 they win about 55 of 100 against it.
+- **What they don't do**, because it lost or gained nothing: both on one enemy, spread wide, drop everything to save the teammate, or drag a chaser past the teammate.
