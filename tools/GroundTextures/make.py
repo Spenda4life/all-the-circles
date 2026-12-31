@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Makes the ground's four detail textures in game/textures/: python3 tools/GroundTextures/make.py [OUT]. Needs numpy, scipy, Pillow.
+"""Makes the ground's five detail textures in game/textures/: python3 tools/GroundTextures/make.py [OUT]. Needs numpy, scipy, Pillow.
 
 Each repeats without a seam. They are drawn as from the air: rock, tree tops, open ground and scree at the size a jet sees
 them. Red and green are the slope (0.5 = flat; x right, y down the picture), blue the height, alpha a tone that varies from
-one stone or tree to the next. The shader picks the colours (game/flight/GroundShader.cs)."""
+one stone or tree to the next. Foam is laid out differently (see foam()). The shader picks the colours (game/flight/GroundShader.cs)."""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -107,6 +107,17 @@ def scree():
     save("scree", h + 0.05 * noise(20, 400, 1), 14, tone + 0.8 * noise(2, 50, 1.2))
 
 
+def foam():
+    # White water, the current running down the picture. Red: broken crests, torn at every size. Green: strings and bubbles between them.
+    torn = noise(3, 500, 1.0, ax=1, ay=1.0) + 0.7 * noise(5, 400, 0.9, ax=1, ay=3)
+    d, _, _ = cells(2600, sx=1.5, sy=1, warp=0.03)
+    d2, _, _ = cells(16000, sx=1.2, sy=1, warp=0.008)
+    lace = np.exp(-(d[..., 1] - d[..., 0]) / 0.13) + 0.6 * np.exp(-(d2[..., 1] - d2[..., 0]) / 0.16)
+    lace = lace * (0.7 + 0.5 * unit(noise(4, 60, 1.0))) + 0.25 * noise(40, 500, 0.6)
+    crest = np.stack([unit(torn), unit(lace), np.zeros((N, N))], -1)
+    Image.fromarray((crest * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, "foam.png"))
+
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../game/textures")
 os.makedirs(OUT, exist_ok=True)
-for make in (rock, forest, open_ground, scree): make()
+for make in (rock, forest, open_ground, scree, foam): make()

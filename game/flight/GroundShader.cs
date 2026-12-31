@@ -86,6 +86,7 @@ uniform sampler2D rock_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D open_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D scree_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D foam_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D waves : filter_linear_mipmap, repeat_enable;
 uniform float ring;        // cells from the middle of a ring of the grid to its edge
 uniform vec2 runway;       // half its length and width
@@ -350,18 +351,22 @@ void fragment() {
         vec2 c = texture(waves, xz / 1900.0 + TIME * vec2(0.001, 0.002)).rg - 0.5;
         float gust = smoothstep(0.35, 0.65, texture(detail, xz / 5200.0 + TIME * 0.0006).r);
         vec2 slope = (a * 0.20 + b * 0.20 * exp(-pixel / 3.0) + c * 0.07) * rip * mix(0.45, 1.0, gust);
-        float white = 0.0;
+        float white = 0.0, froth = 1.0;
         if (stream) {
             // White water: streaks torn along the current where it runs steeply, thicker behind the rocks in its bed.
-            float speed = mix(3.0, 11.0, rapid), bend = (texture(detail, xz / 190.0).r - 0.5) * 0.5;
-            vec2 along = vec2(r.w / 95.0 + bend, r.y / 210.0);
-            float s1 = texture(detail, along * vec2(0.55, 0.60) - vec2(0.0, TIME * speed / 250.0)).r;
-            float s2 = texture(detail, along * vec2(1.70, 1.35) + vec2(0.3, -TIME * speed / 111.0)).r;
-            float s3 = texture(detail, along * vec2(4.30, 3.10) + vec2(0.7, -TIME * speed / 48.0)).r;
-            float bed = texture(detail, along * vec2(0.40, 0.33) + 0.6).r; // stays put: rocks and drops
+            float speed = mix(3.0, 11.0, rapid);
+            vec2 at = vec2(r.w, r.y);
+            float bed = texture(detail, at / vec2(240.0, 640.0) + 0.6).r; // stays put: rocks and drops
             float run = clamp(rapid * 1.6 + (bed - 0.5) * 2.4, 0.0, 1.15) * smoothstep(0.03, 0.25, rapid);
-            float torn = s1 * 0.30 + s2 * 0.38 + s3 * 0.32 * exp(-pixel / 4.0) + 0.16 * (1.0 - exp(-pixel / 4.0));
-            white = run * smoothstep(0.62 - 0.22 * run, 0.80 - 0.12 * run, torn);
+            // Two sheets at different speeds, so the pattern boils instead of sliding by.
+            vec2 f1 = texture(foam_map, (at - vec2(0.0, TIME * speed)) / vec2(170.0, 260.0)).rg;
+            vec2 f2 = texture(foam_map, (at - vec2(0.0, TIME * speed * 0.7)) / vec2(-61.0, 97.0) + 0.4).rg;
+            float s2 = f1.r, s3 = f2.r;
+            float torn = f1.r * 0.55 + f2.r * 0.45, lace = max(f1.g * 0.8, f2.g);
+            float thick = smoothstep(0.66 - 0.26 * run, 0.86 - 0.18 * run, torn);
+            float strings = smoothstep(0.50, 0.95, lace) * smoothstep(0.52 - 0.32 * run, 0.70 - 0.20 * run, torn);
+            white = min(run * 1.2, 1.0) * max(thick * (0.62 + 0.38 * f2.g + 0.3 * (f2.r - 0.5)), 0.6 * strings);
+            froth = clamp(0.55 + (torn - 0.45) * 1.6 + (f2.g - 0.4) * 0.35, 0.35, 1.0); // hollows in it are greyer
             slope += (vec2(s2, s3) - 0.5) * 0.6 * rapid;
         }
         // Where it laps the shore.
@@ -371,7 +376,7 @@ void fragment() {
         vec3 deep = stream ? vec3(0.016, 0.048, 0.050) : vec3(0.008, 0.034, 0.052);
         vec3 body = mix(shallow, deep, 1.0 - exp(-max(depth, 0.0) / (stream ? 2.2 : 7.0)));
         body = mix(vec3(0.17, 0.15, 0.11), body, 1.0 - exp(-max(depth, 0.0) / 0.9));
-        body = mix(body, vec3(0.62, 0.68, 0.70), white);
+        body = mix(body, mix(vec3(0.26, 0.35, 0.37), vec3(0.64, 0.69, 0.70), froth), white);
         vec3 wn = normalize(vec3(-slope.x, 1.0, -slope.y));
 
         // The far shore and the mountains in it: walk along the mirrored view until it runs into the land.

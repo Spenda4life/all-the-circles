@@ -230,7 +230,7 @@ namespace AllTheCircles.Game
             mat.SetShaderParameter("ring", (float)RingCells);
             mat.SetShaderParameter("runway", new Vector2(AirfieldDef.RunwayLength, AirfieldDef.RunwayWidth) / 2f);
             mat.SetShaderParameter("waves", Noise(512, 0.02f, 4, true, 6f));
-            foreach (string name in new[] { "rock", "forest", "open", "scree" }) mat.SetShaderParameter(name + "_map", GD.Load<Texture2D>($"res://game/textures/{name}.png"));
+            foreach (string name in new[] { "rock", "forest", "open", "scree", "foam" }) mat.SetShaderParameter(name + "_map", GD.Load<Texture2D>($"res://game/textures/{name}.png"));
             _groundMaterial = mat;
             _land.Add(mat);
             _ground = new MeshInstance3D { Name = "Ground", Mesh = mesh, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
