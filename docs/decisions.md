@@ -3093,6 +3093,6 @@ Before is 0.9.1 (fixed pull), after has the pull that finds the best held turn. 
 
 **What it gives up.** The yardstick of 2026-12-30 (three spaced missiles kill about 75%, four 80% or more) no longer holds for a pilot who defends well: at about 30 flares each, 120 beat four. Full lock from behind at 0.8 to 2.5 NM, 3 to 4 s apart, kills before -> after, hard turn: one 9 -> 0%, two 40 -> 0%, three 90 -> 0%, four 97 -> 34%. Gentle turn (3 g): 56 -> 1, 84 -> 1, 100 -> 85, 100 -> 100%. Going by g instead of angle of attack, so that a jet that has spent its speed gets less from its flares, did not bring it back, and left slow jets unable to beat a missile with 24.
 
-**Bots** (losses by missile): Hard 1v1 21 -> 6% (150 matches), Hard 2v2 55 -> 20% (40), Medium 1v1 72 -> 65% (80; a missile's kills 65 -> 31%). No bot numbers were changed.
+**Bots** (losses by missile): Hard 1v1 21 -> 6% (150 matches), Hard 2v2 55 -> 20% (40), Medium 1v1 72 -> 65% (80; a missile's kills 65 -> 31%). No bot numbers were changed. **2v2 leans further to the rate jets**: `balance 200`, Hard, the rate pair wins 77 ±6 -> 85 ±5% (goal 50), 1v1 53 ±7 -> 64 ±7%; the shares of position gained hardly move. With fewer missile kills, more is left to the gun.
 
 Protocol 76, replay version 58.
