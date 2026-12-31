@@ -336,11 +336,11 @@ namespace AllTheCircles.Tests
         [Test]
         public void ALittleStickIsNoFullTurnForFlares([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
-            float Pull(bool hold, float pitch, bool tap)
+            float Pull(bool hold, float pitch, bool tap, float roll = 0f)
             {
                 var w = new World(1);
                 T.Park(w, 0);
-                var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f, Pitch = pitch, HoldTurn = hold } };
+                var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f, Pitch = pitch, Roll = roll, HoldTurn = hold } };
                 var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 130f, pilot);
                 T.Run(w, tap ? 0.2f : 1f);
                 if (tap) { pilot.Input.Pitch = 0f; T.Run(w, 6f); }
@@ -349,6 +349,7 @@ namespace AllTheCircles.Tests
             Assert.That(Pull(true, 0.3f, true), Is.EqualTo(Pull(false, 0.3f, true)).Within(0.02f), "hands off after a tap");
             Assert.That(Pull(true, 0.25f, false), Is.LessThan(Pull(false, 0.25f, false) + 0.1f), "a quarter of the stick");
             Assert.That(Pull(true, 1f, false), Is.EqualTo(Pull(false, 1f, false)).Within(0.06f), "all of it");
+            Assert.That(Pull(true, 0.71f, false, 0.71f), Is.GreaterThan(Pull(false, 0.71f, false, 0.71f) - 0.1f), "a round stick all the way into the corner");
         }
 
         /// <summary>Owner, 2026-12-30: the build-up belongs to the hold. A second off the button starts it over; a slip of the finger does not.</summary>
