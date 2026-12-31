@@ -1,0 +1,5 @@
+W0-T10 = W0 with T10's TRX and TXR (tools/Arena/tlayer.sh, W0's own dodge numbers kept). Merged base d7959592, lock tone rule on.
+v W0 2v2 61.0 +-3.5 of 600 (660000), 10:10, ground 2:6, SAM 5:15, teammates 0:0, kills behind 446:348 side 262:164 nose to nose 56:46
+Rate pair in own seats: W0 48.0 +-6.9, W0-T10 66.0 +-6.6 of 200 (662000)
+W0 v V1 in 2v2 is exactly 50 of 400: W0's team fights are V1's
+Not checked here: 4v4 and every generation on this rule (on V1: 4v4 56.8 +-4.4, mean of 19 generations 74.0 v 73.1)
