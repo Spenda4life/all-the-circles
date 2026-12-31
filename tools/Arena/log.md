@@ -635,3 +635,6 @@ With ThreatFar 0 their gun counts from RX's own GunFar, now 542 m. **Counting it
 ## 2026-12-31 19:30 UTC: G21 is on main (PR 328, 7f947af)
 Rate 21 (RX) and Radius 21 (XR), teams tuned for the goals. V G20 1v1 63.6 ±1.8 of 3,024, 2v2 56.4 ±3.1 of 1,008, 4v4 53.2 ±4.0 of 600; v all 20 earlier: 1v1 86 (G20 85), 2v2 71 (G20 72). Harness 2v2 56 / 58 / 41, 1v1 49. Faults: 1v1s take 5 minutes after the pass, the radius jet's early kill is gone (5 of 1,000 inside 30 s, 246 before), head-on gun kills in 2v2 28% (15).
 C1 on the drag trial: RX of Y22-two2, XR of d-mix2, teams of Y22-T21-drag: harness 2v2 69 / 65 / 33 of 300, 1v1 55 / 34 / 21.
+
+## 2026-12-31 20:00 UTC: the proposed jets (branch balance-jets: fast-turn drag, radius wing +10%)
+XR from drag-C1, 22 min (jets-C2.txt): 68 v C1's rate jet (C1 51), 67 v G20 (52), 82 v G21 (79), 76 v Y22-T21-drag (80); 120 fights each. RX 22 min against it, step 0.09, five rounds: 59 v 64 for its start over ten foes (32 fights each), dropped. C1's RX wins about 30 against the new XR there.
