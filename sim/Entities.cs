@@ -56,6 +56,8 @@ namespace AllTheCircles.Sim
         public int LeaderId = -1;
 
         /// <summary>The physics. Everything about where the jet is and how it moves is read from here.</summary>
+        /// <summary>What a bot in this seat flies through; idle under a person.</summary>
+        public readonly BotHands Hands = new BotHands();
         public readonly FlightBody Body = new FlightBody { Frame = FlightDefaults.Frame, Fbw = FlightDefaults.Fbw };
         /// <summary>Tests only: a jet that hangs still and is never stepped.</summary>
         public bool Frozen;
@@ -210,6 +212,7 @@ namespace AllTheCircles.Sim
             LockTargetId = -1;
             Lock = LockProgress = 0f;
             Input = default;
+            Hands.Reset();
             Body.Reset(position, forward, speed);
             UpdateStores(); // after Reset, as World.Spawn does
             Acceleration = Vector3.Zero;
