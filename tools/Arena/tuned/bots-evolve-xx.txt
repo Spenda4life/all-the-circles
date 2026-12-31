@@ -1,4 +1,4 @@
-# C1 + xx-m6 in 1v1 + its missile and flare numbers for radius pairs in teams
+# xx-t1 + rate pairs in teams with their 1v1 missile and flare numbers (no TRR.Rate / TRR.Radius lines)
 BotAvoidMiss=21
 BotAvoidTime=0.76
 BotShotSlow=0.32630718
@@ -340,31 +340,6 @@ TRR.PlanRange=4086.979
 TRR.PlanShot=10.894066
 TRR.PlanWary=0.22776659
 TRR.PullRolling=0.25954542
-TRR.Rate.AlertLock=1000
-TRR.Rate.BreakNose=0
-TRR.Rate.BreakRange=4000
-TRR.Rate.BreakTime=8
-TRR.Rate.DrawLock=200
-TRR.Rate.FightOn=1
-TRR.Rate.FireAspect=180
-TRR.Rate.FireFar=2500
-TRR.Rate.FireLock=35
-TRR.Rate.FlareFirst=2
-TRR.Rate.FlareMargin=2.5
-TRR.Rate.FlareOver=2
-TRR.Rate.FlareOverSpeed=0.6
-TRR.Rate.InFlight=2
-TRR.Rate.LateNose=0.7
-TRR.Rate.LateTime=1.3
-TRR.Rate.LooseLock=20
-TRR.Rate.PointBlank=1250
-TRR.Rate.PointLock=10
-TRR.Rate.PreKeep=20
-TRR.Rate.PreLock=8
-TRR.Rate.PreRange=2000
-TRR.Rate.QuickTime=0
-TRR.Rate.Reserve=0
-TRR.Rate.SalvoGap=0.5
 TRR.RollGain=2.3148775
 TRR.RoomTime=3.1587842
 TRR.SamShy=0

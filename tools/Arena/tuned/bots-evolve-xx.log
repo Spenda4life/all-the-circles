@@ -80,3 +80,5 @@
 00:43 XR note: stopped at round 11, C1 has a new XR. On to TXX from C1 + xx-m6
 00:48 TXX xx-t1 = C1 + xx-m6's XX, and its missile and flare numbers for teams too (every TXX.Radius line gone): 2v2 v C1 65.4 +-4.8 of 400, v G18 64.9 +-5.1 of 400 (C1 53.0 on the same seeds); 4v4 v C1 65.0 +-10, v G18 66.9 +-10.4 of 80
 00:48 TXX xx-t1 / C1 in 2v2, 80 each: S5 91/91, S9 96/89, G13n 91/93, G16 61/56, L2 52/43; itself 6 collisions in 120 fights. All of the 1v1 numbers in teams (no TXX at all): 58.4 v C1, 60.4 v G18
+00:56 TRR xx-t2 = xx-t1 without the TRR.Rate / TRR.Radius lines (rate pairs use their 1v1 missile numbers in teams): 2v2 v xx-t1 53.1 +-3.7 of 600, v G18 60.5 +-3.8 of 600 (xx-t1 = C1's TRR 50.2 on the same seeds). THIS IS THE ONE TO TAKE
+00:56 the same cut in TRX (48.5 v xx-t1, 48.5 v G18 where C1's gets 50.5) and TXR (45.5 v xx-t1, 58.5 v G18 where C1's gets 50.5), 200 each: not taken. No TRR lines at all: 50.5 of 400, no gain
