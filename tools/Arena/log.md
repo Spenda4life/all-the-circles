@@ -638,3 +638,8 @@ C1 on the drag trial: RX of Y22-two2, XR of d-mix2, teams of Y22-T21-drag: harne
 
 ## 2026-12-31 20:00 UTC: the proposed jets (branch balance-jets: fast-turn drag, radius wing +10%)
 XR from drag-C1, 22 min (jets-C2.txt): 68 v C1's rate jet (C1 51), 67 v G20 (52), 82 v G21 (79), 76 v Y22-T21-drag (80); 120 fights each. RX 22 min against it, step 0.09, five rounds: 59 v 64 for its start over ten foes (32 fights each), dropped. C1's RX wins about 30 against the new XR there.
+
+## 2026-12-31 21:00 UTC: training on hold; Rate 22
+Michael (20:11 UTC): no more bot evolution until the jets' characteristics are changed; the stronger rate pair is not to be held back (20:16). R22.txt = G21 with Y22-T22's TRX: v G21 2v2 57.6 ±3.1 of 1,008, 4v4 51.8 ±4.0 of 600; v G20 2v2 61.3 ±4.3 of 504. Harness 2v2 73 / 58 / 36, 1v1 49, head-on gun kills 9% (28).
+Rounds on the proposed jets that gave nothing: RX 22 min (59 v 64), XX 21 min (47 v 68 for its start over 7 foes, 80 fights each). RX second round stopped by the hold at round 4.
+To start again: R22.txt for main's jets, jets-C2.txt for balance-jets; retrain RX, XR, TRX, TXR first, on the new jets.
