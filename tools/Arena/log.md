@@ -490,4 +490,5 @@ Taken out of behind-1 one at a time (480 each, 69.4 whole): WZone 0 59.1; PlanWa
 - **Y21-far2** (handed to the campaign for generation 21): 17 more minutes of training from Y21-far, G20 x3, S6 x2, S9, G15, G11, P3 as foes. GunFar 1205, GunFade 844, GunWide 20.7, WGun 6.7,
   PlanAhead 9.0; numbers only, 17 of them, TXR pins as in Y21 (60 2v2s identical).
   - V G20's rate jet, 240 fresh fights: 85.0 +-4.5 (Y21 74.4). Behind : side : nose to nose 198:6:0, lost 23:10:3 (Y21 162:13:0, lost 34:13:11). SAM deaths 0:0. On 320 others 86, Y21-far 84.
-  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S3 97 / 90, S8 98 / 92.
+  - V all 19 older generations, 120 fights each, G20 / Y21-far2: mean 94.6 / 95.2. S6 87.5 / 98.3, P3 90 / 99, G19 89 / 99; lower v S9 86 / 79, S7 95 / 89, S8 98 / 92. Again with 200 fights each: S9 88 / 77 (missiles), S8 98 / 92, S7 98 / 93, S3 level at 95.5.
+  - One more pass aimed at S9's missiles (Y21-far3, 11 minutes, not taken), same fresh fights, far2 / far3: S9 77 / 83 and G20 84 / 88 of 360 each, but S6 94 / 82 of 120, G11 96 / 92, G15 84 / 81.
