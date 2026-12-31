@@ -1,0 +1,99 @@
+# Second round from Y0: target choice that doesn't lead into nose to nose passes (build v48; new in Team.cs: TeamChooseRear, TeamTail)
+Screen v Y0, 260 each (960000), kills behind: TeamChoose 8 Rear 1 56.7 167:148; 16 Rear 1 58.3 175:151; TeamTail 1 55.6 157:151, 3 52.7 140:166; TeamChoose 0 TeamTail 3 54.4 160:133; T15 with Rear 1 53.7 168:142; T15 with TeamTail 2 53.8 140:173
+500 each (965000): 8r 49.7 298:281; 16r 52.8 292:288; 30r 54.7 309:312; 16r with TeamTail 1 50.5 275:337
+600 each (975000): T16 (8 numbers evolved, 23 min) 53.1 345:391; 20r 51.1 375:376; 30r 52.8 367:378
+round   1    1.8 min  mean  56.2%  best half  62.0%  step 0.122  (840 fights)
+round   2    3.6 min  mean  67.8%  best half  69.8%  step 0.105  (840 fights)
+round   3    5.4 min  mean  64.6%  best half  69.4%  step 0.096  (840 fights)
+round   4    7.1 min  mean  64.8%  best half  69.4%  step 0.092  (840 fights)
+round   5    9.0 min  mean  58.6%  best half  63.6%  step 0.090  (840 fights)
+round   6   10.8 min  mean  59.8%  best half  62.4%  step 0.087  (840 fights)
+round   7   12.3 min  mean  62.6%  best half  66.4%  step 0.087  (840 fights)
+round   8   13.9 min  mean  69.9%  best half  73.4%  step 0.088  (840 fights)
+round   9   15.6 min  mean  66.8%  best half  70.8%  step 0.089  (840 fights)
+round  10   17.2 min  mean  64.1%  best half  68.3%  step 0.087  (840 fights)
+round  11   18.8 min  mean  58.9%  best half  61.4%  step 0.084  (840 fights)
+round  12   20.4 min  mean  61.1%  best half  65.5%  step 0.083  (840 fights)
+round  13   21.9 min  mean  61.6%  best half  66.2%  step 0.076  (840 fights)
+round  14   23.6 min  mean  64.1%  best half  67.7%  step 0.067  (840 fights)
+every generation, 150 each (990000): Y0 16r 30r
+Gen1 91.3 93.3 92.0
+P3 88.7 84.7 82.7
+S3 86.0 90.7 78.0
+S4 92.7 84.7 82.0
+S5 89.0 85.7 81.3
+S6 81.3 76.7 77.3
+S7 86.7 86.0 88.0
+S8 89.3 86.7 83.3
+S9 80.0 83.3 82.0
+S10 72.3 75.3 76.0
+G11 69.7 73.0 58.0
+G12 65.3 65.7 62.7
+G13n 61.0 69.0 65.3
+G14 61.0 69.0 64.7
+G15 59.7 57.0 60.7
+G16 49.7 58.0 57.7
+G17 48.0 57.0 59.3
+G18 50.7 54.3 51.0
+G19 59.0 59.3 63.0
+G20 54.3 51.0 52.3
+done
+16r (c16r):
+P12@c16r v P12@Y0, 2v2:  51.8 ±3.4 % of 800
+   kills from behind 452:466  side 296:245  nose to nose 182:137
+   % of the time within 3 km offensive:defensive 10:11
+S4 Y0 92.8 ±2.4 c16r 87.8 ±2.7
+S6 Y0 83.1 ±3.3 c16r 81.6 ±3.2
+P3 Y0 90.1 ±2.6 c16r 86.2 ±3.0
+pair 42.0 ±5.5
+P12@c16r v P12@Y0, 4v4:  50.6 ±4.7 % of 400
+   kills from behind 668:672  side 310:263  nose to nose 92:90
+   % of the time within 3 km offensive:defensive 17:17
+done
+against the loss to S4 (1011000; 500 each) and v Y0 (1020000; 400 each): 12 Rear .6 88.6 55.3; 16 Rear .75 86.7 52.9; T17 = 16r with TeamThreat .02 88.1 59.0 264:232
+fresh: v S4 (1030000, 500) Y0 93.5 T17 91.2, with TeamStick .7 91.0; v Y0 (1031000, 800) T17 51.9 +-3.3 483:462 side 305:230 nose to nose 128:149 SAM 7:3 ground 3:7 off:def 10:10, with TeamStick .7 52.4 461:443
+every generation, 250 each (1040000): Y0 T17
+Gen1 95.2 95.6
+P3 90.4 89.8
+S3 90.8 85.4
+S4 92.8 89.6
+S5 88.4 84.0
+S6 86.0 81.6
+S7 87.6 93.6
+S8 85.2 89.4
+S9 79.6 78.4
+S10 75.0 79.8
+G11 68.8 75.0
+G12 63.0 68.8
+G13n 61.2 64.4
+G14 66.4 66.8
+G15 54.2 60.6
+G16 54.6 62.4
+G17 54.0 57.4
+G18 55.2 57.2
+G19 59.4 61.2
+G20 52.0 51.2
+pair Y0 52.0 ±4.9
+again, 220 each (1080000): Y0 T17
+Gen1 95.0 94.1
+P3 91.4 84.1
+S3 88.9 87.3
+S4 95.0 90.5
+S5 89.1 88.2
+S6 78.2 83.6
+S7 86.4 90.7
+S8 85.9 91.6
+S9 72.0 75.5
+S10 76.6 77.5
+G11 71.4 75.2
+G12 66.4 65.7
+G13n 59.3 70.2
+G14 58.9 64.8
+G15 55.7 59.5
+G16 57.5 58.4
+G17 47.7 58.0
+G18 44.5 57.7
+G19 61.1 62.3
+G20 49.5 51.6
+done
+radius pair v rate pair, own numbers in every seat, 400 (1070000): Y0 52.0 +-4.9, T17 40.6 +-4.8
