@@ -82,6 +82,7 @@ using AllTheCircles.Sim.Flight;
 //   ... -- balance 1000 [medium] [--out x.md]  the balance benchmark: wins, position gained, energy spent, in 2v2 and 1v1 (BalanceRun.cs)
 
 if (args.Length > 5 && args[0] == "rules") return RulesRun.Run(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), args[5]);
+if (args.Length > 0 && args[0] == "circles") return CircleRun.Run(args);
 var argList = args.ToList();
 int compareAt = argList.IndexOf("--compare");
 if (compareAt >= 0)

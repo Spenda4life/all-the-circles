@@ -9,6 +9,7 @@ namespace AllTheCircles.Sim
         public static float NoseTone = 0f;     // deg: no missile lock builds from nearer the target's nose than this
         public static float StartAltitude = 2438f;
         public static float StartSpacing = 300f;
+        public static float Air = 1f;          // x the air's density everywhere
         public static float SamClock = 1f;     // x every time on the SAM sites' clock
         static readonly System.Reflection.FieldInfo[] F = typeof(RuleProbe).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
         static readonly float[] D = System.Array.ConvertAll(F, f => (float)f.GetValue(null));

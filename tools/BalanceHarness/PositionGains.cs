@@ -14,7 +14,7 @@ sealed class PositionGains
     const int Hold = 4;
 
     /// <summary>A jet became offensive. Kind: 1 two-circle, -1 one-circle, 0 not both turning. Overturn: it was the defensive one before.</summary>
-    public readonly record struct Gain(int Jet, int Kind, bool Overturn);
+    public readonly record struct Gain(int Jet, int Kind, bool Overturn, int Sum = 0, int Turns = 0, int All = 0, int From = 0);
 
     public readonly List<Gain> Gains = new List<Gain>();
     /// <summary>For each gain, how much of the next 10 s the jet stayed that far ahead, s; 10 when it killed its enemy meanwhile.</summary>
@@ -25,7 +25,7 @@ sealed class PositionGains
     /// <summary>The way the two were turning at each reading since neither was ahead: how the lead now being built was won.</summary>
     readonly List<int> _rise = new List<int>();
     float _next, _wasLead, _now;
-    int _state, _last, _candidate, _held, _riseSum, _riseTurns;
+    int _from, _state, _last, _candidate, _held, _riseSum, _riseTurns;
 
     public void Tick(float time, Aircraft[] jet)
     {
@@ -51,14 +51,14 @@ sealed class PositionGains
     /// <param name="lead">Jet 0's lead over jet 1, deg.</param>
     void Read(float lead, float off0, float off1, bool near, int kind)
     {
-        if (lead * _wasLead <= 0f) _rise.Clear(); // the lead changed hands: a new rise starts
+        if (lead * _wasLead <= 0f) { _rise.Clear(); _from = (int)(off0 + off1); } // the lead changed hands: a new rise starts
         _wasLead = lead;
         _rise.Add(kind);
         int now = near && lead >= Ahead && off0 <= NoseOn ? 1 : near && lead <= -Ahead && off1 <= NoseOn ? -1 : 0;
         if (now == 0 || now != _candidate) { _candidate = now; _held = 0; _riseSum = _riseTurns = 0; if (now != 0) foreach (int k in _rise) { _riseSum += k; _riseTurns += Math.Abs(k); } }
         if (now != 0 && ++_held >= Hold && now != _state)
         {
-            Gains.Add(new Gain(now > 0 ? 0 : 1, _riseTurns < 2 ? 0 : Math.Sign(_riseSum), _last == -now));
+            Gains.Add(new Gain(now > 0 ? 0 : 1, _riseTurns < 2 ? 0 : Math.Sign(_riseSum), _last == -now, _riseSum, _riseTurns, _rise.Count, _from));
             Held.Add(0f); _at.Add(_now);
             _state = _last = now;
         }

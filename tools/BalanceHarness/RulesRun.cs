@@ -14,7 +14,7 @@ using AllTheCircles.Sim.Net;
 static class RulesRun
 {
     static readonly CultureInfo C = CultureInfo.InvariantCulture;
-    sealed class M { public int Winner; public float Pass = -1f, Length; public int[] Jet, Team; public StringBuilder G = new(), K = new(); public int[,] By = new int[2, 2]; public int[] Turn = new int[3]; public float[] Spd = new float[2]; public int SpdN; public int HeadOn, GunK, MisK, SamK, Other, Launch; }
+    sealed class M { public int Winner; public float Pass = -1f, Length; public int[] Jet, Team; public StringBuilder G = new(), K = new(), T = new(); public int[,] By = new int[2, 2]; public int[] Turn = new int[3]; public float[] Spd = new float[2]; public int SpdN; public int HeadOn, GunK, MisK, SamK, Other, Launch; }
 
     public static int Run(string file, int n2, int n1, int first, string dir)
     {
@@ -43,8 +43,9 @@ static class RulesRun
                 if (n == 0) continue;
                 var ms = Fly(size, n, first);
                 sb.AppendLine(Line(name, size, ms));
-                File.WriteAllText($"{dir}/{name}.{size}.gains.csv", "fight,by,on,byjet,onjet,kind,over,t,range,byspd,onspd,alive,winner\n" + string.Concat(ms.Select(m => m.G)));
+                File.WriteAllText($"{dir}/{name}.{size}.gains.csv", "fight,by,on,byjet,onjet,kind,over,t,range,byspd,onspd,alive,winner,sum,turns,all,from\n" + string.Concat(ms.Select(m => m.G)));
                 File.WriteAllText($"{dir}/{name}.{size}.kills.csv", "fight,by,on,byjet,onjet,how,aspect,t,range\n" + string.Concat(ms.Select(m => m.K)));
+                if (Environment.GetEnvironmentVariable("TURNS") != null) File.WriteAllText($"{dir}/{name}.{size}.turns.csv", "fight,r,q,t,kind,range,rr,qr,rv,qv,ry,qy,rover,qover,rburn,qburn,roff,qoff\n" + string.Concat(ms.Select(m => m.T)));
                 File.WriteAllText($"{dir}/{name}.{size}.fights.csv", "winnerjet,pass,length\n" + string.Concat(ms.Select(m => string.Create(C, $"{(m.Winner < 0 ? -1 : m.Jet[Array.IndexOf(m.Team, m.Winner)])},{m.Pass:0.0},{m.Length:0.0}\n"))));
             }
             File.WriteAllText($"{dir}/{name}.txt", sb.ToString());
@@ -117,6 +118,12 @@ static class RulesRun
                     float a = Yaw(p[0]), b = Yaw(p[1]);
                     m.Turn[Math.Abs(a) < 4f || Math.Abs(b) < 4f ? 1 : a > 0f == b > 0f ? 2 : 0]++;
                     m.Spd[Jet(p[0])] += p[0].Velocity.Length(); m.Spd[Jet(p[1])] += p[1].Velocity.Length(); m.SpdN++;
+                    if (Environment.GetEnvironmentVariable("TURNS") != null)
+                    {
+                        Aircraft r = Jet(p[0]) == 0 ? p[0] : p[1], q = r == p[0] ? p[1] : p[0];
+                        float Rate(Aircraft j) => (j.Acceleration - Vector3.Dot(j.Acceleration, j.Forward) * j.Forward).Length() / Math.Max(j.Velocity.Length(), 1f) * SimMath.Rad2Deg;
+                        m.T.Append(C, $"{fight},{r.Id},{q.Id},{w.Time - m.Pass:0.0},{(Math.Abs(a) < 4f || Math.Abs(b) < 4f ? 0 : a > 0f == b > 0f ? 1 : -1)},{gap.Length():0},{Rate(r):0.0},{Rate(q):0.0},{r.Velocity.Length():0},{q.Velocity.Length():0},{r.Position.Y:0},{q.Position.Y:0},{(r.Input.OverPull ? 1 : 0)},{(q.Input.OverPull ? 1 : 0)},{(r.Body.Burner ? 1 : 0)},{(q.Body.Burner ? 1 : 0)},{SimMath.Angle(r.Forward, q.Position - r.Position) * SimMath.Rad2Deg:0},{SimMath.Angle(q.Forward, r.Position - q.Position) * SimMath.Rad2Deg:0}\n");
+                    }
                 }
                 int had = pairs[k].Position.Gains.Count;
                 pairs[k].Position.Tick(w.Time, p);
@@ -124,7 +131,7 @@ static class RulesRun
                 var g = pairs[k].Position.Gains[^1];
                 Aircraft by = p[g.Jet], on = p[1 - g.Jet];
                 if (g.Kind != 0) m.By[Jet(by), g.Kind > 0 ? 0 : 1]++;
-                m.G.Append(C, $"{fight},{by.Id},{on.Id},{Jet(by)},{Jet(on)},{g.Kind},{(g.Overturn ? 1 : 0)},{w.Time - m.Pass:0.0},{gap.Length():0},{by.Velocity.Length():0},{on.Velocity.Length():0},{jets.Count(j => j.Alive)},{on.Kills}\n");
+                m.G.Append(C, $"{fight},{by.Id},{on.Id},{Jet(by)},{Jet(on)},{g.Kind},{(g.Overturn ? 1 : 0)},{w.Time - m.Pass:0.0},{gap.Length():0},{by.Velocity.Length():0},{on.Velocity.Length():0},{jets.Count(j => j.Alive)},{on.Kills},{g.Sum},{g.Turns},{g.All},{g.From}\n");
             }
         }
         m.Winner = w.Winner; m.Length = w.Time;
