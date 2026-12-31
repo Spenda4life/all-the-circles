@@ -241,17 +241,20 @@ namespace AllTheCircles.Gens.P12
             _ahead.Others = _ahead.Mates = 0;
             _ahead.Busy = 0f;
             var c = Cfg.Now;
+            _ahead.Help = c.TeamHelp;
             if (!_team) return;
-            if (c.TeamHelp > 0f || c.TeamBusy > 0f)
+            if (c.TeamHelp > 0f || c.TeamBusy > 0f || c.TeamHome > 0f)
             {
                 float mine = SimMath.Angle(target.Forward, me.Position - target.Position);
+                bool chased = c.TeamHome > 0f && mine < 1f && SimMath.Angle(me.Forward, target.Position - me.Position) > 1.6f;
+                if (chased) _ahead.Help = c.TeamHome;
                 foreach (var m in w.Aircraft)
                 {
                     if (!m.Alive || m.Team != me.Team || m == me) continue;
                     Vector3 to = m.Position - target.Position;
                     if (to.Length() > 4000f) continue;
                     if (SimMath.Angle(target.Forward, to) < Math.Min(mine, 1f)) _ahead.Busy = c.TeamBusy;
-                    if (c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
+                    if (chased || c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
                 }
             }
             if (c.TeamSee <= 0f) return;
@@ -287,7 +290,7 @@ namespace AllTheCircles.Gens.P12
         private readonly Ghost[,] _otherPaths = new Ghost[MostOthers, 64], _matePaths = new Ghost[MostOthers, 64];
         /// <summary>Teammates on the same enemy, and how far (0 to 1) to believe that enemy is minding one of them, not us.</summary>
         public int Mates;
-        public float Busy;
+        public float Busy, Help;
         private readonly Ghost[] _mates = new Ghost[MostOthers];
 
         public void AddMate(in Ghost g) { if (Mates < MostOthers) _mates[Mates++] = g; }
@@ -327,7 +330,7 @@ namespace AllTheCircles.Gens.P12
                 if (d < 1500f) v += _k.Gun * Gun(m, foe, nose, d, c);
                 v += _k.Lock * Lock(Quick.Acos(Vector3.Dot(nose, to) / d), Quick.Acos(-Vector3.Dot(foe.Nose, to) / d));
             }
-            return v * c.TeamHelp;
+            return v * Help;
         }
 
         /// <summary>What a moment is worth against the others: their guns and seekers on us, and ours on them.</summary>
@@ -383,6 +386,7 @@ namespace AllTheCircles.Gens.P12
         public float TeamWary = 0f;          // x WAngle: their noses toward us
         public float TeamGunned = 1f, TeamLocked = 1f; // x WThreat: their guns on us; x a fifth of it: their seekers
         public float TeamPrey = 0f;          // x WGun, WLock: ours on them
+        public float TeamHome = 0f;          // TeamHelp's while this one is on our tail, with any teammate within 4 km: drag it past their nose (0: off)
         public float TeamHelp = 0f;          // x WGun, WLock: a teammate's gun and seeker on the one we both fight, as our move turns it
         public float TeamChoose = 0f;        // go for the one the next seconds look best against
         public float TeamBusy = 0f;          // 0 to 1: how far to take an enemy with its nose on a teammate as not minding us

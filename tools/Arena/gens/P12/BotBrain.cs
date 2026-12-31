@@ -197,6 +197,7 @@ namespace AllTheCircles.Gens.P12
             if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
+            if (mine || _cutFoe == who.Id) _cutFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
