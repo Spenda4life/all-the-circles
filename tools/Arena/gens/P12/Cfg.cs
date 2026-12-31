@@ -306,12 +306,12 @@ namespace AllTheCircles.Gens.P12
             return new BotBrain(seed, all);
         }
 
-        private const string TailKey = "Tail.";
+        private const string TailKey = "Tail.", FastKey = "Fast.";
         /// <summary>A set's own numbers, and those for an enemy on the tail.</summary>
-        private static (AllTheCircles.Arena.Settings, AllTheCircles.Arena.Settings) Split(AllTheCircles.Arena.Settings s)
+        private static (AllTheCircles.Arena.Settings, AllTheCircles.Arena.Settings) Split(AllTheCircles.Arena.Settings s, string key = TailKey)
         {
             var a = new AllTheCircles.Arena.Settings(); var b = new AllTheCircles.Arena.Settings();
-            foreach (var (k, v) in s.Values) if (k.StartsWith(TailKey, System.StringComparison.Ordinal)) b.Values[k[TailKey.Length..]] = v; else a.Values[k] = v;
+            foreach (var (k, v) in s.Values) if (k.StartsWith(key, System.StringComparison.Ordinal)) b.Values[k[key.Length..]] = v; else a.Values[k] = v;
             return (a, b);
         }
         private static AllTheCircles.Arena.Settings Both(AllTheCircles.Arena.Settings under, AllTheCircles.Arena.Settings over)
@@ -323,11 +323,14 @@ namespace AllTheCircles.Gens.P12
         }
         private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings tails)
         {
-            var (own, tail) = Split(s);
-            under = under.Copy(); under.Tail = null;
+            var (slow, fast) = Split(s, FastKey);
+            var (own, tail) = Split(slow);
+            under = under.Copy(); under.Tail = under.Fast = null;
             var c = own.Fill(under);
             tail = Both(tails, tail);
-            if (tail.Values.Count > 0) c.Tail = tail.Fill(c.Copy());
+            var plain = c.Copy();
+            if (tail.Values.Count > 0) c.Tail = tail.Fill(plain.Copy());
+            if (fast.Values.Count > 0) c.Fast = fast.Fill(plain);
             return c;
         }
     }
