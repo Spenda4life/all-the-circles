@@ -132,7 +132,8 @@ namespace AllTheCircles.Gens.P12
             k *= SimMath.Lerp(1f, c.TeamRear, off / MathF.PI);
             if (off < 0.5f && toMe.Length() < c.TeamThreatRange) k *= c.TeamThreat;
             k *= SimMath.Lerp(c.TeamHurt, 1f, SimMath.Clamp01(t.Health / 100f));
-            if (c.TeamChoose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-c.TeamChoose * Prospect(w, me, t));
+            if (c.TeamChoose > 0f && Vector3.Distance(me.Position, t.Position) < 5000f) k *= MathF.Exp(-c.TeamChoose * SimMath.Lerp(1f, SimMath.Clamp01((off - 0.5f) / 1.5f), c.TeamChooseRear) * Prospect(w, me, t));
+            if (c.TeamTail > 0f) k *= MathF.Exp(-c.TeamTail * (off - SimMath.Angle(me.Forward, t.Position - me.Position)) / MathF.PI);
             return k;
         }
 
@@ -389,6 +390,8 @@ namespace AllTheCircles.Gens.P12
         public float TeamHome = 0f;          // TeamHelp's while this one is on our tail, with any teammate within 4 km: drag it past their nose (0: off)
         public float TeamHelp = 0f;          // x WGun, WLock: a teammate's gun and seeker on the one we both fight, as our move turns it
         public float TeamChoose = 0f;        // go for the one the next seconds look best against
+        public float TeamChooseRear = 0f;    // 0 to 1: how far TeamChoose only counts for one whose nose is off us (from 30 deg, in full from 115)
+        public float TeamTail = 0f;          // go for the one whose tail we are nearest: its nose off us, ours on it
         public float TeamBusy = 0f;          // 0 to 1: how far to take an enemy with its nose on a teammate as not minding us
     }
 }
