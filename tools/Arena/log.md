@@ -335,3 +335,7 @@ Going wide itself on these rules (PassAngle 55 in L2, 0 in brackets), same fight
   This / C2, 120 each: G18 77 / 80, S4 81 / 75, S10 89 / 85, N0 78 / 78. The ground settings alone, v M5: 52.2 ±1.7 of 600, ground losses 1:7.
   RX and XR: nothing in wins on C1 (400 each: 46.5 v 47.0, 53.5 v 53.0), so left as they are. TRR 2v2: 53.8 ±4.8 of 200 v M5, 49.8 ±3.7 of 300 v C1, ground losses 2:10 over both. TXX: nothing.
   A second RR phase from newguns-rr2 (16 min): 52.4 ±3.8 of 600: dropped.
+- **TRR for generation 19: tuned/newguns-t2.txt** = newguns-c2 with TRR made anew: RR's own 1v1 lines copied to the T layer (59.3 ±4.7 v G18 in 2v2 where C2's TRR gets 52.8 ±4.7, 400 matches, collisions 9 for 20), then 21 minutes of rr-ground.axes in 2v2
+  against G18 (twice), C2, G17, G16, G15, G13n, S10, S9, S6. 2v2, all rate jets, 400 fresh matches each (blocks 4,220,000 up): v G18 64.4 ±4.6, v newguns-c2 59.8 ±4.5; 4v4, 100 each: v G18 61 ±10, v newguns-c2 69 ±7.
+  Against itself 2v2, 200: 4 collisions a side, 2 jets into the ground. 1v1 and the other layers untouched.
+  A lead, not proven (120 matches each, v G18, without the T layer / with it): TXX 55 / 47, TXR 58 / 46, TRX 50 / 56 (+-9). So the 1v1 lines may be the better start in TXX and TXR too.
