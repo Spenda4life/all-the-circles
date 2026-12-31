@@ -55,3 +55,28 @@ G20 51.9 53.9 56.1
 means 72.4, 75.6, 76.2
 
 == T22's missile rule on the old map: results/T20-missiles.txt
+
+== Added after the first commit: T22, 300 fights, seed 1340000 (T22 over 700 fights: about 72)
+rcm rate jet wins 66.7 ±5.3 of 100 (300 fights) two-circle 60 ±3 of 100 (1126), one-circle 37 ±3 of 100 (1332), neither 50 ±6 of 100 (238) two-circle 54 ±3 of 100 (820), one-circle 34 ±3 of 100 (1030) 
+
+== v all 20 generations again, 180 fights a foe, seed 1330000: Y22, T22 (means 72.0, 74.8; over both passes 72.2, 75.5, no foe down 3)
+Gen1 95.8 95.6
+P3 86.7 83.9
+S3 86.1 87.8
+S4 91.1 89.4
+S5 91.1 90.0
+S6 78.3 86.1
+S7 86.1 85.6
+S8 84.7 82.8
+S9 79.2 75.8
+S10 74.7 71.1
+G11 61.7 64.4
+G12 68.1 70.6
+G13n 67.2 70.0
+G14 62.5 70.3
+G15 64.2 72.2
+G16 51.1 65.6
+G17 55.8 64.2
+G18 45.3 55.0
+G19 58.9 62.8
+G20 51.1 52.2

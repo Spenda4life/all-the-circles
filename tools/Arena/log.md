@@ -538,9 +538,9 @@ In plain words, for the docs (generation 20 v 19, then generation 21 v 20):
 T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the missile rule (one in the air per enemy, rather an enemy no teammate's missile is on). New map, 2v2.
 
 - T22 v Y22: 55.5 ±3.7 of 600 in 2v2, 58.1 ±4.5 of 400 in 4v4, more kills from behind (395:311 and 781:615). T21 v Y22: 55.1 ±3.4 of 600.
-- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe).
+- Mean of all 20 generations: Y22 72.4, T21 75.6, T22 76.2 (180 fights a foe). Again on fresh seeds: Y22 72.0, T22 74.8.
 - The rate pair gains position in about 60 of 100 two-circle turns (Y22 42 to 49; goal 70) and about 40 in one-circle.
-- **Price: the rate pair beats the radius pair 70 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
+- **Price: the rate pair beats the radius pair 67 to 76 of 100** (goal 50), so neither set is finished until TXR has caught up.
 - It takes the weights (WEnergy and the like) with the rest of the set: the weights alone win but leave the circles at 42; the rest without them does nothing.
 
 `style` now also prints the position gains held 3 s or more (PositionGains.cs from balance-lab). Tables: results/T21-rate-jet-in-teams.txt; `groups.py` built the sets.
