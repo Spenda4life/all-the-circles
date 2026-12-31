@@ -2797,3 +2797,44 @@ In Hard 1v1s the rate jet spends 34% of its energy in the 10 s after the pass, w
 **Rejected.** Only undoing the lower turn drag of earlier today (1.4 s to win the speed back). Taking away the rate jet's burner boost in clean flight (1.1 s). A weaker boost for the radius jet to win back the balance: no clear gain, and it would undo what the owner asked for on 2026-12-23.
 
 Protocol 69, replay version 52.
+
+## 2026-12-31: Hard is generation 19
+
+**Owner.** "Hard bots should be the best top generation bots" (2026-12-30); bots "are trained against a mix of all previous generations"; every win counts, a head-on gun kill too: "they should count as a win no matter what". A Fable agent reviews each piece and decides the merge.
+
+**What came in.** Generation 17 was trained on the one-bullet gun, the old missiles and the stronger rate jet. Generation 19 is trained on main as it stands (25 hits, collision draws, staggered missiles, 20% less rate jet thrust), against a pool of every earlier generation. New in its code:
+- **The pass:** it can come in wide of the nose-to-nose line, or only when the other jet does (`PassAngle`, `PassMin`).
+- **Missiles:** flares are counted for what they do at the pull it can hold now, and the limiter comes off late in the turn against one (`FlareOver`).
+- **Attacking the base:** attackers fly to the base in every size of match and bomb it.
+- **Not hitting things:** it keeps room at the last moment a dodge still works (`DodgeMiss`), and room over the ground with the limiter off (`GroundSpare`).
+- **What a player gets, no more:** always on, see "Difficulty" in [design.md](design.md). Generation 17 knew who had missiles left and whether a shot would reach.
+
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Generation 19 against | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Generation 18 | 75.8 ±1.5 of 3,000 | 64.4 ±2.9 of 1,000 | 67.7 ±2.8 of 1,000 |
+| Generation 1 | 98.9 ±0.6 of 1,020 | | |
+
+Against each of the 18 earlier generations, 180 1v1s each on the same seeds, it wins 92% on average (generation 18: 84%), and nowhere more than 3 points less than generation 18. Against itself in 300 fights a pairing: at most 2 collisions in 100 fights, one jet into the ground in all.
+
+In the game's code it flies the same fights as in the campaign: 400 of 400 (360 1v1, 30 2v2, 10 4v4). Medium's balance report comes out number for number as before; Easy and Medium don't change.
+
+| `BalanceHarness`, Hard in every seat | Before | Now |
+|---|---|---|
+| `balance 1000`: rate pair v radius pair (goal 50%) | 44% ±3 | 46% ±3 |
+| `balance 1000`: 1v1 | 76% ±3 | 56% ±3 |
+| `balance 1000`: gun kills head-on, 2v2 / 1v1 | 52% / 67% | 17% / 60% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 | 5 / 53 / 65% | 27 / 40 / 55% |
+| `airfield 60`: base destroyed | 2 / 7 / 8% | 2 / 28 / 52% |
+| `ffa 40`: median length, 3 / 5 / 8 jets | 874 / 759 / 600 s | 491 / 384 / 298 s |
+
+Eight Hard bots cost about 0.11 ms a tick of the 16.7 on one core, everything else in the sim included. `tools/smoke-online.sh` passes all six runs with Hard bots.
+
+**Known faults.**
+- 1v1s are short missile duels: a third are over before the first pass and half within 30 s after it. The rate jet wins 74% of those quick ones and 34% of the ones that last 30 to 60 s, the reverse of the jets' intent.
+- A lone attacker hardly ever destroys the base.
+- Sliders on F1 that nothing reads: "Hard bots: turn across a missile" (both), "Hard bots: start early by", "never early from beyond", and "No burner with an armed nose behind". Taking them out changes what the lobby and replays carry, so it waits for a protocol change that is needed anyway.
+- Two radius jets chasing a pair that runs can hit each other; a fix is in the next generation.
+
+**Rejected.** Counting a win for less when it came head-on (tried in training for a few hours; the owner's word above). A rate pair that wins 86% by running from radius pairs until the SAM sites take them: no gain over all line-ups, and no fun to fight.

@@ -86,7 +86,7 @@ namespace AllTheCircles.Sim
             {
                 if (!a.Alive) continue;
                 if (a.Team == me.Team) { if (_us.Count < 4) _us.Add(a); }
-                else if (me.KnownContacts.Contains(a.Id) && _them.Count < 4) _them.Add(a);
+                else if (me.KnownContacts.Contains(a.Id) && _them.Count < 4) _them.Add(See(w, a.Id));
             }
             if (_them.Count == 0) return -1;
             int cap = (_us.Count + _them.Count - 1) / _them.Count, mine = _us.IndexOf(me);
@@ -100,7 +100,7 @@ namespace AllTheCircles.Sim
                 {
                     if (_load[k] >= cap) continue;
                     _load[k]++; _try[i] = k;
-                    Next(i + 1, cost + Claim(_us[i], _them[k]) * (LooksOn(w, _us[i]) == _them[k] ? 0.8f : 1f));
+                    Next(i + 1, cost + Claim(_us[i], _them[k]) * (LooksOn(w, _us[i])?.Id == _them[k].Id ? 0.8f : 1f));
                     _load[k]--;
                 }
             }
@@ -121,7 +121,7 @@ namespace AllTheCircles.Sim
                 if (!m.Alive || m.Team != me.Team || m == me) continue;
                 Vector3 toMate = m.Position - t.Position;
                 if (toMate.Length() < c.TeamSaveRange && SimMath.Angle(t.Forward, toMate) < 0.7f) k *= c.TeamSave; // on a teammate, and not minding us
-                if (LooksOn(w, m) != t) continue;
+                if (LooksOn(w, m)?.Id != t.Id) continue;
                 k *= c.TeamFocus;
                 if (Claim(m, t) < mine) k *= c.TeamSort; // theirs before it is ours
             }
@@ -139,7 +139,7 @@ namespace AllTheCircles.Sim
         {
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e != null && e.Alive && LiningUp(e, me)) return true;
             }
             return false;
@@ -158,7 +158,7 @@ namespace AllTheCircles.Sim
             int them = 0, us = 1; Aircraft help = null; float near = float.MaxValue;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive) continue;
                 Vector3 to = me.Position - e.Position;
                 float de = to.Length();
@@ -200,10 +200,10 @@ namespace AllTheCircles.Sim
             float most = target != null ? Seeker(me, target) + c.TeamLockAny : 0f;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive || e == target) continue;
                 float d = Vector3.Distance(e.Position, me.Position);
-                if (c.TeamSnap && Style.Guns && d < Math.Min(BotNumbers.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, Gunnery.Aim(me, e, out _)) < _level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
+                if (c.TeamSnap && Style.Guns && d < Math.Min(BotNumbers.Now.GunRange, WeaponDefs.Gun.FarRange) && SimMath.Angle(me.Forward, Lead(me, e, out _)) < _level.GunCone * SimMath.Deg2Rad) input.FireGun = true;
                 if (c.TeamLockAny <= 0f || me.Missiles <= 0 || d > 6000f) continue;
                 float s = Seeker(me, e) + (me.LockTargetId == id ? 0.5f * c.TeamLockAny : 0f);
                 if (s > most) { most = s; best = e; }
@@ -249,13 +249,13 @@ namespace AllTheCircles.Sim
                     Vector3 to = m.Position - target.Position;
                     if (to.Length() > 4000f) continue;
                     if (SimMath.Angle(target.Forward, to) < Math.Min(mine, 1f)) _ahead.Busy = c.TeamBusy;
-                    if (c.TeamHelp > 0f && LooksOn(w, m) == target) _ahead.AddMate(new Ghost(m, false));
+                    if (c.TeamHelp > 0f && LooksOn(w, m)?.Id == target.Id) _ahead.AddMate(new Ghost(m, false));
                 }
             }
             if (c.TeamSee <= 0f) return;
             foreach (var id in me.KnownContacts)
             {
-                var e = w.Get(id);
+                var e = See(w, id);
                 if (e == null || !e.Alive || e == target || Vector3.Distance(e.Position, me.Position) > c.TeamSee) continue;
                 _ahead.AddOther(new Ghost(e, false));
             }
@@ -270,7 +270,7 @@ namespace AllTheCircles.Sim
         public float Prospect(World w, Aircraft me, Aircraft foe, BotNumbers c)
         {
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
-            float ground = w.Surface(me.Position), top = float.MinValue;
+            float ground = Eyes.Ground(w, me.Position), top = float.MinValue;
             _k = new Weights(c, m0, f0);
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
             var ghost = f0;

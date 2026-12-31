@@ -23,17 +23,18 @@ namespace AllTheCircles.Sim
             if (w.Time >= _next)
             {
                 _next = w.Time + 0.1f;
-                float sink = Math.Max(0f, -me.Velocity.Y), height = me.Position.Y - w.Surface(me.Position);
+                float sink = Math.Max(0f, -me.Velocity.Y), height = me.Position.Y - Eyes.Ground(w, me.Position);
                 if (height > 1200f + sink * 12f) Pulling = false;
                 else
                 {
                     float best = float.MinValue; int way = _way; bool open = false;
-                    var start = new Ghost(me, true);
+                    var start = new Ghost(me, true) { RollBy = c.GroundRollBy };
+                    float need = c.GroundMiss * (Pulling ? 1.3f : 1f) + c.GroundRoll * Math.Max(0f, -me.Up.Y); // on its back it must roll first, which the ghost does too fast
                     for (int k = 0; k < Lean.Length; k++)
                     {
                         float miss = Out(w, start, desired, maxG, Lean[k] * SimMath.Deg2Rad, c, Pulling ? 0.1f : c.GroundLead);
-                        if (miss > c.GroundMiss * (Pulling ? 1.3f : 1f)) { open = true; break; }
-                        if (k == _way && Pulling) miss += 15f; // no changing its mind for little
+                        if (miss > need) { open = true; break; }
+                        if (k == _way && Pulling) miss += c.GroundHold; // no changing its mind for little: each change starts the roll again
                         if (miss > best) { best = miss; way = k; }
                     }
                     if (!open) { _way = way; _until = w.Time + 0.3f; }
@@ -64,7 +65,7 @@ namespace AllTheCircles.Sim
                 // Climbing well enough it eases to a straight climb: a loop is not a way out.
                 else if (g.F.Y > 0.45f) { g.Over = false; g.Toward(SimMath.SafeNormalize(SimMath.SafeNormalize(SimMath.Flat(g.F), g.F) + new Vector3(0f, 0.45f, 0f), g.F), g.Jet.MaxG, true, dt); }
                 else { g.Over = c.GroundOver; g.Pull(Lift(g.F, lean), c.GroundOver ? g.Jet.OverG : g.Jet.MaxG, true, dt); }
-                least = Math.Min(least, g.P.Y - w.Surface(g.P));
+                least = Math.Min(least, g.P.Y - Eyes.Ground(w, g.P));
                 if (least < c.GroundMiss * 0.2f && i > on + 12) break;
             }
             return least;
