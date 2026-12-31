@@ -257,8 +257,7 @@ namespace AllTheCircles.Sim
                 var input = a.Input;
                 input.FireMissile = false;
                 input.Designated = 0; // picked afresh every tick, so whoever takes a seat over doesn't keep the last pilot's
-                a.Pilot?.Think(this, a, dt, ref input);
-                if (a.Pilot is IBotPilot { Superhuman: false }) a.Hands.Move(Time, dt, ref input);
+                BotHands.Think(this, a, a.Pilot, dt, ref input);
                 a.Input = input;
             }
 

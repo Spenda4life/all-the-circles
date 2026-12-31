@@ -16,6 +16,8 @@ namespace AllTheCircles.Tests
         {
             var w = MatchSetup.Create(new MatchStart { Seed = 7919, TeamSize = 2, Level = level, Airfield = airfield }, Terrain.Shared);
             var last = new Vector2[w.Aircraft.Count];
+            var held = new (bool Down, float At)[w.Aircraft.Count, 4];
+            for (int i = 0; i < w.Aircraft.Count; i++) for (int b = 0; b < 4; b++) held[i, b].At = -1f;
             float most = SimConfig.BotStickSpeed * SimConfig.Dt + 1e-4f;
             for (int t = 0; t < 120 * 60 && w.State == MatchState.Running; t++)
             {
@@ -28,6 +30,13 @@ namespace AllTheCircles.Tests
                     Assert.That(Vector2.Distance(stick, last[a.Id]), Is.LessThan(most), "and takes time to cross");
                     Assert.That(a.Input.Throttle >= 0f || a.Input.Throttle == PilotInput.SlowDown, Is.True, "no idle without the speed brake");
                     last[a.Id] = stick;
+                    var buttons = new[] { a.Input.FireGun, a.Input.OverPull, a.Input.Flares, a.Input.Throttle < 0f };
+                    for (int b = 0; b < 4; b++)
+                    {
+                        if (buttons[b] == held[a.Id, b].Down) continue;
+                        Assert.That(w.Time - held[a.Id, b].At, Is.GreaterThan(SimConfig.BotButtonHold - 0.001f), "gun, limiter, flares, brake: number " + b + " changed too soon");
+                        held[a.Id, b] = (buttons[b], w.Time);
+                    }
                 }
             }
         }
@@ -50,6 +59,27 @@ namespace AllTheCircles.Tests
             Assert.That(last.FireGun, Is.False);
             Assert.That(last.Roll, Is.EqualTo(0.7071f).Within(0.001f));
             Assert.That(last.Pitch, Is.EqualTo(0.7071f).Within(0.001f));
+        }
+
+        /// <summary>A person leaves, a bot takes the seat: it does not go on from an earlier bot's stick.</summary>
+        [Test]
+        public void ABotNewToTheSeatStartsWithTheStickCentred()
+        {
+            var w = new World(3);
+            var me = T.Jet(w, 0, new Vector3(0, 6000, 0), SimMath.Forward, 220f, new FullStick());
+            T.Park(w, 1);
+            T.Run(w, 1f);
+            Assert.That(me.Input.Roll, Is.EqualTo(1f).Within(0.001f));
+            me.Pilot = new CruisePilot();
+            T.Run(w, 1f);
+            me.Pilot = new FullStick();
+            w.Tick(SimConfig.Dt);
+            Assert.That(me.Input.Roll, Is.EqualTo(SimConfig.BotStickSpeed * SimConfig.Dt).Within(0.001f));
+        }
+
+        private sealed class FullStick : IBotPilot
+        {
+            public void Think(World w, Aircraft me, float dt, ref ControlInput input) => input = new ControlInput { Roll = 1f };
         }
 
         /// <summary>The enemy jumps sideways: the bot goes on as if it had not until its reaction time is up.</summary>

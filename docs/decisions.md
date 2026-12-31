@@ -2890,4 +2890,6 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 
 **Found on the way.** The online smoke test caught the missile launch smoke (PR 319) throwing in the debrief when the missile's direction was a rounding error off length 1 (`SmokeFx.Ignition`). Fixed here.
 
+**After the review.** The speed brake and the flares are held at least 0.1 s too: bots tapped the brake for one tick at a time, a finer brake than any player has. A bot new to a seat starts with the stick centred, and a bot flying a client's own seat goes through the limits as well.
+
 **Rejected.** Mapping a wish for idle to the speed brake in a fight: a trial bot that did so won 35% instead of 51%.
