@@ -145,8 +145,11 @@ namespace AllTheCircles.Arena
         public int[] HeadOn = new int[2];
         /// <summary>Kills by gun and missile by where the shot came from, off the victim's tail: behind (to 60 deg), side, front (from 120). A missile counts as it was fired, the shooter's last at that jet.</summary>
         public int[] Behind = new int[2], Side = new int[2], Front = new int[2];
+        /// <summary>A training set (Bout.Perch): what it was worth to the attacker, and which team that was; -1: a whole match.</summary>
+        public int Attacker = -1; public float Worth;
         public float Score(int team)
         {
+            if (Attacker >= 0) return team == Attacker ? Worth : 1f - Worth;
             float edge = PosWorth > 0f ? PosWorth * Edge(team) : 0f;
             if (Winner < 0) return 0.5f + edge;
             float s = Winner == team ? 1f : 0f;
@@ -211,6 +214,7 @@ namespace AllTheCircles.Arena
 
         public static Result Fly(Bout b, Terrain terrain, bool hash = false, Action<World> each = null)
         {
+            if (b.Perch > 0) { var g = Arena.Perch.Fly(b, terrain); return new Result { Attacker = b.Attacker, Worth = Arena.Perch.Worth(g), Winner = g.End == 0 ? -1 : g.End > 0 ? b.Attacker : 1 - b.Attacker, Time = g.Time }; }
             var w = Build(b, terrain);
             var r = new Result();
             var from = new Dictionary<(int, int), float>();

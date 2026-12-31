@@ -9,14 +9,15 @@ using AllTheCircles.Sim.Flight;
 namespace AllTheCircles.Arena
 {
     /// <summary>
-    /// Offensive basic fighter maneuvers from the sets air forces train them on: the attacker starts behind the other jet at 3,000,
-    /// 6,000 or 9,000 ft (AETCTTP 11-1: 30 to 40 deg off its tail, both near their best turning speed, nose on), and the fight
+    /// Offensive basic fighter maneuvers from the sets air forces train them on: the attacker starts behind the other jet at 2,000,
+    /// 3,000 or 4,500 ft (AETCTTP 11-1 sets are 3,000 and 6,000 ft, 30 to 40 deg off its tail, both near their best turning speed, nose on; these
+    /// jets turn in half the room of a real one, and from 6,000 ft here the other jet is round and nose to nose in time), and the fight
     /// is on. Does it stay behind, and does it finish? No head-on pass comes first, so nothing here can be won by one that is not
     /// earned. "perch A B": A attacks, B defends, then the seats of the two teams the other way about with A still the attacker.
     /// </summary>
     static class Perch
     {
-        public static readonly float[] Ranges = { 914f, 1829f, 2743f };
+        public static readonly float[] Ranges = { 610f, 914f, 1372f };
         public const float Lasts = 90f; // s: 720 deg of turn and some
 
         public static World Set(int seed, int kind, int attacker, int j0, int j1, Terrain terrain)
