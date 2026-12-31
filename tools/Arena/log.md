@@ -517,3 +517,10 @@ What pays for the radius jet is what behind-1 does: get in during the first turn
 - **xx-w** = 14 more minutes from xx-v1 with G20 x3, G19, G18, G17, S9, S7 as foes; the pick, by a little. Same 400 fresh fights v G20's XX, xx-v1 / xx-w: 54.3 / 58.4 (xx-v1 is 57.5 over all 1,200).
   All 19 older, 100 each, G20 / xx-v1 / xx-w: mean 77.6 / 77.2 / 77.0, own ground losses 26 / 26 / 28, mid-airs 49 / 44 / 36: level, no gain on the older ones.
   300 fights each (the 100 above and 200 fresh): G19 73 / 61 / 61, G18 69 / 53 / 62, G17 68 / 56 / 61, S9 91 / 87 / 88, G16 56 / 57 / 58, S7 87 / 83 / 87. Still open: G17 to G19, lost by missile. 2v2 same result on 60 fights.
+
+## Generation 21, second round (2026-12-31): tuned/Y22.txt is the base
+Y22 = Y0's RR and XX + Y21-far2's XR + Y21-rxfast's RX + Y0-T19's team targeting; 2v2 pinned to T19 (24 fights the same).
+RX over 18 foes, 50 fights each: old 68.8, Y21-rx2 72.8, **Y21-rxfast 80.2** (96 v far2, 94 v G20; the only one lower is G15 51 to 38, G17 and G16 81 to 70). Kills from behind : side : nose 291:348:45 v lost.
+RR: three passes, best mean 86.6 v 84.9 on 24 fights a foe but 38 v the newest; a 25 minute run 82.4. Kept Y0's.
+XX: xx-v1 and xx-w beat G20's (57 to 58) but lose 7 to 12 to G17 to G19, mean level. Kept Y0's.
+One fight a foe in league.py's passes was luck: it now trains on a draw of 7 foes, 4 fights each.
