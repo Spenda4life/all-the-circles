@@ -345,6 +345,7 @@ namespace AllTheCircles.Gens.P12
             {
                 if (jet == me || !jet.Alive) continue;
                 var o = _looks && Cfg.EyesDodge > 0f ? _eyes.Of(jet) : jet;
+                if (o.Team == me.Team && Cfg.Now.TeamDodgeMiss > 0f && Dodge(me, o, Cfg.Now.TeamDodgeMiss, ref soonest, out Vector3 way)) { push = way; continue; }
                 if (late && o.Team != me.Team) { if (Dodge(me, o, room, ref soonest, out Vector3 to)) push = to; continue; }
                 Vector3 p = o.Position - me.Position, v = o.Velocity - me.Velocity;
                 float vv = v.LengthSquared();
