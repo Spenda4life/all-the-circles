@@ -43,9 +43,11 @@ One person picks **Host online game**; the others pick **Join online game**. On 
 The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor version.
 
 ### Flight test
-**Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet, no combat: the rate jet, or the radius jet with `--radius` or from the pause menu. F1 there has every number of both jets, five pages each, applied as you fly.
+**Flight test** on the menu's Settings page, or `godot --path . -- --flight`: one jet, no combat: the rate jet, or the radius jet with `--radius` or from the pause menu. `--gorge` starts it in the river gorge with the frame rate showing. F1 there has every number of both jets, five pages each, applied as you fly.
 
 **Jet looks.** `--jetstyle=classic` draws the jets' plain look (lighter on slow machines); `--jetshow --shot=DIR` flies both jets past set cameras and saves a picture of each, then quits; `--vapourclip=DIR` (with `--fixed-fps 25` before the `--`) films a hard turn frame by frame, `--view=chase|close|front|far|above|below`, `--jet=0|1`, `--overpull` for a stall, or with `--launch` two missile launches (views `side`, `under` and `wing` as well) (`--ortho` for plan, side and front views, `--only=TEXT` for just the pictures with that in their name). The two jets come from `game/models/*.jet`, made from STL files by `tools/JetModels/build.py`.
+
+**River clip.** `--riverclip=DIR` flies a jet down the river gorge and saves every frame (`game/flight/RiverClip.cs` lists its options).
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
