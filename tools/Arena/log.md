@@ -628,3 +628,11 @@ T21 = Y22 with all of RX's flying numbers copied to TRX. T22 = T21 plus the miss
   Kills nose to nose 20:48 -> 13:25, from behind 43:48 -> 68:49, by missile 49:40 -> 59:21. Moved most: WThreat 1.86 -> 4.66, WGun 6.2 -> 4.0, OutTurn to 77, ShotAhead 0.30 -> 0.18, GunCone 4.1: it stays out of their gun more and shoots less.
   All 20 generations, 60 fresh fights each: mean 95.5 -> 96.3. The three that dipped, flown again (240 in all): G20 90.4 -> 91.3, S6 95.8 -> 93.8, P3 92.5 -> 86.7 (more SAM endings). 2v2 v G20, 60 fights: the same fights.
   Still open: median fight v Y22 about 380 s, SAM sites end about 19 of 100.
+
+## The radius jet on the drag trial, with the reading of the enemy (bots-merge-drag, 2026-12-31): tuned/d-mix2.txt
+
+Only XR differs from Y22-T21-drag. V its rate jet, 1v1:
+- Y22-T21-drag's own XR 45.6, z-aim2's XR with its Fast set 55.4, z-aim2's XR with the trial's XR as the fast set 34.7, **the trial's XR with z-aim2's Fast set (d-mix) 76.3** (160 fights each).
+- d-mix2 = d-mix after 28 minutes of training (ReadAt, 14 Fast numbers, WThreat, WEnergy, WGun): 86.3 v d-mix 71.0 on the same 160 fresh fights. Over 320 fresh fights **80.7**; the trial's own XR 39.4 on 160 of them.
+- All 20 generations, 60 fresh fights each: mean 92.6 -> 94.3. S6 65 -> 77, P3 70 -> 75, G20 80 -> 80; G13n 98 -> 93, G14 97 -> 93. 2v2: the same fights.
+- `style`, 1v1, 200 fights: rate jet wins 61 -> 20; one-circle gains by the radius jet 72 -> 87 of 100 (held 3 s 82 -> 93), but two-circle too, 86 -> 93. Energy spent 10 s after the pass 7 -> 13%. Of fights over 60 s it wins 78 of 100, so it is no quick kill: median 265 to 330 s.
