@@ -234,12 +234,12 @@ The pilot never flies that directly. A fly-by-wire layer (`FlyByWire`) turns the
 
 **A player's full pull is caught at one of two gates, the same in every jet (owner, 2027-01-01).** Each jet has a best sustained rate (the fastest turn it can hold) and a best sustained radius (the tightest circle, slower), worked out live for its height and power (`sim/flight/HeldTurn.cs`, `PullGate`). A full stick or the pull key goes for the one whose speed the jet is nearer, and holds it:
 
-| | The pull | The HUD, over the speed |
+| | The pull | The HUD: its name (Rate, Radius) under the g, and the speed bar |
 |---|---|---|
 | Faster than the gate | up to the g limit, easing off as it arrives | its name; the mark is above the band |
 | At the gate | as deep as the engine holds | its name, the speed and the band green (within about 10%) |
 | Slower | eases off and wins the speed back slowly | the same name; the mark is below the band |
-| Limiter off, held | everything the jet has, as ever, stall and blackout too | Max Perform |
+| Limiter off, held | everything the jet has, as ever, stall and blackout too | Override |
 
 - Too slow at Best Rate it stays there, until Best Radius is nearer. Letting go of the limiter-off button always leads to Best Radius, until the pull is let go: so a tap at Best Rate drops a gate.
 - **The flight computer runs the throttle at a gate.** Without the burner it takes up to full dry power; it never lights the burner. With the burner held the gates are the burner's, and it gives less where no pull could slow the jet: low and fast the burner beats the drag of all the g allowed, and a full pull used to run away (the rate jet from 550 kt at 1,000 ft to 921 kt; now it holds 469 kt and 22.4°/s). The slow-down button stays the pilot's. Going down, gravity counts as thrust.
