@@ -201,6 +201,9 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] One normal turn in place of the soft and the full one, a share of each jet's critical angle on F1 (owner's ask, 2026-12-30)
 - [x] Settle that share for each jet by flying it: 75% and 57% stay (owner, 2026-12-30)
 - [ ] Rebalance the jets with that pull
+- [x] A player's normal pull finds the best held turn at any height and speed; the limiter off spends speed (owner, 2026-12-31): he flew it, "should go on main"
+- [x] Half the flares beat almost any missile, and about 24 in a hard, well timed pull (owner's ask, 2026-12-31); play-test it
+- [ ] Teach the bots that pull too, once training is back on
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
 - [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)
 - [x] The gentle auto aim: the gun locks on from close behind and bends its rounds up to 1.5° (owner's pick, 2026-12-30); not yet flown by him

@@ -42,9 +42,12 @@ namespace AllTheCircles.Game
 
         private static float Trigger(float v) => Mathf.Clamp((v - 0.06f) / 0.9f, 0f, 1f);
 
+        /// <summary>A normal pull finds the best held turn (<see cref="HeldTurn"/>; owner, 2026-12-31). false (F1, "Flight feel"): the fixed limit the bots fly.</summary>
+        public static bool HoldTurn = true;
+
         /// <summary>
-        /// The pilot's stick. There is one normal pull, the same from the pull key and from a full gamepad stick: to the jet's own
-        /// limit (<see cref="FlightBody.PullLimit"/>; owner, 2026-12-30).
+        /// The pilot's stick. There is one normal pull, the same from the pull key and from a full gamepad stick: the best turn the
+        /// jet can hold (<see cref="FlightBody.PullNow"/>; owner, 2026-12-30 and 2026-12-31).
         /// Limiter off (Shift) or LB held turns the limiter off: fast, the pull goes past the g limit and bleeds speed; slow, into the stall.
         /// </summary>
         public PilotInput Read()
@@ -61,6 +64,7 @@ namespace AllTheCircles.Game
                 // Slow down wins over the burner: a trigger not quite let go must not keep the engine up.
                 Throttle = On(Bind.SlowDown) ? PilotInput.SlowDown : Mathf.Max(Trigger(Axis(Keybinds.Throttle)), On(Bind.Burner) ? 1f : 0f),
                 OverPull = over,
+                HoldTurn = HoldTurn,
             };
         }
 

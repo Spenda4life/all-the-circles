@@ -283,6 +283,30 @@ namespace AllTheCircles.Tests
             Assert.That(Vector3.Distance(hostJet.Position, c.Jet.Position), Is.LessThan(c.Jet.Speed * 0.2f + 5f));
         }
 
+        /// <summary>Host and client work out the pull that finds the best held turn (<see cref="HeldTurn"/>) by themselves, and must agree.</summary>
+        [Test]
+        public void ThePullThatHoldsTheBestTurnAgreesWithTheHost()
+        {
+            using var s = new Session(1);
+            s.Clients[0].BotSeat = false;
+            s.Run(0.5f);
+            s.Launch();
+            s.Run(1f);
+            var c = s.Clients[0];
+            float held = 0f;
+            for (int k = 0; k < 12 * SimConfig.TickRate && c.Jet.Alive; k++)
+            {
+                c.Pilot.HoldCourse = false;
+                c.Pilot.Stick = new ControlInput { Pitch = 1f, Roll = k < SimConfig.TickRate / 2 ? 0.6f : 0f, Throttle = 1f, HoldTurn = true };
+                s.Frame();
+                if (c.Jet.Body.PullNow < c.Jet.Body.PullLimit) held += SimConfig.Dt;
+            }
+            TestContext.WriteLine($"max correction {c.MaxCorrection:0.000} m, {held:0.0} s short of the fixed limit");
+            Assert.That(s.World.Get(c.Jet.Id).Input.HoldTurn, Is.True, "the host flies it too");
+            Assert.That(held, Is.GreaterThan(3f));
+            Assert.That(c.MaxCorrection, Is.LessThan(0.5f));
+        }
+
         [Test]
         public void PredictionStaysCloseWithLagAndLoss()
         {

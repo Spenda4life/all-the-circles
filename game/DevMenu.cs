@@ -22,6 +22,7 @@ namespace AllTheCircles.Game
         public static void Load()
         {
             const string feel = "Flight feel";
+            Tuning.AddExternal(feel, "Normal pull holds the best turn (0 = fixed limit)", 0, 1, 1, () => FlightControls.HoldTurn ? 1 : 0, v => FlightControls.HoldTurn = v >= 0.5f);
             Tuning.AddExternal(feel, "Camera follow", 1, 30, 0.5f, () => CameraTuning.Follow, v => CameraTuning.Follow = v);
             Tuning.AddExternal(feel, "Camera look speed", 1, 30, 0.5f, () => CameraTuning.Look, v => CameraTuning.Look = v);
             Tuning.AddExternal(feel, "Over-g: seconds to black out", 0.5f, 20, 0.5f, () => Blackout.FadeTime, v => Blackout.FadeTime = v);

@@ -51,7 +51,7 @@ The Godot.NET.Sdk version in `AllTheCircles.csproj` must match your editor versi
 
 | Controller | Keyboard and mouse | |
 |---|---|---|
-| Right stick | WASD or arrows | Pitch and roll (the pull key pulls to the limit, like a full stick) |
+| Right stick | WASD or arrows | Pitch and roll (the pull key and a full stick are the best turn the jet can hold) |
 | LB | Shift | Limiter off, held: fast, pull past the G limit and trade speed for turn; slow, through about a second of heavy buffet into the stall (stall horn; a wing drops and the nose falls, flying again in about 2 s) |
 | Left stick | Mouse | Look around (eases back) |
 | RT | Space | Power, then burner (the key is full burner) |
@@ -66,7 +66,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Keybind
 
 | Keyboard and mouse | Controller | |
 |---|---|---|
-| WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). The pull key and a full stick are the same turn: to a set share of the jet's own critical angle of attack (F1, the jet's "Computer" page), or its g limit |
+| WASD or arrows | Right stick | Pitch and roll (asks the flight computer for g and roll rate; it coordinates every turn, so there is no yaw). The pull key and a full stick are the same turn: the best one the jet can hold, whatever its height and speed. Too fast it pulls harder and slows to it, too slow it eases off to speed up |
 | Shift | LB | Limiter off, held: fast, the pull goes half as far again past the G limit, a harder turn paid for in speed, which strains a missile close behind you more; held, it slowly blacks out the screen, which takes up to 10 s to clear. Below the corner speed the pull goes past the alpha limit: about a second and a half of heavy buffet, then the stall. The stall horn (only with the limiter off) speeds up toward it; then a wing drops, the nose falls and the jet flies again in about 2 s |
 | Space | RT | Power, then burner (the key is full burner) |
 | C | X (Square) | Slow down, held: the engine goes to idle and the speed brake opens (BRAKE shows by the speed), about 110 to 140 kt off in 5 s. Let go for cruise power |
@@ -83,7 +83,7 @@ The flying is the flight test's, plus weapons. These are the defaults. **Keybind
 | Esc | Start | Menu, on every screen: keybinds, restart, leave, quit (pauses; online the match goes on and your jet flies on as it was: same bank, pull and power). Nothing pressed in the menu reaches the jet |
 | F, T (when dead) | A, X | Next plane, ×4 speed |
 
-Flares are yours to fire: hold the flare button once the missile is inside about 1 NM, keep holding until its bar is empty, and turn hard across its path while you do: flying straight, flares do a third as much, and with the limiter off up to twice as much. Flares are at full strength inside 0.5 NM, half at 1 NM and nothing from 1.5 NM, and every pair in a held burst is stronger than the last, so 2 to 3 seconds in a hard turn beats one missile and a tap does little. Each missile needs its own burst, unless they come right behind each other, and letting go starts the build-up over. One costs you about 45 flares; three or four well spaced are more than you have. As for the turn: the more g it needs to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares. Shooting: past 4 NM the lock only growls, because a missile from there is easily outrun; full lock takes 3 NM or less, and it builds faster the closer you are.
+Flares are yours to fire: hold the flare button once the missile is inside about 1 NM, keep holding until its bar is empty, and turn hard across its path while you do: flying straight, flares do less than half as much, and with the limiter off up to twice as much. Flares are at full strength inside 0.5 NM, half at 1 NM and nothing from 1.5 NM, and every pair in a held burst is stronger than the last, so half your flares, held for about 3.5 seconds, beat almost any missile even flying straight; a hard, well timed pull does it with about 24, and a tap does little. Each missile needs its own burst, unless they come right behind each other, and letting go starts the build-up over. Without a hard turn, two missiles empty the jet. As for the turn: the more g it needs to follow you, the faster its lock goes. Come off the burner, since your heat feeds it. Pulling straight away from it does little. A second of holding is about 20 flares. Shooting: past 4 NM the lock only growls, because a missile from there is easily outrun; full lock takes 3 NM or less, and it builds faster the closer you are.
 
 **High, low or together.** The ground radar looks 10 seconds into a match and every 45 seconds after; the TSD counts down to it and shows its beam go round. Under 5,000 ft it misses you. A jet it sees lights up green as the beam passes. Within about 500 ft of a teammate (IN FORMATION shows) you are one dot to it. An enemy jet's own radar, 8 NM ahead of its nose, can't see through ground, and loses you beyond 2.7 NM when you are under 1,000 ft over it. It is also sharper: it takes about 165 ft (IN TIGHT FORMATION) to be one dot to that, until someone gets within sight, 2 NM.
 

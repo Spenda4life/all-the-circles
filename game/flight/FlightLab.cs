@@ -208,7 +208,7 @@ namespace AllTheCircles.Game
             {
                 ("cruise", 1.5f, () => { Place(new SVec3(0, 3700, 0), SimMath.Forward, 210f, 0f); _scriptInput = new PilotInput(); }),
                 ("mountain", 1.5f, () => { Place(peak + new SVec3(-1200, 250, -3200), SimMath.Forward, 230f, 20f); _scriptInput = new PilotInput { Throttle = 0.5f }; }),
-                ("pull", 1.3f, () => { Place(new SVec3(4000, 2700, 4000), SimMath.Forward, 240f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f }; }),
+                ("pull", 1.3f, () => { Place(new SVec3(4000, 2700, 4000), SimMath.Forward, 240f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, HoldTurn = FlightControls.HoldTurn }; }),
                 ("over-g", 0.6f, () => { Place(new SVec3(4000, 5000, 4000), SimMath.Forward, 350f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }; }),
                 ("over-g-later", 1.4f, () => { Place(new SVec3(4000, 5000, 4000), SimMath.Forward, 350f, 75f); _scriptInput = new PilotInput { Pitch = 1f, Throttle = 1f, OverPull = true }; }),
                 ("sun", 1.5f, () => { Place(new SVec3(0, 3000, 9000), toSun, 210f, 0f); _scriptInput = new PilotInput(); _scriptLook = new Vector2(0f, -12f); }),
