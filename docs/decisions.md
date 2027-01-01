@@ -3145,7 +3145,7 @@ Protocol 79, replay version 61.
 
 ## 2027-01-01: A full pull is caught at Best Rate or Best Radius, in every jet
 
-**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". A trial, not flown by him yet.
+**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". Shown the test copy and its pictures: "yes this is great. build it, merge it". He named the indicators Rate, Radius and Override, under the g.
 
 **Decision (numbers by the agent).** `PullGate` and `HeldTurn`; what it does is in docs/design.md. Replaces the pull that held one turn per jet (`FlyByWire.HoldTightest`, gone).
 - **The switch is the speed halfway between the two gates.** It needs no buffer: above it the pull speeds up toward Best Rate, below it slows toward Best Radius, so a jet doesn't sit on it.
@@ -3157,3 +3157,15 @@ Protocol 79, replay version 61.
 **Cost:** the radius jet no longer goes to its tight circle by itself from a fast pass. Head on at 13,000 ft on the burner, each jet at its best speed (556 and 335 kt), nose on first: one circle on a plain full pull, the rate jet by 12°; with the override tapped at the pass, the radius jet by 39° (by 69° with the pull before). Two circles: the rate jet by 78°, tapped 58°.
 
 Protocol 80, replay version 62. Bots are untouched.
+
+## 2027-01-01: The gates never touch the pilot's burner
+
+**Owner**, after flying the gates: "The flight computer was cutting my afterburner, that needs to be fixed. It shoudl never override the pilots afterburner, but could just pull harder if it needs to slow down". Told the cause: "ok great, build the fix, merge it".
+
+**Decision.** With any burner asked for, the throttle is the pilot's alone and only the pull slows the jet, up to the normal g limit. Without it the computer runs the throttle as before.
+
+**Cost:** low and fast on the burner no g allowed can slow the jet, so it runs away from the gate again (numbers in docs/design.md). The speed mark above the band is the cue to come off the burner.
+
+**Also (agent):** the limiter off gave the throttle back to the pilot, so with the trigger left alone a full pull dropped from full dry to cruise power (about a third) the moment Override was pressed. It now keeps full dry. Found in review.
+
+Protocol 81, replay version 63. Bots are untouched unless `BOT_GATES=1`.

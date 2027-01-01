@@ -33,7 +33,7 @@ namespace AllTheCircles.Sim.Flight
 
     /// <summary>
     /// What a full normal pull is caught at (owner, 2027-01-01), the same in every jet: the turn it goes for and holds, with the
-    /// throttle in the computer's hands. <see cref="RadiusLocked"/> is the radius gate after the limiter was off: it stays until the pull is let go.
+    /// throttle in the computer's hands unless the pilot has the burner on. <see cref="RadiusLocked"/> is the radius gate after the limiter was off: it stays until the pull is let go.
     /// </summary>
     public enum PullGate : byte { None, Rate, Radius, RadiusLocked }
 
@@ -567,9 +567,10 @@ namespace AllTheCircles.Sim.Flight
                 maxAlpha = Math.Min(maxAlpha, _held.Value);
             }
             float alphaWant = SimMath.Clamp(f.AngleFor(normal), c.MinAlpha, maxAlpha);
-            // At a gate the throttle is the computer's; the slow-down button stays the pilot's.
-            if (holding && Gate != PullGate.None && Input.Throttle >= 0f)
-                _gatePower = HeldTurn.Power(this, GateTurn, v, qs, a.Density, a.Mach, alphaWant);
+            // On a full pull the throttle is the computer's up to full dry, and with the limiter off it gives all of that. The
+            // pilot's burner is never touched (owner, 2027-01-01): there only the pull slows the jet. Nor is the slow-down button.
+            if (_pitch > 0f && Gate != PullGate.None && Input.Throttle >= 0f && AskedPower <= 1f)
+                _gatePower = Input.OverPull ? 1f : HeldTurn.Power(this, GateTurn, v, qs, a.Density, a.Mach, alphaWant);
             // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
             // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.
             if (Input.OverPull && _pitch > 0f)

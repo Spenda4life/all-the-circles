@@ -206,7 +206,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Both jets a step closer to the real F-16 and F/A-18: heavier, and the rate jet at 9.5 g (owner, 2027-01-01); flown as a trial, play-test it with the new pull and flares
 - [x] The radius jet 12% heavier, at the real Hornet's thrust to weight without the burner, and thrust set by thrust to weight in both jets (owner, 2027-01-01); flown as a trial
 - [x] Half the flares beat almost any missile, and about 24 in a hard, well timed pull (owner's ask, 2026-12-31); play-test it
-- [ ] A full pull caught at Best Rate or Best Radius, the throttle run for you, Override past them, the same in every jet (owner, 2027-01-01); built as a trial, for him to fly
+- [x] A full pull caught at Best Rate or Best Radius, the throttle run for you, Override past them, the same in every jet (owner, 2027-01-01); "build it, merge it"; play-test it
 - [ ] Teach the bots the gates (`BOT_GATES=1`), once training is back on
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
 - [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)

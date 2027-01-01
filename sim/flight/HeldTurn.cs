@@ -6,7 +6,7 @@ namespace AllTheCircles.Sim.Flight
     /// The turns a full normal pull is caught at, the same in every jet (owner, 2027-01-01; <see cref="PullGate"/>): the fastest turn
     /// the jet can hold and the one on the tightest circle, here, at the power the pilot allows. In place of a fixed angle of
     /// attack (<see cref="FlightBody.PullLimit"/>) the pull goes as deep as brings the speed to the gate's and keeps it there:
-    /// faster, up to the g limit, and with less engine where no pull can slow the jet; slower it eases off to win the speed back.
+    /// faster, up to the g limit, and off the burner with less engine where no pull can slow the jet; slower it eases off to win the speed back.
     /// Everything is read off the jet's own numbers and its state, so every machine online works out the same pull. The limiter off does not come here.
     /// </summary>
     public static class HeldTurn
@@ -122,13 +122,11 @@ namespace AllTheCircles.Sim.Flight
         private static float SpareFor(FlightBody b, Best best, float speed) =>
             b.Mass * ((best.Speed - speed) / Math.Max(Settle, 0.1f) - SimMath.G * Math.Max(-b.Velocity.Y, 0f) / Math.Max(speed, 1f));
 
-        /// <summary>The engine power that, pulling <paramref name="alpha"/>, brings the speed to the gate's and keeps it there: all the pilot allows, or less where the pull can't slow the jet enough.</summary>
+        /// <summary>Off the burner: the engine power that, pulling <paramref name="alpha"/>, brings the speed to the gate's and keeps it there, up to full dry, or less where the pull can't slow the jet enough.</summary>
         internal static float Power(FlightBody b, Best best, float speed, float qs, float rho, float mach, float alpha)
         {
-            float most = PowerFor(b), need = SpareFor(b, best, speed) + qs * b.DragCoefficient(alpha, 0f, mach);
-            float all = b.Thrust(rho, mach, alpha, most), dry = b.Thrust(rho, mach, alpha, 1f);
-            if (need >= all) return most;
-            return need <= dry ? Math.Max(need / Math.Max(dry, 1f), FlightBody.IdlePower) : 1f + (most - 1f) * (need - dry) / Math.Max(all - dry, 1f);
+            float need = SpareFor(b, best, speed) + qs * b.DragCoefficient(alpha, 0f, mach);
+            return SimMath.Clamp(need / Math.Max(b.Thrust(rho, mach, alpha, 1f), 1f), FlightBody.IdlePower, 1f);
         }
     }
 }
