@@ -61,6 +61,22 @@ namespace AllTheCircles.Gens.P12
             return worst;
         }
 
+        private bool _anyTail;
+        /// <summary>In teams, whether any enemy this jet knows of is on its tail, the one it fights or another.</summary>
+        private bool AnyOnTail(World w, Aircraft me)
+        {
+            var c = Cfg.Now; bool was = _anyTail; _anyTail = false;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id);
+                if (e == null || !e.Alive) continue;
+                Vector3 to = e.Position - me.Position;
+                float behind = (SimMath.Angle(me.Forward, to) - SimMath.Angle(e.Forward, -to)) / MathF.PI;
+                if (to.Length() < c.TailRange * (was ? 1.2f : 1f) && behind > (was ? c.TailOut : c.TailAt)) return _anyTail = true;
+            }
+            return false;
+        }
+
         private float _chasedFor, _backUntil = -1f;
 
         /// <summary>

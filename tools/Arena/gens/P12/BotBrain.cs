@@ -244,7 +244,7 @@ namespace AllTheCircles.Gens.P12
             }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (Cfg.Now.Ahead != null && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead; else if (fast) Cfg.Now = Cfg.Now.Fast;
+            if (Cfg.Now.Tail != null && (OnTail(me, target) || Cfg.Now.TailAny > 0f && _team && AnyOnTail(w, me))) Cfg.Now = Cfg.Now.Tail; else if (Cfg.Now.Ahead != null && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -262,7 +262,7 @@ namespace AllTheCircles.Gens.P12
 
             _evading = _deep = false;
             if (target != null) WatchFlares(w, me, target);
-            if (me.Incoming == null) { _reactingTo = -1; if (Style.Defend && me.Flares > 0 && PreFlare(w, me)) input.Flares = true; }
+            if (me.Incoming == null) { _reactingTo = -1; _preHeld = Style.Defend && me.Flares > 0 && PreFlare(w, me); if (_preHeld) input.Flares = true; }
             if (Style.Defend && me.Incoming != null && Defend(w, me, ref input, out desired, ref speed)) maxG = 9f;
             else if (planned && Role.Bait && Drag(w, me, out desired, ref speed)) maxG = 6f;
             else if (_team && w.Airfield == null && Leaves(w, me, target, out Vector3 toHelp)) { desired = toHelp; speed = 1000f; burner = true; maxG = 7f; }
@@ -332,7 +332,7 @@ namespace AllTheCircles.Gens.P12
                 if (power) { burner = true; speed = Math.Max(speed, me.BestTurnSpeed); }
                 // Cruise power is still too much to keep station or hold a cruise with, and nothing but the speed brake is less: tap it.
                 if ((brake || cruising && me.Speed > speed + SimConfig.BotBrakeOver) && !power && !_evading) input.Throttle = AllTheCircles.Sim.Flight.PilotInput.SlowDown;
-                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
+                else Autopilot.HoldSpeed(me, speed, ref input, burner && Style.Burner && !(My(me).ColdMerge > 0f && ColdPass(w, me)) && !(Style.Tactics && (target != null && LiningUp(target, me) || _team && Cfg.Now.TeamCool && AnyLiningUp(w, me))));
                 // Straight to dry power the engine takes 1.6 s to put the flame out; right off the throttle, half a second.
                 if (_evading && !power && me.Body.Burner) input.Throttle = Math.Min(input.Throttle, 0f);
             }
@@ -363,6 +363,21 @@ namespace AllTheCircles.Gens.P12
             Vector3 to = me.Position - enemy.Position;
             return (enemy.Missiles > 0 || Cfg.StoresSecret > 0f) && (to.Length() < My(me).ColdRange || me.LockOnMe > My(me).ColdLock) && Vector3.Dot(me.Forward, to) > 0f
                 && SimMath.Angle(enemy.Forward, to) < My(me).ColdCone * SimMath.Deg2Rad;
+        }
+
+        /// <summary>Nose to nose with an enemy on the way in to a pass, and fast enough: cold, its seeker has no tone by the time it is there.</summary>
+        private bool ColdPass(World w, Aircraft me)
+        {
+            var my = My(me);
+            if (me.Speed < me.BestTurnSpeed * my.ColdMergeSpeed) return false;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id);
+                if (e == null || !e.Alive) continue;
+                Vector3 to = e.Position - me.Position;
+                if (to.Length() < my.ColdMerge && SimMath.Angle(me.Forward, to) < 0.6f && SimMath.Angle(e.Forward, -to) < 0.6f) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -485,8 +500,9 @@ namespace AllTheCircles.Gens.P12
             bool seen = w.Time >= _noticeAt;
             bool press = Level.DefendsEarly ? seen && FlaresDue(me) : me.IncomingTime < fl.BotFirst && me.IncomingTime > fl.BotLast;
             input.Flares = _seesFlares && press && me.Flares > 0;
+            if (!seen && _preHeld && my.PreHold > 0f && me.Flares > 0) input.Flares = true; // the finger was on it
             if (!seen) return false;
-            _evading = true;
+            _evading = true; _preHeld = false;
             float t = me.IncomingTime;
             Vector3 toMissile = m.Position - me.Position;
             // Just launched, a missile hardly closes and its time reads far too long: near enough, it counts as on its way.
@@ -633,15 +649,16 @@ namespace AllTheCircles.Gens.P12
 
         private const float MotorPush = 75f; // m/s², a missile's push less its drag while it burns
 
+        private bool _preHeld; // the flare button was down for a launch to come
         /// <summary>The HUD shows an armed enemy's lock on us: near enough, a few flares are in the air before its missile is.</summary>
         private bool PreFlare(World w, Aircraft me)
         {
             var my = My(me);
             if (me.LockOnMe < my.PreLock || me.Incoming != null) return false;
-            var t = PickTarget(w, me);
-            if (t == null) return false;
-            Vector3 to = me.Position - t.Position;
-            if (to.Length() > my.PreRange || SimMath.Angle(t.Forward, to) > 20f * SimMath.Deg2Rad) return false;
+            bool On(Aircraft t) { if (t == null || !t.Alive) return false; Vector3 to = me.Position - t.Position; return to.Length() <= my.PreRange && SimMath.Angle(t.Forward, to) <= 20f * SimMath.Deg2Rad && (my.PreNose >= 180f || SimMath.Angle(me.Forward, -to) <= my.PreNose * SimMath.Deg2Rad); }
+            bool on = On(PickTarget(w, me));
+            if (!on && my.PreAny > 0f) foreach (var id in me.KnownContacts) if (On(See(w, id))) { on = true; break; }
+            if (!on) return false;
             int burning = 0;
             foreach (var f in w.Flares) if (f.OwnerId == me.Id) burning++;
             return burning < 2f * my.PreKeep;
