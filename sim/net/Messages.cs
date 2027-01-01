@@ -24,7 +24,7 @@ namespace AllTheCircles.Sim.Net
         /// <summary>Where the player looks and what they have designated: recorded for the debrief, and nothing else.</summary>
         public PilotView View;
 
-        private const byte GunBit = 1, FlareBit = 2, OverPullBit = 4;
+        private const byte GunBit = 1, FlareBit = 2, OverPullBit = 4, HoldTurnBit = 8;
         /// <summary>Bytes of <see cref="ToBytes"/>: anything else is not an input.</summary>
         public const int Size = 4 + 4 + 3 * 4 + 1 + 4 + 4 + PilotView.Size;
 
@@ -37,7 +37,7 @@ namespace AllTheCircles.Sim.Net
             w.Write(Input.Pitch);
             w.Write(Input.Roll);
             w.Write(Input.Throttle);
-            w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0) | (Input.OverPull ? OverPullBit : 0)));
+            w.Write((byte)((Input.FireGun ? GunBit : 0) | (Input.Flares ? FlareBit : 0) | (Input.OverPull ? OverPullBit : 0) | (Input.HoldTurn ? HoldTurnBit : 0)));
             w.Write(MissileShots);
             w.Write(ViewLag);
             var view = View;
@@ -58,6 +58,7 @@ namespace AllTheCircles.Sim.Net
             m.Input.FireGun = (bits & GunBit) != 0;
             m.Input.Flares = (bits & FlareBit) != 0;
             m.Input.OverPull = (bits & OverPullBit) != 0;
+            m.Input.HoldTurn = (bits & HoldTurnBit) != 0;
             m.MissileShots = r.ReadInt32();
             m.ViewLag = r.ReadSingle();
             m.View = PilotView.Read(r);

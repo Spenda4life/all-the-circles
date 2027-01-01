@@ -282,8 +282,16 @@ namespace AllTheCircles.Game
 
             Buttons("front");
             Need(Game.Music.Current == Music.Track.Menu, "no menu music on the front page");
-            await Screen("front");
-            _hud.SettingsOpen = true;
+            foreach (string b in new[] { "Local", "Host", "Join", "Dogfight", "Attack and Defend", "Free for All", "FLY  (Enter)" }) Need(_hud.ButtonsDrawn.Contains(b), $"no '{b}' on the front page");
+            Need(!_hud.ButtonsDrawn.Contains("Settings") && !_hud.ButtonsDrawn.Contains("Quit"), "Settings and Quit are the Esc menu's");
+            Save("front-page");
+            await Screen("front", "Settings", "Send feedback");
+            Game.FreeForAll = 6;
+            await Frames(4);
+            Need(_hud.ButtonsDrawn.Contains("8") && !_hud.ButtonsDrawn.Contains("4v4"), "the free-for-all must swap the team sizes for its own");
+            Save("front-page-free-for-all");
+            Game.FreeForAll = 0;
+            await Pick("Settings");
             await Frames(4);
             Buttons("settings");
             await Press(Key.Enter);
@@ -305,11 +313,24 @@ namespace AllTheCircles.Game
             Need(Game.World == null, "a match started");
 
             Game.OpenJoin();
-            await Screen("join", "Main menu");
-            await Direct("join-direct", "Main menu");
+            await Frames(10);
+            Buttons("join");
+            Save("join-page");
+            await Screen("join", "Settings");
+            await Direct("join-direct", "Settings");
             Game.HostGame();
             Need(Game.Phase == Phase.Lobby, $"could not host: {Game.NetMessage}");
-            await Screen("lobby", "Stop hosting");
+            await Frames(10);
+            Buttons("lobby");
+            Need(_hud.ButtonsDrawn.Contains("FLY  (Enter)"), "no FLY in the host's lobby");
+            Save("host-page");
+            await Screen("lobby", "Stop hosting", "Settings");
+            await Pick("Settings");
+            Need(_hud.MenuPageName == "settings" && Game.Server != null, "Settings over the lobby");
+            await Press(Key.Enter);
+            Need(Game.Phase == Phase.Lobby, "Enter on Settings launched the match");
+            await Press(Key.Backspace);
+            Need(_hud.MenuPageName == "Lobby" && Game.Server != null, "Backspace on Settings did not go back to the lobby");
             await Direct("lobby-direct", "Stop hosting");
             Game.CloseDirect();
             await Pick("Keybinds");

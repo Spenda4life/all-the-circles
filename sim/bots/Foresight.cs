@@ -13,7 +13,7 @@ namespace AllTheCircles.Sim
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
         public const float OverShare = 0.96f;
         private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
-        public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll, BrakeCd;
+        public readonly float AlphaMax, ClMax, ClWork, Polar, Area, MaxG, OverG, Roll, BrakeCd;
         private readonly Airframe _f;
 
         private static readonly ConcurrentDictionary<(Airframe, float), JetSense> All = new ConcurrentDictionary<(Airframe, float), JetSense>();
@@ -31,6 +31,7 @@ namespace AllTheCircles.Sim
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
             }
             ClMax = _cl[N];
+            { int i = Math.Clamp((int)(N * 0.85f * work / alphaMax), 1, N); Polar = (_cd[i] - _cd[0]) / (_cl[i] * _cl[i]); } // drag due to lift over CL² most of the way to the limit
             for (int i = 0, k = 0; i <= N; i++)
             {
                 float cl = ClMax * i / N;
@@ -88,6 +89,7 @@ namespace AllTheCircles.Sim
         public JetSense Jet;
         public Vector3 P, V, U, F; // place, velocity, lift direction, flight path (unit)
         public float Speed, Load, Alpha, Mass, Best;
+        public float BestV, BestG; // trial: the best held turn a normal pull goes for (HeldTurn); 0: the fixed limit
         public bool Over; // the limiter is off
         public bool Brake; // at idle with the speed brake out
         public float RollBy; // share of the roll rate it counts on; 0: RollShare
@@ -103,6 +105,8 @@ namespace AllTheCircles.Sim
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
             Alpha = Eyes.Alpha(a);
+            BestV = BestG = 0f;
+            if (BotBrain.BestTurn > 1) { var b = a.Body.BestHeld; BestV = b.Speed; BestG = b.G; }
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
@@ -145,12 +149,21 @@ namespace AllTheCircles.Sim
             U = U * Quick.Cos(most) + side * Quick.Sin(most);
         }
 
+        /// <summary>The lift coefficient of <see cref="HeldTurn.Limit"/>, near enough: drag as a parabola.</summary>
+        private readonly float HoldCl(float qs, float w, float lapse, float mach, bool burner)
+        {
+            float left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(0f, mach), spare = Mass * (BestV - Speed) / HeldTurn.Settle;
+            if (spare > 0f) spare = Math.Min(spare, HeldTurn.SpareShare * Math.Max(left, 0f));
+            float cl = MathF.Sqrt(Math.Max(left - spare, 0f) / (qs * Jet.Polar));
+            return Math.Min(Math.Max(cl, w / qs * Math.Max(1f, spare > 0f ? 1f : BestG * Speed / BestV)), Jet.ClWork);
+        }
+
         /// <summary>One step at this load factor with the wings where they are.</summary>
         public void Fly(float n, bool burner, float dt)
         {
             JetSense.Air(P.Y, out float rho, out float lapse, out float sound);
             float qs = 0.5f * rho * Speed * Speed * Jet.Area, w = Mass * SimMath.G, mach = Speed / sound;
-            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : Jet.ClWork) / w));
+            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : BestV > 0f ? HoldCl(qs, w, lapse, mach, burner && !Brake) : Jet.ClWork) / w));
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
             float thrust = Jet.Thrust(lapse, mach, Alpha, burner && !Brake), drag = Jet.Drag(Alpha, mach);
@@ -224,7 +237,7 @@ namespace AllTheCircles.Sim
         private float _next;
         private int _foe = -1;
         /// <summary>The next look starts from nothing.</summary>
-        public void Forget() { _foe = -1; _next = 0f; }
+        public void Forget() { _foe = _mergeFoe = -1; _next = 0f; }
         public float Value { get; private set; }
 
         /// <summary>The move to fly now, thought over every <see cref="BotNumbers.PlanEvery"/> s.</summary>
@@ -384,7 +397,7 @@ namespace AllTheCircles.Sim
             float v = _k.Angle * (b - a) / MathF.PI * near - _k.Range * d / 3000f;
             if (d < 1500f)
             {
-                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c));
+                v += (b < _k.Mute ? 0f : _k.Gun * Gun(me, foe, mine, d, c)) - (a < _k.FoeMute ? 0f : _k.Threat * Gun(foe, me, theirs, d, c, true));
             }
             v += _k.Lock * Lock(a, b) - _k.Locked * Lock(b, a);
             if (_k.Zone != 0f || _k.Past != 0f)
@@ -397,12 +410,13 @@ namespace AllTheCircles.Sim
             return v;
         }
 
-        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c)
+        private static float Gun(in Ghost s, in Ghost t, Vector3 nose, float d, BotNumbers c, bool threat = false)
         {
+            float wide = threat && c.ThreatWide > 0f ? c.ThreatWide : c.GunWide, far = threat && c.ThreatFar > 0f ? c.ThreatFar : c.GunFar;
             float time = d / 1050f;
             Vector3 lead = t.P - s.P + (t.V - s.V) * time + (t.U * t.Load * SimMath.G) * (0.5f * time * time);
-            float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (c.GunWide * SimMath.Deg2Rad);
-            return SimMath.Clamp01((c.GunFar - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((c.GunFar - d) / (c.GunFar - 152f))) / (1f + off * off);
+            float off = Quick.Acos(Vector3.Dot(nose, lead) / Math.Max(lead.Length(), 1f)) / (wide * SimMath.Deg2Rad);
+            return SimMath.Clamp01((far - d) / c.GunFade) * (1f + c.GunClose * SimMath.Clamp01((far - d) / (far - 152f))) / (1f + off * off);
         }
 
         /// <summary>How fast a heat seeker would lock, 0 to 1: the other in the cone off the nose, from behind it.</summary>

@@ -49,7 +49,7 @@ namespace AllTheCircles.Sim
                 h.Add(a.Rounds); h.Add(a.GunHeat); h.Add(a.GunOverheated); h.Add(a.GunCooldown); h.Add(a.GunLockId); h.Add(a.GunLock); h.Add(a.MissileCooldown); h.Add(a.FlareCooldown);
                 h.Add(a.LockTargetId); h.Add(a.LockProgress); h.Add(a.Lock); h.Add(a.Heat); h.Add(a.LockInRange); h.Add(a.SamTime); h.Add(a.SamSecond); h.Add(a.SamQuiet); h.Add(a.Clearance);
                 h.Add(a.Input.Pitch); h.Add(a.Input.Roll); h.Add(a.Input.Throttle);
-                h.Add(a.Input.FireGun); h.Add(a.Input.FireMissile); h.Add(a.Input.Flares); h.Add(a.Input.OverPull); h.Add(a.Input.Designated);
+                h.Add(a.Input.FireGun); h.Add(a.Input.FireMissile); h.Add(a.Input.Flares); h.Add(a.Input.OverPull); h.Add(a.Input.HoldTurn); h.Add(a.Input.Designated);
                 h.Add(a.Incoming?.Id ?? -1); h.Add(a.IncomingTime); h.Add(a.LockOnMe);
                 // Iteration order too: bots walk these sets, so their order is part of what must repeat.
                 foreach (int id in a.KnownContacts) h.Add(id);

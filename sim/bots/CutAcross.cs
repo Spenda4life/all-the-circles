@@ -38,7 +38,7 @@ namespace AllTheCircles.Sim
                 if (_stuck < 0f) _stuck = w.Time;
                 if (w.Time - _stuck < c.CutAfter) return false;
             }
-            if (d < c.CutFrom * 0.8f || a < c.CutPull * 0.5f * SimMath.G) { _cutUntil = _stuck = -1f; return false; }
+            if (d < c.CutFrom * 0.8f || a < Math.Max(c.CutPull * 0.5f, 0.1f) * SimMath.G) { _cutUntil = _stuck = -1f; return false; }
             n /= a; float r = v * v / a;
             for (float t = 0.5f; t <= c.CutLast; t += 0.25f)
             {

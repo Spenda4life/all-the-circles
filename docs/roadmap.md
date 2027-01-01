@@ -136,7 +136,7 @@ Test both bars from the vision before building more. Resumes after online play.
 - [x] Debrief reworked (owner's asks, 2026-12-13): online the host drives it and everyone watches (`DebriefSync`; a client keeps its seat while not flying, the fix for the debrief failing in the first internet game); each jet's speed, height, g and energy by the jet (switchable) instead of the graphs; markers always on; the free camera gone; a jet list to follow any jet; top-down fitted to everyone with pan and zoom
 - [x] Debrief: drops, bot takeovers and returns in the event list (#152): the host's seat changes go in the replay (format 5) at the world's tick, each with its own mark
 - [x] The final kill in slow motion before the results screen (owner's ask, 2026-12-22): `sim/KillReplay.cs`, `game/KillCam.cs`; on every copy online, skippable.
-- [x] EM diagrams (owner's ask): `sim/flight/EmDiagram.cs` (lift limit, g limit, limiter-off lift, sustained turn, corner, radius lines, Ps) from each jet type's own airframe; on the front page and lobby for the picked jet and pylons, and in the debrief for the followed and compared jets with a dot where each is at the playhead
+- [x] EM diagrams (owner's ask): `sim/flight/EmDiagram.cs` (lift limit, g limit, sustained turn, corner, radius and g lines, Ps) from each jet type's own airframe; on the front page and lobby for the picked jet and pylons, and in the debrief for the followed and compared jets with a dot where each is at the playhead
 - [x] Two jets (owner's ask): the rate jet (F-16 look) and the radius jet (Super Hornet look) as the standard sim spec flies them, picked on the Jet row offline and online; bots draw one each from the seed; drawn from the owner's F-16 and Super Hornet model files since 2026-12-23
 - [x] Jet is the only pre-match choice (owner's ask): pylon picker hidden; every jet carries two missiles and 300 gun rounds, spent is spent
 - [x] The jet choice measured as the game ships it (#172, `simrun` match rows): decided for the radius jet, which wins 71% ±2 of bot 1v1s; the one-burst gun alone would bring the rate jet to 47% ±2 ([sims/rate-radius-campaign.md](sims/rate-radius-campaign.md) iteration 15). Which rule, if any, goes into the game is the owner's call
@@ -176,12 +176,14 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] The old loadouts removed (owner's ask, 2026-12-23): pylons, flare pods and jammers, with other code nothing used; the game plays the same, tick for tick
 - [x] Bots drop the burner for a missile, turn across it and flare sooner, at every level (owner's ask, 2026-12-24)
 - [x] Hard bots break as soon as a missile is near and flare for the lock it has, until it is beaten; Easy and Medium as before (owner's ask, 2026-12-29)
-- [x] Hard bots from the bot campaign (generation 20 since 2026-12-31), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
+- [x] Hard bots from the bot campaign (since 2026-12-31 a generation for each jet, Rate 22 and Radius 21), Medium the old Hard, a softer Easy for children (owner's ask, 2026-12-30; [sims/bot-levels.md](sims/bot-levels.md)); not yet flown by him
 - [x] Hard bots: the rate jet beat the radius jet 86 to 14 with the same bot in both, mostly in the head-on gun pass; with generation 19 it wins 56% of 1v1s and 46% of 2v2s
 - [x] Hard bots' 1v1s were short missile duels; with the lock tone rule and generation 20 none ends before the first pass and more kills come from behind than from ahead
-- [ ] Hard bots: the rate jet beats the radius jet in 63% of 1v1s on the new map (72% on the old one) with the same bot in both; the radius jet gets behind it but can't close
-- [x] Hard attackers bomb the base again: it goes down in 20% of 2v2 rounds and 50% of 4v4 rounds (generation 20)
-- [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 3%, with generation 20)
+- [x] Hard bots: the rate jet beat the radius jet in 63% of 1v1s; with Rate 21 and Radius 21 it wins 49%
+- [ ] Hard bots' 1v1s are long (median about 5 minutes after the first pass), and the radius jet no longer gets its quick kill in the first turn
+- [x] Hard attackers bomb the base again: it goes down in 12% of 2v2 rounds and 35% of 4v4 rounds (Rate 22 and Radius 21)
+- [ ] 2v2: Hard's rate pair wins about 85 to 90% against its radius pair since the stronger flares (goal 50%); the jets are to even it out, not the bots (owner, 2026-12-31)
+- [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 7%, with Rate 21 and Radius 21)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
 - [x] Flares fade with the missile's distance, and a held burst keeps growing instead of stopping at the 4th pair (owner's ask, 2026-12-29)
@@ -199,12 +201,17 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] One normal turn in place of the soft and the full one, a share of each jet's critical angle on F1 (owner's ask, 2026-12-30)
 - [x] Settle that share for each jet by flying it: 75% and 57% stay (owner, 2026-12-30)
 - [ ] Rebalance the jets with that pull
+- [x] A player's normal pull finds the best held turn at any height and speed; the limiter off spends speed (owner, 2026-12-31): he flew it, "should go on main"
+- [x] Both jets a step closer to the real F-16 and F/A-18: heavier, and the rate jet at 9.5 g (owner, 2027-01-01); flown as a trial, play-test it with the new pull and flares
+- [x] Half the flares beat almost any missile, and about 24 in a hard, well timed pull (owner's ask, 2026-12-31); play-test it
+- [ ] Teach the bots that pull too, once training is back on
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
 - [x] Gun damage by distance: 10 hits kill at 500 ft, 25 at 2,000 ft, none beyond (owner's ask, 2026-12-30)
 - [x] The gentle auto aim: the gun locks on from close behind and bends its rounds up to 1.5° (owner's pick, 2026-12-30); not yet flown by him
 - [x] One gun: a round does the same damage at any distance, and the cone it leaves in does the rest; the auto aim draws the cone in (owner's ask, 2026-12-30); not yet flown by him
 - [x] 25 gun hits to kill again, with an auto aim that locks on twice as fast into a tighter cone (owner's pick, 2026-12-30); not yet flown by him
 - [x] Missiles seen on the wings, and a launch with a drop, a flash and a burst of smoke (owner's ask, 2026-12-30); not yet flown by him
+- [x] A new main menu (owner's ask, 2026-12-31): Local | Host | Join over the modes, the same left side on all three, one FLY button under the EM diagram; Settings, Quit and Debrief last match on the Esc menu
 - [ ] Rebalance the jets on Hard bots: the rate jet wins 43% of 1v1s and 45% of 2v2s since the new missile rules (2026-12-24); 58% of 1v1s and 80% of two-circle ones with gun damage by distance (2026-12-30)
 - [ ] Mountains favour the rate jet: 64% of mixed 1v1 bot matches, 53% before them
 - [ ] Maps of different sizes, terrain masking

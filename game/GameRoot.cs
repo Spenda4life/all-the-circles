@@ -80,7 +80,6 @@ namespace AllTheCircles.Game
         public readonly List<string> NetNotes = new List<string>();
         public string PlayerName = LobbyPlayer.CleanName(System.Environment.UserName, "Pilot");
         public string JoinAddress = "";
-        public List<string> HostAddresses = new List<string>();
         public int Port = NetConfig.DefaultPort;
         /// <summary>
         /// The socket whose public address is looked up (docs/network.md): the host's own, or that of a player joining without
@@ -467,7 +466,6 @@ namespace AllTheCircles.Game
                 NetMessage = $"Couldn't host on port {Port}: {e.Message}";
                 return;
             }
-            HostAddresses = LanFinder.LocalAddresses();
             FindAddress();
             NetOfferUpdate = false;
             if (_forcePortMap || (!_noPortMap && FileAccess.FileExists(PortMapPath))) OpenPort(false);
@@ -542,7 +540,10 @@ namespace AllTheCircles.Game
         {
             if (Server == null)
             {
+                var finder = Finder; // the games on this network stay listed beside it
+                Finder = null;
                 LeaveOnline();
+                Finder = finder;
                 try { DirectSocket = UdpTransport.JoinLater(Port); }
                 catch (System.Exception e) { NetMessage = "Couldn't open a connection: " + e.Message; return; }
                 NetMessage = null;
@@ -570,6 +571,8 @@ namespace AllTheCircles.Game
             if (Server != null) { DirectSocket.Punch = new HolePunch(friend); return; }
             DirectSocket.SetHost(friend);
             _directJoin = true;
+            Finder?.Dispose();
+            Finder = null;
             BeginClient(DirectSocket);
             Client.ConnectWindow = HolePunch.Window;
             Client.NoAnswer = "No answer from your friend in a minute. Check both addresses and that you both pressed Connect, then try again. " +
@@ -1205,8 +1208,10 @@ namespace AllTheCircles.Game
             if (World != null && !IsClient) Add(Server != null ? "Restart match for everyone" : "Restart match", RestartMatch);
             if (CanStartRound) Add("Start round 2", NextRound);
             if (Phase == Phase.Debrief) Add("Leave the debrief", CloseDebrief);
-            if (Phase == Phase.Menu && _hud.SettingsOpen) Add("Main menu", () => _hud.SettingsOpen = false);
-            if (Phase == Phase.Join) Add("Main menu", () => LeaveOnline());
+            bool front = Phase is Phase.Menu or Phase.Join or Phase.Lobby;
+            if (front && _hud.SettingsOpen) Add("Main menu", () => _hud.SettingsOpen = false);
+            else if (Phase is Phase.Menu or Phase.Join && LastReplayFile != null) Add("Debrief last match", () => { LeaveOnline(); OpenLastDebrief(); });
+            if (front && !_hud.SettingsOpen) Add("Settings", () => _hud.SettingsOpen = true);
             if (Phase == Phase.Lobby) Add(Server != null ? "Stop hosting" : "Leave the lobby", () => LeaveOnline());
             if (World != null) Add(Server != null ? "End match, back to lobby" : IsClient ? "Leave the game" : "Main menu", LeaveMatch);
             if (flying && !Online) items.Add(new MenuItem($"Dev mode ({InputReader.Prompt(Bind.DevMenu)})", OpenDev));
@@ -1540,7 +1545,7 @@ namespace AllTheCircles.Game
         private void ReadPlayerInput()
         {
             var s = _controls.Read();
-            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull };
+            Pilot.Stick = new ControlInput { Pitch = s.Pitch, Roll = s.Roll, Throttle = s.Throttle, OverPull = s.OverPull, HoldTurn = s.HoldTurn };
             Pilot.DesignatedId = DesignatedId;
             Pilot.FlaresHeld = InputReader.ActHeld(Bind.Flares);
             if (!InputReader.ActHeld(Bind.Gun)) _gunBlocked = false;

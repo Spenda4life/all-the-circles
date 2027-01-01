@@ -207,12 +207,12 @@ namespace AllTheCircles.Tests
         }
 
         /// <summary>A target 2 km out flying +Z with a missile closing from behind, so a flare pair's chunk can be measured.</summary>
-        private static (World w, Aircraft them, FixedPilot pilot, Missile m) Incoming(float missileBehind, float hold = 100f)
+        private static (World w, Aircraft them, FixedPilot pilot, Missile m) Incoming(float missileBehind, float hold = 100f, AircraftType? type = null)
         {
             var w = new World(1);
             T.Park(w, 0);
             var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.4f } };
-            var them = T.Jet(w, 1, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot);
+            var them = type is { } t ? w.Spawn(t, 1, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot) : T.Jet(w, 1, new Vector3(0, 5000, 0), SimMath.Forward, 230f, pilot);
             var pos = them.Position - SimMath.Forward * missileBehind;
             var m = new Missile
             {
@@ -313,21 +313,43 @@ namespace AllTheCircles.Tests
             T.Park(w, 0);
             foreach (var type in new[] { AircraftType.RateJet, AircraftType.RadiusJet })
             {
-                float Pull(float pitch, bool over, float seconds)
+                float Pull(float pitch, bool over, float seconds, bool hold = false)
                 {
                     var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f } };
                     var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 200f, pilot);
                     T.Run(w, 1f);
                     pilot.Input.Pitch = pitch;
                     pilot.Input.OverPull = over;
+                    pilot.Input.HoldTurn = hold;
                     float most = 0f;
                     T.Run(w, seconds, () => most = Math.Max(most, World.FlarePull(jet)));
                     return most;
                 }
                 Assert.That(Pull(0f, false, 1f), Is.EqualTo(K.FlareStraight).Within(0.1f), type + " straight");
                 Assert.That(Pull(1f, false, 2.5f), Is.InRange(0.8f, 1.05f), type + " normal full turn"); // fast, the radius jet's normal turn stops at about 6 g
+                Assert.That(Pull(1f, false, 2.5f, true), Is.InRange(0.8f, 1.05f), type + " a player's full pull, gentler as it holds the best turn, counts as much");
                 Assert.That(Pull(1f, true, 2.5f), Is.GreaterThan(1.6f).And.LessThanOrEqualTo(K.FlareOver), type + " limiter off");
             }
+        }
+
+        /// <summary>The pull that holds the best turn is gentle when slow: only all of it counts as the full turn, not a level jet or a part of the stick.</summary>
+        [Test]
+        public void ALittleStickIsNoFullTurnForFlares([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            float Pull(bool hold, float pitch, bool tap, float roll = 0f)
+            {
+                var w = new World(1);
+                T.Park(w, 0);
+                var pilot = new FixedPilot { Input = new ControlInput { Throttle = 0.6f, Pitch = pitch, Roll = roll, HoldTurn = hold } };
+                var jet = w.Spawn(type, 1, new Vector3(0, 5000, 0), SimMath.Forward, 130f, pilot);
+                T.Run(w, tap ? 0.2f : 1f);
+                if (tap) { pilot.Input.Pitch = 0f; T.Run(w, 6f); }
+                return World.FlarePull(jet);
+            }
+            Assert.That(Pull(true, 0.3f, true), Is.EqualTo(Pull(false, 0.3f, true)).Within(0.02f), "hands off after a tap");
+            Assert.That(Pull(true, 0.25f, false), Is.LessThan(Pull(false, 0.25f, false) + 0.1f), "a quarter of the stick");
+            Assert.That(Pull(true, 1f, false), Is.EqualTo(Pull(false, 1f, false)).Within(0.06f), "all of it");
+            Assert.That(Pull(true, 0.71f, false, 0.71f), Is.GreaterThan(Pull(false, 0.71f, false, 0.71f) - 0.1f), "a round stick all the way into the corner");
         }
 
         /// <summary>Owner, 2026-12-30: the build-up belongs to the hold. A second off the button starts it over; a slip of the finger does not.</summary>
@@ -353,19 +375,21 @@ namespace AllTheCircles.Tests
             Assert.That(m.Burst - 1f, Is.EqualTo(built * keeps).Within(2.5f));
         }
 
-        /// <summary>Owner, 2026-12-29: 60 flares break almost anything. Since 2026-12-30 it takes the full turn with them.</summary>
-        [Test]
-        public void SixtyFlaresBreakAFullLockInAHardTurnButNotFlyingStraight()
+        /// <summary>Owner, 2026-12-31: half the flares beat almost any missile however the jet flies, and a hard pull does it with about a fifth.</summary>
+        [TestCase(AircraftType.RateJet)]
+        [TestCase(AircraftType.RadiusJet)]
+        public void SixtyFlaresBreakAFullLockFlyingStraightAndTwentyFourInAHardPull(AircraftType type)
         {
-            float Lost(float pitch)
+            float Lost(int flares, float pitch, bool over)
             {
-                var (w, them, pilot, m) = Incoming(926f);
+                var (w, them, pilot, m) = Incoming(926f, type: type);
                 float lost = 0f;
                 pilot.Input.Pitch = pitch;
+                pilot.Input.OverPull = over;
                 int before = them.Flares;
                 T.Run(w, 0.5f, () => m.Lock = 100f);
                 pilot.Input.Flares = true;
-                while (before - them.Flares < 60)
+                while (before - them.Flares < flares)
                 {
                     m.Position = m.PrevPosition = them.Position - them.Forward * 926f; // held there, dead astern: no turn to follow
                     m.Velocity = them.Velocity + them.Forward * 300f;
@@ -376,8 +400,11 @@ namespace AllTheCircles.Tests
                 }
                 return lost;
             }
-            Assert.That(Lost(1f), Is.GreaterThan(0.75f * K.Max), "with a pull");
-            Assert.That(Lost(0f), Is.LessThan(0.5f * K.Max), "flying straight");
+            Assert.That(Lost(60, 0f, false), Is.GreaterThan(1.2f * K.Max), "60, flying straight");
+            if (type == AircraftType.RateJet) // this fast the radius jet stops at its g, not its angle: what it adds is the turn's own share
+                Assert.That(Lost(24, 1f, true), Is.GreaterThan(K.Max), "24, limiter off");
+            Assert.That(Lost(24, 1f, false), Is.InRange(0.5f * K.Max, K.Max), "24 in the normal full turn: the turn itself has to take the rest");
+            Assert.That(Lost(24, 0f, false), Is.LessThan(0.4f * K.Max), "24, flying straight");
         }
 
         [Test]

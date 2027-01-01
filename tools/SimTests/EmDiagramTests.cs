@@ -57,7 +57,6 @@ namespace AllTheCircles.Tests
             foreach (var p in d.Points)
             {
                 if (!float.IsNaN(p.Sustained)) Assert.That(p.Sustained, Is.LessThanOrEqualTo(p.Envelope + 1e-4f), $"sustained over the envelope at {p.Speed}");
-                if (!float.IsNaN(p.Lift)) Assert.That(p.OverPull, Is.GreaterThanOrEqualTo(p.Lift - 1e-4f), $"over-pull under the lift limit at {p.Speed}");
                 if (!float.IsNaN(p.Envelope)) Assert.That(p.Envelope, Is.LessThanOrEqualTo(p.GLimit + 1e-6f));
             }
             Assert.That(d.Points.Where(p => !float.IsNaN(p.Envelope)).Max(p => p.Envelope), Is.EqualTo(d.CornerRate).Within(0.01f), "the corner is the top of the envelope");

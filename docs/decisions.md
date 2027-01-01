@@ -2918,7 +2918,7 @@ Hard still beats Medium in 98% of 1v1s, and Medium beats Easy in 91%.
 **What came in.** Trained on main as it stands (lock tone to fire, controller limits, 0.25 s reaction) against all 19 earlier generations. New in its code:
 - **Attack:** behind an enemy it slows down in time not to fly past (`CloseTime`), and in radius v radius weighs flying to the spot behind the turning jet, with a high and a low yo-yo (`PlanTrail`).
 - **Defense:** a second set of numbers with an enemy on the tail (`Tail.`), in rate v rate. Before, it switched its look ahead off just then.
-- **Merge:** the radius jet plans each pass after the first (`MergePlan.cs`); the rate jet plans them all.
+- **Merge:** each jet plans its passes after the first, the radius jet from 30 s and the rate jet from 14 s after it (`MergePlan.cs`, `MergeAfter`).
 - **Cutting across:** a slower jet turning at the same rate settles about 950 m behind a faster one and never gets into gun range, however long both hold it. Stuck there, the radius jet now flies straight across the circle (`CutAcross.cs`).
 - **Teams:** against rate jets only, radius jets come in 3 km high and 3 km to one side. They know the enemy's jet types from the start.
 
@@ -2973,3 +2973,141 @@ Protocol 72, replay 54: both ends need the same ground, so old replays don't ope
 - **A lower sun** (about 31° up), so ridges and the gorge's walls throw shadows that show their shape.
 - **Clouds a bit darker than the first try,** because the HUD's pale numbers wash out over bright white.
 - **A simpler scenery setting,** because the cost on a real graphics card is not measured yet.
+
+## 2026-12-31: A generation for each jet, Rate 21 and Radius 21
+
+**Owner.** "Each bot, each generation should be specific to its jet. It should be training for its specific jet. So there shouldn't necessarily just be like one generation. There should be a rate generation and a radius generation." And the balance benchmark at all its goals: rate pairs win 50% of 2v2s, rate jets make 70% of the position gains in two-circle turns and 30% in one-circle.
+
+**What came in.** Hard flies Rate 21 in a rate jet and Radius 21 in a radius jet. Generations 1 to 20 stay common to both. The bots were trained on the map before this and finished on the new one.
+- **Radius 21 closes in.** Its look ahead counted a gun shot from 768 m, but bullets end at 610 m, so it sat behind a rate jet just out of reach. Now it values a spot about 340 m behind.
+- **Radius 21 reads the enemy** (`ReadFoe.cs`). From 3 s after the first pass it watches the enemy's speed. One still above its best turn speed kept its energy: the radius jet changes to a second set of numbers (`Fast.`), and when slow without a shot it flies out straight, gets its speed back and comes in again (`Reattack.cs`). One that slowed is pressed as before.
+- **Rate 21 keeps its speed:** energy and staying out of the enemy's gun weigh more than twice as much as before.
+- **Teams:** a jet goes for the enemy that looks easiest a few seconds ahead, but only if its nose points away; radius jets in full, rate jets about half as much. At most one missile a team is in the air at one enemy.
+- A bot that respawns forgets the pass and the cut it was planning.
+
+**Calls (agent).**
+- **2v2 flies for the goals, not for the most wins.** A rate pair that flies Rate 21's 1v1 way in teams wins about 70% against every radius pair the campaign could train (four trainings, about 45 changes by hand). That breaks the 50% goal, so it stays out until the jets are rebalanced.
+- **The radius jet's team flying is generation 17's.** Newer numbers had both jets fly the two circles alike. Against generations 15 to 20 the old ones cost about 2 wins in 100, and the split comes back.
+- Rate v rate and radius v radius stay generation 20's: seven trainings found nothing better against all generations.
+
+**Measured** (fresh seeds, campaign; ± is the 95% margin):
+
+| Against generation 20 | Wins |
+|---|---|
+| Rate 21 v its radius jet, 1v1 | 92% of 756 |
+| Radius 21 v its rate jet, 1v1 | 90% of 756 |
+| All four 1v1 pairings (two are unchanged) | 63.6 ±1.8 of 3,024 |
+| 2v2 | 56.4 ±3.1 of 1,008 |
+| 4v4 | 53.2 ±4.0 of 600 |
+| Generation 1, 1v1 | 98.7 of 600 |
+
+In those 1v1s its kills come from behind, the side and nose to nose 858 : 529 : 305, generation 20's 334 : 253 : 293. Against all 20 earlier generations (56 fights a foe in 1v1, 40 in 2v2) it wins 86% of 1v1s, generation 20 85%, and 71% of 2v2s, generation 20 72%: the step is against the newest bots, not the old ones. In the game's code it flies the same fights as in the campaign: 72 of 72.
+
+| In the game, Hard in every seat (goal) | Generation 20 | Rate 21, Radius 21 |
+|---|---|---|
+| `balance 1000`, rate pair v radius pair: won by the rate pair (50) | 55% | 56% |
+| the same: position gained in two-circle turns, rate jets' share (70) | 43% | 58% |
+| the same: position gained in one-circle turns, rate jets' share (30) | 46% | 41% |
+| `balance 1000`, 1v1: won by the rate jet | 63% | 49% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 (generation 20 on the old map) | 3 / 25 / 55% | 7 / 25 / 53% |
+| `airfield 60`: base destroyed (the same) | 0 / 20 / 50% | 0 / 17 / 50% |
+| `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 (the same) | 100 / 98 / 92% | 100 / 88 / 98% |
+
+**Known faults.**
+- SAM sites end about 1 in 6 1v1s with the same bots in both (generation 20: 1 in 5), and 1v1s are long: the rate jet's wins come a median of 316 s after the first pass, the radius jet's 344 s. The radius jet's quick kill is gone (5 of 1,000 1v1s end within 30 s of the pass, with generation 20 it was 246).
+- 3.5 in 100 1v1s against generation 20 end in a collision.
+- The two-circle goal is not met. Bots alone don't get there on these jets.
+
+## The EM diagram: g lines in, limiter off out (2026-12-31)
+
+**Decision (owner).** The yellow limiter-off line is gone from the EM diagram, and faint lines of constant g are in its background. Limiter off itself flies as before.
+
+**Calls (agent).** 2, 4, 6 and 8 g, solid where the radius lines are dashed, labelled along the top. The same for both jets, on the menu and in the debrief. The limiter-off numbers went from `EmDiagram` too, since nothing else read them.
+
+## 2026-12-31: One main menu for local and online play
+
+**Decision (owner), from drawn layouts.** Settings, Quit and Debrief last match leave the main screen for the Esc menu, beside Keybinds and Send feedback. The left side is one box with **Local | Host | Join** over **Dogfight | Attack and Defend | Free for All**, a row that follows the mode (teams, or 3 to 8 jets) and the bots, then the jets, the EM diagram and the button. It stays the same on all three; only the right side changes, from the how-to-play pictures to the online parts. The button says FLY everywhere and sits under the EM diagram. No tile for friends on the network on the Host page: they appear under the teams.
+
+**Agent's calls.**
+
+- **Picking Host opens the game at once,** so friends can come in while the host still picks. Leaving it with friends in asks once more ("Stop hosting?").
+- **After joining, mode, teams and bots show the host's picks, greyed out.** FLY says what it waits for.
+- **On Join, clicking a game goes in,** and FLY takes the typed address, or else the game lit green.
+- **The PC's own network address is no longer shown:** games on the same network list themselves.
+- **A Menu (Esc) button** top right, or nobody would find Settings and Quit with the mouse.
+
+`game/HudMenu.cs` draws all of it.
+
+## 2026-12-31: Rate 22, the stronger rate pair is let in
+
+**Owner.** On the rate pair that was left out above: "I don't want it to be held back. If it wins 70% of the time, that's fine. [...] if the bots are smarter and flying better, then that's good." The jets, not the bots, are to bring 2v2 back to 50%. No more bot training until the jets are changed (his call the same day).
+
+**What came in.** Only how rate jets fly in teams against radius jets (`TRX.` in `HardNumbers.cs`): they now fly by the numbers the rate jet learned in 1v1, so they keep their speed there too. 1v1, the radius jet, and rate jets against rate jets are as before. Hard is now Rate 22 and Radius 21.
+
+**Measured.** Fresh seeds: 2v2 57.6 ±3.1 of 1,008 against Rate 21 and Radius 21 (kills from behind 584 : 510), 61.3 ±4.3 of 504 against generation 20; 4v4 51.8 ±4.0 of 600 against Rate 21 and Radius 21.
+
+| In the game, Hard in every seat (goal) | Rate 21, Radius 21 | Rate 22, Radius 21 |
+|---|---|---|
+| `balance 1000`, rate pair v radius pair: won by the rate pair (50) | 56% | 73% |
+| the same: position gained in two-circle turns, rate jets' share (70) | 58% | 58% |
+| the same: position gained in one-circle turns, rate jets' share (30) | 41% | 36% |
+| the same: gun kills head-on | 28% | 9% |
+| `balance 1000`, 1v1: won by the rate jet | 49% | 49% |
+| `airfield 60`: attackers win, 1v1 / 2v2 / 4v4 | 7 / 25 / 53% | 7 / 18 / 40% |
+| `airfield 60`: base destroyed | 0 / 17 / 50% | 0 / 12 / 35% |
+| `levels 60`: Hard beats Medium, 1v1 / 2v2 / 4v4 | 100 / 88 / 98% | 100 / 90 / 100% |
+
+**Known.** 2v2 now favours the rate jet clearly, and no radius pair the campaign could train closes that on these jets.
+
+## 2026-12-31: A normal pull finds the best held turn
+
+**Decision (owner: "a max sustained performance turn at all flight conditions", limiter off is the "cash in" mode; flown and approved as a trial the same day. Numbers by the agent).** Instead of stopping at a fixed share of the critical angle, a player's full normal pull is worked out live so the jet settles into the best turn it can hold at its height and power (`sim/flight/HeldTurn.cs`). Replaces the fixed limit of 2026-12-30 for players.
+
+- **Not drag = thrust at the present speed**, which would hold any speed, a poor one too. Too fast it pulls deeper and bleeds; too slow it eases off. It aims to be at the best speed in about 5 s (`Settle`, F1 General); slow, it puts at most half of the thrust to spare into speed.
+- **Off the burner** it holds the best turn full dry thrust can. Below full dry it still plans on full dry, since cruise and idle can hold next to no turn: the speed falls.
+- **Only a player's stick asks for it** (`PilotInput.HoldTurn`). Bots keep the fixed limit their numbers were evolved with. The setting travels with each input, so host and client work out the same pull.
+- **It never pulls past the fixed limit**, and the limiter off is untouched.
+- **Flares count it as the normal full turn it is** (`World.FlarePull` goes by `PullNow`), so a full pull gives them what it did. Measured against the fixed limit, the gentler pull would have weakened them.
+- **The way back** is F1, "Flight feel": 0 is the fixed limit. The trial's F2 key is gone: a stray press would change how the jet flies.
+- **Known cost, accepted:** the radius jet's best held turn rate is at about 395 kt on a radius of about 2,300 ft (4,000 m, burner), where the fixed pull ends at 151 kt on about 1,200 ft. Its tight circle then comes from the limiter off.
+
+## 2026-12-31: Half the flares beat a missile, about 24 in a hard, well timed pull
+
+**Owner**, after a match in which flares seemed to do nothing: "dumping half your flares should defeat almost any missile. If you have to use 50% of your flares to defeat 25% of your opponents missiles that's still bad for you", and "Pulling hard G will make it so you only have to use about 20% of your flares well timed to defeat a missile".
+
+**Decision (numbers by the agent).** Chunk 1.2 -> 5, growth 1.10 -> 1.08 a pair, flying straight 0.3 -> 0.4. More from the first pairs, less from the growth, so a short burst counts, a late start still works and a slip off the button costs less. Distances (full 0.5 NM, nothing from 1.5), limiter off (2), the counts (4 missiles, 120 flares) and the build-up ending when you let go are as they were.
+
+**Measured.** One missile, both jets at 253, 389 and 505 kt, cold to full heat (18 set-ups a row), the button first pressed at every quarter of a second. "Beaten" is the share of set-ups some press time beats; the window is how many seconds of press times do.
+
+| Shot (lock) | 60 flares, flying straight | 24, limiter off | 24, full normal pull | Fewest in a full normal pull, median |
+|---|---|---|---|---|
+| Behind, 0.5 NM (150) | 0 -> 100%, 1.3 s | 11 -> 94%, 1.3 s | 0 -> 16% | 58 -> 32 |
+| Behind, 1 NM (150) | 0 -> 100%, 2.5 s | 22 -> 100%, 2.1 s | 11 -> 38% | 52 -> 26 |
+| Behind, 2.5 NM (150) | 0 -> 100%, 2.9 s | 33 -> 100%, 4.7 s | 27 -> 66% | 40 -> 22 |
+| Side, 0.8 NM (100) | 0 -> 100%, 1.6 s | 55 -> 100%, 5.7 s | 16 -> 33% | 52 -> 28 |
+| Head-on, 1.5 NM (75) | 0 -> 100%, 1.9 s | 38 -> 100%, 3.3 s | 11 -> 61% | 44 -> 22 |
+| Head-on, 0.8 NM (45) | 5 -> 100%, 0.9 s | 66 -> 100%, 6.1 s | 33 -> 94% | 34 -> 14 |
+| Head-on, 0.43 NM (45) | 0 -> 27% | 77 -> 100%, 7.4 s | 66 -> 100% | 22 -> 8 |
+
+Before is 0.9.1 (fixed pull), after has the pull that finds the best held turn. A missile from 0.43 NM head-on arrives in 1.6 s, time for 27 flares at most: that is the shot half the flares can't beat in straight flight. "Hard G" is read as the limiter off; the full normal pull needs about 22 to 32.
+
+**What it gives up.** The yardstick of 2026-12-30 (three spaced missiles kill about 75%, four 80% or more) no longer holds for a pilot who defends well: at about 30 flares each, 120 beat four. Full lock from behind at 0.8 to 2.5 NM, 3 to 4 s apart, kills before -> after, hard turn: one 9 -> 0%, two 40 -> 0%, three 90 -> 0%, four 97 -> 34%. Gentle turn (3 g): 56 -> 1, 84 -> 1, 100 -> 85, 100 -> 100%. Going by g instead of angle of attack, so that a jet that has spent its speed gets less from its flares, did not bring it back, and left slow jets unable to beat a missile with 24.
+
+**Bots** (losses by missile): Hard 1v1 21 -> 6% (150 matches), Hard 2v2 55 -> 20% (40), Medium 1v1 72 -> 65% (80; a missile's kills 65 -> 31%). No bot numbers were changed. **2v2 leans further to the rate jets**: `balance 200`, Hard, the rate pair wins 77 ±6 -> 85 ±5% (goal 50), 1v1 53 ±7 -> 64 ±7%; the shares of position gained hardly move. With fewer missile kills, more is left to the gun.
+
+Protocol 76, replay version 58.
+
+## 2027-01-01: Both jets a step closer to the real ones
+
+**Owner**, after flying the real F-16C and F/A-18C numbers as a trial: "The game's jets feel much better than the real jets", and "start with the current game's jet's and see where we can tweak them to bring them maybe slightly closer to reality without losing too much of the current game feel. I think having a slower feeling fight would be ok, a bit". On this step: "we can just go ahead and merge that. Work from there".
+
+**Decision (numbers by the agent).** The rate jet is 10% heavier (12,512.5 kg) and the radius jet 15% (13,512.5 kg), each on the same wing and engine; the rate jet's limit is 9.5 g (was 10.5), 14.25 with the limiter off.
+
+- **Weight is the lever** because it moves the two numbers furthest from real at once: the weight for the wing and the power for the weight. A smaller wing with a weaker engine would do the same with two changes.
+- **The radius jet gets more** because it is further from the real one (45% of the Hornet's wing loading, now 52%; the rate jet 74% of the F-16's, now 82%). It also widens the gap between the jets, which the real pair does not have: held turn 1.9 -> 2.4 deg/s apart, tightest circle 960 -> 1,000 ft.
+- **The inertias stay**, so the nose and the roll answer as they did.
+- **Bots: `BotSlashEdge` 0.07 -> 0.085.** A bot in a faster jet that turns clearly worse makes one pass and runs. At 9.5 g the rate jet's quickest turn is 8% slower than the radius jet's (was 5%), just past the old mark, so its bots gave up the two-circle fight their jet is for. The mark is there to keep them in it, and stays short of the 9% at which the harness's plain jet should still run from its better-turning variant.
+
+**Measured**, `balance 200`, Hard bots (not retrained), rate jet's share, main -> this: 2v2 fights won 85 -> 90% (goal 50), two-circle gains 61 -> 57% (70), one-circle gains 40 -> 42% (30); 1v1 won 64 -> 66%. Each is ±3 to 7, so no change in balance is shown. The trial on the older flares read 73 -> 68% in 2v2, with the bots' fault above in it.
+
+Protocol 77, replay version 59.

@@ -192,6 +192,9 @@ namespace AllTheCircles.Sim
             if (mine || _tally == who) { _tally = null; _slashIn = _slashRun = false; }
             if (mine || _circleFoe == who.Id) _circleFoe = -1;
             if (mine || _flareFoe == who.Id) _flareFoe = -1;
+            if (mine || _cutFoe == who.Id) _cutFoe = -1;
+            if (mine || _readFoe == who.Id) _readFoe = -1;
+            if (mine || _outFoe == who.Id) _outFoe = -1;
             if (mine || _onto == who.Id) { _onto = -1; _chasedFor = 0f; _backUntil = -1f; _ahead.Forget(); }
             _prospects.Remove(who.Id);
             _eyes.Forget(who.Id);
@@ -224,7 +227,8 @@ namespace AllTheCircles.Sim
             _onto = target?.Id ?? -1;
             if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             BotNumbers.Now = _against ?? _numbers;
-            if (BotNumbers.Now.Tail != null && OnTail(me, target)) BotNumbers.Now = BotNumbers.Now.Tail;
+            bool fast = BotNumbers.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
+            if (BotNumbers.Now.Tail != null && OnTail(me, target)) BotNumbers.Now = BotNumbers.Now.Tail; else if (fast) BotNumbers.Now = BotNumbers.Now.Fast;
             _level = BotNumbers.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -274,7 +278,8 @@ namespace AllTheCircles.Sim
             }
             if (Dodging = AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (BotNumbers.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? BotNumbers.Now.BotShotSlow : BotNumbers.Now.SlowLevelShare);
-            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
+            bool grounding = _diving;
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { grounding = true; speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = BotNumbers.Now.GroundOver || BotNumbers.Now.GroundSpare && me.Speed > me.BestTurnSpeed * BotNumbers.Now.GroundSpareSpeed; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * BotNumbers.Now.BotDeepFloor, _fine && BotNumbers.Now.ShotGain > 0f);
             _fine = false;
@@ -294,6 +299,9 @@ namespace AllTheCircles.Sim
             }
             _over = false;
             if (_numbers.DarkPays > 0f && _dark >= _numbers.DarkStop) input.OverPull = false;
+            // Trial: the player's best turn pull. Getting out of the way of the ground or a jet is the old, hardest pull, as a player's limiter off is;
+            // BestTurn 2 also when the gun is nearly on (cashing in).
+            if (BestTurn > 0) input.HoldTurn = !input.OverPull && !Dodging && !grounding && !me.Body.InStall && !(BestTurn > 1 && target != null && GunNearlyOn(me, target));
             bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -314,6 +322,11 @@ namespace AllTheCircles.Sim
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>Trial (BOT_BEST_TURN): 1, bots' normal pulls find the best held turn; 2, they also know it in their look ahead, and pull as deep as before for a shot.</summary>
+        public static readonly int BestTurn = int.TryParse(System.Environment.GetEnvironmentVariable("BOT_BEST_TURN"), out int k) ? k : 0;
+        private bool GunNearlyOn(Aircraft me, Aircraft target) =>
+            Vector3.Distance(me.Position, target.Position) < 1000f && SimMath.Angle(me.Forward, Lead(me, target, out _)) < 20f * SimMath.Deg2Rad;
 
         /// <summary>
         /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which
@@ -565,11 +578,13 @@ namespace AllTheCircles.Sim
         {
             var my = My(me);
             float d = Vector3.Distance(me.Position, t.Position);
+            if (d < BotNumbers.Now.FireNear || SimMath.Angle(me.Forward, t.Position - me.Position) > BotNumbers.Now.FireNose * SimMath.Deg2Rad || t.Speed > t.BestTurnSpeed * BotNumbers.Now.FireFast) return false;
             if (BotNumbers.Now.TurnShare > 0f && me.Lock < BotNumbers.Now.TurnShare * TurnedOff(me, t, d)) return false;
             if (d < my.PointBlank && me.Lock >= my.PointLock && SimMath.Angle(t.Forward, me.Position - t.Position) < my.PointNose * SimMath.Deg2Rad) return true;
             // Late, the SAM sites close in and flares are what keeps a jet alive among them: any missile that makes them burn some is worth it.
             bool loose = me.Missiles > my.Reserve || w.Time > my.LooseAfter;
-            if (Eyes.Read(me.Lock, t.Id, me.Missiles, _numbers.ShotBlur) < (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
+            float pile = _team && BotNumbers.Now.TeamPile != 1f && TeamMissilesOn(w, me, t) > MissilesOn(w, me, t) ? BotNumbers.Now.TeamPile : 1f;
+            if (Eyes.Read(me.Lock, t.Id, me.Missiles, _numbers.ShotBlur) < pile * (loose ? my.LooseLock : my.FireLock) || d > my.FireFar) return false;
             Vector3 dir = (t.Position - me.Position) / Math.Max(d, 1f);
             if (SimMath.Angle(t.Forward, dir) > my.FireAspect * SimMath.Deg2Rad) return false;
             if (my.SureShare <= 0f || loose) return true;
@@ -724,6 +739,8 @@ namespace AllTheCircles.Sim
             }
 
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
+            if (BotNumbers.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
+            if (BotNumbers.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }
             if (BotNumbers.Now.CutFrom > 0f && Cut(w, me, target, d, dir, out Vector3 across))
             {
                 speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG;

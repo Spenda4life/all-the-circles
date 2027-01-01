@@ -21,9 +21,9 @@ namespace AllTheCircles.Tests
         public void TheJetsAreTheOnesTheBalanceWasMeasuredWith()
         {
             Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
-            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 11375f, 81400f, 181000f, 0.135f, 0.75f)));
-            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 11750f, 67650f, 150600f, 0.273f, 1.75f)));
-            Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(10.5f));
+            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 12512.5f, 81400f, 181000f, 0.135f, 0.75f)));
+            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 13512.5f, 67650f, 150600f, 0.273f, 1.75f)));
+            Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(9.5f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
             Assert.That(AircraftDefs.RateJet.Look, Is.EqualTo(JetLook.F16Model));
