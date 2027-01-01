@@ -212,6 +212,14 @@ namespace AllTheCircles.Gens.P12
             _rebuild = _limiterOff = _over = _brake = _unloading = _planning = false;
         }
 
+        /// <summary>One enemy left in a team match (and with solo under 2, no teammate either).</summary>
+        private static bool Duel(World w, Aircraft me, float solo)
+        {
+            int foes = 0, mates = 0;
+            foreach (var a in w.Aircraft) if (a.Alive && a != me) { if (a.Team == me.Team) mates++; else foes++; }
+            return foes == 1 && (mates == 0 || solo >= 2f);
+        }
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             Cfg.Now = Cfg; Eyes.From = me.Position;
@@ -226,11 +234,17 @@ namespace AllTheCircles.Gens.P12
             if (_looks) _eyes.Update(w, me, _dark, Cfg, w.Airfield != null);
             if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
+            if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
             _onto = target?.Id ?? -1;
-            if (Cfg.For != null && target != null) _against = (_team ? Cfg.ForTeam : Cfg.For)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            if (Cfg.For != null && target != null)
+            {
+                int pair = (me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0);
+                _against = (_team ? Cfg.ForTeam : Cfg.For)[pair];
+                if (_team && _against.SoloLast > 0f && Duel(w, me, _against.SoloLast)) _against = Cfg.For[pair];
+            }
             Cfg.Now = _against ?? Cfg;
             bool fast = Cfg.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
-            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (fast) Cfg.Now = Cfg.Now.Fast;
+            if (Cfg.Now.Tail != null && OnTail(me, target)) Cfg.Now = Cfg.Now.Tail; else if (Cfg.Now.Ahead != null && Behind(me, target)) Cfg.Now = Cfg.Now.Ahead; else if (fast) Cfg.Now = Cfg.Now.Fast;
             Level = Cfg.Now.Level;
             bool strikes = false, cruising = false;
             if (w.Airfield != null)
@@ -280,7 +294,8 @@ namespace AllTheCircles.Gens.P12
             }
             if (Dodging = AvoidCollision(w, me, ref desired)) { maxG = 9f; _brake = false; if (Cfg.Now.DodgeOver) _over = !me.Body.InStall; }
             if (!_diving) desired = Autopilot.ApplySafety(w, me, desired, ref maxG, KeepsShot(w, me, target) ? Cfg.Now.BotShotSlow : Cfg.Now.SlowLevelShare);
-            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = Cfg.Now.GroundOver || Cfg.Now.GroundSpare && me.Speed > me.BestTurnSpeed * Cfg.Now.GroundSpareSpeed; }
+            bool grounding = _diving;
+            if (!_diving && _ground.Check(w, me, ref desired, maxG)) { grounding = true; speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _deep = _limiterOff = _brake = false; _over = Cfg.Now.GroundOver || Cfg.Now.GroundSpare && me.Speed > me.BestTurnSpeed * Cfg.Now.GroundSpareSpeed; }
             // Past WorkAlpha only to bring the gun on, and only with speed to spend.
             Autopilot.Steer(me, desired, ref input, maxG, _deep && me.Speed > me.BestTurnSpeed * Cfg.Now.BotDeepFloor, _fine && Cfg.Now.ShotGain > 0f);
             _fine = false;
@@ -291,6 +306,8 @@ namespace AllTheCircles.Gens.P12
                 input.Pitch = 1f;
             }
             _limiterOff = false;
+            // Cashing in, as a player does: limiter off once the gun is nearly on, with this much speed left.
+            if (BestTurn > 2 && !Dodging && !grounding && Cfg.Now.CashRange > 0f && me.Speed > me.BestTurnSpeed * Cfg.Now.CashFloor && target != null && GunNearlyOn(me, target)) _over = true;
             if (_over && !me.Body.InStall && input.Pitch > 0.85f)
             {
                 // Limiter off, no deeper than a little short of the alpha limit: past it the wing lets go.
@@ -300,6 +317,9 @@ namespace AllTheCircles.Gens.P12
             }
             _over = false;
             if (Cfg.DarkPays > 0f && _dark >= Cfg.DarkStop) input.OverPull = false;
+            // Trial: the player's best turn pull. Getting out of the way of the ground or a jet is the old, hardest pull, as a player's limiter off is;
+            // BestTurn 2 also when the gun is nearly on (cashing in).
+            if (BestTurn > 0) input.HoldTurn = !input.OverPull && !Dodging && !grounding && !me.Body.InStall && !(BestTurn == 2 && target != null && GunNearlyOn(me, target));
             bool brake = _brake || !_diving && me.Incoming == null && Arriving(me, target); _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -319,6 +339,11 @@ namespace AllTheCircles.Gens.P12
         }
 
         // ---------------------------------------------------------------- survival
+
+        /// <summary>Trial (BOT_BEST_TURN): 1, bots' normal pulls find the best held turn; 2, they also know it in their look ahead, and pull as deep as before for a shot.</summary>
+        public static readonly int BestTurn = int.TryParse(System.Environment.GetEnvironmentVariable("BOT_BEST_TURN"), out int k) ? k : 0;
+        private bool GunNearlyOn(Aircraft me, Aircraft target) =>
+            Vector3.Distance(me.Position, target.Position) < Cfg.Now.CashRange && SimMath.Angle(me.Forward, Lead(me, target, out _)) < Cfg.Now.CashAngle * SimMath.Deg2Rad;
 
         /// <summary>
         /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which

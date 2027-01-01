@@ -643,3 +643,9 @@ XR from drag-C1, 22 min (jets-C2.txt): 68 v C1's rate jet (C1 51), 67 v G20 (52)
 Michael (20:11 UTC): no more bot evolution until the jets' characteristics are changed; the stronger rate pair is not to be held back (20:16). R22.txt = G21 with Y22-T22's TRX: v G21 2v2 57.6 ±3.1 of 1,008, 4v4 51.8 ±4.0 of 600; v G20 2v2 61.3 ±4.3 of 504. Harness 2v2 73 / 58 / 36, 1v1 49, head-on gun kills 9% (28).
 Rounds on the proposed jets that gave nothing: RX 22 min (59 v 64), XX 21 min (47 v 68 for its start over 7 foes, 80 fights each). RX second round stopped by the hold at round 4.
 To start again: R22.txt for main's jets, jets-C2.txt for balance-jets; retrain RX, XR, TRX, TXR first, on the new jets.
+
+## The new held turns, and separate tactics for attack and defence (2027-01-01, branch radius-tight)
+
+Michael: see how much the radius jet gains by training on the new turns and on radius fight tactics; then separate tactics for each jet, attacking and defending. Bots fly a player's pull (`BOT_BEST_TURN=3`).
+New numbers, all off by default: `CashRange/Angle/Floor` (limiter off for the shot), `SoloLast` (1v1 numbers against the last enemy: 2v2 wins 11 to 15 and 6 to 15 of 100 on two starts, 150 fights each), `Ahead.` (numbers while behind the enemy), `TailPick` (fight the one behind you).
+How to help: `circle/HELPERS.md`.

@@ -17,6 +17,11 @@ namespace AllTheCircles.Gens.P12
         /// </summary>
         public Cfg Tail;
         public float TailAt = 0.45f, TailOut = 0.25f, TailRange = 2500f; // in from this far behind in angles (as DefAt) inside this range (m), out again at TailOut
+        /// <summary>The same for the other way about, with us behind them (Ahead.x): attack, flown and evolved by itself.</summary>
+        public Cfg Ahead;
+        public float AheadAt = 0.45f, AheadOut = 0.25f, AheadRange = 2500f; // as TailAt, TailOut and TailRange
+        /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
+        public float TailPick = 0f, TailGive = 15f;
         public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
         public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
@@ -25,6 +30,9 @@ namespace AllTheCircles.Gens.P12
 
         public Arms Rate = new Arms(), Radius = new Arms();
 
+        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_BEST_TURN=3; a normal pull is a held turn then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
+        public float SoloLast = 0f;
         public float MergeRange = 8000f;
         public float FireNear = 0f, FireNose = 180f, FireFast = 99f; // no missile from nearer than this (m), with our nose farther than this off them (deg), or at a jet flying faster than this x its best turn speed: those only waste it
         public float TurnShare = 0f;      // no missile with less lock than this share of what their turn would take off it on the way (0: don't ask): a jet at 8 g beats one in a second
@@ -297,23 +305,30 @@ namespace AllTheCircles.Gens.P12
 
         public static AllTheCircles.Arena.IBot Make(int seed, AllTheCircles.Arena.Settings s)
         {
-            var (common, tails) = Split(s.Part(null));
-            var all = common.Fill(new Cfg());
-            all.For = new Cfg[4];
-            for (int i = 0; i < 4; i++) all.For[i] = With(s.Part(Pairings[i]), all, tails);
-            all.ForTeam = new Cfg[4];
-            for (int i = 0; i < 4; i++) all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.For[i], Both(tails, Split(s.Part(Pairings[i])).Item2));
+            var all = Own(s.Part(null)).Fill(new Cfg());
+            all.For = new Cfg[4]; all.ForTeam = new Cfg[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var when = Both(When(s.Part(null)), When(s.Part(Pairings[i])));
+                all.For[i] = With(s.Part(Pairings[i]), all, when);
+                all.ForTeam[i] = With(s.Part("T" + Pairings[i]), all.For[i], when);
+            }
             return new BotBrain(seed, all);
         }
 
-        private const string TailKey = "Tail.", FastKey = "Fast.";
-        /// <summary>A set's own numbers, and those for an enemy on the tail.</summary>
-        private static (AllTheCircles.Arena.Settings, AllTheCircles.Arena.Settings) Split(AllTheCircles.Arena.Settings s, string key = TailKey)
+        // Numbers for a situation: an enemy on the tail, us on theirs, and an enemy that kept its speed.
+        private const string TailKey = "Tail.", AheadKey = "Ahead.", FastKey = "Fast.";
+        private static bool Situation(string k) => k.StartsWith(TailKey, System.StringComparison.Ordinal) || k.StartsWith(AheadKey, System.StringComparison.Ordinal);
+        private static AllTheCircles.Arena.Settings Pick(AllTheCircles.Arena.Settings s, System.Func<string, bool> which, int cut = 0)
         {
-            var a = new AllTheCircles.Arena.Settings(); var b = new AllTheCircles.Arena.Settings();
-            foreach (var (k, v) in s.Values) if (k.StartsWith(key, System.StringComparison.Ordinal)) b.Values[k[key.Length..]] = v; else a.Values[k] = v;
-            return (a, b);
+            var a = new AllTheCircles.Arena.Settings();
+            foreach (var (k, v) in s.Values) if (which(k)) a.Values[k[cut..]] = v;
+            return a;
         }
+        private static AllTheCircles.Arena.Settings Own(AllTheCircles.Arena.Settings s) => Pick(s, k => !Situation(k));
+        /// <summary>The numbers for the tail and for the attack, which a more particular set inherits.</summary>
+        private static AllTheCircles.Arena.Settings When(AllTheCircles.Arena.Settings s) => Pick(s, Situation);
+        private static AllTheCircles.Arena.Settings Under(AllTheCircles.Arena.Settings s, string key) => Pick(s, k => k.StartsWith(key, System.StringComparison.Ordinal), key.Length);
         private static AllTheCircles.Arena.Settings Both(AllTheCircles.Arena.Settings under, AllTheCircles.Arena.Settings over)
         {
             var a = new AllTheCircles.Arena.Settings();
@@ -321,16 +336,14 @@ namespace AllTheCircles.Gens.P12
             foreach (var (k, v) in over.Values) a.Values[k] = v;
             return a;
         }
-        private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings tails)
+        private static Cfg With(AllTheCircles.Arena.Settings s, Cfg under, AllTheCircles.Arena.Settings when)
         {
-            var (slow, fast) = Split(s, FastKey);
-            var (own, tail) = Split(slow);
-            under = under.Copy(); under.Tail = under.Fast = null;
-            var c = own.Fill(under);
-            tail = Both(tails, tail);
+            under = under.Copy(); under.Tail = under.Ahead = under.Fast = null;
+            when = Both(when, When(s));
+            var c = Pick(s, k => !Situation(k) && !k.StartsWith(FastKey, System.StringComparison.Ordinal)).Fill(under);
             var plain = c.Copy();
-            if (tail.Values.Count > 0) c.Tail = tail.Fill(plain.Copy());
-            if (fast.Values.Count > 0) c.Fast = fast.Fill(plain);
+            Cfg On(string key, AllTheCircles.Arena.Settings of) { var n = Under(of, key); return n.Values.Count > 0 ? n.Fill(plain.Copy()) : null; }
+            c.Tail = On(TailKey, when); c.Ahead = On(AheadKey, when); c.Fast = On(FastKey, s);
             return c;
         }
     }

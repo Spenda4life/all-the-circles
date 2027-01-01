@@ -29,6 +29,38 @@ namespace AllTheCircles.Gens.P12
             return _onTail = to.Length() < c.TailRange * (_onTail ? 1.2f : 1f) && behind > (_onTail ? c.TailOut : c.TailAt);
         }
 
+        private bool _behind;
+        /// <summary>The same the other way about: whether we are on theirs.</summary>
+        private bool Behind(Aircraft me, Aircraft target)
+        {
+            if (target == null) return _behind = false;
+            Vector3 to = target.Position - me.Position;
+            var c = Cfg.Now;
+            float ahead = (SimMath.Angle(target.Forward, -to) - SimMath.Angle(me.Forward, to)) / MathF.PI;
+            return _behind = to.Length() < c.AheadRange * (_behind ? 1.2f : 1f) && ahead > (_behind ? c.AheadOut : c.AheadAt);
+        }
+
+        private int _chaser = -1;
+        /// <summary>In teams, another enemy behind us: the one to fight now. Null: none, or our own shot comes first. Only enemies this jet knows of.</summary>
+        private Aircraft Chaser(World w, Aircraft me, Aircraft target)
+        {
+            var c = _against ?? Cfg;
+            if (c.TailPick <= 0f || SimMath.Angle(me.Forward, target.Position - me.Position) * SimMath.Rad2Deg < c.TailGive) { _chaser = -1; return null; }
+            Aircraft worst = null; float near = float.MaxValue;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id);
+                if (e == null || !e.Alive) continue;
+                Vector3 to = e.Position - me.Position; float d = to.Length(); bool was = id == _chaser;
+                float behind = (SimMath.Angle(me.Forward, to) - SimMath.Angle(e.Forward, -to)) / MathF.PI;
+                if (d > c.TailPick * (was ? 1.2f : 1f) || behind < (was ? c.TailOut : c.TailAt)) continue;
+                if (was) d *= 0.7f; // no flicker between two
+                if (d < near) { near = d; worst = e; }
+            }
+            _chaser = worst?.Id ?? -1;
+            return worst;
+        }
+
         private float _chasedFor, _backUntil = -1f;
 
         /// <summary>
