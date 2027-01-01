@@ -1044,9 +1044,20 @@ namespace AllTheCircles.Sim
 
         // ------------------------------------------------------------------ outcomes
 
+        /// <summary>Probe (why-2v2): each jet fights, and is hurt by, only the enemy in its own place until that one is down.</summary>
+        public static readonly bool Paired = System.Environment.GetEnvironmentVariable("PAIRED") == "1";
+        public static Aircraft PairOf(World w, Aircraft a)
+        {
+            int slot = 0, n = 0;
+            foreach (var x in w.Aircraft) { if (x == a) break; if (x.Team == a.Team) slot++; }
+            foreach (var x in w.Aircraft) if (x.Team != a.Team && n++ == slot) return x;
+            return null;
+        }
+
         private void Damage(Aircraft target, float amount, Aircraft source, string weapon)
         {
             if (!target.Alive || amount <= 0f) return;
+            if (Paired && source != null && PairOf(this, target) is { Alive: true } own && own != source) return;
             if (target.Health <= amount) Kill(target, source, weapon);
             else target.Health -= amount;
         }

@@ -1,0 +1,12 @@
+2v2: rate wins 93% of 200; no winner 0
+  first loss is a radius jet: 85% of 200; of those to an enemy jet: 86% of 193
+  side that kills first wins: rate 98% of 170, radius 37% of 30
+  rate deaths 70: by enemy gun 17, missile 31, other (SAM, ground, mid-air) 22; median 118 s after the pass
+    first kill of a rate: gun 33% of 27, from behind 48% of 27, killer not the enemy it was fighting 7% of 27, both enemies within 1.5 NM 56% of 27; victim 511 kt v killer 397 kt; energy 4483 v 3292 m; its mate 2228 m away
+    later kill of a rate: gun 38% of 21, from behind 43% of 21, killer not the enemy it was fighting 10% of 21, both enemies within 1.5 NM 10% of 21; victim 524 kt v killer 381 kt; energy 4907 v 3192 m; its mate 758 m away
+    flying, both sides whole, after the pass: mean 526 kt, 1536 m; two enemies within 1.5 NM and its mate not 7%; an enemy behind within 1 km, nose on 5%
+  radius deaths 382: by enemy gun 241, missile 120, other (SAM, ground, mid-air) 21; median 175 s after the pass
+    first kill of a radius: gun 57% of 166, from behind 31% of 166, killer not the enemy it was fighting 7% of 166, both enemies within 1.5 NM 57% of 166; victim 206 kt v killer 502 kt; energy 1952 v 4551 m; its mate 2397 m away
+    later kill of a radius: gun 75% of 195, from behind 44% of 195, killer not the enemy it was fighting 1% of 195, both enemies within 1.5 NM 69% of 195; victim 191 kt v killer 479 kt; energy 1629 v 4056 m; its mate 1217 m away
+    flying, both sides whole, after the pass: mean 240 kt, 1395 m; two enemies within 1.5 NM and its mate not 7%; an enemy behind within 1 km, nose on 2%
+  fights ending by: gun 133, missile 45, other 22; won by rate when an enemy jet made the last kill 97% of 178, else 59% of 22

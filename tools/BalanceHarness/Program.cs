@@ -107,6 +107,7 @@ bool modesMode = argList.Count > 0 && argList[0] == "modes";
 bool airfieldMode = argList.Count > 0 && argList[0] == "airfield";
 bool replayMode = argList.Count > 0 && argList[0] == "replay";
 bool situationsMode = argList.Count > 0 && argList[0] == "situations";
+if (argList.Count > 2 && argList[0] == "why") { Why.Run(int.Parse(argList[1]), int.Parse(argList[2])); return 0; }
 bool balanceMode = argList.Count > 0 && argList[0] == "balance";
 BotLevels.Default = argList.Count > 0 && argList[0] == "plans" ? 1 : 2; // all balancing is on Hard bots (owner, 2026-12-24); the levels mode sets its own; plans: Medium, since Hard bots make their own
 if (argList.Count > 1 && argList[0] == "simrun")

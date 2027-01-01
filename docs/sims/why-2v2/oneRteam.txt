@@ -1,0 +1,11 @@
+1v1: rate wins 69% of 198; no winner 2
+  first loss is a radius jet: 70% of 200; of those to an enemy jet: 70% of 124
+  side that kills first wins: rate 100% of 137, radius 100% of 61
+  rate deaths 63: by enemy gun 25, missile 12, other (SAM, ground, mid-air) 26; median 314 s after the pass
+    first kill of a rate: gun 68% of 37, from behind 65% of 37, killer not the enemy it was fighting 0% of 37, both enemies within 1.5 NM 0% of 37; victim 410 kt v killer 233 kt; energy 4197 v 2718 m; its mate NaN m away
+    flying, both sides whole, after the pass: mean 546 kt, 1653 m; two enemies within 1.5 NM and its mate not 0%; an enemy behind within 1 km, nose on 7%
+  radius deaths 139: by enemy gun 56, missile 31, other (SAM, ground, mid-air) 52; median 310 s after the pass
+    first kill of a radius: gun 64% of 87, from behind 52% of 87, killer not the enemy it was fighting 0% of 87, both enemies within 1.5 NM 0% of 87; victim 207 kt v killer 493 kt; energy 1882 v 4427 m; its mate NaN m away
+    flying, both sides whole, after the pass: mean 286 kt, 1487 m; two enemies within 1.5 NM and its mate not 0%; an enemy behind within 1 km, nose on 1%
+  first kill by an enemy jet, by s after the pass: 0-30: 0% of 0, 30-60: 100% of 1, 60-120: 46% of 13, 120-240: 73% of 33, 240-480: 73% of 55, 480-9999: 73% of 22
+  fights ending by: gun 81, other 76, missile 43; won by rate when an enemy jet made the last kill 70% of 124, else 68% of 74

@@ -263,6 +263,7 @@ namespace AllTheCircles.Sim
             var all = new BotNumbers { Level = level, Of = level };
             if (level != BotLevels.Hard) return all;
             all.Set(null);
+            if (Environment.GetEnvironmentVariable("LOW_WAY") == "1") all.OwnHighVRate = 0f;
             all.ForDuel = new BotNumbers[4]; all.ForTeam = new BotNumbers[4];
             for (int i = 0; i < 4; i++)
             {

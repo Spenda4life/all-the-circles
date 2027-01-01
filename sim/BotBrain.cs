@@ -207,6 +207,10 @@ namespace AllTheCircles.Sim
             _rebuild = _limiterOff = _over = _brake = _unloading = _planning = false;
         }
 
+        // Probe (why-2v2): RATE_NUMBERS / RADIUS_NUMBERS = duel or team, whatever the match.
+        private static readonly string ProbeRate = System.Environment.GetEnvironmentVariable("RATE_NUMBERS"), ProbeRadius = System.Environment.GetEnvironmentVariable("RADIUS_NUMBERS");
+        private bool UsesTeam(Aircraft me) => (me.Def.Type == AircraftType.RadiusJet ? ProbeRadius : ProbeRate) switch { "duel" => false, "team" => true, _ => _team };
+
         public void Think(World w, Aircraft me, float dt, ref ControlInput input)
         {
             if (_numbers?.Of != Level) { _numbers = BotNumbers.For(Level); _against = null; }
@@ -223,9 +227,9 @@ namespace AllTheCircles.Sim
             _looks = _eyes.Delay > 0f || Eyes.On(_numbers) && w.Airfield == null;
             if (_looks) _eyes.Update(w, me, _dark, _numbers, w.Airfield != null);
             if (_numbers.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
-            var target = PickTarget(w, me) ?? Tally(w);
+            var target = (World.Paired && World.PairOf(w, me) is { Alive: true } own ? (me.KnownContacts.Contains(own.Id) ? See(w, own.Id) : null) : PickTarget(w, me)) ?? Tally(w);
             _onto = target?.Id ?? -1;
-            if (_numbers.ForDuel != null && target != null) _against = (_team ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
+            if (_numbers.ForDuel != null && target != null) _against = (UsesTeam(me) ? _numbers.ForTeam : _numbers.ForDuel)[(me.Def.Type == AircraftType.RadiusJet ? 2 : 0) + (target.Def.Type == AircraftType.RadiusJet ? 1 : 0)];
             BotNumbers.Now = _against ?? _numbers;
             bool fast = BotNumbers.Now.Fast != null && target != null && FastFoe(w, me, target, dt);
             if (BotNumbers.Now.Tail != null && OnTail(me, target)) BotNumbers.Now = BotNumbers.Now.Tail; else if (fast) BotNumbers.Now = BotNumbers.Now.Fast;
