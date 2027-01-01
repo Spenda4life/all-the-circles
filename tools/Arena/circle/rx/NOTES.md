@@ -26,3 +26,8 @@ Learned:
 
 Next, if training starts again: count start and b2 on the same fresh seeds (300 fights v R22, xs, G20, G19, G17, G15; `v.sh`), then
 train RX.Tail, then hand the set to the lead thread.
+
+## Restart (Michael, 2027-01-01 22:12 UTC: on the new main, gates and heavier radius jet)
+1. Merge radius-tight once the lead has moved it. 2. `count.sh` start.txt and b2.txt on the same fresh seeds. 3. Train whole fights from
+the better one (step 0.06, 3 seeds a foe). Attack and defence sets alone gave whole fights nothing, here and in the lead's helpers' hands
+(rx-ahead, rx-tail, rx-merge: no gain), so they go in as part of whole-fight training, not as drills.
