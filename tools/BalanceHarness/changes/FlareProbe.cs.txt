@@ -1,0 +1,45 @@
+using System; using System.Linq; using System.Numerics; using System.Collections.Generic; using System.Threading.Tasks;
+using AllTheCircles.Sim; using AllTheCircles.Sim.Flight;
+// One missile v one burst. F <mode> [K=v ...]; salvo/fight/head go to S.
+static class F { public static bool Hold=Environment.GetEnvironmentVariable("HOLD")!=null;
+ enum Turn { Straight, Normal, Over }
+ class P:IPilot{ public Turn T; public float From, Gap; public int N; float shotAt=-1, gapAt=-1; int gapped; int start=-1; float side=1; bool done, turning;
+  public void Think(World w,Aircraft me,float dt,ref ControlInput i){ if(start<0) start=me.Flares;
+   Missile m=w.Missiles.FirstOrDefault(x=>x.Alive&&x.Homing(me.Id)); var flat=SimMath.SafeNormalize(SimMath.Flat(me.Forward),SimMath.Forward); var want=flat; i.Flares=false;
+   if(m!=null){ float d=Vector3.Distance(m.Position,me.Position),t=m.TimeToImpact(me); 
+     if(!turning&&t<3.2f){ turning=true; var fm=SimMath.SafeNormalize(SimMath.Flat(m.Position-me.Position),flat); side=Vector3.Dot(SimMath.Yaw(fm,MathF.PI/2),me.Forward)>0?1:-1; }
+     if(turning&&T!=Turn.Straight) want=SimMath.SafeNormalize(SimMath.Yaw(flat,side*1.4f)+new Vector3(0,-0.15f,0),flat);
+     if(shotAt<0) shotAt=w.Time; int used=start-me.Flares; i.Flares=From>=0&&w.Time-shotAt>=From&&used<N; if(Gap>0&&used>=N/2&&gapAt<0) gapAt=w.Time; if(gapAt>=0&&w.Time-gapAt<Gap) i.Flares=false; }
+   Autopilot.Steer(me,want,ref i,float.MaxValue); i.Throttle=0.6f; i.HoldTurn=Hold; i.OverPull=T==Turn.Over&&turning&&me.Speed>70; } }
+ // aspect: 0 behind, 90 side, 180 head-on. Returns (killed, flares used, seconds from launch to arrival)
+ static (bool dead,int used,float time) Fly(float aspect,float nm,float lck,Turn t,float from,int n,AircraftType jet,float v,float heat,float gap=0){
+  var w=new World(7919); var p=new P{T=t,From=from,N=n,Gap=gap}; var me=w.Spawn(jet,1,new Vector3(0,3500,0),SimMath.Forward,v,p);
+  var z=w.Spawn(AircraftType.RateJet,0,new Vector3(0,3500,-9000),SimMath.Forward,200f,null); z.Frozen=true;
+  for(int k=0;k<30;k++) w.Tick(SimConfig.Dt); me.Heat=heat;
+  var off=SimMath.Yaw(-SimMath.Forward,aspect*MathF.PI/180f); var pos=me.Position+off*nm*1852f; z.Position=z.PrevPosition=pos;
+  // aimed with lead
+  float tt=nm*1852f/500f; var dir=SimMath.SafeNormalize(me.Position+me.Velocity*tt*(aspect==90?1f:0f)-pos,SimMath.Forward);
+  var m=new Missile{Id=900,Def=WeaponDefs.Missile,ShooterId=z.Id,Team=0,TargetId=me.Id,TrackId=me.Id,Track=TrackKind.Aircraft,Position=pos,PrevPosition=pos,Velocity=dir*200f,Mass=WeaponDefs.Missile.LaunchMass,Lock=lck,Detected=true}; w.Missiles.Add(m);
+  int c=0; for(;c<2400&&me.Alive&&m.Alive&&!m.Beaten&&m.Homing(me.Id);c++) w.Tick(SimConfig.Dt);
+  return (!me.Alive,120-me.Flares,c/60f); }
+ static readonly AircraftType[] Jets={AircraftType.RateJet,AircraftType.RadiusJet};
+ static readonly float[] Speeds={130f,200f,260f};
+ class Fix:IPilot{ public ControlInput I; public void Think(World w,Aircraft me,float dt,ref ControlInput i){ i.Pitch=I.Pitch;i.OverPull=I.OverPull;i.Throttle=I.Throttle; } }
+ static void Pulls(){ foreach(var j in Jets) foreach(var v in new[]{130f,170f,200f,230f,260f,300f}) { var w=new World(1); var p=new Fix{I=new ControlInput{Throttle=.6f,Pitch=1,OverPull=true}}; var z=w.Spawn(AircraftType.RateJet,0,new Vector3(0,3500,-9000),SimMath.Forward,200f,null); z.Frozen=true; var me=w.Spawn(j,1,new Vector3(0,3500,0),SimMath.Forward,v,p); string l=$"{j} {v*1.944:0}kt:"; for(int k=1;k<=180;k++){ w.Tick(SimConfig.Dt); if(k%30==0) l+=$"  {k/60f}s x{World.FlarePull(me):0.00} {(me.Acceleration+new Vector3(0,9.81f,0)).Length()/9.81f:0.0}g {me.Body.Alpha*57.3f:0}deg {me.Speed*1.944:0}kt"; } Console.WriteLine(l);} }
+ static void Main(string[] a){ if(a[0]=="pulls"){Pulls();return;} foreach(var s in a.Skip(1).Where(x=>x.Contains('='))) if(a[0]=="one") S.Set(s);
+  if(a[0]!="one"){ S.Main(a); return; }
+  Console.WriteLine("## "+string.Join(" ",a.Skip(1)));
+  var cases=new (string,float,float,float)[]{("behind 0.5",0,.5f,150),("behind 0.8",0,.8f,150),("behind 1.0",0,1,150),("behind 1.5",0,1.5f,150),("behind 2.5",0,2.5f,150),("side 0.8",90,.8f,100),("side 1.5",90,1.5f,150),("head 0.43",180,.43f,45),("head 0.8",180,.8f,45),("head 1.5",180,1.5f,75),("head 3",180,3,100)};
+  var starts=Enumerable.Range(0,48).Select(k=>k*0.25f).ToArray();
+  Console.WriteLine("case (lock)          arrive | no flares: str/nrm/ovr killed | 60 straight: beaten if best start, window s | 60 normal win | 24 normal: beaten, window | 24 over: beaten, window | least flares str/nrm/ovr");
+  if(Environment.GetEnvironmentVariable("SHORT")!=null) cases=cases.Where((_,i)=>i is 0 or 2 or 4 or 5 or 7 or 8 or 9).ToArray();
+  { string l="  his shot (0.83 NM, lock 42, heat 3, 250 kt, radius/rate, normal pull, flares from 2.5 s after launch to 60, pause 0 / 0.5 s): "; foreach(var j in new[]{AircraftType.RadiusJet,AircraftType.RateJet}) foreach(var g in new[]{0f,.5f}) foreach(var t in new[]{Turn.Straight,Turn.Normal}){ var q=Fly(0,.83f,42,t,2.5f,60,j,130,3,g); l+=$"{t} {(q.dead?"HIT":"beaten")} {q.used}f, "; } Console.WriteLine(l); }
+  foreach(var (name,asp,nm,lck) in cases){
+   var combos=(from j in Jets from v in Speeds from h in (Environment.GetEnvironmentVariable("HOT")!=null?new[]{3f,4f,5f}:new[]{1f,2f,3f}) select (j,v,h)).ToArray();
+   string Bare(Turn t)=>$"{100*combos.Count(c=>Fly(asp,nm,lck,t,-1,0,c.j,c.v,c.h).dead)/combos.Length,3}";
+   (int,float) Win(Turn t,int n){ var r=combos.AsParallel().Select(c=>{ int ok=starts.Count(s=>!Fly(asp,nm,lck,t,s,n,c.j,c.v,c.h).dead); return ok; }).ToArray(); return (100*r.Count(x=>x>0)/r.Length,r.Average(x=>x*0.25f)); }
+   string W(Turn t,int n){ var (p,s)=Win(t,n); return $"{p,3}% {s,4:0.0}s"; }
+   string Least(Turn t){ var r=combos.AsParallel().Select(c=>{ int best=121; foreach(var s in starts){ var q=Fly(asp,nm,lck,t,s,120,c.j,c.v,c.h); if(!q.dead) best=Math.Min(best,q.used);} return best; }).OrderBy(x=>x).ToArray(); return $"{r[r.Length/2]}({r[^1]})"; }
+   float time=Fly(asp,nm,lck,Turn.Straight,-1,0,AircraftType.RateJet,200,1).time;
+   Console.WriteLine($"{name,-11}({lck,3}) {time,4:0.0}s | {Bare(Turn.Straight)}/{Bare(Turn.Normal)}/{Bare(Turn.Over)} | {W(Turn.Straight,60)} | {W(Turn.Normal,60)} | {W(Turn.Normal,24)} | {W(Turn.Over,24)} | {Least(Turn.Straight)} {Least(Turn.Normal)} {Least(Turn.Over)}"); } }
+}

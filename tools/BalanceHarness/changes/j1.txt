@@ -1,0 +1,8 @@
+today|
+Heat|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5
+xMissiles 6|radius.Missiles=6
+Heat xMissiles 6|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6
+xK.19|radius.InducedDrag=0.19
+xK.19 Heat xMissiles 6|radius.InducedDrag=0.19,Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6
+Heavier|radius.EmptyMass=15134,radius.DryThrust=105410,radius.BurnerThrust=168673,radius.StaticDryShare=0.503,radius.BurnerBoost=2.57,radius.CruiseThrottle=0.255,radius.RollInertia=19600,radius.PitchInertia=105000,radius.YawInertia=120400,radius.BrakeArea=7.84
+Heavier xK.19 Heat xMissiles 6|radius.EmptyMass=15134,radius.DryThrust=105410,radius.BurnerThrust=168673,radius.StaticDryShare=0.503,radius.BurnerBoost=2.57,radius.CruiseThrottle=0.255,radius.RollInertia=19600,radius.PitchInertia=105000,radius.YawInertia=120400,radius.BrakeArea=7.84,radius.InducedDrag=0.19,Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6

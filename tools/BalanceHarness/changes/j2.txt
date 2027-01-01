@@ -1,0 +1,4 @@
+Heat xMissiles 6 rK.11|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6,rate.InducedDrag=0.11
+Heat xMissiles 6 xFastTurnDrag 1|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6,radius.FastTurnDrag=1
+xMissiles 8|radius.Missiles=8
+Heat 4 feed 6.67 xMissiles 6|Lock.MaxHeat=4,Lock.HeatBuild=0.15,Lock.HeatFeed=6.67,radius.Missiles=6
