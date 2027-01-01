@@ -115,9 +115,10 @@ def panel(d, at, size, fight, title, scale, center, frame, ghost=None):
     d.text((x - d.textlength(f' v {fight.kt[0]:.0f}', font(19, True)), (y0 + 14) * S), 'In at ', DIM, font(19), anchor='ra')
     for j in (0, 1):
         q = fight.s[k][j]; yy = (y + 36 + 29 * j) * S
-        d.text(((x0 + 14) * S, yy), NAME[j], COLOR[j], font(19, True))
-        for right, t in ((.56, f'{q[4]:.0f} kt'), (.77, f'{q[5]:.0f}°/s'), (1, f'{q[7]:.0f}° off')):
-            d.text(((x0 + 8 + (w - 22) * right) * S, yy), t, TEXT, font(19), anchor='ra')
+        d.text(((x0 + 14) * S, yy), NAME[j], COLOR[j], font(17, True))
+        turn = f'{q[4] / 1.94384 / math.radians(q[5]) * 3.28084:,.0f} ft' if q[5] > 1 else '-'  # radius: speed over turn rate
+        for right, t in ((.42, f'{q[4]:.0f} kt'), (.57, f'{q[5]:.0f}°/s'), (.78, turn), (1, f'{q[7]:.0f}° off')):
+            d.text(((x0 + 8 + (w - 22) * right) * S, yy), t, TEXT, font(17), anchor='ra')
 
 def line(d, pts, color, width):
     # Every third sample, closer points make a bumpy line.
@@ -146,7 +147,7 @@ def draw(job):
     b = 1000 / 3.28084 * scale
     d.line([(M * S, (y + 14) * S), ((M + b) * S, (y + 14) * S)], TEXT, 3 * S)
     d.text(((M + b + 10) * S, y * S), '1,000 ft', TEXT, font(20))
-    d.text(((W - M) * S, y * S), 'Off: how far the nose is from the enemy', DIM, font(20), anchor='ra')
+    d.text(((W - M) * S, y * S), 'ft: turn radius. Off: how far the nose is from the enemy', DIM, font(20), anchor='ra')
     if any(c[0].stall[j] is not None for _, _, cells in rows for c in cells for j in (0, 1)):
         d.text((M * S, (y + 30) * S), 'Cross: stalled there', DIM, font(20))
     im.resize((W, size), Image.LANCZOS).save(path)
