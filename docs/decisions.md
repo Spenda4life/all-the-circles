@@ -3111,3 +3111,15 @@ Protocol 76, replay version 58.
 **Measured**, `balance 200`, Hard bots (not retrained), rate jet's share, main -> this: 2v2 fights won 85 -> 90% (goal 50), two-circle gains 61 -> 57% (70), one-circle gains 40 -> 42% (30); 1v1 won 64 -> 66%. Each is ±3 to 7, so no change in balance is shown. The trial on the older flares read 73 -> 68% in 2v2, with the bots' fault above in it.
 
 Protocol 77, replay version 59.
+
+## 2027-01-01: The radius jet's normal pull holds its tightest circle
+
+**Owner:** "Best should be different for each jet. I'd think the best for the radius jet is to minimize radius and best for the rate jet is to maximize rate."
+
+**Decision (numbers by the agent).** `FlyByWire.HoldTightest`: a player's normal pull in the radius jet settles on the tightest circle it can hold at its height and power, in the rate jet still in the fastest turn. Replaces the cost accepted on 2026-12-31. The limiter off, the fixed limit and both jets are untouched.
+- **Within 5% of the tightest** (`HeldTurn.TightSlack`), at the most speed that allows. The very tightest sits where the engine only just holds it: 157 kt and 10.0°/s at 13,000 ft, and at 20,000 ft without the burner the jet fell off it and mushed along at 1 g. 5% wider gives 193 kt and 11.1°/s there, and holds.
+- At 13,000 ft on the burner: 2,702 -> 1,675 ft, 14.2 -> 11.1°/s, 396 -> 193 kt. So it is slow once settled: 2.1 g and little speed left to go up with.
+
+**Measured.** Head-on pass at each jet's best speed, full pull and burner, 13,000 ft: the radius jet's lead when it gets its nose on in one circle 16 -> 73°, the rate jet's in two circles 68 -> 36°. Bots fly the fixed limit, so the game's bot matches are the same. With bots made to fly the player's pull (branch `best-turn-bots`, `BOT_BEST_TURN=2`, 300 fights a row), rate jet's share, before -> after: 2v2 won 91 -> 91%, two-circle gains 61 -> 60%, one-circle 44 -> 41%, 1v1 won 78 -> 60%.
+
+Protocol 78, replay version 60.
