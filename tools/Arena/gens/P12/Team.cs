@@ -119,6 +119,7 @@ namespace AllTheCircles.Gens.P12
             float threat = rate && c.TeamThreatRate >= 0f ? c.TeamThreatRate : c.TeamThreat;
             float k = 1f + c.TeamAngle * SimMath.Angle(me.Forward, t.Position - me.Position) / MathF.PI, mine = Claim(me, t);
             if (t.Id == _onto) k *= c.TeamStick;
+            if (w.Time < _droppedUntil && t.Id != _dropped) k *= (_against ?? c).ChaseDrop;
             if (c.TeamAssign > 1f && Shared(w, me) is int mineToTake && mineToTake >= 0 && t.Id != mineToTake) k *= c.TeamAssign;
             if (t.Type != me.Type) k *= me.Type == AircraftType.RateJet ? c.TeamOtherRate : c.TeamOtherRadius;
             foreach (var m in w.Aircraft)

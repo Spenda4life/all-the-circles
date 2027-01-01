@@ -1,6 +1,6 @@
-# radius pair, slopes for many numbers at once (Grad.cs, slope.py). t0 = start.txt + txr-team.txt; cold = R22 + trx-tail.txt
+# radius pair, round 1: r0 = start.txt + TXR.GateCool=1.3; cold = R22 + trx-tail.txt
 gen P12
-start /tmp/w/t0.txt
+start /tmp/w/r0.txt
 against P12@tools/Arena/tuned/R22.txt P12@/tmp/w/cold.txt
 jets X
 size 2
@@ -76,3 +76,4 @@ x TeamStick 0.5 1.6
 x OwnHighVRate 500 5500
 x OwnSpacingVRate 600 4000
 x OwnSpeedRadius 220 400
+x TXR.GateCool 1 2

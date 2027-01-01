@@ -23,6 +23,11 @@ namespace AllTheCircles.Gens.P12
         public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
         /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
         public float TailPick = 0f, TailGive = 15f;
+        /// <summary>In teams, by time rather than distance: an enemy we are not fighting, its nose within SoonNose deg of us and ours more than SoonOff off it, this many s or less from gun
+        /// range at the speed it closes (0: never), is the one to fight for SoonHold s at least. Only our own gun comes first: the one we have inside gun range and within SoonGive deg of the nose.</summary>
+        public float TailSoon = 0f, SoonNose = 40f, SoonOff = 60f, SoonHold = 3f, SoonGive = 10f;
+        /// <summary>In teams: pointed at the one we fight but out of gun range this long (s; 0: as long as it likes) without closing, another enemy we know of counts ChaseDrop x as near for 8 s.</summary>
+        public float ChaseMost = 0f, ChaseDrop = 0.3f;
         /// <summary>In teams: break into an enemy we are not fighting for TailDodgeHold s once its gun is this near its lead on us (deg; 0: never) inside TailDodgeRange m, unless our own is within TailDodgePress deg.</summary>
         public float TailDodge = 0f, TailDodgeRange = 1100f, TailDodgeHold = 1.2f, TailDodgePress = 8f;
         public float TailAny = 0f;       // 1: in teams the Tail numbers go for any enemy behind us, also while we fight another

@@ -236,6 +236,7 @@ namespace AllTheCircles.Gens.P12
             if (Cfg.AimHelpOff > 0f) { me.GunLock = 0f; me.GunLockId = -1; } // before this tick's rounds; the game starts it again from nothing
             var target = PickTarget(w, me) ?? Tally(w);
             if (_team && target != null && w.Airfield == null) target = Chaser(w, me, target) ?? target;
+            if (_team && w.Airfield == null) WatchChase(w, me, target);
             _onto = target?.Id ?? -1;
             if (Cfg.For != null && target != null)
             {
