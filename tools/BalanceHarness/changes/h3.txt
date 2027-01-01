@@ -1,0 +1,1 @@
+reach 1200, radius 6 missiles|Gun.FarRange=1200,radius.Missiles=6

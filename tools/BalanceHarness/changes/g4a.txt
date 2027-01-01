@@ -1,0 +1,2 @@
+own gates|rate.GateSwitch=-9,radius.GateSwitch=9
+own gates, rate g 11|rate.GateSwitch=-9,radius.GateSwitch=9,rate.MaxG=11

@@ -1,0 +1,3 @@
+rate g 11|rate.MaxG=11
+xFTD 1|radius.FastTurnDrag=1
+rate g 11 xFTD 1 xSwitch 1|rate.MaxG=11,radius.FastTurnDrag=1,radius.GateSwitch=1

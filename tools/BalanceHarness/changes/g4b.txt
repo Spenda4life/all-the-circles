@@ -1,0 +1,2 @@
+own gates, rate g 11, xFTD 1|rate.GateSwitch=-9,radius.GateSwitch=9,rate.MaxG=11,radius.FastTurnDrag=1
+rate always Rate|rate.GateSwitch=-9

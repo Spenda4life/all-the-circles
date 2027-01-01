@@ -1,0 +1,3 @@
+rate g 11 rFTD .1|rate.MaxG=11,rate.FastTurnDrag=0.1
+radius InducedDrag .35|radius.InducedDrag=0.35
+xFTD 1 xSwitch 1|radius.FastTurnDrag=1,radius.GateSwitch=1

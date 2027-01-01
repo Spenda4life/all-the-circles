@@ -1,0 +1,8 @@
+today|
+rate g 11|rate.MaxG=11
+xK .35|radius.InducedDrag=0.35
+xK .35 rg 11|radius.InducedDrag=0.35,rate.MaxG=11
+xFTD .5|radius.FastTurnDrag=0.5
+rate thrust +10%|rate.DryThrustToWeight*1.1,rate.BurnerThrustToWeight*1.1
+rate wing +10%|rate.WingArea*1.1
+rate K .11|rate.InducedDrag=0.11

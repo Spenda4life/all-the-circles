@@ -1,0 +1,1 @@
+three|rate.MaxG=11,radius.FastTurnDrag=1,radius.GateSwitch=1

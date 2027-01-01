@@ -1,0 +1,2 @@
+three, reach 1200|rate.MaxG=11,radius.FastTurnDrag=1,radius.GateSwitch=1,Gun.FarRange=1200
+three, reach 1200, radius 6 missiles|rate.MaxG=11,radius.FastTurnDrag=1,radius.GateSwitch=1,Gun.FarRange=1200,radius.Missiles=6

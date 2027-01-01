@@ -16,5 +16,5 @@ def run(line):
         out.append(f'{a}/{b}: one {lead(P[0]):8} two {lead(P[1]):8}')
     return f'{n:26} '+'  '.join(out)+'  '+g
 L=[l.strip() for l in open(sys.argv[1]) if l.strip()]
-with ThreadPoolExecutor(2) as p:
+with ThreadPoolExecutor(3) as p:
     for r in p.map(run,L): print(r)

@@ -1,0 +1,1 @@
+reach 1200, own gates, rate g 11, xFTD 1, rFTD .05|Gun.FarRange=1200,rate.GateSwitch=-9,radius.GateSwitch=9,rate.MaxG=11,radius.FastTurnDrag=1,rate.FastTurnDrag=0.05

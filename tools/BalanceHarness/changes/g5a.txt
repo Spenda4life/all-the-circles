@@ -1,0 +1,1 @@
+strong: reach 1200, own gates, rate g 13, xFTD 3|Gun.FarRange=1200,rate.GateSwitch=-9,radius.GateSwitch=9,rate.MaxG=13,radius.FastTurnDrag=3
