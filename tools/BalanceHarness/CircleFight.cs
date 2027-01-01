@@ -37,7 +37,7 @@ static class CircleFight
         private readonly float _height, _over;
         /// <summary>m/s the two-circle turn settles at; 0 flies the one-circle turn.</summary>
         private readonly float _hold;
-        private readonly float _corner;
+        private readonly float _corner, _slow;
         private float _pull = 1f, _lastSpeed, _time;
         /// <summary>The throttle to keep instead of the one the turn asks for: 0.6 is full dry power, 1 full burner.</summary>
         private readonly float? _fixed;
@@ -58,6 +58,7 @@ static class CircleFight
             Body.Reset(at, new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading)), speed);
             Body.Power = fixedThrottle == Dry ? 1f : 2f;
             _lastSpeed = speed;
+            _slow = MathF.Sqrt(2f * Body.Mass * SimMath.G / (Atmosphere.Density(at.Y) * d.Frame.WingArea * Body.LiftCoefficient(d.Fbw.MaxAlpha)));
             _corner = EmDiagram.For(d.Frame, d.Fbw, at.Y, 0f, 0f).CornerSpeed;
         }
 
@@ -78,8 +79,8 @@ static class CircleFight
             if (Edge)
             {
                 float rising = (b.Alpha - _lastAlpha) / dt;
-                // Taken to a second merge the speed runs out: under 1.5 g it pulls less deep, or it would mush on into the stall.
-                float edge = b.Fbw.MaxAlpha - (Chase != null && _time > 2f ? Math.Clamp((1.5f - b.G) * 0.9f, 0f, 0.35f) : 0f);
+                // Taken to a second merge the speed runs out: near the slowest the wing can carry the jet at it pulls less deep, or it would mush on into the stall.
+                float edge = b.Fbw.MaxAlpha - (Chase != null ? Math.Clamp((_slow * 1.3f - b.Speed) / (_slow * 0.2f), 0f, 1f) * 0.35f : 0f);
                 _pull = Math.Clamp(_pull + (edge - b.Alpha - 0.25f * rising) * 8f * dt, 0f, 1f);
                 _lastAlpha = b.Alpha;
             }
