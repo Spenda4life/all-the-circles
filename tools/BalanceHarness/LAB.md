@@ -4,7 +4,7 @@ Common test for the "hit all three balance goals" effort, 2026-12-31. The game i
 
     dotnet build -c Release tools/BalanceHarness -o /tmp/lab
     export TRIAL_DIR=$PWD/tools/BalanceHarness/bots
-    TRIAL="rate.BurnerThrust*1.05,radius.MaxG=7" TRIAL_BOTS=G17 dotnet /tmp/lab/BalanceHarness.dll lab 300 seed=500001 name=x out=/mnt/project-files/balance-lab/rate.tsv
+    TRIAL="rate.BurnerThrustToWeight*1.05,radius.MaxG=7" TRIAL_BOTS=G17 dotnet /tmp/lab/BalanceHarness.dll lab 300 seed=500001 name=x out=/mnt/project-files/balance-lab/rate.tsv
 
 Names: rate. / radius. (airframe, computer), Gun. Lock. Missile. Sam. Flare. SimConfig.; `*` times, `=` set to. 100 2v2s take about 20 s on 4 cores.
 
@@ -28,7 +28,7 @@ One bot's habits hide the jets, so a change is scored over 36 pilot pairs (rate 
     python3 tools/BalanceHarness/pilots.py /tmp/lab/BalanceHarness.dll LINES.txt /mnt/project-files/balance-lab/pilots.tsv 10
 
 LINES.txt: `name|trial` a line. Seeds from 500001 to screen, 600001 to confirm; 900001 is kept. ± about 5 wins, 2.5 on the circles at 360 fights; halve it with 40 a pair.
-The base to beat is KB: `radius.InducedDrag*1.15,rate.MaxG=9.5,rate.DryThrust*0.85,rate.BurnerThrust*0.85,radius.DryThrust*0.85,radius.BurnerThrust*0.85,rate.SuctionLost=0.3,rate.RollRate*0.6,rate.Cndr*0.6`
+The base to beat is KB: `radius.InducedDrag*1.15,rate.MaxG=9.5,rate.DryThrust*0.85,rate.BurnerThrustToWeight*0.85,radius.DryThrust*0.85,radius.BurnerThrust*0.85,rate.SuctionLost=0.3,rate.RollRate*0.6,rate.Cndr*0.6`
 
 ## Branch balance-lab3: the gap between the jets (2026-12-31)
 
@@ -36,14 +36,14 @@ Base: main with Rate 21 and Radius 21 (the default bots here) and today's jets; 
 
 - `-- feel` starts with the GAP line: held turn, tightest circle, tightest held circle, rate v radius jet.
 - `-- levers`: every number up and down 20% from the shared jet, and what it does to those three. Rate only: BurnerThrust, InducedDrag (CD0 a little). Radius only: PullShare, Lift. Both: EmptyMass, WingArea. The rest: neither.
-- `TRIAL="common"`: one shared jet in both seats, halfway between the two in every number. What follows pulls it apart: `TRIAL="common,rate.BurnerThrust*1.1,radius.Lift*1.1"`.
+- `TRIAL="common"`: one shared jet in both seats, halfway between the two in every number. What follows pulls it apart: `TRIAL="common,rate.BurnerThrustToWeight*1.1,radius.Lift*1.1"`.
 
 ## A jet version as a picture: circle fights (branch circle-gif)
 
 One command, about 10 s, draws the two jets passing head on and flying a one-circle and a two-circle fight, as a GIF. No bots, no chance: the same jets give the same fight. One version, or two side by side with the first one's paths dashed under the second:
 
     python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today"
-    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" "Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"
+    python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" "Rate jet 9 g|rate.MaxG=9,rate.BurnerThrustToWeight*1.1"
 
 After | come the TRIAL settings, `REAL_JETS=1` too on a branch that has it, or a fight saved on another branch with `-- circlefight FILE.json`. Numbers only: `TRIAL=... -- circlefight`.
 

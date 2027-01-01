@@ -7,7 +7,7 @@ namespace AllTheCircles.Sim
 {
     /// <summary>
     /// Branch balance-lab only, not for main: the game's numbers changed for one run, from the environment.
-    ///   TRIAL="rate.BurnerThrust*0.95,radius.MaxG=7,Lock.Cone=25,Gun.Damage*1.2,SimConfig.VisualRange=3000,rate.Cma*1.1,radius.Lift*1.05"
+    ///   TRIAL="rate.BurnerThrustToWeight*0.95,radius.MaxG=7,Lock.Cone=25,Gun.Damage*1.2,SimConfig.VisualRange=3000,rate.Cma*1.1,radius.Lift*1.05"
     ///   TRIAL=@file       the same from a file, one a line, # for a remark
     ///   TRIAL_BOTS=G17    other numbers for the Hard bot: a name in tools/BalanceHarness/bots, or a file as in tools/Arena/tuned
     /// </summary>
