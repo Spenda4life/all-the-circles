@@ -172,11 +172,12 @@ namespace AllTheCircles.Gens.P12
             float most = Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : gates ? HoldCl(qs, w, lapse, mach, burner && !Brake, out want) : Jet.ClWork) / w);
             bool full = gates && n >= most;
             n = SimMath.Clamp(n, 0f, most);
+            if (full && burner && Cfg.Now.GateCool > 0f && Speed > (Speed > Switch ? RateV : RadiusV) * Cfg.Now.GateCool) burner = false;
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
             float thrust = Jet.Thrust(lapse, mach, Alpha, burner && !Brake), drag = Jet.Drag(Alpha, mach);
             if (Brake) { thrust *= 0.05f; drag += Jet.BrakeCd; }
-            else if (full) thrust = Math.Min(thrust, Math.Max(want + qs * drag, 0f)); // at a gate the throttle is the computer's: no more than holds its speed
+            else if (full && !burner) thrust = Math.Min(thrust, Math.Max(want + qs * drag, 0f)); // off the burner the throttle is the computer's at a gate: no more than holds its speed
             float along = (thrust * Quick.Cos(Alpha) - qs * drag) / Mass;
             V += (F * along + U * (Load * SimMath.G) - new Vector3(0, SimMath.G, 0)) * dt;
             P += V * dt;
