@@ -18,7 +18,7 @@ namespace AllTheCircles.Arena
     static class Perch
     {
         public static readonly float[] Ranges = { 610f, 914f, 1372f };
-        public const float Lasts = 90f; // s: 720 deg of turn and some
+        public static readonly float Lasts = float.TryParse(Environment.GetEnvironmentVariable("ARENA_PERCH_LASTS"), out float l) ? l : 90f; // s: 720 deg of turn and some
 
         public static World Set(int seed, int kind, int attacker, int j0, int j1, Terrain terrain)
         {
