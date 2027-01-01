@@ -267,6 +267,11 @@ namespace AllTheCircles.Gens.P12
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             float ground = Eyes.Ground(w, me.Position);
             _k = new Weights(c, m0, f0);
+            if (c.SpendAt > 0f)
+            {
+                float more = me.EnergyHeight - foe.EnergyHeight, x = SimMath.Clamp01((more - c.SpendAt) / Math.Max(c.SpendOver, 1f)) * SimMath.Clamp01((c.SpendSlow - foe.Speed / foe.BestTurnSpeed) * 5f + 1f);
+                float keep = 1f + (c.SpendKeep - 1f) * x; _k.Energy *= keep; _k.Speed *= keep; _k.Angle *= 1f + (c.SpendAngle - 1f) * x;
+            }
             if (c.Careful != 1f) _k.Threat *= 1f + (c.Careful - 1f) * SimMath.Clamp01(2f - w.Time / c.CarefulTime);
             Move best = Best; float top = float.MinValue;
             int n = Math.Min(_path.Length, (int)(c.PlanAhead / c.PlanStep));
