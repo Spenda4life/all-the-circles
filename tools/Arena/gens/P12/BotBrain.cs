@@ -310,7 +310,7 @@ namespace AllTheCircles.Gens.P12
             }
             _limiterOff = false;
             // Cashing in, as a player does: limiter off once the gun is nearly on, with this much speed left.
-            if (BestTurn > 2 && !Dodging && !grounding && Cfg.Now.CashRange > 0f && me.Speed > me.BestTurnSpeed * Cfg.Now.CashFloor && target != null && GunNearlyOn(me, target)) _over = true;
+            if (Gates && !Dodging && !grounding && Cfg.Now.CashRange > 0f && me.Speed > me.BestTurnSpeed * Cfg.Now.CashFloor && target != null && GunNearlyOn(me, target)) _over = true;
             if (_over && !me.Body.InStall && input.Pitch > 0.85f)
             {
                 // Limiter off, no deeper than a little short of the alpha limit: past it the wing lets go.
@@ -320,9 +320,8 @@ namespace AllTheCircles.Gens.P12
             }
             _over = false;
             if (Cfg.DarkPays > 0f && _dark >= Cfg.DarkStop) input.OverPull = false;
-            // Trial: the player's best turn pull. Getting out of the way of the ground or a jet is the old, hardest pull, as a player's limiter off is;
-            // BestTurn 2 also when the gun is nearly on (cashing in).
-            if (BestTurn > 0) input.HoldTurn = !input.OverPull && !Dodging && !grounding && !me.Body.InStall && !(BestTurn == 2 && target != null && GunNearlyOn(me, target));
+            // A player's full pull, caught at a gate; the limiter off goes past it and leads to the radius gate. Getting out of the way of the ground or a jet stays the hardest pull.
+            if (Gates) input.HoldTurn = !Dodging && !grounding && !me.Body.InStall;
             bool brake = _brake || !_diving && me.Incoming == null && Arriving(me, target); _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -343,8 +342,8 @@ namespace AllTheCircles.Gens.P12
 
         // ---------------------------------------------------------------- survival
 
-        /// <summary>Trial (BOT_BEST_TURN): 1, bots' normal pulls find the best held turn; 2, they also know it in their look ahead, and pull as deep as before for a shot.</summary>
-        public static readonly int BestTurn = int.TryParse(System.Environment.GetEnvironmentVariable("BOT_BEST_TURN"), out int k) ? k : 0;
+        /// <summary>BOT_GATES=1: full pulls are caught at a player's gates (PullGate), in the look ahead too, and the limiter comes off for a shot by the Cash numbers.</summary>
+        public static readonly bool Gates = Environment.GetEnvironmentVariable("BOT_GATES") == "1";
         private bool GunNearlyOn(Aircraft me, Aircraft target) =>
             Vector3.Distance(me.Position, target.Position) < Cfg.Now.CashRange && SimMath.Angle(me.Forward, Lead(me, target, out _)) < Cfg.Now.CashAngle * SimMath.Deg2Rad;
 

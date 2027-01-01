@@ -107,10 +107,10 @@ switch (a[0])
         {
             var b = new AllTheCircles.Sim.Flight.FlightBody { Frame = def.Frame, Fbw = def.Fbw };
             b.Reset(new System.Numerics.Vector3(0, ft * 0.3048f, 0), System.Numerics.Vector3.UnitZ, 200f); b.Power = 2f;
-            var h = b.BestHeld; float rho = AllTheCircles.Sim.Flight.Atmosphere.Density(b.Position.Y);
+            var gates = b.BestHeld; var h = gates.Radius; var fast = gates.Rate; float rho = AllTheCircles.Sim.Flight.Atmosphere.Density(b.Position.Y);
             float Rate(float g, float v) => MathF.Sqrt(MathF.Max(g * g - 1f, 0f)) * 9.81f / v * SimMath.Rad2Deg;
             string At(float kt, bool over) { float v = kt / 1.944f, a = over ? def.Fbw.MaxAlpha : b.PullLimit, g = MathF.Min(0.5f * rho * v * v * def.Frame.WingArea * b.LiftCoefficient(a) / (b.Mass * 9.81f), def.Fbw.MaxG * (over ? def.Fbw.OverG : 1f)); return $"{Rate(g, v):0}"; }
-            Console.WriteLine($"{ft:0} ft {def.Name,-10} held {Rate(h.G, h.Speed):0.0} deg/s, {h.G:0.0} g at {h.Speed * 1.944f:0} kt, circle {2f * h.Speed * h.Speed / (9.81f * MathF.Sqrt(h.G * h.G - 1f)) * 3.281f:0} ft | pull/limiter off at 200..600 kt: {string.Join(" ", new[] { 200f, 300f, 400f, 500f, 600f }.Select(k => At(k, false) + "/" + At(k, true)))}");
+            Console.WriteLine($"{ft:0} ft {def.Name,-10} rate gate {Rate(fast.G, fast.Speed):0.0} deg/s, {fast.G:0.0} g at {fast.Speed * 1.944f:0} kt | radius gate {Rate(h.G, h.Speed):0.0} deg/s, {h.G:0.0} g at {h.Speed * 1.944f:0} kt, circle {2f * h.Speed * h.Speed / (9.81f * MathF.Sqrt(h.G * h.G - 1f)) * 3.281f:0} ft | pull/limiter off at 200..600 kt: {string.Join(" ", new[] { 200f, 300f, 400f, 500f, 600f }.Select(k => At(k, false) + "/" + At(k, true)))}");
         }
         break;
     case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends

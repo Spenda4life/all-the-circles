@@ -90,7 +90,7 @@ namespace AllTheCircles.Tests
         public void AGlideNeverGainsEnergy()
         {
             var b = Jet(220f, 5000f);
-            b.Frame.DryThrust = b.Frame.BurnerThrust = 0f; // engine out
+            b.Frame.DryThrustToWeight = b.Frame.BurnerThrustToWeight = 0f; // engine out
             float last = Energy(b);
             var rng = new Random(4);
             for (int s = 0; s < 20; s++)

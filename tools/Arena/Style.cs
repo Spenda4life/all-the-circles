@@ -22,7 +22,7 @@ namespace AllTheCircles.Arena
                 if (only > 0 && size != only) continue;
                 var gained = new int[3, 2]; var kept = new int[3, 2]; // by turning (one circle, neither, two circles) and by who gained position: rate, radius (PositionGains, as the game's benchmark)
                 var bouts = new List<Bout>();
-                for (int i = 0; i < seeds; i++) Card.Add(bouts, a, a, from + i, size, "RX"); // each seed from both sides
+                for (int i = 0; i < seeds; i++) Card.Add(bouts, a, a, from + i, size, "R"); // each seed from both sides (until 2027-01-01 "RX", which flew the same fight twice: read older errors as 1.4 times as wide)
                 double won = 0; int n = 0; var len = new double[4, 2]; var spent = new double[2]; var speed = new double[2]; int passes = 0; double off = 0, near = 0; var kills = new int[2, 3]; var circ = new double[2, 5]; var by = new SortedDictionary<string, int>(); var times = new List<float>();
                 System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
                 {

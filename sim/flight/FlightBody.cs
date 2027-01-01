@@ -13,14 +13,29 @@ namespace AllTheCircles.Sim.Flight
         /// speed for it. Slow, where the wing can't make the limit's g, it goes past the alpha limit into the stall, up to
         /// <see cref="FlyByWire.OverAlpha"/>.</summary>
         public bool OverPull;
-        /// <summary>A normal pull finds the best held turn (<see cref="Flight.HeldTurn"/>) in place of the fixed limit. Only a player's stick asks for it; bots don't.</summary>
+        /// <summary>A full pull is caught at one of the jet's two gates (<see cref="PullGate"/>) in place of the fixed limit. Only a player's stick asks for it; bots don't.</summary>
         public bool HoldTurn;
 
         /// <summary>The throttle of the held slow-down button: idle, speed brake all the way out.</summary>
         public const float SlowDown = -2f;
+        /// <summary>0..1: how far back the stick is. A gamepad stick is round: all of it back and to the side is 0.71 of each, and still a full pull.</summary>
+        public float FullStick
+        {
+            get
+            {
+                float back = SimMath.Clamp01(Pitch);
+                return Math.Min(Math.Min(back * MathF.Sqrt(2f), MathF.Sqrt(back * back + Roll * Roll)), 1f);
+            }
+        }
         /// <summary>0..1: how far out the speed brake is. Only a player's button opens it; bots and the autopilot stop at idle.</summary>
         public float Brake => SimMath.Clamp01(-1f - Throttle);
     }
+
+    /// <summary>
+    /// What a full normal pull is caught at (owner, 2027-01-01), the same in every jet: the turn it goes for and holds, with the
+    /// throttle in the computer's hands. <see cref="RadiusLocked"/> is the radius gate after the limiter was off: it stays until the pull is let go.
+    /// </summary>
+    public enum PullGate : byte { None, Rate, Radius, RadiusLocked }
 
     /// <summary>Standard atmosphere to 20 km.</summary>
     public static class Atmosphere
@@ -74,6 +89,8 @@ namespace AllTheCircles.Sim.Flight
             public float Separated;
             /// <summary>The stall latch: seconds since the flow separated (0 = attached), and the wing that went first (-1 left, +1 right).</summary>
             public float StallTime, StallSide;
+            /// <summary>The gate a full pull is caught at.</summary>
+            public PullGate Gate;
         }
 
         public ControlState Controls
@@ -81,13 +98,14 @@ namespace AllTheCircles.Sim.Flight
             get => new ControlState
             {
                 Elevator = Elevator, Aileron = Aileron, Rudder = Rudder, Pitch = _pitch, Roll = _roll, RollCmd = _rollCmd,
-                Separated = _separated, StallTime = _stallTime, StallSide = _stallSide,
+                Separated = _separated, StallTime = _stallTime, StallSide = _stallSide, Gate = Gate,
             };
             set
             {
                 Elevator = value.Elevator; Aileron = value.Aileron; Rudder = value.Rudder;
                 _pitch = value.Pitch; _roll = value.Roll; _rollCmd = value.RollCmd;
                 _separated = value.Separated; _stallTime = value.StallTime; _stallSide = value.StallSide;
+                Gate = value.Gate;
             }
         }
 
@@ -146,8 +164,11 @@ namespace AllTheCircles.Sim.Flight
         public float PullNow => Input.HoldTurn && Input.Pitch > 0f && _held is float held ? held : PullLimit;
         private float? _held; // rad: the last step's HeldTurn.Limit; null when the pull is not under it
 
-        /// <summary>The best turn this jet can hold at this height and power. Kept until one of them changes.</summary>
-        public HeldTurn.Best BestHeld
+        /// <summary>The gate a full pull is caught at now; <see cref="PullGate.None"/> without one.</summary>
+        public PullGate Gate { get; private set; }
+
+        /// <summary>The fastest turn this jet can hold at this height and power, and the one on the tightest circle. Kept until one of them changes.</summary>
+        public HeldTurn.Gates BestHeld
         {
             get
             {
@@ -156,7 +177,31 @@ namespace AllTheCircles.Sim.Flight
                 return _best;
             }
         }
-        private HeldTurn.Best _best;
+        private HeldTurn.Gates _best;
+
+        /// <summary>The turn a full pull goes for: its gate's, or that of the gate it would be caught at. With the limiter off, where letting go of it leads.</summary>
+        public HeldTurn.Best GateTurn
+        {
+            get
+            {
+                var best = BestHeld;
+                return (Gate != PullGate.None ? Gate == PullGate.Rate : !Input.OverPull && best.NearRate(Speed)) ? best.Rate : best.Radius;
+            }
+        }
+
+        // How far the stick must come back to be a full pull, and how far forward again to have let go of it.
+        private const float FullPull = 0.95f, LetGo = 0.8f;
+
+        /// <summary>
+        /// Catches a full pull at the gate whose speed is nearer, and drops it from best rate to best radius once it is so slow
+        /// that one is. The limiter off goes past the gate, and leads to the radius gate for as long as the pull is held.
+        /// </summary>
+        private void CatchGate()
+        {
+            if (!Input.HoldTurn || Input.FullStick < (Gate == PullGate.None ? FullPull : LetGo)) Gate = PullGate.None;
+            else if (Input.OverPull) Gate = PullGate.RadiusLocked;
+            else if (Gate != PullGate.RadiusLocked) Gate = BestHeld.NearRate(Speed) ? PullGate.Rate : PullGate.Radius;
+        }
         private (int, int, float, float, int)? _bestFor;
 
         /// <summary>rad: the deepest pull worth holding, never past the normal pull's limit.</summary>
@@ -190,6 +235,8 @@ namespace AllTheCircles.Sim.Flight
             Elevator = Aileron = Rudder = _pitch = _roll = _rollCmd = 0f;
             _separated = _stallTime = _stallSide = 0f;
             StallWarning = 0f;
+            Gate = PullGate.None;
+            _gatePower = null;
             Power = Fbw.CruiseThrottle;
             // Start trimmed: nose up just enough to carry the weight.
             float q = 0.5f * Atmosphere.Density(position.Y) * speed * speed;
@@ -448,13 +495,25 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>kg/m³: the air at 11 km (36,000 ft), where the temperature stops falling.</summary>
         private const float ThinAir = 0.36391f;
 
+        public const float IdlePower = 0.05f;
+
+        /// <summary>0..2: the power the throttle asks for.</summary>
+        internal float AskedPower
+        {
+            get
+            {
+                // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
+                // Below 0 it winds back to idle at -1; past that only the speed brake opens further (Forces).
+                float t = SimMath.Clamp(Input.Throttle, -1f, 1f);
+                return t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, IdlePower, -t)
+                     : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
+            }
+        }
+        private float? _gatePower; // the last step's HeldTurn.Power; null while the throttle is the pilot's
+
         private void Engine(float dt)
         {
-            // Trigger released = cruise, first 60% of travel climbs to full dry thrust, the rest lights the burner.
-            // Below 0 it winds back to idle at -1; past that only the speed brake opens further (Forces).
-            float t = SimMath.Clamp(Input.Throttle, -1f, 1f);
-            float want = t < 0f ? SimMath.Lerp(Fbw.CruiseThrottle, 0.05f, -t)
-                       : t < 0.6f ? SimMath.Lerp(Fbw.CruiseThrottle, 1f, t / 0.6f) : 1f + (t - 0.6f) / 0.4f;
+            float want = _gatePower ?? AskedPower;
             if (Frame.SpoolTime != _spoolFor) { _spool = 1f - MathF.Exp(-dt / Frame.SpoolTime * 2.2f); _spoolFor = Frame.SpoolTime; }
             Power += (want - Power) * _spool;
         }
@@ -499,13 +558,19 @@ namespace AllTheCircles.Sim.Flight
             if (SimConfig.SlowAlphaQ1 > 0f)
                 maxAlpha *= SimMath.Lerp(SimConfig.SlowAlphaShare, 1f, SimMath.Clamp01((q - SimConfig.SlowAlphaQ0) / Math.Max(SimConfig.SlowAlphaQ1 - SimConfig.SlowAlphaQ0, 1f)));
             if (c.SlowFrom > 0f) maxAlpha *= SimMath.Lerp(c.SlowShare, 1f, SimMath.Clamp01((q - c.SlowTo) / Math.Max(c.SlowFrom - c.SlowTo, 1f)));
-            _held = null;
-            if (Input.HoldTurn && !Input.OverPull && _pitch > 0f)
+            _held = _gatePower = null;
+            CatchGate();
+            bool holding = Input.HoldTurn && !Input.OverPull && _pitch > 0f;
+            if (holding)
             {
-                _held = HeldTurn.Limit(this, BestHeld, v, qs, a.Density, a.Mach, hold);
+                // Short of a full pull there is no gate, but it never turns harder than a full one would.
+                _held = HeldTurn.Limit(this, GateTurn, v, qs, a.Density, a.Mach, hold);
                 maxAlpha = Math.Min(maxAlpha, _held.Value);
             }
             float alphaWant = SimMath.Clamp(f.AngleFor(normal), c.MinAlpha, maxAlpha);
+            // At a gate the throttle is the computer's; the slow-down button stays the pilot's.
+            if (holding && Gate != PullGate.None && Input.Throttle >= 0f)
+                _gatePower = HeldTurn.Power(this, GateTurn, v, qs, a.Density, a.Mach, alphaWant);
             // Limiter off and fast: more g than the limit, but only up to the ordinary alpha limit, so the extra g alone never
             // stalls the wing. Held until the speed is gone, the line above takes over and it does stall.
             if (Input.OverPull && _pitch > 0f)

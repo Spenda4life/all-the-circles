@@ -72,13 +72,13 @@ namespace AllTheCircles.Gens.P12
     {
         public JetSense Jet;
         public V3 P, V, U, F;
-        public V Speed, Load, Alpha, Over, Brake;
-        public float Mass, Best, BestV, BestG;
+        public V Speed, Load, Alpha, Over, Brake, Switch;
+        public float Mass, Best, RateV, RateG, RadiusV, RadiusG;
 
         public Ghosts(in Ghost g)
         {
             Jet = g.Jet; P = new V3(g.P); V = new V3(g.V); U = new V3(g.U); F = new V3(g.F);
-            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Brake = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best; BestV = g.BestV; BestG = g.BestG;
+            Speed = E.C(g.Speed); Load = E.C(g.Load); Alpha = E.C(g.Alpha); Over = Brake = Vector256<float>.Zero; Mass = g.Mass; Best = g.Best; RateV = g.RateV; RateG = g.RateG; RadiusV = g.RadiusV; RadiusG = g.RadiusG; Switch = E.C(g.Switch);
         }
 
 
@@ -119,13 +119,14 @@ namespace AllTheCircles.Gens.P12
 
 
         /// <summary><see cref="Ghost"/>'s, in eight lanes.</summary>
-        private readonly V HoldCl(V qs, float w, V lapse, V mach, V burner)
+        private readonly V HoldCl(V qs, float w, V lapse, V mach, V burner, out V want)
         {
-            V zero = Vector256<float>.Zero, left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(zero, mach), spare = E.C(Mass / HeldTurn.Settle) * (E.C(BestV) - Speed);
+            V rate = Vector256.GreaterThan(Speed, Switch), v = E.If(rate, E.C(RateV), E.C(RadiusV)), holds = E.If(rate, E.C(RateG), E.C(RadiusG));
+            V zero = Vector256<float>.Zero, left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(zero, mach), spare = want = E.C(Mass) * ((v - Speed) * E.C(1f / HeldTurn.Settle) - E.C(SimMath.G) * Vector256.Max(-F.Y, zero));
             V slow = Vector256.GreaterThan(spare, zero);
             spare = E.If(slow, Vector256.Min(spare, E.C(HeldTurn.SpareShare) * Vector256.Max(left, zero)), spare);
             V cl = Vector256.Sqrt(Vector256.Max(left - spare, zero) / (qs * E.C(Jet.Polar)));
-            V least = E.C(w) / qs * E.If(slow, Vector256<float>.One, Vector256.Max(Vector256<float>.One, E.C(BestG / BestV) * Speed));
+            V least = E.C(w) / qs * E.If(slow, Vector256<float>.One, Vector256.Max(Vector256<float>.One, holds * Speed / v));
             return Vector256.Min(Vector256.Max(cl, least), E.C(Jet.ClWork));
         }
 
@@ -135,12 +136,16 @@ namespace AllTheCircles.Gens.P12
             JetSense.Air(P.Y, out V rho, out V lapse, out V sound);
             float w = Mass * SimMath.G;
             V qs = E.C(0.5f * Jet.Area) * rho * Speed * Speed, mach = Speed / sound;
-            V cap = E.If(Over, Vector256.Min(E.C(Jet.OverG), qs * E.C(Jet.ClMax / w)), Vector256.Min(E.C(Jet.MaxG), BestV > 0f ? HoldCl(qs, w, lapse, mach, Vector256.AndNot(burner, Brake)) * qs * E.C(1f / w) : qs * E.C(Jet.ClWork / w)));
+            V want = zero;
+            if (RateV > 0f) Switch = E.If(Over, E.C(float.MaxValue), Switch);
+            V cap = E.If(Over, Vector256.Min(E.C(Jet.OverG), qs * E.C(Jet.ClMax / w)), Vector256.Min(E.C(Jet.MaxG), RateV > 0f ? HoldCl(qs, w, lapse, mach, Vector256.AndNot(burner, Brake), out want) * qs * E.C(1f / w) : qs * E.C(Jet.ClWork / w)));
+            V full = RateV > 0f ? Vector256.AndNot(Vector256.AndNot(Vector256.GreaterThanOrEqual(n, cap), Over), Brake) : zero;
             n = Vector256.Min(Vector256.Max(n, zero), cap);
             Load += (n - Load) * E.C(Math.Min(1f, dt * 3f));
             Alpha = Jet.AlphaFor(Load * E.C(w) / Vector256.Max(qs, one));
             V thrust = Jet.Thrust(lapse, mach, Alpha, Vector256.AndNot(burner, Brake)), drag = Jet.Drag(Alpha, mach) + (Brake & E.C(Jet.BrakeCd));
             thrust = E.If(Brake, thrust * E.C(0.05f), thrust);
+            thrust = E.If(full, Vector256.Min(thrust, Vector256.Max(want + qs * drag, zero)), thrust);
             V along = (thrust * E.Cos(Alpha) - qs * drag) * E.C(1f / Mass);
             V3 acc = F * along + U * (Load * E.C(SimMath.G));
             acc.Y -= E.C(SimMath.G);
