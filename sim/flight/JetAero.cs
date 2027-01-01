@@ -77,7 +77,7 @@ namespace AllTheCircles.Sim.Flight
             EmptyMass = 15134f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 19600f,
             PitchInertia = 105000f, YawInertia = 120400f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7.84f,
             // The main derivatives, at 0, 20, 40 and 60 degrees, set as the rate jet's are but to the F/A-18's (HARV flight tests).
             // Not Cma: the Hornet's falls so steeply past 30 degrees that the elevator could not take this jet to its stall
             // Side force, CY
