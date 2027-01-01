@@ -682,3 +682,5 @@ To restart: merge main (PR 336 and the new pull), take out the pull switch, coun
 ## On the gates (main 29a76d8, 2027-01-01 evening)
 
 Main merged: best rate and best radius gates, the heavier radius jet, thrust by weight. `BOT_GATES=1` replaces `BOT_BEST_TURN`. The look ahead flies the gates too, with the computer's throttle and the radius gate after the limiter was off: 3 s ahead it is off by about as much as the old one was (rate jet, chase moves: 45 m of 675, was 51 of 653; limiter off 125, was 103). `style` flies both seats now.
+
+Before the burner fix (29a76d8), 100 to 200 fights: radius pair v R22 29 wins, with txr-team 22: the old pull's big gain did not carry over. Nor did the cold engine or TRX-a1 (threads' counts). All dropped and counted again on d1be96e (PR 338, a gate never touches the burner); new number `GateCool`.

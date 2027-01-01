@@ -140,12 +140,13 @@ namespace AllTheCircles.Gens.P12
             if (RateV > 0f) Switch = E.If(Over, E.C(float.MaxValue), Switch);
             V cap = E.If(Over, Vector256.Min(E.C(Jet.OverG), qs * E.C(Jet.ClMax / w)), Vector256.Min(E.C(Jet.MaxG), RateV > 0f ? HoldCl(qs, w, lapse, mach, Vector256.AndNot(burner, Brake), out want) * qs * E.C(1f / w) : qs * E.C(Jet.ClWork / w)));
             V full = RateV > 0f ? Vector256.AndNot(Vector256.AndNot(Vector256.GreaterThanOrEqual(n, cap), Over), Brake) : zero;
+            if (RateV > 0f && Cfg.Now.GateCool > 0f) burner = Vector256.AndNot(burner, full & Vector256.GreaterThan(Speed, E.If(Vector256.GreaterThan(Speed, Switch), E.C(RateV), E.C(RadiusV)) * E.C(Cfg.Now.GateCool)));
             n = Vector256.Min(Vector256.Max(n, zero), cap);
             Load += (n - Load) * E.C(Math.Min(1f, dt * 3f));
             Alpha = Jet.AlphaFor(Load * E.C(w) / Vector256.Max(qs, one));
             V thrust = Jet.Thrust(lapse, mach, Alpha, Vector256.AndNot(burner, Brake)), drag = Jet.Drag(Alpha, mach) + (Brake & E.C(Jet.BrakeCd));
             thrust = E.If(Brake, thrust * E.C(0.05f), thrust);
-            thrust = E.If(full, Vector256.Min(thrust, Vector256.Max(want + qs * drag, zero)), thrust);
+            thrust = E.If(Vector256.AndNot(full, burner), Vector256.Min(thrust, Vector256.Max(want + qs * drag, zero)), thrust);
             V along = (thrust * E.Cos(Alpha) - qs * drag) * E.C(1f / Mass);
             V3 acc = F * along + U * (Load * E.C(SimMath.G));
             acc.Y -= E.C(SimMath.G);

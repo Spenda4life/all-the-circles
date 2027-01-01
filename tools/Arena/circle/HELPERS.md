@@ -1,6 +1,6 @@
 # Separate tactics for each jet, attacking and defending (Michael, 2027-01-01)
 
-An experiment on branch `radius-tight`. Nothing here goes to main. The jets and the pull are main's after PR 337 (29a76d8: gates, the heavier radius jet). Counts from before that don't carry over.
+An experiment on branch `radius-tight`. Nothing here goes to main. The jets and the pull are main's after PR 338 (d1be96e: gates that never touch the burner, the heavier radius jet). Counts from before that don't carry over.
 
 ## Set up
 .NET 8 SDK or newer (Ubuntu: `apt-get install -y dotnet-sdk-8.0`; `export DOTNET_ROOT=/usr/lib/dotnet`), then from the root:
@@ -32,3 +32,4 @@ Start files: `circle/start.txt` (both jets' best untrained), `circle/start-xr.tx
 - The radius jet gets behind but sits outside gun range. Michael expects it to come into the merge slower, under the switch speed (about 306 kt at 13,000 ft on the burner), so that its full pull goes straight to the tight circle.
 - One Ahead or Tail number alone switches the Fast set off there: give them a full copy of the Fast numbers first. Keep RX.ThreatFar at 0.
 - `style` and `deaths` are fixed since: until then `style` flew every fight twice (errors 1.4 times as wide) and `deaths` mixed the sides in half the fights.
+- With the burner on a gate no longer eases it: low and fast a full pull can't slow the jet (1,000 ft: rate jet from about 480 kt, radius jet from 385 kt). `GateCool` (off at 0) takes the burner off on a full pull faster than this times the gate's speed; the look ahead knows it. Try it on every set.
