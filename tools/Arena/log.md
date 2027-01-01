@@ -649,3 +649,12 @@ To start again: R22.txt for main's jets, jets-C2.txt for balance-jets; retrain R
 Michael: see how much the radius jet gains by training on the new turns and on radius fight tactics; then separate tactics for each jet, attacking and defending. Bots fly a player's pull (`BOT_BEST_TURN=3`).
 New numbers, all off by default: `CashRange/Angle/Floor` (limiter off for the shot), `SoloLast` (1v1 numbers against the last enemy: 2v2 wins 11 to 15 and 6 to 15 of 100 on two starts, 150 fights each), `Ahead.` (numbers while behind the enemy), `TailPick` (fight the one behind you).
 How to help: `circle/HELPERS.md`.
+
+## The radius pair in 2v2 (branch train-txr, 2027-01-01): STOPPED, no trained set
+Stopped 21:28 UTC at Michael's word: no bot training until the new pull is settled. All counts: radius pair v R22's rate pair, BOT_BEST_TURN=3, main's jets of 0.9.2; they may not hold on a new pull.
+- Same 240 fights (seeds 7,600,000): start-xr.txt 18.3 ±4.4, e1 21.6 ±5.0, circle/txr-e2.txt 20.4 ±5.0, e2 with Ahead.PlanAhead 5 20.2 ±4.8. **No gain proven.** Gun hits for:against 0.25 (start), 0.35 (e2).
+- Missiles (`spend`, 60 seeds): a radius missile killed 0 to 3% of the time with more than 40 flares left on the rate jet, 37 to 40% with fewer (101 shots); about 26 flares a shot; dead radius jets had 2 missiles left.
+- Three screens of 2,400 fights (results/txr-factors1 to 3.txt, mixed score of wins and kills): SoloLast off -7.9 ±2.1; SpeedWant 1.4 +3.4 ±3.0 and +3.6 ±2.1, 1.8 -6.2 ±3.4; DryMore 1 -3.6 ±2.1; most of the rest within luck.
+- Evolving 30 numbers for 35 minutes: flat. Other jets' and pairings' team numbers on the radius jet: 0 to 10 of 100.
+- TO GO ON: `grad circle/txr-g1.spec --seeds 2000 --from 400000 --csv F` (69 numbers, over 30 minutes on 4 cores; stopped before it wrote anything), then circle/slope.py. Neither has been tried to the end.
+  e1 is txr-e2.txt without its SideRange.., CashRange, PlanWary, PlanRange and FightOn lines.

@@ -1,0 +1,95 @@
+base P12@/tmp/w/p.txt
+against P12@tools/Arena/tuned/R22.txt
+jets X
+high/500 OwnHighVRate=500
+high/5000 OwnHighVRate=5000
+space/700 OwnSpacingVRate=700
+space/4000 OwnSpacingVRate=4000
+speed/250 OwnSpeedRadius=250
+speed/400 OwnSpeedRadius=400
+pick/wide TXR.TailPick=2500,TXR.TailGive=5
+pick/off TXR.TailPick=0
+tailat TXR.TailAt=0.2
+see/1 TXR.TeamSee=2500
+see/2 TXR.TeamSee=2500,TXR.TeamGunned=2,TXR.TeamWary=0.4
+teamthreat TeamThreat=0.3
+choose/4 TeamChoose=4
+sort/5 TeamSort=5
+gang TeamFocus=0.6,TeamSort=1
+threat/6 TXR.WThreat=6
+threat/0.7 TXR.WThreat=0.7
+gunfar/700 TXR.GunFar=700
+want/0.6 TXR.SpeedWant=0.6
+want/1.4 TXR.SpeedWant=1.4
+wspeed/4 TXR.WSpeed=4
+energy/6 TXR.WEnergy=6
+ahead/6 TXR.PlanAhead=6
+circle/one TXR.WCircle=-1
+circle/two TXR.WCircle=0.5
+merge/off TXR.MergeFrom=0
+zone/near TXR.ZoneAt=220
+zone/off TXR.WZone=0
+wangle/6 TXR.WAngle=6
+A/threat TXR.Ahead.WThreat=6
+A/gun TXR.Ahead.WGun=15,TXR.Ahead.GunFar=800
+A/fast TXR.Ahead.SpeedWant=1.5
+A/cash TXR.Ahead.CashRange=1500,TXR.Ahead.CashAngle=45
+A/close TXR.Ahead.CloseTime=4
+A/short TXR.Ahead.PlanAhead=5
+T/short TXR.Tail.PlanAhead=3.5
+T/threat TXR.Tail.WThreat=8
+T/slow TXR.Tail.SpeedWant=0.6,TXR.Tail.WSpeed=3
+T/moves TXR.Tail.TailMoves=2
+T/over TXR.Tail.DarkMost=1,TXR.Tail.OverRoom=300
+dark/1 TXR.DarkMost=1
+M/early TXR.Radius.LooseLock=40,TXR.Radius.Reserve=0
+M/hold TXR.Radius.LooseLock=150
+M/two TXR.Radius.InFlight=2
+
+RESULT
+P12@/tmp/w/p.txt, 2v2, 2400 matches from 300000: with nothing on 16.7 ±7.9, over all 13.6
+  high/500                 -0.9 ±3.0    OwnHighVRate=500
+  high/5000                +0.9 ±3.0    OwnHighVRate=5000
+  space/700                -1.0 ±3.0    OwnSpacingVRate=700
+  space/4000               +1.4 ±3.0    OwnSpacingVRate=4000
+  speed/250                +2.5 ±3.0    OwnSpeedRadius=250
+  speed/400                +1.3 ±3.0    OwnSpeedRadius=400
+  pick/wide                -3.7 ±3.0 *  TXR.TailPick=2500,TXR.TailGive=5
+  pick/off                 +1.1 ±3.1    TXR.TailPick=0
+  tailat                   -4.5 ±2.5 *  TXR.TailAt=0.2
+  see/1                    +0.7 ±3.0    TXR.TeamSee=2500
+  see/2                    +1.3 ±3.0    TXR.TeamSee=2500,TXR.TeamGunned=2,TXR.TeamWary=0.4
+  teamthreat               +1.7 ±2.5    TeamThreat=0.3
+  choose/4                 +1.0 ±2.4    TeamChoose=4
+  sort/5                   -1.4 ±2.5    TeamSort=5
+  gang                     -1.0 ±2.5    TeamFocus=0.6,TeamSort=1
+  threat/6                 -0.5 ±3.0    TXR.WThreat=6
+  threat/0.7               -1.8 ±3.0    TXR.WThreat=0.7
+  gunfar/700               +0.5 ±2.5    TXR.GunFar=700
+  want/0.6                 -2.7 ±2.9    TXR.SpeedWant=0.6
+  want/1.4                 +3.4 ±3.0 *  TXR.SpeedWant=1.4
+  wspeed/4                 -0.1 ±2.5    TXR.WSpeed=4
+  energy/6                 +0.8 ±2.5    TXR.WEnergy=6
+  ahead/6                  +0.1 ±2.5    TXR.PlanAhead=6
+  circle/one               +1.0 ±3.0    TXR.WCircle=-1
+  circle/two               -0.2 ±3.0    TXR.WCircle=0.5
+  merge/off                +0.3 ±2.4    TXR.MergeFrom=0
+  zone/near                +1.7 ±3.0    TXR.ZoneAt=220
+  zone/off                 -0.4 ±3.0    TXR.WZone=0
+  wangle/6                 +1.0 ±2.5    TXR.WAngle=6
+  A/threat                 -0.3 ±4.3    TXR.Ahead.WThreat=6
+  A/gun                    +1.1 ±4.5    TXR.Ahead.WGun=15,TXR.Ahead.GunFar=800
+  A/fast                   -0.7 ±4.4    TXR.Ahead.SpeedWant=1.5
+  A/cash                   -3.0 ±4.4    TXR.Ahead.CashRange=1500,TXR.Ahead.CashAngle=45
+  A/close                  -0.5 ±4.5    TXR.Ahead.CloseTime=4
+  A/short                  +1.7 ±4.7    TXR.Ahead.PlanAhead=5
+  T/short                  -1.4 ±4.1    TXR.Tail.PlanAhead=3.5
+  T/threat                 -4.5 ±4.1 *  TXR.Tail.WThreat=8
+  T/slow                   -3.5 ±4.2    TXR.Tail.SpeedWant=0.6,TXR.Tail.WSpeed=3
+  T/moves                  -2.1 ±4.2    TXR.Tail.TailMoves=2
+  T/over                   -1.6 ±4.2    TXR.Tail.DarkMost=1,TXR.Tail.OverRoom=300
+  dark/1                   -0.3 ±2.5    TXR.DarkMost=1
+  M/early                  -2.3 ±3.4    TXR.Radius.LooseLock=40,TXR.Radius.Reserve=0
+  M/hold                   -1.6 ±3.3    TXR.Radius.LooseLock=150
+  M/two                    +0.8 ±3.5    TXR.Radius.InFlight=2
+986 s
