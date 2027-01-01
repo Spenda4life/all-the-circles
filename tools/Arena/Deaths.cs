@@ -15,7 +15,7 @@ namespace AllTheCircles.Arena
         public static void Run(Entrant a, Entrant b, int seeds, int from, Terrain terrain)
         {
             var bouts = new List<Bout>();
-            for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 2, "RX");
+            for (int i = 0; i < seeds; i++) Card.Add(bouts, a, b, from + i, 2, "R"); // A in the rate jets from both sides ("RX" gave B the rate jets in every other fight)
             var rows = new[] { new List<Row>(), new List<Row>() };
             var secs = new double[2, 4]; int won = 0, n = 0; var gained = new int[3, 2]; var kept = new int[3, 2]; var lasts = new List<float>(); var kill1 = new List<float>(); var swing = new List<double>(); int sams = 0, clashes = 0; double spells = 0, cashed = 0; var after = new int[2, 2];
             System.Threading.Tasks.Parallel.For(0, bouts.Count, i =>
