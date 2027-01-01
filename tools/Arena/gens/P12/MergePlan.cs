@@ -20,6 +20,9 @@ namespace AllTheCircles.Gens.P12
         public float MergeSoft = 0f;      // 0: the plan is flown as it is; else what a move of the look ahead along the plan is worth: the plan guides, the look ahead still takes shots and dodges guns
         public float MergeChase = 1f;     // how much the enemy that comes after us counts, beside each of the two that turn away
         public float MergeWary = 0.5f, MergeKeep = 0.03f;
+        public float MergeOne = 0f;       // what a plan is worth for turning against the way they turn now (one circle, nose to nose); below 0: with them (two circles)
+        public float MergeOver = 0f;      // x best turn speed: after the pass, turning against the way they turn (one circle) and faster than this, the plan is flown as it is with the limiter off, for the first nose on (0: never)
+        public float MergeArrive = 0f;    // x best turn speed: faster than this on the way in, idle and the speed brake, for a tight first turn (0: never)
         public float MergeAfter = 0f;     // s after the two first met: planned only from then on, when the quick kill didn't come; 0: from the first pass
     }
 
@@ -37,6 +40,11 @@ namespace AllTheCircles.Gens.P12
         public Vector3 Guide;
         /// <summary>Back in after flying out (Reattack.cs): every pass from here on is planned, whatever MergeAfter says.</summary>
         public bool Again;
+        /// <summary>The pass is behind us, or the turn begun before it.</summary>
+        public bool Turning => _turning;
+        /// <summary>Turn begun, against the way they turn: one circle.</summary>
+        public bool OneCircle => _turning && _plan.Way * _theirWay < -0.3f;
+        private float _theirWay; // the way they turn now, 1 all of it to their right, -1 left
         private readonly Ghost[][] _runs = { new Ghost[64], new Ghost[64] };
 
         /// <summary>Whether a merge is on, and if so the way to fly it.</summary>
@@ -82,6 +90,7 @@ namespace AllTheCircles.Gens.P12
             const float dt = 0.4f;
             var m0 = new Ghost(me, true); var f0 = new Ghost(foe, false);
             int steps = Math.Min(64, (int)(c.MergeAhead / dt));
+            _theirWay = SimMath.Clamp(Vector3.Cross(foe.Velocity, foe.Acceleration).Y / Math.Max(foe.Speed, 1f) / 15f, -1f, 1f);
             for (int r = 0; r < 2; r++) // the enemy turning away level to its right and its left at the pass, then back onto us: its own turn doesn't depend on ours
             {
                 var g = f0; float pass = Vector3.Distance(m0.P, f0.P) / Math.Max((m0.V - f0.V).Length(), 1f); var n = Vector3.Zero;
@@ -108,7 +117,7 @@ namespace AllTheCircles.Gens.P12
         {
             float sum = 0f, least = float.MaxValue;
             for (int r = 0; r < 3; r++) { float v = Flown(w, m0, f0, p, turning, r < 2 ? _runs[r] : null, steps, dt, c); sum += r < 2 ? v : v * c.MergeChase; least = Math.Min(least, v); }
-            return sum / (2f + c.MergeChase) * (1f - c.MergeWary) + least * c.MergeWary;
+            return sum / (2f + c.MergeChase) * (1f - c.MergeWary) + least * c.MergeWary - c.MergeOne * p.Way * MathF.Cos(p.Tilt) * _theirWay;
         }
 
         private static float Flown(World w, Ghost me, Ghost foe, Plan p, bool turning, Ghost[] path, int steps, float dt, Cfg c)

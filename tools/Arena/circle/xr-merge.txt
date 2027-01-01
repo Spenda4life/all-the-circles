@@ -1,0 +1,10 @@
+# The radius jet's way into a one-circle fight v the rate jet (xr-merge, 2027-01-01). Not a proven gain: 1v1, 160 fights each on fresh seeds, start 33.8 +-7.6, this 36.3 +-7.8; 2v2 (the same under TXR.), 29.0 and 29.0 of about 50.
+# Plans every pass from the first, leans against the way they turn (one circle), and pulls that turn with the limiter off while faster than 0.7 x best turn speed.
+XR.MergeAfter=0
+XR.MergeEdge=60
+XR.MergeLead=1
+XR.MergeOne=3
+XR.MergeOnto=35
+XR.MergeOver=0.7
+XR.MergeSoft=1
+XR.MergeThreat=4
