@@ -6,8 +6,8 @@ jets R
 people 14
 seeds 2
 seed0 220000000
-minutes 75
-step 0.12
+minutes 80
+step 0.07
 out tools/Arena/circle/rx/b1.txt
 x RX.GunFar 400 1400
 x RX.GunFade 100 1000
