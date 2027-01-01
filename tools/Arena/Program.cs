@@ -113,7 +113,7 @@ switch (a[0])
             Console.WriteLine($"{ft:0} ft {def.Name,-10} rate gate {Rate(fast.G, fast.Speed):0.0} deg/s, {fast.G:0.0} g at {fast.Speed * 1.944f:0} kt | radius gate {Rate(h.G, h.Speed):0.0} deg/s, {h.G:0.0} g at {h.Speed * 1.944f:0} kt, circle {2f * h.Speed * h.Speed / (9.81f * MathF.Sqrt(h.G * h.G - 1f)) * 3.281f:0} ft | pull/limiter off at 200..600 kt: {string.Join(" ", new[] { 200f, 300f, 400f, 500f, 600f }.Select(k => At(k, false) + "/" + At(k, true)))}");
         }
         break;
-    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0); break; // A: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
+    case "style": Style.Run(Entrant.Parse(a[1]), seeds > 0 ? seeds : 100, from, terrain, args.Contains("--size") ? size : 0, a.Count > 2 ? Entrant.Parse(a[2]) : null); break; // A [B, in the radius jets]: the rate jet's share against the radius jet in 2v2 and 1v1, by length of fight, and the energy each spends
     case "deaths": Deaths.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 100, from, terrain); break; // A B: two rate jets (A) v two radius jets (B): how each side dies (Deaths.cs)
     case "advantage": Advantage.Run(Entrant.Parse(a[1]), Entrant.Parse(a[2]), jets ?? "RR", seeds > 0 ? seeds : 50, from, terrain); break; // A B --jets RR: time offensive and defensive, and where the gun kills come from
     case "chasedpaths": Chased.Paths(Entrant.Parse(a[1]), Entrant.Parse(a[2]), seeds > 0 ? seeds : 50, from, jets, csv, terrain); break; // the same starts: the defences flown best, as paths to draw
