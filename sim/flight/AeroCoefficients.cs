@@ -47,7 +47,7 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>Drag, along the flow.</summary>
         public float CD(in AeroState s) => CD(s, MathF.Sin(s.Alpha));
         internal float CD(in AeroState s, float sinAlpha) =>
-            CD0 + s.StoresDrag + Wave(s.Mach) + LiftDrag(s.Alpha, s.Attached, sinAlpha) + CDb2 * s.Beta * s.Beta + BrakeArea / WingArea * s.Brake;
+            CD0 + s.StoresDrag + Wave(s.Mach) + FastTurnDrag * FastTurn(s.Alpha, s.Attached) * MachFourth(s.Mach) + LiftDrag(s.Alpha, s.Attached, sinAlpha) + CDb2 * s.Beta * s.Beta + BrakeArea / WingArea * s.Brake;
 
         /// <summary>Side force, across the flow along the wings: + to the right.</summary>
         public float CY(in AeroState s) => CY(s, new AeroPoint(this, s));
@@ -106,6 +106,10 @@ namespace AllTheCircles.Sim.Flight
             float square = edge == 0f ? parabola : Math.Max(parabola, Math.Abs(cl * MathF.Tan(Math.Min(Math.Abs(alpha), 1.2f))));
             return SimMath.Lerp(parabola, square, SuctionLost * edge) + (1f - k) * (1f - k) * SeparatedDrag * sin * sin;
         }
+
+        /// <summary>CL² of the attached flow.</summary>
+        internal float FastTurn(float alpha, float attached) { float cl = LiftCurve.AttachedLift(attached) * Lift.Slope * alpha; return cl * cl; }
+        internal static float MachFourth(float mach) { float m = System.Math.Min(mach, 1f); m *= m; return m * m; }
 
         private float Wave(float mach) =>
             WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) * (1f - 0.35f * SimMath.Clamp01((mach - 1.15f) / 0.8f));

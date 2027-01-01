@@ -29,6 +29,7 @@ namespace AllTheCircles.Sim.Flight
         public float CD0 = 0.016f;
         public float InducedDrag = 0.21f;    // K: drag due to lift = this * CL², while the leading edge keeps its suction
         public float WaveDrag = 0.012f;      // added through the sound barrier
+        public float FastTurnDrag = 0f;      // trial: more drag due to lift with speed: this * CL² * Mach⁴ (no more past Mach 1)
         public float CDb2 = 0.5f;            // per radian² of sideslip
         public float SeparatedDrag = 1.8f;   // a fully separated wing's: this times sin² alpha
         public float BrakeArea = 7f;         // m² of drag from the speed brake all the way out (PilotInput.Brake), the same for a big or a small wing
@@ -146,6 +147,8 @@ namespace AllTheCircles.Sim.Flight
         public float OverG = 1.5f;
         /// <summary>Trial: under SlowFrom Pa of dynamic pressure the deepest pull shrinks, to SlowShare of itself at SlowTo. 0: off.</summary>
         public float SlowFrom = 0f, SlowTo = 0f, SlowShare = 1f;
+        /// <summary>Trial: where the switch between the gates sits, 0 at Radius's speed to 1 at Rate's; 9 always goes for Radius, -9 for Rate.</summary>
+        public float GateSwitch = 0.5f;
         public float RollRate = 4.9f;       // rad/s at full stick
         /// <summary>rad/s (7.5°/s): how fast a full pull still moves the nose once past the alpha limit with the limiter off, so there is time to feel the buffet and let go.</summary>
         public float PastLimitRate = 0.13f;

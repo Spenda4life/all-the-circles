@@ -34,9 +34,11 @@ namespace AllTheCircles.Sim.Flight
         public readonly struct Gates
         {
             public readonly Best Rate, Radius;
-            public Gates(Best rate, Best radius) { Rate = rate; Radius = radius; }
+            /// <summary>m/s: faster than this a full pull goes for <see cref="Rate"/>, slower for <see cref="Radius"/>.</summary>
+            public readonly float Switch;
+            public Gates(Best rate, Best radius, float share) { Rate = rate; Radius = radius; Switch = radius.Speed + share * (rate.Speed - radius.Speed); }
             /// <summary>Whether this speed is nearer best rate's than best radius's.</summary>
-            public bool NearRate(float speed) => speed > 0.5f * (Rate.Speed + Radius.Speed);
+            public bool NearRate(float speed) => speed > Switch;
         }
 
         private const float HeightStep = 50f, PowerStep = 0.05f, SpeedFrom = 50f, SpeedTo = 700f, SpeedStep = 10f;
@@ -68,11 +70,11 @@ namespace AllTheCircles.Sim.Flight
             if (fast <= 0f)
             {
                 var least = new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
-                return new Gates(least, least);
+                return new Gates(least, least, b.Fbw.GateSwitch);
             }
             var (tight, tightness) = Most(Tightness);
             while (tight + 1f < fast && Tightness(tight + 1f) >= tightness * (1f - TightSlack)) tight += 1f;
-            return new Gates(new Best(fast, G(fast)), new Best(tight, G(tight)));
+            return new Gates(new Best(fast, G(fast)), new Best(tight, G(tight)), b.Fbw.GateSwitch);
         }
 
         /// <summary>

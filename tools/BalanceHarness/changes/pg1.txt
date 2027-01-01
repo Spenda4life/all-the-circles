@@ -1,0 +1,12 @@
+today|
+rFTD .05|rate.FastTurnDrag=0.05
+rFTD .1|rate.FastTurnDrag=0.1
+rFTD .2|rate.FastTurnDrag=0.2
+xSwitch 1|radius.GateSwitch=1
+xSwitch Radius|radius.GateSwitch=9
+rFTD .1 xSwitch 1|rate.FastTurnDrag=0.1,radius.GateSwitch=1
+rFTD .1 xRadius|rate.FastTurnDrag=0.1,radius.GateSwitch=9
+rFTD .1 xFTD .5|rate.FastTurnDrag=0.1,radius.FastTurnDrag=0.5
+rFTD .1 xFTD 1|rate.FastTurnDrag=0.1,radius.FastTurnDrag=1
+rFTD .1 rK .11 xFTD .5|rate.FastTurnDrag=0.1,rate.InducedDrag=0.11,radius.FastTurnDrag=0.5
+xFTD 1|radius.FastTurnDrag=1

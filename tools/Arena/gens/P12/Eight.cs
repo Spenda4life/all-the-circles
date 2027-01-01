@@ -161,11 +161,12 @@ namespace AllTheCircles.Gens.P12
 
     public sealed unsafe partial class JetSense
     {
+        private float[] _fastT; private float* _fastP;
         private float* _clP, _cdP, _alphaP;
         private static float[] Pinned(float[] of) { var t = GC.AllocateArray<float>(of.Length, true); of.CopyTo(t, 0); return t; }
         private static float* At(float[] pinned) => (float*)Unsafe.AsPointer(ref pinned[0]);
         private float[] _cdT, _alphaT;
-        private void Pin() { _cdT = Pinned(_cd); _alphaT = Pinned(_alphaFor); _cdP = At(_cdT); _alphaP = At(_alphaT); }
+        private void Pin() { _cdT = Pinned(_cd); _alphaT = Pinned(_alphaFor); _cdP = At(_cdT); _fastT = Pinned(_fast); _fastP = At(_fastT); _alphaP = At(_alphaT); }
 
 
         private static V Of(float* t, V x)
@@ -177,7 +178,8 @@ namespace AllTheCircles.Gens.P12
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V AlphaFor(V cl) => Of(_alphaP, cl * E.C(1f / ClMax));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public V Drag(V alpha, V mach) => Of(_cdP, alpha * E.C(1f / AlphaMax)) + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(0.88f)) * E.C(4f));
+        public V Drag(V alpha, V mach) => Of(_cdP, alpha * E.C(1f / AlphaMax)) + E.C(_f.WaveDrag) * E.Clamp01((mach - E.C(0.88f)) * E.C(4f)) + (_f.FastTurnDrag == 0f ? Vector256<float>.Zero : Of(_fastP, alpha * E.C(1f / AlphaMax)) * Fourth(mach));
+        private static V Fourth(V m) { m = Vector256.Min(m, E.C(1f)); m *= m; return m * m; }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public V Thrust(V lapse, V mach, V alpha, V burner)
         {

@@ -29,6 +29,7 @@ namespace AllTheCircles.Gens.P12
             {
                 float al = alphaMax * i / N;
                 _cl[i] = f.Lift.Steady(al);
+                _fast[i] = f.FastTurnDrag * f.FastTurn(al, f.Lift.SteadyAttached(al));
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
             }
             ClMax = _cl[N];
@@ -42,9 +43,10 @@ namespace AllTheCircles.Gens.P12
             Pin();
         }
 
+        private readonly float[] _fast = new float[N + 1];
         private static float At(float[] t, float x) { x = SimMath.Clamp(x, 0f, 1f) * N; int i = Math.Min((int)x, N - 1); return t[i] + (t[i + 1] - t[i]) * (x - i); }
         public float AlphaFor(float cl) => At(_alphaFor, cl / ClMax);
-        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + _f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f);
+        public float Drag(float alpha, float mach) => At(_cd, alpha / AlphaMax) + _f.WaveDrag * SimMath.Clamp01((mach - 0.88f) / 0.25f) + (_f.FastTurnDrag == 0f ? 0f : At(_fast, alpha / AlphaMax) * Airframe.MachFourth(mach));
         /// <summary>N, with the engine wound up.</summary>
         public float Thrust(float lapse, float mach, float alpha, bool burner)
         {
@@ -109,7 +111,7 @@ namespace AllTheCircles.Gens.P12
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
             Alpha = Eyes.Alpha(a);
             RateV = RateG = RadiusV = RadiusG = Switch = 0f;
-            if (BotBrain.Gates) { var b = a.Body.BestHeld; RateV = b.Rate.Speed; RateG = b.Rate.G; RadiusV = b.Radius.Speed; RadiusG = b.Radius.G; Switch = a.Body.Gate == PullGate.RadiusLocked ? float.MaxValue : 0.5f * (RateV + RadiusV); }
+            if (BotBrain.Gates) { var b = a.Body.BestHeld; RateV = b.Rate.Speed; RateG = b.Rate.G; RadiusV = b.Radius.Speed; RadiusG = b.Radius.G; Switch = a.Body.Gate == PullGate.RadiusLocked ? float.MaxValue : b.Switch; }
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.

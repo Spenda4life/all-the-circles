@@ -1,0 +1,6 @@
+rFTD .1|rate.FastTurnDrag=0.1
+xSwitch 1|radius.GateSwitch=1
+xFTD 1|radius.FastTurnDrag=1
+rFTD .1 xFTD 1|rate.FastTurnDrag=0.1,radius.FastTurnDrag=1
+xFTD 1 xSwitch 1|radius.FastTurnDrag=1,radius.GateSwitch=1
+rFTD .1 xFTD 1 xSwitch 1|rate.FastTurnDrag=0.1,radius.FastTurnDrag=1,radius.GateSwitch=1

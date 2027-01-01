@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AllTheCircles.Harness;
 using AllTheCircles.Sim;
 using AllTheCircles.Sim.Flight;
+if (args.Length > 0 && args[0] == "circlefight") return CircleFight.Run(args);
 
 // Bot-vs-bot matches on the real flight model. Matches run in parallel; each is deterministic from its seed.
 //
