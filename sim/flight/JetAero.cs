@@ -11,7 +11,7 @@ namespace AllTheCircles.Sim.Flight
         private static Derivative C(float at0, float at20, float at40, float at60) => new Derivative(at0, at20, at40, at60);
 
         // ------------------------------------------------------------------ the rate jet
-        /// <summary>Small wing, big engine, 10.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.</summary>
+        /// <summary>Small wing, big engine, 9.5 g: sweeps the nose round fastest on a wide circle. Wins two-circle fights.</summary>
         public static Airframe RateJet() => new Airframe
         {
             // Lift, CL: the plot against angle of attack, whose peak is the critical angle
@@ -23,7 +23,7 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 11375f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
+            EmptyMass = 12512.5f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.135f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
@@ -53,7 +53,7 @@ namespace AllTheCircles.Sim.Flight
 
         public static FlyByWire RateJetComputer() => new FlyByWire
         {
-            MaxG = 10.5f, MinG = -3f, PullShare = 0.75f, MaxAlpha = 0.42f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.367f, OverAlpha = 1.22f, OverG = 1.5f,
+            MaxG = 9.5f, MinG = -3f, PullShare = 0.75f, MaxAlpha = 0.42f, WorkAlpha = 0.42f, MinAlpha = -0.17f, StallWarnAlpha = 0.367f, OverAlpha = 1.22f, OverG = 1.5f,
             RollRate = 6.37f, PastLimitRate = 0.13f, PitchSharpness = 5.5f, RateSharpness = 14f, PitchBrakeShare = 0.5f, SharpFrom = 20f, SlowSharpness = 0.35f,
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
@@ -74,7 +74,7 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 11750f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
+            EmptyMass = 13512.5f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
