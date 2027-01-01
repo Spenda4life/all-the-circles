@@ -36,6 +36,14 @@ namespace AllTheCircles.Tests
             if (height < 1000f && from > 200f) Assert.Ignore("low and fast the burner beats the drag of all the g allowed, so no pull can bleed the speed");
             var b = Turn(type, height, from, 80f, true);
             var em = EmDiagram.For(b.Frame, b.Fbw, height, 0f, 0f);
+            if (b.Fbw.HoldTightest)
+            {
+                float tightest = float.MaxValue;
+                foreach (var p in em.Points) if (p.Sustained > 0f) tightest = Math.Min(tightest, p.Speed / p.Sustained);
+                Assert.That(b.Speed / b.TurnRate, Is.EqualTo(tightest).Within(0.06f * tightest), "its circle");
+                Assert.That(b.Speed / b.TurnRate, Is.LessThan(0.9f * em.SustainedSpeed / em.SustainedRate), "tighter than its fastest turn's");
+                return;
+            }
             Assert.That(b.Speed, Is.EqualTo(em.SustainedSpeed).Within(0.04f * em.SustainedSpeed), "its speed");
             Assert.That(b.TurnRate, Is.EqualTo(em.SustainedRate).Within(0.05f * em.SustainedRate), "and its turn");
             Assert.That(b.TurnRate, Is.GreaterThan(Turn(type, height, from, 80f, false).TurnRate * 1.1f), "a faster turn than the fixed limit ends in");
