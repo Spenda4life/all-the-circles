@@ -183,6 +183,9 @@ namespace AllTheCircles.Gens.P12
         // Closure: behind them, inside CloseFar, coming in faster than the room left to CloseAt over CloseTime s (and CloseLeast m/s): idle and the speed brake
         // whatever the move, and the nose up by CloseUp (a high yo-yo), down to CloseSlow x the best turn speed. CloseTime 0: never.
         public float CloseTime = 0f, CloseAt = 250f, CloseFar = 1200f, CloseLeast = 30f, CloseSlow = 0.6f, CloseUp = 0f;
+        // The same farther out, a high yo-yo: behind them, between HighNear and HighFar m, coming in faster than the room left to HighAt over HighTime s: nose up by HighUp,
+        // burner off, and the speed brake above HighSlow x the best turn speed. It gives up closure for height, so it comes down behind them and not across the tight circle. HighTime 0: never.
+        public float HighTime = 0f, HighAt = 400f, HighNear = 700f, HighFar = 1500f, HighUp = 0.7f, HighSlow = 0.8f;
         public float PlanNoYoYo = 0f;     // for finding out only: never a high (1), a low (2) or either (3) yo-yo, the ones behind them included
         public float PlanForce = -1f;     // for finding out only: always this move (its number) while behind them, whatever looks best
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
