@@ -957,7 +957,7 @@ namespace AllTheCircles.Sim
                             remove = true;
                             SpentRounds.Add((b.OwnerId, b.Serial, Ticks));
                             Emit(SimEventType.GunHit, b.OwnerId, a.Id, b.Position, null);
-                            Damage(a, g.Damage, Get(b.OwnerId), "guns");
+                            Damage(a, g.Damage * TrialRule.GunAspect(b.Velocity, a.Forward), Get(b.OwnerId), "guns");
                             break;
                         }
                     }
