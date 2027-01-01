@@ -46,12 +46,12 @@ namespace AllTheCircles.Tests
             return new FlightBody { Frame = def.Frame, Fbw = def.Fbw, Position = new Vector3(0f, height, 0f), Input = new PilotInput { Throttle = throttle } }.BestHeld;
         }
 
-        /// <summary>Faster than best rate, a full pull arrives at it and holds it: the fastest turn the jet can hold, low and fast on the burner too.</summary>
+        /// <summary>Faster than best rate, a full pull arrives at it and holds it: the fastest turn the jet can hold. Low on the burner only from below it (<see cref="TheBurnerStaysThePilots"/>).</summary>
         [Test]
         public void FastAFullPullHoldsBestRate([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(300f, 4000f, 8000f)] float height, [Values(0f, 1f)] float throttle)
         {
             var gate = GatesOf(type, height, throttle).Rate;
-            var b = Turn(type, height, gate.Speed * 1.2f, 30f, s => Pull(throttle));
+            var b = Turn(type, height, gate.Speed * (throttle == 0f ? 1.2f : height < 1000f ? 0.97f : 1.1f), 60f, s => Pull(throttle));
             Assert.That(b.Gate, Is.EqualTo(PullGate.Rate));
             Assert.That(b.Speed, Is.EqualTo(gate.Speed).Within(6f), "its speed");
             Assert.That(b.TurnRate, Is.EqualTo(EmDiagram.TurnRate(gate.G, gate.Speed)).Within(6).Percent, "and its turn");
@@ -74,9 +74,31 @@ namespace AllTheCircles.Tests
         [Test]
         public void ItPullsToTheGLimitOnTheWayDownAndTheEngineGivesWayToIt([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
         {
-            var b = Turn(type, 300f, GatesOf(type, 300f).Rate.Speed + 50f, 3f, s => Pull());
+            var b = Turn(type, 300f, GatesOf(type, 300f, 0f).Rate.Speed + 90f, 2f, s => Pull(0f));
             Assert.That(b.G, Is.EqualTo(b.Fbw.MaxG).Within(0.3f));
-            Assert.That(b.Power, Is.LessThan(1f), "off the burner, which alone would beat the drag of all the g allowed");
+            Assert.That(b.Power, Is.LessThan(1f), "less engine, as the pull alone can't slow it in time");
+        }
+
+        /// <summary>The computer never takes the burner from the pilot, all of it or part: only the pull slows the jet. Low and fast the burner wins, and it stays too fast.</summary>
+        [Test]
+        public void TheBurnerStaysThePilots([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type, [Values(300f, 4000f)] float height, [Values(0.8f, 1f)] float throttle)
+        {
+            var gate = GatesOf(type, height, throttle).Rate;
+            float asked = 1f + (throttle - 0.6f) / 0.4f, least = 2f;
+            FlightBody b = null;
+            Turn(type, height, gate.Speed + 60f, 10f, (s, jet) => { if (s > 3f) least = Math.Min(least, jet.Power); return Pull(throttle); }, ref b);
+            Assert.That(least, Is.EqualTo(asked).Within(0.01f));
+            Assert.That(b.Gate, Is.EqualTo(PullGate.Rate));
+            if (b.Speed > gate.Speed + 20f) Assert.That(b.G, Is.EqualTo(b.Fbw.MaxG).Within(0.3f), "too fast, all the g allowed");
+            if (height < 1000f && throttle == 1f) Assert.That(b.Speed, Is.GreaterThan(gate.Speed + 60f), "which doesn't slow it down here");
+        }
+
+        /// <summary>The limiter off with the throttle left alone takes no power away: it gives full dry, as the gate could.</summary>
+        [Test]
+        public void TheLimiterOffGivesFullDryPower([Values(AircraftType.RateJet, AircraftType.RadiusJet)] AircraftType type)
+        {
+            Assert.That(Turn(type, 4000f, 200f, 6f, s => Pull(0f, over: s > 3f)).Power, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(Turn(type, 4000f, 200f, 6f, s => Pull(1f, over: s > 3f)).Power, Is.EqualTo(2f).Within(0.01f), "and the pilot's burner");
         }
 
         /// <summary>Under best rate it stays there and wins the speed back, until best radius is nearer.</summary>
