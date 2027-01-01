@@ -1,0 +1,4 @@
+# The radius pair against two rate jets: look ahead from farther out, and come in low, level and straight at them, side by side (lines on top of start.txt).
+TXR.PlanRange=8000
+OwnHighVRate=500
+OwnSideVRate=0

@@ -1,0 +1,43 @@
+# NO GAIN FOUND: 32.3 v 32.3 of 100 (192 fights each, seeds 120000000-47 and 120000050-97, v R22). Kept as a place to evolve from, not as an improvement.
+# Radius jet's attack in 1v1 v the rate jet: lay on top of start.txt. Ahead is a copy of Fast (Ahead inherits the plain XR numbers, not Fast), plus the lines at the end:
+# the look ahead knows the limiter comes off for the shot (PlanCash), sooner off the nose but only near the gun's reach; from 300 s the old numbers (SAM sites).
+XR.Ahead.CloseTime=1.4846274
+XR.Ahead.DefThreat=6.5414634
+XR.Ahead.GunClose=4.825245
+XR.Ahead.GunFade=910.93414
+XR.Ahead.GunFar=1320
+XR.Ahead.GunWide=22.783224
+XR.Ahead.Level.GunCone=4.082837
+XR.Ahead.OffGun=2.848994
+XR.Ahead.OutAfter=1.8
+XR.Ahead.OutDown=0.2
+XR.Ahead.OutLast=13
+XR.Ahead.OutNose=80
+XR.Ahead.OutSlow=0.7716371
+XR.Ahead.OutSpeed=1.25
+XR.Ahead.OutTurn=76.5907
+XR.Ahead.PlanAhead=7.032525
+XR.Ahead.PlanShot=29.723507
+XR.Ahead.PlanWary=0.042568367
+XR.Ahead.ShotAhead=0.18326283
+XR.Ahead.ShotBank=1.9397701
+XR.Ahead.ShotGain=5.545683
+XR.Ahead.SpeedWant=1.1236483
+XR.Ahead.ThreatFar=888.7992
+XR.Ahead.ThreatWide=2.9101043
+XR.Ahead.TurnGain=5.313428
+XR.Ahead.WAngle=4.9733686
+XR.Ahead.WEnergy=1.7487037
+XR.Ahead.WGun=3.9532769
+XR.Ahead.WLock=1.54
+XR.Ahead.WSpeed=18.735334
+XR.Ahead.WThreat=4.659783
+XR.Ahead.WZone=12.891034
+XR.Ahead.ZoneAt=416.29938
+XR.Ahead.ZoneWide=306.41815
+XR.AheadAt=0.4
+XR.AheadOut=0.2
+XR.AheadUntil=300
+XR.Ahead.PlanCash=1
+XR.Ahead.CashRange=700
+XR.Ahead.CashAngle=45

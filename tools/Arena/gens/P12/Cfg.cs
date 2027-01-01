@@ -20,8 +20,12 @@ namespace AllTheCircles.Gens.P12
         /// <summary>The same for the other way about, with us behind them (Ahead.x): attack, flown and evolved by itself.</summary>
         public Cfg Ahead;
         public float AheadAt = 0.45f, AheadOut = 0.25f, AheadRange = 2500f; // as TailAt, TailOut and TailRange
+        public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
         /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
         public float TailPick = 0f, TailGive = 15f;
+        /// <summary>In teams: break into an enemy we are not fighting for TailDodgeHold s once its gun is this near its lead on us (deg; 0: never) inside TailDodgeRange m, unless our own is within TailDodgePress deg.</summary>
+        public float TailDodge = 0f, TailDodgeRange = 1100f, TailDodgeHold = 1.2f, TailDodgePress = 8f;
+        public float TailAny = 0f;       // 1: in teams the Tail numbers go for any enemy behind us, also while we fight another
         public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
         public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
@@ -30,7 +34,8 @@ namespace AllTheCircles.Gens.P12
 
         public Arms Rate = new Arms(), Radius = new Arms();
 
-        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_BEST_TURN=3; a normal pull is a held turn then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_GATES=1; a full pull is caught at a gate then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;
         public float MergeRange = 8000f;
@@ -183,12 +188,20 @@ namespace AllTheCircles.Gens.P12
         // Closure: behind them, inside CloseFar, coming in faster than the room left to CloseAt over CloseTime s (and CloseLeast m/s): idle and the speed brake
         // whatever the move, and the nose up by CloseUp (a high yo-yo), down to CloseSlow x the best turn speed. CloseTime 0: never.
         public float CloseTime = 0f, CloseAt = 250f, CloseFar = 1200f, CloseLeast = 30f, CloseSlow = 0.6f, CloseUp = 0f;
+        public float CloseAlong = 180f;   // deg: only with the two flight paths this near each other: a fast crossing is a pass, not an overshoot, and braking in it only gives the speed away (180: always)
+        // The same farther out, a high yo-yo: behind them, between HighNear and HighFar m, coming in faster than the room left to HighAt over HighTime s: nose up by HighUp,
+        // burner off, and the speed brake above HighSlow x the best turn speed. It gives up closure for height, so it comes down behind them and not across the tight circle. HighTime 0: never.
+        public float HighTime = 0f, HighAt = 400f, HighNear = 700f, HighFar = 1500f, HighUp = 0.7f, HighSlow = 0.8f;
         public float PlanNoYoYo = 0f;     // for finding out only: never a high (1), a low (2) or either (3) yo-yo, the ones behind them included
         public float PlanForce = -1f;     // for finding out only: always this move (its number) while behind them, whatever looks best
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between
         // these ranges and at this speed (x best turn speed) or more: one committed hard turn into them, tilted up by BackUp, until the nose is within BackNose deg.
         public float BackAfter = 0f, BackEnergy = 1000f, BackNear = 1200f, BackFar = 6000f, BackSpeed = 0.8f, BackUp = 0.3f, BackNose = 45f, BackOver = 0f;
         // Which way round, for the fight past the few seconds looked ahead, while the nose is well off them:
+        // Spending the lead in energy: first out-turn them and stay fast, then, with SpendAt m more energy (height and speed) than they and they slower than SpendSlow x their best
+        // turn speed, turn it into angle: the energy and speed weights go to SpendKeep of what they are and the angle's to SpendAngle, all of it from SpendOver m more on. SpendAt 0: never.
+        // Tried 2027-01-01 from 1,500 and 2,000 m: no gain, and fewer two-circle turns won (15 to 17 of 100 against 33).
+        public float SpendAt = 0f, SpendOver = 800f, SpendSlow = 0.9f, SpendKeep = 0.3f, SpendAngle = 1.5f;
         public float WStay = 0f;          // for the moves that keep the turn going the way it goes (a reversal costs speed and sight)
         public float WCircle = 0f;        // for turning the same way round as they do, two circles (below 0: the other way, one circle)
         public float GroundLead = 0f, GroundMiss = 60f; // s, m: pull up when flying on this long would leave no pull-up that clears the ground by this much; 0 s: the old margins (MinClearance)
@@ -240,6 +253,8 @@ namespace AllTheCircles.Gens.P12
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
+        public float GunsDPlan = 0f;     // 1: it comes before the look ahead too, not only when the rules fly
+        public float GunsDOver = 0f;     // and pulls with the limiter off, above this x best turn speed (0: never): a held turn moves too little in the time a burst takes
         // Extension: slower than this (x best turn speed) with their nose this far off us, unload to this g for the speed.
         public float UnloadBelow = 0f, UnloadNose = 110f, UnloadG = 2f, UnloadUntil = 0.9f, UnloadDown = 0.15f;
         // Scissors: they are behind and closing inside this range: slow to this share of their speed and turn into them.
@@ -285,6 +300,9 @@ namespace AllTheCircles.Gens.P12
         public float FlareOver = 2f, FlareOverSpeed = 0.6f; // flaring, limiter off from this many s to impact, with this share of the best turn speed left
         public float FlareHold = 100000f;  // m: a missile farther than this that has stopped closing gets no more flares
         public float PreLock = 1000f, PreRange = 1200f, PreKeep = 4f; // before a launch: enemy's lock on us, its distance, pairs to keep burning
+        public float PreHold = 0f;         // 1: a button held before a launch stays held through it (no first look needed to start), for the shot from 600 m nose to nose that is there in a second
+        public float PreAny = 0f;          // 1: before a launch it minds every enemy near with its nose on us, not only the one it fights
+        public float PreNose = 180f;       // deg: before a launch, only for an enemy this near our own nose: nose to nose the missile is there in a second, from behind there is time
         public float AlertLock = 1000f;    // with this much lock on us (the bar on the HUD) the pilot is watching for the launch, never looking away
         // Turning
         public float BreakTime = 8f, BreakRange = 4000f, DefendTime = 3f;
@@ -295,6 +313,7 @@ namespace AllTheCircles.Gens.P12
         public float QuickTime = 0f;       // s to impact: from here it pulls the way its wings lie, with no roll first
         public float SnapCone = 2f;        // deg: the gun, when the break swings across them
         // Heat
+        public float ColdMerge = 0f, ColdMergeSpeed = 1.2f; // m: nose to nose inside this, the burner stays off while faster than this x the best turn speed (0: never): 20 s of it is 3 x the lock, and the missile from 500 m in the first pass can't be answered
         public float ColdRange = 9000f, ColdCone = 20f, ColdLock = 1000f;
     }
 
