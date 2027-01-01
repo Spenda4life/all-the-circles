@@ -756,6 +756,7 @@ namespace AllTheCircles.Gens.P12
                 _slashIn = false;
             }
 
+            if (DodgeOther(w, me, target, lead, out Vector3 duck)) { maxG = me.Body.Fbw.MaxG; speed = best; burner = me.Speed < best; return duck; }
             if (TurnBack(w, me, target, d, dir, closing, offNose, ref speed, ref burner, ref maxG, out Vector3 back)) return back;
             if (Cfg.Now.OutSlow > 0f && Out(w, me, target, d, dir, out Vector3 leave)) { speed = 1000f; burner = true; maxG = 2.5f; return leave; }
             if (Cfg.Now.InWide > 0f && Aside(me, target, d, dir, out Vector3 aside)) { speed = 1000f; burner = me.Speed < best; maxG = me.Body.Fbw.MaxG; return aside; }

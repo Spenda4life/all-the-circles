@@ -133,6 +133,34 @@ namespace AllTheCircles.Gens.P12
             return true;
         }
 
+        private Vector3 _duck; private float _duckUntil = -1f;
+        /// <summary>In teams: guns defence against an enemy we are not fighting, whose gun comes on while we are busy with ours (TailDodge). Our own shot first.</summary>
+        private bool DodgeOther(World w, Aircraft me, Aircraft target, Vector3 lead, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (!_team || c.TailDodge <= 0f || SimMath.Angle(me.Forward, lead) < c.TailDodgePress * SimMath.Deg2Rad) return false;
+            if (w.Time >= _duckUntil)
+            {
+                Aircraft by = null;
+                foreach (var id in me.KnownContacts)
+                {
+                    if (id == target.Id) continue;
+                    var e = See(w, id);
+                    if (e == null || !e.Alive || Vector3.Distance(e.Position, me.Position) > c.TailDodgeRange) continue;
+                    if (SimMath.Angle(me.Forward, e.Position - me.Position) > 1f && SimMath.Angle(e.Forward, Gunnery.Aim(e, me, out _)) < c.TailDodge * SimMath.Deg2Rad) by = e;
+                }
+                if (by == null) return false;
+                // Turn across its nose: of the pulls round the clock, the one that gives it the most angle, not toward the ground when low.
+                Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward), up = SimMath.SafeNormalize(me.Up - f * Vector3.Dot(me.Up, f), me.Up);
+                Vector3 to = by.Position - me.Position, side = SimMath.SafeNormalize(to - f * Vector3.Dot(to, f), up);
+                _duck = SimMath.SafeNormalize(side + up * 0.5f - Vector3.UnitY * (Autopilot.Room(w, me) < c.BotVerticalFloor ? -0.3f : 0.3f), up);
+                _duckUntil = w.Time + c.TailDodgeHold;
+            }
+            way = SimMath.SafeNormalize(me.Forward + _duck * 2f, me.Forward);
+            return true;
+        }
+
         /// <summary>An extension inside the fight: slow, their nose well off us: unload, a little nose low, until the speed is back or their nose comes round.</summary>
         private bool Unload(World w, Aircraft me, Aircraft target, float d, Vector3 dir, Man man, ref float speed, ref bool burner, ref float maxG, out Vector3 way)
         {

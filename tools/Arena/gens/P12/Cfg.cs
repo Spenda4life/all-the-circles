@@ -23,6 +23,8 @@ namespace AllTheCircles.Gens.P12
         public float AheadUntil = 0f; // s into the match: later, never (the SAM sites come in, and speed is worth more than a position); 0: always
         /// <summary>In teams: another enemy behind us, nearer than this (m), becomes the one we fight (0: never), unless our nose is within TailGive deg of the one we have.</summary>
         public float TailPick = 0f, TailGive = 15f;
+        /// <summary>In teams: break into an enemy we are not fighting for TailDodgeHold s once its gun is this near its lead on us (deg; 0: never) inside TailDodgeRange m, unless our own is within TailDodgePress deg.</summary>
+        public float TailDodge = 0f, TailDodgeRange = 1100f, TailDodgeHold = 1.2f, TailDodgePress = 8f;
         public float TailMoves = 0f;     // the look ahead also thinks of barrel rolls and a spiral at idle, while their nose is this much nearer us than ours them (0 never, 0.6: s under -0.4, 2 always)
         public float TailSpin = 55f;     // deg: how far ahead of the wings a barrel roll pulls: more is a quicker, tighter roll
         public Cfg Copy() { var c = (Cfg)MemberwiseClone(); c.Rate = Rate.Copy(); c.Radius = Radius.Copy(); c.Level = new BotLevel { Name = Level.Name, Reaction = Level.Reaction, Skill = Level.Skill, GunCone = Level.GunCone, GunDelay = Level.GunDelay, AimAhead = Level.AimAhead, PressOn = Level.PressOn, Wobble = Level.Wobble, MaxG = Level.MaxG, LimiterOff = Level.LimiterOff, MissileThink = Level.MissileThink, LooksAway = Level.LooksAway, FlareChance = Level.FlareChance, DefendsEarly = Level.DefendsEarly }; return c; }
