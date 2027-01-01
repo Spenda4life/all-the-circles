@@ -470,8 +470,8 @@ static class SimRun
         Name = j.Name, Buys = "", Pays = "", Missiles = j.Missiles,
         Change = f =>
         {
-            f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; f.EmptyMass += j.ExtraMass; f.BurnerBoost += j.ExtraBoost;
-            f.DryThrust *= j.Thrust; f.BurnerThrust *= j.Thrust;
+            f.WingArea *= j.Wing; f.InducedDrag *= j.InducedDrag; Jets.Load(f, j.ExtraMass); f.BurnerBoost += j.ExtraBoost;
+            f.DryThrustToWeight *= j.Thrust; f.BurnerThrustToWeight *= j.Thrust;
             return f;
         },
         ChangeFbw = c => { c.MaxG = j.MaxG.Value; return c; },

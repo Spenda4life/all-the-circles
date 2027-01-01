@@ -270,8 +270,8 @@ namespace AllTheCircles.Sim
             On(drag, "Drag of the separated wing (x sin2 alpha)", 0, 3, 0.05f, () => f.SeparatedDrag, v => f.SeparatedDrag = v);
             On(drag, "Speed brake (m2 of drag)", 0, 20, 0.5f, () => f.BrakeArea, v => f.BrakeArea = v);
             On(drag, "Mass without weapons (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
-            On(drag, "Dry thrust (kN)", 10, 300, 0.2f, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
-            On(drag, "Burner thrust (kN)", 10, 500, 0.2f, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
+            On(drag, "Dry thrust to weight", 0.1f, 3, 0.01f, () => f.DryThrustToWeight, v => f.DryThrustToWeight = v);
+            On(drag, "Burner thrust to weight", 0.1f, 4, 0.01f, () => f.BurnerThrustToWeight, v => f.BurnerThrustToWeight = v);
             On(drag, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
             On(drag, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             On(drag, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);

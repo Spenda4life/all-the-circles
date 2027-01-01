@@ -21,8 +21,8 @@ namespace AllTheCircles.Tests
         public void TheJetsAreTheOnesTheBalanceWasMeasuredWith()
         {
             Airframe r = AircraftDefs.RateJet.Frame, d = AircraftDefs.RadiusJet.Frame;
-            Assert.That((r.WingArea, r.EmptyMass, r.DryThrust, r.BurnerThrust, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 12512.5f, 81400f, 181000f, 0.135f, 0.75f)));
-            Assert.That((d.WingArea, d.EmptyMass, d.DryThrust, d.BurnerThrust, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 13512.5f, 67650f, 150600f, 0.273f, 1.75f)));
+            Assert.That((r.WingArea, r.EmptyMass, r.DryThrustToWeight, r.BurnerThrustToWeight, r.InducedDrag, r.BurnerBoost), Is.EqualTo((37.6f, 12512.5f, 0.66315f, 1.47457f, 0.135f, 0.75f)));
+            Assert.That((d.WingArea, d.EmptyMass, d.DryThrustToWeight, d.BurnerThrustToWeight, d.InducedDrag, d.BurnerBoost), Is.EqualTo((64.22f, 15134f, 0.71f, 1.13611f, 0.273f, 2.57f)));
             Assert.That(AircraftDefs.RateJet.Fbw.MaxG, Is.EqualTo(9.5f));
             Assert.That(AircraftDefs.RadiusJet.Fbw.MaxG, Is.EqualTo(6.5f));
             Assert.That(AircraftDefs.RadiusJet.Look, Is.EqualTo(JetLook.SuperHornetModel));
@@ -83,7 +83,7 @@ namespace AllTheCircles.Tests
                     // The jet of that day, before the roll went up and before it got heavier (2026-12-28).
                     var f = b.Frame;
                     f.EmptyMass = 9100f; f.WingArea = 44.2f; f.RollInertia = 14000f; f.PitchInertia = 75000f; f.YawInertia = 86000f;
-                    f.InducedDrag = 0.21f; f.DryThrust = 91140f; f.BurnerThrust = 202860f; f.Cndr = 0.12f;
+                    f.InducedDrag = 0.21f; f.DryThrustToWeight = 1.02093f; f.BurnerThrustToWeight = 2.27239f; f.Cndr = 0.12f;
                     b.Fbw.RollRate = 4.9f; b.Fbw.CouplingShare = 0.65f;
                 }
                 b.Reset(new Vector3(0f, Jets.TestAltitude, 0f), SimMath.Forward, speed);
