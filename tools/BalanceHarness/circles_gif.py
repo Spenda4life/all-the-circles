@@ -197,7 +197,7 @@ def main():
     if way and not every: note += ' ' + dict(WAYS)[way] + '.'
     elif over: note += f' Override for {over:g} s.'
     if not still: note += f' Shown at {SPEEDUP}x.'
-    if len(v) == 2: note += f' Dashes: {v[0][0]}.'
+    if len(v) == 2 and not every: note += f' Dashes: {v[0][0]}.'
     size = 82 + sum(h + M + (36 if heads else 0) for heads, h, _ in rows) + 38 + (30 if any(x is not None for _, f in v for k in f for x in f[k].stall) else 0)
     global CTX
     CTX = (title, note, rows, scale, size + size % 2)
