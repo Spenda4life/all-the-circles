@@ -210,11 +210,15 @@ void fragment() {
             bool helpUp = Lab != null && Lab.ShowHelp && !Lab.Paused; // the flight test's help line has the top
             HeadingTape(b.Forward, (helpUp ? 84f : TapeTop) * s, s, small.Centered());
 
-            // Numbers. The speed turns green when it is right for the tightest, fastest turn.
-            float best = b.Input.HoldTurn ? b.BestHeld.Speed : b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
+            // Numbers. The speed turns green when it is right for the turn a full pull is caught at.
+            bool gates = b.Input.HoldTurn;
+            float best = gates ? b.GateTurn.Speed : b.BestTurnSpeed, ratio = b.Speed / Mathf.Max(best, 1f);
             bool sweet = ratio > 0.9f && ratio < 1.12f;
             float cy = UnderTsd ? 66 * s : H * 0.5f;
             Text(R(W * 0.5f - 330 * s, cy - 18 * s, 120 * s, 36 * s), $"{b.Speed * Conv.Knots:0}", sweet ? big.With(Green) : big);
+            // What the pull is caught at, over the speed (owner, 2027-01-01): its name stays when the speed is out of the band, which the mark shows.
+            string gate = !gates ? "" : b.Input.OverPull ? "Max Perform" : b.Gate == PullGate.Rate ? "Best Rate" : b.Gate != PullGate.None ? "Best Radius" : "";
+            if (gate != "") Text(R(W * 0.5f - 330 * s, cy - 42 * s, 160 * s, 24 * s), gate, new TextStyle { Size = px(18), Color = b.Input.OverPull ? Amber : sweet ? Green : Ink, Bold = true });
             Text(R(W * 0.5f - 330 * s, cy + 18 * s, 160 * s, 20 * s), b.Input.Brake > 0f ? "kt   BRAKE" : "kt", b.Input.Brake > 0f ? small.With(Amber) : small); // no Mach, no climb rate, no turn rate: cut as clutter (owner's ask, 2026-12-21)
             Text(R(W * 0.5f + 240 * s, cy - 18 * s, 160 * s, 36 * s), $"{b.Position.Y * Conv.Feet:#,0}", big);
             Text(R(W * 0.5f + 240 * s, cy + 18 * s, 220 * s, 20 * s), "ft MSL", small);
@@ -224,12 +228,12 @@ void fragment() {
                 Text(R(W * 0.5f + 240 * s, cy + 40 * s, 220 * s, 24 * s), $"{Mathf.Max(agl, 0f) * Conv.Feet:#,0} <size={px(14)}>ft AGL</size>",
                 new TextStyle { Size = px(18), Color = agl < 300f ? Red : Ink, Bold = true });
             bool limit = b.Alpha > b.PullNow - FlightBody.LimitMargin, stall = b.InStall; // LIM OFF while the horn may sound, STALL once it is one
-            string tag = stall ? "   STALL" : b.Input.OverPull ? "   LIM OFF" : limit ? b.Input.HoldTurn ? "   HOLD" : "   LIMIT" : "";
-            Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit || b.Input.OverPull ? small.With(Amber) : small);
+            string tag = stall ? "   STALL" : gates ? "" : b.Input.OverPull ? "   LIM OFF" : limit ? "   LIMIT" : "";
+            Text(R(W * 0.5f - 330 * s, cy + 48 * s, 180 * s, 24 * s), $"{b.G:0.0} g{tag}", stall ? small.With(Red) : limit && !gates || b.Input.OverPull ? small.With(Amber) : small);
             // Stalled: say so, big under the nose, until the flow is back.
             if (b.InStall) Text(R(0, UnderTsd ? 108 * s : cy + 90 * s, W, 30 * s), "STALL", mid.With(Red));
 
-            // Speed against the best turn speed: the mark sits in the gap in the middle when they match.
+            // Speed against that turn's: the mark sits in the gap in the middle when they match.
             float tx = W * 0.5f - 345 * s, half = 60 * s;
             DrawLine(new Vector2(tx, cy - half), new Vector2(tx, cy - 9 * s), Faint, 1.5f, true);
             DrawLine(new Vector2(tx, cy + 9 * s), new Vector2(tx, cy + half), Faint, 1.5f, true);

@@ -130,8 +130,6 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>The one normal pull (owner, 2026-12-30): how deep a full stick or the pull key goes, as a share of this jet's own
         /// critical angle (<see cref="LiftCurve.CriticalAngle"/>), so it follows the lift plot. See <see cref="FlightBody.PullLimit"/>.</summary>
         public float PullShare = 1f;
-        /// <summary>What a player's normal pull holds (<see cref="HeldTurn"/>): true the tightest circle, false the fastest turn.</summary>
-        public bool HoldTightest = false;
         /// <summary>rad: the edge of the wing's useful lift, short of the stall. With the limiter off the pull gets here as quickly as
         /// ever and only creeps on past it; the buffet, the horn and the vapour are set by it. The normal pull stops at <see cref="PullShare"/>.</summary>
         public float MaxAlpha = 0.42f;
