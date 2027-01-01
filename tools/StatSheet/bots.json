@@ -1,0 +1,4 @@
+{
+  "about": "Which bot a build's Hard numbers are: the first 12 characters of the SHA-256 of sim/bots/HardNumbers.cs from its @\" line on. Add a line when a generation lands; trained_kg is the weight of the jet it was trained on.",
+  "5d401d35d99e": { "rate": { "name": "Rate 22", "trained_kg": 11375 }, "radius": { "name": "Radius 21", "trained_kg": 11750 } }
+}

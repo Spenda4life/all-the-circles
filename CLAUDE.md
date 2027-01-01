@@ -20,6 +20,7 @@ dotnet run -c Release --project tools/BalanceHarness -- simrun tools/BalanceHarn
 dotnet run -c Release --project tools/BalanceHarness -- levels 200     # bot levels (Easy, Medium, Hard) against each other (LevelsRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- airfield 100   # attack and defend in two rounds, Hard bots: who wins, how it ends, what hit the base (AirfieldRun.cs)
 dotnet run -c Release --project tools/BalanceHarness -- defeats out [tuning.txt]  # what it takes to beat a missile with no flares, as pictures (Defeats.cs)
+python3 tools/StatSheet/sheet.py OUTDIR "0.9.2=v0.9.2" "New name=."   # stat sheets of both jets as pictures, and before and after, from any two versions (sheet.py)
 dotnet run -c Release --project tools/NetTest -- 10            # matches through simulated links: input delay, position error
 dotnet run -c Release --project tools/SoundLab                 # generated sounds to tools/SoundLab/out as WAV
 ```
