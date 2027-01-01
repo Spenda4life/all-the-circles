@@ -25,6 +25,8 @@ static class CircleFight
 {
     private const float Kt = 1.94384f, Ft = 3.28084f, Deg = SimMath.Rad2Deg;
     private const float Dry = 0.6f; // FlightBody.Engine: the rest of the travel lights the burner
+    /// <summary>The normal pull is the game's, which finds the best held turn; CIRCLE_PULL=fixed flies the old fixed limit.</summary>
+    private static readonly bool BestTurn = Environment.GetEnvironmentVariable("CIRCLE_PULL") != "fixed";
     private const int Every = 12; // steps a sample: 20 a second
 
     private sealed class Pilot
@@ -79,7 +81,7 @@ static class CircleFight
             float up = 1f - (b.Velocity.Y * 0.05f + (b.Position.Y - _height) * 0.004f);
             float bank = _side * MathF.Acos(Math.Clamp(up / Math.Max(b.G, 1.02f), -0.6f, 1f));
             float off = bank - MathF.Atan2(-b.Right.Y, b.Up.Y);
-            b.Input = new PilotInput { Pitch = over && !Edge ? 1f : _pull, Throttle = _fixed ?? throttle, OverPull = over, Roll = Math.Clamp(off * 2.5f, -1f, 1f) };
+            b.Input = new PilotInput { Pitch = over && !Edge ? 1f : _pull, Throttle = _fixed ?? throttle, OverPull = over, HoldTurn = BestTurn && !over, Roll = Math.Clamp(off * 2.5f, -1f, 1f) };
             Vector3 was = SimMath.Flat(b.Velocity);
             b.Step();
             Turned += SimMath.Angle(was, SimMath.Flat(b.Velocity)) * Deg;

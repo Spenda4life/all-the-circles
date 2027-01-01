@@ -182,7 +182,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Hard bots: the rate jet beat the radius jet in 63% of 1v1s; with Rate 21 and Radius 21 it wins 49%
 - [ ] Hard bots' 1v1s are long (median about 5 minutes after the first pass), and the radius jet no longer gets its quick kill in the first turn
 - [x] Hard attackers bomb the base again: it goes down in 12% of 2v2 rounds and 35% of 4v4 rounds (Rate 22 and Radius 21)
-- [ ] 2v2: Hard's rate pair wins 73% against its radius pair (goal 50%); the jets are to even it out, not the bots (owner, 2026-12-31)
+- [ ] 2v2: Hard's rate pair wins about 85 to 90% against its radius pair since the stronger flares (goal 50%); the jets are to even it out, not the bots (owner, 2026-12-31)
 - [ ] A lone Hard attacker hardly ever destroys the base (0 of 60 1v1 rounds; it wins 7%, with Rate 21 and Radius 21)
 - [x] Every enemy within 2 NM is known, all round, unless the ground is in the way (owner's ask, 2026-12-30)
 - [x] A slow bot keeps a shot that is nearly on instead of levelling off, with height to spare (owner's ask, 2026-12-30)
@@ -202,6 +202,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] Settle that share for each jet by flying it: 75% and 57% stay (owner, 2026-12-30)
 - [ ] Rebalance the jets with that pull
 - [x] A player's normal pull finds the best held turn at any height and speed; the limiter off spends speed (owner, 2026-12-31): he flew it, "should go on main"
+- [x] Both jets a step closer to the real F-16 and F/A-18: heavier, and the rate jet at 9.5 g (owner, 2027-01-01); flown as a trial, play-test it with the new pull and flares
 - [x] Half the flares beat almost any missile, and about 24 in a hard, well timed pull (owner's ask, 2026-12-31); play-test it
 - [ ] Teach the bots that pull too, once training is back on
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"

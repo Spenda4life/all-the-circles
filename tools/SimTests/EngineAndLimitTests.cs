@@ -163,7 +163,7 @@ namespace AllTheCircles.Tests
             }
             Assert.That(After(-1f).Speed, Is.InRange(200f, 218f), "idle alone");
             var braked = After(PilotInput.SlowDown);
-            Assert.That(braked.Speed, Is.InRange(140f, 165f), "with the speed brake");
+            Assert.That(braked.Speed, Is.InRange(140f, 167f), "with the speed brake");
             Assert.That(MathF.Abs(braked.Position.Y - 2000f), Is.LessThan(100f), "it holds its flight path");
             Assert.That(braked.InStall, Is.False);
             float slow = braked.Speed;
