@@ -299,9 +299,8 @@ namespace AllTheCircles.Sim
             }
             _over = false;
             if (_numbers.DarkPays > 0f && _dark >= _numbers.DarkStop) input.OverPull = false;
-            // Trial: the player's best turn pull. Getting out of the way of the ground or a jet is the old, hardest pull, as a player's limiter off is;
-            // BestTurn 2 also when the gun is nearly on (cashing in).
-            if (BestTurn > 0) input.HoldTurn = !input.OverPull && !Dodging && !grounding && !me.Body.InStall && !(BestTurn > 1 && target != null && GunNearlyOn(me, target));
+            // Getting out of the way of the ground or a jet stays the hardest pull there is.
+            if (Gates) input.HoldTurn = !Dodging && !grounding && !me.Body.InStall;
             bool brake = _brake; _brake = false;
             _dark = Blackout.Step(_dark, me.LoadFactor, me.Body.Fbw, dt);
             // In a SAM site's reach, or about to be, run for the room that is left: on the burner until a missile is on the way.
@@ -323,10 +322,8 @@ namespace AllTheCircles.Sim
 
         // ---------------------------------------------------------------- survival
 
-        /// <summary>Trial (BOT_BEST_TURN): 1, bots' normal pulls find the best held turn; 2, they also know it in their look ahead, and pull as deep as before for a shot.</summary>
-        public static readonly int BestTurn = int.TryParse(System.Environment.GetEnvironmentVariable("BOT_BEST_TURN"), out int k) ? k : 0;
-        private bool GunNearlyOn(Aircraft me, Aircraft target) =>
-            Vector3.Distance(me.Position, target.Position) < 1000f && SimMath.Angle(me.Forward, Lead(me, target, out _)) < 20f * SimMath.Deg2Rad;
+        /// <summary>For training only, off in the game: BOT_GATES=1 catches bots' full pulls at the player's gates (<see cref="Flight.PullGate"/>). Their numbers and their look ahead are still those of the fixed limit.</summary>
+        public static readonly bool Gates = Environment.GetEnvironmentVariable("BOT_GATES") == "1";
 
         /// <summary>
         /// The gun is nearly on and there is height to fall through: worth going slower for than the levelling off allows, which

@@ -3111,3 +3111,49 @@ Protocol 76, replay version 58.
 **Measured**, `balance 200`, Hard bots (not retrained), rate jet's share, main -> this: 2v2 fights won 85 -> 90% (goal 50), two-circle gains 61 -> 57% (70), one-circle gains 40 -> 42% (30); 1v1 won 64 -> 66%. Each is ±3 to 7, so no change in balance is shown. The trial on the older flares read 73 -> 68% in 2v2, with the bots' fault above in it.
 
 Protocol 77, replay version 59.
+
+## 2027-01-01: The radius jet's normal pull holds its tightest circle
+
+**Owner:** "Best should be different for each jet. I'd think the best for the radius jet is to minimize radius and best for the rate jet is to maximize rate."
+
+**Decision (numbers by the agent).** `FlyByWire.HoldTightest`: a player's normal pull in the radius jet settles on the tightest circle it can hold at its height and power, in the rate jet still in the fastest turn. Replaces the cost accepted on 2026-12-31. The limiter off, the fixed limit and both jets are untouched.
+- **Within 5% of the tightest** (`HeldTurn.TightSlack`), at the most speed that allows. The very tightest sits where the engine only just holds it: 157 kt and 10.0°/s at 13,000 ft, and at 20,000 ft without the burner the jet fell off it and mushed along at 1 g. 5% wider gives 193 kt and 11.1°/s there, and holds.
+- At 13,000 ft on the burner: 2,702 -> 1,675 ft, 14.2 -> 11.1°/s, 396 -> 193 kt. So it is slow once settled: 2.1 g and little speed left to go up with.
+
+**Measured.** Head-on pass at each jet's best speed, full pull and burner, 13,000 ft: the radius jet's lead when it gets its nose on in one circle 16 -> 73°, the rate jet's in two circles 68 -> 36°. Bots fly the fixed limit, so the game's bot matches are the same. With bots made to fly the player's pull (branch `best-turn-bots`, `BOT_BEST_TURN=2`, 300 fights a row), rate jet's share, before -> after: 2v2 won 91 -> 91%, two-circle gains 61 -> 60%, one-circle 44 -> 41%, 1v1 won 78 -> 60%.
+
+Protocol 78, replay version 60.
+
+## 2027-01-01: A heavier radius jet, and thrust set by thrust to weight
+
+**Owner:** "The jet turn radius seems really tight, the radius jet"; "what about just more weight, but then more thrust to keep the same thrust to weight?"; without the burner "at the true hornet's 0.71"; and "let's make the game code always calculate thrust from a set thrust to weight, so when we change weight thrust will move accordingly". After flying it as a trial: "Looks good."
+
+**Decision (numbers by the agent).** The radius jet weighs 15,134 kg (+12%) on the same wing, with its inertias and speed brake up by the same 12%. Burner thrust to weight stays 1.14, dry goes 0.51 -> 0.71. `Airframe` holds the two ratios; the thrust in newtons is worked out from them and `EmptyMass`. The rate jet has the ratios it had, so it flies the same.
+
+- **Full burner per weight is the same at every speed.** More dry thrust under the same total leaves the burner less to add, which would have changed full burner slow and in the boost, so `StaticDryShare` (0.7 -> 0.503) and `BurnerBoost` (1.75 -> 2.57) were set to cancel it.
+- **Cruise throttle 0.36 -> 0.255**, so that hands off the jet cruises about as fast as before on the stronger engine.
+- **Bombs are left out of the weight** that sets thrust, or carrying one would cost nothing.
+- **Attack and defend bots also let the bomb go in the pull-out.** The jet now runs in faster, and its pull-out began just before the bomb would reach the field, so they never dropped it and finished the field with the gun.
+
+**Measured.** At 13,000 ft on the burner the normal pull goes 1,675 -> 1,846 ft, 11.1 -> 10.7°/s, 193 -> 204 kt. Head-on pass, full pull and burner: the radius jet's lead in one circle 73 -> 69°, the rate jet's in two 36 -> 44°. `balance 200`, Hard bots (not retrained), rate jet's share, before -> after: 2v2 fights won 90 -> 91% (goal 50), two-circle gains 57 -> 59% (70), one-circle gains 42 -> 39% (30); 1v1 won 66 -> 69%. Each is ±3 to 7, so no change in those is shown; in 1v1 the rate jet's two-circle gains went 30 -> 35% (±2), more than chance.
+
+**Attack and defend got easier for the attackers in teams** (`airfield 60`, Hard): they win 35 -> 55% of rounds at 2v2 and 63 -> 83% at 4v4 (12 -> 7% at 1v1), dropping 0.8 -> 1.3 and 1.4 -> 1.8 bombs a round. The release in the pull-out and the stronger engine without the burner were not measured apart.
+
+A tuning file saved with the old thrust sliders in kN loses those two lines; the rest of it loads.
+
+Protocol 79, replay version 61.
+
+## 2027-01-01: A full pull is caught at Best Rate or Best Radius, in every jet
+
+**Owner:** "a turn/throttle capture mechanic where it'll function the same for every jet. Each jet will have it's best sustained rate and radius, and then a max performance where the jet will give it everything"; "Computer controls throttle in a capture turn, but never lights the burner"; under best rate "it should remain on best rate ... If we fall too far from best rate it'll automatically switch over to best radius ... We can try just whichever we are closer to". Shown the test copy and its pictures: "yes this is great. build it, merge it". He named the indicators Rate, Radius and Override, under the g.
+
+**Decision (numbers by the agent).** `PullGate` and `HeldTurn`; what it does is in docs/design.md. Replaces the pull that held one turn per jet (`FlyByWire.HoldTightest`, gone).
+- **The switch is the speed halfway between the two gates.** It needs no buffer: above it the pull speeds up toward Best Rate, below it slows toward Best Radius, so a jet doesn't sit on it.
+- **Letting go of the limiter off always gives Best Radius**, held until the pull is let go. Else a tap while still fast would jump straight back to Best Rate. It is a fourth state of the gate, in the jet's own flight-computer memory (one more byte a snapshot), so a client's prediction agrees with the host.
+- **A partial pull never turns harder than a full one.** With no cap, easing a slow jet's stick a little would have pulled deeper than all of it.
+- **The gates go by the power asked for, not the engine's now**, or easing the throttle would move the gate it is easing toward.
+- **3 s to arrive, was 5.** At 5 the last 20 kt took over 10 s. The pull is at the g or angle limit for longer on the way down.
+
+**Cost:** the radius jet no longer goes to its tight circle by itself from a fast pass. Head on at 13,000 ft on the burner, each jet at its best speed (556 and 335 kt), nose on first: one circle on a plain full pull, the rate jet by 12°; with the override tapped at the pass, the radius jet by 39° (by 69° with the pull before). Two circles: the rate jet by 78°, tapped 58°.
+
+Protocol 80, replay version 62. Bots are untouched.

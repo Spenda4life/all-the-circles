@@ -649,3 +649,36 @@ To start again: R22.txt for main's jets, jets-C2.txt for balance-jets; retrain R
 Michael: see how much the radius jet gains by training on the new turns and on radius fight tactics; then separate tactics for each jet, attacking and defending. Bots fly a player's pull (`BOT_BEST_TURN=3`).
 New numbers, all off by default: `CashRange/Angle/Floor` (limiter off for the shot), `SoloLast` (1v1 numbers against the last enemy: 2v2 wins 11 to 15 and 6 to 15 of 100 on two starts, 150 fights each), `Ahead.` (numbers while behind the enemy), `TailPick` (fight the one behind you).
 How to help: `circle/HELPERS.md`.
+
+### What 12 helpers found, and where it stopped (2027-01-01)
+
+Michael, 21:27 UTC: stop all bot training until the new pull (gates at best rate and best radius) is settled. Everything below was flown on 0.9.2's jets and pull (before PR 336's heavier radius jet), against the fixed untrained R22, fresh seeds from 120000000. None of it is on main, and the sets have not met each other.
+
+| Piece | File | Wins of 100, start then mine | Fights each |
+|---|---|---|---|
+| Radius pair, way in and teamwork | txr-team.txt | 20.8 ±5.8, 62.2 ±7.3 | 180 |
+| Radius pair, attack | txr-ahead.txt | 20.2 ±4.3, 27.0 ±4.5 | 320 |
+| Radius pair, defence | txr-tail.txt | 20.8, 21.0 (±5) | 300 |
+| Rate pair, into the pass with a cold engine | trx-tail.txt | 86 ±4, 94 ±3 | 300 |
+| Rate pair, attack | trx-ahead.txt | 71.7, 71.0 (±5; a harder radius pair) | 300 |
+| Radius jet 1v1, attack | xr-ahead.txt | 32.3, 32.3 (±7) | 192 |
+| Radius jet 1v1, defence | xr-tail.txt | 33.5, 25.9 (±7) | 170 |
+| Radius jet 1v1, one-circle way in | xr-merge.txt | 33.8 ±7.6, 36.3 ±7.8 | 160 |
+| Rate jet 1v1, attack | rx-ahead.txt | 68.0, 63.8 (±7) | 200 |
+| Rate jet 1v1, defence | rx-tail.txt | 68.7, 61.0 (±5.5) | 300 |
+| Rate jet 1v1, two-circle way in | rx-merge.txt | 71.0, 70.8 (±6.3) | 200 |
+
+- txr-team: in 500 m above and straight at them instead of 3 km high and off to the side, looking ahead from 8 km. PlanRange 8000 alone: 32.0 ±8.7 in a scan. v G17 and G15 it gained too (40 fights each); v G20 unproven. Not with start-xr.txt (17.5). The thread on why 2v2 is lost found no gain from dropping the high way in alone. Part of it comes from missiles in the first pass, which the rate pair's cold engine answers: count the two against each other first.
+- The cold engine on both sides: the rate pair still won 92 ±6 of 90 (without txr-team).
+- Attack and defence numbers hardly matter in whole fights: both jets are behind or chased for under a tenth of a 1v1, and most damage is done in fast passes. They do change a fight that starts behind: radius jet's defence, killed from 2,000 ft 93 to 5 of 100.
+- The radius jet gets behind but doesn't finish: it settles at 650 to 1,300 m, the gun reaches 610 m, and the rate jet draws away at 60 to 70 m/s.
+- The radius jet's own 1v1 run (circle/xr1.spec, 46 minutes, mean 32 to 47 in its own changing fights) was never counted on fresh seeds: xr1-trained-uncounted.txt. Not a result.
+- Game changes (circle/game.txt): 45 to 50 flares for the rate jet only, wins 87 to 63 and 80 to 54 on two seed sets, 60 and 80 different fights; no change brought both circle fights near 70.
+
+Tool faults: `style` flies each fight twice (pairing "RX" where "R" swaps the seats), so half its fights are copies and its errors should be 1.4 times as wide, in every older number too. Not fixed here: check its seats first. `deaths` gave the second bot the rate jets in every other fight; fixed, older numbers are diluted. circle/Deaths-with-missiles.cs.txt is a helper's fuller version, not built.
+
+To restart: merge main (PR 336 and the new pull), take out the pull switch, count start.txt again, then count txr-team against trx-tail, then train.
+
+## On the gates (main 29a76d8, 2027-01-01 evening)
+
+Main merged: best rate and best radius gates, the heavier radius jet, thrust by weight. `BOT_GATES=1` replaces `BOT_BEST_TURN`. The look ahead flies the gates too, with the computer's throttle and the radius gate after the limiter was off: 3 s ahead it is off by about as much as the old one was (rate jet, chase moves: 45 m of 675, was 51 of 653; limiter off 125, was 103). `style` flies both seats now.

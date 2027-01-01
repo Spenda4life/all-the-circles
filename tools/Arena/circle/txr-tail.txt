@@ -1,0 +1,4 @@
+# Radius pair v rate pair, defence. NO GAIN FOUND: 300 fights each on seeds 120000000-149, start 20.8, this 21.0. Kept as a start for evolving only.
+# Mutual support: go for the enemy with its nose on a teammate (TeamSave, for every pairing), drag one on our own tail past the teammate's nose.
+TeamSave=0.2
+TXR.TeamHome=2

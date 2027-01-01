@@ -1,4 +1,4 @@
 # From the repository's root: scan.sh JETS SIZE SEEDS FROM BASE FOE < lines of settings ("-" = none), e.g. XR.Tail.SpeedWant=0.8,XR.Tail.WThreat=4
 # JETS R: BASE's rate jets v FOE's radius jets; X: BASE's radius jets v FOE's rate jets. Prints BASE's wins. 2 fights a seed in 1v1 and 2v2.
-export DOTNET_ROOT=${DOTNET_ROOT:-/usr/lib/dotnet} BOT_BEST_TURN=3 J=$1 Z=$2 N=$3 F=$4 B=$5 O=$6 D=${DLL:-/tmp/bin/Arena.dll}; export D
+export DOTNET_ROOT=${DOTNET_ROOT:-/usr/lib/dotnet} BOT_GATES=1 J=$1 Z=$2 N=$3 F=$4 B=$5 O=$6 D=${DLL:-/tmp/bin/Arena.dll}; export D
 xargs -P${P:-4} -I{} bash -c 's="{}"; [ "$s" = - ] && a=$B || { [[ $B == *:* ]] && a="$B,$s" || a="$B:$s"; }; r=$(dotnet $D vs "P12@$a" "P12@$O" --jets $J --size $Z --seeds $N --from $F 2>&1); echo "$(echo "$r" | grep -oP "v\d:\s+\K[\d.]+ ±[\d.]+" || echo "$r" | head -3) | $(echo "$r" | grep -oP "lost to.*SAM \d+:\d+  mid-air \d+:\d+") $(echo "$r"|grep -oP "median.*") $(echo "$r"|grep -oP "offensive:defensive \S+") | $s"'

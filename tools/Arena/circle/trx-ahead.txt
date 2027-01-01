@@ -1,0 +1,17 @@
+# The rate pair's attack in 2v2 v radius jets (trx-ahead). NOT a gain: 71.0 v 71.7 of 100 for start.txt on 300 fresh fights each. Kept as a place to evolve from.
+TRX.AheadAt=0.15
+TRX.AheadOut=0
+TRX.AheadRange=4000
+TRX.Ahead.WThreat=6
+TRX.Ahead.WAngle=8
+TRX.Ahead.PlanWary=0.5
+TRX.Ahead.WLock=8
+TRX.Ahead.Rate.LooseLock=20
+TRX.Ahead.Rate.FireLock=20
+TRX.Ahead.Rate.Reserve=0
+TRX.Ahead.WZone=10
+TRX.Ahead.ZoneAt=600
+TRX.Ahead.ZoneWide=300
+TRX.Ahead.WPast=6
+TRX.Ahead.PastTime=3
+# The high yo-yo (off in start.txt, new in Cfg.cs): from 4,500 ft behind a radius jet 11 kills of 40 v 1, but no gain in 2v2 (29 v 30 of 40). Try: TRX.Ahead.HighTime=5

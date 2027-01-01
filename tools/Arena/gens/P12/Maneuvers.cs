@@ -61,6 +61,22 @@ namespace AllTheCircles.Gens.P12
             return worst;
         }
 
+        private bool _anyTail;
+        /// <summary>In teams, whether any enemy this jet knows of is on its tail, the one it fights or another.</summary>
+        private bool AnyOnTail(World w, Aircraft me)
+        {
+            var c = Cfg.Now; bool was = _anyTail; _anyTail = false;
+            foreach (var id in me.KnownContacts)
+            {
+                var e = See(w, id);
+                if (e == null || !e.Alive) continue;
+                Vector3 to = e.Position - me.Position;
+                float behind = (SimMath.Angle(me.Forward, to) - SimMath.Angle(e.Forward, -to)) / MathF.PI;
+                if (to.Length() < c.TailRange * (was ? 1.2f : 1f) && behind > (was ? c.TailOut : c.TailAt)) return _anyTail = true;
+            }
+            return false;
+        }
+
         private float _chasedFor, _backUntil = -1f;
 
         /// <summary>
@@ -129,6 +145,35 @@ namespace AllTheCircles.Gens.P12
                 _dodgeUntil = w.Time + c.GunsDHold;
             }
             way = SimMath.SafeNormalize(me.Forward + _dodge * 2f, me.Forward);
+            if (c.GunsDOver > 0f && me.Speed > me.BestTurnSpeed * c.GunsDOver && _dark < c.DarkMost && Vector3.Dot(me.Up, _dodge) > 0.5f) _over = true; // the wings are round: all the lift there is
+            return true;
+        }
+
+        private Vector3 _duck; private float _duckUntil = -1f;
+        /// <summary>In teams: guns defence against an enemy we are not fighting, whose gun comes on while we are busy with ours (TailDodge). Our own shot first.</summary>
+        private bool DodgeOther(World w, Aircraft me, Aircraft target, Vector3 lead, out Vector3 way)
+        {
+            var c = Cfg.Now;
+            way = me.Forward;
+            if (!_team || c.TailDodge <= 0f || SimMath.Angle(me.Forward, lead) < c.TailDodgePress * SimMath.Deg2Rad) return false;
+            if (w.Time >= _duckUntil)
+            {
+                Aircraft by = null;
+                foreach (var id in me.KnownContacts)
+                {
+                    if (id == target.Id) continue;
+                    var e = See(w, id);
+                    if (e == null || !e.Alive || Vector3.Distance(e.Position, me.Position) > c.TailDodgeRange) continue;
+                    if (SimMath.Angle(me.Forward, e.Position - me.Position) > 1f && SimMath.Angle(e.Forward, Gunnery.Aim(e, me, out _)) < c.TailDodge * SimMath.Deg2Rad) by = e;
+                }
+                if (by == null) return false;
+                // Turn across its nose: of the pulls round the clock, the one that gives it the most angle, not toward the ground when low.
+                Vector3 f = SimMath.SafeNormalize(me.Velocity, me.Forward), up = SimMath.SafeNormalize(me.Up - f * Vector3.Dot(me.Up, f), me.Up);
+                Vector3 to = by.Position - me.Position, side = SimMath.SafeNormalize(to - f * Vector3.Dot(to, f), up);
+                _duck = SimMath.SafeNormalize(side + up * 0.5f - Vector3.UnitY * (Autopilot.Room(w, me) < c.BotVerticalFloor ? -0.3f : 0.3f), up);
+                _duckUntil = w.Time + c.TailDodgeHold;
+            }
+            way = SimMath.SafeNormalize(me.Forward + _duck * 2f, me.Forward);
             return true;
         }
 
