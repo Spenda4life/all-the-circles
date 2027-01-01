@@ -33,7 +33,7 @@ namespace AllTheCircles.Sim.Flight
 
     /// <summary>
     /// What a full normal pull is caught at (owner, 2027-01-01), the same in every jet: the turn it goes for and holds, with the
-    /// throttle in the computer's hands. <see cref="RadiusLocked"/> is the radius gate after the limiter was off: it stays until the pull is let go.
+    /// throttle in the computer's hands unless the pilot has the burner on. <see cref="RadiusLocked"/> is the radius gate after the limiter was off: it stays until the pull is let go.
     /// </summary>
     public enum PullGate : byte { None, Rate, Radius, RadiusLocked }
 
