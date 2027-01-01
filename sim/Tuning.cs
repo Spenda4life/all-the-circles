@@ -206,12 +206,6 @@ namespace AllTheCircles.Sim
             Add("General", "Full pull: seconds to the gate's speed", 1, 20, 0.5f, () => HeldTurn.Settle, v => HeldTurn.Settle = v);
             // Each jet's stability and control curves, last for the same reason.
             foreach (var jet in AircraftDefs.All) AddCurves(jet);
-            // Last, so the shared values before it keep their wire index.
-            foreach (var jet in AircraftDefs.All)
-            {
-                var f = jet.Frame;
-                Add(JetPage(jet, "drag, thrust"), "Fast turn drag (x CL squared x Mach^4)", 0, 3, 0.01f, () => f.FastTurnDrag, v => f.FastTurnDrag = v);
-            }
         }
 
         private static IEnumerable<AircraftDef> Jets()

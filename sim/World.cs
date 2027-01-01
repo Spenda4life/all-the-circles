@@ -158,7 +158,7 @@ namespace AllTheCircles.Sim
             var outwards = new Vector3[jets.Count];
             for (int i = 0; i < outwards.Length; i++) outwards[i] = SimMath.Yaw(-SimMath.Forward, heading + place[i] * 2f * MathF.PI / jets.Count);
             // Round the circle some jets may start over mountains: then everyone starts higher, so nobody has the height on anybody.
-            float altitude = RuleProbe.StartAltitude;
+            float altitude = SimConfig.SpawnAltitude;
             foreach (var o in outwards) altitude = Math.Max(altitude, w.ClearAltitude(o * SimConfig.SpawnDepth, -o));
             for (int i = 0; i < jets.Count; i++)
             {
@@ -173,7 +173,7 @@ namespace AllTheCircles.Sim
         /// <summary>The start height, or more where the ground under and ahead of this start asks for it.</summary>
         private float ClearAltitude(Vector3 start, Vector3 forward)
         {
-            float altitude = RuleProbe.StartAltitude;
+            float altitude = SimConfig.SpawnAltitude;
             for (float d = 0f; d <= SimConfig.SpawnClearRun; d += Flight.Terrain.Cell)
                 altitude = Math.Max(altitude, Surface(start + forward * d) + SimConfig.SpawnClearance);
             return altitude;
@@ -182,7 +182,7 @@ namespace AllTheCircles.Sim
         /// <summary>The spots start teams over low ground, but only at the normal distance: a shorter one can put them in the mountains.</summary>
         private float TeamAltitude(int count, int team)
         {
-            float altitude = RuleProbe.StartAltitude;
+            float altitude = SimConfig.SpawnAltitude;
             for (int i = 0; i < count; i++) altitude = Math.Max(altitude, ClearAltitude(TeamPlace(i, count, team, 0f, 0f), TeamForward(team)));
             return altitude;
         }
@@ -196,7 +196,7 @@ namespace AllTheCircles.Sim
         private Vector3 TeamPlace(int i, int count, int team, float jitter, float altitude)
         {
             float side = team == 0 ? -1f : 1f;
-            float lateral = -side * (i - (count - 1) * 0.5f) * RuleProbe.StartSpacing + jitter;
+            float lateral = -side * (i - (count - 1) * 0.5f) * SimConfig.SpawnSpacing + jitter;
             return SimMath.Yaw(new Vector3(lateral, altitude, side * (_teamDepth[team] ?? SimConfig.SpawnDepth)), TeamHeading(team));
         }
 
@@ -396,7 +396,6 @@ namespace AllTheCircles.Sim
             float d = to.Length();
             if (d > k.Range || d < 1f) return 0f;
             float boresight = BoresightShare(SimMath.Angle(a.Forward, to));
-            if (RuleProbe.NoseTone > 0f && SimMath.Angle(t.Forward, -to) * SimMath.Rad2Deg < RuleProbe.NoseTone) return 0f;
             return boresight == 0f ? 0f : k.Build * SimMath.Lerp(1f, k.BuildFar, SimMath.InverseLerp(k.BuildNear, k.TopFar, d)) * AspectShare(SimMath.Angle(t.Forward, -to)) * boresight * t.Heat;
         }
 

@@ -26,7 +26,7 @@ namespace AllTheCircles.Sim.Flight
             EmptyMass = 12512.5f, WingArea = 37.6f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
             PitchInertia = 93750f, YawInertia = 107500f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.135f, FastTurnDrag = 0f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
+            CD0 = 0.016f, InducedDrag = 0.135f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // The main derivatives, at 0, 20, 40 and 60 degrees of angle of attack, a cubic through them: fitted to the F-16's
             // (NASA TP-1538), scaled to the number this jet had at every angle before, now its value at 0 (docs/decisions.md)
             // Side force, CY
@@ -77,7 +77,7 @@ namespace AllTheCircles.Sim.Flight
             EmptyMass = 15134f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 19600f,
             PitchInertia = 105000f, YawInertia = 120400f,
             // Drag, CD
-            CD0 = 0.016f, InducedDrag = 0.273f, FastTurnDrag = 0f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7.84f,
+            CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7.84f,
             // The main derivatives, at 0, 20, 40 and 60 degrees, set as the rate jet's are but to the F/A-18's (HARV flight tests).
             // Not Cma: the Hornet's falls so steeply past 30 degrees that the elevator could not take this jet to its stall
             // Side force, CY

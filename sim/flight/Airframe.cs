@@ -29,7 +29,6 @@ namespace AllTheCircles.Sim.Flight
         public float CD0 = 0.016f;
         public float InducedDrag = 0.21f;    // K: drag due to lift = this * CL², while the leading edge keeps its suction
         public float WaveDrag = 0.012f;      // added through the sound barrier
-        public float FastTurnDrag = 0f;      // more drag due to lift with speed: this * CL² * Mach⁴ (no more past Mach 1)
         public float CDb2 = 0.5f;            // per radian² of sideslip
         public float SeparatedDrag = 1.8f;   // a fully separated wing's: this times sin² alpha
         public float BrakeArea = 7f;         // m² of drag from the speed brake all the way out (PilotInput.Brake), the same for a big or a small wing
