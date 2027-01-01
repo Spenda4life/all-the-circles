@@ -240,6 +240,9 @@ namespace AllTheCircles.Gens.P12
         public float ManShot = 25f;      // deg: the lead this near the nose, none of the above: shoot
         // Guns defence: their gun this near its lead on us (deg), inside this range: roll the lift this far round and pull, for so long.
         public float GunsDCone = 0f, GunsDRange = 900f, GunsDRoll = 90f, GunsDHold = 0.6f, GunsDPress = 10f;
+        // In teams, the gun of an enemy we are not fighting: its nose within SideCone deg of its lead on us and SideRange m (0: off) no more than SideTime s off at the speed it
+        // closes: break into it, the lift rolled SideRoll deg out of that plane, for SideHold s, limiter off if SideOver. Not with our own gun within SidePress deg.
+        public float SideRange = 0f, SideCone = 12f, SideTime = 1f, SideRoll = 30f, SideHold = 1f, SidePress = 4f, SideOver = 1f, SideSpeed = 1f;
         // Extension: slower than this (x best turn speed) with their nose this far off us, unload to this g for the speed.
         public float UnloadBelow = 0f, UnloadNose = 110f, UnloadG = 2f, UnloadUntil = 0.9f, UnloadDown = 0.15f;
         // Scissors: they are behind and closing inside this range: slow to this share of their speed and turn into them.
@@ -279,6 +282,9 @@ namespace AllTheCircles.Gens.P12
         public float DrawNose = 0f;        // or with their nose this near to us (deg): defending, it can't shoot
         public int InFlight = 1;           // missiles in the air at one jet
         public float SalvoGap = 1f;        // s between them
+        // An enemy short of flares, by the count of those it burned in sight of our team: with no more than DryAt left (0: never looked at) a missile goes at DryLock,
+        // none kept back, and DryMore more of them may be in the air at it, ours and the team's. Until then the last DryKeep missiles stay on the wings.
+        public float DryAt = 0f, DryLock = 60f, DryMore = 0f, DryKeep = 0f;
         // Flares
         public float FlareFirst = 2f, FlareMargin = 2.5f, FlareFar = 2778f;
         public float FlareSooner = 1.5f;   // x FlareMargin: the margins of generations up to 18 date from stronger flares

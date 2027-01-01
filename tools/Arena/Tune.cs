@@ -54,8 +54,7 @@ namespace AllTheCircles.Arena
             int n = axes.Count, mu = people / 2;
             var defaults = Defaults(gen);
             // A pairing's own number starts from the common one, one for matches of teams from the pairing's.
-            string Common(string x) => x.Contains("Fast.") ? x.Replace("Fast.", "") : x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Contains("Ahead.") ? x.Replace("Ahead.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
-            double Start(Axis x) { var name = x.Name; if (name[0] == 'T' && (name.Contains("Tail.") || name.Contains("Ahead.")) && fixedSet.Values.TryGetValue(name[1..], out var own)) return own; for (; ; name = Common(name)) { if (fixedSet.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); } }
+            double Start(Axis x) => StartOf(x.Name, fixedSet, defaults);
             var mean = axes.Select(x => x.To(Start(x))).ToArray();
             var w = Enumerable.Range(0, mu).Select(i => Math.Log(mu + 0.5) - Math.Log(i + 1)).ToArray();
             double ws = w.Sum(); for (int i = 0; i < mu; i++) w[i] /= ws;
@@ -119,6 +118,18 @@ namespace AllTheCircles.Arena
             }
             Console.WriteLine(File.ReadAllText(outFile));
             return 0;
+        }
+
+        private static string Common(string x) => x.Contains("Fast.") ? x.Replace("Fast.", "") : x.Contains("Tail.") ? x.Replace("Tail.", "") : x.Contains("Ahead.") ? x.Replace("Ahead.", "") : x.Length > 3 && x[2] == '.' ? x[3..] : x.Length > 4 && x[0] == 'T' && x[3] == '.' && x[1] is ('R' or 'X') ? x[1..] : x;
+        /// <summary>Where a number starts: its own value, or that of the less particular set it inherits from.</summary>
+        internal static double StartOf(string name, Settings set, Func<string, double> defaults)
+        {
+            if (name[0] == 'T' && (name.Contains("Tail.") || name.Contains("Ahead.")))
+            {
+                if (set.Values.TryGetValue(name, out var mine)) return mine;
+                if (set.Values.TryGetValue(name[1..], out var own)) return own;
+            }
+            for (; ; name = Common(name)) { if (set.Values.TryGetValue(name, out var v)) return v; if (Common(name) == name) return defaults(name); }
         }
 
         /// <summary>A generation's own value of a number.</summary>
