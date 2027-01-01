@@ -458,7 +458,7 @@ namespace AllTheCircles.Sim
         public static float BotRemergeRange = 3000f; // m
         // Flying to the jet's strength (sim/Matchup.cs): read from both airframes, so two jets of one type fight as above
         public static float BotEdge = 0.02f;        // share: a jet must turn worse, or be faster, by more than this to change how it fights
-        public static float BotSlashEdge = 0.07f;   // share: a faster jet slashes only when it turns worse by more than this; the rate jet, 1% behind the radius jet, stays and turns
+        public static float BotSlashEdge = 0.1f;    // share: a faster jet slashes only when it turns worse by more than this; the rate jet, 8% behind the radius jet, stays and turns
         public static float BotSlashPass = 1000f;   // m: a slashing bot has made its pass once inside this...
         public static float BotSlashAngle = 90f;    // deg: ...and runs as the range opens, with the enemy's nose at least this far off it
         public static float BotSlashRunAngle = 120f; // deg off its nose it keeps the enemy while it runs
