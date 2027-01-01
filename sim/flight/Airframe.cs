@@ -81,7 +81,13 @@ namespace AllTheCircles.Sim.Flight
         public float StallDive = 0.8f;          // rad (46°): ...until it is about this far below the horizon
 
         // Engine
-        public float DryThrust = 62000f, BurnerThrust = 138000f; // N at sea level
+        /// <summary>
+        /// Full dry thrust and full burner (the total) at sea level, over the jet's own weight (<see cref="EmptyMass"/>). Set as a
+        /// ratio, so changing the weight moves the thrust with it (owner, 2027-01-01). Bombs are not in it: they still slow a jet.
+        /// </summary>
+        public float DryThrustToWeight = 0.69451f, BurnerThrustToWeight = 1.54584f;
+        public float DryThrust => DryThrustToWeight * EmptyMass * SimMath.G;       // N
+        public float BurnerThrust => BurnerThrustToWeight * EmptyMass * SimMath.G; // N
         public float SpoolTime = 0.9f;                            // s
         /// <summary>
         /// Shares of the dry thrust and of what the burner adds that the engine makes standing still; both grow with the Mach
@@ -124,8 +130,6 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>The one normal pull (owner, 2026-12-30): how deep a full stick or the pull key goes, as a share of this jet's own
         /// critical angle (<see cref="LiftCurve.CriticalAngle"/>), so it follows the lift plot. See <see cref="FlightBody.PullLimit"/>.</summary>
         public float PullShare = 1f;
-        /// <summary>What a player's normal pull holds (<see cref="HeldTurn"/>): true the tightest circle, false the fastest turn.</summary>
-        public bool HoldTightest = false;
         /// <summary>rad: the edge of the wing's useful lift, short of the stall. With the limiter off the pull gets here as quickly as
         /// ever and only creeps on past it; the buffet, the horn and the vapour are set by it. The normal pull stops at <see cref="PullShare"/>.</summary>
         public float MaxAlpha = 0.42f;

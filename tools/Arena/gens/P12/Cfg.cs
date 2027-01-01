@@ -34,7 +34,7 @@ namespace AllTheCircles.Gens.P12
 
         public Arms Rate = new Arms(), Radius = new Arms();
 
-        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_BEST_TURN=3; a normal pull is a held turn then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
+        public float CashRange = 1000f, CashAngle = 20f, CashFloor = 0f; // limiter off for the shot (BOT_GATES=1; a full pull is caught at a gate then): inside this range (m), with the nose this near the aim point (deg), above this x best turn speed
         public bool PlanCash = false;     // the look ahead knows of that: a chase inside CashRange and CashAngle pulls with the limiter off there too
         /// <summary>In a team match with one enemy left: fly the 1v1 numbers 0 never, 1 when this jet is alone too, 2 also with a teammate alive.</summary>
         public float SoloLast = 0f;

@@ -1,6 +1,6 @@
 # Game and jet changes tried for 50 / 70 / 30 in 2v2 (job "game", 2027-01-01). Options for Michael, none for main.
 # Not bot numbers: each line is a value for the environment variable TRIAL (sim/Trial.cs), unset = the game as it is.
-#   TRIAL="rate.Flares=45" BOT_BEST_TURN=3 dotnet Arena.dll style P12@tools/Arena/circle/start.txt --seeds 80 --from 120000000 --size 2
+#   TRIAL="rate.Flares=45" BOT_GATES=1 dotnet Arena.dll style P12@tools/Arena/circle/start.txt --seeds 80 --from 120000000 --size 2
 # Rate jet's share: wins / two-circle / one-circle. Fights from 130000001 (A) or 120000000 (B). Bots not retrained.
 # CAREFUL: `style` asks Card.Add for "RX", which flies every fight twice, the same both times (rate jet always team 0). So A is 60 different
 # fights and B 80, and the errors it prints are to be taken x1.4. "R" would fly each seed from both sides.

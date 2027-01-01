@@ -678,3 +678,7 @@ Michael, 21:27 UTC: stop all bot training until the new pull (gates at best rate
 Tool faults: `style` flies each fight twice (pairing "RX" where "R" swaps the seats), so half its fights are copies and its errors should be 1.4 times as wide, in every older number too. Not fixed here: check its seats first. `deaths` gave the second bot the rate jets in every other fight; fixed, older numbers are diluted. circle/Deaths-with-missiles.cs.txt is a helper's fuller version, not built.
 
 To restart: merge main (PR 336 and the new pull), take out the pull switch, count start.txt again, then count txr-team against trx-tail, then train.
+
+## On the gates (main 29a76d8, 2027-01-01 evening)
+
+Main merged: best rate and best radius gates, the heavier radius jet, thrust by weight. `BOT_GATES=1` replaces `BOT_BEST_TURN`. The look ahead flies the gates too, with the computer's throttle and the radius gate after the limiter was off: 3 s ahead it is off by about as much as the old one was (rate jet, chase moves: 45 m of 675, was 51 of 653; limiter off 125, was 103). `style` flies both seats now.

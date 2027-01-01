@@ -13,7 +13,7 @@ namespace AllTheCircles.Sim
         /// <summary>Of the alpha limit: how deep a pull with the limiter off goes, a little short of it.</summary>
         public const float OverShare = 0.96f;
         private readonly float[] _cl = new float[N + 1], _cd = new float[N + 1], _alphaFor = new float[N + 1];
-        public readonly float AlphaMax, ClMax, ClWork, Polar, Area, MaxG, OverG, Roll, BrakeCd;
+        public readonly float AlphaMax, ClMax, ClWork, Area, MaxG, OverG, Roll, BrakeCd;
         private readonly Airframe _f;
 
         private static readonly ConcurrentDictionary<(Airframe, float), JetSense> All = new ConcurrentDictionary<(Airframe, float), JetSense>();
@@ -31,7 +31,6 @@ namespace AllTheCircles.Sim
                 _cd[i] = f.CD(new AeroState { Alpha = al, Attached = f.Lift.SteadyAttached(al) });
             }
             ClMax = _cl[N];
-            { int i = Math.Clamp((int)(N * 0.85f * work / alphaMax), 1, N); Polar = (_cd[i] - _cd[0]) / (_cl[i] * _cl[i]); } // drag due to lift over CL² most of the way to the limit
             for (int i = 0, k = 0; i <= N; i++)
             {
                 float cl = ClMax * i / N;
@@ -89,7 +88,6 @@ namespace AllTheCircles.Sim
         public JetSense Jet;
         public Vector3 P, V, U, F; // place, velocity, lift direction, flight path (unit)
         public float Speed, Load, Alpha, Mass, Best;
-        public float BestV, BestG; // trial: the best held turn a normal pull goes for (HeldTurn); 0: the fixed limit
         public bool Over; // the limiter is off
         public bool Brake; // at idle with the speed brake out
         public float RollBy; // share of the roll rate it counts on; 0: RollShare
@@ -105,8 +103,6 @@ namespace AllTheCircles.Sim
             Vector3 up = mine || Load < 1.5f ? a.Up : lift;
             U = SimMath.SafeNormalize(up - F * Vector3.Dot(up, F), a.Up);
             Alpha = Eyes.Alpha(a);
-            BestV = BestG = 0f;
-            if (BotBrain.BestTurn > 1) { var b = a.Body.BestHeld; BestV = b.Speed; BestG = b.G; }
         }
 
         // Flown for real, a move starts late: the stick, the ailerons and the roll take their time. Measured (Arena ghost): this halves the error.
@@ -149,21 +145,12 @@ namespace AllTheCircles.Sim
             U = U * Quick.Cos(most) + side * Quick.Sin(most);
         }
 
-        /// <summary>The lift coefficient of <see cref="HeldTurn.Limit"/>, near enough: drag as a parabola.</summary>
-        private readonly float HoldCl(float qs, float w, float lapse, float mach, bool burner)
-        {
-            float left = Jet.Thrust(lapse, mach, Alpha, burner) - qs * Jet.Drag(0f, mach), spare = Mass * (BestV - Speed) / HeldTurn.Settle;
-            if (spare > 0f) spare = Math.Min(spare, HeldTurn.SpareShare * Math.Max(left, 0f));
-            float cl = MathF.Sqrt(Math.Max(left - spare, 0f) / (qs * Jet.Polar));
-            return Math.Min(Math.Max(cl, w / qs * Math.Max(1f, spare > 0f ? 1f : BestG * Speed / BestV)), Jet.ClWork);
-        }
-
         /// <summary>One step at this load factor with the wings where they are.</summary>
         public void Fly(float n, bool burner, float dt)
         {
             JetSense.Air(P.Y, out float rho, out float lapse, out float sound);
             float qs = 0.5f * rho * Speed * Speed * Jet.Area, w = Mass * SimMath.G, mach = Speed / sound;
-            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : BestV > 0f ? HoldCl(qs, w, lapse, mach, burner && !Brake) : Jet.ClWork) / w));
+            n = SimMath.Clamp(n, 0f, Math.Min(Over ? Jet.OverG : Jet.MaxG, qs * (Over ? Jet.ClMax : Jet.ClWork) / w));
             Load += (n - Load) * Math.Min(1f, dt * 3f);
             Alpha = Jet.AlphaFor(Load * w / Math.Max(qs, 1f));
             float thrust = Jet.Thrust(lapse, mach, Alpha, burner && !Brake), drag = Jet.Drag(Alpha, mach);

@@ -3,22 +3,21 @@ using System;
 namespace AllTheCircles.Sim.Flight
 {
     /// <summary>
-    /// A normal pull that finds the jet's best held turn by itself (owner's ask, 2026-12-31): in place of a fixed angle
-    /// of attack (<see cref="FlightBody.PullLimit"/>), a full pull goes as deep as leaves the engine just enough to be at the
-    /// speed of its best turn without slowing down, here, at this power: the fastest turn for the rate jet, the tightest circle for
-    /// the radius jet (<see cref="FlyByWire.HoldTightest"/>; owner, 2027-01-01). Faster than that it pulls deeper and lets the
-    /// speed bleed down to it; slower it eases off to win it back. Everything is read off the jet's own numbers, and off its state
-    /// alone, so every machine online works out the same pull. The limiter off does not come here.
+    /// The turns a full normal pull is caught at, the same in every jet (owner, 2027-01-01; <see cref="PullGate"/>): the fastest turn
+    /// the jet can hold and the one on the tightest circle, here, at the power the pilot allows. In place of a fixed angle of
+    /// attack (<see cref="FlightBody.PullLimit"/>) the pull goes as deep as brings the speed to the gate's and keeps it there:
+    /// faster, up to the g limit, and with less engine where no pull can slow the jet; slower it eases off to win the speed back.
+    /// Everything is read off the jet's own numbers and its state, so every machine online works out the same pull. The limiter off does not come here.
     /// </summary>
     public static class HeldTurn
     {
-        /// <summary>s: how firmly the pull goes for the speed. It leaves (or takes) the speed still missing over this long, so 100 kt too fast bleeds about 1 g.</summary>
-        public static float Settle = 5f;
+        /// <summary>s: how firmly the pull goes for the speed. It leaves (or takes) the speed still missing over this long, so 60 kt too fast bleeds about 1 g.</summary>
+        public static float Settle = 3f;
         /// <summary>Too slow: at most this share of the thrust to spare goes into speed, the rest still turns the jet.</summary>
         public const float SpareShare = 0.5f;
         /// <summary>
-        /// The least engine power it plans on: full dry. Off the burner it holds the best turn dry thrust can. Throttled further back
-        /// there is next to no turn a jet can hold, so it goes on pulling as for full dry and the speed falls.
+        /// The least engine power it plans on, and takes at a gate: full dry. It never lights the burner (its heat draws missiles): with
+        /// the pilot's burner on, the gates are the burner's.
         /// </summary>
         public const float LeastPower = 1f;
 
@@ -31,9 +30,18 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>m/s and g of the best held turn.</summary>
         public readonly struct Best { public readonly float Speed, G; public Best(float speed, float g) { Speed = speed; G = g; } }
 
+        /// <summary>The two turns worth holding: <see cref="Rate"/> sweeps the nose round fastest, <see cref="Radius"/> flies the tightest circle, slower.</summary>
+        public readonly struct Gates
+        {
+            public readonly Best Rate, Radius;
+            public Gates(Best rate, Best radius) { Rate = rate; Radius = radius; }
+            /// <summary>Whether this speed is nearer best rate's than best radius's.</summary>
+            public bool NearRate(float speed) => speed > 0.5f * (Rate.Speed + Radius.Speed);
+        }
+
         private const float HeightStep = 50f, PowerStep = 0.05f, SpeedFrom = 50f, SpeedTo = 700f, SpeedStep = 10f;
 
-        internal static float PowerFor(FlightBody b) => Math.Max(b.Power, LeastPower);
+        internal static float PowerFor(FlightBody b) => Math.Max(b.AskedPower, LeastPower);
 
         /// <summary>What <see cref="Find"/> depends on, in steps fine enough not to feel, so it is only asked anew when one changes.</summary>
         internal static (int, int, float, float, int) KeyFor(FlightBody b) =>
@@ -41,25 +49,30 @@ namespace AllTheCircles.Sim.Flight
         /// <summary>Counts the F1 menu's changes, any of which can move the best turn.</summary>
         internal static int Tuned;
 
-        /// <summary>The level turn with the highest rate, or on the smallest circle (<see cref="FlyByWire.HoldTightest"/>), that thrust still covers, at the height and power of <paramref name="key"/>.</summary>
-        internal static Best Find(FlightBody b, (int Height, int Power, float, float, int) key)
+        /// <summary>The level turns with the highest rate and on the smallest circle that thrust still covers, at the height and power of <paramref name="key"/>.</summary>
+        internal static Gates Find(FlightBody b, (int Height, int Power, float, float, int) key)
         {
             float height = key.Height * HeightStep, power = key.Power * PowerStep;
             float rho = Atmosphere.Density(height), sound = Atmosphere.SpeedOfSound(height), weight = b.Mass * SimMath.G;
             float G(float v) => Math.Min(SustainedG(b, v, 0.5f * rho * v * v * b.Frame.WingArea, weight, rho, v / sound, power), b.Fbw.MaxG);
-            float bestV = 0f, bestScore = 0f;
-            void Try(float v)
+            (float V, float Score) Most(Func<float, float> score)
             {
-                float score = EmDiagram.TurnRate(G(v), v);
-                if (b.Fbw.HoldTightest) score /= v; // 1 / radius
-                if (score > bestScore) { bestScore = score; bestV = v; }
+                float bestV = 0f, bestScore = 0f;
+                void Try(float v) { float s = score(v); if (s > bestScore) { bestScore = s; bestV = v; } }
+                for (float v = SpeedFrom; v <= SpeedTo; v += SpeedStep) Try(v);
+                if (bestV > 0f) for (float step = SpeedStep * 0.5f; step > 0.5f; step *= 0.5f) { float mid = bestV; Try(mid - step); Try(mid + step); }
+                return (bestV, bestScore);
             }
-            for (float v = SpeedFrom; v <= SpeedTo; v += SpeedStep) Try(v);
-            if (bestV <= 0f) return new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
-            for (float step = SpeedStep * 0.5f; step > 0.5f; step *= 0.5f) { float mid = bestV; Try(mid - step); Try(mid + step); }
-            if (b.Fbw.HoldTightest)
-                while (bestV < SpeedTo && EmDiagram.TurnRate(G(bestV + 1f), bestV + 1f) / (bestV + 1f) >= bestScore * (1f - TightSlack)) bestV += 1f;
-            return new Best(bestV, G(bestV));
+            float Tightness(float v) => EmDiagram.TurnRate(G(v), v) / v; // 1 / radius
+            float fast = Most(v => EmDiagram.TurnRate(G(v), v)).V;
+            if (fast <= 0f)
+            {
+                var least = new Best(MathF.Sqrt(2f * weight * b.Fbw.MaxG / Math.Max(rho * b.Frame.WingArea * b.LiftCoefficient(b.WorkAlpha), 0.01f)), 1f); // too high to hold any turn: at least the speed that turns best
+                return new Gates(least, least);
+            }
+            var (tight, tightness) = Most(Tightness);
+            while (tight + 1f < fast && Tightness(tight + 1f) >= tightness * (1f - TightSlack)) tight += 1f;
+            return new Gates(new Best(fast, G(fast)), new Best(tight, G(tight)));
         }
 
         /// <summary>
@@ -96,12 +109,26 @@ namespace AllTheCircles.Sim.Flight
         {
             float top = b.PullLimit, power = PowerFor(b), perG = b.Mass * SimMath.G / qs;
             float level = Math.Min(b.Frame.AngleFor(holdG * perG), top);
-            float spare = b.Mass * (best.Speed - speed) / Math.Max(Settle, 0.1f), least = level;
+            float spare = SpareFor(b, best, speed), least = level;
             if (spare > 0f)
                 spare = Math.Min(spare, SpareShare * Math.Max(Spare(b, Math.Max(level, 0f), qs, rho, mach, power), 0f));
             else
                 least = Math.Max(least, Math.Min(b.Frame.AngleFor(Math.Min(best.G * speed / best.Speed, b.Fbw.MaxG) * perG), top));
             return Math.Max(Deepest(b, top, spare, qs, rho, mach, power), least);
+        }
+
+        /// <summary>N: the thrust over drag that brings the speed to the gate's over <see cref="Settle"/>. Going down, gravity gives some
+        /// of it; going up it is left out, or a loop would stop pulling.</summary>
+        private static float SpareFor(FlightBody b, Best best, float speed) =>
+            b.Mass * ((best.Speed - speed) / Math.Max(Settle, 0.1f) - SimMath.G * Math.Max(-b.Velocity.Y, 0f) / Math.Max(speed, 1f));
+
+        /// <summary>The engine power that, pulling <paramref name="alpha"/>, brings the speed to the gate's and keeps it there: all the pilot allows, or less where the pull can't slow the jet enough.</summary>
+        internal static float Power(FlightBody b, Best best, float speed, float qs, float rho, float mach, float alpha)
+        {
+            float most = PowerFor(b), need = SpareFor(b, best, speed) + qs * b.DragCoefficient(alpha, 0f, mach);
+            float all = b.Thrust(rho, mach, alpha, most), dry = b.Thrust(rho, mach, alpha, 1f);
+            if (need >= all) return most;
+            return need <= dry ? Math.Max(need / Math.Max(dry, 1f), FlightBody.IdlePower) : 1f + (most - 1f) * (need - dry) / Math.Max(all - dry, 1f);
         }
     }
 }

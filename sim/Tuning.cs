@@ -203,7 +203,7 @@ namespace AllTheCircles.Sim
             Add("Airfield", "Carrier group arrives after (s)", 60, 1200, 10, () => af.Reinforcements, v => af.Reinforcements = v);
             Add("Airfield", "Bombs an attacker carries", 0, 8, 1, () => af.Bombs, v => af.Bombs = (int)MathF.Round(v));
             Add("Airfield", "Bots: a striker turns on a defender inside (m)", 0, 15000, 250, () => SimConfig.BotFieldThreat, v => SimConfig.BotFieldThreat = v);
-            Add("General", "Normal pull: seconds to the best held turn's speed", 1, 20, 0.5f, () => HeldTurn.Settle, v => HeldTurn.Settle = v);
+            Add("General", "Full pull: seconds to the gate's speed", 1, 20, 0.5f, () => HeldTurn.Settle, v => HeldTurn.Settle = v);
             // Each jet's stability and control curves, last for the same reason.
             foreach (var jet in AircraftDefs.All) AddCurves(jet);
         }
@@ -270,8 +270,8 @@ namespace AllTheCircles.Sim
             On(drag, "Drag of the separated wing (x sin2 alpha)", 0, 3, 0.05f, () => f.SeparatedDrag, v => f.SeparatedDrag = v);
             On(drag, "Speed brake (m2 of drag)", 0, 20, 0.5f, () => f.BrakeArea, v => f.BrakeArea = v);
             On(drag, "Mass without weapons (kg)", 3000, 25000, 100, () => f.EmptyMass, v => f.EmptyMass = v);
-            On(drag, "Dry thrust (kN)", 10, 300, 0.2f, () => f.DryThrust / 1000f, v => f.DryThrust = v * 1000f);
-            On(drag, "Burner thrust (kN)", 10, 500, 0.2f, () => f.BurnerThrust / 1000f, v => f.BurnerThrust = v * 1000f);
+            On(drag, "Dry thrust to weight", 0.1f, 3, 0.01f, () => f.DryThrustToWeight, v => f.DryThrustToWeight = v);
+            On(drag, "Burner thrust to weight", 0.1f, 4, 0.01f, () => f.BurnerThrustToWeight, v => f.BurnerThrustToWeight = v);
             On(drag, "Dry thrust standing still (share)", 0, 1, 0.02f, () => f.StaticDryShare, v => f.StaticDryShare = v);
             On(drag, "Burner's thrust standing still (share)", 0, 1, 0.02f, () => f.StaticBurnerShare, v => f.StaticBurnerShare = v);
             On(drag, "Full thrust from Mach", 0.3f, 2, 0.05f, () => f.RamMach, v => f.RamMach = v);
