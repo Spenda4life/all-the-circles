@@ -46,8 +46,8 @@ namespace AllTheCircles.Sim.Flight
             BreakTime = 0.2f, RecoverSpeed = 1.3f, StallMinTime = 1.2f, LongestHang = 3f, SeparationLag = 0f, SeparationDelay = 0f,
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.085f, WingDropTime = 0.5f, StallPitchBreak = 0.42f,
             StallDive = 0.8f,
-            // Engine (N at sea level)
-            DryThrust = 81400f, BurnerThrust = 181000f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
+            // Engine (thrust to weight at sea level)
+            DryThrustToWeight = 0.66315f, BurnerThrustToWeight = 1.47457f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
             RamMach = 0.75f, BurnerBoost = 0.75f, BoostFadeAlpha = 0.105f,
         };
 
@@ -74,8 +74,8 @@ namespace AllTheCircles.Sim.Flight
             },
             CLq = 0f, CLde = 0f,
             // Mass and size (kg, m, kg m²)
-            EmptyMass = 13512.5f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 17500f,
-            PitchInertia = 93750f, YawInertia = 107500f,
+            EmptyMass = 15134f, WingArea = 64.22f, Span = 11.5f, Chord = 5.2f, Length = 15f, Height = 3f, RollInertia = 19600f,
+            PitchInertia = 105000f, YawInertia = 120400f,
             // Drag, CD
             CD0 = 0.016f, InducedDrag = 0.273f, WaveDrag = 0.012f, CDb2 = 0.5f, SeparatedDrag = 1.8f, BrakeArea = 7f,
             // The main derivatives, at 0, 20, 40 and 60 degrees, set as the rate jet's are but to the F/A-18's (HARV flight tests).
@@ -97,9 +97,10 @@ namespace AllTheCircles.Sim.Flight
             BreakTime = 0.2f, RecoverSpeed = 1.3f, StallMinTime = 1.8f, LongestHang = 3f, SeparationLag = 0f, SeparationDelay = 0f,
             StallElevator = 0.1f, StallAileron = 0.3f, WingDrop = 0.095f, WingDropTime = 0.5f, StallPitchBreak = 0.44f,
             StallDive = 0.8f,
-            // Engine (N at sea level)
-            DryThrust = 67650f, BurnerThrust = 150600f, SpoolTime = 0.9f, StaticDryShare = 0.7f, StaticBurnerShare = 0f,
-            RamMach = 0.75f, BurnerBoost = 1.75f, BoostFadeAlpha = 0.105f,
+            // Engine (thrust to weight at sea level): dry as the real F/A-18C's. What the burner adds is so much less that the standing
+            // dry share and the boost are set to leave full burner as it was at every speed
+            DryThrustToWeight = 0.71f, BurnerThrustToWeight = 1.13611f, SpoolTime = 0.9f, StaticDryShare = 0.503f, StaticBurnerShare = 0f,
+            RamMach = 0.75f, BurnerBoost = 2.57f, BoostFadeAlpha = 0.105f,
         };
 
         public static FlyByWire RadiusJetComputer() => new FlyByWire
@@ -109,7 +110,7 @@ namespace AllTheCircles.Sim.Flight
             RollSharpness = 9f, SlipSharpness = 3.2f, StallControl = 1f, StickExpo = 1.6f, StickSmoothing = 0.045f,
             SlipCorrectionRate = 0.3f, YawBrakeShare = 0.5f, RudderShare = 0.75f, MinRollAccel = 1.5f, MinCoupledRoll = 0.7f,
             CouplingShare = 0.65f, MinRollPull = 0.3f, YawFadeQ = 500f, LevelStrength = 1.2f, LevelMaxBank = 0.75f,
-            CruiseThrottle = 0.36f,
+            CruiseThrottle = 0.255f,
         };
     }
 }
