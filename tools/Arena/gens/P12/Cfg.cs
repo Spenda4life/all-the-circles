@@ -183,6 +183,7 @@ namespace AllTheCircles.Gens.P12
         // Closure: behind them, inside CloseFar, coming in faster than the room left to CloseAt over CloseTime s (and CloseLeast m/s): idle and the speed brake
         // whatever the move, and the nose up by CloseUp (a high yo-yo), down to CloseSlow x the best turn speed. CloseTime 0: never.
         public float CloseTime = 0f, CloseAt = 250f, CloseFar = 1200f, CloseLeast = 30f, CloseSlow = 0.6f, CloseUp = 0f;
+        public float CloseAlong = 180f;   // deg: only with the two flight paths this near each other: a fast crossing is a pass, not an overshoot, and braking in it only gives the speed away (180: always)
         public float PlanNoYoYo = 0f;     // for finding out only: never a high (1), a low (2) or either (3) yo-yo, the ones behind them included
         public float PlanForce = -1f;     // for finding out only: always this move (its number) while behind them, whatever looks best
         // Turning back: chased this long (s; 0: never) with the range hardly changing and this much energy on them (m of height), between

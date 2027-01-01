@@ -912,6 +912,7 @@ namespace AllTheCircles.Gens.P12
             Vector3 want = Chosen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
             var c = Cfg.Now;
             if (c.CloseTime <= 0f || d > c.CloseFar || me.Speed < me.BestTurnSpeed * c.CloseSlow || SimMath.Angle(target.Forward, -dir) < 1.57f || SimMath.Angle(me.Forward, dir) > 1.57f) return want;
+            if (c.CloseAlong < 180f && SimMath.Angle(me.Velocity, target.Velocity) > c.CloseAlong * SimMath.Deg2Rad) return want;
             float closing = Vector3.Dot(me.Velocity - target.Velocity, dir);
             if (closing < Math.Max(c.CloseLeast, (d - c.CloseAt) / c.CloseTime)) return want;
             _brake = true; burner = false; speed = me.BestTurnSpeed * c.CloseSlow;
