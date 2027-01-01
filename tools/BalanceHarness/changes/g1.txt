@@ -1,0 +1,6 @@
+today|
+Heat|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5
+xMissiles 6|radius.Missiles=6
+Heat xMissiles 6|Lock.MaxHeat=5,Lock.HeatBuild=0.2,Lock.HeatFeed=5,radius.Missiles=6
+rFlares 50|rate.Flares=50
+xTurnDrag .19|radius.InducedDrag=0.19
