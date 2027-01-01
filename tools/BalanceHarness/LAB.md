@@ -54,10 +54,10 @@ After | come the TRIAL settings, `REAL_JETS=1` too on a branch that has it, or a
 - Entry speeds matter a lot: with both jets at 500 kt instead of their own speeds, today's rate jet leads in both fights. So compare versions, and don't read one picture as the balance.
 - It shows level turns only: no climbs, no aiming, no weapons. The override doesn't show without `over=`.
 
-### The fights flown three ways
+### The fights flown two ways
 
-`fly=all` draws both fights with both jets doing the same thing, three ways (Michael's ask, 2026-12-31): the full normal pull held all the way without burner, the same with burner, and max: burner and override, the stick eased only to stay at `MaxAlpha`, short of the stall. One version a picture; he wants the picture (.png), not the GIF.
+`fly=all` draws both fights with both jets doing the same thing, two ways (Michael's ask, 2026-12-31; he dropped a third without burner 2027-01-01): the full normal pull held all the way with burner, and max: burner and override, the stick eased only to stay at `MaxAlpha`, short of the stall. One version a picture; he wants the picture (.png), not the GIF.
 
     python3 tools/BalanceHarness/circles_gif.py OUT.png "Step 1|rate.EmptyMass*1.1,radius.EmptyMass*1.15,rate.MaxG=9.5" fly=all
 
-`fly=dry`, `fly=burner` or `fly=max` flies one of the three, also with two versions side by side. A cross marks a jet that stalled before the end. Nose on is judged from above: at max the slow radius jet's nose can point about 10 degrees over the other jet.
+`fly=dry`, `fly=burner` or `fly=max` flies just one way (`dry` is without burner), also with two versions side by side. A cross marks a jet that stalled before the end. Nose on is judged from above: at max the slow radius jet's nose can point about 10 degrees over the other jet.

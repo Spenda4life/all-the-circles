@@ -3,7 +3,7 @@
 
     python3 tools/BalanceHarness/circles_gif.py OUT.gif "Today" ["Rate jet 9 g|rate.MaxG=9,rate.BurnerThrust*1.1"] [ft=13000] [over=0] [kt=450]
 
-    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" fly=all      both fights flown three ways by both jets: full pull, with burner, max
+    python3 tools/BalanceHarness/circles_gif.py OUT.png "Today" fly=all      both fights flown two ways by both jets: full pull with burner, and max
 
 OUT.png gives only the last picture, the final paths. fly=dry, burner or max flies one of the three ways, also for two versions.
 
@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 LEAD_IN, HOLD = 2, 4  # s of the fight flown straight before the pass; s the last picture stays
 SPEEDUP, FPS = 2, 20
 WAYS = (('dry', 'Full pull, no burner'), ('burner', 'Full pull and burner'), ('max', 'Max: burner and override'))
+ALL = WAYS[1:]        # fly=all: nobody fights a circle without burner (Michael)
 S = 3                 # drawn this much larger, then shrunk, for smooth lines
 W, M = 800, 12
 BG, PANEL, TEXT, DIM = '#0b0f15', '#121a25', '#f1f5fa', '#93a4b8'
@@ -168,7 +169,7 @@ def main():
     if every:
         if len(versions) > 1: sys.exit('fly=all takes one version at a time')
         options.remove('fly=all')
-        flown = [fly(f'{build}/BalanceHarness.dll', versions[0], options + [f'fly={k}']) for k, _ in WAYS]
+        flown = [fly(f'{build}/BalanceHarness.dll', versions[0], options + [f'fly={k}']) for k, _ in ALL]
     else: flown = [fly(f'{build}/BalanceHarness.dll', v, options) for v in versions]
     if len({(f['asked'], f['ft'], f['over'], *([] if every else [f['fly']])) for _, f in flown}) > 1: sys.exit('the two versions were not flown from the same start')
     asked, ft, over, way = (flown[0][1][k] for k in ('asked', 'ft', 'over', 'fly'))
@@ -187,11 +188,11 @@ def main():
     height = {k: int((box[k][3] - box[k][1]) * scale) + 44 + 104 + 44 for k in ('one', 'two')}
     names = {'one': 'One circle', 'two': 'Two circles'}
     cell = lambda f, k, ghost=None: (f[k], names[k], center[k], ghost and ghost[k])
-    if every: rows = [([t], height['two'], [cell(f, 'one'), cell(f, 'two')]) for (_, t), (_, f) in zip(WAYS, v)]
+    if every: rows = [([t], height['two'], [cell(f, 'one'), cell(f, 'two')]) for (_, t), (_, f) in zip(ALL, v)]
     elif len(v) == 2: rows = [([n for n, _ in v] if k == 'one' else None, height[k], [cell(v[0][1], k), cell(v[1][1], k, v[0][1])]) for k in ('one', 'two')]
     else: rows = [(None, height['two'], [cell(v[0][1], 'one'), cell(v[0][1], 'two')])]
     still = out.endswith('.png')
-    title = v[0][0] + (': both jets flown three ways' if every else '') if every or len(v) == 1 else 'Two versions of the jets'
+    title = v[0][0] + (': both jets flown two ways' if every else '') if every or len(v) == 1 else 'Two versions of the jets'
     note = (f'Both pass at {asked:.0f} kt' if asked else 'Each passes at its best speed') + f', {ft:,.0f} ft.'
     if way and not every: note += ' ' + dict(WAYS)[way] + '.'
     elif over: note += f' Override for {over:g} s.'
