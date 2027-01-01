@@ -771,7 +771,20 @@ namespace AllTheCircles.Gens.P12
             }
             if (Cfg.Now.MergeFrom > 0f && _ahead.Merge(w, me, target, Cfg.Now, out Vector3 turn, out bool pulls, out bool holds))
             {
-                if (Cfg.Now.MergeSoft > 0f) { _ahead.Guide = turn; return Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG); }
+                if (Cfg.Now.MergeOver > 0f && pulls && _ahead.OneCircle && me.Speed > best * Cfg.Now.MergeOver)
+                {
+                    speed = 1000f; burner = true; maxG = me.Body.Fbw.MaxG; _over = _deep = true;
+                    Vector3 on = SimMath.SafeNormalize(me.Velocity, me.Forward);
+                    return SimMath.SafeNormalize(turn + on * 0.3f, turn);
+                }
+                bool slow = Cfg.Now.MergeArrive > 0f && !_ahead.Turning && me.Speed > best * Cfg.Now.MergeArrive;
+                if (Cfg.Now.MergeSoft > 0f)
+                {
+                    _ahead.Guide = turn; Vector3 way = Foreseen(w, me, target, lead, d, dir, ref input, ref speed, ref burner, ref maxG);
+                    if (slow) { burner = false; _brake = true; }
+                    return way;
+                }
+                if (slow) _brake = true;
                 burner = holds || me.Speed < best * Cfg.Now.BurnBelow; speed = burner ? 1000f : best * 1.05f;
                 maxG = holds ? Math.Max(1.2f, Autopilot.LiftG(me, EnergyAlpha(me))) : me.Body.Fbw.MaxG;
                 Vector3 path = SimMath.SafeNormalize(me.Velocity, me.Forward);
