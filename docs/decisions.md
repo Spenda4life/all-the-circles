@@ -3123,3 +3123,18 @@ Protocol 77, replay version 59.
 **Measured.** Head-on pass at each jet's best speed, full pull and burner, 13,000 ft: the radius jet's lead when it gets its nose on in one circle 16 -> 73°, the rate jet's in two circles 68 -> 36°. Bots fly the fixed limit, so the game's bot matches are the same. With bots made to fly the player's pull (branch `best-turn-bots`, `BOT_BEST_TURN=2`, 300 fights a row), rate jet's share, before -> after: 2v2 won 91 -> 91%, two-circle gains 61 -> 60%, one-circle 44 -> 41%, 1v1 won 78 -> 60%.
 
 Protocol 78, replay version 60.
+
+## 2027-01-01: A heavier radius jet, and thrust set by thrust to weight
+
+**Owner:** "The jet turn radius seems really tight, the radius jet"; "what about just more weight, but then more thrust to keep the same thrust to weight?"; without the burner "at the true hornet's 0.71"; and "let's make the game code always calculate thrust from a set thrust to weight, so when we change weight thrust will move accordingly". After flying it as a trial: "Looks good."
+
+**Decision (numbers by the agent).** The radius jet weighs 15,134 kg (+12%) on the same wing, with its inertias and speed brake up by the same 12%. Burner thrust to weight stays 1.14, dry goes 0.51 -> 0.71. `Airframe` holds the two ratios; the thrust in newtons is worked out from them and `EmptyMass`. The rate jet has the ratios it had, so it flies the same.
+
+- **Full burner per weight is the same at every speed.** More dry thrust under the same total leaves the burner less to add, which would have changed full burner slow and in the boost, so `StaticDryShare` (0.7 -> 0.503) and `BurnerBoost` (1.75 -> 2.57) were set to cancel it.
+- **Cruise throttle 0.36 -> 0.255**, so that hands off the jet cruises about as fast as before on the stronger engine.
+- **Bombs are left out of the weight** that sets thrust, or carrying one would cost nothing.
+- **Attack and defend bots also let the bomb go in the pull-out.** The jet now runs in faster, and its pull-out began just before the bomb would reach the field, so they never dropped it and finished the field with the gun.
+
+**Measured.** At 13,000 ft on the burner the normal pull goes 1,675 -> 1,846 ft, 11.1 -> 10.7°/s, 193 -> 204 kt. Head-on pass, full pull and burner: the radius jet's lead in one circle 73 -> 69°, the rate jet's in two 36 -> 44°. BALANCE_HERE
+
+Protocol 79, replay version 61.

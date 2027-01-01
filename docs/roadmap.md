@@ -204,6 +204,7 @@ Generated sound is in the game (`game/Audio`, PR #7); `tools/SoundLab` renders i
 - [x] A player's normal pull finds the best held turn at any height and speed; the limiter off spends speed (owner, 2026-12-31): he flew it, "should go on main"
 - [x] Best is each jet's own: the radius jet's normal pull holds its tightest circle, the rate jet's its fastest turn (owner, 2027-01-01)
 - [x] Both jets a step closer to the real F-16 and F/A-18: heavier, and the rate jet at 9.5 g (owner, 2027-01-01); flown as a trial, play-test it with the new pull and flares
+- [x] The radius jet 12% heavier, at the real Hornet's thrust to weight without the burner, and thrust set by thrust to weight in both jets (owner, 2027-01-01); flown as a trial
 - [x] Half the flares beat almost any missile, and about 24 in a hard, well timed pull (owner's ask, 2026-12-31); play-test it
 - [ ] Teach the bots that pull too, once training is back on
 - [x] A calm nose at low speed, for gun kills up close (owner's ask, 2026-12-30); he flew it: "feels good"
