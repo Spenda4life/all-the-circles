@@ -1,0 +1,10 @@
+# On top of start.txt. The rate jet v a radius jet: the pass and the turn after it are thought through from the first meeting on (not only 14 s later), also with the
+# enemy's nose up to 90 deg off us, and the look ahead leans on that plan five times as hard; a turn the same way round as theirs (two circles) is preferred; and it keeps its distance.
+RX.MergeAfter=0
+RX.MergeBehind=90
+RX.MergeSoft=1.5
+RX.MergeTwo=4
+RX.WRange=-1.5
+# 2v2 (start.txt sets these two apart for teams; the rest comes from RX)
+TRX.MergeSoft=1.5
+TRX.WRange=-1.5

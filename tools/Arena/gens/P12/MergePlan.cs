@@ -21,6 +21,7 @@ namespace AllTheCircles.Gens.P12
         public float MergeChase = 1f;     // how much the enemy that comes after us counts, beside each of the two that turn away
         public float MergeWary = 0.5f, MergeKeep = 0.03f;
         public float MergeAfter = 0f;     // s after the two first met: planned only from then on, when the quick kill didn't come; 0: from the first pass
+        public float MergeTwo = 0f;       // what a turn the same way round as theirs is worth, two circles (below 0: one circle); before they turn: the side they pass on, which they turn to as well
     }
 
     /// <summary>
@@ -92,7 +93,15 @@ namespace AllTheCircles.Gens.P12
                     _runs[r][i] = g;
                 }
             }
-            Plan best = _plan; float top = _turning || _plan.Way != 0 ? Worth(w, m0, f0, _plan, _turning, steps, dt, c) + c.MergeKeep : float.MinValue;
+            float two = 0f;
+            if (c.MergeTwo != 0f)
+            {
+                float round = Vector3.Cross(foe.Velocity, foe.Acceleration).Y / Math.Max(foe.Speed, 1f) / 15f; // 1: right, all of it from 1.5 g across
+                Vector3 right = SimMath.SafeNormalize(Vector3.Cross(SimMath.Up, m0.F), SimMath.Right);
+                if (Math.Abs(round) < 0.3f) round = Vector3.Dot(right, f0.P - m0.P + (f0.V - m0.V) * Math.Max(0f, Vector3.Distance(m0.P, f0.P) / Math.Max((m0.V - f0.V).Length(), 1f))) / 150f;
+                two = c.MergeTwo * SimMath.Clamp(round, -1f, 1f);
+            }
+            Plan best = _plan; float top = _turning || _plan.Way != 0 ? Worth(w, m0, f0, _plan, _turning, steps, dt, c) + two * _plan.Way + c.MergeKeep : float.MinValue;
             for (int way = -1; way <= 1; way += 2) foreach (float tilt in Tilts)
             {
                 if (_turning)
@@ -101,7 +110,7 @@ namespace AllTheCircles.Gens.P12
                     for (int side = c.MergeAngle > 0f ? -1 : 0; side <= (c.MergeAngle > 0f ? 1 : 0); side++) for (int l = 0; l < 2; l++) Try(new Plan { In = side, Lead = l * c.MergeLead + 0.1f, Way = way, Tilt = tilt }, false);
             }
             _plan = best;
-            void Try(Plan p, bool turning) { float v = Worth(w, m0, f0, p, turning, steps, dt, c); if (v > top) { top = v; best = p; } }
+            void Try(Plan p, bool turning) { float v = Worth(w, m0, f0, p, turning, steps, dt, c) + two * p.Way; if (v > top) { top = v; best = p; } }
         }
 
         private float Worth(World w, in Ghost m0, in Ghost f0, in Plan p, bool turning, int steps, float dt, Cfg c)
